@@ -8,7 +8,10 @@ test('flags seeded invalid cells on load', async ({ page }) => {
     page.getByRole('status', { name: 'Validation status' }),
   ).toHaveText('3 invalid cells');
   await expect(
-    page.getByLabel('Email for employee 3', { exact: true }),
+    page
+      .getByRole('grid', { name: 'Employees' })
+      .locator('[role=row][data-row="2"] [role=gridcell]')
+      .nth(1),
   ).toHaveAttribute('aria-invalid', 'true');
   await expect(
     page.getByText('Email must be a valid email address'),

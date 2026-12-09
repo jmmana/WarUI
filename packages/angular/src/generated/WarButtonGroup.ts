@@ -78,6 +78,156 @@ type NativeElement = HTMLElement & {
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Record<string, unknown>;
+  pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
+  mixedValues?: unknown[] | undefined;
+  page?: number;
+  totalPages?: number;
+  siblingCount?: number;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  splitMenu?:
+    | boolean
+    | readonly {
+        value: unknown;
+        label: string;
+        disabled?: boolean;
+        shortcut?: string;
+        data?: unknown;
+      }[];
+  splitRemember?: boolean;
+  roving?: boolean;
+  rovingWrap?: boolean;
+  shortcuts?: boolean | Readonly<Record<string, string>>;
+  options?:
+    | readonly {
+        value: unknown;
+        label?: string;
+        disabled?: boolean;
+        softDisabled?: boolean;
+        pressed?: boolean;
+        mixed?: boolean;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: number;
+        section?: boolean;
+        ariaCurrent?: string;
+        data?: unknown;
+        [key: string]: unknown;
+      }[]
+    | undefined;
+  optionFields?:
+    | {
+        value?: string;
+        label?: string;
+        disabled?: string;
+        softDisabled?: string;
+        pressed?: string;
+        mixed?: string;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: string;
+        section?: string;
+        ariaCurrent?: string;
+        data?: string;
+      }
+    | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | 'none';
+  toolbar?: boolean;
+  toolbarPriority?: number;
+  toolbarRules?:
+    | readonly {
+        id?: string;
+        priority: number;
+        minWidth?: number;
+        maxWidth?: number;
+        collapse?: 'overflow' | 'compact' | 'hide';
+      }[]
+    | undefined;
+  interaction?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
 };
 
 @Component({
@@ -104,10 +254,31 @@ type NativeElement = HTMLElement & {
       (war-menu-toggle)="handleonMenuToggle($event)"
       (war-overflow-change)="handleonOverflowChange($event)"
       (war-responsive-change)="handleonResponsiveChange($event)"
+      (war-button-group-page-change)="handleonButtonGroupPageChange($event)"
+      (war-button-group-range-change)="handleonButtonGroupRangeChange($event)"
+      (war-button-group-split-select)="handleonButtonGroupSplitSelect($event)"
+      (war-button-group-roving-change)="handleonButtonGroupRovingChange($event)"
+      (war-button-group-shortcut)="handleonButtonGroupShortcut($event)"
+      (war-button-group-persist)="handleonButtonGroupPersist($event)"
+      (war-button-group-toolbar-collapse)="
+        handleonButtonGroupToolbarCollapse($event)
+      "
+      (war-button-group-interaction)="handleonButtonGroupInteraction($event)"
+      (war-button-group-announce)="handleonButtonGroupAnnounce($event)"
+      (war-button-group-key)="handleonButtonGroupKey($event)"
+      (war-button-group-change-summary)="
+        handleonButtonGroupChangeSummary($event)
+      "
+      (war-localechange)="handleonLocalechange($event)"
+      (war-button-group-error)="handleonButtonGroupError($event)"
+      (war-button-group-diagnostics)="handleonButtonGroupDiagnostics($event)"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='caption']"></ng-content>
       <ng-content select="[slot='menu']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-button-group>
   `,
 })
@@ -183,105 +354,262 @@ export class WarButtonGroup {
   >();
   readonly menuLabel = input<string | undefined>();
   readonly overflowLabel = input<string | undefined>();
-  readonly select =
-    output<
-      CustomEvent<{
+  readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
+  readonly isolate = input<boolean>();
+  readonly abbreviate = input<number | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly lineHeight = input<string | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly messages = input<Record<string, unknown>>();
+  readonly pattern = input<
+    'none' | 'format' | 'segmented' | 'pager' | 'range'
+  >();
+  readonly mixedValues = input<unknown[] | undefined>();
+  readonly page = input<number>();
+  readonly totalPages = input<number>();
+  readonly siblingCount = input<number>();
+  readonly rangeStart = input<string | undefined>();
+  readonly rangeEnd = input<string | undefined>();
+  readonly splitMenu = input<
+    | boolean
+    | readonly {
         value: unknown;
-        index: number;
-        button: HTMLElement;
-        mode: string;
-      }>
-    >();
-  readonly blocked =
-    output<
-      CustomEvent<{
+        label: string;
+        disabled?: boolean;
+        shortcut?: string;
+        data?: unknown;
+      }[]
+  >();
+  readonly splitRemember = input<boolean>();
+  readonly roving = input<boolean>();
+  readonly rovingWrap = input<boolean>();
+  readonly shortcuts = input<boolean | Readonly<Record<string, string>>>();
+  readonly options = input<
+    | readonly {
         value: unknown;
-        index: number;
-        button: HTMLElement;
-        reason: string;
-      }>
-    >();
-  readonly toggle =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        pressed: boolean;
-      }>
-    >();
-  readonly loadingChange =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        loading: boolean;
-      }>
-    >();
-  readonly actionSettled =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        status: string;
-        error?: unknown;
-      }>
-    >();
-  readonly repeat =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        count: number;
-      }>
-    >();
-  readonly confirm =
-    output<
-      CustomEvent<{
-        state: string;
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-      }>
-    >();
+        label?: string;
+        disabled?: boolean;
+        softDisabled?: boolean;
+        pressed?: boolean;
+        mixed?: boolean;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: number;
+        section?: boolean;
+        ariaCurrent?: string;
+        data?: unknown;
+        [key: string]: unknown;
+      }[]
+    | undefined
+  >();
+  readonly optionFields = input<
+    | {
+        value?: string;
+        label?: string;
+        disabled?: string;
+        softDisabled?: string;
+        pressed?: string;
+        mixed?: string;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: string;
+        section?: string;
+        ariaCurrent?: string;
+        data?: string;
+      }
+    | undefined
+  >();
+  readonly persistKey = input<string | undefined>();
+  readonly persistStorage = input<'local' | 'session' | 'none'>();
+  readonly toolbar = input<boolean>();
+  readonly toolbarPriority = input<number>();
+  readonly toolbarRules = input<
+    | readonly {
+        id?: string;
+        priority: number;
+        minWidth?: number;
+        maxWidth?: number;
+        collapse?: 'overflow' | 'compact' | 'hide';
+      }[]
+    | undefined
+  >();
+  readonly interaction = input<boolean>();
+  readonly announceLevel = input<'off' | 'minimal' | 'normal' | 'verbose'>();
+  readonly textAlternative = input<'hidden' | 'sr-only' | 'visible'>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly forcedColors = input<boolean>();
+  readonly pointerDisabled = input<boolean>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly palette = input<
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined
+  >();
+  readonly customPalette = input<readonly string[] | undefined>();
+  readonly fontScale = input<number>();
+  readonly tokens = input<Readonly<Record<string, string>> | undefined>();
+  readonly brand = input<
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined
+  >();
+  readonly nonce = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'window' | 'sample' | 'cap' | 'compact'>();
+  readonly windowing = input<boolean>();
+  readonly windowOffset = input<number>();
+  readonly animated = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly sharedObservers = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly emptyMessage = input<string>();
+  readonly partial = input<boolean>();
+  readonly partialContent = input<string>();
+  readonly invalid = input<boolean>();
+  readonly invalidContent = input<string>();
+  readonly resizeMode = input<'none' | 'observe' | 'adapt'>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string | undefined>();
+  readonly clock = input<
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly focusReturn = input<HTMLElement | null>();
+  readonly buttonFormatter = input<
+    ((button: HTMLElement, text: string) => string) | undefined
+  >();
+  readonly select = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      mode: string;
+    }>
+  >();
+  readonly blocked = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>
+  >();
+  readonly toggle = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      pressed: boolean;
+    }>
+  >();
+  readonly loadingChange = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      loading: boolean;
+    }>
+  >();
+  readonly actionSettled = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      status: string;
+      error?: unknown;
+    }>
+  >();
+  readonly repeat = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      count: number;
+    }>
+  >();
+  readonly confirm = output<
+    CustomEvent<{
+      state: string;
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+    }>
+  >();
   readonly undo =
     output<
       CustomEvent<{ value: unknown; index: number; button: HTMLElement }>
     >();
-  readonly undoExpire =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        reason: string;
-      }>
-    >();
-  readonly changeRequest =
-    output<
-      CustomEvent<{
-        value: unknown;
-        values: unknown[];
-        previous: unknown[];
-        source: string;
-        index: number;
-        indices: number[];
-      }>
-    >();
-  readonly change =
-    output<
-      CustomEvent<{
-        value: unknown;
-        values: unknown[];
-        previous: unknown[];
-        source: string;
-        index: number;
-        indices: number[];
-      }>
-    >();
+  readonly undoExpire = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>
+  >();
+  readonly changeRequest = output<
+    CustomEvent<{
+      value: unknown;
+      values: unknown[];
+      previous: unknown[];
+      source: string;
+      index: number;
+      indices: number[];
+    }>
+  >();
+  readonly change = output<
+    CustomEvent<{
+      value: unknown;
+      values: unknown[];
+      previous: unknown[];
+      source: string;
+      index: number;
+      indices: number[];
+    }>
+  >();
   readonly action =
     output<
       CustomEvent<{ value: unknown; index: number; button: HTMLElement }>
@@ -293,6 +621,75 @@ export class WarButtonGroup {
   readonly overflowChange = output<CustomEvent<{ count: number }>>();
   readonly responsiveChange =
     output<CustomEvent<{ mode: string; active: boolean }>>();
+  readonly buttonGroupPageChange =
+    output<
+      CustomEvent<{ page: number; previousPage: number; totalPages: number }>
+    >();
+  readonly buttonGroupRangeChange = output<
+    CustomEvent<{
+      preset: string | null;
+      start: string | null;
+      end: string | null;
+      valid: boolean;
+      data: unknown;
+    }>
+  >();
+  readonly buttonGroupSplitSelect =
+    output<
+      CustomEvent<{ value: unknown; label: string; remembered: boolean }>
+    >();
+  readonly buttonGroupRovingChange =
+    output<CustomEvent<{ index: number; value: unknown; total: number }>>();
+  readonly buttonGroupShortcut = output<
+    CustomEvent<{
+      key: string;
+      combo: string;
+      value: unknown;
+      index: number;
+      kind: string;
+    }>
+  >();
+  readonly buttonGroupPersist =
+    output<CustomEvent<{ action: string; key: string; ok: boolean }>>();
+  readonly buttonGroupToolbarCollapse = output<
+    CustomEvent<{
+      state: string;
+      collapsedGroups: string[];
+      availableWidth: number;
+    }>
+  >();
+  readonly buttonGroupInteraction = output<
+    CustomEvent<{
+      kind: string;
+      value: string | number | boolean | null;
+      values: (string | number | boolean)[];
+      index: number;
+      pattern: string;
+      mode: string;
+      source: string;
+      timestamp: number;
+    }>
+  >();
+  readonly buttonGroupAnnounce =
+    output<CustomEvent<{ message: string; level: string }>>();
+  readonly buttonGroupKey =
+    output<
+      CustomEvent<{ key: string; action: string; button?: HTMLElement }>
+    >();
+  readonly buttonGroupChangeSummary =
+    output<CustomEvent<{ summary: string }>>();
+  readonly localechange =
+    output<CustomEvent<{ locale: string; direction: string }>>();
+  readonly buttonGroupError = output<
+    CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>
+  >();
+  readonly buttonGroupDiagnostics =
+    output<CustomEvent<{ localOnly: true; enabled: boolean }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -394,6 +791,156 @@ export class WarButtonGroup {
       if (menuLabel !== undefined) control.menuLabel = menuLabel;
       const overflowLabel = this.overflowLabel();
       if (overflowLabel !== undefined) control.overflowLabel = overflowLabel;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const mixedValues = this.mixedValues();
+      if (mixedValues !== undefined) control.mixedValues = mixedValues;
+      const page = this.page();
+      if (page !== undefined) control.page = page;
+      const totalPages = this.totalPages();
+      if (totalPages !== undefined) control.totalPages = totalPages;
+      const siblingCount = this.siblingCount();
+      if (siblingCount !== undefined) control.siblingCount = siblingCount;
+      const rangeStart = this.rangeStart();
+      if (rangeStart !== undefined) control.rangeStart = rangeStart;
+      const rangeEnd = this.rangeEnd();
+      if (rangeEnd !== undefined) control.rangeEnd = rangeEnd;
+      const splitMenu = this.splitMenu();
+      if (splitMenu !== undefined) control.splitMenu = splitMenu;
+      const splitRemember = this.splitRemember();
+      if (splitRemember !== undefined) control.splitRemember = splitRemember;
+      const roving = this.roving();
+      if (roving !== undefined) control.roving = roving;
+      const rovingWrap = this.rovingWrap();
+      if (rovingWrap !== undefined) control.rovingWrap = rovingWrap;
+      const shortcuts = this.shortcuts();
+      if (shortcuts !== undefined) control.shortcuts = shortcuts;
+      const options = this.options();
+      if (options !== undefined) control.options = options;
+      const optionFields = this.optionFields();
+      if (optionFields !== undefined) control.optionFields = optionFields;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const toolbarPriority = this.toolbarPriority();
+      if (toolbarPriority !== undefined)
+        control.toolbarPriority = toolbarPriority;
+      const toolbarRules = this.toolbarRules();
+      if (toolbarRules !== undefined) control.toolbarRules = toolbarRules;
+      const interaction = this.interaction();
+      if (interaction !== undefined) control.interaction = interaction;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const pointerDisabled = this.pointerDisabled();
+      if (pointerDisabled !== undefined)
+        control.pointerDisabled = pointerDisabled;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const customPalette = this.customPalette();
+      if (customPalette !== undefined) control.customPalette = customPalette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const windowOffset = this.windowOffset();
+      if (windowOffset !== undefined) control.windowOffset = windowOffset;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const sharedObservers = this.sharedObservers();
+      if (sharedObservers !== undefined)
+        control.sharedObservers = sharedObservers;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const partialContent = this.partialContent();
+      if (partialContent !== undefined) control.partialContent = partialContent;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const invalidContent = this.invalidContent();
+      if (invalidContent !== undefined) control.invalidContent = invalidContent;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
+      const buttonFormatter = this.buttonFormatter();
+      if (buttonFormatter !== undefined)
+        control.buttonFormatter = buttonFormatter;
     });
   }
 
@@ -558,5 +1105,148 @@ export class WarButtonGroup {
     const customEvent = event as CustomEvent<{ mode: string; active: boolean }>;
 
     this.responsiveChange.emit(customEvent);
+  }
+
+  protected handleonButtonGroupPageChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      previousPage: number;
+      totalPages: number;
+    }>;
+
+    this.buttonGroupPageChange.emit(customEvent);
+  }
+
+  protected handleonButtonGroupRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      preset: string | null;
+      start: string | null;
+      end: string | null;
+      valid: boolean;
+      data: unknown;
+    }>;
+
+    this.buttonGroupRangeChange.emit(customEvent);
+  }
+
+  protected handleonButtonGroupSplitSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      label: string;
+      remembered: boolean;
+    }>;
+
+    this.buttonGroupSplitSelect.emit(customEvent);
+  }
+
+  protected handleonButtonGroupRovingChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      index: number;
+      value: unknown;
+      total: number;
+    }>;
+
+    this.buttonGroupRovingChange.emit(customEvent);
+  }
+
+  protected handleonButtonGroupShortcut(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      combo: string;
+      value: unknown;
+      index: number;
+      kind: string;
+    }>;
+
+    this.buttonGroupShortcut.emit(customEvent);
+  }
+
+  protected handleonButtonGroupPersist(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      action: string;
+      key: string;
+      ok: boolean;
+    }>;
+
+    this.buttonGroupPersist.emit(customEvent);
+  }
+
+  protected handleonButtonGroupToolbarCollapse(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      state: string;
+      collapsedGroups: string[];
+      availableWidth: number;
+    }>;
+
+    this.buttonGroupToolbarCollapse.emit(customEvent);
+  }
+
+  protected handleonButtonGroupInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      kind: string;
+      value: string | number | boolean | null;
+      values: (string | number | boolean)[];
+      index: number;
+      pattern: string;
+      mode: string;
+      source: string;
+      timestamp: number;
+    }>;
+
+    this.buttonGroupInteraction.emit(customEvent);
+  }
+
+  protected handleonButtonGroupAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      message: string;
+      level: string;
+    }>;
+
+    this.buttonGroupAnnounce.emit(customEvent);
+  }
+
+  protected handleonButtonGroupKey(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      action: string;
+      button?: HTMLElement;
+    }>;
+
+    this.buttonGroupKey.emit(customEvent);
+  }
+
+  protected handleonButtonGroupChangeSummary(event: Event): void {
+    const customEvent = event as CustomEvent<{ summary: string }>;
+
+    this.buttonGroupChangeSummary.emit(customEvent);
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      direction: string;
+    }>;
+
+    this.localechange.emit(customEvent);
+  }
+
+  protected handleonButtonGroupError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>;
+
+    this.buttonGroupError.emit(customEvent);
+  }
+
+  protected handleonButtonGroupDiagnostics(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      localOnly: true;
+      enabled: boolean;
+    }>;
+
+    this.buttonGroupDiagnostics.emit(customEvent);
   }
 }

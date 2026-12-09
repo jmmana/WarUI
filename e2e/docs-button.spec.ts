@@ -32,6 +32,7 @@ for (const [id, role, name] of examples) {
 
 test('the WarButton API comes from the manifest', async ({ page }) => {
   await page.goto('/components/button/variants/');
+  await page.getByText('API reference', { exact: true }).click();
   const table = page.getByRole('table', { name: 'war-button manifest' });
   await expect(
     table.getByRole('row', { name: /^Event war-click/ }),

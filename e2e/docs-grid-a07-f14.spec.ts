@@ -6,12 +6,12 @@ test('formats the margin, keeps the sort and follows the export mode', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A07-F14/');
-  const table = page.getByRole('table', { name: 'Sales' });
+  const table = page.getByRole('grid', { name: 'Sales' });
   await expect(table.getByRole('row').nth(1)).toContainText('Gamma');
-  await expect(table.getByRole('cell', { name: '25.0%' })).toBeVisible();
+  await expect(table.getByRole('gridcell', { name: '25.0%' })).toBeVisible();
   await page.getByLabel('Use formatter').uncheck();
   await expect(
-    table.getByRole('cell', { name: '0.25', exact: true }),
+    table.getByRole('gridcell', { name: '0.25', exact: true }),
   ).toBeVisible();
   await expect(table.getByRole('row').nth(1)).toContainText('Gamma');
   await page.getByRole('button', { name: 'Export CSV' }).click();

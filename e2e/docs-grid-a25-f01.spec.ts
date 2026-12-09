@@ -7,7 +7,7 @@ test('renders the default themed grid and inspects its tokens', async ({
 }) => {
   await page.goto('/components/grid/GRID-A25-F01/');
   const grid = page.getByRole('grid', { name: 'Orders' });
-  await expect(grid.getByRole('row')).toHaveCount(51);
+  await expect(grid).toHaveAttribute('aria-rowcount', '51');
   await expect(
     page.getByRole('button', { name: 'Save changes' }),
   ).toBeVisible();

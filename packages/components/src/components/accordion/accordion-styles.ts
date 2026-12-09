@@ -1,0 +1,101 @@
+import { css } from 'lit';
+
+export const accordionStyles = css`
+  :host {
+    display: block;
+  }
+  .empty {
+    padding: var(--war-space-md);
+  }
+`;
+
+export const accordionItemStyles = css`
+  :host {
+    display: block;
+    border-block-end: var(--war-border-width) solid var(--war-color-border);
+  }
+  :host([hidden]) {
+    display: none;
+  }
+  .heading {
+    display: flex;
+  }
+  button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--war-space-sm);
+    min-block-size: 2.75rem;
+    padding: var(--war-space-sm) var(--war-space-md);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  button:disabled,
+  button[aria-disabled='true'] {
+    cursor: default;
+  }
+  button:disabled {
+    opacity: 0.55;
+  }
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .text.inline {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--war-space-sm);
+  }
+  .subtitle {
+    font-size: 0.875em;
+    opacity: 0.8;
+  }
+  .inline .subtitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-inline-size: 0;
+  }
+  .indicator {
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    flex: none;
+    border-inline-end: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform var(--war-accordion-indicator-duration, 200ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .indicator {
+      transition: none;
+    }
+  }
+  button[aria-expanded='true'] .indicator {
+    transform: rotate(225deg);
+  }
+  .panel {
+    padding: var(--war-space-sm) var(--war-space-md) var(--war-space-md);
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .footer {
+    display: flex;
+    gap: var(--war-space-sm);
+    margin-block-start: var(--war-space-sm);
+    justify-content: var(--war-accordion-footer-justify, flex-start);
+  }
+  .footer.divider {
+    border-block-start: var(--war-border-width) solid var(--war-color-border);
+    padding-block-start: var(--war-space-sm);
+  }
+  .footer[hidden] {
+    display: none;
+  }
+`;

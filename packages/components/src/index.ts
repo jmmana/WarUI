@@ -14,6 +14,7 @@ export { syncDecorative, type SemanticRole } from './base/decorative.js';
 export { forcedColors, printHidden, reducedMotion } from './base/styles.js';
 export { defineWarElement } from './base/registration.js';
 export { WarElement } from './base/war-element.js';
+export { WarUIConfig, type WarUIConfigValues } from './base/war-ui-config.js';
 export { FocusRestoreController } from './controllers/focus-restore.js';
 export {
   LiveRegionController,
@@ -184,7 +185,19 @@ export {
   type WarEmptyStateActionDetail,
   type WarEmptyStateType,
 } from './components/empty-state/war-empty-state.js';
-export { WarCollapse, type WarCollapseAlternative, type WarCollapseAnimation, type WarCollapseAnnounceLevel, type WarCollapseItemState, type WarCollapseKey, type WarCollapseMotion, type WarCollapseSize, type WarCollapseSource, type WarCollapseTextAlternative, type WarCollapseToggleDetail } from './components/collapse/war-collapse.js';
+export {
+  WarCollapse,
+  type WarCollapseAlternative,
+  type WarCollapseAnimation,
+  type WarCollapseAnnounceLevel,
+  type WarCollapseItemState,
+  type WarCollapseKey,
+  type WarCollapseMotion,
+  type WarCollapseSize,
+  type WarCollapseSource,
+  type WarCollapseTextAlternative,
+  type WarCollapseToggleDetail,
+} from './components/collapse/war-collapse.js';
 export {
   WarButtonGroup,
   type WarButtonGroupAction,
@@ -212,7 +225,6 @@ export {
   type WarCountdownTickDetail,
   type WarCountdownWorkCalendar,
 } from './components/countdown/war-countdown.js';
-export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
 export {
   WarAvatarGroup,
   type WarAvatarGroupLayout,

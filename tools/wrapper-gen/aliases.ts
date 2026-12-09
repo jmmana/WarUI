@@ -6,6 +6,16 @@
  * table in step with the component sources.
  */
 export const typeAliases: Readonly<Record<string, string>> = {
+  WarAccordionExpandMode: "'single' | 'multiple'",
+  WarAccordionOverflowPolicy: "'close-oldest' | 'close-newest' | 'block'",
+  WarAccordionModeChangeStrategy:
+    "'keep-first' | 'keep-last-opened' | 'keep-focused' | 'collapse-all'",
+  WarAccordionData: 'Readonly<Record<string, unknown>>',
+  WarAccordionItemSubtitlePosition: "'below' | 'inline'",
+  WarAccordionItemIconPosition: "'start' | 'end'",
+  WarAccordionItemIndicatorPosition: "'start' | 'end' | 'none'",
+  WarAccordionItemFooterAlign: "'start' | 'center' | 'end' | 'space-between'",
+  WarGridSelectionMode: "'none' | 'single' | 'multiple'",
   WarTone: "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
   WarAppearance: "'filled' | 'outlined' | 'soft'",
   WarSize: "'xs' | 'sm' | 'md' | 'lg' | 'xl'",
@@ -71,6 +81,47 @@ export const typeAliases: Readonly<Record<string, string>> = {
     "{ action: 'click' | 'dismiss' | 'restore' | 'clear' | 'tooltip'; value: number | null }",
   Message:
     "string | { type: 'plural' | 'select'; argument: string; variants: Record<string, unknown> }",
+  WarCopyFormat: "'text' | 'html' | 'tsv' | 'csv' | 'image'",
+  WarCopySize: "'xs' | 'sm' | 'md' | 'lg' | 'xl'",
+  WarCopyVariant: "'filled' | 'outlined' | 'ghost'",
+  WarCopyTooltipPlacement:
+    "'top' | 'top-start' | 'top-end' | 'bottom' | 'bottom-start' | 'bottom-end' | 'start' | 'end'",
+  WarCopyToastPosition:
+    "'top' | 'top-start' | 'top-end' | 'bottom' | 'bottom-start' | 'bottom-end'",
+  WarCopyAnimation: "'none' | 'pulse' | 'draw'",
+  WarCopyFallback: "'auto' | 'legacy' | 'manual' | 'none'",
+  WarCopyMask: "boolean | 'auto' | 'all' | 'last4' | 'edges'",
+  WarCopyConfirmOption:
+    'boolean | string | ((context: { format: string; source: string; sensitive: boolean; itemId?: string }) => boolean | Promise<boolean>)',
+  WarCopyItem:
+    '{ id?: string; label?: string; value: string; format?: string; language?: string; sensitive?: boolean; disabled?: boolean }',
+  WarCopyFailureReason:
+    "'empty' | 'blocked' | 'missing-target' | 'invalid' | 'too-large' | 'source' | 'before-copy' | 'timeout' | 'transform' | 'denied' | 'unsupported' | 'disabled' | 'canceled'",
+  WarCopyContext: '{ signal: AbortSignal }',
+  WarCopyBeforeHook:
+    '((context: { value: string; text: string; html?: string; format: string; source: string; language: string; signal: AbortSignal }) => unknown)',
+  WarCopyInteractionDetail:
+    '{ action: string; result?: string; format: string; method?: string; source?: string; reason?: string; trigger: string; sensitive: boolean; length?: number; itemId?: string; sequence: number; timestamp: number }',
+  WarClipboard:
+    '{ writeText(text: string): Promise<void>; write?(items: ClipboardItem[]): Promise<void>; readText?(): Promise<string> }',
+  WarCopyErrorMessages: 'Partial<Record<string, string>>',
+  WarCopyClock:
+    '{ now(): number; setTimeout(callback: () => void, delay: number): unknown; clearTimeout(handle: unknown): void }',
+  WarCopyDetail:
+    '{ text?: string; value?: string; html?: string; format: string; source: string; language: string; masked?: boolean; itemId?: string; itemIndex?: number }',
+  WarCopyBeforeEventDetail:
+    '{ value: string; text: string; html?: string; format: string; source: string; language: string }',
+  WarCopySuccessDetail:
+    "{ text: string; value: string; html?: string; format: string; source: string; language: string; masked?: boolean; itemId?: string; itemIndex?: number; method: 'clipboard' | 'legacy'; fallback: boolean; degraded: boolean; result: 'success'; timestamp: number }",
+  WarCopyErrorDetail:
+    '{ reason: string; error?: unknown; manual?: boolean; format?: string; result?: string; timestamp?: number; itemId?: string; itemIndex?: number }',
+  WarCopyStateDetail: "{ state: 'idle' | 'success' | 'error' }",
+  WarCopyEmptyDetail: '{ empty: boolean }',
+  WarCopyClearDetail: '{ cleared: boolean; reason?: string; error?: unknown }',
+  WarCopyLocaleChangeDetail:
+    "{ locale: string; previous: string; direction: 'ltr' | 'rtl' }",
+  ColorPalette:
+    '{ name: string; kind: string; colorBlindSafe: boolean; colors: readonly string[] }',
 };
 
 /** Replaces every known alias in a type text by its expansion. */

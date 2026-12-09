@@ -6,19 +6,22 @@ test('renders raw and formatted markup as isolated literal cell text', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A29-F01/');
-  const table = page.getByRole('table', { name: 'User comments' });
+  const grid = page.getByRole('grid', { name: 'User comments' });
   await expect(
-    table.getByRole('cell', { name: '<script>0</script>' }),
+    grid.locator('[data-custom="1"]', { hasText: '<script>0</script>' }),
   ).toHaveAttribute('dir', 'auto');
-  await expect(table.locator('tbody script, tbody img')).toHaveCount(0);
+  await expect(grid.locator('script, img')).toHaveCount(0);
   await expect(
-    table.getByRole('cell', { name: '&lt;b&gt;encoded text&lt;/b&gt;' }),
+    grid.getByRole('gridcell', { name: '&lt;b&gt;encoded text&lt;/b&gt;' }),
   ).toBeVisible();
   await page
     .getByRole('checkbox', { name: 'Return markup from formatter' })
     .check();
   await expect(
-    table.getByRole('cell', { name: '<b>Needs review</b>' }),
+    grid.getByRole('gridcell', { name: '<b>Needs review</b>' }),
   ).toBeVisible();
-  await expect(table.locator('tbody b')).toHaveCount(0);
+  await expect(grid.locator('b')).toHaveCount(0);
+  await expect(
+    page.getByRole('status', { name: 'Cell inspection' }),
+  ).toHaveText('0 elements · 1 text nodes');
 });

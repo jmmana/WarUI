@@ -3,6 +3,14 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-switch @ref="element" @attributes="ElementAttributes">
+    @if (DescriptionContent is not null)
+    {
+        <span slot="description">@DescriptionContent</span>
+    }
+    @if (HelpContent is not null)
+    {
+        <span slot="help">@HelpContent</span>
+    }
     @ChildContent
 </war-switch>
 

@@ -1,6 +1,10 @@
-import { createCycleEngine, formatCyclePath } from '@warlockcode/warui-core';
+import {
+  createCycleEngine,
+  createGrid,
+  formatCyclePath,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const engine = createCycleEngine();
 engine.setCells({ A1: 5, B1: '=A1*2', C1: '=B1+1' });
@@ -13,14 +17,7 @@ export default {
   description: 'Create and break a circular reference between formulas.',
   expectedBehavior:
     'Creating the cycle shows #CYCLE! in A1, B1 and C1 and the path. Breaking it restores the numbers.',
-  controls: [
-    {
-      name: 'showPath',
-      label: 'Show cycle path',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -40,56 +37,68 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
+  render(host) {
     const engine = createCycleEngine();
     engine.setCells({ A1: 5, B1: '=A1*2', C1: '=B1+1' });
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Formula cells';
-    const head = table.createTHead().insertRow();
-    const body = table.createTBody().insertRow();
-    const cells = ['A1', 'B1', 'C1'].map((address) => {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = address.slice(0, 1);
-      head.append(th);
-      const td = body.insertCell();
-      td.tabIndex = 0;
-      return { address, td };
+    const addresses: Record<string, string> = { a: 'A1', b: 'B1', c: 'C1' };
+    let showPath = true;
+    const grid = createGrid<Record<string, string>>({
+      batching: 'sync',
+      getRowId: (row) => row.id ?? '1',
+      rows: [{ id: '1', a: '', b: '', c: '' }],
+      columns: ['a', 'b', 'c'].map((id) => ({
+        id,
+        field: id,
+        header: id.toUpperCase(),
+        width: 140,
+      })),
     });
-    const panel = doc.createElement('p');
-    panel.setAttribute('role', 'status');
-    panel.setAttribute('aria-label', 'Cycle path');
-    const paint = () => {
-      for (const { address, td } of cells) {
+    const demo = mountGridDemo<Record<string, string>>(host, {
+      grid,
+      label: 'Formula cells',
+      height: 120,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+      cellClass: (_row, columnId) =>
+        engine.getCellClass(addresses[columnId] ?? ''),
+      renderCell(cell, _row, columnId) {
+        const address = addresses[columnId] ?? '';
         const aria = engine.getCellAria(address);
-        td.textContent = engine.getDisplay(address);
-        td.className = engine.getCellClass(address);
+        cell.textContent = engine.getDisplay(address);
+        const owner = cell.parentElement;
         if (aria.invalid) {
-          td.setAttribute('aria-invalid', 'true');
-          td.title = aria.description;
-          td.setAttribute('aria-description', aria.description);
+          owner?.setAttribute('aria-invalid', 'true');
+          owner?.setAttribute('title', aria.description);
+          owner?.setAttribute('aria-description', aria.description);
         } else {
-          td.removeAttribute('aria-invalid');
-          td.removeAttribute('title');
-          td.removeAttribute('aria-description');
+          owner?.removeAttribute('title');
+          owner?.removeAttribute('aria-description');
         }
-      }
+        return true;
+      },
+    });
+    const panel = demo.output('Cycle path', 'No cycles', 'Cycles');
+    const paint = () => {
       const paths = engine.findCycles();
-      panel.hidden = values.showPath === false;
-      panel.textContent = paths.length
+      panel.style.display = showPath ? '' : 'none';
+      panel.value = paths.length
         ? paths.map(formatCyclePath).join('; ')
         : 'No cycles';
+      demo.refresh();
     };
-    const create = action(doc, 'Create cycle', () => {
+    demo.toggle('Show cycle path', true, (on) => {
+      showPath = on;
+      paint();
+    });
+    demo.button('Create cycle', () => {
       engine.setCell('A1', '=C1');
       paint();
     });
-    const fix = action(doc, 'Break cycle', () => {
+    demo.button('Break cycle', () => {
       engine.setCell('A1', 5);
       paint();
     });
     paint();
-    host.append(create, fix, table, panel);
   },
 } satisfies Example;

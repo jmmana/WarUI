@@ -6,6 +6,7 @@ test('resizes under strict CSP and detects an unauthorized inline style', async 
   page,
 }) => {
   await page.goto('/components/grid/GRID-A29-F05/');
+  await expect(page.getByRole('grid', { name: 'People' })).toBeVisible();
   const frame = page.frameLocator('iframe[title="Grid under strict CSP"]');
   const header = frame.getByRole('columnheader', { name: 'Name' });
   await expect(header).toHaveCSS('inline-size', '160px');

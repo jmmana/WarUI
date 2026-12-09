@@ -1,0 +1,3 @@
+import { tabsFeatureExample } from '../../lib/tabs-feature-example.js';
+
+export default tabsFeatureExample('TABS-A11-F12');

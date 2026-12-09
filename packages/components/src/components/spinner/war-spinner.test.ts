@@ -32,7 +32,7 @@ function one(spinner: WarSpinner, selector: string): HTMLElement {
 }
 
 function dash(spinner: WarSpinner): string {
-  return one(spinner, '.arc').getAttribute('style') ?? '';
+  return (one(spinner, '.arc').getAttribute('style') ?? '').replace(/:\s*/g, ': ');
 }
 
 function styleText(): string {

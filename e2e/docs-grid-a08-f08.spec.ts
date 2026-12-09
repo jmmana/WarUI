@@ -34,7 +34,11 @@ test('reorders a column by dragging and logs the move', async ({ page }) => {
     'columnMoved priority 2->1 source=pointer',
   );
   await expect(
-    grid.getByRole('row').nth(1).getByRole('gridcell').nth(1),
+    grid
+      .locator('[role=rowgroup] [role=row]')
+      .first()
+      .getByRole('gridcell')
+      .nth(1),
   ).toHaveText('Priority 1');
 });
 

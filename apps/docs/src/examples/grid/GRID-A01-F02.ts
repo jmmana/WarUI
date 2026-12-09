@@ -1,18 +1,15 @@
 import { createGrid, type ColumnDef } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeople, mountGridDemo, type Person } from './_demo/index.js';
 
-const orders = [
-  { id: 'W-100', customer: 'Anika', item: 'Pencil', quantity: 3, price: 4 },
-  { id: 'W-101', customer: 'Mateo', item: 'Notebook', quantity: 2, price: 9 },
-];
-type Order = (typeof orders)[number];
-const columns: readonly ColumnDef<Order>[] = [
-  { id: 'Order', field: 'id' },
-  { id: 'Customer', field: 'customer' },
-  { id: 'Item', field: 'item' },
-  { id: 'Quantity', field: 'quantity' },
-  { id: 'Price', field: 'price' },
+const people = createPeople();
+const columns: readonly ColumnDef<Person>[] = [
+  { id: 'Id', field: 'id', width: 72 },
+  { id: 'Name', field: 'name', width: 170 },
+  { id: 'Age', field: 'age', width: 92 },
+  { id: 'Company', field: 'company', width: 160 },
+  { id: 'Registered', field: 'registered', width: 128 },
+  { id: 'Email', field: 'email', width: 260 },
 ];
 const source = `import { createGrid, type ColumnDef } from '@warlockcode/warui-core';
 
@@ -30,7 +27,7 @@ export default {
   description:
     'Edit column definitions. A valueGetter takes precedence over field lookup in TypeScript.',
   expectedBehavior:
-    'A valid configuration updates the table. Invalid changes show a path and preserve the last valid table.',
+    'A valid configuration rebuilds the grid with the new columns. Invalid changes show a path and keep the last valid grid.',
   status: 'experimental',
   controls: [],
   api: [
@@ -78,56 +75,53 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const editor = doc.createElement('textarea');
-    editor.value = JSON.stringify(columns, null, 2);
-    editor.rows = 9;
-    editor.setAttribute('aria-describedby', 'column-error');
-    const label = doc.createElement('label');
-    label.append('Column definitions (JSON) ', editor);
+    const build = (
+      definitions: readonly ColumnDef<Person>[],
+      warnings: string[],
+    ) =>
+      createGrid<Person>({
+        rows: people,
+        columns: definitions,
+        strict: strict.checked,
+        batching: 'sync',
+        getRowId: (row) => String(row.id),
+        defaultColDef: { sortable: true },
+        onWarning: (message) => warnings.push(message),
+      });
     const strict = doc.createElement('input');
     strict.type = 'checkbox';
     strict.checked = true;
-    const mode = doc.createElement('label');
-    mode.append(strict, ' Strict validation');
+    const demo = mountGridDemo<Person>(target, {
+      grid: build(columns, []),
+      editable: ['Name', 'Age', 'Company', 'Email'],
+    });
+    const editor = doc.createElement('textarea');
+    editor.value = JSON.stringify(columns, null, 2);
+    editor.rows = 9;
+    editor.dir = 'ltr';
+    editor.id = 'grid-a01-f02-columns';
+    editor.setAttribute('aria-describedby', 'column-error');
+    const label = doc.createElement('label');
+    label.htmlFor = editor.id;
+    label.textContent = 'Column definitions (JSON)';
     const error = doc.createElement('p');
     error.id = 'column-error';
     error.setAttribute('role', 'alert');
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Orders';
+    const box = demo.box('Column definitions');
+    const mode = doc.createElement('label');
+    mode.append(strict, ' Strict validation');
+    box.append(label, editor, mode, error);
 
     const apply = () => {
       const warnings: string[] = [];
       try {
         const definitions = JSON.parse(
           editor.value,
-        ) as readonly ColumnDef<Order>[];
-        const grid = createGrid({
-          rows: orders,
-          columns: definitions,
-          strict: strict.checked,
-          onWarning: (message) => warnings.push(message),
-        });
-        const header = doc.createElement('thead');
-        const heading = header.insertRow();
-        for (const column of grid.getColumns()) {
-          const cell = doc.createElement('th');
-          cell.scope = 'col';
-          cell.textContent = column.id;
-          heading.append(cell);
-        }
-        const body = doc.createElement('tbody');
-        for (const row of grid.getVisibleRows()) {
-          const tr = body.insertRow();
-          for (const column of grid.getColumns()) {
-            tr.insertCell().textContent = String(
-              grid.getCellValue(row, column.id) ?? '',
-            );
-          }
-        }
-        grid.dispose();
-        table.tHead?.remove();
-        table.tBodies[0]?.remove();
-        table.append(header, body);
+        ) as readonly ColumnDef<Person>[];
+        const next = build(definitions, warnings);
+        const previous = demo.grid;
+        demo.setGrid(next);
+        previous.dispose();
         error.textContent = warnings.join(' ');
         editor.removeAttribute('aria-invalid');
       } catch (problem) {
@@ -138,8 +132,6 @@ export default {
         editor.setAttribute('aria-invalid', 'true');
       }
     };
-
-    target.append(label, mode, action(doc, 'Apply', apply), error, table);
-    apply();
+    box.append(demo.button('Apply', apply, { primary: true }));
   },
 } satisfies Example;

@@ -1,6 +1,10 @@
 ---
+import CodeViewer from '../../../components/CodeViewer.astro';
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
+import { featureNumber } from '../../../lib/numbering.js';
+import { componentNameFor, featureCode, featureHref } from '../../../lib/feature-urls.js';
+import { FULL_WIDTH_DEMOS, usesLayoutV2 } from '../../../lib/layout.js';
 import { examples, frameworks, type Framework } from '../../../lib/examples.js';
 import {
   STATUS_LABEL,
@@ -27,17 +31,26 @@ export function getStaticPaths() {
   const planned = specs
     .filter((spec) => !shippedGrid.has(spec.id))
     .map((spec) => ({ params: { component: 'grid', feature: spec.id }, props: { example: undefined, spec } }));
-  return [...shipped, ...planned];
+  const all = [...shipped, ...planned];
+  // Layout v2 components also get the numbered URL (WarGrid-001-0001); the old id URL redirects to it.
+  const aliases = all.flatMap((entry) => {
+    const code = usesLayoutV2(entry.params.component) ? featureCode(entry.params.component, entry.params.feature) : undefined;
+    return code ? [{ ...entry, params: { ...entry.params, feature: code } }] : [];
+  });
+  return [...all, ...aliases];
 }
 
 const { example, spec } = Astro.props as { example?: Example; spec?: Spec };
 const { component } = Astro.params as { component: string };
+const v2 = usesLayoutV2(component);
 const id = example?.featureId ?? spec?.id ?? '';
 const title = example?.title ?? spec?.title ?? id;
 const shipped = Boolean(example);
 const api = example ? (example.api ?? apiRows(example.element)) : [];
 const sources = Object.entries(frameworks) as [Framework, string][];
-const componentName = componentBySlug.get(component)?.name ?? (component === 'fixture' ? 'Test fixtures' : component);
+const componentName = componentNameFor(component) ?? (component === 'fixture' ? 'Test fixtures' : component);
+const num = featureNumber(id, componentNameFor(component));
+const anchor = num ? `c${num.componentNo}-f${num.featureNo}` : undefined;
 const area = spec ? areaByCode.get(spec.area) : undefined;
 
 const sequence: { id: string; title: string; path: string }[] =
@@ -48,7 +61,126 @@ const index = sequence.findIndex((item) => item.id === id);
 const prev = index > 0 ? sequence[index - 1] : undefined;
 const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : undefined;
 ---
-<Docs title={title} component={component} current={id} description={example?.description ?? spec?.summary}>
+<Docs v2={v2} canonicalPath={v2 && num ? featureHref(component, id) : undefined} title={v2 && num ? `${num.code} ${title}` : title} component={component} current={id} description={example?.description ?? spec?.summary}>
+  {v2 ? (
+  <article class="feature fv2" data-feature-id={id}>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href={href('/components/')}>Components</a><span aria-hidden="true">/</span>
+      <a href={href(`/components/${component}/`)}>{componentName}</a>
+      {area && <><span aria-hidden="true">/</span><span>{area.title}</span></>}
+    </nav>
+    <h1 id={anchor}>{title}{anchor && <a class="permalink" href={`#${anchor}`} aria-label="Link to this feature">#</a>}</h1>
+    {num && <p class="numbers"><span class="code">{num.code}</span><span class="label">{num.label}</span></p>}
+    <div class="feature-meta">
+      {spec && !num && <span class="tag">{spec.id}</span>}
+      {spec && <span class="tag">{spec.priority}</span>}
+      {spec?.scope && <span class="tag">{spec.scope}</span>}
+      <span class={`pill s-${shipped ? 'shipped' : 'planned'}`}>{shipped ? STATUS_LABEL.shipped : STATUS_LABEL.planned}</span>
+      {example && <span class="tag status">{example.status ?? 'experimental'}</span>}
+    </div>
+    <p class="summary">{example?.description ?? spec?.summary}</p>
+    {!shipped && (
+      <p class="notice"><strong>Planned.</strong> This page shows the specification from issue <a href={`https://github.com/jmmana/warui/issues/${spec?.issue}`}>#{spec?.issue}</a>. The live example, source for every framework and the API reference replace it when the feature ships.</p>
+    )}
+
+    <div class="tabbox" data-tabbox>
+      <div class="tabbar" role="tablist" aria-label="Example views">
+        <button type="button" role="tab" id="tab-example" aria-controls="example" aria-selected="false" tabindex="-1" data-view-tab="example">Example</button>
+        <button type="button" role="tab" id="tab-demo" aria-controls="demo" aria-selected="true" tabindex="0" data-view-tab="demo">Demo</button>
+      </div>
+      <div class="tabpanels">
+        <div role="tabpanel" id="example" aria-labelledby="tab-example" data-tabpanel="example">
+          <h2 class="sr-only">Example source</h2>
+          {example ? (
+            <CodeViewer example={example} />
+          ) : (
+            <p class="placeholder">The source appears here when this feature ships.</p>
+          )}
+        </div>
+        <div role="tabpanel" id="demo" aria-labelledby="tab-demo" data-tabpanel="demo">
+          <section aria-label="Live example">
+          <h2 class="sr-only">Live example</h2>
+          <div class:list={['stage', { small: !FULL_WIDTH_DEMOS.includes(component) }]} id="preview">
+            {example ? (
+              <>
+                <div class="demo" data-demo={example.path} data-module={example.module} aria-live="polite"></div>
+                <form data-controls hidden={example.controls.length === 0}>
+                  <fieldset>
+                    <legend>Example controls</legend>
+                    {example.controls.map((control) => (
+                      <label>
+                        {control.label}
+                        {control.type === 'checkbox'
+                          ? <input name={control.name} type="checkbox" checked={control.default} />
+                          : control.type === 'select'
+                          ? <select name={control.name}>
+                              {control.options.map((option) => (
+                                <option value={option.value} selected={control.default === option.value}>{option.label}</option>
+                              ))}
+                            </select>
+                          : control.type === 'number'
+                          ? <input name={control.name} type="number" value={control.default} min={control.min} max={control.max} />
+                          : <input name={control.name} type="text" value={control.default} />}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <button type="reset">Reset example</button>
+                </form>
+              </>
+            ) : (
+              <p class="placeholder">{spec?.liveExample || 'The live example appears here when this feature ships.'}</p>
+            )}
+          </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="panels">
+      <details class="panel" id="expected" open>
+        <summary>Expected behavior</summary>
+        <p class="expected">{example?.expectedBehavior ?? spec?.expected ?? 'Not specified yet.'}</p>
+      </details>
+      {api.length > 0 ? (
+        <details class="panel" id="api">
+          <summary>API reference</summary>
+          <div class="table-wrap">
+            <table>
+              <caption>{example?.element ? `${example.element} manifest` : `${id} API`}</caption>
+              <thead><tr><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+              <tbody>{api.map((item) => (
+                <tr><td>{item.kind}</td><th scope="row"><code>{item.name}</code></th>
+                  <td>{item.type ?? '—'}</td><td>{item.description ?? '—'}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </details>
+      ) : spec && spec.api.length > 0 && (
+        <details class="panel" id="api">
+          <summary>Planned API surface</summary>
+          <div class="api-chips">{spec.api.map((name) => <code>{name}</code>)}</div>
+        </details>
+      )}
+      {spec && spec.criteria.length > 0 && (
+        <details class="panel" id="criteria">
+          <summary>Acceptance criteria</summary>
+          <ul class="criteria">
+            {spec.criteria.map((item) => (
+              <li><span class:list={['ck', { on: shipped }]} aria-hidden="true">{shipped ? '✓' : ''}</span><span>{item}<span class="sr-only">{shipped ? ' (met)' : ' (pending)'}</span></span></li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+
+    {(prev || next) && (
+      <nav class="pager" aria-label="Previous and next feature">
+        {prev ? <a href={v2 ? featureHref(component, prev.id) : prev.path}><small>Previous</small><span class="t">{prev.title}</span></a> : <span></span>}
+        {next ? <a class="next" href={v2 ? featureHref(component, next.id) : next.path}><small>Next</small><span class="t">{next.title}</span></a> : <span></span>}
+      </nav>
+    )}
+  </article>
+  ) : (
   <article class="feature">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={href('/components/')}>Components</a><span aria-hidden="true">/</span>
@@ -168,14 +300,25 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
       </nav>
     )}
   </article>
+  )}
 
   <Fragment slot="rail">
     <div>
       <h2>On this page</h2>
       <ul>
-        <li><a href="#preview">Live example</a></li>
-        <li><a href="#expected">Expected behavior</a></li>
-        {example && <li><a href="#source">Source</a></li>}
+        {v2 ? (
+          <>
+            <li><a href="#example">Example</a></li>
+            <li><a href="#demo">Demo</a></li>
+            <li><a href="#expected">Expected behavior</a></li>
+          </>
+        ) : (
+          <>
+            <li><a href="#preview">Live example</a></li>
+            <li><a href="#expected">Expected behavior</a></li>
+            {example && <li><a href="#source">Source</a></li>}
+          </>
+        )}
         {(api.length > 0 || (spec?.api.length ?? 0) > 0) && <li><a href="#api">API</a></li>}
         {spec && spec.criteria.length > 0 && <li><a href="#criteria">Acceptance criteria</a></li>}
       </ul>
@@ -186,7 +329,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
         <h2>Depends on</h2>
         <ul>
           {spec.deps.map((dep) => (
-            <li><a href={featurePath('grid', dep)}><span class:list={['dot', featureStatus(dep)]} aria-hidden="true"></span> {specById.get(dep)?.title ?? dep}</a></li>
+            <li><a href={v2 ? featureHref('grid', dep) : featurePath('grid', dep)}><span class:list={['dot', featureStatus(dep)]} aria-hidden="true"></span> {v2 && featureNumber(dep, 'WarGrid') ? `${featureNumber(dep, 'WarGrid')?.featureNo} ` : ''}{specById.get(dep)?.title ?? dep}</a></li>
           ))}
         </ul>
       </div>
@@ -203,6 +346,8 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
   const form = document.querySelector<HTMLFormElement>('[data-controls]');
   const loader = demo?.dataset.module ? loaders[`../../${demo.dataset.module}`] : undefined;
   void (async () => {
+  // Layout v2 can open on the Example tab: wait until the Demo panel is shown so the example measures real space.
+  if (demo && !demo.getClientRects().length) await new Promise<void>((resolve) => document.addEventListener('war:demo-visible', () => resolve(), { once: true }));
   const example = loader ? (await loader()).default : undefined;
   if (demo && form && example) {
     const update = async (reset = false) => {
@@ -227,6 +372,98 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
   }
 
   })();
+
+  // Layout v2: Example / Demo tabs (WAI-ARIA tabs, automatic activation, RTL-aware, hash deep links).
+  const tabbox = document.querySelector<HTMLElement>('[data-tabbox]');
+  if (tabbox) {
+    const root = document.documentElement;
+    const views = [...tabbox.querySelectorAll<HTMLButtonElement>('[data-view-tab]')];
+    const alias: Record<string, string> = { example: 'example', source: 'example', demo: 'demo', preview: 'demo' };
+    const show = (view: string, options: { focus?: boolean; persist?: boolean } = {}): void => {
+      root.setAttribute('data-docs-tab', view);
+      for (const tab of views) {
+        const on = tab.dataset.viewTab === view;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        if (on && options.focus) tab.focus();
+      }
+      if (view === 'demo') document.dispatchEvent(new Event('war:demo-visible'));
+      if (options.persist) {
+        try { localStorage.setItem('warui-docs-tab', view); } catch { /* storage unavailable */ }
+        history.replaceState(null, '', `#${view}`);
+      }
+    };
+    show(root.getAttribute('data-docs-tab') === 'example' ? 'example' : 'demo');
+    views.forEach((tab, index) => {
+      tab.addEventListener('click', () => show(tab.dataset.viewTab ?? 'demo', { persist: true }));
+      tab.addEventListener('keydown', (event) => {
+        const rtl = root.dir === 'rtl';
+        const target = event.key === 'Home' ? views[0]
+          : event.key === 'End' ? views[views.length - 1]
+          : event.key === 'ArrowRight' ? views[(index + (rtl ? -1 : 1) + views.length) % views.length]
+          : event.key === 'ArrowLeft' ? views[(index + (rtl ? 1 : -1) + views.length) % views.length]
+          : undefined;
+        if (target) {
+          event.preventDefault();
+          show(target.dataset.viewTab ?? 'demo', { focus: true, persist: true });
+        }
+      });
+    });
+    const follow = (): void => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const view = alias[id];
+      if (view) {
+        show(view);
+        document.getElementById(view)?.scrollIntoView({ block: 'start' });
+      } else if (id) {
+        const panel = document.getElementById(id);
+        if (panel instanceof HTMLDetailsElement) panel.open = true;
+      }
+    };
+    window.addEventListener('hashchange', follow);
+    if (location.hash) follow();
+  }
+
+  // Layout v2 code viewer: file sub-tabs and copy with a fallback for browsers without the async clipboard.
+  for (const list of document.querySelectorAll<HTMLElement>('[data-file-tabs]')) {
+    const buttons = [...list.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const choose = (next: HTMLButtonElement, focus = false): void => {
+      for (const button of buttons) {
+        const on = button === next;
+        button.setAttribute('aria-selected', String(on));
+        button.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) next.focus();
+    };
+    buttons.forEach((button, index) => {
+      button.addEventListener('click', () => choose(button));
+      button.addEventListener('keydown', (event) => {
+        const rtl = document.documentElement.dir === 'rtl';
+        const target = event.key === 'Home' ? buttons[0] : event.key === 'End' ? buttons[buttons.length - 1]
+          : event.key === 'ArrowRight' ? buttons[(index + (rtl ? -1 : 1) + buttons.length) % buttons.length]
+          : event.key === 'ArrowLeft' ? buttons[(index + (rtl ? 1 : -1) + buttons.length) % buttons.length] : undefined;
+        if (target) { event.preventDefault(); choose(target, true); }
+      });
+    });
+  }
+  document.querySelector('[data-copy-v2]')?.addEventListener('click', () => {
+    const code = [...document.querySelectorAll<HTMLElement>('[data-code-viewer] [data-file] pre')].find((pre) => pre.getClientRects().length)?.textContent;
+    const status = document.querySelector('[data-copy-status]');
+    if (!status || !code) return;
+    const done = (ok: boolean): void => { status.textContent = ok ? 'Source copied.' : 'Copy unavailable. Select the source to copy it.'; };
+    const fallback = (): void => {
+      const area = document.createElement('textarea');
+      area.value = code; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.append(area); area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      area.remove(); done(ok);
+    };
+    if (navigator.clipboard) void navigator.clipboard.writeText(code).then(() => done(true), fallback);
+    else fallback();
+  });
 
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-source-tabs] [role=tab]')];
   function select(next: HTMLButtonElement, focus = false): void {
@@ -258,7 +495,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
     });
   });
   document.querySelector('[data-copy]')?.addEventListener('click', () => {
-    const code = document.querySelector('[role=tabpanel]:not([hidden]) code')?.textContent;
+    const code = document.querySelector('[data-source-tabs] ~ [role=tabpanel]:not([hidden]) code, .source > [role=tabpanel]:not([hidden]) code')?.textContent;
     const status = document.querySelector('[data-copy-status]');
     if (!status || !code) return;
     if (!navigator.clipboard) {

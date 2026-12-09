@@ -6,11 +6,11 @@ test('binds a literal label and title, and rejects string templates', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A29-F04/');
-  const table = page.getByRole('table', { name: 'Status templates' });
-  await expect(table.getByRole('status')).toHaveText('<b>Review</b>');
-  await expect(table.locator('b')).toHaveCount(0);
+  const grid = page.getByRole('grid', { name: 'Status templates' });
+  await expect(grid.getByRole('status')).toHaveText('<b>Review</b>');
+  await expect(grid.locator('b')).toHaveCount(0);
   await page.getByLabel('Bind to title attribute').check();
-  await expect(table.getByRole('status')).toHaveAttribute(
+  await expect(grid.getByRole('status')).toHaveAttribute(
     'title',
     '<b>Review</b>',
   );

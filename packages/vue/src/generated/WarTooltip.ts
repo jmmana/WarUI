@@ -62,13 +62,58 @@ type NativeElement = HTMLElement & {
   value?: number;
   format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
+  numberingSystem?: string;
+  unitSystem?: string;
+  calendar?: string;
+  timeZone?: string;
+  relativeDate?: boolean;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxChars?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean> | undefined;
+  dateFormat?: Record<string, string | number | boolean> | undefined;
+  collator?: Record<string, string | number | boolean> | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  messages?: Record<string, Record<string, unknown>> | undefined;
   currency?: string;
   unit?: string;
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
   size?: 'small' | 'medium' | 'large';
-  density?: 'normal' | 'compact';
+  density?: 'normal' | 'compact' | 'comfortable' | 'spacious';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  unstyled?: boolean;
+  palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  colorScale?: readonly string[] | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  fontScale?: number | undefined;
+  tokens?: Record<string, string> | null;
   variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
   textAlign?: 'start' | 'center' | 'end';
   opacity?: number | null;
@@ -77,6 +122,35 @@ type NativeElement = HTMLElement & {
   print?: 'hide' | 'static';
   skeleton?: boolean;
   skeletonMinDuration?: number;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'head' | 'stride' | 'extremes';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  errorState?: 'show' | 'silent';
+  renderer?:
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null;
+  emptyMessage?: string;
+  invalid?: string;
+  valueMin?: number | null;
+  valueMax?: number | null;
+  resizeMode?: 'off' | 'container' | 'viewport';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -89,6 +163,12 @@ type NativeElement = HTMLElement & {
   interaction?: boolean;
   progressive?: boolean;
   debug?: boolean;
+  accessibleLabel?: string;
+  announce?: boolean;
+  announceLevel?: 'brief' | 'detailed';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'comfortable' | 'compact';
   openDelay?: number;
   closeDelay?: number;
   placement?: string;
@@ -175,6 +255,62 @@ export const WarTooltip = defineComponent({
       >,
     },
     locale: String,
+    numberingSystem: String,
+    unitSystem: String,
+    calendar: String,
+    timeZone: String,
+    relativeDate: { type: Boolean, default: undefined },
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    isolate: { type: Boolean, default: undefined },
+    maxChars: Number,
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: {
+      type: null as unknown as PropType<'off' | 'expand' | 'mirror' | 'full'>,
+    },
+    writingMode: {
+      type: null as unknown as PropType<
+        | 'horizontal-tb'
+        | 'vertical-rl'
+        | 'vertical-lr'
+        | 'sideways-rl'
+        | 'sideways-lr'
+      >,
+    },
+    lineHeight: Number,
+    numberFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean> | undefined
+      >,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean> | undefined
+      >,
+    },
+    collator: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean> | undefined
+      >,
+    },
+    pluralRules: {
+      type: null as unknown as PropType<Intl.PluralRulesOptions | undefined>,
+    },
+    messageFormat: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
+        | undefined
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Record<string, Record<string, unknown>> | undefined
+      >,
+    },
     currency: String,
     unit: String,
     rules: String,
@@ -185,7 +321,39 @@ export const WarTooltip = defineComponent({
     },
     cache: { type: Boolean, default: undefined },
     size: { type: null as unknown as PropType<'small' | 'medium' | 'large'> },
-    density: { type: null as unknown as PropType<'normal' | 'compact'> },
+    density: {
+      type: null as unknown as PropType<
+        'normal' | 'compact' | 'comfortable' | 'spacious'
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    palette: {
+      type: null as unknown as PropType<
+        'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined
+      >,
+    },
+    colorScale: { type: null as unknown as PropType<readonly string[] | null> },
+    brand: {
+      type: null as unknown as PropType<
+        | string
+        | {
+            color: string;
+            radius?: string;
+            font?: string;
+            scheme?: 'light' | 'dark';
+          }
+        | undefined
+      >,
+    },
+    fontScale: { type: null as unknown as PropType<number | undefined> },
+    tokens: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
     variant: {
       type: null as unknown as PropType<
         'auto' | 'dark' | 'light' | 'brand' | 'label'
@@ -200,6 +368,48 @@ export const WarTooltip = defineComponent({
     print: { type: null as unknown as PropType<'hide' | 'static'> },
     skeleton: { type: Boolean, default: undefined },
     skeletonMinDuration: Number,
+    perf: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<'head' | 'stride' | 'extremes'>,
+    },
+    windowing: { type: Boolean, default: undefined },
+    animateChanges: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    sharedObservers: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    errorState: { type: null as unknown as PropType<'show' | 'silent'> },
+    renderer: {
+      type: null as unknown as PropType<
+        | ((context: {
+            content: string;
+            value: number;
+            open: boolean;
+          }) => string)
+        | null
+      >,
+    },
+    emptyMessage: String,
+    invalid: String,
+    valueMin: { type: null as unknown as PropType<number | null> },
+    valueMax: { type: null as unknown as PropType<number | null> },
+    resizeMode: {
+      type: null as unknown as PropType<'off' | 'container' | 'viewport'>,
+    },
+    minSize: Number,
+    testHooks: { type: Boolean, default: undefined },
+    clock: {
+      type: null as unknown as PropType<{
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+        frame?(callback: () => void): unknown;
+        cancelFrame?(handle: unknown): void;
+      } | null>,
+    },
+    fixedLocale: String,
+    diagnosticsPanel: { type: Boolean, default: undefined },
     provider: {
       type: null as unknown as PropType<string | HTMLElement | null>,
     },
@@ -227,6 +437,16 @@ export const WarTooltip = defineComponent({
     interaction: { type: Boolean, default: undefined },
     progressive: { type: Boolean, default: undefined },
     debug: { type: Boolean, default: undefined },
+    accessibleLabel: String,
+    announce: { type: Boolean, default: undefined },
+    announceLevel: { type: null as unknown as PropType<'brief' | 'detailed'> },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'visible' | 'assistive'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: {
+      type: null as unknown as PropType<'comfortable' | 'compact'>,
+    },
     openDelay: Number,
     closeDelay: Number,
     placement: String,
@@ -280,6 +500,13 @@ export const WarTooltip = defineComponent({
         open: boolean;
         cause: string;
         target: HTMLElement | null;
+      }>,
+    ) => event instanceof CustomEvent,
+    'locale-change': (
+      event: CustomEvent<{
+        locale: string;
+        previous: string;
+        direction: 'ltr' | 'rtl';
       }>,
     ) => event instanceof CustomEvent,
   },
@@ -349,6 +576,31 @@ export const WarTooltip = defineComponent({
         if (props.value !== undefined) node.value = props.value;
         if (props.format !== undefined) node.format = props.format;
         if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.relativeDate !== undefined)
+          node.relativeDate = props.relativeDate;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.maxChars !== undefined) node.maxChars = props.maxChars;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.pluralRules !== undefined)
+          node.pluralRules = props.pluralRules;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
+        if (props.messages !== undefined) node.messages = props.messages;
         if (props.currency !== undefined) node.currency = props.currency;
         if (props.unit !== undefined) node.unit = props.unit;
         if (props.rules !== undefined) node.rules = props.rules;
@@ -356,6 +608,13 @@ export const WarTooltip = defineComponent({
         if (props.cache !== undefined) node.cache = props.cache;
         if (props.size !== undefined) node.size = props.size;
         if (props.density !== undefined) node.density = props.density;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
         if (props.variant !== undefined) node.variant = props.variant;
         if (props.textAlign !== undefined) node.textAlign = props.textAlign;
         if (props.opacity !== undefined) node.opacity = props.opacity;
@@ -365,6 +624,33 @@ export const WarTooltip = defineComponent({
         if (props.skeleton !== undefined) node.skeleton = props.skeleton;
         if (props.skeletonMinDuration !== undefined)
           node.skeletonMinDuration = props.skeletonMinDuration;
+        if (props.perf !== undefined) node.perf = props.perf;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.animateChanges !== undefined)
+          node.animateChanges = props.animateChanges;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.sharedObservers !== undefined)
+          node.sharedObservers = props.sharedObservers;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.errorState !== undefined) node.errorState = props.errorState;
+        if (props.renderer !== undefined) node.renderer = props.renderer;
+        if (props.emptyMessage !== undefined)
+          node.emptyMessage = props.emptyMessage;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.valueMin !== undefined) node.valueMin = props.valueMin;
+        if (props.valueMax !== undefined) node.valueMax = props.valueMax;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
         if (props.provider !== undefined) node.provider = props.provider;
         if (props.delegate !== undefined) node.delegate = props.delegate;
         if (props.selector !== undefined) node.selector = props.selector;
@@ -381,6 +667,16 @@ export const WarTooltip = defineComponent({
         if (props.progressive !== undefined)
           node.progressive = props.progressive;
         if (props.debug !== undefined) node.debug = props.debug;
+        if (props.accessibleLabel !== undefined)
+          node.accessibleLabel = props.accessibleLabel;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
         if (props.openDelay !== undefined) node.openDelay = props.openDelay;
         if (props.closeDelay !== undefined) node.closeDelay = props.closeDelay;
         if (props.placement !== undefined) node.placement = props.placement;
@@ -461,6 +757,15 @@ export const WarTooltip = defineComponent({
           ) => {
             emit('open-request', event);
           },
+          'on:war-locale-change': (
+            event: CustomEvent<{
+              locale: string;
+              previous: string;
+              direction: 'ltr' | 'rtl';
+            }>,
+          ) => {
+            emit('locale-change', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
@@ -490,6 +795,20 @@ export const WarTooltip = defineComponent({
                 'span',
                 { slot: 'print', style: 'display: contents' },
                 slots['print']?.(),
+              )
+            : null,
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],

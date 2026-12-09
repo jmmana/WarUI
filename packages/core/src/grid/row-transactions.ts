@@ -24,7 +24,7 @@ export interface MissingRow {
 export interface RejectedRow {
   readonly id: string;
   readonly inputIndex: number;
-  readonly reason: 'duplicate-id';
+  readonly reason: 'duplicate-id' | 'invalid-entry';
 }
 
 export interface RowNodeTransaction<TRow extends object> {
@@ -37,6 +37,8 @@ export interface RowNodeTransaction<TRow extends object> {
   readonly remove: readonly RowNode<TRow>[];
   /** Update rows with an unknown id. Never thrown. */
   readonly missing: readonly MissingRow[];
+  /** One-line summary such as '3 added, 2 updated, 1 removed'. */
+  readonly summary: string;
 }
 
 export interface RowTransactionsOptions<TRow extends object> {
@@ -48,6 +50,12 @@ export interface RowTransactionsOptions<TRow extends object> {
   readonly onRowsRemoved?: (count: number) => void;
   /** Receives warnings such as a repeated id in one update. Defaults to console.warn. */
   readonly onWarning?: (message: string) => void;
+  /** Fires once per transaction with the full result, after the single render. */
+  readonly onTransactionApplied?: (result: RowNodeTransaction<TRow>) => void;
+  /** Fires once per transaction that changed rows. */
+  readonly onRowDataUpdated?: (result: RowNodeTransaction<TRow>) => void;
+  /** Receives one optional summary announcement for a polite live region. */
+  readonly onSummary?: (summary: string) => void;
 }
 
 export interface RowTransactions<TRow extends object> {
@@ -61,10 +69,14 @@ export interface RowTransactions<TRow extends object> {
  * their identity, so selection, focus and scroll follow row ids. A row whose
  * id already exists, or repeats within the add list, is rejected and reported.
  */
-export function createRowTransactions<TRow extends object>(
+function createRowTransactionsCore<TRow extends object>(
   api: GridApi<TRow>,
   options: RowTransactionsOptions<TRow>,
-): RowTransactions<TRow> {
+): {
+  applyTransaction(
+    t: RowDataTransaction<TRow>,
+  ): Omit<RowNodeTransaction<TRow>, 'summary'>;
+} {
   if (typeof options?.getRowId !== 'function')
     throw new GridConfigError('getRowId', 'expected a function');
   const getId = options.getRowId;
@@ -172,6 +184,83 @@ export function createRowTransactions<TRow extends object>(
         missing,
         rejected,
       };
+    },
+  };
+}
+
+const isEntry = (v: unknown): v is object =>
+  v !== null && typeof v === 'object';
+
+export function summarizeTransaction(r: {
+  add: readonly unknown[];
+  update: readonly unknown[];
+  remove: readonly unknown[];
+}): string {
+  const parts: string[] = [];
+  if (r.add.length) parts.push(`${r.add.length} added`);
+  if (r.update.length) parts.push(`${r.update.length} updated`);
+  if (r.remove.length) parts.push(`${r.remove.length} removed`);
+  return parts.join(', ');
+}
+
+/**
+ * Mixed transactions. Order: remove, then update, then add. An id removed and
+ * updated in one transaction is reported as missing for the update; an id
+ * removed and added is replaced. Invalid entries (non-objects) are reported in
+ * `rejected` with reason 'invalid-entry' and never block the valid ones.
+ * Exactly one render and one onTransactionApplied per transaction.
+ */
+export function createRowTransactions<TRow extends object>(
+  api: GridApi<TRow>,
+  options: RowTransactionsOptions<TRow>,
+): RowTransactions<TRow> {
+  const core = createRowTransactionsCore(api, options);
+  return {
+    applyTransaction(transaction) {
+      const invalid: RejectedRow[] = [];
+      const maps: Record<'add' | 'update' | 'remove', number[]> = {
+        add: [],
+        update: [],
+        remove: [],
+      };
+      const clean = (key: 'add' | 'update' | 'remove') => {
+        const list: unknown = transaction?.[key];
+        if (!Array.isArray(list)) return list;
+        const kept: unknown[] = [];
+        list.forEach((entry, i) => {
+          if (isEntry(entry)) {
+            kept.push(entry);
+            maps[key].push(i);
+          } else
+            invalid.push({ id: '', inputIndex: i, reason: 'invalid-entry' });
+        });
+        return kept;
+      };
+      const t = {
+        ...transaction,
+        add: clean('add'),
+        update: clean('update'),
+        remove: clean('remove'),
+      } as RowDataTransaction<TRow>;
+      const raw = core.applyTransaction(t);
+      const result: RowNodeTransaction<TRow> = {
+        ...raw,
+        rejected: [
+          ...raw.rejected.map((r) => ({
+            ...r,
+            inputIndex: maps.add[r.inputIndex] ?? r.inputIndex,
+          })),
+          ...invalid,
+        ],
+        missing: raw.missing.map((m) => ({ ...m })),
+        summary: summarizeTransaction(raw),
+      };
+      options.onTransactionApplied?.(result);
+      if (result.summary) {
+        options.onRowDataUpdated?.(result);
+        options.onSummary?.(result.summary);
+      }
+      return result;
     },
   };
 }

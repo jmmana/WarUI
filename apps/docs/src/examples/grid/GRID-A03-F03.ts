@@ -1,6 +1,6 @@
 import { createGrid, createOverlay } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Order {
   id: number;
@@ -50,98 +50,59 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const grid = createGrid<Order>({
       batching: 'sync',
       rows: [],
-      columns: columnIds.map((id) => ({ id, field: id })),
+      columns: columnIds.map((id) => ({
+        id,
+        field: id,
+        header: id,
+        width: 200,
+      })),
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
-    const message = doc.createElement('input');
-    message.type = 'text';
-    message.value = 'No rows to show';
-    const messageLabel = doc.createElement('label');
-    messageLabel.append('No-rows message ', message);
-    const suppress = doc.createElement('input');
-    suppress.type = 'checkbox';
-    const suppressLabel = doc.createElement('label');
-    suppressLabel.append(suppress, ' suppressNoRowsOverlay');
-    const filter = doc.createElement('input');
-    filter.type = 'text';
-    const filterLabel = doc.createElement('label');
-    filterLabel.append('Quick filter ', filter);
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Orders');
-    const status = doc.createElement('div');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    status.setAttribute('aria-label', 'Overlay');
-    status.style.cssText = 'text-align:center;overflow-wrap:anywhere';
-
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Orders',
+      selection: 'none',
+      height: 260,
+    });
+    const status = demo.output('Overlay', '', 'Overlay');
     const show = () => {
-      status.textContent = overlay.getOverlayText();
+      status.value = overlay.getOverlayText();
     };
     const overlay = createOverlay(grid, {
-      overlayNoRowsText: message.value,
+      overlayNoRowsText: 'No rows to show',
       onOverlayChanged: show,
     });
-    const renderTable = () => {
-      const head = doc.createElement('tr');
-      for (const id of columnIds) {
-        const th = doc.createElement('th');
-        const button = action(doc, id, () => {
-          grid.setSort([{ columnId: id, direction: 'asc' }]);
-        });
-        button.setAttribute('aria-label', `Sort by ${id}`);
-        th.append(button);
-        head.append(th);
-      }
-      const body = grid.getVisibleRows().map((row) => {
-        const tr = doc.createElement('tr');
-        for (const id of columnIds) {
-          const td = doc.createElement('td');
-          td.textContent = String(row[id]);
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
-    };
-    grid.subscribe((state) => state.version, renderTable);
-    message.addEventListener('input', () => {
-      overlay.setOverlayNoRowsText(message.value);
-      show();
-    });
-    suppress.addEventListener('change', () => {
-      overlay.setSuppressNoRowsOverlay(suppress.checked);
-      show();
-    });
-    filter.addEventListener('input', () => {
-      grid.setPipeline(
-        filter.value
-          ? { filterText: { columnId: 'name', text: filter.value } }
-          : {},
-      );
-      show();
-    });
-    target.append(
-      action(doc, 'Load 5 rows', () =>
-        grid.setRows(
-          Array.from({ length: 5 }, (_, i) => ({
-            id: i + 1,
-            name: `Order ${i + 1}`,
-            total: 10 * (i + 1),
-          })),
-        ),
+    demo.button('Load 5 rows', () =>
+      grid.setRows(
+        Array.from({ length: 5 }, (_, i) => ({
+          id: i + 1,
+          name: `Order ${i + 1}`,
+          total: 10 * (i + 1),
+        })),
       ),
-      action(doc, 'Clear all rows', () => grid.setRows([])),
-      messageLabel,
-      suppressLabel,
-      filterLabel,
-      table,
-      status,
     );
-    renderTable();
+    demo.button('Clear all rows', () => grid.setRows([]));
+    const message = demo.input(
+      'No-rows message',
+      { type: 'text', value: 'No rows to show' },
+      (text) => {
+        overlay.setOverlayNoRowsText(text);
+        show();
+      },
+    );
+    message.value = 'No rows to show';
+    demo.toggle('suppressNoRowsOverlay', false, (on) => {
+      overlay.setSuppressNoRowsOverlay(on);
+      show();
+    });
+    demo.input('Quick filter', { type: 'text' }, (text) => {
+      grid.setPipeline(text ? { filterText: { columnId: 'name', text } } : {});
+      show();
+    });
     show();
   },
 } satisfies Example;

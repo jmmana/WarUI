@@ -168,7 +168,7 @@ it('exports raw and formatted values, honoring overrides and reporting failures'
     ],
   });
   const failures: string[] = [];
-  grid.on('exportError', ({ columnId }) => failures.push(columnId));
+  grid.on('exportError', ({ columnId }) => failures.push(columnId ?? ''));
   const raw = grid.exportData({ format: 'csv', valueMode: 'raw' }).text;
   expect(raw).toBe(
     'amount,date,status,bad\r\n1234.5,2026-01-01T00:00:00.000Z,"{""value"":""P"",""format"":""csv""}",',

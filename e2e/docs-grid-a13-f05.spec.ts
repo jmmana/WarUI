@@ -8,16 +8,15 @@ test('recalculates only the dependents of an edited quantity', async ({
   await page.goto('/components/grid/GRID-A13-F05/');
   const counter = page.getByRole('status', { name: 'Recalculation counter' });
   await expect(counter).toHaveText('Recalculated cells: 0');
-  await page.getByLabel('Qty row 5').fill('9');
+  const row = page
+    .getByRole('grid', { name: 'Orders' })
+    .locator('[role=row][data-row="4"]');
+  await row.getByRole('gridcell').nth(1).dblclick();
+  await page.getByRole('textbox', { name: /Qty/ }).fill('9');
+  await page.getByRole('textbox', { name: /Qty/ }).press('Enter');
   await expect(counter).toHaveText('Recalculated cells: 2');
-  const row = page.getByRole('row').filter({
-    has: page.getByRole('rowheader', { name: 'Row 5', exact: true }),
-  });
   await expect(row).toContainText('135');
-  await expect(row.getByRole('cell').last()).toHaveAttribute(
-    'data-flash',
-    'true',
-  );
+  await expect(row.getByRole('gridcell').last()).toHaveClass(/is-crash/);
   await page.getByRole('button', { name: 'Full recalc' }).click();
   await expect(counter).toHaveText('Recalculated cells: 1001');
 });

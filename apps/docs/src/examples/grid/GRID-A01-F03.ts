@@ -1,14 +1,17 @@
 import type { Example } from '../../lib/examples.js';
-import { action, productGrid } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `import { createGrid } from '@warlockcode/warui-core';
 
 const api = createGrid({
-  rows: [{ price: 6 }, { price: 2 }],
-  columns: [{ id: 'price', field: 'price' }],
+  rows: [{ name: 'Ada', age: 36 }, { name: 'Omar', age: 29 }],
+  columns: [
+    { id: 'name', field: 'name' },
+    { id: 'age', field: 'age' },
+  ],
 });
 const before = api.getState();
-api.setSort([{ columnId: 'price', direction: 'asc' }]);
+api.setSort([{ columnId: 'age', direction: 'asc' }]);
 console.log(api.getState().columns === before.columns);
 `;
 
@@ -43,13 +46,17 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const grid = productGrid(20, true);
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Snapshot changes');
+    const grid = createPeopleGrid(500, { development: true });
+    const demo = mountGridDemo(target, { grid });
+    const highlight = demo.toggle('Highlight changed slices', true, () =>
+      update(),
+    );
+    const status = demo.output('Snapshot changes', '', 'Snapshot');
     const tree = doc.createElement('ul');
     tree.setAttribute('role', 'tree');
     tree.setAttribute('aria-label', 'State references');
-    const keys = ['columns', 'query', 'selection'] as const;
+    demo.box('State references').append(tree);
+    const keys = ['columns', 'query', 'selection', 'rows'] as const;
     const nodes = keys.map((key, index) => {
       const node = doc.createElement('li');
       node.setAttribute('role', 'treeitem');
@@ -79,16 +86,11 @@ export default {
       item.focus();
     });
 
-    const highlight = doc.createElement('input');
-    highlight.type = 'checkbox';
-    highlight.checked = true;
-    const option = doc.createElement('label');
-    option.append(highlight, ' Highlight changed slices');
     let previous = grid.getState();
     let changed: string[] = [];
     let nextId = 1;
     const references = new WeakMap<object, number>();
-    const update = (committed = false) => {
+    function update(committed = false) {
       const current = grid.getState();
       if (committed)
         changed = keys.filter((key) => previous[key] !== current[key]);
@@ -101,37 +103,31 @@ export default {
         }
         node.textContent = `${key} reference ${id}`;
         node.style.fontWeight =
-          highlight.checked && changed.includes(key) ? 'bold' : '';
+          highlight.checked && changed.includes(key) ? '700' : '';
       }
       previous = current;
       status.value = `Version ${current.version}. Changed: ${changed.join(', ') || 'none'}.`;
-    };
-    let ascending = true;
-    highlight.addEventListener('input', () => update());
-    target.append(
-      action(doc, 'Sort by price', () => {
-        grid.setSort([
-          { columnId: 'price', direction: ascending ? 'asc' : 'desc' },
-        ]);
-        ascending = !ascending;
-        update(true);
-      }),
-      action(doc, 'Select row 3', () => {
-        grid.setSelection(['3']);
-        update(true);
-      }),
-      action(doc, 'Attempt direct mutation', () => {
-        try {
-          Object.assign(grid.getState().query, { sort: [] });
-        } catch (error) {
-          status.value =
-            error instanceof Error ? error.name : 'Mutation failed';
-        }
-      }),
-      option,
-      status,
-      tree,
+    }
+    // Header clicks, row selection and cell edits commit through the same API.
+    grid.subscribe(
+      (snapshot) => snapshot,
+      () => update(true),
     );
+    let ascending = true;
+    demo.button('Sort by age', () => {
+      grid.setSort([
+        { columnId: 'age', direction: ascending ? 'asc' : 'desc' },
+      ]);
+      ascending = !ascending;
+    });
+    demo.button('Select row 3', () => grid.setSelection(['3']));
+    demo.button('Attempt direct mutation', () => {
+      try {
+        Object.assign(grid.getState().query, { sort: [] });
+      } catch (error) {
+        status.value = error instanceof Error ? error.name : 'Mutation failed';
+      }
+    });
     update();
   },
 } satisfies Example;

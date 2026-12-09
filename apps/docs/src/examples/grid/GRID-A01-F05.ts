@@ -1,8 +1,8 @@
 import { rowModelStages } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action, productGrid } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
-const source = `const api = createGrid({ rows, columns, pipeline: { filter: row => row.stock > 0 } });
+const source = `const api = createGrid({ rows, columns, pipeline: { filter: row => row.age > 30 } });
 api.on('rowModel:recomputed', ({ stages }) => console.log(stages));
 console.log(api.getStageRows('filter'));`;
 
@@ -40,11 +40,12 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const api = productGrid(1000);
+    const api = createPeopleGrid(500);
+    const demo = mountGridDemo(target, { grid: api });
     const list = doc.createElement('ol');
     list.setAttribute('aria-label', 'Row model stages');
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Recomputed stages');
+    demo.box('Pipeline stages').append(list);
+    const status = demo.output('Recomputed stages', '', 'Last recompute');
     const counts = new Map<string, number>();
     api.on('rowModel:recomputed', ({ stages }) => {
       for (const stage of stages)
@@ -62,15 +63,8 @@ export default {
         }),
       );
     };
-    const field = <T extends HTMLElement>(label: string, control: T) => {
-      const wrapper = doc.createElement('label');
-      wrapper.append(label + ' ', control);
-      return wrapper;
-    };
-    const text = doc.createElement('input');
-    text.type = 'search';
-    text.addEventListener('input', () => {
-      const query = text.value.toLowerCase();
+    demo.input('Filter names', { type: 'search' }, (text) => {
+      const query = text.toLowerCase();
       const { filter: _oldFilter, ...pipeline } = api.getState().query.pipeline;
       api.setPipeline({
         ...pipeline,
@@ -80,55 +74,60 @@ export default {
       });
       refresh();
     });
-    const sort = doc.createElement('select');
-    sort.add(new Option('Input order', ''));
-    sort.add(new Option('Price', 'price'));
-    sort.add(new Option('Name', 'name'));
-    sort.addEventListener('change', () => {
-      api.setSort(
-        sort.value ? [{ columnId: sort.value, direction: 'asc' }] : [],
-      );
-      refresh();
-    });
-    const group = doc.createElement('select');
-    group.add(new Option('No grouping', ''));
-    group.add(new Option('Stock', 'stock'));
-    group.addEventListener('change', () => {
-      const { groupBy: _oldGroup, ...pipeline } = api.getState().query.pipeline;
-      api.setPipeline({
-        ...pipeline,
-        ...(group.value && { groupBy: (row) => String(row.stock) }),
-      });
-      refresh();
-    });
-    const size = doc.createElement('select');
-    size.add(new Option('All rows', ''));
-    for (const pageSize of [10, 25, 50]) size.add(new Option(String(pageSize)));
-    size.addEventListener('change', () => {
-      const {
-        pageSize: _size,
-        pageIndex: _page,
-        ...pipeline
-      } = api.getState().query.pipeline;
-      api.setPipeline({
-        ...pipeline,
-        ...(size.value && { pageSize: Number(size.value) }),
-      });
-      refresh();
-    });
-    let width = 100;
-    target.append(
-      field('Filter products', text),
-      field('Sort column', sort),
-      field('Group by', group),
-      field('Page size', size),
-      action(doc, 'Change unrelated column width', () => {
-        api.setColumnWidth('id', ++width);
+    demo.select(
+      'Sort column',
+      [
+        ['', 'Input order'],
+        ['age', 'Age'],
+        ['name', 'Name'],
+      ],
+      (value) => {
+        api.setSort(value ? [{ columnId: value, direction: 'asc' }] : []);
         refresh();
-      }),
-      status,
-      list,
+      },
     );
+    demo.select(
+      'Group by',
+      [
+        ['', 'No grouping'],
+        ['gender', 'Gender'],
+      ],
+      (value) => {
+        const { groupBy: _oldGroup, ...pipeline } =
+          api.getState().query.pipeline;
+        api.setPipeline({
+          ...pipeline,
+          ...(value && { groupBy: (row) => String(row.gender) }),
+        });
+        refresh();
+      },
+    );
+    demo.select(
+      'Page size',
+      [
+        ['', 'All rows'],
+        ['10', '10'],
+        ['25', '25'],
+        ['50', '50'],
+      ],
+      (value) => {
+        const {
+          pageSize: _size,
+          pageIndex: _page,
+          ...pipeline
+        } = api.getState().query.pipeline;
+        api.setPipeline({
+          ...pipeline,
+          ...(value && { pageSize: Number(value) }),
+        });
+        refresh();
+      },
+    );
+    let width = 72;
+    demo.button('Change unrelated column width', () => {
+      api.setColumnWidth('id', ++width);
+      refresh();
+    });
     refresh();
   },
 } satisfies Example;

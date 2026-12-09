@@ -1,8 +1,10 @@
 import {
+  createGrid,
   createNumberColumn,
   type NegativeStyle,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const revenue = createNumberColumn({
   type: 'number',
@@ -68,130 +70,125 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const select = (label: string, values: string[]) => {
-      const el = doc.createElement('select');
-      for (const v of values) el.add(new Option(v, v));
-      const wrap = doc.createElement('label');
-      wrap.append(`${label} `, el);
-      return { el, wrap };
-    };
-    const num = (label: string, value: number) => {
-      const el = doc.createElement('input');
-      el.type = 'number';
-      el.min = '0';
-      el.max = '20';
-      el.value = String(value);
-      const wrap = doc.createElement('label');
-      wrap.append(`${label} `, el);
-      return { el, wrap };
-    };
-    const locale = select('Locale', ['en-US', 'de-DE', 'fr-FR', 'ja-JP']);
-    const notation = select('Notation', ['standard', 'compact', 'scientific']);
-    const negative = select('Negative style', ['minus', 'parentheses', 'red']);
-    const minFd = num('Min fraction digits', 2);
-    const maxFd = num('Max fraction digits', 2);
-    const grouping = doc.createElement('input');
-    grouping.type = 'checkbox';
-    grouping.checked = true;
-    const groupingLabel = doc.createElement('label');
-    groupingLabel.append(grouping, ' Use grouping');
-    const sortButton = doc.createElement('button');
-    sortButton.type = 'button';
-    sortButton.textContent = 'Sort by revenue';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Revenue order');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Metrics');
+    const rows = (head: Metric[]): Metric[] => [
+      ...head,
+      ...Array.from({ length: 496 }, (_, i) => ({
+        name: `Region ${i + 5}`,
+        units: 100 + ((i * 53) % 9000),
+        revenue: 1000 + ((i * 7919) % 900000) + 0.25,
+        growth: ((i * 13) % 100) / 400 - 0.1,
+      })),
+    ];
+    const grid = createGrid<Metric>({
+      batching: 'sync',
+      rows: rows(metrics),
+      columns: [
+        { id: 'name', field: 'name', header: 'Region', width: 150 },
+        { id: 'units', field: 'units', header: 'Units', width: 130 },
+        { id: 'revenue', field: 'revenue', header: 'Revenue', width: 170 },
+        { id: 'growth', field: 'growth', header: 'Growth', width: 120 },
+      ],
+      getRowId: (row) => row.name,
+    });
+    let cols: Record<string, ReturnType<typeof createNumberColumn>> = {};
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Metrics',
+      selection: 'none',
+      renderCell: (cell, _row, columnId, value) => {
+        const col = cols[columnId];
+        if (!col) return false;
+        col.renderCell(cell, value as number | null);
+      },
+    });
+    const status = demo.output('Revenue order', '', 'Revenue order');
+    let locale = 'en-US';
+    let notation = 'standard';
+    let negative = 'minus';
+    let min = 2;
+    let max = 2;
+    let useGrouping = true;
     let sorted = false;
-
     const update = () => {
-      const max = Math.max(0, Math.min(20, Number(maxFd.el.value) || 0));
-      const min = Math.min(max, Math.max(0, Number(minFd.el.value) || 0));
-      const common = {
-        locale: locale.el.value,
-        negativeStyle: negative.el.value as NegativeStyle,
-      };
-      const units = createNumberColumn({
-        ...common,
-        numberFormat: {
-          useGrouping: grouping.checked,
-          notation: notation.el.value as Intl.NumberFormatOptions['notation'],
-        },
-      });
+      const hi = Math.max(0, Math.min(20, max));
+      const lo = Math.min(hi, Math.max(0, min));
+      const common = { locale, negativeStyle: negative as NegativeStyle };
+      const n = notation as Intl.NumberFormatOptions['notation'];
       const revenue = createNumberColumn({
         ...common,
         numberFormat: {
-          minimumFractionDigits: min,
-          maximumFractionDigits: max,
-          useGrouping: grouping.checked,
-          notation: notation.el.value as Intl.NumberFormatOptions['notation'],
+          minimumFractionDigits: lo,
+          maximumFractionDigits: hi,
+          useGrouping,
+          notation: n,
         },
       });
-      const growth = createNumberColumn({
-        ...common,
-        numberFormat: { style: 'percent', maximumFractionDigits: 1 },
-      });
-      const rows = sorted ? revenue.sort(metrics, (m) => m.revenue) : metrics;
-      const head = doc.createElement('tr');
-      for (const [name, col] of [
-        ['Region', undefined],
-        ['Units', units],
-        ['Revenue', revenue],
-        ['Growth', growth],
-      ] as const) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        th.textContent = name;
-        th.style.textAlign = col?.getHeaderAlign() ?? 'left';
-        head.append(th);
-      }
-      const body = rows.map((m) => {
-        const tr = doc.createElement('tr');
-        const name = doc.createElement('td');
-        name.textContent = m.name;
-        tr.append(name);
-        for (const [col, value] of [
-          [units, m.units],
-          [revenue, m.revenue],
-          [growth, m.growth],
-        ] as const) {
-          const td = doc.createElement('td');
-          col.renderCell(td, value);
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
-      status.textContent = rows
+      cols = {
+        units: createNumberColumn({
+          ...common,
+          numberFormat: { useGrouping, notation: n },
+        }),
+        revenue,
+        growth: createNumberColumn({
+          ...common,
+          numberFormat: { style: 'percent', maximumFractionDigits: 1 },
+        }),
+      };
+      const head = sorted ? revenue.sort(metrics, (m) => m.revenue) : metrics;
+      grid.setRows(rows(head));
+      demo.refresh();
+      status.value = head
         .map((m) => (m.revenue === null ? 'empty' : String(m.revenue)))
         .join(', ');
     };
-    sortButton.addEventListener('click', () => {
+    const choose = (
+      label: string,
+      values: string[],
+      set: (v: string) => void,
+    ) =>
+      demo.select(
+        label,
+        values.map((v) => [v, v] as const),
+        (v) => {
+          set(v);
+          update();
+        },
+      );
+    choose('Locale', ['en-US', 'de-DE', 'fr-FR', 'ja-JP'], (v) => (locale = v));
+    choose(
+      'Notation',
+      ['standard', 'compact', 'scientific'],
+      (v) => (notation = v),
+    );
+    choose(
+      'Negative style',
+      ['minus', 'parentheses', 'red'],
+      (v) => (negative = v),
+    );
+    demo.input(
+      'Min fraction digits',
+      { type: 'number', min: '0', max: '20', value: '2' },
+      (v) => {
+        min = Number(v) || 0;
+        update();
+      },
+    );
+    demo.input(
+      'Max fraction digits',
+      { type: 'number', min: '0', max: '20', value: '2' },
+      (v) => {
+        max = Number(v) || 0;
+        update();
+      },
+    );
+    demo.toggle('Use grouping', true, (on) => {
+      useGrouping = on;
+      update();
+    });
+    demo.button('Sort by revenue', () => {
       sorted = true;
       update();
     });
-    for (const el of [
-      locale.el,
-      notation.el,
-      negative.el,
-      grouping,
-      minFd.el,
-      maxFd.el,
-    ])
-      el.addEventListener('change', update);
-    target.append(
-      locale.wrap,
-      notation.wrap,
-      negative.wrap,
-      minFd.wrap,
-      maxFd.wrap,
-      groupingLabel,
-      sortButton,
-      status,
-      table,
-    );
     update();
   },
 } satisfies Example;

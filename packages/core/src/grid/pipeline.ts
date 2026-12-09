@@ -98,6 +98,7 @@ export function createPipeline<TRow extends object>(
   notify: (stages: readonly RowModelStage[]) => void,
   freeze: <T extends object>(value: T) => T,
   defaultNulls?: 'first' | 'last',
+  manualSort = false,
 ) {
   interface Stage {
     readonly keys: readonly unknown[];
@@ -154,7 +155,9 @@ export function createPipeline<TRow extends object>(
           },
         );
         const sorted = run('sort', [filtered, sort], () =>
-          sortRows(filtered.rows, sort, value, defaultNulls),
+          manualSort
+            ? filtered.rows
+            : sortRows(filtered.rows, sort, value, defaultNulls),
         );
         const groupColumn = config.groupColumn;
         const grouped = run(

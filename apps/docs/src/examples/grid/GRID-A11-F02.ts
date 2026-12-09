@@ -1,9 +1,11 @@
 import {
+  createGrid,
   createMultiRowSelection,
   type MultiSelectTrigger,
   type SelectionPlatform,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const selection = createMultiRowSelection({
   selectionMode: 'multiple',
@@ -61,56 +63,61 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const selection = createMultiRowSelection({
       selectionMode: 'multiple',
       multiSelectTrigger: values.multiSelectTrigger as MultiSelectTrigger,
       platform: (values.platform || 'other') as SelectionPlatform,
     });
-    const preview = doc.createElement('p');
-    preview.textContent = `Modifier: ${selection.getModifierLabel()}`;
-    const counter = doc.createElement('p');
-    counter.setAttribute('role', 'status');
-    counter.setAttribute('aria-label', 'Selection count');
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Employees');
-    grid.setAttribute('aria-multiselectable', 'true');
-    const rows: [string, HTMLElement][] = [];
-    const refresh = () => {
-      counter.textContent = `${selection.getSelectedCount()} selected`;
-      for (const [key, row] of rows)
-        row.setAttribute('aria-selected', String(selection.isSelected(key)));
-    };
-    for (let n = 1; n <= 100; n++) {
-      const key = String(n);
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.setAttribute('aria-label', `Employee ${n}`);
-      row.style.cursor = 'pointer';
-      const cell = doc.createElement('div');
-      cell.setAttribute('role', 'gridcell');
-      cell.textContent = `Employee ${n}`;
-      row.append(cell);
-      // Selecting on mousedown also works when Ctrl+click would otherwise
-      // open the context menu instead of firing a click (macOS browsers).
-      row.addEventListener('mousedown', (event) => {
-        if (event.button !== 0) return;
-        if (selection.isModifierClick(event)) event.preventDefault();
-        selection.click(key, event);
-        refresh();
-      });
-      rows.push([key, row]);
-      grid.append(row);
-    }
-    const clear = doc.createElement('button');
-    clear.type = 'button';
-    clear.textContent = 'Clear selection';
-    clear.addEventListener('click', () => {
-      selection.clear();
-      refresh();
+    type Row = { id: string; name: string };
+    const rows: Row[] = Array.from({ length: 500 }, (_, i) => ({
+      id: String(i + 1),
+      name: `Employee ${i + 1}`,
+    }));
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      rows,
+      getRowId: (row) => row.id,
+      columns: [{ id: 'name', field: 'name', header: 'Employee', width: 320 }],
     });
-    refresh();
-    target.append(preview, clear, counter, grid);
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Employees',
+      selection: 'multiple',
+      editable: [],
+      isRowSelected: (id) => selection.isSelected(id),
+      // Pointer selection happens on mousedown (below): Ctrl+click opens the
+      // context menu on macOS and never fires a click. Keys still come through here.
+      onRowActivate: (id, _row, event) => {
+        if (!(event instanceof KeyboardEvent)) return;
+        selection.click(id, event as unknown as MouseEvent);
+        update();
+      },
+    });
+    demo.view.gridElement.addEventListener('mousedown', (event) => {
+      if (event.button !== 0) return;
+      const row = (event.target as HTMLElement).closest<HTMLElement>(
+        '[role=rowgroup] [role=row]',
+      );
+      const index = Number(row?.getAttribute('aria-rowindex')) - 1;
+      if (!row || !(index >= 1)) return;
+      if (selection.isModifierClick(event)) event.preventDefault();
+      selection.click(String(index), event);
+      update();
+    });
+    const counter = demo.output('Selection count', '0 selected', 'Selection');
+    demo.stat('Modifier', selection.getModifierLabel());
+    demo.output(
+      'Modifier label',
+      `Modifier: ${selection.getModifierLabel()}`,
+      'Modifier',
+    );
+    const update = () => {
+      counter.value = `${selection.getSelectedCount()} selected`;
+      demo.refresh();
+    };
+    demo.button('Clear selection', () => {
+      selection.clear();
+      update();
+    });
   },
 } satisfies Example;

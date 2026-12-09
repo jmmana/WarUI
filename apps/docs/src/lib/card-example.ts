@@ -30,8 +30,12 @@ export interface CardExampleConfig {
   attributes?: Readonly<Record<string, string>>;
   /** Light DOM markup of the card. */
   markup?: string;
+  /** Attributes shown in the framework sources instead of the control defaults (for controls that are not attributes, such as tokens). */
+  sourceAttributes?: Readonly<Record<string, string>>;
   /** Maps control values to attributes; boolean true sets an empty attribute, false/'' removes it. */
   apply?: (card: HTMLElement, values: Record<string, Value>) => void;
+  /** Builds a group of cards instead of one; the source shows a single card of the group. */
+  group?: (card: HTMLElement, values: Record<string, Value>) => HTMLElement;
 }
 
 /** One live example of WarCard: a card built from attributes, markup and the control values. */
@@ -64,18 +68,19 @@ export function cardExample(config: CardExampleConfig): Example {
         const current = { ...defaults, ...values };
         if (config.apply) config.apply(card, current);
         else fill(card, current);
-        target.append(card);
+        target.append(config.group ? config.group(card, current) : card);
       },
     },
     (frame) =>
       source(
         frame,
         config.markup ?? '',
-        Object.entries({ ...config.attributes, ...defaults }).flatMap(
-          ([name, value]) =>
-            value === false || value === '' || value === undefined
-              ? []
-              : [[name, value === true ? true : String(value)] as const],
+        Object.entries(
+          config.sourceAttributes ?? { ...config.attributes, ...defaults },
+        ).flatMap(([name, value]) =>
+          value === false || value === '' || value === undefined
+            ? []
+            : [[name, value === true ? true : String(value)] as const],
         ),
       ),
   );

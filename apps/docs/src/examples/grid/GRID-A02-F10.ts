@@ -1,6 +1,10 @@
-import { defineWarGrid } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  defineWarGrid,
+  type ColumnDef,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `import { Component, computed, signal } from '@angular/core';
 import {
@@ -45,8 +49,14 @@ export class Page {
 type El = HTMLElement & {
   rowData: Record<string, unknown>[] | undefined;
   selectionMode: string;
+  config?: { getRowId: (row: Record<string, unknown>) => string };
   api?: { setSelection: (ids: readonly string[]) => void } | undefined;
 };
+
+const mirrorColumns: ColumnDef<Product>[] = [
+  { id: 'name', field: 'name', header: 'Name', width: 180, sortable: true },
+  { id: 'price', field: 'price', header: 'Price', width: 110, sortable: true },
+];
 
 interface Product {
   id: string;
@@ -111,31 +121,39 @@ export default {
     const tag = defineWarGrid();
     const el = doc.createElement(tag) as El;
     el.selectionMode = 'multiple';
+    // Row identity, so the parent can select rows by id through the API.
+    el.config = { getRowId: (row) => String(row['id']) };
 
     let rows = initialRows.map((row) => ({ ...row }));
     el.rowData = rows as unknown as Record<string, unknown>[];
+    const mirror = () =>
+      createGrid<Product>({
+        batching: 'sync',
+        rows,
+        columns: mirrorColumns,
+        getRowId: (row) => row.id,
+      });
+    const demo = mountGridDemo<Product>(target, {
+      grid: mirror(),
+      label: 'Source rows',
+      selection: 'multiple',
+      editable: [],
+      height: 220,
+    });
 
     // The signal store: selected row ids (mirrors the Angular demo).
     let selectedIds: readonly string[] = [];
     // The computed(): total price of the selected rows.
-    const header = doc.createElement('output');
-    header.setAttribute('role', 'status');
+    const header = demo.output('Selected total', '', 'Computed total');
     header.setAttribute('aria-live', 'polite');
-    header.setAttribute('aria-label', 'Selected total');
     const renderHeader = () => {
       const selected = rows.filter((row) => selectedIds.includes(row.id));
       const total = selected.reduce((sum, row) => sum + row.price, 0);
       header.value = `Selected total: ${total} — ${selected.length} rows`;
     };
 
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Signal log');
-    const write = (text: string) => {
-      const item = doc.createElement('li');
-      item.textContent = text;
-      log.append(item);
-    };
+    const log = demo.log('Signal log');
+    const write = (text: string) => log.add(text);
 
     // Grid → signals: the committed selection updates the store.
     el.addEventListener('war-selection-change', (event) => {
@@ -145,35 +163,32 @@ export default {
       write(`selection signal set [${selectedIds.join(', ')}]`);
     });
 
-    const host = doc.createElement('div');
-    host.style.display = 'block';
-    host.append(el);
+    demo.box('<war-grid> element').append(el);
 
     // Two-way bridge: parent writes go through setSelection.
     const parentWrite = (ids: readonly string[]) => {
       selectedIds = [...ids];
       el.api?.setSelection(ids);
+      demo.grid.setSelection([...ids]);
       renderHeader();
       write(`bridge.setSelection [${ids.join(', ')}]`);
     };
 
     let mutation = 0;
-    target.append(
-      action(doc, 'Mutate source signal', () => {
-        mutation++;
-        rows = rows.map((row, i) => ({ ...row, price: row.price + 1 + i }));
-        el.rowData = rows as unknown as Record<string, unknown>[];
-        renderHeader();
-        write(`rowData signal set — mutation ${mutation}`);
-      }),
-      action(doc, 'Select first two rows (parent write)', () =>
-        parentWrite([rows[0]!.id, rows[1]!.id]),
-      ),
-      action(doc, 'Clear selection (parent write)', () => parentWrite([])),
-      header,
-      host,
-      log,
+    demo.button('Mutate source signal', () => {
+      mutation++;
+      rows = rows.map((row, i) => ({ ...row, price: row.price + 1 + i }));
+      el.rowData = rows as unknown as Record<string, unknown>[];
+      const previous = demo.grid;
+      demo.setGrid(mirror());
+      previous.dispose();
+      renderHeader();
+      write(`rowData signal set — mutation ${mutation}`);
+    });
+    demo.button('Select first two rows (parent write)', () =>
+      parentWrite([rows[0]!.id, rows[1]!.id]),
     );
+    demo.button('Clear selection (parent write)', () => parentWrite([]));
     renderHeader();
   },
 } satisfies Example;

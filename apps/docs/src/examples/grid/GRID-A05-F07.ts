@@ -1,9 +1,11 @@
 import {
+  createGrid,
   createQuerySchema,
   validateQueryAst,
   type QuerySchemaField,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const schema = createQuerySchema({
   fields: {
@@ -54,29 +56,31 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Employees');
-    const head = doc.createElement('tr');
-    for (const h of ['name', 'salary']) {
-      const th = doc.createElement('th');
-      th.textContent = h;
-      head.append(th);
-    }
-    table.append(head);
-    for (const p of staff) {
-      const tr = doc.createElement('tr');
-      for (const v of [p.name, String(p.salary)]) {
-        const td = doc.createElement('td');
-        td.textContent = v;
-        tr.append(td);
-      }
-      table.append(tr);
-    }
+    const grid = createGrid<(typeof staff)[number]>({
+      batching: 'sync',
+      rows: staff,
+      columns: [
+        { id: 'name', field: 'name' },
+        { id: 'salary', field: 'salary' },
+      ],
+      defaultColDef: { sortable: true },
+      getRowId: (row) => row.name,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Employees',
+      height: 200,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+    });
+    const caps = demo.box('Capabilities');
     const boxes = new Map<string, HTMLInputElement>();
     const group = doc.createElement('fieldset');
     const legend = doc.createElement('legend');
     legend.textContent = 'Field capabilities';
     group.append(legend);
+    caps.append(group);
     for (const field of ['name', 'salary']) {
       for (const flag of flags) {
         const box = doc.createElement('input');
@@ -103,14 +107,11 @@ export default {
       sort: [{ columnId: 'ssn', direction: 'asc' }],
       filter: { columnId: 'salary', text: '1' },
     });
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Validate';
     const error = doc.createElement('p');
     error.setAttribute('role', 'alert');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Validation result');
+    const status = demo.output('Validation result', '', 'Validation');
+    demo.box('Validation').append(error);
+    caps.append(filter, tip, ast);
     const schema = () => {
       const fields: Record<string, QuerySchemaField> = {};
       for (const field of ['name', 'salary'])
@@ -130,9 +131,9 @@ export default {
         : 'Salary is display only and cannot be filtered.';
     };
     for (const box of boxes.values()) box.addEventListener('change', sync);
-    button.addEventListener('click', () => {
+    demo.button('Validate', () => {
       error.textContent = '';
-      status.textContent = '';
+      status.value = '';
       let parsed: unknown;
       try {
         parsed = JSON.parse(ast.value);
@@ -141,13 +142,12 @@ export default {
         return;
       }
       const result = validateQueryAst(parsed, schema());
-      if (result.valid) status.textContent = 'Valid AST';
+      if (result.valid) status.value = 'Valid AST';
       else
         error.textContent = result.errors
           .map((e) => `${e.code} at ${e.path}`)
           .join('; ');
     });
-    target.append(table, group, filter, tip, ast, button, error, status);
     sync();
   },
 } satisfies Example;

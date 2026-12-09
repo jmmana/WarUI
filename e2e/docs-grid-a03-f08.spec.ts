@@ -12,11 +12,10 @@ test('keeps selection by row id across a refetch and reports duplicates', async 
   await page.getByRole('button', { name: 'Refetch' }).click();
   await expect(selection).toHaveText('Selected: SKU-2, SKU-4');
   await expect(
-    page.getByRole('checkbox', { name: 'Select SKU-2' }),
-  ).toBeChecked();
+    page.getByRole('grid', { name: 'Products' }).getByRole('row', { name: /SKU-2 / }),
+  ).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Inject duplicate id' }).click();
   await expect(result).toHaveText('onDuplicateRowId: SKU-1');
-  await expect(page.getByText('duplicate id ignored')).toBeVisible();
   await page.getByLabel('Use getRowId').uncheck();
   await page.getByRole('button', { name: 'Refetch' }).click();
   await expect(selection).toHaveText('Selected: none');

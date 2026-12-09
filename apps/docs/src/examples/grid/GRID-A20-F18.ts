@@ -1,9 +1,10 @@
 import {
   openImportDialog,
+  createGrid,
   type CsvImportOptions,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeople, mountGridDemo } from './_demo/index.js';
 
 const columns = [
   {
@@ -24,45 +25,7 @@ export default {
   description: 'Preview contact data and map file headers to contact columns.',
   expectedBehavior:
     'E-mail maps automatically, and Full name can be mapped manually.',
-  controls: [
-    {
-      name: 'sample',
-      label: 'Sample file',
-      type: 'select',
-      default: ',',
-      options: [
-        { label: 'Comma', value: ',' },
-        { label: 'Semicolon', value: ';' },
-        { label: 'Tab', value: 'tab' },
-        { label: 'Pipe', value: '|' },
-      ],
-    },
-    {
-      name: 'delimiter',
-      label: 'Delimiter',
-      type: 'select',
-      default: 'auto',
-      options: [
-        { label: 'Auto', value: 'auto' },
-        { label: 'Comma', value: ',' },
-        { label: 'Semicolon', value: ';' },
-        { label: 'Tab', value: 'tab' },
-        { label: 'Pipe', value: '|' },
-      ],
-    },
-    {
-      name: 'autoMap',
-      label: 'Auto-map columns',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'hasHeader',
-      label: 'First row is a header',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -82,52 +45,73 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Imported contacts';
-    const heading = table.createTHead().insertRow();
-    for (const column of columns) {
-      const header = doc.createElement('th');
-      header.scope = 'col';
-      header.textContent = column.header;
-      heading.append(header);
-    }
-    const body = table.createTBody();
-    const separator = values.sample === 'tab' ? '\t' : String(values.sample);
-    const file = [
-      ['E-mail', 'Full name'],
-      ['ada@example.org', 'Ada Lovelace'],
-      ['lin@example.org', 'Lin Chen'],
-    ]
-      .map((row) => row.join(separator))
-      .join('\n');
-    const delimiter = (
-      values.delimiter === 'tab' ? '\t' : values.delimiter
-    ) as NonNullable<CsvImportOptions['delimiter']>;
-    target.append(
-      action(doc, 'Import CSV', () => {
+  render(target) {
+    const grid = createGrid<Record<string, string>>({
+      batching: 'sync',
+      defaultColDef: { sortable: true },
+      rows: createPeople().map(({ email, name }) => ({ email, name })),
+      columns: columns.map(({ id, header }) => ({
+        id,
+        header,
+        field: id,
+        width: 280,
+      })),
+    });
+    const demo = mountGridDemo(target, { grid, label: 'Imported contacts' });
+    let sample = ',';
+    let delimiter = 'auto';
+    let autoMap = true;
+    let hasHeader = true;
+    const delimiters = [
+      [',', 'Comma'],
+      [';', 'Semicolon'],
+      ['tab', 'Tab'],
+      ['|', 'Pipe'],
+    ] as const;
+    demo.select('Sample file', delimiters, (value) => (sample = value));
+    demo.select(
+      'Delimiter',
+      [['auto', 'Auto'], ...delimiters],
+      (value) => (delimiter = value),
+    );
+    demo.toggle('Auto-map columns', autoMap, (on) => (autoMap = on));
+    demo.toggle('First row is a header', hasHeader, (on) => (hasHeader = on));
+    const result = demo.output('Import result', 'Nothing imported yet');
+    demo.button(
+      'Import CSV',
+      () => {
+        const separator = sample === 'tab' ? '\t' : sample;
+        const file = [
+          ['E-mail', 'Full name'],
+          ['ada@example.org', 'Ada Lovelace'],
+          ['lin@example.org', 'Lin Chen'],
+        ]
+          .map((row) => row.join(separator))
+          .join('\n');
         openImportDialog(
-          target,
+          demo.root,
           columns,
           {
             file,
             format: 'csv',
-            delimiter,
-            autoMap: values.autoMap === true,
-            hasHeader: values.hasHeader === true,
+            delimiter: (delimiter === 'tab' ? '\t' : delimiter) as NonNullable<
+              CsvImportOptions['delimiter']
+            >,
+            autoMap,
+            hasHeader,
           },
           ({ importedRows }) => {
-            body.replaceChildren();
-            for (const contact of importedRows) {
-              const row = body.insertRow();
-              row.insertCell().textContent = contact.email ?? '';
-              row.insertCell().textContent = contact.name ?? '';
-            }
+            grid.setRows(
+              importedRows.map((contact) => ({
+                email: String(contact.email ?? ''),
+                name: String(contact.name ?? ''),
+              })),
+            );
+            result.value = `Imported ${importedRows.length} contacts`;
           },
         );
-      }),
-      table,
+      },
+      { primary: true },
     );
   },
 } satisfies Example;

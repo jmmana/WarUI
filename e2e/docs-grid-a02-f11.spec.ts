@@ -30,9 +30,7 @@ test('clicking a cell fires both cellClick and selectionChange outputs', async (
 });
 
 test('scroll event does not increment the CD counter', async ({ page }) => {
-  await page
-    .getByRole('button', { name: 'Scroll grid (zone-safe)' })
-    .click();
+  await page.getByRole('button', { name: 'Scroll grid (zone-safe)' }).click();
   await expect(page.getByRole('status', { name: 'CD cycles' })).toHaveText(
     'CD cycles: 0',
   );

@@ -1,0 +1,193 @@
+/** Value-based encoding of `war-bar-chart`: thresholds, scales, rules and ranks. */
+import { ruleFor } from './bar-chart-encoding.js';
+import { readPath } from './bar-chart-layout.js';
+import type {
+  WarBarChartEncoding,
+  WarBarChartBarStyle,
+} from './bar-chart-types.js';
+
+export interface EncodedBar {
+  id: string;
+  category: number;
+  value: number;
+  datum: unknown;
+}
+
+export type Encoded = WarBarChartBarStyle & { label?: string };
+
+export const patternKinds = [
+  'diagonal',
+  'dots',
+  'horizontal',
+  'vertical',
+  'backslash',
+  'grid',
+] as const;
+
+/** `token:name` becomes the theme color variable. */
+export function color(value: string): string {
+  return value.startsWith('token:')
+    ? `var(--war-color-${value.slice(6)})`
+    : value;
+}
+
+const mix = (from: string, to: string, share: number) =>
+  `color-mix(in srgb, ${color(to)} ${Math.round(share * 100)}%, ${color(from)})`;
+
+function scaleColor(
+  value: number,
+  all: number[],
+  scale: NonNullable<WarBarChartEncoding['scale']>,
+): string {
+  const colors = scale.colors ?? [
+    'token:surface',
+    ...(scale.type === 'diverging' ? ['token:surface'] : []),
+    'token:primary',
+  ];
+  let [low, high] = scale.domain ?? [Math.min(...all), Math.max(...all)];
+  if (scale.clamp === false) {
+    if (value > high) return color(scale.overflowColor ?? 'token:danger');
+    if (value < low) return color(scale.underflowColor ?? 'token:secondary');
+  }
+  const at = Math.max(low, Math.min(high, value));
+  const first = colors[0]!;
+  const last = colors.at(-1)!;
+  if (scale.type === 'diverging') {
+    const mid = scale.mid ?? 0;
+    const middle = colors[1]!;
+    if (scale.symmetric) {
+      const reach = Math.max(high - mid, mid - low);
+      [low, high] = [mid - reach, mid + reach];
+    }
+    return at < mid
+      ? mix(middle, first, (mid - at) / (mid - low || 1))
+      : mix(middle, last, (at - mid) / (high - mid || 1));
+  }
+  let share = (at - low) / (high - low || 1);
+  const steps = scale.steps ?? 4;
+  if (scale.type === 'quantize')
+    share = Math.min(steps - 1, Math.floor(share * steps)) / (steps - 1 || 1);
+  if (scale.type === 'quantile') {
+    const sorted = [...all].sort((a, b) => a - b);
+    const bin = Math.floor((sorted.indexOf(value) * steps) / sorted.length);
+    share = bin / (steps - 1 || 1);
+  }
+  return mix(first, last, share);
+}
+
+/** Ids of the `count` largest (or smallest) bars; ties at the edge are kept. */
+function ranked(
+  bars: readonly EncodedBar[],
+  count: number,
+  sign: 1 | -1,
+  score: (bar: EncodedBar) => number,
+): Set<string> {
+  const sorted = [...bars].sort((a, b) => sign * (score(b) - score(a)));
+  const edge = sorted[Math.min(count, sorted.length) - 1];
+  if (!edge || count <= 0) return new Set();
+  return new Set(
+    sorted
+      .filter((bar) => sign * (score(bar) - score(edge)) >= 0)
+      .map((bar) => bar.id),
+  );
+}
+
+/** Style of every bar. Later layers win, property by property. */
+export function encodeBars(
+  bars: readonly EncodedBar[],
+  options: WarBarChartEncoding,
+  stacked = false,
+): Map<string, Encoded> {
+  const values = bars.map((bar) => bar.value);
+  const totals = new Map<number, number>();
+  for (const bar of bars)
+    totals.set(bar.category, (totals.get(bar.category) ?? 0) + bar.value);
+  const score = (bar: EncodedBar) =>
+    stacked && options.rankStacks ? totals.get(bar.category)! : bar.value;
+  const top = ranked(bars, options.top?.count ?? 0, 1, score);
+  const bottom = ranked(bars, options.bottom?.count ?? 0, -1, score);
+  const ranking = Boolean(options.top || options.bottom);
+  return new Map(
+    bars.map((bar) => {
+      const out: Encoded = {};
+      const put = (value: string | undefined, label?: string) => {
+        if (value) out.color = color(value);
+        if (label) out.label = label;
+      };
+      const { value } = bar;
+      if (options.scale) put(scaleColor(value, values, options.scale));
+      const limit = options.threshold;
+      if (limit) {
+        const above =
+          limit.inclusive === false
+            ? value > limit.value
+            : value >= limit.value;
+        put(
+          above
+            ? (limit.above ?? 'token:success')
+            : (limit.below ?? 'token:danger'),
+          above
+            ? (limit.aboveLabel ?? `≥ ${limit.value}`)
+            : (limit.belowLabel ?? `< ${limit.value}`),
+        );
+      }
+      const band = options.bands?.find(
+        (b) => value >= (b.from ?? -Infinity) && value < (b.to ?? Infinity),
+      );
+      if (band) put(band.color, band.label);
+      if (options.negative && value < 0)
+        put(options.negative.color ?? 'token:danger', 'negative');
+      if (options.negative?.zeroColor && value === 0)
+        put(options.negative.zeroColor, 'zero');
+      if (options.target) {
+        const goal = Number(readPath(bar.datum, options.target.key));
+        if (!Number.isFinite(goal) || goal === 0)
+          put('token:secondary', 'no target');
+        else
+          put(
+            value / goal >= 1
+              ? (options.target.above ?? 'token:success')
+              : (options.target.below ?? 'token:warning'),
+            `${Math.round((value / goal) * 100)}% of target`,
+          );
+      }
+      const rule = ruleFor(value, options.rules ?? []);
+      if (rule) {
+        put(rule.color, rule.label);
+        if (rule.pattern) out.pattern = rule.pattern;
+      }
+      if (ranking) {
+        const best = top.has(bar.id);
+        const worst = !best && bottom.has(bar.id);
+        if (best) {
+          put(options.top?.color, 'top');
+          out.outline = true;
+        } else if (worst) {
+          put(options.bottom?.color, 'bottom');
+          out.outline = true;
+        } else if (options.deemphasize === 'desaturate')
+          out.filter = 'saturate(0.15)';
+        else out.opacity = 0.35;
+      }
+      Object.assign(
+        out,
+        options.style?.(bar.datum, {
+          value,
+          stackTotal: totals.get(bar.category)!,
+        }),
+      );
+      return [bar.id, out];
+    }),
+  );
+}
+
+/** Gives every distinct class its own pattern, so color is not needed. */
+export function classPatterns(styles: Map<string, Encoded>): void {
+  const classes: string[] = [];
+  for (const style of styles.values()) {
+    const name = style.label ?? style.color;
+    if (!name) continue;
+    if (!classes.includes(name)) classes.push(name);
+    style.pattern ??= patternKinds[classes.indexOf(name) % patternKinds.length];
+  }
+}

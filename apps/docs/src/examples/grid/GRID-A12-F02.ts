@@ -3,6 +3,8 @@ import {
   createKeyboardRangeSelection,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+import { cellOf, markRange } from './_demo/cells.js';
 
 const ROWS = 14;
 const COLS = 6;
@@ -24,30 +26,7 @@ export default {
     'Extend a selection from the anchor cell with Shift plus arrow keys, jump to the data edge and select all.',
   expectedBehavior:
     'Shift+Arrow grows or shrinks the range by one cell. Shift+Ctrl+Arrow extends to the last non-empty cell before a gap. Shift+PageDown extends by one viewport height. Escape collapses to the active cell.',
-  controls: [
-    {
-      name: 'keyboard',
-      label: 'Enable keyboard range selection',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'platform',
-      label: 'Platform modifier',
-      type: 'select',
-      default: 'other',
-      options: [
-        { value: 'other', label: 'Ctrl' },
-        { value: 'mac', label: 'Cmd' },
-      ],
-    },
-    {
-      name: 'cheatsheet',
-      label: 'Show shortcut cheat sheet',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Option',
@@ -77,7 +56,8 @@ export default {
     vue: source,
     blazor: '// JavaScript interop module\n' + source,
   },
-  render(target, values) {
+
+  render(target) {
     const doc = target.ownerDocument;
     type Cell = Record<string, number | null> & { id: number };
     const rows: Cell[] = Array.from({ length: ROWS }, (_, r) => {
@@ -92,79 +72,111 @@ export default {
       columns: Array.from({ length: COLS }, (_, c) => ({
         id: `c${c}`,
         field: `c${c}`,
+        header: String.fromCharCode(65 + c),
+        width: 90,
       })),
       getRowId: (row) => row.id,
     });
-    const status = doc.createElement('output');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Range announcement');
-    const root = doc.createElement('div');
-    root.setAttribute('role', 'grid');
-    root.setAttribute('aria-label', 'Spreadsheet');
-    root.setAttribute('aria-multiselectable', 'true');
-    root.tabIndex = 0;
-    const cells: HTMLElement[][] = [];
-    const paint = () => {
-      const active = range.getActiveCell();
-      cells.forEach((line, r) =>
-        line.forEach((el, c) => {
-          const on = range.isCellSelected(r, c);
-          el.setAttribute('aria-selected', String(on));
-          el.style.background = on ? 'rgba(59,130,246,.25)' : '';
-          el.style.outline =
-            active && active.rowIndex === r && active.columnIndex === c
-              ? '2px solid #2563eb'
-              : '';
-        }),
-      );
-    };
-    const range = createKeyboardRangeSelection(grid, {
-      rangeSelection: { keyboard: values.keyboard === true },
-      platform: values.platform === 'mac' ? 'mac' : 'other',
-      pageSize: 5,
-      announceDelayMs: 100,
-      onRangeChange: paint,
-      onAnnounce: (text) => {
-        status.value = text;
+    let range: ReturnType<typeof createKeyboardRangeSelection> | undefined;
+    const demo = mountGridDemo<Cell>(target, {
+      grid,
+      label: 'Spreadsheet',
+      selection: 'none',
+      editable: [],
+      renderCell: (host) => {
+        const { el, rowIndex, columnIndex } = cellOf(host);
+        const active = range?.getActiveCell();
+        markRange(
+          el,
+          range?.isCellSelected(rowIndex, columnIndex) ?? false,
+          active?.rowIndex === rowIndex && active.columnIndex === columnIndex
+            ? 'active'
+            : 'none',
+        );
+        return false;
+      },
+      onActiveCellChange: (cell) => {
+        if (!range || !cell || cell.rowIndex < 0) return;
+        const anchor = range.getActiveCell();
+        if (
+          anchor?.rowIndex === cell.rowIndex &&
+          anchor.columnIndex === cell.colIndex
+        )
+          return;
+        range.setActiveCell({
+          rowIndex: cell.rowIndex,
+          columnIndex: cell.colIndex,
+        });
+        demo.refresh();
       },
     });
-    for (let r = 0; r < ROWS; r++) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.style.display = 'flex';
-      const line: HTMLElement[] = [];
-      for (let c = 0; c < COLS; c++) {
-        const cell = doc.createElement('div');
-        cell.setAttribute('role', 'gridcell');
-        const value = rows[r]?.[`c${c}`];
-        cell.textContent = value === null ? '' : String(value);
-        cell.style.cssText =
-          'width:70px;height:26px;box-sizing:border-box;padding:3px 6px;border:1px solid #8883';
-        row.append(cell);
-        line.push(cell);
-      }
-      root.append(row);
-      cells.push(line);
-    }
-    root.addEventListener('keydown', (event) => {
-      if (range.handleKey(event)) event.preventDefault();
+    let keyboard = true;
+    let platform: 'mac' | 'other' = 'other';
+    let sheet = true;
+    const modifier = demo.stat('Modifier');
+    const status = demo.output('Range announcement', '', 'Announcements');
+    const shortcuts = demo.box('Shortcut cheat sheet');
+    const list = doc.createElement('ul');
+    list.setAttribute('aria-label', 'Keyboard shortcuts');
+    shortcuts.append(list);
+    const build = () => {
+      range?.dispose();
+      range = createKeyboardRangeSelection(grid, {
+        rangeSelection: { keyboard },
+        platform,
+        pageSize: 5,
+        announceDelayMs: 100,
+        onRangeChange: () => demo.refresh(),
+        onAnnounce: (text) => {
+          status.value = text;
+        },
+      });
+      range.setActiveCell({ rowIndex: 1, columnIndex: 1 });
+      const label = range.getModifierLabel();
+      modifier.set(label);
+      list.replaceChildren(
+        ...range.getShortcuts().map((shortcut) => {
+          const item = doc.createElement('li');
+          const keys = shortcut.keys
+            .map((k) => k.replace('Mod', label))
+            .join(' or ');
+          item.textContent = `${keys}: ${shortcut.description}`;
+          return item;
+        }),
+      );
+      shortcuts.hidden = !sheet;
+      demo.refresh();
+    };
+    demo.toggle('Enable keyboard range selection', true, (on) => {
+      keyboard = on;
+      build();
     });
-    range.setActiveCell({ rowIndex: 1, columnIndex: 1 });
-    const modifier = doc.createElement('p');
-    modifier.textContent = `Modifier: ${range.getModifierLabel()}`;
-    target.append(modifier, root, status);
-    if (values.cheatsheet) {
-      const list = doc.createElement('ul');
-      list.setAttribute('aria-label', 'Keyboard shortcuts');
-      for (const shortcut of range.getShortcuts()) {
-        const item = doc.createElement('li');
-        const keys = shortcut.keys
-          .map((k) => k.replace('Mod', range.getModifierLabel()))
-          .join(' or ');
-        item.textContent = `${keys}: ${shortcut.description}`;
-        list.append(item);
-      }
-      target.append(list);
-    }
+    demo.select(
+      'Platform modifier',
+      [
+        ['other', 'Ctrl'],
+        ['mac', 'Cmd'],
+      ],
+      (value) => {
+        platform = value === 'mac' ? 'mac' : 'other';
+        build();
+      },
+    );
+    demo.toggle('Show shortcut cheat sheet', true, (on) => {
+      sheet = on;
+      shortcuts.hidden = !on;
+    });
+    // Capture phase: the range controller takes its shortcuts before the grid navigates.
+    demo.view.gridElement.addEventListener(
+      'keydown',
+      (event) => {
+        if (!range?.handleKey(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        demo.refresh();
+      },
+      true,
+    );
+    build();
   },
 } satisfies Example;

@@ -12,6 +12,22 @@
     {
         <span slot="end">@EndContent</span>
     }
+    @if (IconContent is not null)
+    {
+        <span slot="icon">@IconContent</span>
+    }
+    @if (PressedIconContent is not null)
+    {
+        <span slot="pressed-icon">@PressedIconContent</span>
+    }
+    @if (UnpressedIconContent is not null)
+    {
+        <span slot="unpressed-icon">@UnpressedIconContent</span>
+    }
+    @if (SuffixContent is not null)
+    {
+        <span slot="suffix">@SuffixContent</span>
+    }
 </war-toggle-button>
 
 @if (ValueExpression is { } expression && EditContext is not null)

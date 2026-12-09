@@ -13,6 +13,18 @@ type NativeElement = HTMLElement & {
   unpressedValue?: string | undefined;
   name?: string;
   submitWhenUnpressed?: boolean;
+  pressedLabel?: string | undefined;
+  unpressedLabel?: string | undefined;
+  icon?: string | undefined;
+  pressedIcon?: string | undefined;
+  unpressedIcon?: string | undefined;
+  badge?: string | undefined;
+  badgeVariant?: string | undefined;
+  loading?: boolean;
+  shortcut?: string | undefined;
+  tooltip?: string | undefined;
+  indicator?: string | undefined;
+  wrapLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   trackHistory?: boolean;
@@ -28,6 +40,21 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  ignoreModifiers?: boolean;
+  density?: 'compact' | 'spacious' | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
+  announceChanges?: boolean;
+  respectReducedMotion?: boolean;
   pressed?: boolean;
   value?: string;
 };
@@ -41,6 +68,18 @@ export const WarToggleButton = defineComponent({
     unpressedValue: { type: null as unknown as PropType<string | undefined> },
     name: String,
     submitWhenUnpressed: { type: Boolean, default: undefined },
+    pressedLabel: { type: null as unknown as PropType<string | undefined> },
+    unpressedLabel: { type: null as unknown as PropType<string | undefined> },
+    icon: { type: null as unknown as PropType<string | undefined> },
+    pressedIcon: { type: null as unknown as PropType<string | undefined> },
+    unpressedIcon: { type: null as unknown as PropType<string | undefined> },
+    badge: { type: null as unknown as PropType<string | undefined> },
+    badgeVariant: { type: null as unknown as PropType<string | undefined> },
+    loading: { type: Boolean, default: undefined },
+    shortcut: { type: null as unknown as PropType<string | undefined> },
+    tooltip: { type: null as unknown as PropType<string | undefined> },
+    indicator: { type: null as unknown as PropType<string | undefined> },
+    wrapLabel: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     trackHistory: { type: Boolean, default: undefined },
@@ -69,6 +108,43 @@ export const WarToggleButton = defineComponent({
         'circle' | 'rounded' | 'square' | 'pill' | undefined
       >,
     },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+      >,
+    },
+    variant: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'ghost' | 'soft' | undefined
+      >,
+    },
+    color: {
+      type: null as unknown as PropType<
+        'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined
+      >,
+    },
+    align: {
+      type: null as unknown as PropType<
+        'center' | 'start' | 'space-between' | undefined
+      >,
+    },
+    fullWidth: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    transitionDuration: Number,
+    ignoreModifiers: { type: Boolean, default: undefined },
+    density: {
+      type: null as unknown as PropType<'compact' | 'spacious' | undefined>,
+    },
+    labelledBy: { type: null as unknown as PropType<string | undefined> },
+    describedBy: { type: null as unknown as PropType<string | undefined> },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    i18n: {
+      type: null as unknown as PropType<
+        { pressed?: string; notPressed?: string } | undefined
+      >,
+    },
+    announceChanges: { type: Boolean, default: undefined },
+    respectReducedMotion: { type: Boolean, default: undefined },
     pressed: { type: Boolean, default: undefined },
     modelValue: String,
   },
@@ -106,6 +182,23 @@ export const WarToggleButton = defineComponent({
         if (props.name !== undefined) node.name = props.name;
         if (props.submitWhenUnpressed !== undefined)
           node.submitWhenUnpressed = props.submitWhenUnpressed;
+        if (props.pressedLabel !== undefined)
+          node.pressedLabel = props.pressedLabel;
+        if (props.unpressedLabel !== undefined)
+          node.unpressedLabel = props.unpressedLabel;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.pressedIcon !== undefined)
+          node.pressedIcon = props.pressedIcon;
+        if (props.unpressedIcon !== undefined)
+          node.unpressedIcon = props.unpressedIcon;
+        if (props.badge !== undefined) node.badge = props.badge;
+        if (props.badgeVariant !== undefined)
+          node.badgeVariant = props.badgeVariant;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
+        if (props.wrapLabel !== undefined) node.wrapLabel = props.wrapLabel;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.trackHistory !== undefined)
@@ -115,6 +208,26 @@ export const WarToggleButton = defineComponent({
         if (props.appearance !== undefined) node.appearance = props.appearance;
         if (props.size !== undefined) node.size = props.size;
         if (props.shape !== undefined) node.shape = props.shape;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.transitionDuration !== undefined)
+          node.transitionDuration = props.transitionDuration;
+        if (props.ignoreModifiers !== undefined)
+          node.ignoreModifiers = props.ignoreModifiers;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
+        if (props.describedBy !== undefined)
+          node.describedBy = props.describedBy;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.i18n !== undefined) node.i18n = props.i18n;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
         if (props.pressed !== undefined) node.pressed = props.pressed;
         if (props.modelValue !== undefined) node.value = props.modelValue;
       },
@@ -164,6 +277,34 @@ export const WarToggleButton = defineComponent({
                 'span',
                 { slot: 'end', style: 'display: contents' },
                 slots['end']?.(),
+              )
+            : null,
+          slots['icon']
+            ? h(
+                'span',
+                { slot: 'icon', style: 'display: contents' },
+                slots['icon']?.(),
+              )
+            : null,
+          slots['pressed-icon']
+            ? h(
+                'span',
+                { slot: 'pressed-icon', style: 'display: contents' },
+                slots['pressed-icon']?.(),
+              )
+            : null,
+          slots['unpressed-icon']
+            ? h(
+                'span',
+                { slot: 'unpressed-icon', style: 'display: contents' },
+                slots['unpressed-icon']?.(),
+              )
+            : null,
+          slots['suffix']
+            ? h(
+                'span',
+                { slot: 'suffix', style: 'display: contents' },
+                slots['suffix']?.(),
               )
             : null,
         ],

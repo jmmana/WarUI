@@ -11,6 +11,11 @@ namespace WarUI.Blazor.Generated;
 public sealed record WarButtonGroupMenuToggleDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("source")] string Source);
 public sealed record WarButtonGroupOverflowChangeDetail([property: JsonPropertyName("count")] double Count);
 public sealed record WarButtonGroupResponsiveChangeDetail([property: JsonPropertyName("mode")] string Mode, [property: JsonPropertyName("active")] bool Active);
+public sealed record WarButtonGroupButtonGroupPageChangeDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("previousPage")] double PreviousPage, [property: JsonPropertyName("totalPages")] double TotalPages);
+public sealed record WarButtonGroupButtonGroupPersistDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("ok")] bool Ok);
+public sealed record WarButtonGroupButtonGroupAnnounceDetail([property: JsonPropertyName("message")] string Message, [property: JsonPropertyName("level")] string Level);
+public sealed record WarButtonGroupButtonGroupChangeSummaryDetail([property: JsonPropertyName("summary")] string Summary);
+public sealed record WarButtonGroupLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
 
 public partial class WarButtonGroup : IAsyncDisposable
 {
@@ -67,6 +72,78 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public JsonElement? ActionHandler { get; set; }
     [Parameter] public string? MenuLabel { get; set; }
     [Parameter] public string? OverflowLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public JsonElement? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? LineHeight { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Pattern { get; set; }
+    [Parameter] public JsonElement? MixedValues { get; set; }
+    [Parameter] public double? Page { get; set; }
+    [Parameter] public double? TotalPages { get; set; }
+    [Parameter] public double? SiblingCount { get; set; }
+    [Parameter] public string? RangeStart { get; set; }
+    [Parameter] public string? RangeEnd { get; set; }
+    [Parameter] public JsonElement? SplitMenu { get; set; }
+    [Parameter] public bool? SplitRemember { get; set; }
+    [Parameter] public bool? Roving { get; set; }
+    [Parameter] public bool? RovingWrap { get; set; }
+    [Parameter] public JsonElement? Shortcuts { get; set; }
+    [Parameter] public JsonElement? Options { get; set; }
+    [Parameter] public JsonElement? OptionFields { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public double? ToolbarPriority { get; set; }
+    [Parameter] public JsonElement? ToolbarRules { get; set; }
+    [Parameter] public bool? Interaction { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public bool? PointerDisabled { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? CustomPalette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public JsonElement? Brand { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public double? WindowOffset { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? SharedObservers { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public bool? Partial { get; set; }
+    [Parameter] public string? PartialContent { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? InvalidContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? FocusReturn { get; set; }
+    [Parameter] public JsonElement? ButtonFormatter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToggle { get; set; }
@@ -83,9 +160,26 @@ public partial class WarButtonGroup : IAsyncDisposable
     [Parameter] public EventCallback<WarButtonGroupMenuToggleDetail> OnMenuToggle { get; set; }
     [Parameter] public EventCallback<WarButtonGroupOverflowChangeDetail> OnOverflowChange { get; set; }
     [Parameter] public EventCallback<WarButtonGroupResponsiveChangeDetail> OnResponsiveChange { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupPageChangeDetail> OnButtonGroupPageChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupRangeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupSplitSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupRovingChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupShortcut { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupPersistDetail> OnButtonGroupPersist { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupToolbarCollapse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupInteraction { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupAnnounceDetail> OnButtonGroupAnnounce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupKey { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupButtonGroupChangeSummaryDetail> OnButtonGroupChangeSummary { get; set; }
+    [Parameter] public EventCallback<WarButtonGroupLocalechangeDetail> OnLocalechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnButtonGroupDiagnostics { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? MenuContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -131,6 +225,61 @@ public partial class WarButtonGroup : IAsyncDisposable
         ["undo-duration"] = UndoDuration,
         ["menu-label"] = MenuLabel,
         ["overflow-label"] = OverflowLabel,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
+        ["pattern"] = Pattern,
+        ["page"] = Page,
+        ["total-pages"] = TotalPages,
+        ["sibling-count"] = SiblingCount,
+        ["range-start"] = RangeStart,
+        ["range-end"] = RangeEnd,
+        ["split-remember"] = SplitRemember,
+        ["roving"] = Roving,
+        ["roving-wrap"] = RovingWrap,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["toolbar"] = Toolbar,
+        ["toolbar-priority"] = ToolbarPriority,
+        ["interaction"] = Interaction,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["forced-colors"] = ForcedColors,
+        ["pointer-disabled"] = PointerDisabled,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["nonce"] = Nonce,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["window-offset"] = WindowOffset,
+        ["animated"] = Animated,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["empty-content"] = EmptyMessage,
+        ["partial"] = Partial,
+        ["partial-content"] = PartialContent,
+        ["invalid"] = Invalid,
+        ["invalid-content"] = InvalidContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["fixed-locale"] = FixedLocale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -157,6 +306,20 @@ public partial class WarButtonGroup : IAsyncDisposable
                 ["war-menu-toggle"] = nameof(ReceiveOnMenuToggle),
                 ["war-overflow-change"] = nameof(ReceiveOnOverflowChange),
                 ["war-responsive-change"] = nameof(ReceiveOnResponsiveChange),
+                ["war-button-group-page-change"] = nameof(ReceiveOnButtonGroupPageChange),
+                ["war-button-group-range-change"] = nameof(ReceiveOnButtonGroupRangeChange),
+                ["war-button-group-split-select"] = nameof(ReceiveOnButtonGroupSplitSelect),
+                ["war-button-group-roving-change"] = nameof(ReceiveOnButtonGroupRovingChange),
+                ["war-button-group-shortcut"] = nameof(ReceiveOnButtonGroupShortcut),
+                ["war-button-group-persist"] = nameof(ReceiveOnButtonGroupPersist),
+                ["war-button-group-toolbar-collapse"] = nameof(ReceiveOnButtonGroupToolbarCollapse),
+                ["war-button-group-interaction"] = nameof(ReceiveOnButtonGroupInteraction),
+                ["war-button-group-announce"] = nameof(ReceiveOnButtonGroupAnnounce),
+                ["war-button-group-key"] = nameof(ReceiveOnButtonGroupKey),
+                ["war-button-group-change-summary"] = nameof(ReceiveOnButtonGroupChangeSummary),
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
+                ["war-button-group-error"] = nameof(ReceiveOnButtonGroupError),
+                ["war-button-group-diagnostics"] = nameof(ReceiveOnButtonGroupDiagnostics),
             });
         }
 
@@ -210,6 +373,78 @@ public partial class WarButtonGroup : IAsyncDisposable
             ["actionHandler"] = ActionHandler,
             ["menuLabel"] = MenuLabel,
             ["overflowLabel"] = OverflowLabel,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["collator"] = Collator,
+            ["messages"] = Messages,
+            ["pattern"] = Pattern,
+            ["mixedValues"] = MixedValues,
+            ["page"] = Page,
+            ["totalPages"] = TotalPages,
+            ["siblingCount"] = SiblingCount,
+            ["rangeStart"] = RangeStart,
+            ["rangeEnd"] = RangeEnd,
+            ["splitMenu"] = SplitMenu,
+            ["splitRemember"] = SplitRemember,
+            ["roving"] = Roving,
+            ["rovingWrap"] = RovingWrap,
+            ["shortcuts"] = Shortcuts,
+            ["options"] = Options,
+            ["optionFields"] = OptionFields,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["toolbar"] = Toolbar,
+            ["toolbarPriority"] = ToolbarPriority,
+            ["toolbarRules"] = ToolbarRules,
+            ["interaction"] = Interaction,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["forcedColors"] = ForcedColors,
+            ["pointerDisabled"] = PointerDisabled,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["palette"] = Palette,
+            ["customPalette"] = CustomPalette,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
+            ["brand"] = Brand,
+            ["nonce"] = Nonce,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["windowOffset"] = WindowOffset,
+            ["animated"] = Animated,
+            ["lazyParts"] = LazyParts,
+            ["sharedObservers"] = SharedObservers,
+            ["lazy"] = Lazy,
+            ["emptyMessage"] = EmptyMessage,
+            ["partial"] = Partial,
+            ["partialContent"] = PartialContent,
+            ["invalid"] = Invalid,
+            ["invalidContent"] = InvalidContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["fixedLocale"] = FixedLocale,
+            ["clock"] = Clock,
+            ["focusReturn"] = FocusReturn,
+            ["buttonFormatter"] = ButtonFormatter,
         });
     }
 
@@ -307,6 +542,90 @@ public partial class WarButtonGroup : IAsyncDisposable
     public async Task ReceiveOnResponsiveChange(WarButtonGroupResponsiveChangeDetail detail)
     {
         await OnResponsiveChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupPageChange(WarButtonGroupButtonGroupPageChangeDetail detail)
+    {
+        await OnButtonGroupPageChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupRangeChange(JsonElement detail)
+    {
+        await OnButtonGroupRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupSplitSelect(JsonElement detail)
+    {
+        await OnButtonGroupSplitSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupRovingChange(JsonElement detail)
+    {
+        await OnButtonGroupRovingChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupShortcut(JsonElement detail)
+    {
+        await OnButtonGroupShortcut.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupPersist(WarButtonGroupButtonGroupPersistDetail detail)
+    {
+        await OnButtonGroupPersist.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupToolbarCollapse(JsonElement detail)
+    {
+        await OnButtonGroupToolbarCollapse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupInteraction(JsonElement detail)
+    {
+        await OnButtonGroupInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupAnnounce(WarButtonGroupButtonGroupAnnounceDetail detail)
+    {
+        await OnButtonGroupAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupKey(JsonElement detail)
+    {
+        await OnButtonGroupKey.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupChangeSummary(WarButtonGroupButtonGroupChangeSummaryDetail detail)
+    {
+        await OnButtonGroupChangeSummary.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(WarButtonGroupLocalechangeDetail detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupError(JsonElement detail)
+    {
+        await OnButtonGroupError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonGroupDiagnostics(JsonElement detail)
+    {
+        await OnButtonGroupDiagnostics.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

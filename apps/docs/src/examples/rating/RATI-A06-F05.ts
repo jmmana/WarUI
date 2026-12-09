@@ -25,7 +25,10 @@ export default ratingExample(
       const target = element.parentElement;
       if (!target) return;
       const baseline = doc.createElement('war-rating');
-      baseline.setAttribute('default-value', element.getAttribute('default-value') ?? '3');
+      baseline.setAttribute(
+        'default-value',
+        element.getAttribute('default-value') ?? '3',
+      );
       const label = doc.createElement('p');
       label.textContent = 'Baseline (no resets) below';
       if (element.hasAttribute('data-reset')) {

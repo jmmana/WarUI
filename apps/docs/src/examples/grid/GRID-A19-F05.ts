@@ -1,6 +1,6 @@
 import { createGrid, createPagination } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const pager = createPagination(grid, {
   pagination: true,
@@ -44,54 +44,46 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const grid = createGrid({
       batching: 'sync',
-      rows: Array.from({ length: 100 }, (_, i) => ({ id: i + 1 })),
-      columns: [{ id: 'id', field: 'id' }],
+      rows: Array.from({ length: 500 }, (_, i) => ({ id: i + 1 })),
+      columns: [{ id: 'id', field: 'id', header: 'Id', width: 200 }],
       getRowId: (row) => row.id,
     });
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Pagination state');
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Event log');
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Paged rows',
+      selection: 'none',
+      editable: [],
+      height: 300,
+    });
+    const status = demo.output('Pagination state', '', 'Pagination state');
+    const log = demo.log('Event log', 'Event log');
     const show = () => {
       const s = pager.getState();
-      status.textContent = `Page ${s.pageIndex + 1} of ${s.totalPages}, ${s.totalRows} rows`;
+      status.value = `Page ${s.pageIndex + 1} of ${s.totalPages}, ${s.totalRows} rows`;
+      demo.refresh();
     };
     const pager = createPagination(grid, {
       pagination: true,
-      paginationPageSize: 10,
+      paginationPageSize: 50,
       onPaginationStateChange: ({ previous, next, source: origin }) => {
-        const item = doc.createElement('li');
-        item.textContent = `${origin}: page ${previous.pageIndex + 1} -> ${next.pageIndex + 1}`;
-        log.append(item);
+        log.add(
+          `${origin}: page ${previous.pageIndex + 1} -> ${next.pageIndex + 1}`,
+        );
         show();
       },
     });
     show();
-    const toolbar = doc.createElement('nav');
-    toolbar.setAttribute('aria-label', 'Custom pagination');
-    toolbar.append(
-      action(doc, 'First', () => pager.goToPage(0)),
-      action(doc, 'Previous', () => pager.previous()),
-      action(doc, 'Next', () => pager.next()),
-      action(doc, 'Last', () => pager.goToPage(pager.getPageCount() - 1)),
-      action(doc, 'Go to page 5', () => pager.goToPage(4)),
-      action(doc, 'Clear event log', () => log.replaceChildren()),
-    );
-    target.append(toolbar, status, log);
-    if (values.builtin === true) {
-      const built = doc.createElement('nav');
-      built.setAttribute('aria-label', 'Built-in pager');
-      built.append(
-        action(doc, 'Built-in next', () =>
-          pager.goToPage(pager.getState().pageIndex + 1, 'ui'),
-        ),
+    demo.button('First', () => pager.goToPage(0));
+    demo.button('Previous', () => pager.previous());
+    demo.button('Next', () => pager.next());
+    demo.button('Last', () => pager.goToPage(pager.getPageCount() - 1));
+    demo.button('Go to page 5', () => pager.goToPage(4));
+    demo.button('Clear event log', () => log.clear());
+    if (values.builtin === true)
+      demo.button('Built-in next', () =>
+        pager.goToPage(pager.getState().pageIndex + 1, 'ui'),
       );
-      target.append(built);
-    }
   },
 } satisfies Example;

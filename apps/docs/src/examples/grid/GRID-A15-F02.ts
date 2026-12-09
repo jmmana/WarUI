@@ -1,4 +1,5 @@
 import {
+  createCellEditing,
   createCellValidation,
   createGrid,
   WarValidators,
@@ -6,6 +7,11 @@ import {
   type ValidationRule,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import {
+  mountGridDemo,
+  renderValidatedCell,
+  validatedEditing,
+} from './_demo/index.js';
 
 interface Employee {
   id: number;
@@ -88,45 +94,37 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const template = String(values.template ?? '');
     const locale = String(values.locale);
     const grid = createGrid<Employee>({
       batching: 'sync',
-      rows: seed.map((row) => ({ ...row })),
+      rows: [
+        ...seed.map((row) => ({ ...row })),
+        ...Array.from({ length: 496 }, (_, i) => ({
+          id: i + 5,
+          name: `Employee ${i + 5}`,
+          email: `employee${i + 5}@example.org`,
+          age: 20 + (i % 40),
+        })),
+      ],
       columns: [
-        { id: 'Name', field: 'name' },
-        { id: 'Email', field: 'email' },
-        { id: 'Age', field: 'age' },
+        { id: 'Name', field: 'name', header: 'Name', width: 180 },
+        { id: 'Email', field: 'email', header: 'Email', width: 280 },
+        { id: 'Age', field: 'age', header: 'Age', width: 280 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
     const emailRules: ValidationRule[] = [
       WarValidators.required({ trim: true }),
       ...(values.email === true ? [WarValidators.email()] : []),
     ];
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Validation status');
-    const inputs = new Map<string, HTMLInputElement>();
-    const messages = new Map<string, HTMLElement>();
-    let ready = false;
+    let status: HTMLOutputElement | undefined;
+    let demoRef: ReturnType<typeof mountGridDemo<Employee>> | undefined;
     let validation: CellValidation | undefined;
-    const paint = (rowId: string, field: string) => {
-      const id = `${rowId}:${field}`;
-      const input = inputs.get(id);
-      const message = messages.get(id);
-      if (!input || !message || !validation) return;
-      const aria = validation.getCellAria(rowId, field);
-      input.setAttribute('aria-invalid', String(aria.invalid));
-      if (aria.describedBy)
-        input.setAttribute('aria-describedby', aria.describedBy);
-      else input.removeAttribute('aria-describedby');
-      message.textContent = aria.message;
-    };
     const summary = () => {
-      if (validation)
-        status.textContent = `${validation.getInvalidCount()} invalid cells`;
+      if (validation && status)
+        status.value = `${validation.getInvalidCount()} invalid cells`;
     };
     validation = createCellValidation(grid, {
       locale,
@@ -150,58 +148,50 @@ export default {
         },
       ],
       getRowId: (row) => row.id,
-      onCellValidationChange(event) {
-        if (!ready) return;
-        paint(event.rowId, event.field);
+      onCellValidationChange() {
+        demoRef?.refresh();
         summary();
       },
     });
-    ready = true;
-    const table = doc.createElement('table');
-    table.lang = locale;
-    table.dir = validation.getDirection();
-    table.createCaption().textContent = 'Employees';
-    const head = table.createTHead().insertRow();
-    for (const label of ['Name', 'Email', 'Age']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of grid.getState().rows) {
-      const rowId = String(row.id);
-      const tr = body.insertRow();
-      for (const [field, prop] of [
-        ['Name', 'name'],
-        ['Email', 'email'],
-        ['Age', 'age'],
-      ] as const) {
-        const cell = tr.insertCell();
-        const input = doc.createElement('input');
-        input.type = 'text';
-        input.value = String(row[prop]);
-        input.setAttribute('aria-label', `${field} for employee ${rowId}`);
-        const message = doc.createElement('span');
-        message.id = validation.getErrorId(rowId, field);
-        const v = validation;
-        input.addEventListener('change', () => {
-          const text = input.value;
-          const value =
-            field === 'Age' &&
-            text.trim() !== '' &&
-            Number.isFinite(Number(text))
-              ? Number(text)
-              : text;
-          v.commit(rowId, field, value);
-        });
-        cell.append(input, message);
-        inputs.set(`${rowId}:${field}`, input);
-        messages.set(`${rowId}:${field}`, message);
-        paint(rowId, field);
-      }
-    }
+    const prop = { Name: 'name', Email: 'email', Age: 'age' } as const;
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Employees',
+      selection: 'none',
+      editable: ['Name', 'Email', 'Age'],
+      createEditing: (g) =>
+        validatedEditing(
+          createCellEditing(g, {
+            columns: ['Name', 'Email', 'Age'].map((id) => ({
+              id,
+              editable: true,
+            })),
+          }),
+          () => validation,
+          {
+            parse: (columnId, text) =>
+              columnId === 'Age' &&
+              text.trim() !== '' &&
+              Number.isFinite(Number(text))
+                ? Number(text)
+                : text,
+          },
+        ),
+      renderCell: (cell, row, columnId, value) => {
+        if (!validation || !(columnId in prop)) return false;
+        renderValidatedCell(
+          cell,
+          validation,
+          String(row.id),
+          columnId,
+          String(value),
+        );
+      },
+    });
+    demoRef = demo;
+    demo.view.gridElement.lang = locale;
+    demo.view.gridElement.dir = validation.getDirection();
+    status = demo.output('Validation status', '', 'Validation');
     summary();
-    target.append(table, status);
   },
 } satisfies Example;

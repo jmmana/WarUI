@@ -1,10 +1,12 @@
+import { createGrid, type GridApi } from '@warlockcode/warui-core';
 import {
-  productGrid,
-  type GridWorkerCommand,
-  type GridWorkerResponse,
-} from './grid-demo.js';
+  createPeople,
+  peopleColumns,
+  type Person,
+} from '../examples/grid/_demo/people.js';
+import type { GridWorkerCommand, GridWorkerResponse } from './grid-demo.js';
 
-let grid: ReturnType<typeof productGrid> | undefined;
+let grid: GridApi<Person> | undefined;
 function reply(response: GridWorkerResponse): void {
   self.postMessage(response);
 }
@@ -12,7 +14,11 @@ function reply(response: GridWorkerResponse): void {
 self.addEventListener('message', (event: MessageEvent<GridWorkerCommand>) => {
   const command = event.data;
   if (command.type === 'create') {
-    grid = productGrid(command.count);
+    grid = createGrid<Person>({
+      rows: createPeople(command.count),
+      columns: peopleColumns,
+      getRowId: (row) => String(row.id),
+    });
     reply({
       type: 'rows',
       count: grid.getRowCount(),

@@ -76,6 +76,156 @@ type NativeElement = HTMLElement & {
     | undefined;
   menuLabel?: string | undefined;
   overflowLabel?: string | undefined;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: string | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  collator?: Intl.CollatorOptions | undefined;
+  messages?: Record<string, unknown>;
+  pattern?: 'none' | 'format' | 'segmented' | 'pager' | 'range';
+  mixedValues?: unknown[] | undefined;
+  page?: number;
+  totalPages?: number;
+  siblingCount?: number;
+  rangeStart?: string | undefined;
+  rangeEnd?: string | undefined;
+  splitMenu?:
+    | boolean
+    | readonly {
+        value: unknown;
+        label: string;
+        disabled?: boolean;
+        shortcut?: string;
+        data?: unknown;
+      }[];
+  splitRemember?: boolean;
+  roving?: boolean;
+  rovingWrap?: boolean;
+  shortcuts?: boolean | Readonly<Record<string, string>>;
+  options?:
+    | readonly {
+        value: unknown;
+        label?: string;
+        disabled?: boolean;
+        softDisabled?: boolean;
+        pressed?: boolean;
+        mixed?: boolean;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: number;
+        section?: boolean;
+        ariaCurrent?: string;
+        data?: unknown;
+        [key: string]: unknown;
+      }[]
+    | undefined;
+  optionFields?:
+    | {
+        value?: string;
+        label?: string;
+        disabled?: string;
+        softDisabled?: string;
+        pressed?: string;
+        mixed?: string;
+        tooltip?: string;
+        badge?: string;
+        badgeLabel?: string;
+        shortcut?: string;
+        href?: string;
+        target?: string;
+        priority?: string;
+        section?: string;
+        ariaCurrent?: string;
+        data?: string;
+      }
+    | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | 'none';
+  toolbar?: boolean;
+  toolbarPriority?: number;
+  toolbarRules?:
+    | readonly {
+        id?: string;
+        priority: number;
+        minWidth?: number;
+        maxWidth?: number;
+        collapse?: 'overflow' | 'compact' | 'hide';
+      }[]
+    | undefined;
+  interaction?: boolean;
+  announceLevel?: 'off' | 'minimal' | 'normal' | 'verbose';
+  textAlternative?: 'hidden' | 'sr-only' | 'visible';
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  forcedColors?: boolean;
+  pointerDisabled?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  palette?:
+    | 'blues'
+    | 'orange-blue'
+    | 'okabe-ito'
+    | 'brand'
+    | 'sequential'
+    | 'diverging'
+    | 'categorical'
+    | 'accessible'
+    | undefined;
+  customPalette?: readonly string[] | undefined;
+  fontScale?: number;
+  tokens?: Readonly<Record<string, string>> | undefined;
+  brand?:
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+        borderWidth?: string;
+      }
+    | undefined;
+  nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'window' | 'sample' | 'cap' | 'compact';
+  windowing?: boolean;
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  partial?: boolean;
+  partialContent?: string;
+  invalid?: boolean;
+  invalidContent?: string;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string | undefined;
+  clock?:
+    | {
+        now(): number;
+        setTimeout(callback: () => void, delay: number): unknown;
+        clearTimeout(handle: unknown): void;
+      }
+    | undefined;
+  focusReturn?: HTMLElement | null;
+  buttonFormatter?: ((button: HTMLElement, text: string) => string) | undefined;
 };
 
 export const WarButtonGroup = defineComponent({
@@ -181,6 +331,231 @@ export const WarButtonGroup = defineComponent({
     },
     menuLabel: { type: null as unknown as PropType<string | undefined> },
     overflowLabel: { type: null as unknown as PropType<string | undefined> },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: {
+      type: null as unknown as PropType<'metric' | 'imperial' | undefined>,
+    },
+    bidi: {
+      type: null as unknown as PropType<'isolate' | 'plaintext' | 'none'>,
+    },
+    isolate: { type: Boolean, default: undefined },
+    abbreviate: { type: null as unknown as PropType<number | undefined> },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    lineHeight: { type: null as unknown as PropType<string | undefined> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    collator: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    messages: { type: null as unknown as PropType<Record<string, unknown>> },
+    pattern: {
+      type: null as unknown as PropType<
+        'none' | 'format' | 'segmented' | 'pager' | 'range'
+      >,
+    },
+    mixedValues: { type: null as unknown as PropType<unknown[] | undefined> },
+    page: Number,
+    totalPages: Number,
+    siblingCount: Number,
+    rangeStart: { type: null as unknown as PropType<string | undefined> },
+    rangeEnd: { type: null as unknown as PropType<string | undefined> },
+    splitMenu: {
+      type: null as unknown as PropType<
+        | boolean
+        | readonly {
+            value: unknown;
+            label: string;
+            disabled?: boolean;
+            shortcut?: string;
+            data?: unknown;
+          }[]
+      >,
+    },
+    splitRemember: { type: Boolean, default: undefined },
+    roving: { type: Boolean, default: undefined },
+    rovingWrap: { type: Boolean, default: undefined },
+    shortcuts: {
+      type: null as unknown as PropType<
+        boolean | Readonly<Record<string, string>>
+      >,
+    },
+    options: {
+      type: null as unknown as PropType<
+        | readonly {
+            value: unknown;
+            label?: string;
+            disabled?: boolean;
+            softDisabled?: boolean;
+            pressed?: boolean;
+            mixed?: boolean;
+            tooltip?: string;
+            badge?: string;
+            badgeLabel?: string;
+            shortcut?: string;
+            href?: string;
+            target?: string;
+            priority?: number;
+            section?: boolean;
+            ariaCurrent?: string;
+            data?: unknown;
+            [key: string]: unknown;
+          }[]
+        | undefined
+      >,
+    },
+    optionFields: {
+      type: null as unknown as PropType<
+        | {
+            value?: string;
+            label?: string;
+            disabled?: string;
+            softDisabled?: string;
+            pressed?: string;
+            mixed?: string;
+            tooltip?: string;
+            badge?: string;
+            badgeLabel?: string;
+            shortcut?: string;
+            href?: string;
+            target?: string;
+            priority?: string;
+            section?: string;
+            ariaCurrent?: string;
+            data?: string;
+          }
+        | undefined
+      >,
+    },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistStorage: {
+      type: null as unknown as PropType<'local' | 'session' | 'none'>,
+    },
+    toolbar: { type: Boolean, default: undefined },
+    toolbarPriority: Number,
+    toolbarRules: {
+      type: null as unknown as PropType<
+        | readonly {
+            id?: string;
+            priority: number;
+            minWidth?: number;
+            maxWidth?: number;
+            collapse?: 'overflow' | 'compact' | 'hide';
+          }[]
+        | undefined
+      >,
+    },
+    interaction: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<
+        'off' | 'minimal' | 'normal' | 'verbose'
+      >,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'sr-only' | 'visible'>,
+    },
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    forcedColors: { type: Boolean, default: undefined },
+    pointerDisabled: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        | 'blues'
+        | 'orange-blue'
+        | 'okabe-ito'
+        | 'brand'
+        | 'sequential'
+        | 'diverging'
+        | 'categorical'
+        | 'accessible'
+        | undefined
+      >,
+    },
+    customPalette: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    fontScale: Number,
+    tokens: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    brand: {
+      type: null as unknown as PropType<
+        | {
+            color: string;
+            radius?: string;
+            font?: string;
+            scheme?: 'light' | 'dark';
+            borderWidth?: string;
+          }
+        | undefined
+      >,
+    },
+    nonce: String,
+    renderBudget: Number,
+    maxPoints: Number,
+    sampling: {
+      type: null as unknown as PropType<
+        'window' | 'sample' | 'cap' | 'compact'
+      >,
+    },
+    windowing: { type: Boolean, default: undefined },
+    windowOffset: Number,
+    animated: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    sharedObservers: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    emptyMessage: String,
+    partial: { type: Boolean, default: undefined },
+    partialContent: String,
+    invalid: { type: Boolean, default: undefined },
+    invalidContent: String,
+    resizeMode: {
+      type: null as unknown as PropType<'none' | 'observe' | 'adapt'>,
+    },
+    minSize: Number,
+    fixedLocale: { type: null as unknown as PropType<string | undefined> },
+    clock: {
+      type: null as unknown as PropType<
+        | {
+            now(): number;
+            setTimeout(callback: () => void, delay: number): unknown;
+            clearTimeout(handle: unknown): void;
+          }
+        | undefined
+      >,
+    },
+    focusReturn: { type: null as unknown as PropType<HTMLElement | null> },
+    buttonFormatter: {
+      type: null as unknown as PropType<
+        ((button: HTMLElement, text: string) => string) | undefined
+      >,
+    },
   },
   emits: {
     select: (
@@ -292,6 +667,84 @@ export const WarButtonGroup = defineComponent({
     'responsive-change': (
       event: CustomEvent<{ mode: string; active: boolean }>,
     ) => event instanceof CustomEvent,
+    'button-group-page-change': (
+      event: CustomEvent<{
+        page: number;
+        previousPage: number;
+        totalPages: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-range-change': (
+      event: CustomEvent<{
+        preset: string | null;
+        start: string | null;
+        end: string | null;
+        valid: boolean;
+        data: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-split-select': (
+      event: CustomEvent<{
+        value: unknown;
+        label: string;
+        remembered: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-roving-change': (
+      event: CustomEvent<{ index: number; value: unknown; total: number }>,
+    ) => event instanceof CustomEvent,
+    'button-group-shortcut': (
+      event: CustomEvent<{
+        key: string;
+        combo: string;
+        value: unknown;
+        index: number;
+        kind: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-persist': (
+      event: CustomEvent<{ action: string; key: string; ok: boolean }>,
+    ) => event instanceof CustomEvent,
+    'button-group-toolbar-collapse': (
+      event: CustomEvent<{
+        state: string;
+        collapsedGroups: string[];
+        availableWidth: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-interaction': (
+      event: CustomEvent<{
+        kind: string;
+        value: string | number | boolean | null;
+        values: (string | number | boolean)[];
+        index: number;
+        pattern: string;
+        mode: string;
+        source: string;
+        timestamp: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-announce': (
+      event: CustomEvent<{ message: string; level: string }>,
+    ) => event instanceof CustomEvent,
+    'button-group-key': (
+      event: CustomEvent<{ key: string; action: string; button?: HTMLElement }>,
+    ) => event instanceof CustomEvent,
+    'button-group-change-summary': (event: CustomEvent<{ summary: string }>) =>
+      event instanceof CustomEvent,
+    localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
+      event instanceof CustomEvent,
+    'button-group-error': (
+      event: CustomEvent<{
+        source: string;
+        message: string;
+        error: unknown;
+        recoverable: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'button-group-diagnostics': (
+      event: CustomEvent<{ localOnly: true; enabled: boolean }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -361,6 +814,106 @@ export const WarButtonGroup = defineComponent({
         if (props.menuLabel !== undefined) node.menuLabel = props.menuLabel;
         if (props.overflowLabel !== undefined)
           node.overflowLabel = props.overflowLabel;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.mixedValues !== undefined)
+          node.mixedValues = props.mixedValues;
+        if (props.page !== undefined) node.page = props.page;
+        if (props.totalPages !== undefined) node.totalPages = props.totalPages;
+        if (props.siblingCount !== undefined)
+          node.siblingCount = props.siblingCount;
+        if (props.rangeStart !== undefined) node.rangeStart = props.rangeStart;
+        if (props.rangeEnd !== undefined) node.rangeEnd = props.rangeEnd;
+        if (props.splitMenu !== undefined) node.splitMenu = props.splitMenu;
+        if (props.splitRemember !== undefined)
+          node.splitRemember = props.splitRemember;
+        if (props.roving !== undefined) node.roving = props.roving;
+        if (props.rovingWrap !== undefined) node.rovingWrap = props.rovingWrap;
+        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
+        if (props.options !== undefined) node.options = props.options;
+        if (props.optionFields !== undefined)
+          node.optionFields = props.optionFields;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistStorage !== undefined)
+          node.persistStorage = props.persistStorage;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.toolbarPriority !== undefined)
+          node.toolbarPriority = props.toolbarPriority;
+        if (props.toolbarRules !== undefined)
+          node.toolbarRules = props.toolbarRules;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.pointerDisabled !== undefined)
+          node.pointerDisabled = props.pointerDisabled;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.customPalette !== undefined)
+          node.customPalette = props.customPalette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.windowOffset !== undefined)
+          node.windowOffset = props.windowOffset;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.sharedObservers !== undefined)
+          node.sharedObservers = props.sharedObservers;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.emptyMessage !== undefined)
+          node.emptyMessage = props.emptyMessage;
+        if (props.partial !== undefined) node.partial = props.partial;
+        if (props.partialContent !== undefined)
+          node.partialContent = props.partialContent;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.invalidContent !== undefined)
+          node.invalidContent = props.invalidContent;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.focusReturn !== undefined)
+          node.focusReturn = props.focusReturn;
+        if (props.buttonFormatter !== undefined)
+          node.buttonFormatter = props.buttonFormatter;
       },
       { flush: 'post' },
     );
@@ -512,9 +1065,132 @@ export const WarButtonGroup = defineComponent({
           ) => {
             emit('responsive-change', event);
           },
+          'on:war-button-group-page-change': (
+            event: CustomEvent<{
+              page: number;
+              previousPage: number;
+              totalPages: number;
+            }>,
+          ) => {
+            emit('button-group-page-change', event);
+          },
+          'on:war-button-group-range-change': (
+            event: CustomEvent<{
+              preset: string | null;
+              start: string | null;
+              end: string | null;
+              valid: boolean;
+              data: unknown;
+            }>,
+          ) => {
+            emit('button-group-range-change', event);
+          },
+          'on:war-button-group-split-select': (
+            event: CustomEvent<{
+              value: unknown;
+              label: string;
+              remembered: boolean;
+            }>,
+          ) => {
+            emit('button-group-split-select', event);
+          },
+          'on:war-button-group-roving-change': (
+            event: CustomEvent<{
+              index: number;
+              value: unknown;
+              total: number;
+            }>,
+          ) => {
+            emit('button-group-roving-change', event);
+          },
+          'on:war-button-group-shortcut': (
+            event: CustomEvent<{
+              key: string;
+              combo: string;
+              value: unknown;
+              index: number;
+              kind: string;
+            }>,
+          ) => {
+            emit('button-group-shortcut', event);
+          },
+          'on:war-button-group-persist': (
+            event: CustomEvent<{ action: string; key: string; ok: boolean }>,
+          ) => {
+            emit('button-group-persist', event);
+          },
+          'on:war-button-group-toolbar-collapse': (
+            event: CustomEvent<{
+              state: string;
+              collapsedGroups: string[];
+              availableWidth: number;
+            }>,
+          ) => {
+            emit('button-group-toolbar-collapse', event);
+          },
+          'on:war-button-group-interaction': (
+            event: CustomEvent<{
+              kind: string;
+              value: string | number | boolean | null;
+              values: (string | number | boolean)[];
+              index: number;
+              pattern: string;
+              mode: string;
+              source: string;
+              timestamp: number;
+            }>,
+          ) => {
+            emit('button-group-interaction', event);
+          },
+          'on:war-button-group-announce': (
+            event: CustomEvent<{ message: string; level: string }>,
+          ) => {
+            emit('button-group-announce', event);
+          },
+          'on:war-button-group-key': (
+            event: CustomEvent<{
+              key: string;
+              action: string;
+              button?: HTMLElement;
+            }>,
+          ) => {
+            emit('button-group-key', event);
+          },
+          'on:war-button-group-change-summary': (
+            event: CustomEvent<{ summary: string }>,
+          ) => {
+            emit('button-group-change-summary', event);
+          },
+          'on:war-localechange': (
+            event: CustomEvent<{ locale: string; direction: string }>,
+          ) => {
+            emit('localechange', event);
+          },
+          'on:war-button-group-error': (
+            event: CustomEvent<{
+              source: string;
+              message: string;
+              error: unknown;
+              recoverable: boolean;
+            }>,
+          ) => {
+            emit('button-group-error', event);
+          },
+          'on:war-button-group-diagnostics': (
+            event: CustomEvent<{ localOnly: true; enabled: boolean }>,
+          ) => {
+            emit('button-group-diagnostics', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
           slots['caption']
             ? h(
                 'span',
@@ -527,6 +1203,20 @@ export const WarButtonGroup = defineComponent({
                 'span',
                 { slot: 'menu', style: 'display: contents' },
                 slots['menu']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],

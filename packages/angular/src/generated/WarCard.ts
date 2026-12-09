@@ -22,6 +22,53 @@ type NativeElement = HTMLElement & {
   mediaRatio?: string;
   mediaDecorative?: boolean;
   mediaLabel?: string;
+  mediaSrc?: string;
+  mediaSrcset?: string;
+  mediaSizes?: string;
+  mediaAlt?: string;
+  mediaKind?: 'image' | 'video';
+  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  objectPosition?: string;
+  lazyMedia?: boolean;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  mediaLoop?: boolean;
+  mediaControls?: boolean;
+  playOnHover?: boolean;
+  mediaTracks?: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  titleLines?: number;
+  bodyLines?: number;
+  lineClamp?: number;
+  clampTitle?: boolean;
+  clampExpandable?: boolean;
+  bodyColumns?: number;
+  columnGap?: string;
+  icon?: string;
+  avatar?: string;
+  avatarLabel?: string;
+  mediaHideBelow?: number;
+  mediaReplaceBelow?: number;
+  mediaWidth?: string;
+  stackBelow?: number;
+  align?: 'start' | 'center' | 'end' | '';
+  headerAlign?: 'start' | 'center' | 'end' | '';
+  contentAlign?: 'start' | 'center' | 'end' | '';
+  footerAlign?: 'start' | 'center' | 'end' | '';
+  actionsAlign?: 'start' | 'center' | 'end' | '';
+  verticalAlign?: 'start' | 'center' | 'end' | '';
+  minWidth?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  maxBodyHeight?: string;
+  bodyScroll?: boolean;
   badge?: string;
   badgeLabel?: string;
   overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
@@ -30,6 +77,24 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  focusOnExpand?: boolean;
+  restoreFocus?: boolean;
+  announceChanges?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off';
+  liveRegion?: string;
+  announceDelay?: number;
+  forcedColors?: 'auto' | 'on' | 'off';
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  reorderInstructions?: string;
+  controlled?: boolean;
+  defaultExpanded?: boolean;
+  ssrExpanded?: boolean;
+  validationFor?: string;
+  validationErrors?: string[];
+  hideWhenValid?: boolean;
+  visible?: boolean;
+  liveUpdates?: boolean;
   loading?: boolean;
   skeletonLines?: number;
   empty?: string;
@@ -50,6 +115,87 @@ type NativeElement = HTMLElement & {
   checked?: boolean;
   checkable?: boolean;
   disabled?: boolean;
+  name?: string;
+  href?: string;
+  target?: '_self' | '_blank';
+  rovingTabindex?: boolean;
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  favouritable?: boolean;
+  favourited?: boolean;
+  pending?: boolean;
+  reorderable?: boolean;
+  longPressDelay?: number;
+  doubleActivateDelay?: number;
+  focusRing?: 'auto' | 'always';
+  contextActions?: Array<{
+    id: string;
+    label: string;
+    disabled?: boolean;
+  }>;
+  primaryAction?:
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined;
+  secondaryActions?: Array<{
+    id: string;
+    label: string;
+    icon?: string;
+    iconOnly?: boolean;
+    tooltip?: string;
+    actionType?: 'button' | 'link' | 'toggle' | 'switch';
+    href?: string;
+    target?: '_self' | '_blank';
+    destructive?: boolean;
+    confirm?: boolean;
+    confirmMessage?: string;
+    pressed?: boolean;
+    shortcut?: string;
+    items?: Array<{ id: string; label: string; disabled?: boolean }>;
+    successMessage?: string;
+    errorMessage?: string;
+  }>;
+  actionOrder?: string;
+  amount?: string;
+  currency?: string;
+  published?: string;
+  timeZone?: string;
+  calendar?: string;
+  dateStyle?: string;
+  timeStyle?: string;
+  maxVisibleActions?: number;
+  confirmDestructive?: boolean;
+  confirmTimeout?: number;
+  actionLoading?: string[];
+  actionDisabled?: string[];
+  actionShortcut?: Record<string, string>;
+  shortcutHints?: boolean;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  fullWidthAction?: boolean;
+  actionResult?:
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -57,6 +203,45 @@ type NativeElement = HTMLElement & {
   surfaceTone?: string;
   lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   printVariant?: 'simplified' | 'preserve';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  tokenMap?: Record<string, string> | null;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  animateExpand?: boolean;
+  observeSize?: boolean;
+  fallbackText?: string;
+  errorHandler?:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  collectMetrics?: boolean;
+  metricsHandler?:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  deterministic?: boolean;
+  testId?: string | undefined;
+  testIds?:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
 };
 
 @Component({
@@ -65,9 +250,37 @@ type NativeElement = HTMLElement & {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
   template: `
-    <war-card #control (war-expand-change)="handleonExpandChange($event)">
+    <war-card
+      #control
+      (war-expand-change)="handleonExpandChange($event)"
+      (war-activate)="handleonActivate($event)"
+      (war-double-activate)="handleonDoubleActivate($event)"
+      (war-select-change)="handleonSelectChange($event)"
+      (war-favourite-change)="handleonFavouriteChange($event)"
+      (war-drag-start)="handleonDragStart($event)"
+      (war-drop)="handleonDrop($event)"
+      (war-long-press)="handleonLongPress($event)"
+      (war-context-menu-change)="handleonContextMenuChange($event)"
+      (war-context-action)="handleonContextAction($event)"
+      (war-action)="handleonAction($event)"
+      (war-action-toggle)="handleonActionToggle($event)"
+      (war-action-confirm-change)="handleonActionConfirmChange($event)"
+      (war-action-menu-change)="handleonActionMenuChange($event)"
+      (war-action-result-change)="handleonActionResultChange($event)"
+      (war-validation-change)="handleonValidationChange($event)"
+      (war-hydrate)="handleonHydrate($event)"
+      (war-media-load)="handleonMediaLoad($event)"
+      (war-media-error)="handleonMediaError($event)"
+      (war-autoplay-blocked)="handleonAutoplayBlocked($event)"
+      (war-size-change)="handleonSizeChange($event)"
+      (war-content-state-change)="handleonContentStateChange($event)"
+      (war-content-error)="handleonContentError($event)"
+      (war-metrics-report)="handleonMetricsReport($event)"
+    >
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='media']"></ng-content>
+      <ng-content select="[slot='media-replacement']"></ng-content>
+      <ng-content select="[slot='leading']"></ng-content>
       <ng-content></ng-content>
       <ng-content select="[slot='body']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
@@ -79,6 +292,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='overlay-bottom-end']"></ng-content>
       <ng-content select="[slot='skeleton']"></ng-content>
       <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='context-menu']"></ng-content>
     </war-card>
   `,
 })
@@ -95,6 +309,58 @@ export class WarCard {
   readonly mediaRatio = input<string>();
   readonly mediaDecorative = input<boolean>();
   readonly mediaLabel = input<string>();
+  readonly mediaSrc = input<string>();
+  readonly mediaSrcset = input<string>();
+  readonly mediaSizes = input<string>();
+  readonly mediaAlt = input<string>();
+  readonly mediaKind = input<'image' | 'video'>();
+  readonly objectFit = input<
+    'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | ''
+  >();
+  readonly objectPosition = input<string>();
+  readonly lazyMedia = input<boolean>();
+  readonly poster = input<string>();
+  readonly autoplay = input<boolean>();
+  readonly muted = input<boolean>();
+  readonly mediaLoop = input<boolean>();
+  readonly mediaControls = input<boolean>();
+  readonly playOnHover = input<boolean>();
+  readonly mediaTracks = input<
+    Array<{
+      src: string;
+      kind?:
+        'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+      srclang?: string;
+      label?: string;
+      default?: boolean;
+    }>
+  >();
+  readonly titleLines = input<number>();
+  readonly bodyLines = input<number>();
+  readonly lineClamp = input<number>();
+  readonly clampTitle = input<boolean>();
+  readonly clampExpandable = input<boolean>();
+  readonly bodyColumns = input<number>();
+  readonly columnGap = input<string>();
+  readonly icon = input<string>();
+  readonly avatar = input<string>();
+  readonly avatarLabel = input<string>();
+  readonly mediaHideBelow = input<number>();
+  readonly mediaReplaceBelow = input<number>();
+  readonly mediaWidth = input<string>();
+  readonly stackBelow = input<number>();
+  readonly align = input<'start' | 'center' | 'end' | ''>();
+  readonly headerAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly contentAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly footerAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly actionsAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly verticalAlign = input<'start' | 'center' | 'end' | ''>();
+  readonly minWidth = input<string>();
+  readonly maxWidth = input<string>();
+  readonly minHeight = input<string>();
+  readonly maxHeight = input<string>();
+  readonly maxBodyHeight = input<string>();
+  readonly bodyScroll = input<boolean>();
   readonly badge = input<string>();
   readonly badgeLabel = input<string>();
   readonly overlayPosition = input<
@@ -105,6 +371,24 @@ export class WarCard {
   readonly showDivider = input<boolean>();
   readonly collapsible = input<boolean>();
   readonly expanded = input<boolean>();
+  readonly focusOnExpand = input<boolean>();
+  readonly restoreFocus = input<boolean>();
+  readonly announceChanges = input<boolean>();
+  readonly politeness = input<'polite' | 'assertive' | 'off'>();
+  readonly liveRegion = input<string>();
+  readonly announceDelay = input<number>();
+  readonly forcedColors = input<'auto' | 'on' | 'off'>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly minTouchTarget = input<number>();
+  readonly reorderInstructions = input<string>();
+  readonly controlled = input<boolean>();
+  readonly defaultExpanded = input<boolean>();
+  readonly ssrExpanded = input<boolean>();
+  readonly validationFor = input<string>();
+  readonly validationErrors = input<string[]>();
+  readonly hideWhenValid = input<boolean>();
+  readonly visible = input<boolean>();
+  readonly liveUpdates = input<boolean>();
   readonly loading = input<boolean>();
   readonly skeletonLines = input<number>();
   readonly empty = input<string>();
@@ -127,6 +411,93 @@ export class WarCard {
   readonly checked = input<boolean>();
   readonly checkable = input<boolean>();
   readonly disabled = input<boolean>();
+  readonly name = input<string>();
+  readonly href = input<string>();
+  readonly target = input<'_self' | '_blank'>();
+  readonly rovingTabindex = input<boolean>();
+  readonly orientation = input<'both' | 'horizontal' | 'vertical'>();
+  readonly favouritable = input<boolean>();
+  readonly favourited = input<boolean>();
+  readonly pending = input<boolean>();
+  readonly reorderable = input<boolean>();
+  readonly longPressDelay = input<number>();
+  readonly doubleActivateDelay = input<number>();
+  readonly focusRing = input<'auto' | 'always'>();
+  readonly contextActions = input<
+    Array<{
+      id: string;
+      label: string;
+      disabled?: boolean;
+    }>
+  >();
+  readonly primaryAction = input<
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined
+  >();
+  readonly secondaryActions = input<
+    Array<{
+      id: string;
+      label: string;
+      icon?: string;
+      iconOnly?: boolean;
+      tooltip?: string;
+      actionType?: 'button' | 'link' | 'toggle' | 'switch';
+      href?: string;
+      target?: '_self' | '_blank';
+      destructive?: boolean;
+      confirm?: boolean;
+      confirmMessage?: string;
+      pressed?: boolean;
+      shortcut?: string;
+      items?: Array<{ id: string; label: string; disabled?: boolean }>;
+      successMessage?: string;
+      errorMessage?: string;
+    }>
+  >();
+  readonly actionOrder = input<string>();
+  readonly amount = input<string>();
+  readonly currency = input<string>();
+  readonly published = input<string>();
+  readonly timeZone = input<string>();
+  readonly calendar = input<string>();
+  readonly dateStyle = input<string>();
+  readonly timeStyle = input<string>();
+  readonly maxVisibleActions = input<number>();
+  readonly confirmDestructive = input<boolean>();
+  readonly confirmTimeout = input<number>();
+  readonly actionLoading = input<string[]>();
+  readonly actionDisabled = input<string[]>();
+  readonly actionShortcut = input<Record<string, string>>();
+  readonly shortcutHints = input<boolean>();
+  readonly busy = input<boolean>();
+  readonly actionsDisabled = input<boolean>();
+  readonly fullWidthAction = input<boolean>();
+  readonly actionResult = input<
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined
+  >();
   readonly readOnly = input<boolean>();
   readonly surface = input<'solid' | 'glass'>();
   readonly blurRadius = input<string>();
@@ -136,7 +507,114 @@ export class WarCard {
     'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end'
   >();
   readonly printVariant = input<'simplified' | 'preserve'>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly tokenMap = input<Record<string, string> | null>();
+  readonly lazyContent = input<boolean>();
+  readonly releaseContent = input<boolean>();
+  readonly animateExpand = input<boolean>();
+  readonly observeSize = input<boolean>();
+  readonly fallbackText = input<string>();
+  readonly errorHandler = input<
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined
+  >();
+  readonly collectMetrics = input<boolean>();
+  readonly metricsHandler = input<
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined
+  >();
+  readonly deterministic = input<boolean>();
+  readonly testId = input<string | undefined>();
+  readonly testIds = input<
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined
+  >();
   readonly expandChange = output<CustomEvent<{ expanded: boolean }>>();
+  readonly activate =
+    output<CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>>();
+  readonly doubleActivate =
+    output<CustomEvent<{ source: 'pointer' | 'keyboard' }>>();
+  readonly selectChange =
+    output<CustomEvent<{ selected: boolean; name: string }>>();
+  readonly favouriteChange = output<CustomEvent<{ favourited: boolean }>>();
+  readonly dragStart = output<CustomEvent<{ index: number }>>();
+  readonly drop =
+    output<
+      CustomEvent<{ from: number; to: number; source: 'pointer' | 'keyboard' }>
+    >();
+  readonly longPress = output<CustomEvent<{ x: number; y: number }>>();
+  readonly contextMenuChange = output<CustomEvent<{ open: boolean }>>();
+  readonly contextAction = output<CustomEvent<{ id: string }>>();
+  readonly action = output<
+    CustomEvent<{
+      id: string;
+      parent: string;
+      source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+      until: (task: Promise<unknown>) => void;
+    }>
+  >();
+  readonly actionToggle =
+    output<CustomEvent<{ id: string; pressed: boolean }>>();
+  readonly actionConfirmChange =
+    output<CustomEvent<{ id: string; open: boolean }>>();
+  readonly actionMenuChange =
+    output<CustomEvent<{ open: boolean; owner: string }>>();
+  readonly actionResultChange =
+    output<CustomEvent<{ status: 'success' | 'error' | 'none' }>>();
+  readonly validationChange =
+    output<CustomEvent<{ valid: boolean; messages: string[] }>>();
+  readonly hydrate =
+    output<CustomEvent<{ expanded: boolean; mismatch: boolean }>>();
+  readonly mediaLoad = output<CustomEvent<{ src: string }>>();
+  readonly mediaError = output<CustomEvent<{ src: string }>>();
+  readonly autoplayBlocked =
+    output<CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>>();
+  readonly sizeChange =
+    output<CustomEvent<{ width: number; height: number }>>();
+  readonly contentStateChange =
+    output<CustomEvent<{ state: 'ready' | 'deferred' }>>();
+  readonly contentError = output<
+    CustomEvent<{
+      source: 'render' | 'content' | 'media' | 'animation';
+      message: string;
+      count: number;
+      recoverable: boolean;
+    }>
+  >();
+  readonly metricsReport = output<
+    CustomEvent<{
+      type: 'expand' | 'collapse';
+      renderMs: number;
+      animationMs: number;
+      queuedMs: number;
+      totalMs: number;
+      contentHeight: number;
+      animated: boolean;
+      reducedMotion: boolean;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -169,6 +647,90 @@ export class WarCard {
         control.mediaDecorative = mediaDecorative;
       const mediaLabel = this.mediaLabel();
       if (mediaLabel !== undefined) control.mediaLabel = mediaLabel;
+      const mediaSrc = this.mediaSrc();
+      if (mediaSrc !== undefined) control.mediaSrc = mediaSrc;
+      const mediaSrcset = this.mediaSrcset();
+      if (mediaSrcset !== undefined) control.mediaSrcset = mediaSrcset;
+      const mediaSizes = this.mediaSizes();
+      if (mediaSizes !== undefined) control.mediaSizes = mediaSizes;
+      const mediaAlt = this.mediaAlt();
+      if (mediaAlt !== undefined) control.mediaAlt = mediaAlt;
+      const mediaKind = this.mediaKind();
+      if (mediaKind !== undefined) control.mediaKind = mediaKind;
+      const objectFit = this.objectFit();
+      if (objectFit !== undefined) control.objectFit = objectFit;
+      const objectPosition = this.objectPosition();
+      if (objectPosition !== undefined) control.objectPosition = objectPosition;
+      const lazyMedia = this.lazyMedia();
+      if (lazyMedia !== undefined) control.lazyMedia = lazyMedia;
+      const poster = this.poster();
+      if (poster !== undefined) control.poster = poster;
+      const autoplay = this.autoplay();
+      if (autoplay !== undefined) control.autoplay = autoplay;
+      const muted = this.muted();
+      if (muted !== undefined) control.muted = muted;
+      const mediaLoop = this.mediaLoop();
+      if (mediaLoop !== undefined) control.mediaLoop = mediaLoop;
+      const mediaControls = this.mediaControls();
+      if (mediaControls !== undefined) control.mediaControls = mediaControls;
+      const playOnHover = this.playOnHover();
+      if (playOnHover !== undefined) control.playOnHover = playOnHover;
+      const mediaTracks = this.mediaTracks();
+      if (mediaTracks !== undefined) control.mediaTracks = mediaTracks;
+      const titleLines = this.titleLines();
+      if (titleLines !== undefined) control.titleLines = titleLines;
+      const bodyLines = this.bodyLines();
+      if (bodyLines !== undefined) control.bodyLines = bodyLines;
+      const lineClamp = this.lineClamp();
+      if (lineClamp !== undefined) control.lineClamp = lineClamp;
+      const clampTitle = this.clampTitle();
+      if (clampTitle !== undefined) control.clampTitle = clampTitle;
+      const clampExpandable = this.clampExpandable();
+      if (clampExpandable !== undefined)
+        control.clampExpandable = clampExpandable;
+      const bodyColumns = this.bodyColumns();
+      if (bodyColumns !== undefined) control.bodyColumns = bodyColumns;
+      const columnGap = this.columnGap();
+      if (columnGap !== undefined) control.columnGap = columnGap;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const avatar = this.avatar();
+      if (avatar !== undefined) control.avatar = avatar;
+      const avatarLabel = this.avatarLabel();
+      if (avatarLabel !== undefined) control.avatarLabel = avatarLabel;
+      const mediaHideBelow = this.mediaHideBelow();
+      if (mediaHideBelow !== undefined) control.mediaHideBelow = mediaHideBelow;
+      const mediaReplaceBelow = this.mediaReplaceBelow();
+      if (mediaReplaceBelow !== undefined)
+        control.mediaReplaceBelow = mediaReplaceBelow;
+      const mediaWidth = this.mediaWidth();
+      if (mediaWidth !== undefined) control.mediaWidth = mediaWidth;
+      const stackBelow = this.stackBelow();
+      if (stackBelow !== undefined) control.stackBelow = stackBelow;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const headerAlign = this.headerAlign();
+      if (headerAlign !== undefined) control.headerAlign = headerAlign;
+      const contentAlign = this.contentAlign();
+      if (contentAlign !== undefined) control.contentAlign = contentAlign;
+      const footerAlign = this.footerAlign();
+      if (footerAlign !== undefined) control.footerAlign = footerAlign;
+      const actionsAlign = this.actionsAlign();
+      if (actionsAlign !== undefined) control.actionsAlign = actionsAlign;
+      const verticalAlign = this.verticalAlign();
+      if (verticalAlign !== undefined) control.verticalAlign = verticalAlign;
+      const minWidth = this.minWidth();
+      if (minWidth !== undefined) control.minWidth = minWidth;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const minHeight = this.minHeight();
+      if (minHeight !== undefined) control.minHeight = minHeight;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const maxBodyHeight = this.maxBodyHeight();
+      if (maxBodyHeight !== undefined) control.maxBodyHeight = maxBodyHeight;
+      const bodyScroll = this.bodyScroll();
+      if (bodyScroll !== undefined) control.bodyScroll = bodyScroll;
       const badge = this.badge();
       if (badge !== undefined) control.badge = badge;
       const badgeLabel = this.badgeLabel();
@@ -187,6 +749,47 @@ export class WarCard {
       if (collapsible !== undefined) control.collapsible = collapsible;
       const expanded = this.expanded();
       if (expanded !== undefined) control.expanded = expanded;
+      const focusOnExpand = this.focusOnExpand();
+      if (focusOnExpand !== undefined) control.focusOnExpand = focusOnExpand;
+      const restoreFocus = this.restoreFocus();
+      if (restoreFocus !== undefined) control.restoreFocus = restoreFocus;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const politeness = this.politeness();
+      if (politeness !== undefined) control.politeness = politeness;
+      const liveRegion = this.liveRegion();
+      if (liveRegion !== undefined) control.liveRegion = liveRegion;
+      const announceDelay = this.announceDelay();
+      if (announceDelay !== undefined) control.announceDelay = announceDelay;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const minTouchTarget = this.minTouchTarget();
+      if (minTouchTarget !== undefined) control.minTouchTarget = minTouchTarget;
+      const reorderInstructions = this.reorderInstructions();
+      if (reorderInstructions !== undefined)
+        control.reorderInstructions = reorderInstructions;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const defaultExpanded = this.defaultExpanded();
+      if (defaultExpanded !== undefined)
+        control.defaultExpanded = defaultExpanded;
+      const ssrExpanded = this.ssrExpanded();
+      if (ssrExpanded !== undefined) control.ssrExpanded = ssrExpanded;
+      const validationFor = this.validationFor();
+      if (validationFor !== undefined) control.validationFor = validationFor;
+      const validationErrors = this.validationErrors();
+      if (validationErrors !== undefined)
+        control.validationErrors = validationErrors;
+      const hideWhenValid = this.hideWhenValid();
+      if (hideWhenValid !== undefined) control.hideWhenValid = hideWhenValid;
+      const visible = this.visible();
+      if (visible !== undefined) control.visible = visible;
+      const liveUpdates = this.liveUpdates();
+      if (liveUpdates !== undefined) control.liveUpdates = liveUpdates;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
       const skeletonLines = this.skeletonLines();
@@ -227,6 +830,80 @@ export class WarCard {
       if (checkable !== undefined) control.checkable = checkable;
       const disabled = this.disabled();
       if (disabled !== undefined) control.disabled = disabled;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const href = this.href();
+      if (href !== undefined) control.href = href;
+      const target = this.target();
+      if (target !== undefined) control.target = target;
+      const rovingTabindex = this.rovingTabindex();
+      if (rovingTabindex !== undefined) control.rovingTabindex = rovingTabindex;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const favouritable = this.favouritable();
+      if (favouritable !== undefined) control.favouritable = favouritable;
+      const favourited = this.favourited();
+      if (favourited !== undefined) control.favourited = favourited;
+      const pending = this.pending();
+      if (pending !== undefined) control.pending = pending;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const longPressDelay = this.longPressDelay();
+      if (longPressDelay !== undefined) control.longPressDelay = longPressDelay;
+      const doubleActivateDelay = this.doubleActivateDelay();
+      if (doubleActivateDelay !== undefined)
+        control.doubleActivateDelay = doubleActivateDelay;
+      const focusRing = this.focusRing();
+      if (focusRing !== undefined) control.focusRing = focusRing;
+      const contextActions = this.contextActions();
+      if (contextActions !== undefined) control.contextActions = contextActions;
+      const primaryAction = this.primaryAction();
+      if (primaryAction !== undefined) control.primaryAction = primaryAction;
+      const secondaryActions = this.secondaryActions();
+      if (secondaryActions !== undefined)
+        control.secondaryActions = secondaryActions;
+      const actionOrder = this.actionOrder();
+      if (actionOrder !== undefined) control.actionOrder = actionOrder;
+      const amount = this.amount();
+      if (amount !== undefined) control.amount = amount;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const published = this.published();
+      if (published !== undefined) control.published = published;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const dateStyle = this.dateStyle();
+      if (dateStyle !== undefined) control.dateStyle = dateStyle;
+      const timeStyle = this.timeStyle();
+      if (timeStyle !== undefined) control.timeStyle = timeStyle;
+      const maxVisibleActions = this.maxVisibleActions();
+      if (maxVisibleActions !== undefined)
+        control.maxVisibleActions = maxVisibleActions;
+      const confirmDestructive = this.confirmDestructive();
+      if (confirmDestructive !== undefined)
+        control.confirmDestructive = confirmDestructive;
+      const confirmTimeout = this.confirmTimeout();
+      if (confirmTimeout !== undefined) control.confirmTimeout = confirmTimeout;
+      const actionLoading = this.actionLoading();
+      if (actionLoading !== undefined) control.actionLoading = actionLoading;
+      const actionDisabled = this.actionDisabled();
+      if (actionDisabled !== undefined) control.actionDisabled = actionDisabled;
+      const actionShortcut = this.actionShortcut();
+      if (actionShortcut !== undefined) control.actionShortcut = actionShortcut;
+      const shortcutHints = this.shortcutHints();
+      if (shortcutHints !== undefined) control.shortcutHints = shortcutHints;
+      const busy = this.busy();
+      if (busy !== undefined) control.busy = busy;
+      const actionsDisabled = this.actionsDisabled();
+      if (actionsDisabled !== undefined)
+        control.actionsDisabled = actionsDisabled;
+      const fullWidthAction = this.fullWidthAction();
+      if (fullWidthAction !== undefined)
+        control.fullWidthAction = fullWidthAction;
+      const actionResult = this.actionResult();
+      if (actionResult !== undefined) control.actionResult = actionResult;
       const readOnly = this.readOnly();
       if (readOnly !== undefined) control.readOnly = readOnly;
       const surface = this.surface();
@@ -241,6 +918,36 @@ export class WarCard {
       if (lightDirection !== undefined) control.lightDirection = lightDirection;
       const printVariant = this.printVariant();
       if (printVariant !== undefined) control.printVariant = printVariant;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const tokenMap = this.tokenMap();
+      if (tokenMap !== undefined) control.tokenMap = tokenMap;
+      const lazyContent = this.lazyContent();
+      if (lazyContent !== undefined) control.lazyContent = lazyContent;
+      const releaseContent = this.releaseContent();
+      if (releaseContent !== undefined) control.releaseContent = releaseContent;
+      const animateExpand = this.animateExpand();
+      if (animateExpand !== undefined) control.animateExpand = animateExpand;
+      const observeSize = this.observeSize();
+      if (observeSize !== undefined) control.observeSize = observeSize;
+      const fallbackText = this.fallbackText();
+      if (fallbackText !== undefined) control.fallbackText = fallbackText;
+      const errorHandler = this.errorHandler();
+      if (errorHandler !== undefined) control.errorHandler = errorHandler;
+      const collectMetrics = this.collectMetrics();
+      if (collectMetrics !== undefined) control.collectMetrics = collectMetrics;
+      const metricsHandler = this.metricsHandler();
+      if (metricsHandler !== undefined) control.metricsHandler = metricsHandler;
+      const deterministic = this.deterministic();
+      if (deterministic !== undefined) control.deterministic = deterministic;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testIds = this.testIds();
+      if (testIds !== undefined) control.testIds = testIds;
     });
   }
 
@@ -248,5 +955,184 @@ export class WarCard {
     const customEvent = event as CustomEvent<{ expanded: boolean }>;
 
     this.expandChange.emit(customEvent);
+  }
+
+  protected handleonActivate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: 'pointer' | 'keyboard';
+      href: string;
+    }>;
+
+    this.activate.emit(customEvent);
+  }
+
+  protected handleonDoubleActivate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: 'pointer' | 'keyboard';
+    }>;
+
+    this.doubleActivate.emit(customEvent);
+  }
+
+  protected handleonSelectChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      selected: boolean;
+      name: string;
+    }>;
+
+    this.selectChange.emit(customEvent);
+  }
+
+  protected handleonFavouriteChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ favourited: boolean }>;
+
+    this.favouriteChange.emit(customEvent);
+  }
+
+  protected handleonDragStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ index: number }>;
+
+    this.dragStart.emit(customEvent);
+  }
+
+  protected handleonDrop(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      from: number;
+      to: number;
+      source: 'pointer' | 'keyboard';
+    }>;
+
+    this.drop.emit(customEvent);
+  }
+
+  protected handleonLongPress(event: Event): void {
+    const customEvent = event as CustomEvent<{ x: number; y: number }>;
+
+    this.longPress.emit(customEvent);
+  }
+
+  protected handleonContextMenuChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean }>;
+
+    this.contextMenuChange.emit(customEvent);
+  }
+
+  protected handleonContextAction(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.contextAction.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      parent: string;
+      source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+      until: (task: Promise<unknown>) => void;
+    }>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonActionToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; pressed: boolean }>;
+
+    this.actionToggle.emit(customEvent);
+  }
+
+  protected handleonActionConfirmChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; open: boolean }>;
+
+    this.actionConfirmChange.emit(customEvent);
+  }
+
+  protected handleonActionMenuChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean; owner: string }>;
+
+    this.actionMenuChange.emit(customEvent);
+  }
+
+  protected handleonActionResultChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      status: 'success' | 'error' | 'none';
+    }>;
+
+    this.actionResultChange.emit(customEvent);
+  }
+
+  protected handleonValidationChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      valid: boolean;
+      messages: string[];
+    }>;
+
+    this.validationChange.emit(customEvent);
+  }
+
+  protected handleonHydrate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      expanded: boolean;
+      mismatch: boolean;
+    }>;
+
+    this.hydrate.emit(customEvent);
+  }
+
+  protected handleonMediaLoad(event: Event): void {
+    const customEvent = event as CustomEvent<{ src: string }>;
+
+    this.mediaLoad.emit(customEvent);
+  }
+
+  protected handleonMediaError(event: Event): void {
+    const customEvent = event as CustomEvent<{ src: string }>;
+
+    this.mediaError.emit(customEvent);
+  }
+
+  protected handleonAutoplayBlocked(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      reason: 'blocked' | 'reduced-motion';
+    }>;
+
+    this.autoplayBlocked.emit(customEvent);
+  }
+
+  protected handleonSizeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ width: number; height: number }>;
+
+    this.sizeChange.emit(customEvent);
+  }
+
+  protected handleonContentStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ state: 'ready' | 'deferred' }>;
+
+    this.contentStateChange.emit(customEvent);
+  }
+
+  protected handleonContentError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: 'render' | 'content' | 'media' | 'animation';
+      message: string;
+      count: number;
+      recoverable: boolean;
+    }>;
+
+    this.contentError.emit(customEvent);
+  }
+
+  protected handleonMetricsReport(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      type: 'expand' | 'collapse';
+      renderMs: number;
+      animationMs: number;
+      queuedMs: number;
+      totalMs: number;
+      contentHeight: number;
+      animated: boolean;
+      reducedMotion: boolean;
+    }>;
+
+    this.metricsReport.emit(customEvent);
   }
 }

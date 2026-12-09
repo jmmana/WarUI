@@ -1,9 +1,16 @@
 import {
+  createGrid,
   createGridHtmlRenderer,
   createGridHtmlSanitizer,
   type GridCellRenderMode,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Description {
+  id: number;
+  description: string;
+}
 
 const source = `const render = createGridHtmlRenderer({ sanitizer: createGridHtmlSanitizer() });
 render(cell, description, 'html');`;
@@ -18,37 +25,7 @@ export default {
   description: 'Render allowed semantic tags in a rich description column.',
   expectedBehavior:
     'Markup renders only after sanitization. Without a sanitizer the cell shows literal text.',
-  controls: [
-    {
-      name: 'mode',
-      label: 'Render mode',
-      type: 'select',
-      default: 'html',
-      options: [
-        { label: 'Text', value: 'text' },
-        { label: 'HTML', value: 'html' },
-      ],
-    },
-    {
-      name: 'sanitizer',
-      label: 'Sanitizer',
-      type: 'select',
-      default: 'built-in',
-      options: [
-        { label: 'Built-in', value: 'built-in' },
-        { label: 'Custom text-only', value: 'custom' },
-        { label: 'None', value: 'none' },
-      ],
-    },
-    { name: 'strong', label: 'Allow strong', type: 'checkbox', default: true },
-    { name: 'em', label: 'Allow emphasis', type: 'checkbox', default: true },
-    {
-      name: 'before',
-      label: 'Show original markup',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'createGridHtmlRenderer' },
     { kind: 'Method', name: 'createGridHtmlSanitizer' },
@@ -61,57 +38,124 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const factory =
-      values.sanitizer === 'none'
-        ? undefined
-        : createGridHtmlSanitizer({
-            allowedTags:
-              values.sanitizer === 'custom'
-                ? []
-                : [
-                    'span',
-                    ...(values.strong ? ['strong'] : []),
-                    ...(values.em ? ['em'] : []),
-                  ],
+  render(target) {
+    let mode: GridCellRenderMode = 'html';
+    let sanitizer = 'built-in';
+    let strong = true;
+    let em = true;
+    const removed = new Map<number, { nodes: number; attributes: number }>();
+    let status: HTMLOutputElement;
+
+    const makeRenderer = () => {
+      const factory =
+        sanitizer === 'none'
+          ? undefined
+          : createGridHtmlSanitizer({
+              allowedTags:
+                sanitizer === 'custom'
+                  ? []
+                  : [
+                      'span',
+                      ...(strong ? ['strong'] : []),
+                      ...(em ? ['em'] : []),
+                    ],
+            });
+      let rowId = 0;
+      const render = createGridHtmlRenderer({
+        ...(factory && { sanitizer: factory }),
+        onSanitized(result) {
+          removed.set(rowId, {
+            nodes: result.removedNodes,
+            attributes: result.removedAttributes,
           });
-    let removedNodes = 0;
-    let removedAttributes = 0;
-    const render = createGridHtmlRenderer({
-      ...(factory && { sanitizer: factory }),
-      onSanitized(result) {
-        removedNodes += result.removedNodes;
-        removedAttributes += result.removedAttributes;
-        status.textContent = `Removed ${removedNodes} elements and ${removedAttributes} attributes`;
-      },
-      onWarning(message) {
-        console.warn(message);
-        status.textContent = message;
+          let nodes = 0;
+          let attributes = 0;
+          for (const entry of removed.values()) {
+            nodes += entry.nodes;
+            attributes += entry.attributes;
+          }
+          status.value = `Removed ${nodes} elements and ${attributes} attributes`;
+        },
+        onWarning(message) {
+          status.value = message;
+        },
+      });
+      return (cell: HTMLElement, row: Description) => {
+        rowId = row.id;
+        render(cell, row.description, mode);
+      };
+    };
+    let draw = (cell: HTMLElement, row: Description) => {
+      cell.textContent = row.description;
+    };
+
+    const grid = createGrid<Description>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: descriptions.map((description, id) => ({ id, description })),
+      columns: [
+        { id: 'description', field: 'description', header: 'Description' },
+      ],
+    });
+    const demo = mountGridDemo<Description>(target, {
+      grid,
+      label: 'Product descriptions',
+      height: 240,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, row) {
+        draw(host, row);
+        return true;
       },
     });
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Product descriptions';
-    const head = table.createTHead().insertRow();
-    const header = doc.createElement('th');
-    header.scope = 'col';
-    header.textContent = 'Description';
-    head.append(header);
-    const body = table.createTBody();
-    for (const description of descriptions) {
-      render(
-        body.insertRow().insertCell(),
-        description,
-        values.mode as GridCellRenderMode,
-      );
-    }
-    target.append(table, status);
-    if (values.before) {
-      const pre = doc.createElement('pre');
-      pre.textContent = descriptions.join('\n');
-      target.append(pre);
-    }
+    status = demo.output('Sanitizer status', '', 'Sanitizer');
+    const original = demo.code('Original markup', descriptions.join('\n'));
+    const apply = () => {
+      removed.clear();
+      status.value = '';
+      draw = makeRenderer();
+      demo.refresh();
+    };
+    demo.select(
+      'Render mode',
+      [
+        ['text', 'Text'],
+        ['html', 'HTML'],
+      ],
+      (value) => {
+        mode = value as GridCellRenderMode;
+        apply();
+      },
+      mode,
+    );
+    const sanitizerSelect = demo.select(
+      'Sanitizer',
+      [
+        ['built-in', 'Built-in'],
+        ['custom', 'Custom text-only'],
+        ['none', 'None'],
+      ],
+      (value) => {
+        sanitizer = value;
+        apply();
+      },
+      sanitizer,
+    );
+    sanitizerSelect.setAttribute('aria-label', 'Sanitizer');
+    demo.toggle('Allow strong', true, (on) => {
+      strong = on;
+      apply();
+    });
+    demo.toggle('Allow emphasis', true, (on) => {
+      em = on;
+      apply();
+    });
+    demo.toggle('Show original markup', false, (on) => {
+      original.parentElement!.hidden = !on;
+    });
+    original.parentElement!.hidden = true;
+    apply();
   },
 } satisfies Example;

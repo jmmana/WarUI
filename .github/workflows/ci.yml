@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# ESLint of the generated wrappers outgrew Node's default heap (exit 134).
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+
 jobs:
   # Chooses where the work runs. Our own runners (WarlockServer) take the job when at
   # most LIMIT other CI runs are active; otherwise, and for forks, it overflows to the
@@ -72,6 +76,14 @@ jobs:
       - name: README progress table (warning only)
         continue-on-error: true
         run: pnpm run progress:check
+      - name: Generated wrappers are up to date
+        run: |
+          pnpm run generate
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "Generated wrappers are stale: run 'pnpm generate' and commit the result."
+            exit 1
+          fi
       - name: Typecheck
         run: pnpm run typecheck
       - name: Unit tests
@@ -104,6 +116,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm run build
+      - name: Blazor static assets
+        run: pnpm exec vite build --config tools/wrapper-gen/vite.blazor.config.ts
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
@@ -154,6 +168,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm run build
+      - name: Blazor static assets
+        run: pnpm exec vite build --config tools/wrapper-gen/vite.blazor.config.ts
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x

@@ -11,11 +11,15 @@ test('editing methods and module appear only when the feature is registered', as
   const modules = page.getByRole('list', { name: 'Bundle modules' });
   await expect(modules).not.toContainText('cell-editing');
   await page.getByRole('button', { name: 'Edit first row quantity' }).click();
-  await expect(page.getByRole('status')).toContainText('not registered');
+  await expect(page.getByRole('status', { name: 'Edit status' })).toContainText(
+    'not registered',
+  );
   await page.getByLabel('Register editing').check();
   await expect(modules).toContainText('cell-editing');
   await page.getByRole('button', { name: 'Edit first row quantity' }).click();
-  await expect(page.getByRole('status')).toContainText('Edit committed');
+  await expect(page.getByRole('status', { name: 'Edit status' })).toContainText(
+    'Edit committed',
+  );
   // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
   if (browserName === 'firefox') return;
   expect(

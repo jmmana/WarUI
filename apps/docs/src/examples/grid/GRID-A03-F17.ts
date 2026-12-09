@@ -1,6 +1,6 @@
 import { createGrid, createRowTransactions } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const tx = createRowTransactions(grid, { getRowId: (r) => r.id });
 const result = tx.applyTransaction({ update: [{ id: 5, price: 99, volume: 3 }] });
@@ -55,7 +55,6 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const grid = createGrid<Instrument>({
       batching: 'sync',
       rows: Array.from({ length: 1000 }, (_, i) => ({
@@ -65,34 +64,33 @@ export default {
         volume: 0,
       })),
       columns: [
-        { id: 'name', field: 'name' },
-        { id: 'price', field: 'price' },
-        { id: 'volume', field: 'volume' },
+        { id: 'name', field: 'name', header: 'Name', width: 220 },
+        { id: 'price', field: 'price', header: 'Price', width: 140 },
+        { id: 'volume', field: 'volume', header: 'Volume', width: 140 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
     grid.setSort([{ columnId: 'price', direction: 'asc' }]);
     const tx = createRowTransactions(grid, { getRowId: (row) => row.id });
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Instruments');
-    const body = table.createTBody();
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.textContent = 'Ready';
-    const draw = () => {
-      body.replaceChildren();
-      for (const row of grid.getVisibleRows().slice(0, 8)) {
-        const tr = body.insertRow();
-        tr.insertCell().textContent = row.name;
-        tr.insertCell().textContent = String(row.price);
-        tr.insertCell().textContent = String(row.volume);
-      }
-    };
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Instruments',
+      selection: 'none',
+      editable: [],
+      height: 300,
+    });
+    const status = demo.output(
+      'Transaction report',
+      'Ready',
+      'Transaction report',
+    );
     const report = (updated: number, missing: number) => {
       const first = grid.getVisibleRows()[0];
-      status.textContent = `Updated ${updated} rows, ${missing} missing. First row: ${first?.name ?? 'none'}`;
+      status.value = `Updated ${updated} rows, ${missing} missing. First row: ${first?.name ?? 'none'}`;
+      demo.refresh();
     };
-    const apply = action(doc, 'Apply update', () => {
+    demo.button('Apply update', () => {
       const count = Math.max(1, Math.min(1000, Number(values.count) || 1));
       const update = Array.from({ length: count }, (_, i) => ({
         id: i + 1,
@@ -101,17 +99,13 @@ export default {
         volume: 7,
       }));
       const result = tx.applyTransaction({ update });
-      draw();
       report(result.update.length, result.missing.length);
     });
-    const unknown = action(doc, 'Update unknown id', () => {
+    demo.button('Update unknown id', () => {
       const result = tx.applyTransaction({
         update: [{ id: 99999, name: 'Ghost', price: 1, volume: 1 }],
       });
-      draw();
       report(result.update.length, result.missing.length);
     });
-    draw();
-    target.append(apply, unknown, status, table);
   },
 } satisfies Example;

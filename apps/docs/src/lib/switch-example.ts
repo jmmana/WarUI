@@ -61,3 +61,66 @@ export function actionButton(
   target.append(button);
   return button;
 }
+
+export interface SwitchFeature {
+  title: string;
+  text: string;
+  label: string;
+  attrs: readonly Attribute[];
+  setup?: (el: LiveSwitch, target: HTMLElement) => void;
+}
+
+/** A line of text that the demo updates. */
+export function readout(target: HTMLElement): HTMLElement {
+  const element = target.ownerDocument.createElement('pre');
+  target.append(element);
+  return element;
+}
+
+/** One button per value; clicking assigns the property on the switch. */
+export function setButtons(
+  target: HTMLElement,
+  element: LiveSwitch,
+  property: string,
+  values: readonly unknown[],
+  after: () => void = () => {},
+): void {
+  for (const value of values)
+    actionButton(
+      target,
+      `${property}=${typeof value === 'object' ? JSON.stringify(value) : String(value)}`,
+      () => {
+        element[property] = value;
+        after();
+      },
+    );
+}
+
+/** Builds the twelve live examples of one WarSwitch area. */
+export function switchAreaExample(
+  area: string,
+  features: readonly SwitchFeature[],
+) {
+  return (featureId: string) => {
+    const index = Number(featureId.slice(-2)) - 1;
+    const f = features[index];
+    if (
+      !f ||
+      featureId !== `SWIT-${area}-F${String(index + 1).padStart(2, '0')}`
+    )
+      throw new Error(`Unknown switch ${area} feature: ${featureId}`);
+    return switchExample(
+      {
+        featureId,
+        title: f.title,
+        description: f.text,
+        expectedBehavior: f.text,
+        controls: [],
+        render(target) {
+          liveSwitch(target, f.label, f.attrs, (el) => f.setup?.(el, target));
+        },
+      },
+      (frame) => switchSource(frame, f.label, f.attrs),
+    );
+  };
+}

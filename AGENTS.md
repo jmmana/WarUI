@@ -2,6 +2,10 @@
 
 Read README.md, docs/planning/foundation-policy.md, docs/planning/backlog-index.md and the relevant issue. Inspect existing PRs; PR #1 contains a complementary governance proposal.
 
+README and analytics follow https://github.com/jmmana/.github/blob/main/STANDARD.md: the download
+cards, the Downloads chart and the Built by section come from the `badges` branch, drawn every
+hour by `.github/workflows/showcase.yml`. Change their look in jmmana/.github, not here.
+
 - English for repository documentation, issues and commits.
 - Apache 2.0, no premium tiers, no required telemetry or mandatory AI.
 - Technology stack is decided in [ADR-001](https://github.com/jmmana/warui/issues/212) (accepted 2026-11-30): TypeScript strict; framework-free core in `@warlockcode/warui-core`; Lit Web Components in `@warlockcode/warui`; wrappers for React, Angular and Vue generated from the Custom Elements Manifest; Blazor wrapper `WarUI.Blazor` in C#. Changing the stack requires a new ADR.

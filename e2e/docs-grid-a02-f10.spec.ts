@@ -13,20 +13,32 @@ test('renders the signal demo with the grid and computed header', async ({
     'Selected total: 0 — 0 rows',
   );
   await expect(page.getByRole('grid', { name: 'Data grid' })).toBeVisible();
-  await expect(page.getByRole('gridcell', { name: 'Alpha' })).toBeVisible();
   await expect(
-    page.getByRole('gridcell', { name: '3', exact: true }),
+    page
+      .getByRole('grid', { name: 'Data grid' })
+      .getByRole('gridcell', { name: 'Alpha' }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('grid', { name: 'Data grid' })
+      .getByRole('gridcell', { name: '3', exact: true }),
   ).toBeVisible();
 });
 
 test('selecting rows with clicks updates the computed total', async ({
   page,
 }) => {
-  await page.getByRole('gridcell', { name: 'Alpha' }).click();
+  await page
+    .getByRole('grid', { name: 'Data grid' })
+    .getByRole('gridcell', { name: 'Alpha' })
+    .click();
   await expect(page.getByRole('status', { name: 'Selected total' })).toHaveText(
     'Selected total: 3 — 1 rows',
   );
-  await page.getByRole('gridcell', { name: 'Beta' }).click();
+  await page
+    .getByRole('grid', { name: 'Data grid' })
+    .getByRole('gridcell', { name: 'Beta' })
+    .click({ modifiers: ['ControlOrMeta'] });
   await expect(page.getByRole('status', { name: 'Selected total' })).toHaveText(
     'Selected total: 8 — 2 rows',
   );
@@ -36,17 +48,27 @@ test('selecting rows with clicks updates the computed total', async ({
   await expect(log).toContainText('selection signal set [p1, p2]');
 });
 
-test('deselecting via clicks converges the signals', async ({ page }) => {
-  await page.getByRole('gridcell', { name: 'Alpha' }).click();
+test('deselecting with Ctrl or Cmd click converges the signals', async ({
+  page,
+}) => {
+  await page
+    .getByRole('grid', { name: 'Data grid' })
+    .getByRole('gridcell', { name: 'Alpha' })
+    .click();
   await expect(page.getByRole('status', { name: 'Selected total' })).toHaveText(
     'Selected total: 3 — 1 rows',
   );
-  await page.getByRole('gridcell', { name: 'Alpha' }).click();
+  await page
+    .getByRole('grid', { name: 'Data grid' })
+    .getByRole('gridcell', { name: 'Alpha' })
+    .click({ modifiers: ['ControlOrMeta'] });
   await expect(page.getByRole('status', { name: 'Selected total' })).toHaveText(
     'Selected total: 0 — 0 rows',
   );
   // Only the two commits are logged — no loop artifacts.
-  const items = page.getByRole('log', { name: 'Signal log' }).getByRole('listitem');
+  const items = page
+    .getByRole('log', { name: 'Signal log' })
+    .getByRole('listitem');
   await expect(items).toHaveCount(2);
 });
 
@@ -73,11 +95,15 @@ test('parent-side writes update the state and the header', async ({ page }) => {
 
 test('mutating the source signal updates the grid data', async ({ page }) => {
   await expect(
-    page.getByRole('gridcell', { name: '3', exact: true }),
+    page
+      .getByRole('grid', { name: 'Data grid' })
+      .getByRole('gridcell', { name: '3', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Mutate source signal' }).click();
   await expect(
-    page.getByRole('gridcell', { name: '4', exact: true }),
+    page
+      .getByRole('grid', { name: 'Data grid' })
+      .getByRole('gridcell', { name: '4', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('log', { name: 'Signal log' })).toContainText(
     'rowData signal set — mutation 1',
@@ -94,7 +120,10 @@ test('mutating the source signal updates the grid data', async ({ page }) => {
 test('header announces selection changes politely', async ({ page }) => {
   const header = page.getByRole('status', { name: 'Selected total' });
   await expect(header).toHaveAttribute('aria-live', 'polite');
-  await page.getByRole('gridcell', { name: 'Gamma' }).click();
+  await page
+    .getByRole('grid', { name: 'Data grid' })
+    .getByRole('gridcell', { name: 'Gamma' })
+    .click();
   await expect(header).toHaveText('Selected total: 7 — 1 rows');
   // The signal log is an accessible log region.
   await expect(page.getByRole('log', { name: 'Signal log' })).toBeVisible();

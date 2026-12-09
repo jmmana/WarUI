@@ -78,6 +78,7 @@ it('treats zero rows as a no-op', () => {
     remove: [],
     missing: [],
     rejected: [],
+    summary: '',
   });
   expect(api.getState()).toBe(before);
   expect(onRowsAdded).not.toHaveBeenCalled();

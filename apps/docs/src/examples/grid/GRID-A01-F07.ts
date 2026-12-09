@@ -1,6 +1,6 @@
 import type { GridEventMap } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action, productGrid } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `const controller = new AbortController();
 api.on('sortChanged', ({ sort }) => console.log(sort), { priority: 1, signal: controller.signal });
@@ -46,77 +46,53 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const grid = productGrid(20);
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Grid event log');
-    log.setAttribute('aria-live', 'polite');
+    const grid = createPeopleGrid(500);
+    const demo = mountGridDemo(target, { grid });
+    const log = demo.log('Grid event log', 'Typed events');
     const choices = [
       'sortChanged',
       'filterChanged',
       'selectionChanged',
       'cellFocused',
     ] as const;
-    const fieldset = doc.createElement('fieldset');
-    const legend = doc.createElement('legend');
-    legend.textContent = 'Event listeners';
-    fieldset.append(legend);
-    const checkbox = (name: string, checked: boolean) => {
-      const field = doc.createElement('input');
-      field.type = 'checkbox';
-      field.checked = checked;
-      const label = doc.createElement('label');
-      label.append(field, ' ' + name);
-      fieldset.append(label);
-      return field;
-    };
     const enabled = choices.map((event) => ({
       event,
-      field: checkbox(event, true),
+      field: demo.toggle(event, true, () => subscribe()),
     }));
-    const once = checkbox('Use once', false);
+    const once = demo.toggle('Use once', false, () => subscribe());
     let controller = new AbortController();
-    const subscribe = () => {
+    function subscribe() {
       controller.abort();
       controller = new AbortController();
       const signal = controller.signal;
       for (const { event, field } of enabled) {
         if (!field.checked) continue;
-        const append = (payload: GridEventMap[typeof event]) => {
-          const entry = doc.createElement('li');
-          entry.textContent = event + ': ' + JSON.stringify(payload);
-          log.append(entry);
-        };
+        const append = (payload: GridEventMap[typeof event]) =>
+          log.add(event + ': ' + JSON.stringify(payload));
         if (once.checked) grid.once(event, append, { signal });
         else grid.on(event, append, { signal });
       }
-    };
-    fieldset.addEventListener('change', subscribe);
+    }
     subscribe();
     let ascending = true;
-    target.append(
-      fieldset,
-      action(doc, 'Sort rows', () => {
-        grid.setSort([
-          { columnId: 'price', direction: ascending ? 'asc' : 'desc' },
-        ]);
-        ascending = !ascending;
-      }),
-      action(doc, 'Toggle filter', () =>
-        grid.setPipeline(
-          grid.getState().query.pipeline.filter
-            ? {}
-            : { filter: (row) => row.stock > 0 },
-        ),
+    demo.button('Sort rows', () => {
+      grid.setSort([
+        { columnId: 'age', direction: ascending ? 'asc' : 'desc' },
+      ]);
+      ascending = !ascending;
+    });
+    demo.button('Toggle filter', () =>
+      grid.setPipeline(
+        grid.getState().query.pipeline.filter
+          ? {}
+          : { filter: (row) => row.age > 30 },
       ),
-      action(doc, 'Toggle selection', () =>
-        grid.setSelection(grid.getState().selection.rowIds.length ? [] : ['0']),
-      ),
-      action(doc, 'Focus first cell', () => grid.focusCell('0', 'name')),
-      action(doc, 'Abort all listeners', () => controller.abort()),
-      action(doc, 'Clear log', () => log.replaceChildren()),
-      log,
     );
+    demo.button('Toggle selection', () =>
+      grid.setSelection(grid.getState().selection.rowIds.length ? [] : ['0']),
+    );
+    demo.button('Focus first cell', () => grid.focusCell('0', 'name'));
+    demo.button('Abort all listeners', () => controller.abort());
+    demo.button('Clear log', () => log.clear());
   },
 } satisfies Example;

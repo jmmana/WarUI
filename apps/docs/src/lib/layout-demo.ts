@@ -37,7 +37,9 @@ export function miniMap(
   map.setAttribute(
     'aria-label',
     `${label}: ${items
-      .map((i) => `${i.id} at column ${i.x + 1}, row ${i.y + 1}, ${i.w} by ${i.h}`)
+      .map(
+        (i) => `${i.id} at column ${i.x + 1}, row ${i.y + 1}, ${i.w} by ${i.h}`,
+      )
       .join('; ')}`,
   );
   map.style.cssText = `display:grid;grid-template-columns:repeat(${columns},1fr);grid-auto-rows:1.5rem;gap:2px;max-width:32rem`;
@@ -95,8 +97,10 @@ export function randomOperation(
       item: { id, x: int(columns), y: int(12), w: 1 + int(3), h: 1 + int(2) },
     };
   }
-  if (roll <= 4) return { type: 'move', id: target.id, x: int(columns), y: int(12) };
-  if (roll <= 8) return { type: 'resize', id: target.id, w: 1 + int(4), h: 1 + int(3) };
+  if (roll <= 4)
+    return { type: 'move', id: target.id, x: int(columns), y: int(12) };
+  if (roll <= 8)
+    return { type: 'resize', id: target.id, w: 1 + int(4), h: 1 + int(3) };
   return layout.length > 4
     ? { type: 'remove', id: target.id }
     : { type: 'move', id: target.id, x: 0, y: 0 };

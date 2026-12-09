@@ -1,6 +1,6 @@
 import { createGrid, type GridExportScope } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const rows = Array.from({ length: 500 }, (_, index) => ({
   id: index + 1,
@@ -36,90 +36,78 @@ export default {
     blazor: source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const grid = createGrid({
       rows,
-      getRowId: (row) => row.id,
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'status', field: 'status' },
+        { id: 'id', field: 'id', header: 'Ticket' },
+        { id: 'status', field: 'status', header: 'Status' },
       ],
       batching: 'sync',
     });
     grid.setSelection(['1', '2', '3', '4', '5']);
-
-    const scopes = doc.createElement('fieldset');
-    scopes.setAttribute('role', 'radiogroup');
-    scopes.setAttribute('aria-label', 'Export scope');
-    scopes.setAttribute('aria-describedby', 'export-scope-count');
-    const count = doc.createElement('p');
-    count.id = 'export-scope-count';
-    count.setAttribute('role', 'status');
-    const tickets = doc.createElement('ol');
-    tickets.setAttribute('aria-label', 'Tickets on current page');
-    const filterLabel = doc.createElement('label');
-    const filter = doc.createElement('input');
-    filter.type = 'checkbox';
-    filter.checked = true;
-    filterLabel.append(filter, ' Escalated only');
-
-    const pageLabel = doc.createElement('label');
-    const page = doc.createElement('select');
-    pageLabel.append('Page ', page);
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Tickets',
+      editable: [],
+      height: 360,
+    });
 
     let scope: GridExportScope = 'visible';
-    function refresh() {
-      const pageCount = filter.checked ? 10 : 20;
-      const pageIndex = Math.min(Number(page.value), pageCount - 1);
-      page.replaceChildren(
-        ...Array.from({ length: pageCount }, (_, index) => {
-          const option = doc.createElement('option');
-          option.value = String(index);
-          option.textContent = String(index + 1);
-          return option;
-        }),
+    let escalated = true;
+    let pageIndex = 0;
+    demo.select(
+      'Export scope',
+      (['all', 'filtered', 'visible', 'selected'] as const).map(
+        (option) => [option, option] as const,
+      ),
+      (value) => {
+        scope = value as GridExportScope;
+        update();
+      },
+      scope,
+    );
+    demo.toggle('Escalated only', true, (on) => {
+      escalated = on;
+      update();
+    });
+    const pageSelect = demo.select(
+      'Page',
+      [['0', '1']],
+      (value) => {
+        pageIndex = Number(value);
+        update();
+      },
+      '0',
+    );
+    const count = demo.output('Rows to export', '', 'Export');
+    demo.button(
+      'Export CSV',
+      () => {
+        grid.exportData({ format: 'csv', scope, fileName: 'tickets' });
+      },
+      { primary: true },
+    );
+
+    function update() {
+      const pageCount = escalated ? 10 : 20;
+      pageIndex = Math.min(pageIndex, pageCount - 1);
+      pageSelect.replaceChildren(
+        ...Array.from(
+          { length: pageCount },
+          (_, index) => new Option(String(index + 1), String(index)),
+        ),
       );
-      page.value = String(pageIndex);
+      pageSelect.value = String(pageIndex);
       grid.setPipeline({
         pageIndex,
         pageSize: 25,
-        ...(filter.checked && { filter: (row) => row.status === 'Escalated' }),
+        ...(escalated && { filter: (row) => row.status === 'Escalated' }),
       });
-      count.textContent = `${grid.getExportRowCount(scope)} rows to export`;
-      tickets.replaceChildren(
-        ...grid.getVisibleRows().map((row) => {
-          const item = doc.createElement('li');
-          item.textContent = `Ticket ${row.id} · ${row.status}`;
-          return item;
-        }),
-      );
+      count.value = `${grid.getExportRowCount(scope)} rows to export`;
+      demo.refresh();
     }
-
-    for (const option of ['all', 'filtered', 'visible', 'selected'] as const) {
-      const label = doc.createElement('label');
-      const radio = doc.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'export-scope';
-      radio.checked = option === scope;
-      radio.addEventListener('change', () => {
-        scope = option;
-        count.textContent = `${grid.getExportRowCount(scope)} rows to export`;
-      });
-      label.append(radio, option);
-      scopes.append(label);
-    }
-    filter.addEventListener('change', refresh);
-    page.addEventListener('change', refresh);
-    refresh();
-    target.append(
-      scopes,
-      count,
-      filterLabel,
-      pageLabel,
-      action(doc, 'Export CSV', () => {
-        grid.exportData({ format: 'csv', scope, fileName: 'tickets' });
-      }),
-      tickets,
-    );
+    update();
   },
 } satisfies Example;

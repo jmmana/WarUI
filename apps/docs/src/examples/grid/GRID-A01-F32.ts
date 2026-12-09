@@ -1,6 +1,6 @@
 import { createGrid, editingFeature } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `import { createGrid, editingFeature } from '@warlockcode/warui-core';
 
@@ -73,12 +73,23 @@ export default {
           ],
         })
       : createGrid<Row>({ ...base, getRowId: (row) => row.id });
-    const compile = doc.createElement('p');
-    compile.setAttribute('aria-label', 'Compile result');
-    compile.textContent = withEditing
-      ? 'Type check passes: startEditing is part of the grid type.'
-      : 'Type check: startEditing does not exist on this grid type.';
-    const modules = doc.createElement('ul');
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Quantities',
+      selection: 'none',
+      editable: [],
+      height: 200,
+    });
+    const compile = demo.output(
+      'Compile result',
+      withEditing
+        ? 'Type check passes: startEditing is part of the grid type.'
+        : 'Type check: startEditing does not exist on this grid type.',
+      'Type check',
+    );
+    const modules = demo
+      .box('Bundle modules')
+      .appendChild(doc.createElement('ul'));
     modules.setAttribute('aria-label', 'Bundle modules');
     for (const name of withEditing
       ? ['create-grid', 'features', 'feature-editing', 'cell-editing']
@@ -87,28 +98,22 @@ export default {
       item.textContent = name;
       modules.append(item);
     }
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.textContent = 'Ready';
-    target.append(
-      action(doc, 'Edit first row quantity', () => {
-        const api = grid as unknown as {
-          startEditing?: (r: string, c: string) => boolean;
-          setEditorValue?: (v: string) => void;
-          stopEditing?: () => boolean;
-        };
-        if (!api.startEditing) {
-          status.textContent = 'Editing is not registered on this grid';
-          return;
-        }
-        api.startEditing('r1', 'qty');
-        api.setEditorValue?.('42');
-        api.stopEditing?.();
-        status.textContent = 'Edit committed: row r1 quantity is now 42';
-      }),
-      compile,
-      modules,
-      status,
-    );
+    const status = demo.output('Edit status', 'Ready', 'Edit result');
+    void compile;
+    demo.button('Edit first row quantity', () => {
+      const api = grid as unknown as {
+        startEditing?: (r: string, c: string) => boolean;
+        setEditorValue?: (v: string) => void;
+        stopEditing?: () => boolean;
+      };
+      if (!api.startEditing) {
+        status.value = 'Editing is not registered on this grid';
+        return;
+      }
+      api.startEditing('r1', 'qty');
+      api.setEditorValue?.('42');
+      api.stopEditing?.();
+      status.value = 'Edit committed: row r1 quantity is now 42';
+    });
   },
 } satisfies Example;

@@ -316,12 +316,21 @@ test('A02-F06 huge pastes are capped and read-only fields ignore paste', async (
   const el = await add();
   const pasted = vi.fn();
   el.addEventListener('war-paste', pasted);
-  await paste(
-    el,
-    Array.from({ length: 1100 }, (_, index) => `v${index}`).join(','),
+  // Duplicates are looked at but never rendered, so the 1000-item cap is
+  // checked without mounting 1000 chips (30 s and more on CI).
+  const values = [
+    ...Array<string>(999).fill('same'),
+    'last',
+    ...Array<string>(100).fill('over'),
+  ];
+  await paste(el, values.join(','));
+  expect(labels(el)).toEqual(['same', 'last']);
+  const { rejected } = detailOf(pasted) as {
+    rejected: { value: string; reason: string }[];
+  };
+  expect(rejected.filter((entry) => entry.reason === 'limit')).toEqual(
+    Array<object>(100).fill({ value: 'over', reason: 'limit' }),
   );
-  expect(chips(el)).toHaveLength(1000);
-  expect(detailOf(pasted).rejected).toHaveLength(100);
   const locked = await add({ readonly: true });
   expect((await paste(locked, 'a,b')).defaultPrevented).toBe(false);
   expect(labels(locked)).toEqual([]);

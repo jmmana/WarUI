@@ -1,9 +1,11 @@
 import {
+  createCellEditing,
   createCellValidation,
   createGrid,
   type ValidatorFn,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Product {
   id: number;
@@ -83,7 +85,6 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const min = Number(values.min);
     const validator: ValidatorFn<Product> = (value) => {
       const text = typeof value === 'string' ? value.trim() : value;
@@ -95,35 +96,23 @@ export default {
     };
     const grid = createGrid<Product>({
       batching: 'sync',
-      rows: quantities.map((quantity, i) => ({
+      rows: Array.from({ length: 500 }, (_, i) => ({
         id: i + 1,
         name: `Product ${i + 1}`,
-        quantity,
+        quantity: quantities[i] ?? 20 + (i % 50),
       })),
       columns: [
-        { id: 'name', field: 'name' },
-        { id: 'quantity', field: 'quantity' },
+        { id: 'name', field: 'name', header: 'Name', width: 200 },
+        { id: 'quantity', field: 'quantity', header: 'Quantity', width: 200 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Validation status');
-    const inputs = new Map<string, HTMLInputElement>();
-    const messages = new Map<string, HTMLElement>();
-    const paint = (rowId: string) => {
-      const input = inputs.get(rowId);
-      const message = messages.get(rowId);
-      if (!input || !message) return;
-      const aria = validation.getCellAria(rowId, 'quantity');
-      input.setAttribute('aria-invalid', String(aria.invalid));
-      if (aria.describedBy)
-        input.setAttribute('aria-describedby', aria.describedBy);
-      else input.removeAttribute('aria-describedby');
-      message.textContent = aria.message;
-    };
+    let status: HTMLOutputElement | undefined;
+    let demoRef: ReturnType<typeof mountGridDemo<Product>> | undefined;
     const summary = (last: string) => {
-      status.textContent = `${validation.getInvalidCount()} invalid cells${last}`;
+      if (status)
+        status.value = `${validation.getInvalidCount()} invalid cells${last}`;
     };
     const validation = createCellValidation(grid, {
       columns: [{ id: 'quantity', validators: validator }],
@@ -131,7 +120,7 @@ export default {
       enabled: values.enabled === true,
       revertOnInvalid: values.keep !== true,
       onCellValidationChange(event) {
-        paint(event.rowId);
+        demoRef?.refresh();
         summary(
           event.errors.length
             ? `. Last event: row ${event.rowId} ${event.field} ${event.errors.map((e) => e.key).join(', ')}`
@@ -139,47 +128,57 @@ export default {
         );
       },
     });
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Products';
-    const head = table.createTHead().insertRow();
-    for (const label of ['Name', 'Quantity']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of grid.getState().rows) {
-      const rowId = String(row.id);
-      const tr = body.insertRow();
-      tr.insertCell().textContent = row.name;
-      const cell = tr.insertCell();
-      const input = doc.createElement('input');
-      input.type = 'text';
-      input.value = String(row.quantity);
-      input.setAttribute('aria-label', `Quantity for ${row.name}`);
-      const message = doc.createElement('span');
-      message.id = validation.getErrorId(rowId, 'quantity');
-      input.addEventListener('change', () => {
-        const text = input.value;
-        const value =
-          text.trim() !== '' && Number.isFinite(Number(text))
-            ? Number(text)
-            : text;
-        const result = validation.commit(rowId, 'quantity', value);
-        if (!result.committed) {
-          input.value = String(grid.getRowNode(rowId)?.data.quantity ?? '');
-          summary(
-            `. Last event: row ${rowId} quantity ${result.errors.map((e) => e.key).join(', ')} (reverted)`,
-          );
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Products',
+      selection: 'none',
+      editable: ['quantity'],
+      createEditing: (g) => {
+        const inner = createCellEditing(g, {
+          columns: [{ id: 'quantity', editable: true }],
+        });
+        return {
+          ...inner,
+          stopEditing(cancel = false) {
+            const state = inner.getEditingCell();
+            if (cancel || !state) return inner.stopEditing(cancel);
+            const text = state.value;
+            const value =
+              text.trim() !== '' && Number.isFinite(Number(text))
+                ? Number(text)
+                : text;
+            const result = validation.commit(
+              state.rowId,
+              state.columnId,
+              value,
+            );
+            inner.stopEditing(true);
+            if (!result.committed)
+              summary(
+                `. Last event: row ${state.rowId} quantity ${result.errors.map((e) => e.key).join(', ')} (reverted)`,
+              );
+            return true;
+          },
+        };
+      },
+      renderCell: (cell, row, columnId, value) => {
+        if (columnId !== 'quantity') return false;
+        cell.textContent = String(value);
+        const aria = validation.getCellAria(String(row.id), 'quantity');
+        const host = cell.parentElement;
+        if (aria.invalid) host?.setAttribute('aria-invalid', 'true');
+        if (aria.describedBy)
+          host?.setAttribute('aria-describedby', aria.describedBy);
+        if (aria.message) {
+          const note = cell.ownerDocument.createElement('small');
+          note.id = validation.getErrorId(String(row.id), 'quantity');
+          note.textContent = ` ${aria.message}`;
+          cell.append(note);
         }
-      });
-      cell.append(input, message);
-      inputs.set(rowId, input);
-      messages.set(rowId, message);
-      paint(rowId);
-    }
+      },
+    });
+    demoRef = demo;
+    status = demo.output('Validation status', '', 'Validation');
     summary('');
-    target.append(table, status);
   },
 } satisfies Example;

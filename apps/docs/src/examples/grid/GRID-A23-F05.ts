@@ -1,5 +1,10 @@
-import { createAriaCounts, createGrid } from '@warlockcode/warui-core';
+import {
+  createAriaCounts,
+  createGrid,
+  type AriaCounts,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const counts = createAriaCounts(grid, { totalRowCount: 10000, headerRowLevels: 1 });
 counts.applyTo(gridRoot);`;
@@ -11,35 +16,7 @@ export default {
     'aria-rowcount and aria-colcount describe the full logical dataset, not the rendered rows.',
   expectedBehavior:
     'aria-rowcount equals data rows plus header rows, or -1 when unknown. aria-colcount drops when columns are hidden.',
-  controls: [
-    {
-      name: 'size',
-      label: 'Dataset size',
-      type: 'select',
-      default: '10000',
-      options: [
-        { value: '50', label: '50' },
-        { value: '10000', label: '10,000' },
-        { value: 'unknown', label: 'Unknown' },
-      ],
-    },
-    {
-      name: 'headers',
-      label: 'Header levels',
-      type: 'select',
-      default: '1',
-      options: [
-        { value: '1', label: '1' },
-        { value: '2', label: '2' },
-      ],
-    },
-    {
-      name: 'hide',
-      label: 'Hide 3 columns',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -74,38 +51,95 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    target.replaceChildren();
-    const hide = values.hide === true;
-    const grid = createGrid({
-      batching: 'sync',
-      rows: [{ id: 1 }],
-      columns: Array.from({ length: 25 }, (_, i) => ({
-        id: `c${i}`,
-        header: `Column ${i + 1}`,
-        hidden: hide && i < 3,
-        valueGetter: () => i,
-      })),
+  render(target) {
+    let size = '10000';
+    let headers = 1;
+    let hide = false;
+    const build = () =>
+      createGrid<{ id: number }>({
+        batching: 'sync',
+        getRowId: (row) => String(row.id),
+        rows: Array.from({ length: 50 }, (_, i) => ({ id: i + 1 })),
+        columns: Array.from({ length: 25 }, (_, i) => ({
+          id: `c${i}`,
+          header: `Column ${i + 1}`,
+          hidden: hide && i < 3,
+          valueGetter: (row: { id: number }) => `R${row.id} C${i + 1}`,
+        })),
+      });
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Server grid',
+      height: 300,
     });
-    const size = String(values.size);
-    const counts = createAriaCounts(grid, {
-      headerRowLevels: Number(values.headers),
-      ...(size === 'unknown'
-        ? { rowCountUnknown: true }
-        : { totalRowCount: Number(size) }),
+    const root = demo.view.gridElement;
+
+    demo.select(
+      'Dataset size',
+      [
+        ['50', '50'],
+        ['10000', '10,000'],
+        ['unknown', 'Unknown'],
+      ],
+      (value) => {
+        size = value;
+        apply();
+      },
+      size,
+    );
+    demo.select(
+      'Header levels',
+      [
+        ['1', '1'],
+        ['2', '2'],
+      ],
+      (value) => {
+        headers = Number(value);
+        apply();
+      },
+      '1',
+    );
+    demo.toggle('Hide 3 columns', false, (on) => {
+      hide = on;
+      demo.setGrid(build());
+      apply();
     });
-    const root = doc.createElement('div');
-    root.setAttribute('role', 'grid');
-    root.setAttribute('aria-label', 'Server grid');
-    counts.applyTo(root);
-    const inspector = doc.createElement('p');
-    inspector.setAttribute('role', 'status');
-    inspector.setAttribute('aria-label', 'Attribute inspector');
-    const show = () => {
-      inspector.textContent = `aria-rowcount: ${root.getAttribute('aria-rowcount')}, aria-colcount: ${root.getAttribute('aria-colcount')}`;
-    };
-    show();
-    target.append(root, inspector);
+    const inspector = demo.output(
+      'Attribute inspector',
+      '',
+      'Grid root attributes',
+    );
+
+    let counts: AriaCounts | undefined;
+    function apply() {
+      counts?.dispose();
+      counts = createAriaCounts(demo.grid, {
+        headerRowLevels: headers,
+        ...(size === 'unknown'
+          ? { rowCountUnknown: true }
+          : { totalRowCount: Number(size) }),
+      });
+      counts.applyTo(root);
+      show();
+    }
+    function show() {
+      inspector.value = `aria-rowcount: ${root.getAttribute('aria-rowcount')}, aria-colcount: ${root.getAttribute('aria-colcount')}`;
+    }
+    // The demo view writes its own counts when it redraws: restore the logical ones.
+    new MutationObserver(() => {
+      if (
+        counts &&
+        (root.getAttribute('aria-rowcount') !==
+          String(counts.getAriaRowCount()) ||
+          root.getAttribute('aria-colcount') !==
+            String(counts.getAriaColCount()))
+      ) {
+        counts.refresh();
+        show();
+      }
+    }).observe(root, {
+      attributeFilter: ['aria-rowcount', 'aria-colcount'],
+    });
+    apply();
   },
 } satisfies Example;

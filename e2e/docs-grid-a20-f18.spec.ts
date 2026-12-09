@@ -13,6 +13,6 @@ test('imports contacts with automatic and manual header mapping', async ({
   await dialog.getByRole('button', { name: 'Confirm import' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByRole('table', { name: 'Imported contacts' }),
+    page.getByRole('grid', { name: 'Imported contacts' }),
   ).toContainText('Ada Lovelace');
 });

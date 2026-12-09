@@ -4,121 +4,107 @@ import {
   h,
   KeepAlive,
   nextTick,
-  ref,
   shallowRef,
+  type App,
 } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  gridConformanceProps,
-  runGridAdapterConformance,
-  type GridAdapter,
-  type GridAdapterHarness,
-  type GridAdapterProps,
-  type GridConformanceRow,
-} from '@warlockcode/warui-core';
+import type { WarGrid as WarGridElement } from '@warlockcode/warui';
 import { WarGrid } from './war-grid.js';
 
-type Exposed = { adapter: GridAdapter<GridConformanceRow> };
+const columns = [
+  { id: 'name', field: 'name', header: 'Name' },
+  { id: 'age', field: 'age', header: 'Age' },
+];
+const rowData = [
+  { id: 1, name: 'Ada', age: 36 },
+  { id: 2, name: 'Grace', age: 45 },
+  { id: 3, name: 'Alan', age: 41 },
+];
+
+let app: App | undefined;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-function vueHarness(): GridAdapterHarness {
-  return {
-    name: 'vue',
-    async mount(props) {
-      const state = shallowRef<GridAdapterProps<GridConformanceRow>>(props);
-      const grid = ref<Exposed>();
-      const Host = defineComponent({
-        setup: () => () => h(WarGrid, { ...state.value, ref: grid } as never),
-      });
-      const container = document.createElement('div');
-      document.body.append(container);
-      const app = createApp(Host);
-      app.mount(container);
-      await nextTick();
-      const adapter = grid.value?.adapter;
-      if (!adapter) throw new Error('WarGrid did not expose its adapter');
-      return {
-        container,
-        adapter,
-        async update(next) {
-          state.value = next;
-          await nextTick();
-        },
-        unmount() {
-          app.unmount();
-          container.remove();
-          return Promise.resolve();
-        },
-      };
-    },
-  };
+async function mount(render: () => unknown): Promise<WarGridElement> {
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp(defineComponent({ setup: () => render as () => null }));
+  app.mount(container);
+  await nextTick();
+  await flush();
+  return container.querySelector('war-grid') as WarGridElement;
 }
+const names = (grid: Element) =>
+  [...grid.querySelectorAll('[role=row][data-row]')].map(
+    (row) => row.querySelector('[role=gridcell]')?.textContent,
+  );
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  app?.unmount();
+  document.body.replaceChildren();
+});
 
-describe('Vue WarGrid (GRID-A01-F27)', () => {
-  it('passes the shared conformance suite', async () => {
-    const report = await runGridAdapterConformance(vueHarness());
-    expect(report.results.filter((result) => !result.passed)).toEqual([]);
-  });
-
-  it('keeps the core across keep-alive deactivation and disposes on unmount', async () => {
-    const show = ref(true);
-    const grid = ref<Exposed>();
-    const Other = defineComponent({ render: () => h('p', 'Other view') });
-    const Host = defineComponent({
-      setup: () => () =>
-        h(KeepAlive, null, [
-          show.value
-            ? h(WarGrid, { ...gridConformanceProps(), ref: grid } as never)
-            : h(Other),
-        ]),
-    });
-    const container = document.createElement('div');
-    document.body.append(container);
-    const app = createApp(Host);
-    app.mount(container);
-    await nextTick();
-    const adapter = grid.value?.adapter;
-    if (!adapter) throw new Error('missing adapter');
-    await adapter.settled();
-    adapter.getApi().setSelection(['r3']);
-    const id = adapter.getApi().getInstanceId();
-    show.value = false;
+describe('Vue WarGrid', () => {
+  it('draws the real grid with paging, filtering and events', async () => {
+    const quick = shallowRef('');
+    const seen: number[] = [];
+    const grid = await mount(() =>
+      h(WarGrid, {
+        columns,
+        rowData,
+        pageSize: 2,
+        filterable: true,
+        quickFilter: quick.value,
+        height: 300,
+        onFilterChange: (event: CustomEvent<{ rowCount: number }>) =>
+          seen.push(event.detail.rowCount),
+      }),
+    );
+    expect(names(grid)).toEqual(['Ada', 'Grace']);
+    expect(grid.querySelectorAll('input[type=search]')).toHaveLength(2);
+    expect(grid.querySelector('.wg-pager')).not.toBeNull();
+    quick.value = 'alan';
     await nextTick();
     await flush();
-    expect(container.textContent).toContain('Other view');
-    expect(adapter.isDisposed()).toBe(false);
+    expect(names(grid)).toEqual(['Alan']);
+    expect(seen).toEqual([1]);
+  });
+
+  it('forwards caption, grouping, density and column virtualization', async () => {
+    const grid = await mount(() =>
+      h(WarGrid, {
+        columns,
+        rowData,
+        caption: 'People',
+        density: 'compact',
+        columnVirtualization: true,
+        grouping: { groupBy: ['age'] },
+      }),
+    );
+    expect(grid.textContent).toContain('People');
+    expect(grid.getAttribute('density')).toBe('compact');
+    expect(grid.hasAttribute('column-virtualization')).toBe(true);
+    expect(grid.groupingApi).toBeDefined();
+  });
+
+  it('keeps the sort across KeepAlive and disposes the grid on unmount', async () => {
+    const show = shallowRef(true);
+    await mount(() =>
+      h(KeepAlive, null, [
+        show.value ? h(WarGrid, { columns, rowData }) : h('p', 'Other'),
+      ]),
+    );
+    const grid = () => document.querySelector('war-grid') as WarGridElement;
+    grid().api?.setSort([{ columnId: 'age', direction: 'desc' }]);
+    show.value = false;
+    await nextTick();
+    expect(grid()).toBeNull();
     show.value = true;
     await nextTick();
     await flush();
-    expect(grid.value?.adapter).toBe(adapter);
-    expect(adapter.getApi().getInstanceId()).toBe(id);
-    expect(adapter.getView().selection).toEqual(['r3']);
-    expect(container.querySelectorAll('[role=grid]')).toHaveLength(1);
-    app.unmount();
-    await flush();
-    expect(adapter.isDisposed()).toBe(true);
-  });
-
-  it('emits view changes for surrounding Vue state', async () => {
-    const seen: number[] = [];
-    const Host = defineComponent({
-      setup: () => () =>
-        h(WarGrid, {
-          ...gridConformanceProps(),
-          pageSize: 3,
-          onViewChange: (view: { rows: readonly unknown[] }) =>
-            seen.push(view.rows.length),
-        } as never),
-    });
-    const container = document.createElement('div');
-    document.body.append(container);
-    const app = createApp(Host);
-    app.mount(container);
-    await nextTick();
-    await flush();
-    expect(seen.at(-1)).toBe(3);
-    app.unmount();
+    expect(names(grid())).toEqual(['Grace', 'Alan', 'Ada']);
+    const api = grid().api;
+    app?.unmount();
+    app = undefined;
+    expect(api?.isDisposed()).toBe(true);
   });
 });

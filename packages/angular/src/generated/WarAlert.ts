@@ -8,6 +8,13 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarAlertAction,
+  WarAlertFormControl,
+  WarAlertPluralForms,
+  WarAlertSelection,
+  WarAlertStore,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   severity?: string | undefined;
@@ -33,6 +40,138 @@ type NativeElement = HTMLElement & {
   collapsed?: boolean;
   dismissible?: boolean;
   open?: boolean;
+  heading?: string;
+  description?: string;
+  media?: string;
+  mediaAlt?: string;
+  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
+  closable?: boolean;
+  closeButton?: boolean;
+  singleLine?: boolean;
+  compact?: boolean;
+  maxLines?: number;
+  expandable?: boolean;
+  expanded?: boolean;
+  showMoreLabel?: string;
+  showLessLabel?: string;
+  timestamp?: string;
+  meta?: string;
+  code?: boolean;
+  loading?: boolean;
+  messages?: string[] | undefined;
+  priority?: 'all' | 'primary' | 'auto';
+  detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
+  primaryAction?: WarAlertAction | undefined;
+  secondaryActions?: WarAlertAction[] | undefined;
+  undoAction?: WarAlertAction | undefined;
+  actionOrder?: 'auto' | 'primary-first' | 'primary-last';
+  formControls?: WarAlertFormControl[] | undefined;
+  actionLoading?: string[] | undefined;
+  actionDisabled?: string[] | undefined;
+  confirmDestructive?: boolean;
+  maxVisibleActions?: number;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  updateOnAction?: boolean;
+  actionCallback?: ((actionId: string) => unknown) | undefined;
+  undoCallback?: ((actionId: string) => void) | undefined;
+  placement?: 'inline' | 'banner' | 'toast' | 'contextual';
+  placementBreakpoints?:
+    { [minWidth: number]: 'inline' | 'banner' | 'toast' } | undefined;
+  position?:
+    'top-start' | 'top' | 'top-end' | 'bottom-start' | 'bottom' | 'bottom-end';
+  bannerTarget?: string | Element | undefined;
+  sticky?: boolean;
+  fixed?: boolean;
+  offset?: number;
+  stack?: string;
+  stackGap?: number;
+  stackOffset?: number;
+  avoidCollisions?: string;
+  collisionPadding?: number;
+  portal?: boolean;
+  portalHost?: string | Element | undefined;
+  maxWidth?: string;
+  measure?: number;
+  align?: 'start' | 'center' | 'end';
+  contentAlign?: 'start' | 'center' | 'end' | undefined;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+  anchor?: string | Element | undefined;
+  side?: 'top' | 'bottom' | 'start' | 'end';
+  when?: boolean | undefined;
+  visible?: boolean | undefined;
+  suppressible?: boolean;
+  suppressionKey?: string;
+  visibleFrom?: string;
+  visibleUntil?: string;
+  now?: (() => number) | undefined;
+  maxShows?: number;
+  frequency?: number;
+  escalateAfter?: number;
+  escalatedSeverity?: string;
+  store?: WarAlertStore | undefined;
+  select?: ((state: unknown) => WarAlertSelection) | undefined;
+  group?: string;
+  groupPolicy?: 'all' | 'first' | 'highest-severity';
+  deferUntil?: 'none' | 'idle' | 'interaction' | 'custom';
+  deferCondition?: (() => boolean) | undefined;
+  morph?: boolean;
+  syncAcrossTabs?: boolean;
+  broadcastKey?: string;
+  featureFlag?: string;
+  experimentVariant?: string;
+  flagProvider?:
+    | ((flag: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  flagFallback?: boolean;
+  closeOnEscape?: boolean;
+  autoFocus?: boolean;
+  restoreFocus?: boolean;
+  initialFocus?: string;
+  statusText?: string;
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  testId?: string;
+  stripTestIds?: boolean;
+  colorScheme?: 'light' | 'dark' | 'system' | undefined;
+  highContrast?: boolean;
+  severityTokens?:
+    { [severity: string]: { [token: string]: string } } | undefined;
+  theme?: { [token: string]: string } | undefined;
+  tokenMap?: { [componentToken: string]: string } | undefined;
+  formatTimestamp?: boolean;
+  timeZone?: string;
+  calendar?: string;
+  count?: number | undefined;
+  countMessages?: WarAlertPluralForms | undefined;
+  directionalIcon?: boolean;
+  defaultOpen?: boolean | undefined;
+  ssrOpen?: boolean;
+  validationFor?: string;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  observeSize?: boolean;
+  fallback?: string;
+  contentErrorCallback?: ((error: unknown) => void) | undefined;
+  virtualizeMessages?: boolean;
+  overscan?: number;
+  onMetrics?:
+    ((metric: { name: string; duration: number }) => void) | undefined;
+  maxConcurrentOpen?: number;
+  testMode?: boolean;
 };
 
 @Component({
@@ -41,7 +180,18 @@ type NativeElement = HTMLElement & {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
   template: `
-    <war-alert #control (war-dismiss)="handleonDismiss($event)">
+    <war-alert
+      #control
+      (war-dismiss)="handleonDismiss($event)"
+      (war-action)="handleonAction($event)"
+      (war-undo)="handleonUndo($event)"
+      (war-form-submit)="handleonFormSubmit($event)"
+      (war-open-change)="handleonOpenChange($event)"
+      (war-escalate)="handleonEscalate($event)"
+      (war-replace)="handleonReplace($event)"
+      (war-resize)="handleonResize($event)"
+      (war-content-error)="handleonContentError($event)"
+    >
       <ng-content></ng-content>
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='actions']"></ng-content>
@@ -72,7 +222,159 @@ export class WarAlert {
   readonly collapsed = input<boolean>();
   readonly dismissible = input<boolean>();
   readonly open = input<boolean>();
+  readonly heading = input<string>();
+  readonly description = input<string>();
+  readonly media = input<string>();
+  readonly mediaAlt = input<string>();
+  readonly mediaPosition = input<'start' | 'end' | 'top' | 'bottom'>();
+  readonly closable = input<boolean>();
+  readonly closeButton = input<boolean>();
+  readonly singleLine = input<boolean>();
+  readonly compact = input<boolean>();
+  readonly maxLines = input<number>();
+  readonly expandable = input<boolean>();
+  readonly expanded = input<boolean>();
+  readonly showMoreLabel = input<string>();
+  readonly showLessLabel = input<string>();
+  readonly timestamp = input<string>();
+  readonly meta = input<string>();
+  readonly code = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly messages = input<string[] | undefined>();
+  readonly priority = input<'all' | 'primary' | 'auto'>();
+  readonly detailsOpen = input<boolean>();
+  readonly autoClose = input<boolean>();
+  readonly duration = input<number>();
+  readonly durationBySeverity = input<
+    { [severity: string]: number } | undefined
+  >();
+  readonly pauseOnHover = input<boolean>();
+  readonly pauseOnFocus = input<boolean>();
+  readonly transitionDuration = input<number>();
+  readonly persistent = input<boolean>();
+  readonly queue = input<string>();
+  readonly queuePriority = input<number>();
+  readonly showProgress = input<boolean>();
+  readonly progressType = input<'bar' | 'thin'>();
+  readonly historySize = input<number>();
+  readonly primaryAction = input<WarAlertAction | undefined>();
+  readonly secondaryActions = input<WarAlertAction[] | undefined>();
+  readonly undoAction = input<WarAlertAction | undefined>();
+  readonly actionOrder = input<'auto' | 'primary-first' | 'primary-last'>();
+  readonly formControls = input<WarAlertFormControl[] | undefined>();
+  readonly actionLoading = input<string[] | undefined>();
+  readonly actionDisabled = input<string[] | undefined>();
+  readonly confirmDestructive = input<boolean>();
+  readonly maxVisibleActions = input<number>();
+  readonly busy = input<boolean>();
+  readonly actionsDisabled = input<boolean>();
+  readonly updateOnAction = input<boolean>();
+  readonly actionCallback = input<
+    ((actionId: string) => unknown) | undefined
+  >();
+  readonly undoCallback = input<((actionId: string) => void) | undefined>();
+  readonly placement = input<'inline' | 'banner' | 'toast' | 'contextual'>();
+  readonly placementBreakpoints = input<
+    { [minWidth: number]: 'inline' | 'banner' | 'toast' } | undefined
+  >();
+  readonly position = input<
+    'top-start' | 'top' | 'top-end' | 'bottom-start' | 'bottom' | 'bottom-end'
+  >();
+  readonly bannerTarget = input<string | Element | undefined>();
+  readonly sticky = input<boolean>();
+  readonly fixed = input<boolean>();
+  readonly offset = input<number>();
+  readonly stack = input<string>();
+  readonly stackGap = input<number>();
+  readonly stackOffset = input<number>();
+  readonly avoidCollisions = input<string>();
+  readonly collisionPadding = input<number>();
+  readonly portal = input<boolean>();
+  readonly portalHost = input<string | Element | undefined>();
+  readonly maxWidth = input<string>();
+  readonly measure = input<number>();
+  readonly align = input<'start' | 'center' | 'end'>();
+  readonly contentAlign = input<'start' | 'center' | 'end' | undefined>();
+  readonly safeArea = input<boolean>();
+  readonly safeAreaPadding = input<number>();
+  readonly anchor = input<string | Element | undefined>();
+  readonly side = input<'top' | 'bottom' | 'start' | 'end'>();
+  readonly when = input<boolean | undefined>();
+  readonly visible = input<boolean | undefined>();
+  readonly suppressible = input<boolean>();
+  readonly suppressionKey = input<string>();
+  readonly visibleFrom = input<string>();
+  readonly visibleUntil = input<string>();
+  readonly now = input<(() => number) | undefined>();
+  readonly maxShows = input<number>();
+  readonly frequency = input<number>();
+  readonly escalateAfter = input<number>();
+  readonly escalatedSeverity = input<string>();
+  readonly store = input<WarAlertStore | undefined>();
+  readonly select = input<
+    ((state: unknown) => WarAlertSelection) | undefined
+  >();
+  readonly group = input<string>();
+  readonly groupPolicy = input<'all' | 'first' | 'highest-severity'>();
+  readonly deferUntil = input<'none' | 'idle' | 'interaction' | 'custom'>();
+  readonly deferCondition = input<(() => boolean) | undefined>();
+  readonly morph = input<boolean>();
+  readonly syncAcrossTabs = input<boolean>();
+  readonly broadcastKey = input<string>();
+  readonly featureFlag = input<string>();
+  readonly experimentVariant = input<string>();
+  readonly flagProvider = input<
+    ((flag: string) => boolean | string | Promise<boolean | string>) | undefined
+  >();
+  readonly flagFallback = input<boolean>();
+  readonly closeOnEscape = input<boolean>();
+  readonly autoFocus = input<boolean>();
+  readonly restoreFocus = input<boolean>();
+  readonly initialFocus = input<string>();
+  readonly statusText = input<string>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly minTouchTarget = input<number>();
+  readonly testId = input<string>();
+  readonly stripTestIds = input<boolean>();
+  readonly colorScheme = input<'light' | 'dark' | 'system' | undefined>();
+  readonly highContrast = input<boolean>();
+  readonly severityTokens = input<
+    { [severity: string]: { [token: string]: string } } | undefined
+  >();
+  readonly theme = input<{ [token: string]: string } | undefined>();
+  readonly tokenMap = input<{ [componentToken: string]: string } | undefined>();
+  readonly formatTimestamp = input<boolean>();
+  readonly timeZone = input<string>();
+  readonly calendar = input<string>();
+  readonly count = input<number | undefined>();
+  readonly countMessages = input<WarAlertPluralForms | undefined>();
+  readonly directionalIcon = input<boolean>();
+  readonly defaultOpen = input<boolean | undefined>();
+  readonly ssrOpen = input<boolean>();
+  readonly validationFor = input<string>();
+  readonly lazyContent = input<boolean>();
+  readonly releaseContent = input<boolean>();
+  readonly observeSize = input<boolean>();
+  readonly fallback = input<string>();
+  readonly contentErrorCallback = input<
+    ((error: unknown) => void) | undefined
+  >();
+  readonly virtualizeMessages = input<boolean>();
+  readonly overscan = input<number>();
+  readonly onMetrics = input<
+    ((metric: { name: string; duration: number }) => void) | undefined
+  >();
+  readonly maxConcurrentOpen = input<number>();
+  readonly testMode = input<boolean>();
   readonly dismiss = output<CustomEvent<unknown>>();
+  readonly action = output<CustomEvent<unknown>>();
+  readonly undo = output<CustomEvent<unknown>>();
+  readonly formSubmit = output<CustomEvent<unknown>>();
+  readonly openChange = output<CustomEvent<unknown>>();
+  readonly escalate = output<CustomEvent<unknown>>();
+  readonly replace = output<CustomEvent<unknown>>();
+  readonly resize = output<CustomEvent<unknown>>();
+  readonly contentError = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -129,6 +431,276 @@ export class WarAlert {
       if (dismissible !== undefined) control.dismissible = dismissible;
       const open = this.open();
       if (open !== undefined) control.open = open;
+      const heading = this.heading();
+      if (heading !== undefined) control.heading = heading;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const media = this.media();
+      if (media !== undefined) control.media = media;
+      const mediaAlt = this.mediaAlt();
+      if (mediaAlt !== undefined) control.mediaAlt = mediaAlt;
+      const mediaPosition = this.mediaPosition();
+      if (mediaPosition !== undefined) control.mediaPosition = mediaPosition;
+      const closable = this.closable();
+      if (closable !== undefined) control.closable = closable;
+      const closeButton = this.closeButton();
+      if (closeButton !== undefined) control.closeButton = closeButton;
+      const singleLine = this.singleLine();
+      if (singleLine !== undefined) control.singleLine = singleLine;
+      const compact = this.compact();
+      if (compact !== undefined) control.compact = compact;
+      const maxLines = this.maxLines();
+      if (maxLines !== undefined) control.maxLines = maxLines;
+      const expandable = this.expandable();
+      if (expandable !== undefined) control.expandable = expandable;
+      const expanded = this.expanded();
+      if (expanded !== undefined) control.expanded = expanded;
+      const showMoreLabel = this.showMoreLabel();
+      if (showMoreLabel !== undefined) control.showMoreLabel = showMoreLabel;
+      const showLessLabel = this.showLessLabel();
+      if (showLessLabel !== undefined) control.showLessLabel = showLessLabel;
+      const timestamp = this.timestamp();
+      if (timestamp !== undefined) control.timestamp = timestamp;
+      const meta = this.meta();
+      if (meta !== undefined) control.meta = meta;
+      const code = this.code();
+      if (code !== undefined) control.code = code;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const priority = this.priority();
+      if (priority !== undefined) control.priority = priority;
+      const detailsOpen = this.detailsOpen();
+      if (detailsOpen !== undefined) control.detailsOpen = detailsOpen;
+      const autoClose = this.autoClose();
+      if (autoClose !== undefined) control.autoClose = autoClose;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const durationBySeverity = this.durationBySeverity();
+      if (durationBySeverity !== undefined)
+        control.durationBySeverity = durationBySeverity;
+      const pauseOnHover = this.pauseOnHover();
+      if (pauseOnHover !== undefined) control.pauseOnHover = pauseOnHover;
+      const pauseOnFocus = this.pauseOnFocus();
+      if (pauseOnFocus !== undefined) control.pauseOnFocus = pauseOnFocus;
+      const transitionDuration = this.transitionDuration();
+      if (transitionDuration !== undefined)
+        control.transitionDuration = transitionDuration;
+      const persistent = this.persistent();
+      if (persistent !== undefined) control.persistent = persistent;
+      const queue = this.queue();
+      if (queue !== undefined) control.queue = queue;
+      const queuePriority = this.queuePriority();
+      if (queuePriority !== undefined) control.queuePriority = queuePriority;
+      const showProgress = this.showProgress();
+      if (showProgress !== undefined) control.showProgress = showProgress;
+      const progressType = this.progressType();
+      if (progressType !== undefined) control.progressType = progressType;
+      const historySize = this.historySize();
+      if (historySize !== undefined) control.historySize = historySize;
+      const primaryAction = this.primaryAction();
+      if (primaryAction !== undefined) control.primaryAction = primaryAction;
+      const secondaryActions = this.secondaryActions();
+      if (secondaryActions !== undefined)
+        control.secondaryActions = secondaryActions;
+      const undoAction = this.undoAction();
+      if (undoAction !== undefined) control.undoAction = undoAction;
+      const actionOrder = this.actionOrder();
+      if (actionOrder !== undefined) control.actionOrder = actionOrder;
+      const formControls = this.formControls();
+      if (formControls !== undefined) control.formControls = formControls;
+      const actionLoading = this.actionLoading();
+      if (actionLoading !== undefined) control.actionLoading = actionLoading;
+      const actionDisabled = this.actionDisabled();
+      if (actionDisabled !== undefined) control.actionDisabled = actionDisabled;
+      const confirmDestructive = this.confirmDestructive();
+      if (confirmDestructive !== undefined)
+        control.confirmDestructive = confirmDestructive;
+      const maxVisibleActions = this.maxVisibleActions();
+      if (maxVisibleActions !== undefined)
+        control.maxVisibleActions = maxVisibleActions;
+      const busy = this.busy();
+      if (busy !== undefined) control.busy = busy;
+      const actionsDisabled = this.actionsDisabled();
+      if (actionsDisabled !== undefined)
+        control.actionsDisabled = actionsDisabled;
+      const updateOnAction = this.updateOnAction();
+      if (updateOnAction !== undefined) control.updateOnAction = updateOnAction;
+      const actionCallback = this.actionCallback();
+      if (actionCallback !== undefined) control.actionCallback = actionCallback;
+      const undoCallback = this.undoCallback();
+      if (undoCallback !== undefined) control.undoCallback = undoCallback;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const placementBreakpoints = this.placementBreakpoints();
+      if (placementBreakpoints !== undefined)
+        control.placementBreakpoints = placementBreakpoints;
+      const position = this.position();
+      if (position !== undefined) control.position = position;
+      const bannerTarget = this.bannerTarget();
+      if (bannerTarget !== undefined) control.bannerTarget = bannerTarget;
+      const sticky = this.sticky();
+      if (sticky !== undefined) control.sticky = sticky;
+      const fixed = this.fixed();
+      if (fixed !== undefined) control.fixed = fixed;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const stack = this.stack();
+      if (stack !== undefined) control.stack = stack;
+      const stackGap = this.stackGap();
+      if (stackGap !== undefined) control.stackGap = stackGap;
+      const stackOffset = this.stackOffset();
+      if (stackOffset !== undefined) control.stackOffset = stackOffset;
+      const avoidCollisions = this.avoidCollisions();
+      if (avoidCollisions !== undefined)
+        control.avoidCollisions = avoidCollisions;
+      const collisionPadding = this.collisionPadding();
+      if (collisionPadding !== undefined)
+        control.collisionPadding = collisionPadding;
+      const portal = this.portal();
+      if (portal !== undefined) control.portal = portal;
+      const portalHost = this.portalHost();
+      if (portalHost !== undefined) control.portalHost = portalHost;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const measure = this.measure();
+      if (measure !== undefined) control.measure = measure;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const contentAlign = this.contentAlign();
+      if (contentAlign !== undefined) control.contentAlign = contentAlign;
+      const safeArea = this.safeArea();
+      if (safeArea !== undefined) control.safeArea = safeArea;
+      const safeAreaPadding = this.safeAreaPadding();
+      if (safeAreaPadding !== undefined)
+        control.safeAreaPadding = safeAreaPadding;
+      const anchor = this.anchor();
+      if (anchor !== undefined) control.anchor = anchor;
+      const side = this.side();
+      if (side !== undefined) control.side = side;
+      const when = this.when();
+      if (when !== undefined) control.when = when;
+      const visible = this.visible();
+      if (visible !== undefined) control.visible = visible;
+      const suppressible = this.suppressible();
+      if (suppressible !== undefined) control.suppressible = suppressible;
+      const suppressionKey = this.suppressionKey();
+      if (suppressionKey !== undefined) control.suppressionKey = suppressionKey;
+      const visibleFrom = this.visibleFrom();
+      if (visibleFrom !== undefined) control.visibleFrom = visibleFrom;
+      const visibleUntil = this.visibleUntil();
+      if (visibleUntil !== undefined) control.visibleUntil = visibleUntil;
+      const now = this.now();
+      if (now !== undefined) control.now = now;
+      const maxShows = this.maxShows();
+      if (maxShows !== undefined) control.maxShows = maxShows;
+      const frequency = this.frequency();
+      if (frequency !== undefined) control.frequency = frequency;
+      const escalateAfter = this.escalateAfter();
+      if (escalateAfter !== undefined) control.escalateAfter = escalateAfter;
+      const escalatedSeverity = this.escalatedSeverity();
+      if (escalatedSeverity !== undefined)
+        control.escalatedSeverity = escalatedSeverity;
+      const store = this.store();
+      if (store !== undefined) control.store = store;
+      const select = this.select();
+      if (select !== undefined) control.select = select;
+      const group = this.group();
+      if (group !== undefined) control.group = group;
+      const groupPolicy = this.groupPolicy();
+      if (groupPolicy !== undefined) control.groupPolicy = groupPolicy;
+      const deferUntil = this.deferUntil();
+      if (deferUntil !== undefined) control.deferUntil = deferUntil;
+      const deferCondition = this.deferCondition();
+      if (deferCondition !== undefined) control.deferCondition = deferCondition;
+      const morph = this.morph();
+      if (morph !== undefined) control.morph = morph;
+      const syncAcrossTabs = this.syncAcrossTabs();
+      if (syncAcrossTabs !== undefined) control.syncAcrossTabs = syncAcrossTabs;
+      const broadcastKey = this.broadcastKey();
+      if (broadcastKey !== undefined) control.broadcastKey = broadcastKey;
+      const featureFlag = this.featureFlag();
+      if (featureFlag !== undefined) control.featureFlag = featureFlag;
+      const experimentVariant = this.experimentVariant();
+      if (experimentVariant !== undefined)
+        control.experimentVariant = experimentVariant;
+      const flagProvider = this.flagProvider();
+      if (flagProvider !== undefined) control.flagProvider = flagProvider;
+      const flagFallback = this.flagFallback();
+      if (flagFallback !== undefined) control.flagFallback = flagFallback;
+      const closeOnEscape = this.closeOnEscape();
+      if (closeOnEscape !== undefined) control.closeOnEscape = closeOnEscape;
+      const autoFocus = this.autoFocus();
+      if (autoFocus !== undefined) control.autoFocus = autoFocus;
+      const restoreFocus = this.restoreFocus();
+      if (restoreFocus !== undefined) control.restoreFocus = restoreFocus;
+      const initialFocus = this.initialFocus();
+      if (initialFocus !== undefined) control.initialFocus = initialFocus;
+      const statusText = this.statusText();
+      if (statusText !== undefined) control.statusText = statusText;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const minTouchTarget = this.minTouchTarget();
+      if (minTouchTarget !== undefined) control.minTouchTarget = minTouchTarget;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const stripTestIds = this.stripTestIds();
+      if (stripTestIds !== undefined) control.stripTestIds = stripTestIds;
+      const colorScheme = this.colorScheme();
+      if (colorScheme !== undefined) control.colorScheme = colorScheme;
+      const highContrast = this.highContrast();
+      if (highContrast !== undefined) control.highContrast = highContrast;
+      const severityTokens = this.severityTokens();
+      if (severityTokens !== undefined) control.severityTokens = severityTokens;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const tokenMap = this.tokenMap();
+      if (tokenMap !== undefined) control.tokenMap = tokenMap;
+      const formatTimestamp = this.formatTimestamp();
+      if (formatTimestamp !== undefined)
+        control.formatTimestamp = formatTimestamp;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const count = this.count();
+      if (count !== undefined) control.count = count;
+      const countMessages = this.countMessages();
+      if (countMessages !== undefined) control.countMessages = countMessages;
+      const directionalIcon = this.directionalIcon();
+      if (directionalIcon !== undefined)
+        control.directionalIcon = directionalIcon;
+      const defaultOpen = this.defaultOpen();
+      if (defaultOpen !== undefined) control.defaultOpen = defaultOpen;
+      const ssrOpen = this.ssrOpen();
+      if (ssrOpen !== undefined) control.ssrOpen = ssrOpen;
+      const validationFor = this.validationFor();
+      if (validationFor !== undefined) control.validationFor = validationFor;
+      const lazyContent = this.lazyContent();
+      if (lazyContent !== undefined) control.lazyContent = lazyContent;
+      const releaseContent = this.releaseContent();
+      if (releaseContent !== undefined) control.releaseContent = releaseContent;
+      const observeSize = this.observeSize();
+      if (observeSize !== undefined) control.observeSize = observeSize;
+      const fallback = this.fallback();
+      if (fallback !== undefined) control.fallback = fallback;
+      const contentErrorCallback = this.contentErrorCallback();
+      if (contentErrorCallback !== undefined)
+        control.contentErrorCallback = contentErrorCallback;
+      const virtualizeMessages = this.virtualizeMessages();
+      if (virtualizeMessages !== undefined)
+        control.virtualizeMessages = virtualizeMessages;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const onMetrics = this.onMetrics();
+      if (onMetrics !== undefined) control.onMetrics = onMetrics;
+      const maxConcurrentOpen = this.maxConcurrentOpen();
+      if (maxConcurrentOpen !== undefined)
+        control.maxConcurrentOpen = maxConcurrentOpen;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
     });
   }
 
@@ -136,5 +708,53 @@ export class WarAlert {
     const customEvent = event as CustomEvent<unknown>;
 
     this.dismiss.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonUndo(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.undo.emit(customEvent);
+  }
+
+  protected handleonFormSubmit(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.formSubmit.emit(customEvent);
+  }
+
+  protected handleonOpenChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.openChange.emit(customEvent);
+  }
+
+  protected handleonEscalate(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.escalate.emit(customEvent);
+  }
+
+  protected handleonReplace(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.replace.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonContentError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.contentError.emit(customEvent);
   }
 }

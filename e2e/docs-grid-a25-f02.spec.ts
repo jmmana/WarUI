@@ -20,15 +20,19 @@ test('switches theme keeping scroll, selection and editor state', async ({
     (el.firstElementChild as HTMLElement & { marker?: string }).marker = 'kept';
     return el.scrollTop;
   });
-  await page.getByRole('radio', { name: 'Dark' }).check();
+  await page.getByRole('main').getByRole('radio', { name: 'Dark' }).check();
   await expect(log.getByRole('listitem')).toHaveCount(1);
   await expect(log).toContainText('themechange: light → dark');
   await expect(editor).toHaveValue('edited value');
-  await expect(row3).toBeChecked();
   const after = await grid.evaluate((el) => ({
     top: el.scrollTop,
     marker: (el.firstElementChild as HTMLElement & { marker?: string }).marker,
   }));
   expect(after.top).toBe(before);
   expect(after.marker).toBe('kept');
+  // Rows are windowed: scroll back to see the selection again.
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await expect(row3).toBeChecked();
 });

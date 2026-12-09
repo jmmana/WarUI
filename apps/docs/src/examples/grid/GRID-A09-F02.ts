@@ -1,5 +1,6 @@
 import { createGrid, type SortCycleStep } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Sale {
   id: number;
@@ -9,7 +10,7 @@ interface Sale {
 }
 
 const regions = ['North', 'South', 'East', 'West'];
-const sales: Sale[] = Array.from({ length: 12 }, (_, i) => ({
+const sales: Sale[] = Array.from({ length: 500 }, (_, i) => ({
   id: i + 1,
   region: regions[(i * 5) % 4] ?? 'North',
   rep: `Rep ${String.fromCharCode(65 + ((i * 7) % 12))}`,
@@ -101,7 +102,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const order = presets[String(values['revenueOrder'])];
     const grid = createGrid<Sale>({
       batching: 'sync',
@@ -116,59 +116,42 @@ export default {
       columns: ids.map((id) => ({
         id,
         field: id,
+        header: labels[id] ?? id,
+        width: 170,
         ...(id === 'revenue' && order && { sortingOrder: order }),
       })),
     });
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Sort status');
-    const next = doc.createElement('p');
-    next.setAttribute('aria-label', 'Next state');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Sales');
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Sales',
+      selection: 'none',
+      editable: [],
+    });
+    const status = demo.output('Sort status', '', 'Sort result');
+    const next = demo.output('Next state', '', 'Next sort step');
     const word = (step: SortCycleStep) =>
       step === 'asc' ? 'ascending' : step === 'desc' ? 'descending' : 'none';
     let last = 'revenue';
-
-    const render = () => {
-      const head = doc.createElement('tr');
-      for (const id of ids) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        const state = grid.getAriaSort(id);
-        th.setAttribute('aria-sort', state);
-        const button = doc.createElement('button');
-        button.type = 'button';
-        button.setAttribute('aria-label', `Sort by ${labels[id]}`);
-        button.append(
-          `${labels[id]}${state === 'ascending' ? ' ▲' : state === 'descending' ? ' ▼' : ''}`,
-        );
-        button.addEventListener('click', () => {
-          last = id;
-          grid.toggleSort(id);
-          const [key] = grid.getSortModel();
-          status.textContent = key
-            ? `${labels[id]}, sorted ${word(key.direction)}`
-            : `${labels[id]}, not sorted`;
-          render();
-        });
-        th.append(button);
-        head.append(th);
-      }
-      const body = grid.getVisibleRows().map((row) => {
-        const tr = doc.createElement('tr');
-        for (const id of ids) {
-          const td = doc.createElement('td');
-          td.textContent = String(row[id]);
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
+    const show = () => {
       const step = grid.getNextSort(last);
-      next.textContent = `Next click on ${labels[last]}: ${step === null ? 'not sorted' : word(step)}`;
+      next.value = `Next click on ${labels[last]}: ${step === null ? 'not sorted' : word(step)}`;
     };
-    target.append(status, next, table);
-    render();
+    // The helper's header click calls grid.toggleSort; read the result from the model.
+    let previous = '';
+    grid.subscribe(
+      (s) => s.query.sort,
+      () => {
+        const [key] = grid.getSortModel();
+        const id = key?.columnId ?? last;
+        if (key) last = id;
+        else if (previous) last = previous;
+        previous = key?.columnId ?? previous;
+        status.value = key
+          ? `${labels[id]}, sorted ${word(key.direction)}`
+          : `${labels[last]}, not sorted`;
+        show();
+      },
+    );
+    show();
   },
 } satisfies Example;

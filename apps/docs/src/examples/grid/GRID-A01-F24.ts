@@ -1,10 +1,9 @@
 import {
-  createGrid,
   PersistedStateError,
   type PersistedSlice,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `const saved = JSON.stringify(api.exportState({ include: ['columns', 'query'] }));
 const { warnings, announcement } = api.importState(saved, { include: ['columns', 'query'] });
@@ -58,27 +57,8 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const include = slices.filter((slice) => values[slice] !== false);
-    const api = createGrid<{
-      id: string;
-      name: string;
-      price: number;
-      stock: number;
-    }>({
-      batching: 'sync',
-      rows: [1, 2, 3, 4, 5].map((n) => ({
-        id: String(n),
-        name: `Product ${n}`,
-        price: 50 - n,
-        stock: n,
-      })),
-      columns: [
-        { id: 'name', field: 'name', sortable: true },
-        { id: 'price', field: 'price', sortable: true },
-        { id: 'stock', field: 'stock', sortable: true },
-      ],
-      getRowId: (row) => row.id,
+    const api = createPeopleGrid(500, {
       stateMigrations: {
         1: (old) => ({
           ...old,
@@ -90,58 +70,52 @@ export default {
         }),
       },
     });
+    const demo = mountGridDemo(target, { grid: api });
     const slots: (string | undefined)[] = [undefined, undefined, undefined];
-    const view = doc.createElement('pre');
-    view.setAttribute('aria-label', 'Current state');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
+    const status = demo.output('State status', '', 'Saved views');
+    const view = demo.code('Current state JSON');
     const paint = () => {
       view.textContent = JSON.stringify(api.exportState(), null, 1);
     };
+    // Header clicks and row selection in the grid change the exported state too.
+    api.subscribe((state) => state.version, paint);
     const load = (text: string) => {
       try {
         const result = api.importState(text, { include });
-        status.textContent = [result.announcement, ...result.warnings].join(
-          '. ',
-        );
+        status.value = [result.announcement, ...result.warnings].join('. ');
       } catch (error) {
-        status.textContent =
+        status.value =
           error instanceof PersistedStateError
             ? error.message
             : 'Import failed';
       }
       paint();
     };
-    const buttons = slots.flatMap((_, i) => [
-      action(doc, `Save to slot ${i + 1}`, () => {
+    demo.button('Sort by age', () => {
+      api.setSort([{ columnId: 'age', direction: 'asc' }]);
+      paint();
+    });
+    demo.button('Select rows 1-3', () => {
+      api.setSelection(['1', '2', '3']);
+      paint();
+    });
+    slots.forEach((_, i) => {
+      demo.button(`Save to slot ${i + 1}`, () => {
         slots[i] = JSON.stringify(api.exportState({ include }));
-        status.textContent = `Saved slot ${i + 1}`;
-      }),
-      action(doc, `Load slot ${i + 1}`, () => {
+        status.value = `Saved slot ${i + 1}`;
+      });
+      demo.button(`Load slot ${i + 1}`, () => {
         const text = slots[i];
         if (text) load(text);
-        else status.textContent = `Slot ${i + 1} is empty`;
-      }),
-    ]);
-    target.append(
-      action(doc, 'Sort by price', () => {
-        api.setSort([{ columnId: 'price', direction: 'asc' }]);
-        paint();
-      }),
-      action(doc, 'Select rows 1-3', () => {
-        api.setSelection(['1', '2', '3']);
-        paint();
-      }),
-      ...buttons,
-      action(doc, 'Load legacy v1 sample', () =>
-        load(
-          '{"version":1,"sortBy":"stock","columns":[{"id":"name"},{"id":"gone"}]}',
-        ),
+        else status.value = `Slot ${i + 1} is empty`;
+      });
+    });
+    demo.button('Load legacy v1 sample', () =>
+      load(
+        '{"version":1,"sortBy":"company","columns":[{"id":"name"},{"id":"gone"}]}',
       ),
-      action(doc, 'Load invalid JSON', () => load('{oops')),
-      status,
-      view,
     );
+    demo.button('Load invalid JSON', () => load('{oops'));
     paint();
   },
 } satisfies Example;

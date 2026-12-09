@@ -65,15 +65,13 @@ export function typeInto(el: WarDateTimePicker, value: string): void {
 /** Types characters into the active segment of a segments-mode picker, one key at a time. */
 export function typeSegments(el: WarDateTimePicker, text: string): void {
   for (const char of text) {
-    el.shadowRoot
-      ?.querySelector('[part=segment][data-active]')
-      ?.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: char,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+    el.shadowRoot?.querySelector('[part=segment][data-active]')?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: char,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   }
 }
 
@@ -162,6 +160,11 @@ const EVENTS = [
   'segment-change',
   'partial-change',
   'announce',
+  'range-change',
+  'range-invalid',
+  'validation',
+  'keyboard-command',
+  'availability-error',
 ];
 
 export function select(
@@ -236,7 +239,7 @@ export function pickerExample(spec: PickerSpec): Example {
           while (list.children.length > 12) list.lastElementChild?.remove();
         },
         button(label, run) {
-          const b = doc.createElement('button');
+          const b = doc.createElement('war-button');
           b.type = 'button';
           b.textContent = label;
           b.addEventListener('click', () => {

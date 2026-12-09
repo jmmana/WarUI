@@ -35,7 +35,8 @@ export const en = {
   badgeDetailsDismissed: 'Details dismissed',
   badgeDetailsHidden: 'Details hidden',
   badgeDetailsShown: 'Details shown: {text}',
-  badgeAltHover: 'Focus the badge, or press Enter or Space, to show the details',
+  badgeAltHover:
+    'Focus the badge, or press Enter or Space, to show the details',
   badgeAltLeave: 'Press Escape to dismiss the details',
   badgeLocaleChanged: 'Language changed to {language}',
   badgeUnread: {
@@ -49,7 +50,8 @@ export const en = {
   badgePartial: 'Partial data. Some details could not be shown.',
   badgeError: 'Something went wrong. Retry to show the badge again.',
   badgeFeatureLoading: 'Loading {name}.',
-  badgeFeatureFailed: '{name} could not be loaded. The basic view is still available.',
+  badgeFeatureFailed:
+    '{name} could not be loaded. The basic view is still available.',
 } as const;
 
 export const es = {
@@ -100,9 +102,11 @@ export const es = {
   },
   badgeLoading: 'Cargando. El valor aparecerá cuando esté listo.',
   badgeEmpty: 'Sin datos. Indica un número o un texto para mostrarlo aquí.',
-  badgeInvalid: 'Valor no válido. Revisa el origen de los datos e inténtalo de nuevo.',
+  badgeInvalid:
+    'Valor no válido. Revisa el origen de los datos e inténtalo de nuevo.',
   badgePartial: 'Datos parciales. Algunos detalles no se pudieron mostrar.',
   badgeError: 'Algo salió mal. Reintenta para volver a mostrar la insignia.',
   badgeFeatureLoading: 'Cargando {name}.',
-  badgeFeatureFailed: 'No se pudo cargar {name}. La vista básica sigue disponible.',
+  badgeFeatureFailed:
+    'No se pudo cargar {name}. La vista básica sigue disponible.',
 } as const;

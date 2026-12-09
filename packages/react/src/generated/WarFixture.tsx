@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -17,18 +18,19 @@ type NativeElement = HTMLElement & {
 
 export interface WarFixtureProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  'label' | 'active' | 'settings' | 'value' | 'onChange'
+  'label' | 'active' | 'settings' | 'value' | 'onChange' | 'extraContent'
 > {
   label?: string;
   active?: boolean;
   settings?: Record<string, unknown>;
   value?: string;
   onChange?: (event: CustomEvent<{ value: string }>) => void;
+  extraContent?: ReactNode;
 }
 
 export const WarFixture = forwardRef<HTMLElement, WarFixtureProps>(
   function WarFixture(
-    { label, active, settings, value, onChange, ...attributes },
+    { label, active, settings, value, onChange, extraContent, ...attributes },
     ref,
   ) {
     const element = useRef<NativeElement>(null);
@@ -51,6 +53,16 @@ export const WarFixture = forwardRef<HTMLElement, WarFixtureProps>(
       };
     });
 
-    return createElement('war-fixture', { ...attributes, ref: element });
+    return createElement(
+      'war-fixture',
+      { ...attributes, ref: element },
+      extraContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'extra', style: { display: 'contents' } },
+            extraContent,
+          )
+        : null,
+    );
   },
 );

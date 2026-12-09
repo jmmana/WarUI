@@ -28,6 +28,78 @@ type NativeElement = HTMLElement & {
   spotlightShape?: string;
   spotlightRadius?: number;
   safeArea?: boolean;
+  dismissOnClick?: boolean;
+  dismissOnEscape?: boolean;
+  pointer?: string;
+  lockScroll?: boolean;
+  swipe?: string;
+  swipeThreshold?: number;
+  passive?: boolean;
+  closeButton?: string;
+  closeLabel?: string;
+  modal?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  pseudo?: boolean;
+  locale?: string | undefined;
+  textDirection?: 'auto' | 'ltr' | 'rtl';
+  numberFormat?: 'standard' | 'compact';
+  numberingSystem?: string | undefined;
+  eta?: string | number | Date | undefined;
+  etaMode?: 'absolute' | 'relative';
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  amount?: number | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial';
+  showCount?: boolean;
+  maxLabel?: number | undefined;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
+  label?: string | undefined;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  trapFocus?: boolean;
+  focusFallback?: string | undefined;
+  closeHint?: string | undefined;
+  edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
+  adaptiveDim?: number | undefined;
+  adaptiveThreshold?: number;
+  tour?:
+    readonly { target: string; title?: string; text?: string }[] | undefined;
+  tourStep?: number;
+  focusContent?: boolean;
+  focusTarget?: string | undefined;
+  inertPage?: boolean;
+  inertScope?: string | undefined;
+  portal?: boolean;
+  routeRule?: 'keep' | 'close';
+  print?: 'hide' | 'show' | undefined;
+  loading?: boolean;
+  message?: string | undefined;
+  detail?: string | undefined;
+  progress?: number | undefined;
+  steps?: string | readonly string[] | undefined;
+  step?: number;
+  cancelAfter?: number | undefined;
+  cancelLabel?: string;
+  timeout?: number | undefined;
+  errorMessage?: string;
+  retryLabel?: string;
+  skeleton?: boolean;
+  skeletonLines?: number;
+  successDuration?: number;
+  busyText?: string | undefined;
+  doneText?: string | undefined;
+  align?: string;
+  passZones?: string;
+  hoverDismiss?: number;
+  propagation?: string;
+  beforeDismiss?: (() => boolean | Promise<boolean>) | undefined;
   imageLoader?: (url: string) => Promise<boolean>;
 };
 
@@ -63,6 +135,113 @@ export const WarBackdrop = defineComponent({
     spotlightShape: String,
     spotlightRadius: Number,
     safeArea: { type: Boolean, default: undefined },
+    dismissOnClick: { type: Boolean, default: undefined },
+    dismissOnEscape: { type: Boolean, default: undefined },
+    pointer: String,
+    lockScroll: { type: Boolean, default: undefined },
+    swipe: String,
+    swipeThreshold: Number,
+    passive: { type: Boolean, default: undefined },
+    closeButton: String,
+    closeLabel: String,
+    modal: { type: Boolean, default: undefined },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    pseudo: { type: Boolean, default: undefined },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    textDirection: {
+      type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'>,
+    },
+    numberFormat: { type: null as unknown as PropType<'standard' | 'compact'> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    eta: {
+      type: null as unknown as PropType<string | number | Date | undefined>,
+    },
+    etaMode: { type: null as unknown as PropType<'absolute' | 'relative'> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    amount: { type: null as unknown as PropType<number | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: { type: null as unknown as PropType<'metric' | 'imperial'> },
+    showCount: { type: Boolean, default: undefined },
+    maxLabel: { type: null as unknown as PropType<number | undefined> },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    label: { type: null as unknown as PropType<string | undefined> },
+    description: { type: null as unknown as PropType<string | undefined> },
+    textAlt: {
+      type: null as unknown as PropType<'visible' | 'sr' | undefined>,
+    },
+    verbosity: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    trapFocus: { type: Boolean, default: undefined },
+    focusFallback: { type: null as unknown as PropType<string | undefined> },
+    closeHint: { type: null as unknown as PropType<string | undefined> },
+    edge: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'top' | 'bottom' | undefined
+      >,
+    },
+    adaptiveDim: { type: null as unknown as PropType<number | undefined> },
+    adaptiveThreshold: Number,
+    tour: {
+      type: null as unknown as PropType<
+        readonly { target: string; title?: string; text?: string }[] | undefined
+      >,
+    },
+    tourStep: Number,
+    focusContent: { type: Boolean, default: undefined },
+    focusTarget: { type: null as unknown as PropType<string | undefined> },
+    inertPage: { type: Boolean, default: undefined },
+    inertScope: { type: null as unknown as PropType<string | undefined> },
+    portal: { type: Boolean, default: undefined },
+    routeRule: { type: null as unknown as PropType<'keep' | 'close'> },
+    print: { type: null as unknown as PropType<'hide' | 'show' | undefined> },
+    loading: { type: Boolean, default: undefined },
+    message: { type: null as unknown as PropType<string | undefined> },
+    detail: { type: null as unknown as PropType<string | undefined> },
+    progress: { type: null as unknown as PropType<number | undefined> },
+    steps: {
+      type: null as unknown as PropType<string | readonly string[] | undefined>,
+    },
+    step: Number,
+    cancelAfter: { type: null as unknown as PropType<number | undefined> },
+    cancelLabel: String,
+    timeout: { type: null as unknown as PropType<number | undefined> },
+    errorMessage: String,
+    retryLabel: String,
+    skeleton: { type: Boolean, default: undefined },
+    skeletonLines: Number,
+    successDuration: Number,
+    busyText: { type: null as unknown as PropType<string | undefined> },
+    doneText: { type: null as unknown as PropType<string | undefined> },
+    align: String,
+    passZones: String,
+    hoverDismiss: Number,
+    propagation: String,
+    beforeDismiss: {
+      type: null as unknown as PropType<
+        (() => boolean | Promise<boolean>) | undefined
+      >,
+    },
     imageLoader: {
       type: null as unknown as PropType<(url: string) => Promise<boolean>>,
     },
@@ -121,6 +300,99 @@ export const WarBackdrop = defineComponent({
         if (props.spotlightRadius !== undefined)
           node.spotlightRadius = props.spotlightRadius;
         if (props.safeArea !== undefined) node.safeArea = props.safeArea;
+        if (props.dismissOnClick !== undefined)
+          node.dismissOnClick = props.dismissOnClick;
+        if (props.dismissOnEscape !== undefined)
+          node.dismissOnEscape = props.dismissOnEscape;
+        if (props.pointer !== undefined) node.pointer = props.pointer;
+        if (props.lockScroll !== undefined) node.lockScroll = props.lockScroll;
+        if (props.swipe !== undefined) node.swipe = props.swipe;
+        if (props.swipeThreshold !== undefined)
+          node.swipeThreshold = props.swipeThreshold;
+        if (props.passive !== undefined) node.passive = props.passive;
+        if (props.closeButton !== undefined)
+          node.closeButton = props.closeButton;
+        if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
+        if (props.modal !== undefined) node.modal = props.modal;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.pseudo !== undefined) node.pseudo = props.pseudo;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.textDirection !== undefined)
+          node.textDirection = props.textDirection;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.eta !== undefined) node.eta = props.eta;
+        if (props.etaMode !== undefined) node.etaMode = props.etaMode;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.showCount !== undefined) node.showCount = props.showCount;
+        if (props.maxLabel !== undefined) node.maxLabel = props.maxLabel;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.textAlt !== undefined) node.textAlt = props.textAlt;
+        if (props.verbosity !== undefined) node.verbosity = props.verbosity;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.trapFocus !== undefined) node.trapFocus = props.trapFocus;
+        if (props.focusFallback !== undefined)
+          node.focusFallback = props.focusFallback;
+        if (props.closeHint !== undefined) node.closeHint = props.closeHint;
+        if (props.edge !== undefined) node.edge = props.edge;
+        if (props.adaptiveDim !== undefined)
+          node.adaptiveDim = props.adaptiveDim;
+        if (props.adaptiveThreshold !== undefined)
+          node.adaptiveThreshold = props.adaptiveThreshold;
+        if (props.tour !== undefined) node.tour = props.tour;
+        if (props.tourStep !== undefined) node.tourStep = props.tourStep;
+        if (props.focusContent !== undefined)
+          node.focusContent = props.focusContent;
+        if (props.focusTarget !== undefined)
+          node.focusTarget = props.focusTarget;
+        if (props.inertPage !== undefined) node.inertPage = props.inertPage;
+        if (props.inertScope !== undefined) node.inertScope = props.inertScope;
+        if (props.portal !== undefined) node.portal = props.portal;
+        if (props.routeRule !== undefined) node.routeRule = props.routeRule;
+        if (props.print !== undefined) node.print = props.print;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.message !== undefined) node.message = props.message;
+        if (props.detail !== undefined) node.detail = props.detail;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.steps !== undefined) node.steps = props.steps;
+        if (props.step !== undefined) node.step = props.step;
+        if (props.cancelAfter !== undefined)
+          node.cancelAfter = props.cancelAfter;
+        if (props.cancelLabel !== undefined)
+          node.cancelLabel = props.cancelLabel;
+        if (props.timeout !== undefined) node.timeout = props.timeout;
+        if (props.errorMessage !== undefined)
+          node.errorMessage = props.errorMessage;
+        if (props.retryLabel !== undefined) node.retryLabel = props.retryLabel;
+        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
+        if (props.skeletonLines !== undefined)
+          node.skeletonLines = props.skeletonLines;
+        if (props.successDuration !== undefined)
+          node.successDuration = props.successDuration;
+        if (props.busyText !== undefined) node.busyText = props.busyText;
+        if (props.doneText !== undefined) node.doneText = props.doneText;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.passZones !== undefined) node.passZones = props.passZones;
+        if (props.hoverDismiss !== undefined)
+          node.hoverDismiss = props.hoverDismiss;
+        if (props.propagation !== undefined)
+          node.propagation = props.propagation;
+        if (props.beforeDismiss !== undefined)
+          node.beforeDismiss = props.beforeDismiss;
         if (props.imageLoader !== undefined)
           node.imageLoader = props.imageLoader;
       },

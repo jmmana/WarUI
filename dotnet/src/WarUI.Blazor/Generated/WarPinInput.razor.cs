@@ -8,8 +8,17 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarPinInputResendDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputExpireDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputLockoutDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputInputDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("complete")] bool Complete);
+public sealed record WarPinInputInteractionDetail([property: JsonPropertyName("action")] string Action);
+public sealed record WarPinInputAlternativeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputChangeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputCompleteDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
+public sealed record WarPinInputPerfDetail([property: JsonPropertyName("ms")] double Ms, [property: JsonPropertyName("budget")] double Budget);
+public sealed record WarPinInputErrorDetail([property: JsonPropertyName("message")] string Message);
 
 public partial class WarPinInput : IAsyncDisposable
 {
@@ -32,6 +41,33 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public string? Groups { get; set; }
     [Parameter] public string? Separator { get; set; }
     [Parameter] public string? Mask { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
+    [Parameter] public bool? AllowCopy { get; set; }
+    [Parameter] public bool? Undoable { get; set; }
+    [Parameter] public double? UndoLimit { get; set; }
+    [Parameter] public bool? AutoFocus { get; set; }
+    [Parameter] public bool? FocusFirstEmpty { get; set; }
+    [Parameter] public string? TabMode { get; set; }
+    [Parameter] public string? CaretStyle { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? DisabledBoxes { get; set; }
+    [Parameter] public bool? AutoSubmit { get; set; }
+    [Parameter] public string? State { get; set; }
+    [Parameter] public string? ErrorBehavior { get; set; }
+    [Parameter] public double? Attempts { get; set; }
+    [Parameter] public double? ResendIn { get; set; }
+    [Parameter] public double? ExpiresIn { get; set; }
+    [Parameter] public bool? SuccessAnimation { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public double? MismatchIndex { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? Verify { get; set; }
+    [Parameter] public string? Pattern { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? DefaultValue { get; set; }
+    [Parameter] public string? Alternative { get; set; }
     [Parameter] public bool? Revealable { get; set; }
     [Parameter] public bool? Revealed { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -40,10 +76,58 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public bool? Required { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public JsonElement? HostLabel { get; set; }
+    [Parameter] public JsonElement? LabelledBy { get; set; }
+    [Parameter] public JsonElement? DescribedBy { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? ExpiryFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPaste { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool? LogEvents { get; set; }
+    [Parameter] public EventCallback<WarPinInputResendDetail> OnResend { get; set; }
+    [Parameter] public EventCallback<WarPinInputExpireDetail> OnExpire { get; set; }
+    [Parameter] public EventCallback<WarPinInputLockoutDetail> OnLockout { get; set; }
+    [Parameter] public EventCallback<WarPinInputInputDetail> OnInput { get; set; }
+    [Parameter] public EventCallback<WarPinInputInteractionDetail> OnInteraction { get; set; }
+    [Parameter] public EventCallback<WarPinInputAlternativeDetail> OnAlternative { get; set; }
     [Parameter] public EventCallback<WarPinInputChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<WarPinInputCompleteDetail> OnComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnReject { get; set; }
-
+    [Parameter] public EventCallback<WarPinInputLocalechangeDetail> OnLocalechange { get; set; }
+    [Parameter] public EventCallback<WarPinInputPerfDetail> OnPerf { get; set; }
+    [Parameter] public EventCallback<WarPinInputErrorDetail> OnError { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? HintContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -63,6 +147,32 @@ public partial class WarPinInput : IAsyncDisposable
         ["groups"] = Groups,
         ["separator"] = Separator,
         ["mask"] = Mask,
+        ["wrap"] = Wrap,
+        ["allow-copy"] = AllowCopy,
+        ["undoable"] = Undoable,
+        ["undo-limit"] = UndoLimit,
+        ["autofocus"] = AutoFocus,
+        ["focus-first-empty"] = FocusFirstEmpty,
+        ["tab-mode"] = TabMode,
+        ["caret-style"] = CaretStyle,
+        ["inputmode"] = InputMode,
+        ["disabled-boxes"] = DisabledBoxes,
+        ["auto-submit"] = AutoSubmit,
+        ["state"] = State,
+        ["error-behavior"] = ErrorBehavior,
+        ["attempts"] = Attempts,
+        ["resend-in"] = ResendIn,
+        ["expires-in"] = ExpiresIn,
+        ["success-animation"] = SuccessAnimation,
+        ["error"] = Error,
+        ["hint"] = Hint,
+        ["mismatch-index"] = MismatchIndex,
+        ["validate-on"] = ValidateOn,
+        ["pattern"] = Pattern,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["default-value"] = DefaultValue,
+        ["alternative"] = Alternative,
         ["revealable"] = Revealable,
         ["revealed"] = Revealed,
         ["label"] = Label,
@@ -71,6 +181,36 @@ public partial class WarPinInput : IAsyncDisposable
         ["required"] = Required,
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
+        ["announce"] = Announce,
+        ["text-alternative"] = TextAlternative,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["locale"] = Locale,
+        ["pseudo-locale"] = PseudoLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["expiry-format"] = ExpiryFormat,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["abbreviate"] = Abbreviate,
+        ["writing-mode"] = WritingMode,
+        ["render-budget"] = RenderBudget,
+        ["max-paste"] = MaxPaste,
+        ["paused"] = Paused,
+        ["loading"] = Loading,
+        ["invalid"] = Invalid,
+        ["empty-text"] = EmptyText,
+        ["resize-mode"] = ResizeMode,
+        ["test-id"] = TestId,
+        ["log-events"] = LogEvents,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -81,9 +221,18 @@ public partial class WarPinInput : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-resend"] = nameof(ReceiveOnResend),
+                ["war-expire"] = nameof(ReceiveOnExpire),
+                ["war-lockout"] = nameof(ReceiveOnLockout),
+                ["war-input"] = nameof(ReceiveOnInput),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-alternative"] = nameof(ReceiveOnAlternative),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-complete"] = nameof(ReceiveOnComplete),
                 ["war-reject"] = nameof(ReceiveOnReject),
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
+                ["war-perf"] = nameof(ReceiveOnPerf),
+                ["war-error"] = nameof(ReceiveOnError),
             });
         }
 
@@ -103,6 +252,33 @@ public partial class WarPinInput : IAsyncDisposable
             ["groups"] = Groups,
             ["separator"] = Separator,
             ["mask"] = Mask,
+            ["wrap"] = Wrap,
+            ["allowCopy"] = AllowCopy,
+            ["undoable"] = Undoable,
+            ["undoLimit"] = UndoLimit,
+            ["autoFocus"] = AutoFocus,
+            ["focusFirstEmpty"] = FocusFirstEmpty,
+            ["tabMode"] = TabMode,
+            ["caretStyle"] = CaretStyle,
+            ["inputMode"] = InputMode,
+            ["disabledBoxes"] = DisabledBoxes,
+            ["autoSubmit"] = AutoSubmit,
+            ["state"] = State,
+            ["errorBehavior"] = ErrorBehavior,
+            ["attempts"] = Attempts,
+            ["resendIn"] = ResendIn,
+            ["expiresIn"] = ExpiresIn,
+            ["successAnimation"] = SuccessAnimation,
+            ["error"] = Error,
+            ["hint"] = Hint,
+            ["mismatchIndex"] = MismatchIndex,
+            ["validateOn"] = ValidateOn,
+            ["verify"] = Verify,
+            ["pattern"] = Pattern,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["defaultValue"] = DefaultValue,
+            ["alternative"] = Alternative,
             ["revealable"] = Revealable,
             ["revealed"] = Revealed,
             ["label"] = Label,
@@ -111,7 +287,79 @@ public partial class WarPinInput : IAsyncDisposable
             ["required"] = Required,
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
+            ["hostLabel"] = HostLabel,
+            ["labelledBy"] = LabelledBy,
+            ["describedBy"] = DescribedBy,
+            ["announce"] = Announce,
+            ["textAlternative"] = TextAlternative,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["pseudoLocale"] = PseudoLocale,
+            ["numberingSystem"] = NumberingSystem,
+            ["expiryFormat"] = ExpiryFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["abbreviate"] = Abbreviate,
+            ["writingMode"] = WritingMode,
+            ["clock"] = Clock,
+            ["renderBudget"] = RenderBudget,
+            ["maxPaste"] = MaxPaste,
+            ["paused"] = Paused,
+            ["loading"] = Loading,
+            ["invalid"] = Invalid,
+            ["emptyText"] = EmptyText,
+            ["resizeMode"] = ResizeMode,
+            ["testId"] = TestId,
+            ["logEvents"] = LogEvents,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResend(WarPinInputResendDetail detail)
+    {
+        await OnResend.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExpire(WarPinInputExpireDetail detail)
+    {
+        await OnExpire.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLockout(WarPinInputLockoutDetail detail)
+    {
+        await OnLockout.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInput(WarPinInputInputDetail detail)
+    {
+        await OnInput.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(WarPinInputInteractionDetail detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAlternative(WarPinInputAlternativeDetail detail)
+    {
+        await OnAlternative.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -134,6 +382,24 @@ public partial class WarPinInput : IAsyncDisposable
     public async Task ReceiveOnReject(JsonElement detail)
     {
         await OnReject.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(WarPinInputLocalechangeDetail detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPerf(WarPinInputPerfDetail detail)
+    {
+        await OnPerf.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(WarPinInputErrorDetail detail)
+    {
+        await OnError.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

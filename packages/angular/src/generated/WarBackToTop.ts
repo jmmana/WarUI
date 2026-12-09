@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { WarBackToTopClock } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   position?:
@@ -143,6 +144,23 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'comfortable' | 'spacious';
   colorScale?: 'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool';
   nonce?: string;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'cap' | 'compact' | 'round' | 'window';
+  windowOffset?: number;
+  animated?: boolean;
+  lazyParts?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  partial?: boolean;
+  resizeMode?: 'none' | 'observe' | 'adapt';
+  minSize?: number;
+  fixedLocale?: string;
+  diagnosticsEnabled?: boolean;
+  clock?: WarBackToTopClock | undefined;
+  focusReturn?: HTMLElement | undefined;
 };
 
 @Component({
@@ -153,6 +171,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-back-to-top
       #control
+      (war-back-to-top-error)="handleonBackToTopError($event)"
+      (war-back-to-top-diagnostics)="handleonBackToTopDiagnostics($event)"
       (war-locale-change)="handleonLocaleChange($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-scroll-to-top)="handleonScrollToTop($event)"
@@ -311,77 +331,106 @@ export class WarBackToTop {
     'accessible' | 'sequential' | 'diverging' | 'warm' | 'cool'
   >();
   readonly nonce = input<string>();
-  readonly localeChange =
-    output<
-      CustomEvent<{
-        locale: string;
-        previous: string;
-        direction: 'ltr' | 'rtl';
-      }>
-    >();
-  readonly visibilityChange =
-    output<
-      CustomEvent<{
-        visible: boolean;
-        reason:
-          | 'threshold'
-          | 'top'
-          | 'scroll-up'
-          | 'scroll-down'
-          | 'manual'
-          | 'page-length'
-          | 'footer'
-          | 'section'
-          | 'jump'
-          | 'container'
-          | 'responsive';
-        position: number;
-      }>
-    >();
-  readonly scrollToTop =
-    output<
-      CustomEvent<{
-        behavior: 'smooth' | 'auto';
-        container: Element | null;
-        trigger: 'user' | 'api';
-        direction: 'up' | 'down';
-        top: number;
-        target: Element | null;
-        durationMs: number;
-      }>
-    >();
-  readonly scrollEnd =
-    output<
-      CustomEvent<{
-        status:
-          | 'completed'
-          | 'interrupted'
-          | 'superseded'
-          | 'removed'
-          | 'canceled'
-          | 'unavailable';
-        top: number;
-        trigger: 'user' | 'api';
-      }>
-    >();
-  readonly interaction =
-    output<
-      CustomEvent<{
-        action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
-        source: 'click' | 'shortcut';
-        direction: 'up' | 'down';
-        position: number;
-        badgeCount: number;
-      }>
-    >();
-  readonly sectionChange =
-    output<
-      CustomEvent<{
-        direction: 'next' | 'previous';
-        index: number;
-        target: Element;
-      }>
-    >();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'cap' | 'compact' | 'round' | 'window'>();
+  readonly windowOffset = input<number>();
+  readonly animated = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly emptyMessage = input<string>();
+  readonly invalid = input<boolean>();
+  readonly invalidMessage = input<string>();
+  readonly partial = input<boolean>();
+  readonly resizeMode = input<'none' | 'observe' | 'adapt'>();
+  readonly minSize = input<number>();
+  readonly fixedLocale = input<string>();
+  readonly diagnosticsEnabled = input<boolean>();
+  readonly clock = input<WarBackToTopClock | undefined>();
+  readonly focusReturn = input<HTMLElement | undefined>();
+  readonly backToTopError = output<
+    CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>
+  >();
+  readonly backToTopDiagnostics = output<
+    CustomEvent<{
+      perf: unknown;
+      events: unknown;
+      warnings: unknown;
+      state: unknown;
+      localOnly: boolean;
+      enabled: boolean;
+    }>
+  >();
+  readonly localeChange = output<
+    CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>
+  >();
+  readonly visibilityChange = output<
+    CustomEvent<{
+      visible: boolean;
+      reason:
+        | 'threshold'
+        | 'top'
+        | 'scroll-up'
+        | 'scroll-down'
+        | 'manual'
+        | 'page-length'
+        | 'footer'
+        | 'section'
+        | 'jump'
+        | 'container'
+        | 'responsive';
+      position: number;
+    }>
+  >();
+  readonly scrollToTop = output<
+    CustomEvent<{
+      behavior: 'smooth' | 'auto';
+      container: Element | null;
+      trigger: 'user' | 'api';
+      direction: 'up' | 'down';
+      top: number;
+      target: Element | null;
+      durationMs: number;
+    }>
+  >();
+  readonly scrollEnd = output<
+    CustomEvent<{
+      status:
+        | 'completed'
+        | 'interrupted'
+        | 'superseded'
+        | 'removed'
+        | 'canceled'
+        | 'unavailable';
+      top: number;
+      trigger: 'user' | 'api';
+    }>
+  >();
+  readonly interaction = output<
+    CustomEvent<{
+      action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+      source: 'click' | 'shortcut';
+      direction: 'up' | 'down';
+      position: number;
+      badgeCount: number;
+    }>
+  >();
+  readonly sectionChange = output<
+    CustomEvent<{
+      direction: 'next' | 'previous';
+      index: number;
+      target: Element;
+    }>
+  >();
   readonly badgeActivate =
     output<CustomEvent<{ count: number; target: Element }>>();
   readonly announce = output<CustomEvent<{ message: string }>>();
@@ -576,7 +625,66 @@ export class WarBackToTop {
       if (colorScale !== undefined) control.colorScale = colorScale;
       const nonce = this.nonce();
       if (nonce !== undefined) control.nonce = nonce;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowOffset = this.windowOffset();
+      if (windowOffset !== undefined) control.windowOffset = windowOffset;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const invalidMessage = this.invalidMessage();
+      if (invalidMessage !== undefined) control.invalidMessage = invalidMessage;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const diagnosticsEnabled = this.diagnosticsEnabled();
+      if (diagnosticsEnabled !== undefined)
+        control.diagnosticsEnabled = diagnosticsEnabled;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const focusReturn = this.focusReturn();
+      if (focusReturn !== undefined) control.focusReturn = focusReturn;
     });
+  }
+
+  protected handleonBackToTopError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>;
+
+    this.backToTopError.emit(customEvent);
+  }
+
+  protected handleonBackToTopDiagnostics(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      perf: unknown;
+      events: unknown;
+      warnings: unknown;
+      state: unknown;
+      localOnly: boolean;
+      enabled: boolean;
+    }>;
+
+    this.backToTopDiagnostics.emit(customEvent);
   }
 
   protected handleonLocaleChange(event: Event): void {

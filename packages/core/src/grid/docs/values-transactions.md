@@ -1,0 +1,7 @@
+# Values and transactions (GRID-A03-F13, F14, F15, F19, F20)
+
+- `createValueSetters`: pipeline parser, then setter, then refresh and `onCellValueChanged` (`rowId`, `colId`, `oldValue`, `newValue`, `source`: `api`, `edit` or `transaction`). A setter mutates a writable draft copy and returns `false` to reject; NaN from a parser is rejected. The default setter writes a nested `field` path copy-on-write, so frozen rows are safe. `onRejected` carries a message for a polite live region.
+- `createComputedColumns`: `dependsOn` is validated at definition time (unknown column, cycle with path). `getDependents` returns the transitive dependents in topological order; `computeRow` evaluates each once.
+- `createRowNodeUpdates`: `setData` (row event), `setDataValue` (pipeline, source `api`), `updateData` (silent). Sort and filter are re-evaluated on every update. A different id is refused with a warning.
+- `createRowTransactions` (extended): order is remove, update, add; one render; `onTransactionApplied` once with the result and a `summary`; invalid entries go to `rejected` (`invalid-entry`). Remove plus update of one id reports the update as missing; remove plus add replaces the row.
+- `createRowDelta`: `applySnapshot` diffs by id in O(n+m) (`deltaMode`: `reference`, `deep`, `custom` with `rowEquals`), keeps unchanged object identity, applies snapshot order unless `applyOrder: false`, reports duplicate ids (last wins).

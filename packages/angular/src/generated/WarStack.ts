@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { WarStackI18n } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   axis?: string;
@@ -63,6 +64,27 @@ type NativeElement = HTMLElement & {
     | string
     | null;
   divider?: boolean;
+  locale?: string | null;
+  i18n?: WarStackI18n;
+  isolateBidi?: boolean;
+  announceCountChanges?: boolean;
+  ariaRole?: string | null;
+  ariaLabel?: string | null;
+  ariaLabelledby?: string | null;
+  rovingFocus?: boolean;
+  dividerStyle?: string;
+  theme?: string;
+  density?: string | null;
+  padding?: string | number | null;
+  paddingInline?: string | number | null;
+  paddingBlock?: string | number | null;
+  surface?: boolean;
+  bordered?: boolean;
+  rounded?: string | null;
+  unstyled?: boolean;
+  dividerInset?: string;
+  hideDividerOnWrap?: boolean;
+  variant?: string;
 };
 
 @Component({
@@ -73,6 +95,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-stack #control (war-items-change)="handleonItemsChange($event)">
       <ng-content></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
     </war-stack>
   `,
 })
@@ -136,6 +160,27 @@ export class WarStack {
     | null
   >();
   readonly divider = input<boolean>();
+  readonly locale = input<string | null>();
+  readonly i18n = input<WarStackI18n>();
+  readonly isolateBidi = input<boolean>();
+  readonly announceCountChanges = input<boolean>();
+  readonly ariaRole = input<string | null>();
+  readonly ariaLabel = input<string | null>();
+  readonly ariaLabelledby = input<string | null>();
+  readonly rovingFocus = input<boolean>();
+  readonly dividerStyle = input<string>();
+  readonly theme = input<string>();
+  readonly density = input<string | null>();
+  readonly padding = input<string | number | null>();
+  readonly paddingInline = input<string | number | null>();
+  readonly paddingBlock = input<string | number | null>();
+  readonly surface = input<boolean>();
+  readonly bordered = input<boolean>();
+  readonly rounded = input<string | null>();
+  readonly unstyled = input<boolean>();
+  readonly dividerInset = input<string>();
+  readonly hideDividerOnWrap = input<boolean>();
+  readonly variant = input<string>();
   readonly itemsChange =
     output<CustomEvent<{ count: number; previousCount: number }>>();
 
@@ -206,6 +251,50 @@ export class WarStack {
         control.responsiveAlign = responsiveAlign;
       const divider = this.divider();
       if (divider !== undefined) control.divider = divider;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
+      const isolateBidi = this.isolateBidi();
+      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
+      const announceCountChanges = this.announceCountChanges();
+      if (announceCountChanges !== undefined)
+        control.announceCountChanges = announceCountChanges;
+      const ariaRole = this.ariaRole();
+      if (ariaRole !== undefined) control.ariaRole = ariaRole;
+      const ariaLabel = this.ariaLabel();
+      if (ariaLabel !== undefined) control.ariaLabel = ariaLabel;
+      const ariaLabelledby = this.ariaLabelledby();
+      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
+      const rovingFocus = this.rovingFocus();
+      if (rovingFocus !== undefined) control.rovingFocus = rovingFocus;
+      const dividerStyle = this.dividerStyle();
+      if (dividerStyle !== undefined) control.dividerStyle = dividerStyle;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const padding = this.padding();
+      if (padding !== undefined) control.padding = padding;
+      const paddingInline = this.paddingInline();
+      if (paddingInline !== undefined) control.paddingInline = paddingInline;
+      const paddingBlock = this.paddingBlock();
+      if (paddingBlock !== undefined) control.paddingBlock = paddingBlock;
+      const surface = this.surface();
+      if (surface !== undefined) control.surface = surface;
+      const bordered = this.bordered();
+      if (bordered !== undefined) control.bordered = bordered;
+      const rounded = this.rounded();
+      if (rounded !== undefined) control.rounded = rounded;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const dividerInset = this.dividerInset();
+      if (dividerInset !== undefined) control.dividerInset = dividerInset;
+      const hideDividerOnWrap = this.hideDividerOnWrap();
+      if (hideDividerOnWrap !== undefined)
+        control.hideDividerOnWrap = hideDividerOnWrap;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
     });
   }
 

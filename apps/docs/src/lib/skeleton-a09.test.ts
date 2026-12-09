@@ -18,9 +18,9 @@ const card = {
 };
 
 it('SKEL-A09-F09 omits default-valued props', () => {
-  expect(changedProps({ variant: 'text', lines: 3, animation: 'wave' })).toEqual(
-    [],
-  );
+  expect(
+    changedProps({ variant: 'text', lines: 3, animation: 'wave' }),
+  ).toEqual([]);
   expect(skeletonSnippet('html', {})).toBe('<war-skeleton></war-skeleton>');
 });
 
@@ -44,9 +44,9 @@ it('SKEL-A09-F09 generates idiomatic snippets for the five targets, including wi
 });
 
 it('SKEL-A09-F09 escapes quotes and ignores empty or non-finite values', () => {
-  expect(skeletonSnippet('html', { width: 'a"b', height: '', lines: NaN })).toBe(
-    '<war-skeleton width="a&quot;b"></war-skeleton>',
-  );
+  expect(
+    skeletonSnippet('html', { width: 'a"b', height: '', lines: NaN }),
+  ).toBe('<war-skeleton width="a&quot;b"></war-skeleton>');
 });
 
 it('SKEL-A09-F12 recipes use only locator, aria-busy and data-war-* hooks, never internal classes', () => {
@@ -64,7 +64,12 @@ it('SKEL-A09-F12 / F06 reads state through public attributes only and records st
   el.setAttribute('data-war-variant', 'text');
   el.setAttribute('aria-busy', 'true');
   const reading = readSkeleton(el);
-  expect(reading).toEqual({ loading: true, variant: 'text', lines: 0, busy: true });
+  expect(reading).toEqual({
+    loading: true,
+    variant: 'text',
+    lines: 0,
+    busy: true,
+  });
   const { steps, expectEqual } = stepRecorder();
   expectEqual('loading', reading.loading, true);
   expectEqual('busy', reading.busy, false);

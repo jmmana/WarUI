@@ -1,4 +1,5 @@
 import { createGrid, type ColumnDef } from '@warlockcode/warui-core';
+import type { Person } from '../examples/grid/_demo/people.js';
 
 export interface Product {
   id: number;
@@ -40,5 +41,5 @@ export type GridWorkerCommand =
   { type: 'create'; count: number } | { type: 'dispose' };
 
 export type GridWorkerResponse =
-  | { type: 'rows'; count: number; rows: readonly Product[] }
+  | { type: 'rows'; count: number; rows: readonly Person[] }
   | { type: 'disposed'; message: string };

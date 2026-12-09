@@ -35,7 +35,7 @@ test('keeps sanitized HTML on browsers that advertise Trusted Types without a sa
     Object.defineProperty(Document, 'parseHTML', { value: undefined });
   });
   await page.goto('/components/grid/GRID-A29-F03/');
-  const table = page.getByRole('table', { name: 'Product descriptions' });
+  const table = page.getByRole('grid', { name: 'Product descriptions' });
   await expect(table.locator('strong')).toHaveCount(2);
   await expect(table.locator('script, iframe, [onclick]')).toHaveCount(0);
 });

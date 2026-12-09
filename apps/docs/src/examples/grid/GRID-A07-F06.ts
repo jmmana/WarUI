@@ -1,5 +1,10 @@
-import { createDateColumn, type DateStyle } from '@warlockcode/warui-core';
+import {
+  createDateColumn,
+  createGrid,
+  type DateStyle,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const at = createDateColumn({ type: 'datetime', timeZone: 'Asia/Tokyo', dateFormat: 'short' });
 const day = createDateColumn({ type: 'date' });
@@ -94,7 +99,6 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const common = {
       locale: String(values.locale),
       dateFormat: values.dateStyle as DateStyle,
@@ -103,27 +107,41 @@ export default {
     };
     const at = createDateColumn({ ...common, type: 'datetime' });
     const day = createDateColumn({ ...common, type: 'date' });
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Event log';
-    const head = table.createTHead().insertRow();
-    for (const label of ['Event', 'Time', 'Day']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of at.sort(events, (r) => r.at)) {
-      const tr = body.insertRow();
-      tr.insertCell().textContent = row.event;
-      at.renderCell(tr.insertCell(), row.at);
-      day.renderCell(tr.insertCell(), row.day);
-    }
-    target.append(table);
+    const sorted = at.sort(events, (r) => r.at);
+    const rows = [
+      ...sorted,
+      ...Array.from({ length: 496 }, (_, i) => ({
+        event: `Job ${i + 5}`,
+        at: new Date(Date.UTC(2024, 2, 11, 0, i * 7)).toISOString(),
+        day: new Date(Date.UTC(2024, 2, 11, 0, i * 7))
+          .toISOString()
+          .slice(0, 10),
+      })),
+    ];
+    const grid = createGrid<(typeof events)[number]>({
+      batching: 'sync',
+      rows,
+      columns: [
+        { id: 'event', field: 'event', header: 'Event', width: 160 },
+        { id: 'at', field: 'at', header: 'Time', width: 260 },
+        { id: 'day', field: 'day', header: 'Day', width: 200 },
+      ],
+      getRowId: (row) => row.event,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Event log',
+      selection: 'none',
+      renderCell: (cell, _row, columnId, value) => {
+        if (columnId === 'at') at.renderCell(cell, value as string);
+        else if (columnId === 'day') day.renderCell(cell, value as string);
+        else return false;
+      },
+    });
     const stop = at.startAutoRefresh();
     const stopDay = day.startAutoRefresh();
     const observer = new MutationObserver(() => {
-      if (!table.isConnected) {
+      if (!demo.root.isConnected) {
         stop();
         stopDay();
         observer.disconnect();

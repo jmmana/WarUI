@@ -7,8 +7,9 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
   return value;
 });
 
-function crc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
+/** CRC-32 (IEEE) of the bytes, as stored in ZIP headers. Pass the previous result to continue a running checksum. */
+export function crc32(bytes: Uint8Array, previous = 0): number {
+  let crc = (previous ^ 0xffffffff) >>> 0;
   for (const byte of bytes)
     crc = (crcTable[(crc ^ byte) & 255] ?? 0) ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
@@ -16,10 +17,10 @@ function crc32(bytes: Uint8Array): number {
 
 /** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
 export function zipStore(
-  files: Readonly<Record<string, string>>,
+  files: Readonly<Record<string, string | Uint8Array>>,
 ): Uint8Array<ArrayBuffer> {
-  const entries = Object.entries(files).map(([name, text]) => {
-    const bytes = encoder.encode(text);
+  const entries = Object.entries(files).map(([name, content]) => {
+    const bytes = typeof content === 'string' ? encoder.encode(content) : content;
     return { name: encoder.encode(name), bytes, crc: crc32(bytes) };
   });
   const localSize = entries.reduce(

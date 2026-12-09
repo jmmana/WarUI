@@ -19,8 +19,10 @@ test('groups the orders, announces collapsed group positions, and restores flat 
     tree.getByRole('row', { name: 'Ink', exact: true }),
   ).toBeVisible();
   await page.getByLabel('Group by').selectOption('');
-  const flat = page.getByRole('grid', { name: 'Orders' }).getByRole('row');
-  await expect(flat).toHaveCount(500);
-  await expect(flat.first()).toHaveText(/^Order 1 ·/);
-  await expect(flat.last()).toHaveText(/^Order 500 ·/);
+  const flat = page.getByRole('grid', { name: 'Orders' });
+  await expect(flat).toHaveAttribute('aria-rowcount', '501');
+  await expect(flat.locator('[role=row][data-row="0"]')).toContainText(
+    'Order 1',
+  );
+  await expect(flat.locator('[role=row][data-row="0"]')).toContainText('East');
 });

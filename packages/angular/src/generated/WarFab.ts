@@ -8,6 +8,18 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarFabActionHandler,
+  WarFabAnnounceLevel,
+  WarFabClock,
+  WarFabContext,
+  WarFabDensity,
+  WarFabMessages,
+  WarFabMotion,
+  WarFabPermissionCheck,
+  WarFabTextAlternative,
+  WarFabTheme,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   icon?: string;
@@ -87,6 +99,47 @@ type NativeElement = HTMLElement & {
   zIndex?: number | undefined;
   safeArea?: boolean;
   printHidden?: string | undefined;
+  opens?: string | undefined;
+  confirm?: string | undefined;
+  undo?: number | undefined;
+  actionTimeout?: number | undefined;
+  actionHandler?: WarFabActionHandler | undefined;
+  shortcut?: string | undefined;
+  longPress?: boolean;
+  context?: string | undefined;
+  contexts?: Readonly<Record<string, WarFabContext>> | undefined;
+  permission?: string | undefined;
+  checkPermission?: WarFabPermissionCheck | undefined;
+  announceLevel?: WarFabAnnounceLevel;
+  textAlternative?: WarFabTextAlternative | undefined;
+  accessibleLabel?: string | undefined;
+  labelledBy?: string | undefined;
+  describedByIds?: string | undefined;
+  showOnFocus?: boolean;
+  motion?: WarFabMotion | undefined;
+  touchTargets?: string | undefined;
+  theme?: WarFabTheme | undefined;
+  density?: WarFabDensity | undefined;
+  palette?: string | readonly string[] | undefined;
+  fontScale?: number | undefined;
+  messages?: Partial<WarFabMessages> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  timestamp?: string | Date | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  sortActions?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
+  adapter?: ((entry: unknown) => object) | undefined;
+  maxActions?: number | undefined;
+  lazyParts?: boolean;
+  loadActions?: (() => Promise<readonly object[]>) | undefined;
+  collapseBelow?: number | undefined;
+  testId?: string | undefined;
+  clock?: WarFabClock | undefined;
 };
 
 @Component({
@@ -97,6 +150,18 @@ type NativeElement = HTMLElement & {
   template: `
     <war-fab
       #control
+      (war-action-success)="handleonActionSuccess($event)"
+      (war-action-error)="handleonActionError($event)"
+      (war-confirmed)="handleonConfirmed($event)"
+      (war-cancel)="handleonCancel($event)"
+      (war-undo)="handleonUndo($event)"
+      (war-commit)="handleonCommit($event)"
+      (war-target-missing)="handleonTargetMissing($event)"
+      (war-context-change)="handleonContextChange($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-change-summary)="handleonChangeSummary($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
+      (war-error)="handleonError($event)"
       (war-click)="handleonClick($event)"
       (war-open-change)="handleonOpenChange($event)"
       (war-action)="handleonAction($event)"
@@ -105,6 +170,8 @@ type NativeElement = HTMLElement & {
       (war-avoid-change)="handleonAvoidChange($event)"
       (war-move)="handleonMove($event)"
     >
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='label']"></ng-content>
       <ng-content></ng-content>
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='active-icon']"></ng-content>
@@ -193,38 +260,101 @@ export class WarFab {
   readonly zIndex = input<number | undefined>();
   readonly safeArea = input<boolean>();
   readonly printHidden = input<string | undefined>();
+  readonly opens = input<string | undefined>();
+  readonly confirm = input<string | undefined>();
+  readonly undo = input<number | undefined>();
+  readonly actionTimeout = input<number | undefined>();
+  readonly actionHandler = input<WarFabActionHandler | undefined>();
+  readonly shortcut = input<string | undefined>();
+  readonly longPress = input<boolean>();
+  readonly context = input<string | undefined>();
+  readonly contexts = input<
+    Readonly<Record<string, WarFabContext>> | undefined
+  >();
+  readonly permission = input<string | undefined>();
+  readonly checkPermission = input<WarFabPermissionCheck | undefined>();
+  readonly announceLevel = input<WarFabAnnounceLevel>();
+  readonly textAlternative = input<WarFabTextAlternative | undefined>();
+  readonly accessibleLabel = input<string | undefined>();
+  readonly labelledBy = input<string | undefined>();
+  readonly describedByIds = input<string | undefined>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<WarFabMotion | undefined>();
+  readonly touchTargets = input<string | undefined>();
+  readonly theme = input<WarFabTheme | undefined>();
+  readonly density = input<WarFabDensity | undefined>();
+  readonly palette = input<string | readonly string[] | undefined>();
+  readonly fontScale = input<number | undefined>();
+  readonly messages = input<Partial<WarFabMessages> | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly timestamp = input<string | Date | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly sortActions = input<boolean>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<string | undefined>();
+  readonly adapter = input<((entry: unknown) => object) | undefined>();
+  readonly maxActions = input<number | undefined>();
+  readonly lazyParts = input<boolean>();
+  readonly loadActions = input<
+    (() => Promise<readonly object[]>) | undefined
+  >();
+  readonly collapseBelow = input<number | undefined>();
+  readonly testId = input<string | undefined>();
+  readonly clock = input<WarFabClock | undefined>();
+  readonly actionSuccess =
+    output<CustomEvent<{ id: string; label: string; source: string }>>();
+  readonly actionError =
+    output<
+      CustomEvent<{ id: string; label: string; source: string; kind: string }>
+    >();
+  readonly confirmed =
+    output<CustomEvent<{ id: string; label: string; source: string }>>();
+  readonly cancel =
+    output<CustomEvent<{ id: string; label: string; source: string }>>();
+  readonly undoEvent =
+    output<CustomEvent<{ id: string; label: string; source: string }>>();
+  readonly commit =
+    output<CustomEvent<{ id: string; label: string; source: string }>>();
+  readonly targetMissing = output<CustomEvent<{ id: string }>>();
+  readonly contextChange = output<CustomEvent<{ context: string }>>();
+  readonly interaction =
+    output<CustomEvent<{ type: string; id: string; timestamp: number }>>();
+  readonly changeSummary = output<CustomEvent<{ summary: string }>>();
+  readonly localeChange = output<CustomEvent<{ locale: string }>>();
+  readonly error = output<CustomEvent<{ error: unknown; source: string }>>();
   readonly click = output<CustomEvent<{ href: string | undefined }>>();
-  readonly openChange =
-    output<
-      CustomEvent<{
-        open: boolean;
-        reason:
-          | 'click'
-          | 'hover'
-          | 'focus'
-          | 'blur'
-          | 'keyboard'
-          | 'escape'
-          | 'select'
-          | 'backdrop'
-          | 'outside';
-      }>
-    >();
-  readonly action =
-    output<
-      CustomEvent<{
-        id: string;
-        label: string;
-        action: Record<string, unknown>;
-      }>
-    >();
-  readonly visibilityChange =
-    output<
-      CustomEvent<{
-        visible: boolean;
-        reason: 'scroll' | 'route' | 'responsive' | 'embedded';
-      }>
-    >();
+  readonly openChange = output<
+    CustomEvent<{
+      open: boolean;
+      reason:
+        | 'click'
+        | 'hover'
+        | 'focus'
+        | 'blur'
+        | 'keyboard'
+        | 'escape'
+        | 'select'
+        | 'backdrop'
+        | 'outside';
+    }>
+  >();
+  readonly action = output<
+    CustomEvent<{
+      id: string;
+      label: string;
+      action: Record<string, unknown>;
+    }>
+  >();
+  readonly visibilityChange = output<
+    CustomEvent<{
+      visible: boolean;
+      reason: 'scroll' | 'route' | 'responsive' | 'embedded';
+    }>
+  >();
   readonly collapseChange = output<CustomEvent<{ collapsed: boolean }>>();
   readonly avoidChange = output<CustomEvent<{ inset: number }>>();
   readonly move =
@@ -363,7 +493,197 @@ export class WarFab {
       if (safeArea !== undefined) control.safeArea = safeArea;
       const printHidden = this.printHidden();
       if (printHidden !== undefined) control.printHidden = printHidden;
+      const opens = this.opens();
+      if (opens !== undefined) control.opens = opens;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const undo = this.undo();
+      if (undo !== undefined) control.undo = undo;
+      const actionTimeout = this.actionTimeout();
+      if (actionTimeout !== undefined) control.actionTimeout = actionTimeout;
+      const actionHandler = this.actionHandler();
+      if (actionHandler !== undefined) control.actionHandler = actionHandler;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const longPress = this.longPress();
+      if (longPress !== undefined) control.longPress = longPress;
+      const context = this.context();
+      if (context !== undefined) control.context = context;
+      const contexts = this.contexts();
+      if (contexts !== undefined) control.contexts = contexts;
+      const permission = this.permission();
+      if (permission !== undefined) control.permission = permission;
+      const checkPermission = this.checkPermission();
+      if (checkPermission !== undefined)
+        control.checkPermission = checkPermission;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const accessibleLabel = this.accessibleLabel();
+      if (accessibleLabel !== undefined)
+        control.accessibleLabel = accessibleLabel;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const describedByIds = this.describedByIds();
+      if (describedByIds !== undefined) control.describedByIds = describedByIds;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const timestamp = this.timestamp();
+      if (timestamp !== undefined) control.timestamp = timestamp;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const sortActions = this.sortActions();
+      if (sortActions !== undefined) control.sortActions = sortActions;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const maxActions = this.maxActions();
+      if (maxActions !== undefined) control.maxActions = maxActions;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const loadActions = this.loadActions();
+      if (loadActions !== undefined) control.loadActions = loadActions;
+      const collapseBelow = this.collapseBelow();
+      if (collapseBelow !== undefined) control.collapseBelow = collapseBelow;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
     });
+  }
+
+  protected handleonActionSuccess(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      label: string;
+      source: string;
+    }>;
+
+    this.actionSuccess.emit(customEvent);
+  }
+
+  protected handleonActionError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      label: string;
+      source: string;
+      kind: string;
+    }>;
+
+    this.actionError.emit(customEvent);
+  }
+
+  protected handleonConfirmed(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      label: string;
+      source: string;
+    }>;
+
+    this.confirmed.emit(customEvent);
+  }
+
+  protected handleonCancel(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      label: string;
+      source: string;
+    }>;
+
+    this.cancel.emit(customEvent);
+  }
+
+  protected handleonUndo(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      label: string;
+      source: string;
+    }>;
+
+    this.undoEvent.emit(customEvent);
+  }
+
+  protected handleonCommit(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      label: string;
+      source: string;
+    }>;
+
+    this.commit.emit(customEvent);
+  }
+
+  protected handleonTargetMissing(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.targetMissing.emit(customEvent);
+  }
+
+  protected handleonContextChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ context: string }>;
+
+    this.contextChange.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      type: string;
+      id: string;
+      timestamp: number;
+    }>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonChangeSummary(event: Event): void {
+    const customEvent = event as CustomEvent<{ summary: string }>;
+
+    this.changeSummary.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localeChange.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      error: unknown;
+      source: string;
+    }>;
+
+    this.error.emit(customEvent);
   }
 
   protected handleonClick(event: Event): void {

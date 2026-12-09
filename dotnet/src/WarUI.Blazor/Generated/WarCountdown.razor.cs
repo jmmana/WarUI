@@ -33,6 +33,48 @@ public partial class WarCountdown : IAsyncDisposable
     [Parameter] public JsonElement? Now { get; set; }
     [Parameter] public bool? Autostart { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string? Units { get; set; }
+    [Parameter] public bool? HideEmpty { get; set; }
+    [Parameter] public bool? Labels { get; set; }
+    [Parameter] public string? LabelStyle { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public JsonElement? Fraction { get; set; }
+    [Parameter] public string? Template { get; set; }
+    [Parameter] public string? DigitAnimation { get; set; }
+    [Parameter] public string? Progress { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public string? FinishedText { get; set; }
+    [Parameter] public JsonElement? WarningAt { get; set; }
+    [Parameter] public JsonElement? DangerAt { get; set; }
+    [Parameter] public bool? Compact { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? TextAlt { get; set; }
+    [Parameter] public string? Verbosity { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? Keys { get; set; }
+    [Parameter] public JsonElement? KeyStep { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
+    [Parameter] public bool? HideWhenFinished { get; set; }
+    [Parameter] public JsonElement? EarlyAccess { get; set; }
+    [Parameter] public bool? ResetOnActivity { get; set; }
+    [Parameter] public bool? Page { get; set; }
+    [Parameter] public JsonElement? ProgressFrom { get; set; }
+    [Parameter] public bool? ShowPercent { get; set; }
+    [Parameter] public string? PrintText { get; set; }
+    [Parameter] public JsonElement? Milestones { get; set; }
+    [Parameter] public JsonElement? Reminders { get; set; }
+    [Parameter] public JsonElement? CueAt { get; set; }
+    [Parameter] public JsonElement? StartAt { get; set; }
+    [Parameter] public string? StartWhen { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public string? SyncKey { get; set; }
+    [Parameter] public bool? PauseWhenHidden { get; set; }
+    [Parameter] public string? CalendarTitle { get; set; }
+    [Parameter] public string? CalendarDetails { get; set; }
+    [Parameter] public JsonElement? CalendarDuration { get; set; }
     [Parameter] public JsonElement? WorkCalendar { get; set; }
     [Parameter] public JsonElement? Targets { get; set; }
     [Parameter] public EventCallback<WarCountdownTickDetail> OnTick { get; set; }
@@ -49,6 +91,37 @@ public partial class WarCountdown : IAsyncDisposable
         ["repeat"] = Repeat,
         ["autostart"] = Autostart,
         ["label"] = Label,
+        ["format"] = Format,
+        ["units"] = Units,
+        ["hide-empty"] = HideEmpty,
+        ["labels"] = Labels,
+        ["label-style"] = LabelStyle,
+        ["separator"] = Separator,
+        ["template"] = Template,
+        ["digit-animation"] = DigitAnimation,
+        ["progress"] = Progress,
+        ["layout"] = Layout,
+        ["finished-text"] = FinishedText,
+        ["compact"] = Compact,
+        ["description"] = Description,
+        ["text-alt"] = TextAlt,
+        ["verbosity"] = Verbosity,
+        ["motion"] = Motion,
+        ["keys"] = Keys,
+        ["hint"] = Hint,
+        ["focus-fallback"] = FocusFallback,
+        ["hide-when-finished"] = HideWhenFinished,
+        ["reset-on-activity"] = ResetOnActivity,
+        ["page"] = Page,
+        ["show-percent"] = ShowPercent,
+        ["print-text"] = PrintText,
+        ["start-when"] = StartWhen,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["sync-key"] = SyncKey,
+        ["pause-when-hidden"] = PauseWhenHidden,
+        ["calendar-title"] = CalendarTitle,
+        ["calendar-details"] = CalendarDetails,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -82,6 +155,48 @@ public partial class WarCountdown : IAsyncDisposable
             ["now"] = Now,
             ["autostart"] = Autostart,
             ["label"] = Label,
+            ["format"] = Format,
+            ["units"] = Units,
+            ["hideEmpty"] = HideEmpty,
+            ["labels"] = Labels,
+            ["labelStyle"] = LabelStyle,
+            ["separator"] = Separator,
+            ["fraction"] = Fraction,
+            ["template"] = Template,
+            ["digitAnimation"] = DigitAnimation,
+            ["progress"] = Progress,
+            ["layout"] = Layout,
+            ["finishedText"] = FinishedText,
+            ["warningAt"] = WarningAt,
+            ["dangerAt"] = DangerAt,
+            ["compact"] = Compact,
+            ["description"] = Description,
+            ["textAlt"] = TextAlt,
+            ["verbosity"] = Verbosity,
+            ["motion"] = Motion,
+            ["keys"] = Keys,
+            ["keyStep"] = KeyStep,
+            ["hint"] = Hint,
+            ["focusFallback"] = FocusFallback,
+            ["hideWhenFinished"] = HideWhenFinished,
+            ["earlyAccess"] = EarlyAccess,
+            ["resetOnActivity"] = ResetOnActivity,
+            ["page"] = Page,
+            ["progressFrom"] = ProgressFrom,
+            ["showPercent"] = ShowPercent,
+            ["printText"] = PrintText,
+            ["milestones"] = Milestones,
+            ["reminders"] = Reminders,
+            ["cueAt"] = CueAt,
+            ["startAt"] = StartAt,
+            ["startWhen"] = StartWhen,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["syncKey"] = SyncKey,
+            ["pauseWhenHidden"] = PauseWhenHidden,
+            ["calendarTitle"] = CalendarTitle,
+            ["calendarDetails"] = CalendarDetails,
+            ["calendarDuration"] = CalendarDuration,
             ["workCalendar"] = WorkCalendar,
             ["targets"] = Targets,
         });

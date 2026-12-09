@@ -1,5 +1,6 @@
-import { createCurrencyFormatting } from '@warlockcode/warui-core';
+import { createCurrencyFormatting, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const fmt = createCurrencyFormatting({
   columns: [{ id: 'amount', currencyField: 'currency' }],
@@ -21,44 +22,7 @@ export default {
     'Format amounts with a fixed ISO 4217 code or a code from another field.',
   expectedBehavior:
     'JPY shows 0 decimals and BHD 3. Per-row currencies give one footer total per currency.',
-  controls: [
-    {
-      name: 'locale',
-      label: 'Locale',
-      type: 'select',
-      default: 'en-US',
-      options: ['en-US', 'de-DE', 'ja-JP'].map((value) => ({
-        value,
-        label: value,
-      })),
-    },
-    {
-      name: 'display',
-      label: 'currencyDisplay',
-      type: 'select',
-      default: 'symbol',
-      options: ['symbol', 'narrowSymbol', 'code', 'name'].map((value) => ({
-        value,
-        label: value,
-      })),
-    },
-    {
-      name: 'sign',
-      label: 'currencySign',
-      type: 'select',
-      default: 'standard',
-      options: ['standard', 'accounting'].map((value) => ({
-        value,
-        label: value,
-      })),
-    },
-    {
-      name: 'perRow',
-      label: 'Per-row currency field',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Function',
@@ -78,41 +42,94 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const perRow = values.perRow === true;
-    const fmt = createCurrencyFormatting({
-      locale: String(values.locale),
-      currencyDisplay: String(values.display) as 'symbol',
-      currencySign: String(values.sign) as 'standard',
+    let tag = 'en-US';
+    let display = 'symbol';
+    let sign = 'standard';
+    let perRow = true;
+    const create = () =>
+      createCurrencyFormatting({
+        locale: tag,
+        currencyDisplay: display as 'symbol',
+        currencySign: sign as 'standard',
+        columns: [
+          perRow
+            ? { id: 'amount', currencyField: 'currency' }
+            : { id: 'amount', currency: 'EUR' },
+        ],
+      });
+    let fmt = create();
+    type Row = (typeof rows)[number];
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows,
       columns: [
-        perRow
-          ? { id: 'amount', currencyField: 'currency' }
-          : { id: 'amount', currency: 'EUR' },
+        { id: 'amount', field: 'amount', header: 'Amount', width: 220 },
+        {
+          id: 'currency',
+          header: 'Currency',
+          valueGetter: (row) => (perRow ? row.currency : 'EUR'),
+        },
       ],
     });
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Expenses');
-    const head = table.createTHead().insertRow();
-    for (const label of ['Amount', 'Currency']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of rows) {
-      const tr = body.insertRow();
-      fmt.renderCell('amount', tr.insertCell(), row.amount, row);
-      tr.insertCell().textContent = perRow ? row.currency : 'EUR';
-    }
-    const footer = doc.createElement('ul');
-    footer.setAttribute('aria-label', 'Totals');
-    for (const t of fmt.total('amount', rows)) {
-      const li = doc.createElement('li');
-      li.textContent = `${t.currency}: ${t.text}`;
-      footer.append(li);
-    }
-    target.append(table, footer);
+    const demo = mountGridDemo<Row>(target, {
+      grid,
+      label: 'Expenses',
+      height: 300,
+      renderCell(host, row, columnId, value) {
+        if (columnId !== 'amount') return false;
+        fmt.renderCell('amount', host, value, row);
+        for (const name of ['aria-label', 'aria-description']) {
+          const text = host.getAttribute(name);
+          if (text === null) host.parentElement?.removeAttribute(name);
+          else host.parentElement?.setAttribute(name, text);
+          host.removeAttribute(name);
+        }
+        return true;
+      },
+    });
+    const totals = doc.createElement('ul');
+    totals.setAttribute('aria-label', 'Totals');
+    demo.box('Totals').append(totals);
+    const update = () => {
+      fmt = create();
+      demo.refresh();
+      totals.replaceChildren(
+        ...fmt.total('amount', rows).map((t) => {
+          const li = doc.createElement('li');
+          li.textContent = `${t.currency}: ${t.text}`;
+          return li;
+        }),
+      );
+    };
+    const pick = (
+      label: string,
+      values: string[],
+      set: (value: string) => void,
+    ) =>
+      demo.select(
+        label,
+        values.map((v) => [v, v] as const),
+        (value) => {
+          set(value);
+          update();
+        },
+        values[0],
+      );
+    pick('Locale', ['en-US', 'de-DE', 'ja-JP'], (v) => (tag = v));
+    pick(
+      'currencyDisplay',
+      ['symbol', 'narrowSymbol', 'code', 'name'],
+      (v) => (display = v),
+    );
+    pick('currencySign', ['standard', 'accounting'], (v) => (sign = v));
+    demo.toggle('Per-row currency field', perRow, (on) => {
+      perRow = on;
+      update();
+    });
+    update();
   },
 } satisfies Example;

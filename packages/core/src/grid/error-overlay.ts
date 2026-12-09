@@ -1,5 +1,6 @@
 import type { RowDataLoader, RowDataLoadState } from './async-row-data.js';
 import type { OverlayType } from './overlay.js';
+import { formatGridError, type GridErrorOptions } from './safe-error.js';
 
 export type ErrorOverlayMode = 'replace' | 'banner';
 
@@ -12,6 +13,10 @@ export interface ErrorOverlayState {
   /** False when 'replace' hides the rows; true for the banner and when nothing is shown. */
   readonly rowsVisible: boolean;
   readonly retrying: boolean;
+  /** Only in debugMode: error name, original length and a trimmed stack, as plain text. */
+  readonly detail?: string;
+  /** True when the message was cut to errorOptions.maxMessageLength. */
+  readonly truncated?: boolean;
 }
 
 export interface ErrorOverlayOptions<TRow extends object> {
@@ -22,6 +27,12 @@ export interface ErrorOverlayOptions<TRow extends object> {
   readonly overlayErrorText?: string;
   /** Maps any thrown value to the displayed text. */
   readonly getErrorMessage?: (error: unknown) => string;
+  /** Length cap and debugMode. Messages are always plain text. */
+  readonly errorOptions?: GridErrorOptions;
+  /** Alias of getErrorMessage for A29-F18. */
+  readonly errorOverlayFormatter?: (error: unknown) => string;
+  /** Called with the raw error before it is formatted. */
+  readonly onDataError?: (error: unknown) => void;
   readonly onShown?: (message: string) => void;
 }
 
@@ -49,6 +60,7 @@ export interface ErrorOverlay {
 }
 
 const fallbackText = 'Failed to load rows';
+let detailIds = 0;
 
 /** Error overlay and retry for a row data loader. */
 export function createErrorOverlay<TRow extends object>(
@@ -57,6 +69,8 @@ export function createErrorOverlay<TRow extends object>(
   const { loader } = options;
   let mode: ErrorOverlayMode = options.errorOverlayMode ?? 'replace';
   let message = '';
+  let detail: string | undefined;
+  let truncated = false;
   let visible = false;
   let retrying = false;
   let disposed = false;
@@ -65,13 +79,25 @@ export function createErrorOverlay<TRow extends object>(
   const map = (error: unknown): string => {
     let text: unknown;
     try {
-      text = options.getErrorMessage?.(error);
+      text = (options.errorOverlayFormatter ?? options.getErrorMessage)?.(
+        error,
+      );
     } catch {
       text = undefined;
     }
-    return typeof text === 'string' && text !== ''
-      ? text
-      : (options.overlayErrorText ?? fallbackText);
+    const safe = formatGridError(
+      typeof text === 'string' && text !== '' ? text : undefined,
+      options.overlayErrorText ?? fallbackText,
+      { ...options.errorOptions, debugMode: false },
+    );
+    truncated = safe.truncated;
+    detail = options.errorOptions?.debugMode
+      ? formatGridError(error, '', {
+          ...options.errorOptions,
+          debugMode: true,
+        }).detail
+      : undefined;
+    return safe.message;
   };
   const snapshot = (): ErrorOverlayState => ({
     visible,
@@ -79,12 +105,19 @@ export function createErrorOverlay<TRow extends object>(
     message,
     rowsVisible: !visible || mode === 'banner',
     retrying,
+    ...(visible && detail !== undefined && { detail }),
+    ...(visible && truncated && { truncated }),
   });
   const emit = () => {
     const state = snapshot();
     for (const listener of [...listeners]) listener(state);
   };
   const show = (error: unknown) => {
+    try {
+      options.onDataError?.(error);
+    } catch {
+      // a throwing callback must not block the overlay
+    }
     message = map(error);
     visible = true;
     emit();
@@ -142,13 +175,32 @@ export function createErrorOverlay<TRow extends object>(
       close.textContent = 'Dismiss';
       retry.addEventListener('click', () => this.retryLoad());
       close.addEventListener('click', () => this.dismiss());
-      root.append(text, retry, close);
+      const toggle = doc.createElement('button');
+      toggle.type = 'button';
+      toggle.textContent = 'Details';
+      toggle.setAttribute('aria-expanded', 'false');
+      const region = doc.createElement('pre');
+      region.hidden = true;
+      region.id = `war-grid-error-detail-${++detailIds}`;
+      toggle.setAttribute('aria-controls', region.id);
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        region.hidden = !open;
+      });
+      root.append(text, retry, close, toggle, region);
       let focused = false;
       const render = (state: ErrorOverlayState) => {
         root.hidden = !state.visible;
         close.hidden = state.mode !== 'banner';
         retry.disabled = state.retrying;
         retry.setAttribute('aria-disabled', String(state.retrying));
+        toggle.hidden = state.detail === undefined;
+        region.textContent = state.detail ?? '';
+        if (state.detail === undefined) {
+          region.hidden = true;
+          toggle.setAttribute('aria-expanded', 'false');
+        }
         if (!state.visible) {
           focused = false;
           text.textContent = '';

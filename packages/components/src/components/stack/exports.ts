@@ -1,4 +1,14 @@
-export { WarStack, type WarStackItemsChangeDetail } from './war-stack.js';
+export {
+  WarStack,
+  type WarStackDividerInset,
+  type WarStackItemsChangeDetail,
+  type WarStackVariant,
+} from './war-stack.js';
+export {
+  registerStackLocale,
+  type WarStackI18n,
+  type WarStackStrings,
+} from './stack-i18n.js';
 export type {
   WarStackAlign,
   WarStackAlignContent,
@@ -6,6 +16,8 @@ export type {
   WarStackAxis,
   WarStackBreakpoint,
   WarStackBreakpoints,
+  WarStackDensity,
+  WarStackDividerStyle,
   WarStackEqualize,
   WarStackGapPreset,
   WarStackOverflow,

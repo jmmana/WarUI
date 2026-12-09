@@ -1,6 +1,6 @@
 import { createFormattedColumns, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const grid = createGrid({ rows, columns: [{ id: 'margin', valueGetter: (r) => (r.revenue - r.cost) / r.revenue }] });
 const formatted = createFormattedColumns(grid, {
@@ -74,18 +74,33 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const grid = createGrid<Sale>({
       batching: 'sync',
       rows: [
         { product: 'Alpha', revenue: 100, cost: 75 },
         { product: 'Beta', revenue: 200, cost: 100 },
         { product: 'Gamma', revenue: 50, cost: 40 },
+        ...Array.from({ length: 497 }, (_, i) => {
+          const revenue = 50 + ((i * 37) % 450);
+          return {
+            product: `Product ${i + 4}`,
+            revenue,
+            cost: Math.round(revenue * (0.3 + ((i * 7) % 40) / 100)),
+          };
+        }),
       ],
       getRowId: (r) => r.product,
+      defaultColDef: { sortable: true },
       columns: [
-        { id: 'product', field: 'product' },
-        { id: 'margin', valueGetter: (r) => (r.revenue - r.cost) / r.revenue },
+        { id: 'product', field: 'product', header: 'Product', width: 180 },
+        {
+          id: 'margin',
+          header: 'Margin',
+          width: 140,
+          valueGetter: (r) => (r.revenue - r.cost) / r.revenue,
+          valueFormatter: (_value, row) =>
+            formatted.formatCell(row as Sale, 'margin').text,
+        },
       ],
     });
     const formatted = createFormattedColumns(grid, {
@@ -110,28 +125,19 @@ export default {
       ],
     });
     grid.setSort([{ columnId: 'margin', direction: 'asc' }]);
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Sales';
-    const head = table.createTHead().insertRow();
-    for (const label of ['Product', 'Margin']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of grid.getVisibleRows()) {
-      const tr = body.insertRow();
-      tr.insertCell().textContent = row.product;
-      const cell = tr.insertCell();
-      cell.textContent = formatted.formatCell(row, 'margin').text;
-      if (values.tooltip) cell.title = String(grid.getCellValue(row, 'margin'));
-    }
-    const output = doc.createElement('pre');
-    output.setAttribute('aria-label', 'Export output');
-    const button = action(doc, 'Export CSV', () => {
-      output.textContent = formatted.exportCsv({ download: false }).text;
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Sales',
+      selection: 'none',
     });
-    target.append(table, button, output);
+    const output = demo.code('Export output');
+    output.setAttribute('aria-label', 'Export output');
+    demo.button('Export CSV', () => {
+      output.textContent = formatted
+        .exportCsv({ download: false })
+        .text.split('\n')
+        .slice(0, 12)
+        .join('\n');
+    });
   },
 } satisfies Example;

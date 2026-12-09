@@ -69,6 +69,24 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public double? Value { get; set; }
     [Parameter] public string? Format { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public bool? RelativeDate { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public double? MaxChars { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public string? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public JsonElement? PluralRules { get; set; }
+    [Parameter] public JsonElement? MessageFormat { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Currency { get; set; }
     [Parameter] public string? Unit { get; set; }
     [Parameter] public string? Rules { get; set; }
@@ -76,6 +94,13 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public bool? Cache { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? ColorScale { get; set; }
+    [Parameter] public JsonElement? Brand { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? TextAlign { get; set; }
     [Parameter] public JsonElement? Opacity { get; set; }
@@ -84,6 +109,27 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public string? Print { get; set; }
     [Parameter] public bool? Skeleton { get; set; }
     [Parameter] public double? SkeletonMinDuration { get; set; }
+    [Parameter] public bool? Perf { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public bool? Windowing { get; set; }
+    [Parameter] public bool? AnimateChanges { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? SharedObservers { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? ErrorState { get; set; }
+    [Parameter] public JsonElement? Renderer { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public string? Invalid { get; set; }
+    [Parameter] public JsonElement? ValueMin { get; set; }
+    [Parameter] public JsonElement? ValueMax { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public JsonElement? Provider { get; set; }
     [Parameter] public JsonElement? Delegate { get; set; }
     [Parameter] public string? Selector { get; set; }
@@ -95,6 +141,12 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public bool? Interaction { get; set; }
     [Parameter] public bool? Progressive { get; set; }
     [Parameter] public bool? Debug { get; set; }
+    [Parameter] public string? AccessibleLabel { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
     [Parameter] public double? OpenDelay { get; set; }
     [Parameter] public double? CloseDelay { get; set; }
     [Parameter] public string? Placement { get; set; }
@@ -108,11 +160,14 @@ public partial class WarTooltip : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnBeforeHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHide { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenRequest { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ContentContent { get; set; }
     [Parameter] public RenderFragment? ActionsContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
     [Parameter] public RenderFragment? PrintContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -158,23 +213,61 @@ public partial class WarTooltip : IAsyncDisposable
         ["value"] = Value,
         ["format"] = Format,
         ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["unit-system"] = UnitSystem,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["relative-date"] = RelativeDate,
+        ["bidi"] = Bidi,
+        ["isolate"] = Isolate,
+        ["max-chars"] = MaxChars,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
         ["currency"] = Currency,
         ["unit"] = Unit,
         ["rules"] = Rules,
         ["cache"] = Cache,
         ["size"] = Size,
         ["density"] = Density,
+        ["theme"] = Theme,
+        ["unstyled"] = Unstyled,
+        ["palette"] = Palette,
         ["variant"] = Variant,
         ["text-align"] = TextAlign,
         ["print"] = Print,
         ["skeleton"] = Skeleton,
         ["skeleton-min-duration"] = SkeletonMinDuration,
+        ["perf"] = Perf,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["sampling"] = Sampling,
+        ["windowing"] = Windowing,
+        ["animate-changes"] = AnimateChanges,
+        ["lazy-parts"] = LazyParts,
+        ["shared-observers"] = SharedObservers,
+        ["lazy"] = Lazy,
+        ["error-state"] = ErrorState,
+        ["empty-message"] = EmptyMessage,
+        ["invalid"] = Invalid,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["diagnostics-panel"] = DiagnosticsPanel,
         ["selector"] = Selector,
         ["lines"] = Lines,
         ["feedback-duration"] = FeedbackDuration,
         ["interaction"] = Interaction,
         ["progressive"] = Progressive,
         ["debug"] = Debug,
+        ["accessible-label"] = AccessibleLabel,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
         ["open-delay"] = OpenDelay,
         ["close-delay"] = CloseDelay,
         ["placement"] = Placement,
@@ -197,6 +290,7 @@ public partial class WarTooltip : IAsyncDisposable
                 ["war-before-hide"] = nameof(ReceiveOnBeforeHide),
                 ["war-hide"] = nameof(ReceiveOnHide),
                 ["war-open-request"] = nameof(ReceiveOnOpenRequest),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
             });
         }
 
@@ -253,6 +347,24 @@ public partial class WarTooltip : IAsyncDisposable
             ["value"] = Value,
             ["format"] = Format,
             ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["unitSystem"] = UnitSystem,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["relativeDate"] = RelativeDate,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["maxChars"] = MaxChars,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["collator"] = Collator,
+            ["pluralRules"] = PluralRules,
+            ["messageFormat"] = MessageFormat,
+            ["messages"] = Messages,
             ["currency"] = Currency,
             ["unit"] = Unit,
             ["rules"] = Rules,
@@ -260,6 +372,13 @@ public partial class WarTooltip : IAsyncDisposable
             ["cache"] = Cache,
             ["size"] = Size,
             ["density"] = Density,
+            ["theme"] = Theme,
+            ["unstyled"] = Unstyled,
+            ["palette"] = Palette,
+            ["colorScale"] = ColorScale,
+            ["brand"] = Brand,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
             ["variant"] = Variant,
             ["textAlign"] = TextAlign,
             ["opacity"] = Opacity,
@@ -268,6 +387,27 @@ public partial class WarTooltip : IAsyncDisposable
             ["print"] = Print,
             ["skeleton"] = Skeleton,
             ["skeletonMinDuration"] = SkeletonMinDuration,
+            ["perf"] = Perf,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["sampling"] = Sampling,
+            ["windowing"] = Windowing,
+            ["animateChanges"] = AnimateChanges,
+            ["lazyParts"] = LazyParts,
+            ["sharedObservers"] = SharedObservers,
+            ["lazy"] = Lazy,
+            ["errorState"] = ErrorState,
+            ["renderer"] = Renderer,
+            ["emptyMessage"] = EmptyMessage,
+            ["invalid"] = Invalid,
+            ["valueMin"] = ValueMin,
+            ["valueMax"] = ValueMax,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["testHooks"] = TestHooks,
+            ["clock"] = Clock,
+            ["fixedLocale"] = FixedLocale,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
             ["provider"] = Provider,
             ["delegate"] = Delegate,
             ["selector"] = Selector,
@@ -279,6 +419,12 @@ public partial class WarTooltip : IAsyncDisposable
             ["interaction"] = Interaction,
             ["progressive"] = Progressive,
             ["debug"] = Debug,
+            ["accessibleLabel"] = AccessibleLabel,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
             ["openDelay"] = OpenDelay,
             ["closeDelay"] = CloseDelay,
             ["placement"] = Placement,
@@ -333,6 +479,12 @@ public partial class WarTooltip : IAsyncDisposable
     public async Task ReceiveOnOpenRequest(JsonElement detail)
     {
         await OnOpenRequest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(JsonElement detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

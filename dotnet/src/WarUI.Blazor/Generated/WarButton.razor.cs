@@ -9,6 +9,10 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarButtonClickDetail([property: JsonPropertyName("type")] string Type);
+public sealed record WarButtonButtonPressedChangeDetail([property: JsonPropertyName("pressed")] bool Pressed);
+public sealed record WarButtonButtonOverflowChangeDetail([property: JsonPropertyName("truncated")] bool Truncated);
+public sealed record WarButtonButtonContrastWarningDetail([property: JsonPropertyName("ratio")] double Ratio, [property: JsonPropertyName("required")] double Required, [property: JsonPropertyName("foreground")] string Foreground, [property: JsonPropertyName("background")] string Background, [property: JsonPropertyName("variant")] string Variant, [property: JsonPropertyName("intent")] string Intent);
+public sealed record WarButtonButtonDevWarningDetail([property: JsonPropertyName("code")] string Code, [property: JsonPropertyName("message")] string Message, [property: JsonPropertyName("prop")] string Prop, [property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("suggestion")] string Suggestion);
 
 public partial class WarButton : IAsyncDisposable
 {
@@ -18,11 +22,177 @@ public partial class WarButton : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Size { get; set; }
+    [Parameter] public JsonElement? Variant { get; set; }
+    [Parameter] public string? Intent { get; set; }
+    [Parameter] public string? CustomColor { get; set; }
+    [Parameter] public string? LabelColor { get; set; }
+    [Parameter] public string? ContrastMode { get; set; }
+    [Parameter] public JsonElement? Inverse { get; set; }
+    [Parameter] public bool? Dashed { get; set; }
+    [Parameter] public bool? Block { get; set; }
+    [Parameter] public bool? Cta { get; set; }
+    [Parameter] public bool? Attention { get; set; }
+    [Parameter] public double? Elevation { get; set; }
+    [Parameter] public string? GradientFrom { get; set; }
+    [Parameter] public string? GradientTo { get; set; }
+    [Parameter] public double? GradientAngle { get; set; }
+    [Parameter] public string? Underline { get; set; }
+    [Parameter] public string? As { get; set; }
+    [Parameter] public bool? FocusableWhenDisabled { get; set; }
+    [Parameter] public bool? IntentIcon { get; set; }
+    [Parameter] public string? StartIcon { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? ColorScheme { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public string? ForcedState { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? Shape { get; set; }
+    [Parameter] public JsonElement? IconSize { get; set; }
+    [Parameter] public bool? Fluid { get; set; }
+    [Parameter] public string? SelfAlign { get; set; }
+    [Parameter] public JsonElement? MinWidth { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
+    [Parameter] public JsonElement? Overflow { get; set; }
+    [Parameter] public bool? TruncateTooltip { get; set; }
+    [Parameter] public JsonElement? MaxLines { get; set; }
+    [Parameter] public string? IconAlign { get; set; }
+    [Parameter] public string? TextAlign { get; set; }
+    [Parameter] public JsonElement? ContentAlign { get; set; }
+    [Parameter] public bool? MirrorIconsInRtl { get; set; }
+    [Parameter] public string? Responsive { get; set; }
+    [Parameter] public string? ContainerName { get; set; }
+    [Parameter] public JsonElement? HitArea { get; set; }
+    [Parameter] public string? HitAreaPointer { get; set; }
+    [Parameter] public JsonElement? StableWidth { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? IconPosition { get; set; }
+    [Parameter] public string? IconStart { get; set; }
+    [Parameter] public string? IconEnd { get; set; }
+    [Parameter] public bool? IconDecorative { get; set; }
+    [Parameter] public string? IconLabel { get; set; }
+    [Parameter] public string? IconClass { get; set; }
+    [Parameter] public string? IconSprite { get; set; }
+    [Parameter] public string? IconGap { get; set; }
+    [Parameter] public bool? IconMirror { get; set; }
+    [Parameter] public JsonElement? IconStates { get; set; }
+    [Parameter] public string? IconPressed { get; set; }
+    [Parameter] public string? DescriptionPlacement { get; set; }
+    [Parameter] public bool? DescribeDescription { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public JsonElement? Badge { get; set; }
+    [Parameter] public JsonElement? BadgeMax { get; set; }
+    [Parameter] public string? BadgeFormat { get; set; }
+    [Parameter] public string? BadgeLabel { get; set; }
+    [Parameter] public string? BadgePlacement { get; set; }
+    [Parameter] public bool? HideWhenZero { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? AutoDirFromLocale { get; set; }
+    [Parameter] public bool? IsolateLabel { get; set; }
+    [Parameter] public bool? DeferAction { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? Dot { get; set; }
+    [Parameter] public string? DotLabel { get; set; }
+    [Parameter] public string? AvatarSrc { get; set; }
+    [Parameter] public string? AvatarName { get; set; }
+    [Parameter] public string? ImageSrc { get; set; }
+    [Parameter] public string? ImageAlt { get; set; }
+    [Parameter] public bool? Caret { get; set; }
+    [Parameter] public JsonElement? Expanded { get; set; }
+    [Parameter] public string? HasPopup { get; set; }
+    [Parameter] public JsonElement? LabelLines { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public double? AnnounceThrottleMs { get; set; }
+    [Parameter] public string? AnnouncePoliteness { get; set; }
+    [Parameter] public JsonElement? RenderContent { get; set; }
+    [Parameter] public bool? Toggleable { get; set; }
+    [Parameter] public JsonElement? Selected { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public string? SpinnerPlacement { get; set; }
+    [Parameter] public double? SpinnerDelay { get; set; }
+    [Parameter] public double? SpinnerMinDuration { get; set; }
+    [Parameter] public bool? AutoLoading { get; set; }
+    [Parameter] public string? PendingPolicy { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
+    [Parameter] public string? SuccessText { get; set; }
+    [Parameter] public JsonElement? Labels { get; set; }
+    [Parameter] public JsonElement? Classes { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public bool? KeepFocusRing { get; set; }
+    [Parameter] public JsonElement? I18nProvider { get; set; }
+    [Parameter] public string? SanitizeBidi { get; set; }
+    [Parameter] public string? CopyText { get; set; }
+    [Parameter] public bool? AnnounceLoaded { get; set; }
+    [Parameter] public string? TextOrientation { get; set; }
+    [Parameter] public JsonElement? ErrorText { get; set; }
+    [Parameter] public double? FeedbackDuration { get; set; }
+    [Parameter] public JsonElement? OnActivate { get; set; }
+    [Parameter] public double? DoubleClickGuard { get; set; }
+    [Parameter] public double? ThrottleMs { get; set; }
+    [Parameter] public double? DebounceMs { get; set; }
+    [Parameter] public double? LongPressMs { get; set; }
+    [Parameter] public double? HoldToConfirmMs { get; set; }
+    [Parameter] public double? ConfirmTimeout { get; set; }
+    [Parameter] public double? TouchSlop { get; set; }
+    [Parameter] public bool? DisarmOnBlur { get; set; }
+    [Parameter] public bool? Ripple { get; set; }
+    [Parameter] public double? RippleMaxConcurrent { get; set; }
+    [Parameter] public double? RipplePoolSize { get; set; }
+    [Parameter] public bool? PerfMarks { get; set; }
+    [Parameter] public double? CooldownMs { get; set; }
+    [Parameter] public bool? Haptic { get; set; }
+    [Parameter] public bool? RearmOnReenter { get; set; }
+    [Parameter] public bool? SubmitGuard { get; set; }
+    [Parameter] public bool? AllowKeyRepeat { get; set; }
+    [Parameter] public string? DebounceMode { get; set; }
+    [Parameter] public string? ConfirmMode { get; set; }
+    [Parameter] public string? ConfirmText { get; set; }
+    [Parameter] public string? ConfirmMessage { get; set; }
+    [Parameter] public string? CancelText { get; set; }
+    [Parameter] public string? PressedClassName { get; set; }
+    [Parameter] public string? Propagation { get; set; }
+    [Parameter] public JsonElement? OnPressStart { get; set; }
+    [Parameter] public JsonElement? OnPressUp { get; set; }
+    [Parameter] public JsonElement? OnPressEnd { get; set; }
+    [Parameter] public JsonElement? OnPressCancel { get; set; }
+    [Parameter] public JsonElement? OnPressChange { get; set; }
+    [Parameter] public JsonElement? OnLongPress { get; set; }
+    [Parameter] public JsonElement? OnHoldProgress { get; set; }
+    [Parameter] public JsonElement? OnHoldConfirm { get; set; }
+    [Parameter] public JsonElement? OnHoldCancel { get; set; }
+    [Parameter] public JsonElement? OnBeforeActivate { get; set; }
+    [Parameter] public JsonElement? OnActivateIgnored { get; set; }
+    [Parameter] public JsonElement? OnActivateVetoed { get; set; }
+    [Parameter] public JsonElement? OnConfirmDisarm { get; set; }
+    [Parameter] public JsonElement? OnSettled { get; set; }
+    [Parameter] public bool? AsChild { get; set; }
+    [Parameter] public string? HrefLang { get; set; }
+    [Parameter] public string? Ping { get; set; }
+    [Parameter] public string? ReferrerPolicy { get; set; }
+    [Parameter] public string? External { get; set; }
+    [Parameter] public bool? NewTabIndicator { get; set; }
+    [Parameter] public string? NewTabText { get; set; }
+    [Parameter] public string? CurrentHref { get; set; }
+    [Parameter] public string? ActiveMatch { get; set; }
+    [Parameter] public string? AriaCurrentValue { get; set; }
+    [Parameter] public string? FormAction { get; set; }
+    [Parameter] public string? FormMethod { get; set; }
+    [Parameter] public string? FormEnctype { get; set; }
+    [Parameter] public string? FormTarget { get; set; }
+    [Parameter] public bool? FormNoValidate { get; set; }
+    [Parameter] public bool? PendingOnSubmit { get; set; }
+    [Parameter] public JsonElement? Navigate { get; set; }
+    [Parameter] public JsonElement? ControlRef { get; set; }
+    [Parameter] public bool? A11yWarnings { get; set; }
+    [Parameter] public string? PopupId { get; set; }
+    [Parameter] public JsonElement? OnThemeChange { get; set; }
     [Parameter] public string? Tone { get; set; }
     [Parameter] public string? Appearance { get; set; }
-    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public JsonElement? FullWidth { get; set; }
     [Parameter] public bool? IconOnly { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public bool? Loading { get; set; }
@@ -40,7 +210,15 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public string? Value { get; set; }
     [Parameter] public JsonElement? Pressed { get; set; }
     [Parameter] public string? Description { get; set; }
+    [Parameter] public JsonElement? OnPressedChange { get; set; }
+    [Parameter] public JsonElement? OnOverflowChange { get; set; }
+    [Parameter] public JsonElement? OnContrastWarning { get; set; }
+    [Parameter] public JsonElement? OnDevWarning { get; set; }
     [Parameter] public EventCallback<WarButtonClickDetail> OnClick { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonPressedChangeDetail> OnButtonPressedChange { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonOverflowChangeDetail> OnButtonOverflowChange { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonContrastWarningDetail> OnButtonContrastWarning { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonDevWarningDetail> OnButtonDevWarning { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? StartContent { get; set; }
     [Parameter] public RenderFragment? EndContent { get; set; }
@@ -50,11 +228,134 @@ public partial class WarButton : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["variant"] = Variant,
-        ["size"] = Size,
+        ["intent"] = Intent,
+        ["custom-color"] = CustomColor,
+        ["label-color"] = LabelColor,
+        ["contrast-mode"] = ContrastMode,
+        ["dashed"] = Dashed,
+        ["block"] = Block,
+        ["cta"] = Cta,
+        ["attention"] = Attention,
+        ["elevation"] = Elevation,
+        ["gradient-from"] = GradientFrom,
+        ["gradient-to"] = GradientTo,
+        ["gradient-angle"] = GradientAngle,
+        ["underline"] = Underline,
+        ["as"] = As,
+        ["focusable-when-disabled"] = FocusableWhenDisabled,
+        ["intent-icon"] = IntentIcon,
+        ["start-icon"] = StartIcon,
+        ["theme"] = Theme,
+        ["color-scheme"] = ColorScheme,
+        ["forced-colors"] = ForcedColors,
+        ["forced-state"] = ForcedState,
+        ["fluid"] = Fluid,
+        ["self-align"] = SelfAlign,
+        ["truncate-tooltip"] = TruncateTooltip,
+        ["icon-align"] = IconAlign,
+        ["text-align"] = TextAlign,
+        ["mirror-icons-in-rtl"] = MirrorIconsInRtl,
+        ["responsive"] = Responsive,
+        ["container-name"] = ContainerName,
+        ["hit-area-pointer"] = HitAreaPointer,
+        ["icon"] = Icon,
+        ["icon-position"] = IconPosition,
+        ["icon-start"] = IconStart,
+        ["icon-end"] = IconEnd,
+        ["icon-decorative"] = IconDecorative,
+        ["icon-label"] = IconLabel,
+        ["icon-class"] = IconClass,
+        ["icon-sprite"] = IconSprite,
+        ["icon-gap"] = IconGap,
+        ["icon-mirror"] = IconMirror,
+        ["icon-pressed"] = IconPressed,
+        ["description-placement"] = DescriptionPlacement,
+        ["describe-description"] = DescribeDescription,
+        ["shortcut"] = Shortcut,
+        ["badge-format"] = BadgeFormat,
+        ["badge-label"] = BadgeLabel,
+        ["badge-placement"] = BadgePlacement,
+        ["hide-when-zero"] = HideWhenZero,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["auto-dir-from-locale"] = AutoDirFromLocale,
+        ["isolate-label"] = IsolateLabel,
+        ["defer-action"] = DeferAction,
+        ["test-id"] = TestId,
+        ["dot"] = Dot,
+        ["dot-label"] = DotLabel,
+        ["avatar-src"] = AvatarSrc,
+        ["avatar-name"] = AvatarName,
+        ["image-src"] = ImageSrc,
+        ["image-alt"] = ImageAlt,
+        ["caret"] = Caret,
+        ["has-popup"] = HasPopup,
+        ["announce-changes"] = AnnounceChanges,
+        ["announce-throttle-ms"] = AnnounceThrottleMs,
+        ["announce-politeness"] = AnnouncePoliteness,
+        ["toggleable"] = Toggleable,
+        ["controlled"] = Controlled,
+        ["readonly"] = ReadOnly,
+        ["disabled-reason"] = DisabledReason,
+        ["spinner-placement"] = SpinnerPlacement,
+        ["spinner-delay"] = SpinnerDelay,
+        ["spinner-min-duration"] = SpinnerMinDuration,
+        ["auto-loading"] = AutoLoading,
+        ["pending-policy"] = PendingPolicy,
+        ["motion"] = Motion,
+        ["focus-fallback"] = FocusFallback,
+        ["success-text"] = SuccessText,
+        ["unstyled"] = Unstyled,
+        ["keep-focus-ring"] = KeepFocusRing,
+        ["sanitize-bidi"] = SanitizeBidi,
+        ["copy-text"] = CopyText,
+        ["announce-loaded"] = AnnounceLoaded,
+        ["text-orientation"] = TextOrientation,
+        ["feedback-duration"] = FeedbackDuration,
+        ["double-click-guard"] = DoubleClickGuard,
+        ["throttle-ms"] = ThrottleMs,
+        ["debounce-ms"] = DebounceMs,
+        ["long-press-ms"] = LongPressMs,
+        ["hold-to-confirm-ms"] = HoldToConfirmMs,
+        ["confirm-timeout"] = ConfirmTimeout,
+        ["touch-slop"] = TouchSlop,
+        ["disarm-on-blur"] = DisarmOnBlur,
+        ["ripple"] = Ripple,
+        ["ripple-max-concurrent"] = RippleMaxConcurrent,
+        ["ripple-pool-size"] = RipplePoolSize,
+        ["perf-marks"] = PerfMarks,
+        ["cooldown-ms"] = CooldownMs,
+        ["haptic"] = Haptic,
+        ["rearm-on-reenter"] = RearmOnReenter,
+        ["submit-guard"] = SubmitGuard,
+        ["allow-key-repeat"] = AllowKeyRepeat,
+        ["debounce-mode"] = DebounceMode,
+        ["confirm-mode"] = ConfirmMode,
+        ["confirm-text"] = ConfirmText,
+        ["confirm-message"] = ConfirmMessage,
+        ["cancel-text"] = CancelText,
+        ["pressed-class"] = PressedClassName,
+        ["propagation"] = Propagation,
+        ["as-child"] = AsChild,
+        ["hreflang"] = HrefLang,
+        ["ping"] = Ping,
+        ["referrerpolicy"] = ReferrerPolicy,
+        ["external"] = External,
+        ["new-tab-indicator"] = NewTabIndicator,
+        ["new-tab-text"] = NewTabText,
+        ["current-href"] = CurrentHref,
+        ["active-match"] = ActiveMatch,
+        ["current-value"] = AriaCurrentValue,
+        ["formaction"] = FormAction,
+        ["formmethod"] = FormMethod,
+        ["formenctype"] = FormEnctype,
+        ["formtarget"] = FormTarget,
+        ["formnovalidate"] = FormNoValidate,
+        ["pending-on-submit"] = PendingOnSubmit,
+        ["a11y-warnings"] = A11yWarnings,
+        ["controls"] = PopupId,
         ["tone"] = Tone,
         ["appearance"] = Appearance,
-        ["full-width"] = FullWidth,
         ["icon-only"] = IconOnly,
         ["label"] = Label,
         ["loading"] = Loading,
@@ -82,6 +383,10 @@ public partial class WarButton : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-click"] = nameof(ReceiveOnClick),
+                ["war-button-pressed-change"] = nameof(ReceiveOnButtonPressedChange),
+                ["war-button-overflow-change"] = nameof(ReceiveOnButtonOverflowChange),
+                ["war-button-contrast-warning"] = nameof(ReceiveOnButtonContrastWarning),
+                ["war-button-dev-warning"] = nameof(ReceiveOnButtonDevWarning),
             });
         }
 
@@ -89,7 +394,173 @@ public partial class WarButton : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["variant"] = Variant,
+            ["intent"] = Intent,
+            ["customColor"] = CustomColor,
+            ["labelColor"] = LabelColor,
+            ["contrastMode"] = ContrastMode,
+            ["inverse"] = Inverse,
+            ["dashed"] = Dashed,
+            ["block"] = Block,
+            ["cta"] = Cta,
+            ["attention"] = Attention,
+            ["elevation"] = Elevation,
+            ["gradientFrom"] = GradientFrom,
+            ["gradientTo"] = GradientTo,
+            ["gradientAngle"] = GradientAngle,
+            ["underline"] = Underline,
+            ["as"] = As,
+            ["focusableWhenDisabled"] = FocusableWhenDisabled,
+            ["intentIcon"] = IntentIcon,
+            ["startIcon"] = StartIcon,
+            ["theme"] = Theme,
+            ["colorScheme"] = ColorScheme,
+            ["forcedColors"] = ForcedColors,
+            ["forcedState"] = ForcedState,
             ["size"] = Size,
+            ["density"] = Density,
+            ["shape"] = Shape,
+            ["iconSize"] = IconSize,
+            ["fluid"] = Fluid,
+            ["selfAlign"] = SelfAlign,
+            ["minWidth"] = MinWidth,
+            ["maxWidth"] = MaxWidth,
+            ["overflow"] = Overflow,
+            ["truncateTooltip"] = TruncateTooltip,
+            ["maxLines"] = MaxLines,
+            ["iconAlign"] = IconAlign,
+            ["textAlign"] = TextAlign,
+            ["contentAlign"] = ContentAlign,
+            ["mirrorIconsInRtl"] = MirrorIconsInRtl,
+            ["responsive"] = Responsive,
+            ["containerName"] = ContainerName,
+            ["hitArea"] = HitArea,
+            ["hitAreaPointer"] = HitAreaPointer,
+            ["stableWidth"] = StableWidth,
+            ["icon"] = Icon,
+            ["iconPosition"] = IconPosition,
+            ["iconStart"] = IconStart,
+            ["iconEnd"] = IconEnd,
+            ["iconDecorative"] = IconDecorative,
+            ["iconLabel"] = IconLabel,
+            ["iconClass"] = IconClass,
+            ["iconSprite"] = IconSprite,
+            ["iconGap"] = IconGap,
+            ["iconMirror"] = IconMirror,
+            ["iconStates"] = IconStates,
+            ["iconPressed"] = IconPressed,
+            ["descriptionPlacement"] = DescriptionPlacement,
+            ["describeDescription"] = DescribeDescription,
+            ["shortcut"] = Shortcut,
+            ["badge"] = Badge,
+            ["badgeMax"] = BadgeMax,
+            ["badgeFormat"] = BadgeFormat,
+            ["badgeLabel"] = BadgeLabel,
+            ["badgePlacement"] = BadgePlacement,
+            ["hideWhenZero"] = HideWhenZero,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["autoDirFromLocale"] = AutoDirFromLocale,
+            ["isolateLabel"] = IsolateLabel,
+            ["deferAction"] = DeferAction,
+            ["testId"] = TestId,
+            ["dot"] = Dot,
+            ["dotLabel"] = DotLabel,
+            ["avatarSrc"] = AvatarSrc,
+            ["avatarName"] = AvatarName,
+            ["imageSrc"] = ImageSrc,
+            ["imageAlt"] = ImageAlt,
+            ["caret"] = Caret,
+            ["expanded"] = Expanded,
+            ["hasPopup"] = HasPopup,
+            ["labelLines"] = LabelLines,
+            ["announceChanges"] = AnnounceChanges,
+            ["announceThrottleMs"] = AnnounceThrottleMs,
+            ["announcePoliteness"] = AnnouncePoliteness,
+            ["renderContent"] = RenderContent,
+            ["toggleable"] = Toggleable,
+            ["selected"] = Selected,
+            ["controlled"] = Controlled,
+            ["readOnly"] = ReadOnly,
+            ["disabledReason"] = DisabledReason,
+            ["spinnerPlacement"] = SpinnerPlacement,
+            ["spinnerDelay"] = SpinnerDelay,
+            ["spinnerMinDuration"] = SpinnerMinDuration,
+            ["autoLoading"] = AutoLoading,
+            ["pendingPolicy"] = PendingPolicy,
+            ["motion"] = Motion,
+            ["focusFallback"] = FocusFallback,
+            ["successText"] = SuccessText,
+            ["labels"] = Labels,
+            ["classes"] = Classes,
+            ["unstyled"] = Unstyled,
+            ["keepFocusRing"] = KeepFocusRing,
+            ["i18nProvider"] = I18nProvider,
+            ["sanitizeBidi"] = SanitizeBidi,
+            ["copyText"] = CopyText,
+            ["announceLoaded"] = AnnounceLoaded,
+            ["textOrientation"] = TextOrientation,
+            ["errorText"] = ErrorText,
+            ["feedbackDuration"] = FeedbackDuration,
+            ["onActivate"] = OnActivate,
+            ["doubleClickGuard"] = DoubleClickGuard,
+            ["throttleMs"] = ThrottleMs,
+            ["debounceMs"] = DebounceMs,
+            ["longPressMs"] = LongPressMs,
+            ["holdToConfirmMs"] = HoldToConfirmMs,
+            ["confirmTimeout"] = ConfirmTimeout,
+            ["touchSlop"] = TouchSlop,
+            ["disarmOnBlur"] = DisarmOnBlur,
+            ["ripple"] = Ripple,
+            ["rippleMaxConcurrent"] = RippleMaxConcurrent,
+            ["ripplePoolSize"] = RipplePoolSize,
+            ["perfMarks"] = PerfMarks,
+            ["cooldownMs"] = CooldownMs,
+            ["haptic"] = Haptic,
+            ["rearmOnReenter"] = RearmOnReenter,
+            ["submitGuard"] = SubmitGuard,
+            ["allowKeyRepeat"] = AllowKeyRepeat,
+            ["debounceMode"] = DebounceMode,
+            ["confirmMode"] = ConfirmMode,
+            ["confirmText"] = ConfirmText,
+            ["confirmMessage"] = ConfirmMessage,
+            ["cancelText"] = CancelText,
+            ["pressedClassName"] = PressedClassName,
+            ["propagation"] = Propagation,
+            ["onPressStart"] = OnPressStart,
+            ["onPressUp"] = OnPressUp,
+            ["onPressEnd"] = OnPressEnd,
+            ["onPressCancel"] = OnPressCancel,
+            ["onPressChange"] = OnPressChange,
+            ["onLongPress"] = OnLongPress,
+            ["onHoldProgress"] = OnHoldProgress,
+            ["onHoldConfirm"] = OnHoldConfirm,
+            ["onHoldCancel"] = OnHoldCancel,
+            ["onBeforeActivate"] = OnBeforeActivate,
+            ["onActivateIgnored"] = OnActivateIgnored,
+            ["onActivateVetoed"] = OnActivateVetoed,
+            ["onConfirmDisarm"] = OnConfirmDisarm,
+            ["onSettled"] = OnSettled,
+            ["asChild"] = AsChild,
+            ["hrefLang"] = HrefLang,
+            ["ping"] = Ping,
+            ["referrerPolicy"] = ReferrerPolicy,
+            ["external"] = External,
+            ["newTabIndicator"] = NewTabIndicator,
+            ["newTabText"] = NewTabText,
+            ["currentHref"] = CurrentHref,
+            ["activeMatch"] = ActiveMatch,
+            ["ariaCurrentValue"] = AriaCurrentValue,
+            ["formAction"] = FormAction,
+            ["formMethod"] = FormMethod,
+            ["formEnctype"] = FormEnctype,
+            ["formTarget"] = FormTarget,
+            ["formNoValidate"] = FormNoValidate,
+            ["pendingOnSubmit"] = PendingOnSubmit,
+            ["navigate"] = Navigate,
+            ["controlRef"] = ControlRef,
+            ["a11yWarnings"] = A11yWarnings,
+            ["popupId"] = PopupId,
+            ["onThemeChange"] = OnThemeChange,
             ["tone"] = Tone,
             ["appearance"] = Appearance,
             ["fullWidth"] = FullWidth,
@@ -110,6 +581,10 @@ public partial class WarButton : IAsyncDisposable
             ["value"] = Value,
             ["pressed"] = Pressed,
             ["description"] = Description,
+            ["onPressedChange"] = OnPressedChange,
+            ["onOverflowChange"] = OnOverflowChange,
+            ["onContrastWarning"] = OnContrastWarning,
+            ["onDevWarning"] = OnDevWarning,
         });
     }
 
@@ -117,6 +592,30 @@ public partial class WarButton : IAsyncDisposable
     public async Task ReceiveOnClick(WarButtonClickDetail detail)
     {
         await OnClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonPressedChange(WarButtonButtonPressedChangeDetail detail)
+    {
+        await OnButtonPressedChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonOverflowChange(WarButtonButtonOverflowChangeDetail detail)
+    {
+        await OnButtonOverflowChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonContrastWarning(WarButtonButtonContrastWarningDetail detail)
+    {
+        await OnButtonContrastWarning.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonDevWarning(WarButtonButtonDevWarningDetail detail)
+    {
+        await OnButtonDevWarning.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

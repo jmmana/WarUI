@@ -4,6 +4,7 @@ import {
   createRowDataLoader,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Order {
   id: number;
@@ -62,68 +63,36 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const region = doc.createElement('select');
-    for (const name of Object.keys(counts)) region.add(new Option(name, name));
-    const regionLabel = doc.createElement('label');
-    regionLabel.append('Region ', region);
-    const latency = doc.createElement('input');
-    latency.type = 'range';
-    latency.min = '0';
-    latency.max = '2000';
-    latency.value = '100';
-    const latencyLabel = doc.createElement('label');
-    latencyLabel.append('Latency (ms) ', latency);
-    const random = doc.createElement('input');
-    random.type = 'checkbox';
-    const randomLabel = doc.createElement('label');
-    randomLabel.append(random, ' Randomise latency (300-2000 ms)');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Load status');
-    status.setAttribute('aria-live', 'polite');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Orders');
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Event log');
-
     const api = createGrid<Order>({
       batching: 'sync',
       rows: [],
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'name', field: 'name' },
+        { id: 'id', field: 'id', header: 'Id', width: 90 },
+        { id: 'name', field: 'name', header: 'Name', width: 260 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
+    const demo = mountGridDemo(target, {
+      grid: api,
+      label: 'Orders',
+      selection: 'none',
+      height: 260,
+    });
+    const status = demo.output('Load status', '', 'Load status');
+    const log = demo.log('Event log', 'Events');
     const overlay = createOverlay(api, { loadingDelayMs: 0 });
     const regions = new Map<number, string>();
     let current = 'EU';
-    const note = (text: string) => {
-      const li = doc.createElement('li');
-      li.textContent = text;
-      log.append(li);
-    };
-    const draw = () => {
-      const rows = api.getVisibleRows().map((row) => {
-        const tr = doc.createElement('tr');
-        for (const text of [String(row.id), row.name]) {
-          const td = doc.createElement('td');
-          td.textContent = text;
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(...rows);
-    };
+    let random: HTMLInputElement | undefined;
+    let latency = 100;
     const loader = createRowDataLoader<Order>(api, {
       overlay,
       rowDataLoader: (signal) => {
         const name = current;
-        const ms = random.checked
+        const ms = random?.checked
           ? 300 + Math.floor(Math.random() * 1700)
-          : Number(latency.value);
+          : latency;
         return new Promise<Order[]>((resolve, reject) => {
           const timer = setTimeout(
             () =>
@@ -143,28 +112,42 @@ export default {
       },
       onRowDataLoadStart: ({ requestId }) => {
         regions.set(requestId, current);
-        table.setAttribute('aria-busy', 'true');
-        status.textContent = `Loading ${current}`;
-        note(`${current}: started`);
+        demo.view.setBusy('dim', `Loading ${current}`);
+        status.value = `Loading ${current}`;
+        log.add(`${current}: started`);
       },
       onRowDataLoaded: ({ requestId, rowCount }) => {
-        table.setAttribute('aria-busy', 'false');
-        draw();
-        status.textContent = `Loaded ${rowCount} rows`;
-        note(`${regions.get(requestId)}: loaded`);
+        demo.view.setBusy('off');
+        status.value = `Loaded ${rowCount} rows`;
+        log.add(`${regions.get(requestId)}: loaded`);
       },
       onRowDataLoadError: ({ requestId }) => {
-        table.setAttribute('aria-busy', 'false');
-        status.textContent = 'Failed to load';
-        note(`${regions.get(requestId)}: failed`);
+        demo.view.setBusy('off');
+        status.value = 'Failed to load';
+        log.add(`${regions.get(requestId)}: failed`);
       },
       onRowDataLoadCancelled: ({ requestId }) =>
-        note(`${regions.get(requestId)}: cancelled`),
+        log.add(`${regions.get(requestId)}: cancelled`),
     });
-    region.addEventListener('change', () => {
-      current = region.value;
-      loader.reload();
-    });
-    target.append(regionLabel, latencyLabel, randomLabel, status, table, log);
+    demo.select(
+      'Region',
+      Object.keys(counts).map((name) => [name, name] as const),
+      (value) => {
+        current = value;
+        loader.reload();
+      },
+    );
+    demo.input(
+      'Latency (ms)',
+      { type: 'range', min: '0', max: '2000', value: '100' },
+      (value) => {
+        latency = Number(value);
+      },
+    );
+    random = demo.toggle(
+      'Randomise latency (300-2000 ms)',
+      false,
+      () => undefined,
+    );
   },
 } satisfies Example;

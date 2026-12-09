@@ -4,13 +4,29 @@ import {
   Component,
   ElementRef,
   effect,
+  forwardRef,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
+import type {
+  WarPasswordInputBreachCheck,
+  WarPasswordInputEstimator,
+  WarPasswordInputRandom,
+  WarPasswordInputValidator,
+} from '@warlockcode/warui';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
   value?: string;
+  name?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  hint?: string;
+  error?: string;
+  accessibleName?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -29,25 +45,90 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readonly?: boolean;
   reason?: string;
+  strengthMeter?: boolean;
+  meterStyle?: 'bar' | 'segments' | 'text';
+  estimator?: WarPasswordInputEstimator | undefined;
+  showRules?: boolean;
+  rulesOnFocus?: boolean;
+  requireClasses?: string;
+  policy?: '' | 'nist' | 'classic' | 'strict';
+  checkCommon?: boolean;
+  blocklist?: readonly string[] | ReadonlySet<string>;
+  breachCheck?: WarPasswordInputBreachCheck | undefined;
+  checkPatterns?: boolean;
+  personalData?: string[];
+  showEstimate?: boolean;
+  confirm?: boolean;
+  generator?: '' | 'password' | 'passphrase';
+  generatorLength?: number;
+  random?: WarPasswordInputRandom | undefined;
+  noPaste?: boolean;
+  whitespace?: 'allow' | 'trim' | 'reject';
+  passkey?: boolean;
+  virtualKeyboard?: boolean;
+  rememberMe?: boolean;
+  remember?: boolean;
+  lastUsed?: string;
+  forgotHref?: string;
+  maxAttempts?: number;
+  attempts?: number;
+  lockedUntil?: number;
+  retryAfter?: number;
+  validators?: readonly WarPasswordInputValidator[];
+  mode?: '' | 'sign-in' | 'sign-up';
+  wipeOnSubmit?: boolean;
+  caution?: boolean;
+  twoStep?: boolean;
+  help?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  vertical?: boolean;
+  textDirection?: 'ltr' | 'rtl' | 'auto';
+  messages?: Readonly<Record<string, string>>;
+  numberingSystem?: string;
+  ruleOrder?: 'policy' | 'alphabetical';
+  clock?: (() => number) | undefined;
 };
 
 @Component({
   selector: 'war-password-input-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => WarPasswordInput),
+      multi: true,
+    },
+  ],
   template: `
     <war-password-input
       #control
       (war-input)="handleonInput($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
+      (war-change)="handleonChange($event)"
+      (war-strength-change)="handleonStrengthChange($event)"
+      (war-action)="handleonAction($event)"
+      (war-passkey-request)="handleonPasskeyRequest($event)"
+      (war-remember-change)="handleonRememberChange($event)"
+      (war-continue)="handleonContinue($event)"
+      (focusout)="onTouched()"
     >
       <ng-content select="[slot='toggle']"></ng-content>
+      <ng-content select="[slot='prefix']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
+      <ng-content select="[slot='help']"></ng-content>
     </war-password-input>
   `,
 })
-export class WarPasswordInput {
+export class WarPasswordInput implements ControlValueAccessor {
   readonly value = input<string>();
+  readonly name = input<string>();
+  readonly required = input<boolean>();
+  readonly minLength = input<number>();
+  readonly maxLength = input<number>();
+  readonly hint = input<string>();
+  readonly error = input<string>();
+  readonly accessibleName = input<string>();
   readonly label = input<string>();
   readonly autocomplete = input<string>();
   readonly revealable = input<boolean>();
@@ -66,8 +147,56 @@ export class WarPasswordInput {
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
   readonly reason = input<string>();
+  readonly strengthMeter = input<boolean>();
+  readonly meterStyle = input<'bar' | 'segments' | 'text'>();
+  readonly estimator = input<WarPasswordInputEstimator | undefined>();
+  readonly showRules = input<boolean>();
+  readonly rulesOnFocus = input<boolean>();
+  readonly requireClasses = input<string>();
+  readonly policy = input<'' | 'nist' | 'classic' | 'strict'>();
+  readonly checkCommon = input<boolean>();
+  readonly blocklist = input<readonly string[] | ReadonlySet<string>>();
+  readonly breachCheck = input<WarPasswordInputBreachCheck | undefined>();
+  readonly checkPatterns = input<boolean>();
+  readonly personalData = input<string[]>();
+  readonly showEstimate = input<boolean>();
+  readonly confirm = input<boolean>();
+  readonly generator = input<'' | 'password' | 'passphrase'>();
+  readonly generatorLength = input<number>();
+  readonly random = input<WarPasswordInputRandom | undefined>();
+  readonly noPaste = input<boolean>();
+  readonly whitespace = input<'allow' | 'trim' | 'reject'>();
+  readonly passkey = input<boolean>();
+  readonly virtualKeyboard = input<boolean>();
+  readonly rememberMe = input<boolean>();
+  readonly remember = input<boolean>();
+  readonly lastUsed = input<string>();
+  readonly forgotHref = input<string>();
+  readonly maxAttempts = input<number>();
+  readonly attempts = input<number>();
+  readonly lockedUntil = input<number>();
+  readonly retryAfter = input<number>();
+  readonly validators = input<readonly WarPasswordInputValidator[]>();
+  readonly mode = input<'' | 'sign-in' | 'sign-up'>();
+  readonly wipeOnSubmit = input<boolean>();
+  readonly caution = input<boolean>();
+  readonly twoStep = input<boolean>();
+  readonly help = input<string>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly vertical = input<boolean>();
+  readonly textDirection = input<'ltr' | 'rtl' | 'auto'>();
+  readonly messages = input<Readonly<Record<string, string>>>();
+  readonly numberingSystem = input<string>();
+  readonly ruleOrder = input<'policy' | 'alphabetical'>();
+  readonly clock = input<(() => number) | undefined>();
   readonly input = output<CustomEvent<unknown>>();
   readonly visibilityChange = output<CustomEvent<unknown>>();
+  readonly change = output<CustomEvent<unknown>>();
+  readonly strengthChange = output<CustomEvent<unknown>>();
+  readonly action = output<CustomEvent<unknown>>();
+  readonly passkeyRequest = output<CustomEvent<unknown>>();
+  readonly rememberChange = output<CustomEvent<unknown>>();
+  readonly continue = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -75,8 +204,22 @@ export class WarPasswordInput {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
+      const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const minLength = this.minLength();
+      if (minLength !== undefined) control.minLength = minLength;
+      const maxLength = this.maxLength();
+      if (maxLength !== undefined) control.maxLength = maxLength;
+      const hint = this.hint();
+      if (hint !== undefined) control.hint = hint;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const accessibleName = this.accessibleName();
+      if (accessibleName !== undefined) control.accessibleName = accessibleName;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const autocomplete = this.autocomplete();
@@ -108,15 +251,122 @@ export class WarPasswordInput {
       const capsLockWarning = this.capsLockWarning();
       if (capsLockWarning !== undefined)
         control.capsLockWarning = capsLockWarning;
-      const disabled = this.disabled();
+      const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readonly = this.readonly();
       if (readonly !== undefined) control.readonly = readonly;
       const reason = this.reason();
       if (reason !== undefined) control.reason = reason;
+      const strengthMeter = this.strengthMeter();
+      if (strengthMeter !== undefined) control.strengthMeter = strengthMeter;
+      const meterStyle = this.meterStyle();
+      if (meterStyle !== undefined) control.meterStyle = meterStyle;
+      const estimator = this.estimator();
+      if (estimator !== undefined) control.estimator = estimator;
+      const showRules = this.showRules();
+      if (showRules !== undefined) control.showRules = showRules;
+      const rulesOnFocus = this.rulesOnFocus();
+      if (rulesOnFocus !== undefined) control.rulesOnFocus = rulesOnFocus;
+      const requireClasses = this.requireClasses();
+      if (requireClasses !== undefined) control.requireClasses = requireClasses;
+      const policy = this.policy();
+      if (policy !== undefined) control.policy = policy;
+      const checkCommon = this.checkCommon();
+      if (checkCommon !== undefined) control.checkCommon = checkCommon;
+      const blocklist = this.blocklist();
+      if (blocklist !== undefined) control.blocklist = blocklist;
+      const breachCheck = this.breachCheck();
+      if (breachCheck !== undefined) control.breachCheck = breachCheck;
+      const checkPatterns = this.checkPatterns();
+      if (checkPatterns !== undefined) control.checkPatterns = checkPatterns;
+      const personalData = this.personalData();
+      if (personalData !== undefined) control.personalData = personalData;
+      const showEstimate = this.showEstimate();
+      if (showEstimate !== undefined) control.showEstimate = showEstimate;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const generator = this.generator();
+      if (generator !== undefined) control.generator = generator;
+      const generatorLength = this.generatorLength();
+      if (generatorLength !== undefined)
+        control.generatorLength = generatorLength;
+      const random = this.random();
+      if (random !== undefined) control.random = random;
+      const noPaste = this.noPaste();
+      if (noPaste !== undefined) control.noPaste = noPaste;
+      const whitespace = this.whitespace();
+      if (whitespace !== undefined) control.whitespace = whitespace;
+      const passkey = this.passkey();
+      if (passkey !== undefined) control.passkey = passkey;
+      const virtualKeyboard = this.virtualKeyboard();
+      if (virtualKeyboard !== undefined)
+        control.virtualKeyboard = virtualKeyboard;
+      const rememberMe = this.rememberMe();
+      if (rememberMe !== undefined) control.rememberMe = rememberMe;
+      const remember = this.remember();
+      if (remember !== undefined) control.remember = remember;
+      const lastUsed = this.lastUsed();
+      if (lastUsed !== undefined) control.lastUsed = lastUsed;
+      const forgotHref = this.forgotHref();
+      if (forgotHref !== undefined) control.forgotHref = forgotHref;
+      const maxAttempts = this.maxAttempts();
+      if (maxAttempts !== undefined) control.maxAttempts = maxAttempts;
+      const attempts = this.attempts();
+      if (attempts !== undefined) control.attempts = attempts;
+      const lockedUntil = this.lockedUntil();
+      if (lockedUntil !== undefined) control.lockedUntil = lockedUntil;
+      const retryAfter = this.retryAfter();
+      if (retryAfter !== undefined) control.retryAfter = retryAfter;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const wipeOnSubmit = this.wipeOnSubmit();
+      if (wipeOnSubmit !== undefined) control.wipeOnSubmit = wipeOnSubmit;
+      const caution = this.caution();
+      if (caution !== undefined) control.caution = caution;
+      const twoStep = this.twoStep();
+      if (twoStep !== undefined) control.twoStep = twoStep;
+      const help = this.help();
+      if (help !== undefined) control.help = help;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const vertical = this.vertical();
+      if (vertical !== undefined) control.vertical = vertical;
+      const textDirection = this.textDirection();
+      if (textDirection !== undefined) control.textDirection = textDirection;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const ruleOrder = this.ruleOrder();
+      if (ruleOrder !== undefined) control.ruleOrder = ruleOrder;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
     });
   }
 
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+
+  writeValue(value: string | null): void {
+    this.formValue.set(value ?? '');
+  }
+
+  registerOnChange(callback: (value: string) => void): void {
+    this.onChange = callback;
+  }
+
+  registerOnTouched(callback: () => void): void {
+    this.onTouched = callback;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
   protected handleonInput(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
@@ -127,5 +377,42 @@ export class WarPasswordInput {
     const customEvent = event as CustomEvent<unknown>;
 
     this.visibilityChange.emit(customEvent);
+  }
+
+  protected handleonChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+    const value = this.control()?.nativeElement.value;
+    if (value !== undefined) this.onChange(value);
+    this.change.emit(customEvent);
+  }
+
+  protected handleonStrengthChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.strengthChange.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonPasskeyRequest(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.passkeyRequest.emit(customEvent);
+  }
+
+  protected handleonRememberChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rememberChange.emit(customEvent);
+  }
+
+  protected handleonContinue(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.continue.emit(customEvent);
   }
 }

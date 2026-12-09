@@ -1,15 +1,16 @@
-import { createGrid, INSTANCE_ATTRIBUTE } from '@warlockcode/warui-core';
+import { INSTANCE_ATTRIBUTE } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import {
+  createPeople,
+  createPeopleGrid,
+  mountGridDemo,
+  mountGridView,
+} from './_demo/index.js';
 
 const source = `const grid = createGrid({ rows, columns, inputTarget: hostElement });
 hostElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
 grid.setInputTarget(otherElement); // rebinds; the focused cell is preserved
 grid.dispose();                    // removes the handlers`;
-
-interface Row {
-  id: string;
-}
 
 export default {
   featureId: 'GRID-A01-F28',
@@ -57,9 +58,7 @@ export default {
   },
   render(target, values) {
     const doc = target.ownerDocument;
-    const rows: Row[] = ['Row 1', 'Row 2', 'Row 3', 'Row 4'].map((id) => ({
-      id,
-    }));
+    const people = createPeople(30);
     const hosts: HTMLElement[] = [];
     const apis = ['this', 'sibling'].map((name, index) => {
       const host = doc.createElement('div');
@@ -71,11 +70,8 @@ export default {
       host.setAttribute(INSTANCE_ATTRIBUTE, `f28-${name}`);
       host.tabIndex = index === 0 ? 0 : -1;
       hosts.push(host);
-      return createGrid<Row>({
-        batching: 'sync',
-        rows,
-        getRowId: (row) => row.id,
-        columns: [{ id: 'id', field: 'id' }],
+      return createPeopleGrid(30, {
+        rows: people,
         instanceId: `f28-${name}-${Math.random().toString(36).slice(2)}`,
         inputTarget: host,
       });
@@ -84,41 +80,57 @@ export default {
     apis.forEach((api, index) =>
       hosts[index]?.setAttribute(INSTANCE_ATTRIBUTE, api.getInstanceId()),
     );
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
+    const [first, second] = apis;
+    const [hostThis, hostSibling] = hosts;
+    if (!first || !second || !hostThis || !hostSibling) return;
+
+    // The core's logical focus is what the routed key moves: mark its row.
+    const cellClass = (index: number) => (row: { id: number }) =>
+      apis[index]?.getFocusedCell()?.rowId === String(row.id)
+        ? 'f28-focused'
+        : undefined;
+    const style = doc.createElement('style');
+    style.textContent =
+      '.wgd .wg-cell.f28-focused { font-weight: 700; box-shadow: inset 0 3px 0 var(--wgd-accent), inset 0 -3px 0 var(--wgd-accent); }';
+    const demo = mountGridDemo(target, {
+      grid: first,
+      label: 'This grid rows',
+      height: 220,
+      cellClass: cellClass(0),
+    });
+    demo.root.prepend(style);
+    // The host element that receives the routed key wraps the grid it routes to.
+    demo.view.element.replaceWith(hostThis);
+    hostThis.append(demo.view.element);
+    const siblingView = mountGridView(hostSibling, second, {
+      label: 'Sibling grid rows',
+      height: 220,
+      cellClass: cellClass(1),
+    });
+    const siblingBox = demo.box('Sibling grid');
+    siblingBox.style.gridColumn = '1 / -1';
+    siblingBox.append(hostSibling);
+    const status = demo.output('Input routing status', '', 'Routing');
     const paint = () => {
       const [a, b] = apis;
-      status.textContent = `This grid focus: ${a?.getFocusedCell()?.rowId ?? 'none'}; sibling focus: ${b?.getFocusedCell()?.rowId ?? 'none'}`;
-      hosts.forEach((host, index) => {
-        host.replaceChildren(
-          ...rows.map((row) => {
-            const line = doc.createElement('div');
-            line.textContent = row.id;
-            if (apis[index]?.getFocusedCell()?.rowId === row.id)
-              line.setAttribute('aria-current', 'true');
-            return line;
-          }),
-        );
-      });
+      status.value = `This grid focus: ${a?.getFocusedCell()?.rowId ?? 'none'}; sibling focus: ${b?.getFocusedCell()?.rowId ?? 'none'}`;
+      demo.refresh();
+      siblingView.refresh();
     };
     apis.forEach((api) => api.on('focus:changed', paint));
-    apis.forEach((api) => api.focusCell('Row 1', 'id'));
+    apis.forEach((api) => api.focusCell('0', 'id'));
     if (values.mounted === false) apis[0]?.setInputTarget(undefined);
-    target.append(
-      action(doc, 'Dispatch ArrowDown', () => {
-        const host = values.target === 'sibling' ? hosts[1] : hosts[0];
-        host?.dispatchEvent(
-          new KeyboardEvent('keydown', {
-            key: 'ArrowDown',
-            bubbles: true,
-            composed: true,
-          }),
-        );
-        paint();
-      }),
-      status,
-      ...hosts,
-    );
+    demo.button('Dispatch ArrowDown', () => {
+      const host = values.target === 'sibling' ? hostSibling : hostThis;
+      host.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowDown',
+          bubbles: true,
+          composed: true,
+        }),
+      );
+      paint();
+    });
     paint();
   },
 } satisfies Example;

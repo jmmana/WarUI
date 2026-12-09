@@ -5,11 +5,11 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 test('highlights the cells a reference resolves to', async ({ page }) => {
   await page.goto('/components/grid/GRID-A13-F03/');
   const status = page.getByRole('status', { name: 'Reference result' });
-  const table = page.getByRole('table', { name: 'Reference grid' });
+  const table = page.getByRole('grid', { name: 'Reference grid' });
   await expect(status).toContainText('Resolves to 9 cells (B2:D4)');
-  await expect(table.locator('td[data-referenced="true"]')).toHaveCount(9);
+  await expect(table.locator('[role=gridcell].is-crash')).toHaveCount(9);
   await page.getByLabel('Reference', { exact: true }).fill('A:A');
-  await expect(table.locator('td[data-referenced="true"]')).toHaveCount(10);
+  await expect(table.locator('[role=gridcell].is-crash')).toHaveCount(10);
   await page.getByLabel('Reference', { exact: true }).fill('C5:A1');
   await expect(status).toContainText('(A1:C5)');
   await page.getByLabel('Reference', { exact: true }).fill('Z99');
@@ -20,7 +20,7 @@ test('shifts letters in visual mode but not in columnId mode', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A13-F03/');
-  const table = page.getByRole('table', { name: 'Reference grid' });
+  const table = page.getByRole('grid', { name: 'Reference grid' });
   await expect(
     table.getByRole('columnheader', { name: 'Column C' }),
   ).toBeVisible();

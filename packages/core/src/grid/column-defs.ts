@@ -59,6 +59,8 @@ export interface TypedColumnDef<TRow extends object, TValue = unknown> {
   readonly minWidth?: number;
   readonly maxWidth?: number;
   readonly valueGetter?: (params: ValueGetterParams<TRow>) => TValue;
+  /** Keeps the `valueGetter` result per row. See `valueCache`. */
+  readonly cacheValue?: boolean;
 }
 
 export interface ResolvedColumnHeader {
@@ -188,6 +190,10 @@ export function resolveColumnDefs<TRow extends object>(
       ...(def.exportOrder !== undefined && { exportOrder: def.exportOrder }),
       ...(def.utility !== undefined && { utility: def.utility }),
       ...(read && { valueGetter: read }),
+      // A field is cheap to read; only real getters are worth caching.
+      ...(getter
+        ? def.cacheValue !== undefined && { cacheValue: def.cacheValue }
+        : { cacheValue: false }),
       ...(width !== undefined && { width }),
     });
     headers.push({

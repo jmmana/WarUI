@@ -1,4 +1,5 @@
 import { css, html, nothing, svg } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
 import type { SpinnerContext } from './spinner-shared.js';
 
 const MAX_RADIUS = 44;
@@ -90,16 +91,19 @@ export const ringStyles = css`
 `;
 
 /** Stroke width is in viewBox units, so it scales with the spinner size. */
-function strokeStyle(ctx: SpinnerContext): string {
+function strokeStyleMap(ctx: SpinnerContext): Readonly<Record<string, string | undefined>> {
   const width =
     ctx.strokeWidth === DEFAULT_STROKE
       ? `var(--war-spinner-stroke-width, ${DEFAULT_STROKE})`
       : String(ctx.strokeWidth);
-  const stroke =
-    ctx.gradient && ctx.gradientStops.length > 0
-      ? `; --war-spinner-arc-stroke: url(#${ctx.gradientId})`
-      : '';
-  return `stroke-width: ${width}; --war-spinner-cap: ${ctx.strokeCap}${stroke}`;
+  return {
+    'stroke-width': width,
+    '--war-spinner-cap': ctx.strokeCap,
+    '--war-spinner-arc-stroke':
+      ctx.gradient && ctx.gradientStops.length > 0
+        ? `url(#${ctx.gradientId})`
+        : undefined,
+  };
 }
 
 function renderGradient(ctx: SpinnerContext) {
@@ -147,31 +151,34 @@ export function renderRing(ctx: SpinnerContext) {
   return html`<svg
     part="ring indicator"
     class=${determinate ? 'ring' : 'ring turning'}
-    style=${strokeStyle(ctx)}
+    style=${styleMap(strokeStyleMap(ctx))}
     viewBox="0 0 100 100"
     aria-hidden="true"
     focusable="false"
   >
     ${renderGradient(ctx)}
     ${ctx.track
-      ? html`<circle
+      ? svg`<circle
           class="track"
           part="track"
           cx="50"
           cy="50"
           r=${radius}
-          style=${`stroke-opacity: ${ctx.trackOpacity}`}
+          style=${styleMap({ 'stroke-opacity': String(ctx.trackOpacity) })}
         ></circle>`
       : nothing}
-    <circle
+    ${svg`<circle
       part="progress-arc"
       class=${arcClass}
       cx="50"
       cy="50"
       r=${radius}
       pathLength=${AT_FULL}
-      style=${`stroke-dasharray: ${length} ${AT_FULL}`}
-    ></circle>
+      style=${styleMap({
+        'stroke-dasharray': `${length} ${AT_FULL}`,
+        '--war-spinner-dash-offset': String(AT_FULL - length),
+      })}
+    ></circle>`}
   </svg>`;
 }
 
@@ -182,7 +189,7 @@ function renderSegments(ctx: SpinnerContext) {
   return html`<svg
     part="ring indicator"
     class="ring"
-    style=${strokeStyle(ctx)}
+    style=${styleMap(strokeStyleMap(ctx))}
     viewBox="0 0 100 100"
     aria-hidden="true"
     focusable="false"
@@ -195,7 +202,10 @@ function renderSegments(ctx: SpinnerContext) {
         cy="50"
         r=${radius}
         pathLength="360"
-        style=${`stroke-dasharray: ${arc} 360; stroke-dashoffset: ${-(index * step + (step - arc) / 2)}`}
+        style=${styleMap({
+          'stroke-dasharray': `${arc} 360`,
+          'stroke-dashoffset': String(-(index * step + (step - arc) / 2)),
+        })}
       ></circle>`,
     )}
   </svg>`;

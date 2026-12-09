@@ -13,4 +13,41 @@ export {
   type WarFabOpenReason,
   type WarFabSize,
   type WarFabTooltipPlacement,
+  type WarFabActionContext,
+  type WarFabActionHandler,
+  type WarFabAnnounceLevel,
+  type WarFabContext,
+  type WarFabDensity,
+  type WarFabKey,
+  type WarFabMessages,
+  type WarFabMotion,
+  type WarFabPermissionCheck,
+  type WarFabPermissionResult,
+  type WarFabPermissionState,
+  type WarFabPluralForms,
+  type WarFabState,
+  type WarFabTextAlternative,
+  type WarFabTheme,
+  type WarFabClock,
+  type WarFabDiagnostics,
 } from './war-fab.js';
+export { formatFabMessage, setFabMessages } from './fab-messages.js';
+export {
+  FAB_DENSITIES,
+  FAB_PALETTES,
+  FAB_PARTS,
+  FAB_STATES,
+  FAB_THEMES,
+  FAB_TOKENS,
+  createFabTheme,
+  exportFabTokens,
+  fabPaletteColor,
+} from './fab-theme.js';
+export { fabTesting } from './fab-testing.js';
+export {
+  FAB_REFERENCE_STATES,
+  fabPseudoLocalize,
+  normalizeFabDigits,
+  renderStaticWarFab,
+} from './fab-platform.js';
+export { registerWarFab } from './fab-register.js';

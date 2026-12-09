@@ -20,4 +20,12 @@
     {
         <span slot="print">@PrintContent</span>
     }
+    @if (HeaderContent is not null)
+    {
+        <span slot="header">@HeaderContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
 </war-tooltip>
