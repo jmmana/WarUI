@@ -100,6 +100,17 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Currency input')).toHaveText('0.1 0');
     });
 
+    test('binds the active slide of the carousel and moves it from C#', async ({
+      page,
+    }) => {
+      const carousel = section(page, 'Carousel');
+      await expect(model(page, 'Carousel')).toHaveText('0 0');
+      await carousel.getByRole('button', { name: /next/i }).first().click();
+      await expect(model(page, 'Carousel')).toHaveText('1 1');
+      await carousel.getByRole('button', { name: 'Move from C#' }).click();
+      await expect(model(page, 'Carousel')).toHaveText('2 2');
+    });
+
     test('binds the section of the anchor', async ({ page }) => {
       await section(page, 'Anchor')
         .getByRole('link', { name: 'Usage' })

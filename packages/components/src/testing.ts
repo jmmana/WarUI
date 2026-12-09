@@ -5,6 +5,7 @@
  */
 export { createAlertDialogDriver } from './components/alert-dialog/alert-dialog-service.js';
 export { createBottomSheetDriver } from './components/bottom-sheet/sheet-driver.js';
+export { createCarouselDriver } from './components/carousel/carousel-driver.js';
 export { createResultPageDriver } from './components/result-page/testing.js';
 export { createScrollAreaDriver } from './components/scroll-area/scroll-area-driver.js';
 export { createTimelineDriver } from './components/timeline/timeline-driver.js';
