@@ -54,3 +54,9 @@ export {
   type WarSelectSource,
   type WarSelectSourceKind,
 } from './select-data.js';
+export type {
+  WarSelectPersistAdapter,
+  WarSelectPersistTarget,
+  WarSelectState,
+  WarSelectStateKey,
+} from './select-storage.js';

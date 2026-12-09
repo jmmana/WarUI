@@ -180,3 +180,12 @@ test('variants, links, clickable ellipsis and roving focus', async () => {
     buttons(roving).filter((button) => button.tabIndex === 0),
   ).toHaveLength(1);
 });
+
+test('overrides messages with plurals and reads native digits', async () => {
+  const element = await add({ 'total-items': '95', 'show-quick-jumper': '' });
+  element.messages = { paginationLabel: { other: 'Results' } };
+  await element.updateComplete;
+  expect(element.getMessage('paginationLabel')).toBe('Results');
+  expect(element.jump('٣')).toBe(true);
+  expect(element.page).toBe(3);
+});

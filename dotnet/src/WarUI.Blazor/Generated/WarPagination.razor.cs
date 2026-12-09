@@ -21,6 +21,7 @@ public sealed record WarPaginationStaleResponseDetail([property: JsonPropertyNam
 public sealed record WarPaginationCacheHitDetail([property: JsonPropertyName("page")] double Page);
 public sealed record WarPaginationPrefetchDetail([property: JsonPropertyName("page")] double Page);
 public sealed record WarPaginationRestoredDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("pageSize")] double PageSize);
+public sealed record WarPaginationLocaleLoadDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPaginationPageCorrectedDetail([property: JsonPropertyName("requested")] double Requested, [property: JsonPropertyName("applied")] double Applied);
 public sealed record WarPaginationConfigWarningDetail([property: JsonPropertyName("message")] string Message);
 
@@ -127,6 +128,12 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public string? BreakpointTarget { get; set; }
     [Parameter] public string? FocusStrategy { get; set; }
     [Parameter] public bool? KeyboardShortcuts { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public JsonElement? PartStyles { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<WarPaginationPageSizeChangeDetail> OnPageSizeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -146,6 +153,8 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public EventCallback<WarPaginationPrefetchDetail> OnPrefetch { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRefresh { get; set; }
     [Parameter] public EventCallback<WarPaginationRestoredDetail> OnRestored { get; set; }
+    [Parameter] public EventCallback<WarPaginationLocaleLoadDetail> OnLocaleLoad { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleError { get; set; }
     [Parameter] public EventCallback<WarPaginationPageCorrectedDetail> OnPageCorrected { get; set; }
     [Parameter] public EventCallback<WarPaginationConfigWarningDetail> OnConfigWarning { get; set; }
     [Parameter] public RenderFragment? InfoContent { get; set; }
@@ -232,6 +241,9 @@ public partial class WarPagination : IAsyncDisposable
         ["breakpoint-target"] = BreakpointTarget,
         ["focus-strategy"] = FocusStrategy,
         ["keyboard-shortcuts"] = KeyboardShortcuts,
+        ["numbering-system"] = NumberingSystem,
+        ["density"] = Density,
+        ["unstyled"] = Unstyled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -261,6 +273,8 @@ public partial class WarPagination : IAsyncDisposable
                 ["war-prefetch"] = nameof(ReceiveOnPrefetch),
                 ["war-refresh"] = nameof(ReceiveOnRefresh),
                 ["war-restored"] = nameof(ReceiveOnRestored),
+                ["war-locale-load"] = nameof(ReceiveOnLocaleLoad),
+                ["war-locale-error"] = nameof(ReceiveOnLocaleError),
                 ["war-page-corrected"] = nameof(ReceiveOnPageCorrected),
                 ["war-config-warning"] = nameof(ReceiveOnConfigWarning),
             });
@@ -364,6 +378,12 @@ public partial class WarPagination : IAsyncDisposable
             ["breakpointTarget"] = BreakpointTarget,
             ["focusStrategy"] = FocusStrategy,
             ["keyboardShortcuts"] = KeyboardShortcuts,
+            ["messages"] = Messages,
+            ["numberingSystem"] = NumberingSystem,
+            ["classNames"] = ClassNames,
+            ["partStyles"] = PartStyles,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
         });
     }
 
@@ -479,6 +499,18 @@ public partial class WarPagination : IAsyncDisposable
     public async Task ReceiveOnRestored(WarPaginationRestoredDetail detail)
     {
         await OnRestored.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleLoad(WarPaginationLocaleLoadDetail detail)
+    {
+        await OnLocaleLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleError(JsonElement detail)
+    {
+        await OnLocaleError.InvokeAsync(detail);
     }
 
     [JSInvokable]
