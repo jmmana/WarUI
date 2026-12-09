@@ -1187,6 +1187,82 @@ const demos: Record<string, ChartDemo> = {
       });
     },
   },
+  'A10-F02': {
+    expected:
+      'The React wrapper takes data as a prop, raises onItemClick and exposes the element through a ref.',
+    async setup({ element, doc, target, log }) {
+      const [
+        { WarCandlestickChart },
+        { createElement: h, useState },
+        { createRoot },
+      ] = await Promise.all([
+        import('@warlockcode/warui-react'),
+        import('react'),
+        import('react-dom/client'),
+      ]);
+      element.remove();
+      const host = doc.createElement('div');
+      target.append(host);
+      function Demo() {
+        const [clicked, setClicked] = useState('nothing clicked');
+        return h(
+          'div',
+          null,
+          h(WarCandlestickChart, {
+            label: 'React candles',
+            data: daily,
+            visibleCount: 60,
+            onItemClick: (e: CustomEvent<{ key?: string }>) => {
+              setClicked(`clicked ${e.detail.key}`);
+              log(`React onItemClick: ${e.detail.key}`);
+            },
+          }),
+          h('p', null, `State: ${clicked}`),
+        );
+      }
+      createRoot(host).render(h(Demo));
+    },
+  },
+  'A10-F03': {
+    expected:
+      'The Angular component takes data as a signal input, raises itemClick and works without zones.',
+    async setup({ element, log }) {
+      try {
+        const { setupAngular } =
+          await import('./candlestick-chart-angular-demo.js');
+        await setupAngular(element, daily, log);
+      } catch (error) {
+        // Unit tests run without the Angular build; the docs site has it.
+        log(`The Angular wrapper is not available here: ${String(error)}`);
+      }
+    },
+  },
+  'A10-F04': {
+    expected:
+      'The Vue component takes data as a prop and emits item-click with the candle.',
+    async setup({ element, log }) {
+      const [{ WarCandlestickChart }, { createApp, h, ref }] =
+        await Promise.all([import('@warlockcode/warui-vue'), import('vue')]);
+      const host = element.ownerDocument.createElement('div');
+      element.replaceWith(host);
+      const clicked = ref('nothing clicked');
+      createApp({
+        render: () =>
+          h('div', [
+            h(WarCandlestickChart, {
+              label: 'Vue candles',
+              data: daily,
+              visibleCount: 60,
+              onItemClick: (e: CustomEvent<{ key?: string }>) => {
+                clicked.value = `clicked ${e.detail.key}`;
+                log(`Vue emitted item-click: ${e.detail.key}`);
+              },
+            }),
+            h('p', `State: ${clicked.value}`),
+          ]),
+      }).mount(host);
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {
