@@ -1144,7 +1144,7 @@ export class WarScatterChart extends WarChartElement {
           ? 'dark'
           : 'light'
         : this.theme;
-    const css = exportTokens(name as 'light' | 'dark', scope);
+    const css = exportTokens(name, scope);
     const palette =
       (themes as Record<string, Record<string, string>>)[name] ?? {};
     const ratio = contrast(palette['on-surface'], palette['surface']);

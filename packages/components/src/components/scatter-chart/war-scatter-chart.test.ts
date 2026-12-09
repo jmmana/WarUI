@@ -141,7 +141,7 @@ describe('axis breaks', () => {
       ...element.shadowRoot!.querySelectorAll('[part="axis"] text'),
     ]
       .map((n) => n.textContent)
-      .filter((t) => /^\d+$/.test(t!));
+      .filter((t) => /^\d+$/.test(t));
     expect(ticks.some((t) => Number(t) > 20 && Number(t) < 480)).toBe(false);
   });
   it('reverses an axis', async () => {
