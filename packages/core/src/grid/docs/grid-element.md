@@ -84,7 +84,12 @@ Element, after `defineWarGrid()`:
 | `groupingApi`           |                  | The `createRowGrouping` kit while grouping is on: `expandAll`, `collapseAll`, `setGroupBy`, `setFilter`...                                                                                                               |
 | `validation`            |                  | `WarGridValidationOptions`: `rules`, `validators`, `warnings`, `rowValidators`, `gridValidators`, `trigger`, `invalidEdit`, `savePolicy`, `summary`. `validationApi`: `validate`, `save`, `setServerErrors`, `getIssues` |
 | `changes`               |                  | `WarGridChangesOptions`: pending changes, undo, validated paste, `sync` (rollback, retry, conflicts, log). `changesApi` while set                                                                                        |
-| `toolbar`               |                  | `WarGridToolbarOptions`: `search`, `density`, `columns` chooser, `items`                                                                                                                                                 |
+| `sideBar`               |                  | `true` or `WarGridSideBarOptions`: `position`, `panels` (`columns`, `filters`, your own), `defaultPanel`, `width`, `minWidth`, `maxWidth`, `resizable`, `hiddenByDefault`                                                |
+| `commands`              |                  | `WarGridCommand[]`: `id`, `label`, `category`, `shortcut`, `isEnabled`, `run`, `allowInEditor`                                                                                                                           |
+| `commandPalette`        |                  | `true` or `{ shortcut, maxResults, recentCount, global }`; `Mod+K` by default                                                                                                                                            |
+| `menuOptions`           |                  | `{ typeahead, loop, touch: { longPressMs, presentation, sheetBreakpoint } }` for every grid menu                                                                                                                         |
+| `persistence`           |                  | `{ key, storage, include }`: keeps the chrome state in `localStorage`, `sessionStorage` or your own storage                                                                                                              |
+| `toolbar`               |                  | `WarGridToolbarOptions`: `search`, `density`, `columns` chooser, `export`, `items`                                                                                                                                       |
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
 | `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
@@ -138,12 +143,48 @@ errorMessage, ...parameters }] } }` with `Required`, `Range` (`minimum`,
 `MaxLength` (`length`), `RegularExpression` (`pattern`) and `EmailAddress`.
 
 Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
-`scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
+`scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`,
+`registerCommand(command)`, `unregisterCommand(id)`, `executeCommand(id, args?)`,
+`openCommandPalette()`, `openToolPanel(id)`, `closeToolPanel()`,
+`getOpenedToolPanel()`, `refreshToolPanel(id)`, `exportData(format, options?)`,
+`getChromeState()`, `applyChromeState(state)`.
+
+### Menus, sidebar, commands and export
+
+Every grid menu is an ARIA menu with one item in the tab order, arrows, Home,
+End, typeahead, Escape and Tab. `PopupMenuItem` takes `separator`, `shortcut`
+and `command`. A long press opens the menu on touch screens; under
+`sheetBreakpoint` it is a bottom sheet whose submenus open as their own view.
+In a popover a submenu is listed indented under its parent, not as a flyout.
+
+A command is written once (`commands` or `registerCommand`) and is used by its
+`shortcut`, by the palette, by a menu item (`{ id, label: '', command }`) and by
+a toolbar item (`{ id, command }`): they share its label and enabled state.
+`builtInCommandIds` lists the built-in ones (columns, sorting, filters,
+density, panels, export). Shortcuts do not fire in a cell editor unless
+`allowInEditor` is set.
+
+The `columns` panel hides, shows and reorders columns (reordering assigns
+`columns`, so it needs that property) and, while `grouping` is set, adds and
+removes row groups with buttons; it has no drag and drop and no column tree.
+The `filters` panel edits `filterModel`, the same model as the filter row; it
+does not host the typed filters of `filters`. There is no pivot panel.
+
+`exportData` and `toolbar.export` write CSV, TSV and JSON themselves and load
+the XLSX writer on demand. `onBeforeExport` cancels any format and replaces the
+rows of all but XLSX.
+
+`getChromeState()` returns `{ version: 1, density, sideBar: { open, width },
+recentCommands }`. A state of another version is ignored. With `persistence` it
+is written 300 ms after the last change and read once when the element
+connects. Nothing is sent over the network.
 
 Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-group-change`,
 `war-group-expand-change`, `war-tree-expand-change`, `war-validation-change`,
-`war-changes-change`, `war-save-error`, `war-error`.
+`war-changes-change`, `war-save-error`, `war-menu-open`, `war-menu-focus`,
+`war-tool-panel-change`, `war-tool-panel-resize`, `war-command-execute`,
+`war-export`, `war-chrome-state-change`, `war-error`.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need
