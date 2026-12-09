@@ -39,29 +39,43 @@ export default createDiagramFeatureExample({
     },
   ],
   setup(element) {
-    const model = createDiagramModel();
-    model.addNode(
+    const nodes = [
       table('users', 40, 40, [
         { id: 'id', name: 'id', type: 'INTEGER', pk: true },
         { id: 'email', name: 'email', type: 'VARCHAR(255)', unique: true },
         { id: 'bio', name: 'bio', type: 'TEXT', nullable: true },
       ]),
-    );
-    model.addNode(
       table('orders', 420, 90, [
         { id: 'id', name: 'id', type: 'INTEGER', pk: true },
         { id: 'user_id', name: 'user_id', type: 'INTEGER', fk: true },
         { id: 'total', name: 'total', type: 'NUMERIC(10,2)' },
       ]),
-    );
-    model.addConnector(
+      {
+        id: 'ship',
+        type: 'process',
+        shape: 'flow.terminator',
+        x: 760,
+        y: 120,
+        width: 130,
+        height: 56,
+        data: { label: 'Ship order' },
+      },
+    ];
+    const connectors = [
       createErRelationship(
         'users-orders',
         { nodeId: 'users', portId: 'id:r' },
         { nodeId: 'orders', portId: 'user_id:l' },
       ),
-    );
-    element.model = model;
+      {
+        id: 'orders-ship',
+        source: { nodeId: 'orders', portId: 'total:r' },
+        target: { nodeId: 'ship' },
+        type: 'orthogonal',
+        targetDecorator: 'arrow',
+      },
+    ];
+    Object.assign(element, { nodes, connectors });
     element.fitToContent();
   },
 });
