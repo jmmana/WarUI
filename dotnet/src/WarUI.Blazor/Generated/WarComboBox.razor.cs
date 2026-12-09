@@ -15,6 +15,7 @@ public sealed record WarComboBoxRejectDetail([property: JsonPropertyName("text")
 public sealed record WarComboBoxStateChangeDetail([property: JsonPropertyName("dirty")] bool Dirty, [property: JsonPropertyName("touched")] bool Touched);
 public sealed record WarComboBoxOpenRequestDetail([property: JsonPropertyName("open")] bool Open);
 public sealed record WarComboBoxFilteringDetail([property: JsonPropertyName("query")] string Query);
+public sealed record WarComboBoxWarningDetail([property: JsonPropertyName("code")] string Code, [property: JsonPropertyName("message")] string Message);
 public sealed record WarComboBoxVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
 
 public partial class WarComboBox : IAsyncDisposable
@@ -111,6 +112,27 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? LoadMoreText { get; set; }
     [Parameter] public JsonElement? ResolveLabels { get; set; }
     [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Catalog { get; set; }
+    [Parameter] public bool? Pseudo { get; set; }
+    [Parameter] public JsonElement? Sort { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public JsonElement? Status { get; set; }
+    [Parameter] public string? StatusMessage { get; set; }
+    [Parameter] public bool? FloatingLabel { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? ClearIcon { get; set; }
+    [Parameter] public string? ToggleIcon { get; set; }
+    [Parameter] public string? CheckIcons { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public bool? KeepFilter { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public bool? DevWarnings { get; set; }
+    [Parameter] public string? SuppressWarnings { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -155,7 +177,10 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSelecting { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCreated { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRemoved { get; set; }
+    [Parameter] public EventCallback<WarComboBoxWarningDetail> OnWarning { get; set; }
     [Parameter] public EventCallback<WarComboBoxVirtualRangeDetail> OnVirtualRange { get; set; }
+    [Parameter] public RenderFragment? ToggleIconContent { get; set; }
+    [Parameter] public RenderFragment? LoadingContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
@@ -222,6 +247,24 @@ public partial class WarComboBox : IAsyncDisposable
         ["selectable-groups"] = SelectableGroups,
         ["infinite-scroll"] = InfiniteScroll,
         ["load-more-text"] = LoadMoreText,
+        ["locale"] = Locale,
+        ["pseudo"] = Pseudo,
+        ["size"] = Size,
+        ["variant"] = Variant,
+        ["density"] = Density,
+        ["status-message"] = StatusMessage,
+        ["floating-label"] = FloatingLabel,
+        ["unstyled"] = Unstyled,
+        ["clear-icon"] = ClearIcon,
+        ["toggle-icon"] = ToggleIcon,
+        ["check-icons"] = CheckIcons,
+        ["lazy"] = Lazy,
+        ["restore-scroll"] = RestoreScroll,
+        ["keep-filter"] = KeepFilter,
+        ["test-id"] = TestId,
+        ["test-mode"] = TestMode,
+        ["dev-warnings"] = DevWarnings,
+        ["suppress-warnings"] = SuppressWarnings,
         ["value"] = Value,
         ["placeholder"] = Placeholder,
         ["label"] = Label,
@@ -272,6 +315,7 @@ public partial class WarComboBox : IAsyncDisposable
                 ["war-selecting"] = nameof(ReceiveOnSelecting),
                 ["war-created"] = nameof(ReceiveOnCreated),
                 ["war-removed"] = nameof(ReceiveOnRemoved),
+                ["war-warning"] = nameof(ReceiveOnWarning),
                 ["war-virtual-range"] = nameof(ReceiveOnVirtualRange),
             });
         }
@@ -365,6 +409,27 @@ public partial class WarComboBox : IAsyncDisposable
             ["loadMoreText"] = LoadMoreText,
             ["resolveLabels"] = ResolveLabels,
             ["keyBindings"] = KeyBindings,
+            ["locale"] = Locale,
+            ["catalog"] = Catalog,
+            ["pseudo"] = Pseudo,
+            ["sort"] = Sort,
+            ["size"] = Size,
+            ["variant"] = Variant,
+            ["density"] = Density,
+            ["status"] = Status,
+            ["statusMessage"] = StatusMessage,
+            ["floatingLabel"] = FloatingLabel,
+            ["unstyled"] = Unstyled,
+            ["clearIcon"] = ClearIcon,
+            ["toggleIcon"] = ToggleIcon,
+            ["checkIcons"] = CheckIcons,
+            ["lazy"] = Lazy,
+            ["restoreScroll"] = RestoreScroll,
+            ["keepFilter"] = KeepFilter,
+            ["testId"] = TestId,
+            ["testMode"] = TestMode,
+            ["devWarnings"] = DevWarnings,
+            ["suppressWarnings"] = SuppressWarnings,
             ["options"] = Options,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
@@ -492,6 +557,12 @@ public partial class WarComboBox : IAsyncDisposable
     public async Task ReceiveOnRemoved(JsonElement detail)
     {
         await OnRemoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnWarning(WarComboBoxWarningDetail detail)
+    {
+        await OnWarning.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarComboBoxCatalog,
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
@@ -110,6 +111,27 @@ type NativeElement = HTMLElement & {
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
     Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+  locale?: string;
+  catalog?: WarComboBoxCatalog | undefined;
+  pseudo?: boolean;
+  sort?: '' | 'asc' | 'desc' | 'relevance';
+  size?: 'sm' | 'md' | 'lg';
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  density?: 'compact' | 'default' | 'comfortable';
+  status?: '' | 'success' | 'warning' | 'danger';
+  statusMessage?: string;
+  floatingLabel?: boolean;
+  unstyled?: boolean;
+  clearIcon?: string;
+  toggleIcon?: string;
+  checkIcons?: string;
+  lazy?: boolean;
+  restoreScroll?: boolean;
+  keepFilter?: boolean;
+  testId?: string;
+  testMode?: boolean;
+  devWarnings?: boolean;
+  suppressWarnings?: string;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -171,9 +193,12 @@ type NativeElement = HTMLElement & {
       (war-selecting)="handleonSelecting($event)"
       (war-created)="handleonCreated($event)"
       (war-removed)="handleonRemoved($event)"
+      (war-warning)="handleonWarning($event)"
       (war-virtual-range)="handleonVirtualRange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='toggle-icon']"></ng-content>
+      <ng-content select="[slot='loading']"></ng-content>
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
       <ng-content select="[slot='empty']"></ng-content>
@@ -291,6 +316,29 @@ export class WarComboBox implements ControlValueAccessor {
   readonly keyBindings = input<
     Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined
   >();
+  readonly locale = input<string>();
+  readonly catalog = input<WarComboBoxCatalog | undefined>();
+  readonly pseudo = input<boolean>();
+  readonly sort = input<'' | 'asc' | 'desc' | 'relevance'>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly variant = input<
+    'outlined' | 'filled' | 'underlined' | 'borderless'
+  >();
+  readonly density = input<'compact' | 'default' | 'comfortable'>();
+  readonly status = input<'' | 'success' | 'warning' | 'danger'>();
+  readonly statusMessage = input<string>();
+  readonly floatingLabel = input<boolean>();
+  readonly unstyled = input<boolean>();
+  readonly clearIcon = input<string>();
+  readonly toggleIcon = input<string>();
+  readonly checkIcons = input<string>();
+  readonly lazy = input<boolean>();
+  readonly restoreScroll = input<boolean>();
+  readonly keepFilter = input<boolean>();
+  readonly testId = input<string>();
+  readonly testMode = input<boolean>();
+  readonly devWarnings = input<boolean>();
+  readonly suppressWarnings = input<string>();
   readonly options = input<readonly unknown[]>();
   readonly value = input<string>();
   readonly placeholder = input<string>();
@@ -341,6 +389,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly selecting = output<CustomEvent<{ value: unknown }>>();
   readonly created = output<CustomEvent<{ value: unknown }>>();
   readonly removed = output<CustomEvent<{ value: unknown }>>();
+  readonly warning = output<CustomEvent<{ code: string; message: string }>>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
 
@@ -529,6 +578,49 @@ export class WarComboBox implements ControlValueAccessor {
       if (resolveLabels !== undefined) control.resolveLabels = resolveLabels;
       const keyBindings = this.keyBindings();
       if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const catalog = this.catalog();
+      if (catalog !== undefined) control.catalog = catalog;
+      const pseudo = this.pseudo();
+      if (pseudo !== undefined) control.pseudo = pseudo;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const status = this.status();
+      if (status !== undefined) control.status = status;
+      const statusMessage = this.statusMessage();
+      if (statusMessage !== undefined) control.statusMessage = statusMessage;
+      const floatingLabel = this.floatingLabel();
+      if (floatingLabel !== undefined) control.floatingLabel = floatingLabel;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const clearIcon = this.clearIcon();
+      if (clearIcon !== undefined) control.clearIcon = clearIcon;
+      const toggleIcon = this.toggleIcon();
+      if (toggleIcon !== undefined) control.toggleIcon = toggleIcon;
+      const checkIcons = this.checkIcons();
+      if (checkIcons !== undefined) control.checkIcons = checkIcons;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const keepFilter = this.keepFilter();
+      if (keepFilter !== undefined) control.keepFilter = keepFilter;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const devWarnings = this.devWarnings();
+      if (devWarnings !== undefined) control.devWarnings = devWarnings;
+      const suppressWarnings = this.suppressWarnings();
+      if (suppressWarnings !== undefined)
+        control.suppressWarnings = suppressWarnings;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const value = this.value() ?? this.formValue();
@@ -707,6 +799,12 @@ export class WarComboBox implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ value: unknown }>;
 
     this.removed.emit(customEvent);
+  }
+
+  protected handleonWarning(event: Event): void {
+    const customEvent = event as CustomEvent<{ code: string; message: string }>;
+
+    this.warning.emit(customEvent);
   }
 
   protected handleonVirtualRange(event: Event): void {
