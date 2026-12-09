@@ -3,6 +3,8 @@ export const en = {
   drawerLabel: 'Drawer',
   drawerResize: 'Resize drawer',
   drawerLoading: 'Loading',
+  drawerOpened: 'opened',
+  drawerClosed: 'closed',
 };
 
 export const es = {
@@ -10,4 +12,6 @@ export const es = {
   drawerLabel: 'Panel lateral',
   drawerResize: 'Cambiar tamaño del panel',
   drawerLoading: 'Cargando',
+  drawerOpened: 'abierto',
+  drawerClosed: 'cerrado',
 };

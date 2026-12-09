@@ -93,12 +93,101 @@ Element, after `defineWarGrid()`:
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
 | `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
+| `emptyRows`             | `empty-rows`     | Rules empty rows down to the bottom of a short grid                                                                                                                                                                      |
 | `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
 | `label`                 | `label`          | Accessible name of the grid                                                                                                                                                                                              |
-| `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                                                                                                                                                        |
+| `theme`                 | `theme`          | Sets `data-war-theme` on the host: `light`, `dark`, `high-contrast` or `auto`                                                                                                                                            |
+| `density`               | `density`        | `compact`, `standard` or `comfortable` rows; the toolbar density list changes the same setting                                                                                                                           |
 | `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                                                                                                                                                        |
+
+`serverData.mode` picks how server rows arrive: `pages` (default), `infinite`
+(the next block is appended while scrolling; `totalCount` may be `NaN` and a
+short block ends the list) or `window` (the scrollbar covers `totalCount`, only
+the blocks in view are requested and `maxCachedBlocks` are kept). Sort and
+filter changes start over. `subscribe(push)` streams `{ update, add, remove }`
+by row id; in `window` and `pages` an addition or removal reloads the rows in
+view. Browsers limit the height of a scrolling area, so `window` suits up to
+about 400,000 rows at the default density.
+
+`columns[].group` takes a path (`['2027', 'Q1']`) for nested header bands.
+`columnGroups['2027/Q1'] = { collapsible, collapsed }` adds a button (Alt+Left
+and Alt+Right on a header); `toggleColumnGroup(key)` does the same and
+`war-column-group-change` reports it. A collapsed group follows
+`columns[].groupShow` (`open` or `closed`), or keeps its first column. Sorting,
+widths and scroll are kept.
+
+`spreadsheet` (or `{ paste, fill, clear, summary }`) selects a cell range by
+drag, Shift+click or Shift+arrows, copies and pastes tab-separated text, fills
+with Ctrl/Cmd+D and Ctrl/Cmd+R, clears with Delete and shows count, sum and
+average (`war-range-change`). Only `editable` columns are written; each write is
+validated and reported like an inline edit, and with `changes` it joins the
+pending changes and undo. It is off with `grouping` and `treeData`.
+
+The range also has a fill handle (drag to repeat or continue a number, date,
+weekday, month or text series; double click to fill down beside the data next
+to it), Ctrl/Cmd+X to cut, Ctrl/Cmd+A to select all and Ctrl/Cmd+Shift+arrows to
+jump to the edge of the data. Copied strings that look like formulas get a
+leading quote (`formulaGuard: false` turns it off). `aggregates` picks what the
+summary shows, including `min` and `max`. `fillHandle`, `cut` and `selectAll`
+can be switched off.
+
+`formulas` (or `{ columns, maxFormulaLength, maxAstDepth, maxRangeCells }`)
+calculates, in the columns that opt in, cells whose value starts with `=` (GRID-A13): arithmetic,
+comparisons, `&`, `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `ABS`, `ROUND`, `IF`,
+`AND`, `OR`, `NOT`, `CONCAT` and `LEN`. `A1` is the first column of `columns` in
+the first row of `rowData`; sorting and filtering do not move references.
+Sorting, filtering, totals and export use the results, the editor opens on the
+formula, and errors show as `#DIV/0!`, `#NAME?`, `#REF!` or `#CYCLE!`. The text
+is parsed, never run (no `eval`), and the engine is a separate chunk loaded only
+when the property is set. **Evaluation is opt-in per column**: list the ids in
+`formulas.columns` or set `allowFormulas: true` on the column
+(`allowFormulas: false` wins over the list). Everything else stays literal text,
+even with `formulas={true}`. Never opt in a column that holds untrusted text: a
+formula there can read any other cell of the grid.
+Filling down or right (handle, Ctrl+D, Ctrl+R) and pasting what the grid itself copied move the relative references of a formula (`$A$1`, `A$1` and `$A1` stay
+anchored; a reference pushed off the sheet gives `#REF!`). Text pasted from elsewhere is never shifted. Validation sees the formula
+text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
+external `grid`.
+
+`pivot` (`{ rows, columns, values: [{ columnId, aggregate }], expandedDepth,
+grandTotal, blankLabel, grandTotalLabel }`, GRID-A18) summarizes `rowData`: the
+`rows` fields become levels that open and close (button, Enter, Left and
+Right), each distinct value of the `columns` fields becomes a column under its
+headers, and every cell aggregates the `values`. `format` and `valueFormatter`
+of the value column apply. The code is a separate chunk loaded only when the
+property is set. A new `rowData` array rebuilds the summary; mutating rows does
+not. Summary cells are read-only and unsorted, filters act on the summary rows,
+and a column can appear once in `values`. Not combined with `grouping`,
+`treeData`, `detail`, `serverData`, `changes`, `formulas` or an external `grid`.
+
+`columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
+draws only the columns in view, two more on each side, the pinned ones and the
+active one; `aria-colcount` and `aria-colindex` still describe all of them.
+Columns need no measuring: widths come from `columns[].width` (140 px by
+default). With column groups the header keeps every cell.
+
+`caption` shows a title above the grid and names it when there is no `label`;
+`description` is read with the name (`aria-describedby`); `announce` speaks the
+sort order and the row count after filtering, in the language of `locale`. All
+three are also attributes. Roles, `aria-rowcount`, `aria-colcount`, `aria-sort`
+and the keyboard pattern are always on.
+
+`columns[].format` (`{ type: 'number' | 'currency' | 'date', currency,
+currencyField, options }`) shows values with `Intl` in the language of `locale`
+and follows it when it changes; sorting still uses the raw value and a
+`valueFormatter` wins. For right-to-left languages set `dir="rtl"` on the
+element or an ancestor: columns, pinning, resizing and arrow keys mirror. Built-in
+texts are English and Spanish; other languages pass them in `localeText` and
+`viewOptions.texts`.
+
+Slow `valueGetter`s are cached with `gridOptions.valueCache` (every getter
+column) or `columns[].cacheValue` (one column): a getter then runs once per row
+until the row object changes. `expireOn: 'anyChange'` is for getters that read
+other rows, `'manual'` keeps values by row id until
+`api.clearValueCache(rowIds?)`. Clearing does not re-sort; call
+`element.refresh()` to redraw.
 
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
@@ -168,7 +257,7 @@ The `columns` panel hides, shows and reorders columns (reordering assigns
 `columns`, so it needs that property) and, while `grouping` is set, adds and
 removes row groups with buttons; it has no drag and drop and no column tree.
 The `filters` panel edits `filterModel`, the same model as the filter row; it
-does not host the typed filters of `filters`. There is no pivot panel.
+does not host the typed filters of `filters`. There is no pivot panel; set `pivot`.
 
 `exportData` and `toolbar.export` write CSV, TSV and JSON themselves and load
 the XLSX writer on demand. `onBeforeExport` cancels any format and replaces the
@@ -185,6 +274,14 @@ Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-changes-change`, `war-save-error`, `war-menu-open`, `war-menu-focus`,
 `war-tool-panel-change`, `war-tool-panel-resize`, `war-command-execute`,
 `war-export`, `war-chrome-state-change`, `war-error`.
+`war-before-cell-edit` (`rowId`, `columnId`, `oldValue`, `newValue`) fires
+before an inline edit or spreadsheet write; `preventDefault()` keeps the old
+value.
+
+`syncGroup` (attribute `sync-group`) links grids of the same document or shadow
+root: they mirror selection (by row id), sorting (by column id), filters and
+scroll. `syncOptions` (`selection`, `sort`, `filter`, `scroll`) switches any of
+them off.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need
@@ -253,6 +350,10 @@ external `grid`, `grouping` or `treeData`. Scrolling through unloaded windows is
 not on the element yet: use `createGrid` with `rowModel: 'remote'`.
 
 ## Typed editors and column groups
+
+`columns[].editorOptions` may be a function of the row, for cascading choices.
+`columns[].headerClass` is a class name or a rule over the shown rows. The
+export option `loadRows` fetches every row of a server-backed grid.
 
 An `editable` column picks its input with `editor`: `text` (default), `number`,
 `date` (values are `YYYY-MM-DD` text), `select` (with `editorOptions`),

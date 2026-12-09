@@ -19,6 +19,7 @@ type NativeElement = HTMLElement & {
   defaultOpen?: boolean;
   disabled?: boolean;
   locked?: boolean;
+  readOnly?: boolean;
   headingLevel?: number;
   subtitlePosition?: 'below' | 'inline';
   iconPosition?: 'start' | 'end';
@@ -39,6 +40,7 @@ export interface WarAccordionItemProps extends Omit<
   | 'defaultOpen'
   | 'disabled'
   | 'locked'
+  | 'readOnly'
   | 'headingLevel'
   | 'subtitlePosition'
   | 'iconPosition'
@@ -57,6 +59,7 @@ export interface WarAccordionItemProps extends Omit<
   defaultOpen?: boolean;
   disabled?: boolean;
   locked?: boolean;
+  readOnly?: boolean;
   headingLevel?: number;
   subtitlePosition?: 'below' | 'inline';
   iconPosition?: 'start' | 'end';
@@ -79,6 +82,7 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       defaultOpen,
       disabled,
       locked,
+      readOnly,
       headingLevel,
       subtitlePosition,
       iconPosition,
@@ -106,6 +110,7 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
       if (disabled !== undefined) node.disabled = disabled;
       if (locked !== undefined) node.locked = locked;
+      if (readOnly !== undefined) node.readOnly = readOnly;
       if (headingLevel !== undefined) node.headingLevel = headingLevel;
       if (subtitlePosition !== undefined)
         node.subtitlePosition = subtitlePosition;
