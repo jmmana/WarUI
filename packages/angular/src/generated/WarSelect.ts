@@ -285,6 +285,7 @@ type NativeElement = HTMLElement & {
   selectionBehavior?: 'toggle' | 'replace';
   optionLocked?: string | ((option: unknown, index: number) => unknown);
   maxTags?: number;
+  overflowPopover?: boolean;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
   tagOrder?:
@@ -696,6 +697,7 @@ export class WarSelect implements ControlValueAccessor {
     string | ((option: unknown, index: number) => unknown)
   >();
   readonly maxTags = input<number>();
+  readonly overflowPopover = input<boolean>();
   readonly tagDisplay = input<'chips' | 'summary'>();
   readonly summaryThreshold = input<number>();
   readonly tagOrder = input<
@@ -1355,6 +1357,9 @@ export class WarSelect implements ControlValueAccessor {
       if (optionLocked !== undefined) control.optionLocked = optionLocked;
       const maxTags = this.maxTags();
       if (maxTags !== undefined) control.maxTags = maxTags;
+      const overflowPopover = this.overflowPopover();
+      if (overflowPopover !== undefined)
+        control.overflowPopover = overflowPopover;
       const tagDisplay = this.tagDisplay();
       if (tagDisplay !== undefined) control.tagDisplay = tagDisplay;
       const summaryThreshold = this.summaryThreshold();

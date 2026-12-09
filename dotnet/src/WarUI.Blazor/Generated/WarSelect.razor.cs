@@ -257,6 +257,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? SelectionBehavior { get; set; }
     [Parameter] public JsonElement? OptionLocked { get; set; }
     [Parameter] public double? MaxTags { get; set; }
+    [Parameter] public bool? OverflowPopover { get; set; }
     [Parameter] public string? TagDisplay { get; set; }
     [Parameter] public double? SummaryThreshold { get; set; }
     [Parameter] public JsonElement? TagOrder { get; set; }
@@ -496,6 +497,7 @@ public partial class WarSelect : IAsyncDisposable
         ["group-select"] = GroupSelect,
         ["selection-behavior"] = SelectionBehavior,
         ["max-tags"] = MaxTags,
+        ["overflow-popover"] = OverflowPopover,
         ["tag-display"] = TagDisplay,
         ["summary-threshold"] = SummaryThreshold,
         ["confirm-selection"] = ConfirmSelection,
@@ -813,6 +815,7 @@ public partial class WarSelect : IAsyncDisposable
             ["selectionBehavior"] = SelectionBehavior,
             ["optionLocked"] = OptionLocked,
             ["maxTags"] = MaxTags,
+            ["overflowPopover"] = OverflowPopover,
             ["tagDisplay"] = TagDisplay,
             ["summaryThreshold"] = SummaryThreshold,
             ["tagOrder"] = TagOrder,

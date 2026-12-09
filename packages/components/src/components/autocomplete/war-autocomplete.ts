@@ -428,6 +428,7 @@ export class WarAutocomplete extends WarElement {
       dataSource: this.dataSource,
       debounceMs: this.debounce,
       minLength: this.minLength,
+      ...this.sourceOptionsOverride(),
     });
     this.source = source;
     this.unsubscribeSource = source.subscribe(() => this.requestUpdate());
@@ -439,6 +440,37 @@ export class WarAutocomplete extends WarElement {
     this.source?.dispose();
     this.source = undefined;
     this.sourceItems = undefined;
+  }
+
+  /** More options for the async source. */
+  protected sourceOptionsOverride(): Partial<
+    import('@warlockcode/warui-core').AsyncSourceOptions<unknown>
+  > {
+    return {};
+  }
+
+  /** Content at the top and bottom of the list. */
+  protected renderListStart(): unknown {
+    return nothing;
+  }
+
+  protected renderListEnd(): unknown {
+    return nothing;
+  }
+
+  /** Shown when nothing matches. */
+  protected renderEmpty(): unknown {
+    return this.noResultsText;
+  }
+
+  /** Extra part names of one option. */
+  protected optionParts(option: OptionItem<unknown>): string {
+    void option;
+    return '';
+  }
+
+  protected renderGroupHeader(header: GroupHeaderRow): unknown {
+    return header.label;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -869,7 +901,7 @@ export class WarAutocomplete extends WarElement {
       )}
       aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
-      part=${isActive ? 'option option-active' : 'option'}
+      part=${`${isActive ? 'option option-active' : 'option'}${this.optionParts(option)}`}
       role="option"
       id="${this.uid}-opt-${option.id}"
       aria-selected=${String(this.isSelected(option))}
@@ -887,7 +919,7 @@ export class WarAutocomplete extends WarElement {
     </div>`;
   }
 
-  private renderGroups(
+  protected renderGroups(
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
@@ -909,7 +941,7 @@ export class WarAutocomplete extends WarElement {
             role="presentation"
             id="${this.uid}-group-${index}"
           >
-            ${header.label}
+            ${this.renderGroupHeader(header)}
           </div>
           ${options.map((option) => this.renderOption(option, results, active))}
         </div>`,
@@ -979,6 +1011,7 @@ export class WarAutocomplete extends WarElement {
           @scroll=${this.onScroll}
           aria-label=${ifDefined(this.label || undefined)}
         >
+          ${this.renderListStart()}
           ${
             results.length === 0
               ? this.source?.state === 'loading'
@@ -992,7 +1025,7 @@ export class WarAutocomplete extends WarElement {
                   : this.source && this.source.state !== 'empty'
                     ? nothing
                     : html`<div part="empty" role="presentation">
-                        ${this.noResultsText}
+                        ${this.renderEmpty()}
                       </div>`
               : this.virtualActive
                 ? this.renderVirtual(results, active)
@@ -1002,6 +1035,7 @@ export class WarAutocomplete extends WarElement {
                       this.renderOption(option, results, active),
                     )
           }
+          ${this.renderListEnd()}
         </div>
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
