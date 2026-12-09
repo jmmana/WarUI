@@ -48,6 +48,7 @@ export class WarAccordionItem extends WarElement {
     defaultOpen: { type: Boolean, attribute: 'default-open' },
     disabled: { type: Boolean, reflect: true },
     locked: { type: Boolean, reflect: true },
+    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
     headingLevel: { type: Number, attribute: 'heading-level' },
     subtitlePosition: { type: String, attribute: 'subtitle-position' },
     iconPosition: { type: String, attribute: 'icon-position' },
@@ -76,6 +77,8 @@ export class WarAccordionItem extends WarElement {
   declare disabled: boolean;
   /** Set by the accordion when the open item cannot be collapsed. */
   declare locked: boolean;
+  /** Stays focusable and readable but cannot be toggled by the user. */
+  declare readOnly: boolean;
   /** ARIA heading level of the header. */
   declare headingLevel: number;
   declare subtitlePosition: WarAccordionItemSubtitlePosition;
@@ -97,6 +100,7 @@ export class WarAccordionItem extends WarElement {
     this.defaultOpen = false;
     this.disabled = false;
     this.locked = false;
+    this.readOnly = false;
     this.headingLevel = 3;
     this.subtitlePosition = 'below';
     this.iconPosition = 'start';
@@ -143,7 +147,7 @@ export class WarAccordionItem extends WarElement {
   };
 
   #activate(): void {
-    if (this.disabled || this.locked) return;
+    if (this.disabled || this.locked || this.readOnly) return;
     const unhandled = this.dispatchEvent(
       new CustomEvent('war-accordion-item-toggle', {
         bubbles: true,
@@ -175,7 +179,7 @@ export class WarAccordionItem extends WarElement {
           id="${this.#id}-trigger"
           aria-controls="${this.#id}-panel"
           aria-expanded=${this.expanded ? 'true' : 'false'}
-          aria-disabled=${this.locked ? 'true' : nothing}
+          aria-disabled=${this.locked || this.readOnly ? 'true' : nothing}
           ?disabled=${this.disabled}
           @click=${this.#activate}
         >
