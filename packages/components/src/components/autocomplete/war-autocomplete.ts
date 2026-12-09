@@ -74,6 +74,24 @@ let nextId = 0;
  * @attr {string} loading-more-text - Text of the row shown while a next page loads.
  * @attr {string} end-text - Text shown after the last page (empty = hidden).
  * @attr {boolean} show-total - Show "Showing N of T" when the source reports a total.
+ * @attr {boolean} open-on-focus - Open the list when the field gets focus.
+ * @attr {boolean} click-toggle - Clicking the field while the list is open closes it.
+ * @attr {boolean} select-on-tab - Tab commits the highlighted option before focus moves on.
+ * @attr {string} icon-field - Option field with a leading icon (text or emoji).
+ * @attr {string} meta-field - Option field shown as trailing text (a badge or shortcut).
+ * @attr {boolean} dividers - Draw a line between options.
+ * @attr {string} header-text - Fixed text row above the options.
+ * @attr {string} footer-text - Fixed text row below the options.
+ * @attr {string} disabled-reason-field - Option field explaining why an option is disabled.
+ * @attr {boolean} truncate - Cut long labels with an ellipsis and show the full text as a tooltip.
+ * @attr {string} popup-placement - Where the list opens: bottom (default) or top.
+ * @attr {string} list-width - List width: match (the field, default), auto (content) or min (at least the field).
+ * @csspart header - Fixed header row of the list.
+ * @csspart footer-text - Fixed footer row of the list.
+ * @csspart icon - Leading icon of an option.
+ * @csspart meta - Trailing text of an option.
+ * @csspart reason - Why an option is disabled.
+ * @cssprop --war-autocomplete-gap - Space between the field and the list.
  * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
  * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
@@ -148,6 +166,18 @@ export class WarAutocomplete extends WarElement {
     endText: { attribute: 'end-text' },
     showTotal: { type: Boolean, attribute: 'show-total' },
     dedupeKey: { attribute: false },
+    openOnFocus: { type: Boolean, attribute: 'open-on-focus' },
+    clickToggle: { type: Boolean, attribute: 'click-toggle' },
+    selectOnTab: { type: Boolean, attribute: 'select-on-tab' },
+    iconField: { attribute: 'icon-field' },
+    metaField: { attribute: 'meta-field' },
+    dividers: { type: Boolean, reflect: true },
+    headerText: { attribute: 'header-text' },
+    footerText: { attribute: 'footer-text' },
+    disabledReasonField: { attribute: 'disabled-reason-field' },
+    truncate: { type: Boolean, reflect: true },
+    popupPlacement: { attribute: 'popup-placement', reflect: true },
+    listWidth: { attribute: 'list-width', reflect: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -202,6 +232,52 @@ export class WarAutocomplete extends WarElement {
       }
       [part='listbox'][hidden] {
         display: none;
+      }
+      [part='listbox'] {
+        margin-block-start: var(--war-autocomplete-gap, var(--war-space-xs));
+      }
+      :host([popup-placement='top']) [part='listbox'] {
+        inset-block-end: 100%;
+        margin-block-start: 0;
+        margin-block-end: var(--war-autocomplete-gap, var(--war-space-xs));
+      }
+      :host([list-width='auto']) [part='listbox'] {
+        inset-inline-end: auto;
+        min-inline-size: max-content;
+      }
+      :host([list-width='min']) [part='listbox'] {
+        inset-inline-end: auto;
+        min-inline-size: 100%;
+        inline-size: max-content;
+      }
+      :host([dividers]) [part~='option'] + [part~='option'] {
+        border-block-start: var(--war-border-width) solid
+          var(--war-color-border);
+      }
+      [part='header'],
+      [part='footer-text'] {
+        padding: var(--war-space-xs) var(--war-control-padding-inline);
+        font-size: var(--war-font-size-sm);
+        opacity: 0.8;
+      }
+      [part='icon'] {
+        margin-inline-end: var(--war-space-xs);
+      }
+      [part='meta'] {
+        float: inline-end;
+        margin-inline-start: var(--war-space-sm);
+        font-size: var(--war-font-size-sm);
+        opacity: 0.8;
+      }
+      [part='reason'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        font-style: italic;
+      }
+      :host([truncate]) [part~='option'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       [part='spacer'] {
         inline-size: 100%;
@@ -295,6 +371,18 @@ export class WarAutocomplete extends WarElement {
   declare protected open: boolean;
   declare private tick: number;
   declare loadingDelay: number;
+  declare openOnFocus: boolean;
+  declare clickToggle: boolean;
+  declare selectOnTab: boolean;
+  declare iconField: string | undefined;
+  declare metaField: string | undefined;
+  declare dividers: boolean;
+  declare headerText: string;
+  declare footerText: string;
+  declare disabledReasonField: string | undefined;
+  declare truncate: boolean;
+  declare popupPlacement: 'bottom' | 'top';
+  declare listWidth: 'match' | 'auto' | 'min';
   declare inputRateMode: 'debounce' | 'throttle';
   declare throttleEdges: 'both' | 'leading' | 'trailing';
   declare retryText: string;
@@ -371,6 +459,15 @@ export class WarAutocomplete extends WarElement {
     this.open = false;
     this.tick = 0;
     this.loadingDelay = 0;
+    this.openOnFocus = false;
+    this.clickToggle = false;
+    this.selectOnTab = false;
+    this.dividers = false;
+    this.headerText = '';
+    this.footerText = '';
+    this.truncate = false;
+    this.popupPlacement = 'bottom';
+    this.listWidth = 'match';
     this.inputRateMode = 'debounce';
     this.throttleEdges = 'both';
     this.retryText = 'Retry';
@@ -737,8 +834,19 @@ export class WarAutocomplete extends WarElement {
 
   /** The inside of one option row. */
   protected renderOptionContent(option: OptionItem<unknown>): unknown {
-    return html`${this.renderLabel(option)}
-    ${option.description ? html`<span part="description">${option.description}</span>` : nothing}`;
+    const field = (name: string | undefined): string => {
+      const item = option.item;
+      if (!name || item === null || typeof item !== 'object') return '';
+      const raw = (item as Record<string, unknown>)[name];
+      return typeof raw === 'string' || typeof raw === 'number'
+        ? String(raw)
+        : '';
+    };
+    const icon = field(this.iconField);
+    const meta = field(this.metaField);
+    const reason = option.disabled ? field(this.disabledReasonField) : '';
+    return html`${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}${meta ? html`<span part="meta">${meta}</span>` : nothing}${this.renderLabel(option)}
+    ${option.description ? html`<span part="description">${option.description}</span>` : nothing}${reason ? html`<span part="reason">${reason}</span>` : nothing}`;
   }
 
   /** Content before the input, inside the field row. */
@@ -972,9 +1080,13 @@ export class WarAutocomplete extends WarElement {
         } else if (result === 'cleared') event.preventDefault();
         break;
       }
-      case 'Tab':
+      case 'Tab': {
+        const active = this.tracker.active;
+        if (this.selectOnTab && this.open && active && !active.disabled)
+          this.model.select(this.optionModel.committedOf(active));
         this.setOpen(false);
         break;
+      }
     }
   };
 
@@ -1150,6 +1262,7 @@ export class WarAutocomplete extends WarElement {
       part=${`${isActive ? 'option option-active' : 'option'}${this.optionParts(option)}`}
       role="option"
       id="${this.uid}-opt-${option.id}"
+      title=${ifDefined(this.truncate ? option.label : undefined)}
       aria-selected=${String(this.isSelected(option))}
       aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
       @mousedown=${(e: Event) => e.preventDefault()}
@@ -1229,7 +1342,11 @@ export class WarAutocomplete extends WarElement {
             this.model.compositionEnd(text);
             this.source?.input(text);
           }}
-          @click=${() => this.setOpen(true)}
+          @focus=${() => {
+            if (this.openOnFocus && !this.open) this.setOpen(true);
+          }}
+          @click=${() =>
+            this.setOpen(this.clickToggle && this.open ? false : true)}
         />
         ${
           showClear
@@ -1262,6 +1379,7 @@ export class WarAutocomplete extends WarElement {
           @scroll=${this.onScroll}
           aria-label=${ifDefined(this.label || undefined)}
         >
+          ${this.headerText ? html`<div part="header" role="presentation">${this.headerText}</div>` : nothing}
           ${this.renderListStart()}
           ${
             results.length === 0
@@ -1298,6 +1416,7 @@ export class WarAutocomplete extends WarElement {
                     )
           }
           ${this.renderListEnd()} ${this.renderPaging(results.length)}
+          ${this.footerText ? html`<div part="footer-text" role="presentation">${this.footerText}</div>` : nothing}
         </div>
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span

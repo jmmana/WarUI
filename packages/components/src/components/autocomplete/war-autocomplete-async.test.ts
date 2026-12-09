@@ -295,7 +295,7 @@ describe('paging', () => {
     await flush(el);
     expect(part(el, 'loading-more')?.textContent.trim()).toBe('More coming');
     expect(part(el, 'status')?.textContent).toBe('More coming');
-    release({ items: ["c"] } as never);
+    release({ items: ['c'] } as never);
     await flush(el);
     expect(part(el, 'loading-more')).toBeNull();
   });
@@ -448,5 +448,106 @@ describe('paging', () => {
     expect(el.hasMore).toBe(true);
     expect(typeof el.retry).toBe('function');
     expect(el.requestPending).toBe(false);
+  });
+});
+
+describe('open behaviour, option rendering and popup layout', () => {
+  const objs = [
+    { name: 'Alpha', icon: 'A1', tag: 'new', why: 'Sold out', off: false },
+    { name: 'Beta', icon: 'B1', tag: 'hot', why: 'Sold out', off: true },
+  ];
+  const make = (setup: (e: WarAutocomplete) => void) =>
+    create((e) => {
+      e.options = objs;
+      e.textField = 'name';
+      e.valueField = 'name';
+      setup(e);
+    });
+  const key = async (el: WarAutocomplete, k: string) => {
+    input(el).dispatchEvent(
+      new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }),
+    );
+    await el.updateComplete;
+  };
+
+  it('A09-F01 opens on focus', async () => {
+    const el = await make((e) => (e.openOnFocus = true));
+    input(el).dispatchEvent(new FocusEvent('focus'));
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('A09-F02 click toggles the open list', async () => {
+    const el = await make((e) => (e.clickToggle = true));
+    input(el).click();
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+    input(el).click();
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('A09-F09 Tab commits the active option', async () => {
+    const el = await make((e) => (e.selectOnTab = true));
+    await key(el, 'ArrowDown');
+    await key(el, 'Tab');
+    expect(input(el).value).toBe('Alpha');
+  });
+
+  it('A09-F09 without select-on-tab Tab commits nothing', async () => {
+    const el = await make(() => undefined);
+    await key(el, 'ArrowDown');
+    await key(el, 'Tab');
+    expect(input(el).value).toBe('');
+  });
+
+  it('A05-F04/F06 render a leading icon and trailing meta', async () => {
+    const el = await make((e) => {
+      e.iconField = 'icon';
+      e.metaField = 'tag';
+    });
+    await key(el, 'ArrowDown');
+    expect(part(el, 'icon')?.textContent).toBe('A1');
+    expect(part(el, 'icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(part(el, 'meta')?.textContent).toBe('new');
+  });
+
+  it('A05-F09 reflects dividers', async () => {
+    const el = await make((e) => (e.dividers = true));
+    expect(el.hasAttribute('dividers')).toBe(true);
+  });
+
+  it('A05-F13/F14 render header and footer rows outside the options', async () => {
+    const el = await make((e) => {
+      e.headerText = 'Pick one';
+      e.footerText = '2 items';
+    });
+    expect(part(el, 'header')?.textContent.trim()).toBe('Pick one');
+    expect(part(el, 'footer-text')?.textContent.trim()).toBe('2 items');
+    expect(el.shadowRoot!.querySelectorAll('[role=option]').length).toBe(2);
+  });
+
+  it('A05-F16 explains why an option is disabled', async () => {
+    const el = await make((e) => {
+      e.disabledField = 'off';
+      e.disabledReasonField = 'why';
+    });
+    expect(el.shadowRoot!.querySelectorAll('[part=reason]').length).toBe(1);
+    expect(part(el, 'reason')?.textContent).toBe('Sold out');
+  });
+
+  it('A05-F18 truncation adds the full text as a tooltip', async () => {
+    const el = await make((e) => (e.truncate = true));
+    expect(part(el, 'option')?.getAttribute('title')).toBe('Alpha');
+    expect(el.hasAttribute('truncate')).toBe(true);
+  });
+
+  it('A12-F02/F03 reflect popup placement and width', async () => {
+    const el = await make((e) => {
+      e.popupPlacement = 'top';
+      e.listWidth = 'min';
+    });
+    expect(el.getAttribute('popup-placement')).toBe('top');
+    expect(el.getAttribute('list-width')).toBe('min');
   });
 });
