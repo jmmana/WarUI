@@ -908,9 +908,7 @@ test('DIAG-A02-F06 draws inside and outside strokes with a clip path and a mask'
   const strokeOf = (id: string) =>
     shapeOf(element, id).querySelector<SVGPathElement>('.node-stroke');
   expect(strokeOf('mid')).toBeNull();
-  expect(strokeOf('in')!.style.getPropertyValue('stroke-width')).toBe(
-    'calc(2 * 6)',
-  );
+  expect(strokeOf('in')!.style.getPropertyValue('stroke-width')).toBe('12');
   expect(strokeOf('in')!.style.getPropertyValue('clip-path')).toContain('url(');
   expect(strokeOf('out')!.style.getPropertyValue('mask')).toContain('url(');
   expect(nodePath(element, 'in').style.stroke).toBe('none');

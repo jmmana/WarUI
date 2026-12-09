@@ -82,7 +82,7 @@ function nodeLabel(node: DiagramNode): string {
  * @csspart node - The outline of a rendered node.
  * @cssprop --war-diagram-node-fill - Fill of nodes without a fill of their own.
  * @cssprop --war-diagram-node-stroke - Outline colour of nodes.
- * @cssprop --war-diagram-node-stroke-width - Outline width of nodes.
+ * @cssprop --war-diagram-node-stroke-width - Outline width of nodes, as a length such as `2px`.
  * @cssprop --war-diagram-node-label - Label colour of nodes.
  * @cssprop --war-diagram-selection - Outline colour of selected nodes.
  * @cssprop --war-diagram-highlight - Outline colour of highlighted nodes.
@@ -279,7 +279,7 @@ export class WarDiagram extends WarElement {
       .node-stroke {
         fill: var(--war-diagram-node-fill, var(--war-color-primary-container));
         stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
-        stroke-width: var(--war-diagram-node-stroke-width, 2);
+        stroke-width: var(--war-diagram-node-stroke-width, 2px);
       }
       .node-stroke,
       .node-decoration {
@@ -288,7 +288,7 @@ export class WarDiagram extends WarElement {
       }
       .node-decoration {
         stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
-        stroke-width: var(--war-diagram-node-stroke-width, 2);
+        stroke-width: var(--war-diagram-node-stroke-width, 2px);
       }
       .pattern-ink {
         stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
@@ -1466,9 +1466,12 @@ export class WarDiagram extends WarElement {
     const width = number(style.strokeWidth, 0, 200);
     if (alignment === 'center') set(stroke, 'stroke-width', width);
     else {
-      // Draw twice the width and keep the half on the wanted side.
+      // Draw twice the width and keep the half on the wanted side. The value
+      // is a plain number: Firefox rejects a unitless calc() here.
       stroke['stroke-width'] =
-        `calc(2 * ${width ?? 'var(--war-diagram-node-stroke-width, 2)'})`;
+        width === undefined
+          ? 'calc(2 * var(--war-diagram-node-stroke-width, 2px))'
+          : String(Number(width) * 2);
       const reach = Number(width ?? 2) * 2 + 4;
       if (alignment === 'inside')
         stroke['clip-path'] = define(

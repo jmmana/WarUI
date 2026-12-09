@@ -103,6 +103,7 @@ test('WarDiagram fills, strokes and shadows are painted as authored', async ({
   expect(await strokeOf('inside', 'clip-path')).toMatch(/^url\(/);
   expect(await strokeOf('outside', 'mask-image')).toMatch(/^url\(/);
   expect(await strokeOf('inside', 'stroke-width')).toBe('24px');
+  expect(await strokeOf('outside', 'stroke-width')).toBe('24px');
   await expect(
     diagram(page).locator('[data-node-id="center"] .node-stroke'),
   ).toHaveCount(0);
@@ -129,6 +130,8 @@ test('WarDiagram resolves the cascade, states, classes and tokens', async ({
   await page.goto('/components/diagram/DIAG-A02-F18/');
   const inspector = page.getByLabel('Style inspector');
   await expect(inspector).toContainText('Node review; states: none');
+  // Late layout shifts would move the node from under a resting pointer.
+  await page.waitForLoadState('networkidle');
   await outline(page, 'partner').hover();
   await expect(inspector).toContainText('Node partner; states: hover');
   await expect(inspector).toContainText('fill: #e0f2fe  <- state:hover');
