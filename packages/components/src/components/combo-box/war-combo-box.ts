@@ -15,6 +15,12 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
+import {
+  formatMessage,
+  pseudoLocalize,
+  type WarComboBoxCatalog,
+  type WarComboBoxMessages,
+} from './combo-messages.js';
 
 /** How the typed text is matched against option labels. */
 export type WarComboBoxFilterMode =
@@ -58,23 +64,6 @@ const field = (item: unknown, name: string | undefined): unknown =>
   name && item && typeof item === 'object'
     ? (item as Record<string, unknown>)[name]
     : undefined;
-
-/** Texts shown by the validation messages; `{count}` is replaced. */
-export interface WarComboBoxMessages {
-  required: string;
-  min: string;
-  max: string;
-  strict: string;
-  checking: string;
-}
-
-const MESSAGES: WarComboBoxMessages = {
-  required: 'Please fill in this field.',
-  min: 'Select at least {count}.',
-  max: 'Select at most {count}.',
-  strict: 'Pick a value from the list.',
-  checking: 'Checking…',
-};
 
 const CREATE = 'war-create';
 const ALL = 'war-select-all';
@@ -169,6 +158,30 @@ const fold = (text: string, caseSensitive: boolean, plain: boolean): string => {
  * @fires {CustomEvent<{value: unknown}>} war-selecting - Cancelable, before an option is selected.
  * @fires {CustomEvent<{value: unknown}>} war-created - A new value was created.
  * @fires {CustomEvent<{value: unknown}>} war-removed - A value was removed.
+ * @attr {string} locale - Locale for messages, sorting, case folding and word breaks.
+ * @attr {boolean} pseudo - Pseudo-localize built-in texts.
+ * @attr {string} sort - asc, desc or relevance.
+ * @attr {string} size - sm, md or lg.
+ * @attr {string} variant - outlined, filled, underlined or borderless.
+ * @attr {string} density - compact, default or comfortable.
+ * @attr {string} status - success, warning or danger.
+ * @attr {string} status-message - Text shown with the status.
+ * @attr {boolean} floating-label - Label that rests inside the empty field.
+ * @attr {boolean} unstyled - Drop the visual styling and keep the behaviour.
+ * @attr {string} clear-icon - Mark of the clear button.
+ * @attr {string} toggle-icon - Mark of the drop-down button.
+ * @attr {string} check-icons - Checked and unchecked marks.
+ * @attr {boolean} lazy - Render the options only while the list is open.
+ * @attr {boolean} restore-scroll - Reopen at the same scroll position.
+ * @attr {boolean} keep-filter - Reopen with the last typed filter.
+ * @attr {string} test-id - Prefix of a data-testid on every part.
+ * @attr {boolean} test-mode - No debounce and no animation.
+ * @attr {boolean} dev-warnings - Report misconfiguration.
+ * @attr {string} suppress-warnings - Warning codes to ignore.
+ * @fires {CustomEvent<{code: string, message: string}>} war-warning - A development warning.
+ * @slot toggle-icon - Content of the drop-down button.
+ * @slot loading - Loading indicator.
+ * @csspart status-message - Text of the status.
  * @slot header - Content at the top of the list.
  * @slot footer - Content at the bottom of the list.
  * @slot empty - Shown when nothing matches.
@@ -276,6 +289,31 @@ export class WarComboBox extends WarAutocomplete {
     loadMoreText: { attribute: 'load-more-text' },
     resolveLabels: { attribute: false },
     keyBindings: { attribute: false },
+    locale: {},
+    catalog: { attribute: false },
+    pseudo: { type: Boolean },
+    sort: {},
+    size: { reflect: true },
+    variant: { reflect: true },
+    density: { reflect: true },
+    status: { reflect: true },
+    statusMessage: { attribute: 'status-message' },
+    floatingLabel: {
+      type: Boolean,
+      attribute: 'floating-label',
+      reflect: true,
+    },
+    unstyled: { type: Boolean, reflect: true },
+    clearIcon: { attribute: 'clear-icon' },
+    toggleIcon: { attribute: 'toggle-icon' },
+    checkIcons: { attribute: 'check-icons' },
+    lazy: { type: Boolean },
+    restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
+    keepFilter: { type: Boolean, attribute: 'keep-filter' },
+    testId: { attribute: 'test-id' },
+    testMode: { type: Boolean, attribute: 'test-mode' },
+    devWarnings: { type: Boolean, attribute: 'dev-warnings' },
+    suppressWarnings: { attribute: 'suppress-warnings' },
     expanded: { state: true },
     focused: { state: true },
     validatorMessage: { state: true },
@@ -394,6 +432,30 @@ export class WarComboBox extends WarAutocomplete {
   /** Extra shortcuts, such as `ctrl+k`: an action name or a function. */
   declare keyBindings:
     Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+  /** Locale tag for messages, sorting, case folding and word breaking. */
+  declare locale: string;
+  declare catalog: WarComboBoxCatalog | undefined;
+  declare pseudo: boolean;
+  declare sort: '' | 'asc' | 'desc' | 'relevance';
+  declare size: 'sm' | 'md' | 'lg';
+  declare variant: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  declare density: 'compact' | 'default' | 'comfortable';
+  declare status: '' | 'success' | 'warning' | 'danger';
+  declare statusMessage: string;
+  declare floatingLabel: boolean;
+  declare unstyled: boolean;
+  declare clearIcon: string;
+  declare toggleIcon: string;
+  /** Checked and unchecked marks, separated by a space. */
+  declare checkIcons: string;
+  declare lazy: boolean;
+  declare restoreScroll: boolean;
+  declare keepFilter: boolean;
+  declare testId: string;
+  declare testMode: boolean;
+  declare devWarnings: boolean;
+  /** Warning codes to ignore, separated by spaces. */
+  declare suppressWarnings: string;
   declare private expanded: boolean;
   declare private focused: boolean;
   declare private validatorMessage: string;
@@ -415,6 +477,10 @@ export class WarComboBox extends WarAutocomplete {
   private readonly resolved = new Map<unknown, unknown>();
   private readonly asked = new Set<unknown>();
   private cleanupPopup: (() => void) | undefined;
+  private readonly warned = new Set<string>();
+  private lastScroll = 0;
+  private keptQuery = '';
+  private wasOpen = false;
   private matchCount = 0;
   private lastQuery: string | undefined;
   private spoken = '';
@@ -430,7 +496,7 @@ export class WarComboBox extends WarAutocomplete {
     this.filterPredicate = undefined;
     this.maxResults = 0;
     this.openOnFocus = false;
-    this.toggleLabel = 'Show options';
+    this.toggleLabel = '';
     this.multiple = false;
     this.values = undefined;
     this.defaultValues = undefined;
@@ -443,7 +509,7 @@ export class WarComboBox extends WarAutocomplete {
     this.blurBehavior = 'revert';
     this.escapeBehavior = 'revert';
     this.creatable = false;
-    this.createLabel = 'Create "{text}"';
+    this.createLabel = '';
     this.createValue = undefined;
     this.validateTag = undefined;
     this.delimiters = '';
@@ -453,7 +519,7 @@ export class WarComboBox extends WarAutocomplete {
     this.chipLayout = 'wrap';
     this.maxChips = 0;
     this.collapseOnBlur = false;
-    this.summaryText = '{count} selected';
+    this.summaryText = '';
     this.chipTemplate = undefined;
     this.chipColor = undefined;
     this.reorderable = false;
@@ -512,9 +578,30 @@ export class WarComboBox extends WarAutocomplete {
     this.sourceParams = undefined;
     this.prepareRequest = undefined;
     this.infiniteScroll = false;
-    this.loadMoreText = 'Load more';
+    this.loadMoreText = '';
     this.resolveLabels = undefined;
     this.keyBindings = undefined;
+    this.locale = '';
+    this.catalog = undefined;
+    this.pseudo = false;
+    this.sort = '';
+    this.size = 'md';
+    this.variant = 'outlined';
+    this.density = 'default';
+    this.status = '';
+    this.statusMessage = '';
+    this.floatingLabel = false;
+    this.unstyled = false;
+    this.clearIcon = '×';
+    this.toggleIcon = '▾';
+    this.checkIcons = '☑ ☐';
+    this.lazy = false;
+    this.restoreScroll = false;
+    this.keepFilter = false;
+    this.testId = '';
+    this.testMode = false;
+    this.devWarnings = false;
+    this.suppressWarnings = '';
     this.addEventListener('focusin', () => this.source?.focus());
     const baseKeydown = this.onKeydown;
     this.onKeydown = (event) => {
@@ -545,6 +632,64 @@ export class WarComboBox extends WarAutocomplete {
     });
   }
 
+  /** A built-in text in the current locale. */
+  t(
+    key: keyof WarComboBoxMessages,
+    params: Record<string, unknown> = {},
+  ): string {
+    const { text: message, found } = formatMessage(
+      key,
+      params,
+      this.locale,
+      this.messages,
+      this.catalog,
+    );
+    if (this.locale && this.catalog && !found && !this.locale.startsWith('en'))
+      this.warnOnce('missing-message', `No "${key}" for ${this.locale}.`);
+    return this.pseudo ? pseudoLocalize(message) : message;
+  }
+
+  private warnOnce(code: string, message: string): void {
+    const id = `${code}:${message}`;
+    if (
+      !this.devWarnings ||
+      this.warned.has(id) ||
+      this.suppressWarnings.split(' ').includes(code)
+    )
+      return;
+    this.warned.add(id);
+    console.warn(`[war-combo-box] ${code}: ${message}`);
+    queueMicrotask(() => this.emit('warning', { code, message }));
+  }
+
+  private checkConfig(): void {
+    if (!this.devWarnings) return;
+    if (!this.label && !this.getAttribute('aria-label'))
+      this.warnOnce('no-label', 'The field has no accessible name.');
+    if (!this.multiple && (this.maxSelected || this.checkboxes))
+      this.warnOnce(
+        'multiple-only',
+        'max-selected and checkboxes need multiple.',
+      );
+    if (this.value && this.defaultValue && !this.hasUpdated)
+      this.warnOnce('two-values', 'value wins over default-value.');
+    for (const combo of Object.keys(this.keyBindings ?? {}))
+      if (['enter', 'escape', 'arrowdown', 'arrowup', 'tab'].includes(combo))
+        this.warnOnce('key-conflict', `${combo} replaces a built-in key.`);
+  }
+
+  protected override get clearLabel(): string {
+    return this.t('clear');
+  }
+
+  protected override renderClearIcon(): unknown {
+    return this.clearIcon;
+  }
+
+  protected override get listMounted(): boolean {
+    return !this.lazy || this.open;
+  }
+
   /** `true` when no validation rule fails. */
   checkValidity(): boolean {
     const valid = this.validationMessage === '';
@@ -555,19 +700,18 @@ export class WarComboBox extends WarAutocomplete {
   /** The message of the first failing rule, or an empty string. */
   get validationMessage(): string {
     if (this.disabled || this.readonly) return '';
-    const text = { ...MESSAGES, ...this.messages };
     const count = this.multiple
       ? this.selectedValues.length
       : this.selectedValue == null
         ? 0
         : 1;
     if (this.errorMessage) return this.errorMessage;
-    if (this.required && count === 0) return text.required;
+    if (this.required && count === 0) return this.t('required');
     if (this.multiple && this.minSelected > count && (count || this.required))
-      return text.min.replace('{count}', String(this.minSelected));
+      return this.t('min', { count: this.minSelected });
     if (this.multiple && this.maxSelected > 0 && count > this.maxSelected)
-      return text.max.replace('{count}', String(this.maxSelected));
-    if (this.strict && this.strayText) return text.strict;
+      return this.t('max', { count: this.maxSelected });
+    if (this.strict && this.strayText) return this.t('strict');
     return this.validatorMessage;
   }
 
@@ -678,7 +822,9 @@ export class WarComboBox extends WarAutocomplete {
   ): void {
     super.handleValueChange(value, detail);
     this.say(
-      value == null ? 'Selection cleared' : `${this.labelOf(value)} selected`,
+      value == null
+        ? this.t('cleared')
+        : this.t('selected', { label: this.labelOf(value) }),
     );
   }
 
@@ -702,6 +848,17 @@ export class WarComboBox extends WarAutocomplete {
       }
     }
     this.syncMulti(changed);
+    if (this.testMode) {
+      this.debounce = 0;
+      this.animated = false;
+    }
+    if (this.locale || this.messages || this.pseudo) {
+      this.noResultsText = this.t('noResults');
+      this.loadingText = this.t('loading');
+      this.errorText = this.t('error');
+    }
+    if (!this.hasUpdated && !this.options.length) this.readMarkup();
+    this.checkConfig();
     const rebuilt = [
       'textAccessor',
       'valueAccessor',
@@ -711,6 +868,13 @@ export class WarComboBox extends WarAutocomplete {
     ].some((key) => changed.has(key as keyof WarComboBox));
     if (rebuilt) (changed as Map<string, unknown>).set('options', []);
     super.willUpdate(changed);
+    if (
+      (this.locale || this.messages || this.pseudo) &&
+      this.open &&
+      this.matchCount &&
+      !this.source
+    )
+      this.announcement = this.t('results', { count: this.matchCount });
     this.baseline ??= this.snapshot();
     if (this.spoken) this.announcement = this.spoken;
   }
@@ -724,6 +888,8 @@ export class WarComboBox extends WarAutocomplete {
     this.runValidator();
     this.resolveMissing();
     this.watchPopup();
+    this.markState();
+    this.keepScroll();
     const state = { dirty: this.dirty, touched: this.touched };
     const key = `${state.dirty}:${state.touched}`;
     if (this.reportedState && key !== this.reportedState)
@@ -753,16 +919,23 @@ export class WarComboBox extends WarAutocomplete {
         (o) => o.label.toLowerCase() === text.toLowerCase(),
       )
     )
-      extra.push(action(CREATE, this.createLabel.replace('{text}', text)));
+      extra.push(
+        action(
+          CREATE,
+          this.createLabel
+            ? this.createLabel.replace('{text}', text)
+            : this.t('create', { text }),
+        ),
+      );
     if (this.source?.hasMore && !this.infiniteScroll)
-      extra.push(action(MORE, this.loadMoreText));
+      extra.push(action(MORE, this.loadMoreText || this.t('loadMore')));
     if (this.multiple && this.selectAll && !this.groupBy && found.length)
       return [
         action(
           ALL,
           found.every((o) => o.disabled || this.isSelected(o))
-            ? 'Deselect all'
-            : 'Select all',
+            ? this.t('deselectAll')
+            : this.t('selectAll'),
         ),
         ...found,
         ...extra,
@@ -784,7 +957,14 @@ export class WarComboBox extends WarAutocomplete {
       this.emit('open-request', { open });
       return;
     }
+    if (!open && this.keepFilter && this.typed)
+      this.keptQuery = this.inputValue;
     super.setOpen(open);
+    if (open && this.keepFilter && this.keptQuery) {
+      this.typed = true;
+      this.model.setInputValue(this.keptQuery, { emitEvent: false });
+      this.requestUpdate();
+    }
   }
 
   /** Scrolls the list so the option with this value is visible and active. */
@@ -1068,7 +1248,7 @@ export class WarComboBox extends WarAutocomplete {
               else this.multi?.selectMany(values);
             }}
           >
-            Toggle group
+            ${this.t('toggleGroup')}
           </button>`
         : nothing
     }`;
@@ -1109,7 +1289,7 @@ export class WarComboBox extends WarAutocomplete {
     if (query && !this.emit('filtering', { query }, { cancelable: true }))
       return this.optionModel.options;
     if (this.inlineComplete) this.complete(query);
-    const found = this.matching(query);
+    const found = this.order(this.matching(query), query);
     const max = Math.floor(this.maxResults);
     return max > 0 ? found.slice(0, max) : found;
   }
@@ -1126,6 +1306,59 @@ export class WarComboBox extends WarAutocomplete {
     if (hit) this.completion = query + hit.label.slice(query.length);
   }
 
+  private order(
+    found: readonly OptionItem<unknown>[],
+    query: string,
+  ): readonly OptionItem<unknown>[] {
+    if (!this.sort) return found;
+    const collator = new Intl.Collator(this.locale || undefined, {
+      numeric: true,
+    });
+    const needle = query.trim().toLocaleLowerCase(this.locale || undefined);
+    const rank = (o: OptionItem<unknown>) => {
+      const label = o.label.toLocaleLowerCase(this.locale || undefined);
+      if (!needle) return 0;
+      if (label === needle) return 0;
+      if (label.startsWith(needle)) return 1;
+      return label.includes(` ${needle}`) ? 2 : 3;
+    };
+    return [...found].sort((a, b) =>
+      this.sort === 'relevance'
+        ? rank(a) - rank(b) || collator.compare(a.label, b.label)
+        : (this.sort === 'desc' ? -1 : 1) * collator.compare(a.label, b.label),
+    );
+  }
+
+  /** Matching that follows the locale: case folding, NFKC and word breaks. */
+  private localMatch(query: string): readonly OptionItem<unknown>[] {
+    const locale = this.locale;
+    const clean = (value: string) => {
+      const folded = value.normalize('NFKC');
+      const base = this.ignoreDiacritics
+        ? folded.normalize('NFD').replace(/\p{M}/gu, '')
+        : folded;
+      return this.caseSensitive ? base : base.toLocaleLowerCase(locale);
+    };
+    const needle = clean(query);
+    const mode = this.filterMode;
+    const words =
+      mode === 'wordStart' && typeof Intl.Segmenter === 'function'
+        ? new Intl.Segmenter(locale, { granularity: 'word' })
+        : undefined;
+    return this.optionModel.options.filter((option) => {
+      const label = clean(option.label);
+      if (words)
+        return [...words.segment(label)].some(
+          (s) => s.isWordLike && label.slice(s.index).startsWith(needle),
+        );
+      const at = label.indexOf(needle);
+      const hit = mode === 'startsWith' ? at === 0 : at >= 0;
+      if (hit && label.length === option.label.length)
+        this.matchRanges.set(option.id, [[at, at + needle.length]]);
+      return hit;
+    });
+  }
+
   private matching(query: string): readonly OptionItem<unknown>[] {
     const all = this.optionModel.options;
     if (this.dataSource || this.filterMode === 'none') return all;
@@ -1134,6 +1367,8 @@ export class WarComboBox extends WarAutocomplete {
       const keep = this.filterPredicate;
       return text ? all.filter((o) => keep(this.rawOf(o), text)) : all;
     }
+    if (this.locale && text && this.filterMode !== 'fuzzy')
+      return this.localMatch(text);
     const own = this.filterMode === 'startsWith' || this.caseSensitive;
     if (!own || !text) return super.filterOptions(text);
     const plain = this.ignoreDiacritics;
@@ -1275,10 +1510,53 @@ export class WarComboBox extends WarAutocomplete {
     else internals.setValidity({});
   }
 
+  private readMarkup(): void {
+    const nodes = [...this.querySelectorAll('option')];
+    if (!nodes.length) return;
+    this.textField = 'label';
+    this.valueField = 'value';
+    this.disabledField = 'disabled';
+    this.options = nodes.map((o) => ({
+      label: o.textContent.trim(),
+      value: o.value,
+      disabled: o.disabled,
+    }));
+    const chosen = nodes.find((o) => o.hasAttribute('selected'));
+    if (chosen && !this.value) this.value = chosen.value;
+  }
+
+  private markState(): void {
+    this.toggleAttribute('data-open', this.open);
+    this.toggleAttribute(
+      'data-has-value',
+      this.multiple
+        ? this.selectedValues.length > 0
+        : this.selectedValue != null,
+    );
+    this.toggleAttribute('data-has-text', this.inputValue !== '');
+    if (!this.testId) return;
+    for (const node of this.renderRoot.querySelectorAll('[part]'))
+      node.setAttribute(
+        'data-testid',
+        `${this.testId}-${node.getAttribute('part')!.split(' ')[0]}`,
+      );
+  }
+
+  private keepScroll(): void {
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!list || this.open === this.wasOpen) return;
+    this.wasOpen = this.open;
+    if (this.open && this.restoreScroll) list.scrollTop = this.lastScroll;
+  }
+
   protected override firstUpdated(): void {
     this.renderRoot.addEventListener(
       'scroll',
-      (event) => this.onListScroll(event.target as HTMLElement),
+      (event) => {
+        const list = event.target as HTMLElement;
+        if (this.open) this.lastScroll = list.scrollTop;
+        this.onListScroll(list);
+      },
       true,
     );
   }
@@ -1307,7 +1585,9 @@ export class WarComboBox extends WarAutocomplete {
     return html`${
         this.loading || this.pending
           ? html`<span part="busy" role="status"
-              >${this.pending ? { ...MESSAGES, ...this.messages }.checking : this.loadingText}</span
+              ><slot name="loading"
+                >${this.pending ? this.t('checking') : this.t('loading')}</slot
+              ></span
             >`
           : nothing
       }<slot name="suffix"></slot
@@ -1315,7 +1595,7 @@ export class WarComboBox extends WarAutocomplete {
         part="toggle"
         type="button"
         tabindex="-1"
-        aria-label=${this.toggleLabel}
+        aria-label=${this.toggleLabel || this.t('toggle')}
         aria-expanded=${String(this.open)}
         ?disabled=${this.disabled || this.readonly}
         @mousedown=${(e: Event) => e.preventDefault()}
@@ -1324,12 +1604,16 @@ export class WarComboBox extends WarAutocomplete {
           this.input?.focus();
         }}
       >
-        ▾
+        <slot name="toggle-icon">${this.toggleIcon}</slot>
       </button>`;
   }
 
   protected override renderAfter(): unknown {
     return html`${
+      this.statusMessage
+        ? html`<span part="status-message">${this.statusMessage}</span>`
+        : nothing
+    }${
       this.helperText
         ? html`<span part="helper">${this.helperText}</span>`
         : nothing
@@ -1340,6 +1624,10 @@ export class WarComboBox extends WarAutocomplete {
     }`;
   }
 
+  protected override renderLabel(option: OptionItem<unknown>) {
+    return html`<bdi>${super.renderLabel(option)}</bdi>`;
+  }
+
   protected override renderOptionContent(option: OptionItem<unknown>): unknown {
     const box =
       this.multiple && this.checkboxes && option.id !== CREATE
@@ -1347,11 +1635,11 @@ export class WarComboBox extends WarAutocomplete {
             >${
               (
                 option.id === ALL
-                  ? option.label === 'Deselect all'
+                  ? option.label === this.t('deselectAll')
                   : this.isSelected(option)
               )
-                ? '☑'
-                : '☐'
+                ? this.checkIcons.split(' ')[0]
+                : this.checkIcons.split(' ')[1]
             }</span
           >`
         : nothing;
@@ -1435,7 +1723,7 @@ export class WarComboBox extends WarAutocomplete {
               part="chip-remove"
               type="button"
               tabindex="-1"
-              aria-label="Remove ${label}"
+              aria-label=${this.t('remove', { label })}
               @mousedown=${(e: Event) => e.preventDefault()}
               @click=${() => {
                 this.multi?.deselect(value);
@@ -1455,7 +1743,11 @@ export class WarComboBox extends WarAutocomplete {
       this.chipLayout === 'summary' || (this.collapseOnBlur && !this.focused);
     if (summary)
       return html`<span part="summary"
-        >${this.summaryText.replace('{count}', String(values.length))}</span
+        >${
+          this.summaryText
+            ? this.summaryText.replace('{count}', String(values.length))
+            : this.t('summary', { count: values.length })
+        }</span
       >`;
     const max =
       this.maxChips > 0
@@ -1464,7 +1756,10 @@ export class WarComboBox extends WarAutocomplete {
           ? 2
           : values.length;
     const hidden = values.length - max;
-    return html`<span part="chips" role="list" aria-label="Selected values"
+    return html`<span
+        part="chips"
+        role="list"
+        aria-label=${this.t('selectedList')}
         >${values.slice(0, max).map((v, i) => this.renderChip(v, i))}</span
       >${
         hidden > 0
@@ -1474,7 +1769,7 @@ export class WarComboBox extends WarAutocomplete {
               aria-expanded=${String(this.expanded)}
               @click=${() => (this.expanded = !this.expanded)}
             >
-              +${hidden} more
+              ${this.t('more', { count: hidden })}
             </button>`
           : nothing
       }${
@@ -1644,7 +1939,7 @@ export class WarComboBox extends WarAutocomplete {
       return true;
     }
     if (this.multi?.has(next)) {
-      this.say(`${value} is already selected`);
+      this.say(this.t('duplicate', { label: value }));
       this.emit('reject', { text: value, message: 'duplicate' });
       this.resetText();
       return false;
@@ -1707,8 +2002,7 @@ export class WarComboBox extends WarAutocomplete {
       defaultValue: this.values ?? this.defaultValues ?? [],
       onChange: (change) => this.multiChanged(change),
       onLimitReached: (detail) => {
-        const text = { ...MESSAGES, ...this.messages }.max;
-        this.say(text.replace('{count}', String(detail.limit)));
+        this.say(this.t('max', { count: detail.limit }));
         this.emit('limit', { kind: detail.kind, limit: detail.limit });
       },
       onWarn: (message) => console.warn(message),
@@ -1736,10 +2030,14 @@ export class WarComboBox extends WarAutocomplete {
     if (reason !== 'api')
       this.say(
         change.added.length
-          ? `${change.added.map((v) => this.labelOf(v)).join(', ')} selected`
+          ? this.t('selected', {
+              label: change.added.map((v) => this.labelOf(v)).join(', '),
+            })
           : change.removed.length
-            ? `${change.removed.map((v) => this.labelOf(v)).join(', ')} removed`
-            : 'Selection reordered',
+            ? this.t('removed', {
+                label: change.removed.map((v) => this.labelOf(v)).join(', '),
+              })
+            : this.t('reordered'),
       );
     for (const value of change.added)
       if (reason === 'create') this.emit('created', { value });

@@ -588,6 +588,19 @@ export class WarAutocomplete extends WarElement {
     return nothing;
   }
 
+  protected get clearLabel(): string {
+    return 'Clear';
+  }
+
+  protected renderClearIcon(): unknown {
+    return '×';
+  }
+
+  /** Whether the option rows are in the DOM. */
+  protected get listMounted(): boolean {
+    return true;
+  }
+
   protected get showClear(): boolean {
     return this.model.showClearButton;
   }
@@ -951,7 +964,7 @@ export class WarAutocomplete extends WarElement {
     const listId = `${this.uid}-list`;
     const active = this.tracker.active;
     const showClear = this.showClear;
-    const results = this.results;
+    const results = this.listMounted ? this.results : [];
     return html`
       <div part="base" @focusout=${this.onFocusout}>
         ${this.renderPrefix()}
@@ -984,14 +997,14 @@ export class WarAutocomplete extends WarElement {
             ? html`<button
                 part="clear"
                 type="button"
-                aria-label="Clear"
+                aria-label=${this.clearLabel}
                 tabindex="-1"
                 @click=${() => {
                   this.clear();
                   this.input?.focus();
                 }}
               >
-                ×
+                ${this.renderClearIcon()}
               </button>`
             : nothing
         }
