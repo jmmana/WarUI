@@ -14,6 +14,7 @@ export {
   type WarGridSelectionChangeDetail,
 } from './war-grid-options.js';
 export { WarPasswordInput } from './generated/WarPasswordInput.js';
+export { WarSignaturePad } from './generated/WarSignaturePad.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
@@ -48,4 +49,3 @@ export { WarSpeedDial } from './generated/WarSpeedDial.js';
 export { WarTour } from './generated/WarTour.js';
 export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
-export { WarSignaturePad } from './generated/WarSignaturePad.js';
