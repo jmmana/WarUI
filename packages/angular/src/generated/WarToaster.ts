@@ -62,6 +62,22 @@ type NativeElement = HTMLElement & {
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
   maxQueued?: number | undefined;
+  maxMessageLength?: number | undefined;
+  normalizeText?: boolean | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudo?: boolean;
   transition?: WarToasterTransition;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
@@ -128,6 +144,23 @@ export class WarToaster {
   readonly timerStart = input<WarToasterTimerStart | undefined>();
   readonly bypassPriority = input<number | undefined>();
   readonly maxQueued = input<number | undefined>();
+  readonly maxMessageLength = input<number | undefined>();
+  readonly normalizeText = input<boolean | undefined>();
+  readonly messages = input<
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined
+  >();
+  readonly pseudo = input<boolean>();
   readonly transition = input<WarToasterTransition>();
   readonly exitTransition = input<WarToasterTransition | undefined>();
   readonly enterDuration = input<number | undefined>();
@@ -229,6 +262,15 @@ export class WarToaster {
       if (bypassPriority !== undefined) control.bypassPriority = bypassPriority;
       const maxQueued = this.maxQueued();
       if (maxQueued !== undefined) control.maxQueued = maxQueued;
+      const maxMessageLength = this.maxMessageLength();
+      if (maxMessageLength !== undefined)
+        control.maxMessageLength = maxMessageLength;
+      const normalizeText = this.normalizeText();
+      if (normalizeText !== undefined) control.normalizeText = normalizeText;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const pseudo = this.pseudo();
+      if (pseudo !== undefined) control.pseudo = pseudo;
       const transition = this.transition();
       if (transition !== undefined) control.transition = transition;
       const exitTransition = this.exitTransition();

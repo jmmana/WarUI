@@ -2,6 +2,7 @@ import { css, html, nothing, type CSSResultGroup } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { formatMessage, type Message } from '@warlockcode/warui-core';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   createToaster,
@@ -62,6 +63,33 @@ interface ActionState {
   confirm?: string;
   busy?: string;
   failed?: string;
+}
+
+const ACCENTS: Record<string, string> = {
+  a: 'á',
+  e: 'é',
+  i: 'í',
+  o: 'ó',
+  u: 'ú',
+  c: 'ç',
+  n: 'ñ',
+  y: 'ý',
+  A: 'Á',
+  E: 'É',
+  I: 'Í',
+  O: 'Ó',
+  U: 'Ú',
+  C: 'Ç',
+  N: 'Ñ',
+  Y: 'Ý',
+};
+
+/** Accents letters, keeps `{placeholders}` intact and adds about 30% length. */
+export function pseudoLocalize(text: string): string {
+  const body = text.replace(/\{[\w-]+\}|[A-Za-z]/g, (m) =>
+    m.length > 1 ? m : (ACCENTS[m] ?? m),
+  );
+  return `[${body}${'~'.repeat(Math.ceil(text.length * 0.3))}]`;
 }
 
 const icons: Record<WarToastType, string> = {
@@ -151,6 +179,10 @@ export class WarToaster extends WarElement {
     timerStart: { type: String, attribute: 'timer-start' },
     bypassPriority: { type: Number, attribute: 'bypass-priority' },
     maxQueued: { type: Number, attribute: 'max-queued' },
+    maxMessageLength: { type: Number, attribute: 'max-message-length' },
+    normalizeText: { type: Boolean, attribute: 'normalize-text' },
+    messages: { attribute: false },
+    pseudo: { type: Boolean, attribute: 'pseudo', reflect: true },
     transition: { type: String, reflect: true },
     exitTransition: {
       type: String,
@@ -296,6 +328,17 @@ export class WarToaster extends WarElement {
       }
       [data-close='hover']:not(:hover, :focus-within) [part='close'] {
         opacity: 0;
+      }
+      [part='title'],
+      [part='description'] {
+        overflow-wrap: anywhere;
+        min-inline-size: 0;
+      }
+      [part='region']:lang(ja),
+      [part='region']:lang(zh),
+      [part='region']:lang(ko) {
+        line-break: strict;
+        word-break: keep-all;
       }
       [part='progress'] {
         font-size: var(--war-font-size-sm);
@@ -534,6 +577,12 @@ export class WarToaster extends WarElement {
   declare bypassPriority: number | undefined;
 
   declare maxQueued: number | undefined;
+  declare maxMessageLength: number | undefined;
+  declare normalizeText: boolean | undefined;
+  /** Replaces built-in strings by key; values may be plural or select messages. */
+  declare messages: Readonly<Record<string, Message>> | undefined;
+  /** Accents and stretches every built-in string to expose layout limits. */
+  declare pseudo: boolean;
   declare transition: WarToasterTransition;
   declare exitTransition: WarToasterTransition | undefined;
   declare enterDuration: number | undefined;
@@ -648,12 +697,25 @@ export class WarToaster extends WarElement {
       timerStart: this.timerStart,
       bypassPriority: this.bypassPriority,
       maxQueued: this.maxQueued,
+      maxMessageLength: this.maxMessageLength,
+      normalizeText: this.normalizeText,
       enterDuration: this.enterDuration,
       exitDuration: this.exitDuration,
     };
     for (const key of Object.keys(config) as (keyof WarToasterConfig)[])
       if (config[key] === undefined) delete config[key];
     this.bound?.configure(config);
+  }
+
+  /** A built-in string: the `messages` override first, then the catalog. */
+  private text(key: string, values: Record<string, string | number> = {}) {
+    const custom = this.messages;
+    const own = custom && Object.hasOwn(custom, key) ? custom[key] : undefined;
+    const result =
+      own === undefined
+        ? this.localize.message(key, values)
+        : formatMessage(own, this.localize.locale, values);
+    return this.pseudo ? pseudoLocalize(result) : result;
   }
 
   private bind(): void {
@@ -856,7 +918,7 @@ export class WarToaster extends WarElement {
           ${
             typeof confirming.confirm === 'string'
               ? confirming.confirm
-              : this.localize.message('toastConfirm')
+              : this.text('toastConfirm')
           }
         </button>
         <button
@@ -865,7 +927,7 @@ export class WarToaster extends WarElement {
           data-cancel
           @click=${() => this.setActionState(toast.id)}
         >
-          ${this.localize.message('toastCancel')}
+          ${this.text('toastCancel')}
         </button>
       </div>`;
     return html`<div class="actions">
@@ -887,7 +949,7 @@ export class WarToaster extends WarElement {
             busy
               ? (action.loadingLabel ?? `${action.label}…`)
               : failed
-                ? this.localize.message('toastRetry')
+                ? this.text('toastRetry')
                 : action.label
           }
         </button>`;
@@ -914,7 +976,7 @@ export class WarToaster extends WarElement {
         placeholder=${input.placeholder ?? input.label}
       />
       <button part="action" type="submit">
-        ${input.submitLabel ?? this.localize.message('toastSend')}
+        ${input.submitLabel ?? this.text('toastSend')}
       </button>
       ${input.suggestions?.map(
         (suggestion) =>
@@ -1123,12 +1185,12 @@ export class WarToaster extends WarElement {
     const severity =
       this.severityLabel && toast.type !== 'neutral'
         ? html`<span part="severity" class="severity"
-            >${this.localize.message(type)}:</span
+            >${this.text(type)}:</span
           >`
         : nothing;
     // prettier-ignore
-    return html`<div part="title" class=${names?.title ?? ''} id="${toast.id}-title">${severity}${toast.message}</div>
-      ${toast.description ? html`<div part="description" class=${names?.description ?? ''}>${toast.description}</div>` : nothing}`;
+    return html`<div part="title" dir="auto" class=${names?.title ?? ''} id="${toast.id}-title">${severity}${toast.message}</div>
+      ${toast.description ? html`<div part="description" dir="auto" class=${names?.description ?? ''}>${toast.description}</div>` : nothing}`;
   }
 
   private renderToast(toast: WarToastSnapshot, depth: number, index: number) {
@@ -1164,6 +1226,7 @@ export class WarToaster extends WarElement {
       data-type=${toast.type}
       data-state=${toast.state}
       data-toast-id=${toast.id}
+      data-testid=${`war-toast-${toast.type}`}
       data-close=${closeMode}
       style="--depth:${depth};${toast.style ?? ''}"
       @pointerenter=${() => {
@@ -1184,7 +1247,7 @@ export class WarToaster extends WarElement {
                 ${
                   failed.startsWith('input:')
                     ? failed.slice(6)
-                    : this.localize.message('toastActionFailed')
+                    : this.text('toastActionFailed')
                 }
               </div>`
             : nothing
@@ -1194,7 +1257,7 @@ export class WarToaster extends WarElement {
         toast.count > 1
           ? html`<span
               part="count"
-              aria-label=${this.localize.message('toastRepeated', {
+              aria-label=${this.text('toastRepeated', {
                 count: toast.count,
               })}
               >×${toast.count}</span
@@ -1209,7 +1272,11 @@ export class WarToaster extends WarElement {
               class=${names?.close ?? ''}
               type="button"
               aria-label=${
-                toast.closeLabel ?? this.localize.message('toastClose')
+                toast.closeLabel ??
+                (this.messages?.['toastCloseWithTitle'] &&
+                typeof toast.message === 'string'
+                  ? this.text('toastCloseWithTitle', { title: toast.message })
+                  : this.text('toastClose'))
               }
               @click=${() => this.close(toast.id, 'user')}
             >
@@ -1231,10 +1298,9 @@ export class WarToaster extends WarElement {
     return html`<div
       part="region"
       role="region"
-      aria-label=${
-        this.getAttribute('aria-label') ?? this.localize.message('toastRegion')
-      }
+      aria-label=${this.getAttribute('aria-label') ?? this.text('toastRegion')}
       lang=${this.localize.locale}
+      dir=${this.localize.direction}
     >
       ${repeat(
         shown,
@@ -1247,7 +1313,7 @@ export class WarToaster extends WarElement {
               >${
                 waiting > this.counterMax
                   ? `${this.counterMax}+`
-                  : this.localize.message('toastQueued', { count: waiting })
+                  : this.text('toastQueued', { count: waiting })
               }</span
             >`
           : nothing
