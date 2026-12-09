@@ -65,7 +65,7 @@ test('DIAG-A01 toolbar fits content and supports single and multiple node select
   const first = element.shadowRoot?.querySelector(
     '.diagram-node',
   ) as SVGGElement;
-  expect(first.getAttribute('role')).toBe('button');
+  expect(first.getAttribute('role')).toBe('option');
   expect(first.getAttribute('tabindex')).toBe('0');
   first.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   expect(element.selectedIds).toEqual(['one']);

@@ -102,6 +102,11 @@ function badgeWidth(text: string): number {
 
 type SelectionSource = 'user' | 'api' | 'keyboard';
 
+import {
+  resolveDiagramPointerTarget,
+  type DiagramPointerTarget,
+} from './pointer-target.js';
+
 function badgeOffset(tags: readonly string[], index: number): number {
   return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
 }
@@ -146,6 +151,7 @@ export class WarDiagram extends WarElement {
     selectionMode: { attribute: 'selection-mode' },
     clearOnBackgroundClick: { type: Boolean, attribute: 'clear-on-background-click' },
     selectionAnnouncement: { state: true },
+    pointerBubbling: { type: Boolean, attribute: 'pointer-bubbling' },
     minZoom: { type: Number, attribute: 'min-zoom' },
     maxZoom: { type: Number, attribute: 'max-zoom' },
     label: {},
@@ -720,6 +726,8 @@ export class WarDiagram extends WarElement {
   /** Clicking empty canvas clears the selection. */
   declare clearOnBackgroundClick: boolean;
   declare selectionAnnouncement: string;
+  /** When true a port or column event is also reported for its table. */
+  declare pointerBubbling: boolean;
   declare minZoom: number;
   declare maxZoom: number;
   declare label: string;
@@ -874,6 +882,7 @@ export class WarDiagram extends WarElement {
     this.selectionMode = 'multiple';
     this.clearOnBackgroundClick = true;
     this.selectionAnnouncement = '';
+    this.pointerBubbling = false;
     this.minZoom = 0.1;
     this.maxZoom = 4;
     this.label = 'Diagram';
@@ -964,6 +973,18 @@ export class WarDiagram extends WarElement {
   }
 
   protected override updated(): void {
+    // An item removed while hovered reports leave before it is gone.
+    const hovered = this.hoverTarget;
+    if (
+      hovered &&
+      ((hovered.nodeId && !this.model.getNode(hovered.nodeId)) ||
+        (hovered.connectorId && !this.getConnector(hovered.connectorId)))
+    ) {
+      this.hoverTarget = undefined;
+      this.emitPointerEvent('item-pointer-leave', new Event('removed'), {
+        target: hovered,
+      });
+    }
     // Options are rendered after the select's own bindings, so its value is
     // applied once they exist.
     const preset = this.shadowRoot?.querySelector<HTMLSelectElement>(
@@ -1689,7 +1710,194 @@ export class WarDiagram extends WarElement {
     return { x: 0, y: 0, width: columns * width, height: rows * height };
   }
 
+  private down: { target: DiagramPointerTarget; x: number; y: number } | undefined;
+  private hoverTarget: (DiagramPointerTarget & { key: string }) | undefined;
+  private longPress: ReturnType<typeof setTimeout> | undefined;
+
+  private targetItem(t: DiagramPointerTarget): unknown {
+    if (t.connectorId) return this.getConnector(t.connectorId);
+    const node = t.nodeId ? this.model.getNode(t.nodeId) : undefined;
+    if (t.portId) return node?.ports?.find((p) => p.id === t.portId);
+    return node;
+  }
+
+  /**
+   * Emits one pointer event for the most specific target. With
+   * `pointerBubbling` a port or column event is repeated for its table.
+   */
+  private emitPointerEvent(
+    name: string,
+    event: Event,
+    options: {
+      target?: DiagramPointerTarget;
+      source?: 'pointer' | 'keyboard' | 'touch';
+      cancelable?: boolean;
+      client?: { x: number; y: number };
+    } = {},
+  ): boolean {
+    const target =
+      options.target ?? resolveDiagramPointerTarget(event.target as Element);
+    const mouse = event as MouseEvent;
+    const clientPoint = options.client ?? {
+      x: mouse.clientX ?? 0,
+      y: mouse.clientY ?? 0,
+    };
+    const diagramPoint = this.clientToModel(clientPoint) ?? clientPoint;
+    const base = {
+      diagramPoint,
+      clientPoint,
+      originalEvent: event,
+      source: options.source ?? 'pointer',
+    };
+    let proceed = this.emit(
+      name,
+      { ...target, ...base, item: this.targetItem(target) },
+      { cancelable: options.cancelable },
+    );
+    if (
+      this.pointerBubbling &&
+      (target.targetType === 'port' || target.targetType === 'column')
+    ) {
+      const owner: DiagramPointerTarget = {
+        targetType: 'node',
+        nodeId: target.nodeId,
+      };
+      proceed =
+        this.emit(
+          name,
+          { ...owner, ...base, item: this.targetItem(owner) },
+          { cancelable: options.cancelable },
+        ) && proceed;
+    }
+    return proceed;
+  }
+
+  private onSurfaceClick = (event: MouseEvent): void => {
+    // The surface captures the pointer, so the click may name the surface:
+    // fall back to what the press landed on. A drag is not a click.
+    const down = this.down;
+    if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) >= 4)
+      return;
+    const direct = resolveDiagramPointerTarget(event.target as Element);
+    const target =
+      direct.targetType === 'canvas' && down && event.detail > 0
+        ? down.target
+        : direct;
+    this.emitPointerEvent(
+      target.targetType === 'canvas' ? 'canvas-click' : 'item-click',
+      event,
+      { target },
+    );
+  };
+
+  private onSurfaceContextMenu = (event: MouseEvent): void => {
+    const target = resolveDiagramPointerTarget(event.target as Element);
+    const ok = this.emitPointerEvent(
+      target.targetType === 'canvas' ? 'canvas-context-menu' : 'item-context-menu',
+      event,
+      { target, cancelable: true },
+    );
+    if (!ok) event.preventDefault();
+  };
+
+  private onSurfaceOver = (event: PointerEvent): void =>
+    this.setHoverTarget(event.target as Element, event, 'pointer');
+
+  private onSurfaceOut = (event: PointerEvent): void => {
+    const next = event.relatedTarget as Element | null;
+    if (next && this.shadowRoot?.contains(next)) return;
+    this.setHoverTarget(null, event, 'pointer');
+  };
+
+  /** Emits balanced leave/enter events when the hovered or focused item changes. */
+  private setHoverTarget(
+    element: Element | null,
+    event: Event,
+    source: 'pointer' | 'keyboard',
+  ): void {
+    const next = element ? resolveDiagramPointerTarget(element) : undefined;
+    const resolved =
+      next && next.targetType !== 'canvas'
+        ? {
+            ...next,
+            key: `${next.targetType}:${next.nodeId ?? ''}:${next.portId ?? next.columnId ?? ''}:${next.connectorId ?? ''}`,
+          }
+        : undefined;
+    if (resolved?.key === this.hoverTarget?.key) return;
+    const previous = this.hoverTarget;
+    this.hoverTarget = resolved;
+    if (previous)
+      this.emitPointerEvent('item-pointer-leave', event, {
+        target: previous,
+        source,
+      });
+    if (resolved)
+      this.emitPointerEvent('item-pointer-enter', event, {
+        target: resolved,
+        source,
+      });
+  }
+
+  private readonly keyHandled = new WeakSet<Event>();
+
+  private keyboardPointerEvents(event: KeyboardEvent): void {
+    if (this.keyHandled.has(event)) return;
+    this.keyHandled.add(event);
+    const origin = event.target as Element;
+    const target = resolveDiagramPointerTarget(origin);
+    if (target.targetType === 'canvas') return;
+    const rect = origin.getBoundingClientRect?.();
+    const client = rect
+      ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      : undefined;
+    if (event.key === 'Enter')
+      this.emitPointerEvent('item-click', event, {
+        target,
+        source: 'keyboard',
+        client,
+      });
+    else if (
+      event.key === 'ContextMenu' ||
+      (event.key === 'F10' && event.shiftKey)
+    ) {
+      if (
+        !this.emitPointerEvent('item-context-menu', event, {
+          target,
+          source: 'keyboard',
+          client,
+          cancelable: true,
+        })
+      )
+        event.preventDefault();
+    }
+  }
+
+  private startLongPress(event: PointerEvent): void {
+    this.cancelLongPress();
+    if (event.pointerType !== 'touch') return;
+    const target = resolveDiagramPointerTarget(event.target as Element);
+    this.longPress = setTimeout(() => {
+      this.longPress = undefined;
+      this.emitPointerEvent(
+        target.targetType === 'canvas' ? 'canvas-context-menu' : 'item-context-menu',
+        event,
+        { target, source: 'touch', cancelable: true },
+      );
+    }, 500);
+  }
+
+  private cancelLongPress(): void {
+    if (this.longPress) clearTimeout(this.longPress);
+    this.longPress = undefined;
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
+    this.startLongPress(event);
+    this.down = {
+      target: resolveDiagramPointerTarget(event.target as Element),
+      x: event.clientX,
+      y: event.clientY,
+    };
     const view = this.ownerDocument.defaultView;
     if (this.inertiaFrame !== undefined)
       view?.cancelAnimationFrame(this.inertiaFrame);
@@ -1897,6 +2105,9 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
+    if (this.longPress && this.pressed === undefined) this.cancelLongPress();
+    else if (this.longPress && Math.hypot(event.clientX - (this.pressed?.x ?? event.clientX), event.clientY - (this.pressed?.y ?? event.clientY)) > 4)
+      this.cancelLongPress();
     if (this.connecting && this.connecting.pointerId === event.pointerId) {
       const point = this.clientToModel({ x: event.clientX, y: event.clientY });
       const source = this.model.getNode(this.connecting.nodeId);
@@ -2023,6 +2234,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
+    this.cancelLongPress();
     if (this.resizing?.pointerId === event.pointerId) {
       this.emit('node-resize', {
         id: this.resizing.id,
@@ -2143,6 +2355,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    this.keyboardPointerEvents(event);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
       if (event.shiftKey) this.redo();
@@ -3105,7 +3318,7 @@ export class WarDiagram extends WarElement {
         c.nullable ? 'NULL' : '',
       ].filter(Boolean);
     return svg`<g class="diagram-node er-node${this.connecting ? ' connecting' : ''}" data-node-id=${node.id}
-        role="button" tabindex="0" aria-selected=${selected ? 'true' : 'false'}
+        role="option" tabindex="0" aria-selected=${selected ? 'true' : 'false'}
         aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}>
@@ -3149,6 +3362,7 @@ export class WarDiagram extends WarElement {
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
+    this.keyboardPointerEvents(event);
     const node = this.model.getNode(id);
     if (node?.type === ER_NODE_TYPE) {
       const step = event.shiftKey ? 40 : 10;
@@ -3368,11 +3582,10 @@ export class WarDiagram extends WarElement {
         data-shape=${geometry.shape}
         transform=${`translate(${node.x} ${node.y})`}
         style=${styleMap(paint.group)}
-        role="button"
+        role="option"
         tabindex="0"
         aria-label=${nodeLabel(node) || node.id}
         aria-roledescription=${`${geometry.shape} node`}
-        aria-pressed=${selected ? 'true' : 'false'}
         aria-selected=${selected ? 'true' : 'false'}
         aria-disabled=${node.disabled ? 'true' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
@@ -3601,6 +3814,13 @@ export class WarDiagram extends WarElement {
           tabindex="0"
           aria-label=${`${this.label}; ${nodes.length} nodes`}
           viewBox=${`0 0 ${this.viewport.width} ${this.viewport.height}`}
+          @click=${this.onSurfaceClick}
+          @dblclick=${(e: MouseEvent) => this.emitPointerEvent('item-double-click', e)}
+          @contextmenu=${this.onSurfaceContextMenu}
+          @pointerover=${this.onSurfaceOver}
+          @pointerout=${this.onSurfaceOut}
+          @focusin=${(e: FocusEvent) => this.setHoverTarget(e.target as Element, e, 'keyboard')}
+          @focusout=${(e: FocusEvent) => this.setHoverTarget(null, e, 'keyboard')}
           @pointerdown=${this.onPointerDown}
           @pointermove=${this.onPointerMove}
           @pointerup=${this.onPointerUp}
@@ -3636,7 +3856,7 @@ export class WarDiagram extends WarElement {
             }
             ${connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-            ${drawnNodes} ${this.renderEdgeHandles(nodeById)}
+            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.renderEdgeHandles(nodeById)}
             ${this.renderEffect()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>

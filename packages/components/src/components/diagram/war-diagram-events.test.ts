@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { createDiagramModel } from '@warlockcode/warui-core';
 import { WarDiagram } from './war-diagram.js';
 
@@ -183,4 +183,152 @@ test('DIAG-A20-F02 selects a connector and Ctrl+A style selectAll keeps source a
   const log = record(element);
   element.selectConnector('ab');
   expect(log[0]).toMatchObject({ added: ['ab'], connectorIds: ['ab'] });
+});
+
+// ---- DIAG-A20-F03 pointer interaction events ----
+import { createErTableNode } from '@warlockcode/warui-core';
+
+async function mountEr(): Promise<WarDiagram> {
+  const element = new WarDiagram();
+  document.body.append(element);
+  element.model = createDiagramModel({
+    nodes: [
+      createErTableNode({
+        id: 'orders',
+        name: 'orders',
+        x: 40,
+        y: 40,
+        columns: [
+          { id: 'id', name: 'id', type: 'INTEGER', pk: true },
+          { id: 'user_id', name: 'user_id', type: 'INTEGER', fk: true },
+        ],
+      }),
+    ],
+    connectors: [],
+  });
+  await element.updateComplete;
+  return element;
+}
+
+type PointerDetail = {
+  targetType: string;
+  nodeId?: string;
+  columnId?: string;
+  portId?: string;
+  item: unknown;
+  diagramPoint: { x: number; y: number };
+  clientPoint: { x: number; y: number };
+  originalEvent: Event;
+  source: string;
+};
+
+function listen(element: WarDiagram, name: string): PointerDetail[] {
+  const log: PointerDetail[] = [];
+  element.addEventListener(`war-${name}`, (event) =>
+    log.push((event as CustomEvent<PointerDetail>).detail),
+  );
+  return log;
+}
+
+function pointer(target: Element, type: string, init: PointerEventInit = {}): void {
+  target.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, ...init }),
+  );
+}
+
+test('DIAG-A20-F03 every payload has targetType, item, diagramPoint, clientPoint and originalEvent', async () => {
+  const element = await mountEr();
+  const log = listen(element, 'item-click');
+  const row = element.shadowRoot!.querySelector('.er-row[data-column-id="user_id"] .er-row-hit')!;
+  pointer(row, 'pointerdown', { clientX: 60, clientY: 90 });
+  row.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 60, clientY: 90, detail: 1 }));
+  expect(log).toHaveLength(1);
+  const d = log[0]!;
+  expect(d).toMatchObject({ targetType: 'column', nodeId: 'orders', columnId: 'user_id' });
+  expect(d.item).toBeTruthy();
+  expect(d.diagramPoint).toBeDefined();
+  expect(d.clientPoint).toEqual({ x: 60, y: 90 });
+  expect(d.originalEvent).toBeInstanceOf(MouseEvent);
+});
+
+test('DIAG-A20-F03 a port carries table id and column id and does not report a node click', async () => {
+  const element = await mountEr();
+  const clicks = listen(element, 'item-click');
+  const port = element.shadowRoot!.querySelector('.er-port[data-port-id="id:r"]')!;
+  port.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(clicks).toHaveLength(1);
+  expect(clicks[0]).toMatchObject({ targetType: 'port', nodeId: 'orders', columnId: 'id', portId: 'id:r' });
+  element.pointerBubbling = true;
+  port.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(clicks.slice(1).map((c) => c.targetType)).toEqual(['port', 'node']);
+});
+
+test('DIAG-A20-F03 enter and leave are balanced and never repeat for the same item', async () => {
+  const element = await mountEr();
+  const enter = listen(element, 'item-pointer-enter');
+  const leave = listen(element, 'item-pointer-leave');
+  const title = element.shadowRoot!.querySelector('.er-title-hit')!;
+  const row = element.shadowRoot!.querySelector('.er-row[data-column-id="id"] .er-row-hit')!;
+  pointer(title, 'pointerover');
+  pointer(title, 'pointerover');
+  pointer(row, 'pointerover');
+  pointer(row, 'pointerout', { relatedTarget: document.body } as PointerEventInit);
+  expect(enter.map((e) => e.targetType)).toEqual(['node', 'column']);
+  expect(leave.map((e) => e.targetType)).toEqual(['node', 'column']);
+});
+
+test('DIAG-A20-F03 context menu is cancelable and canvas events use canvas targets', async () => {
+  const element = await mountEr();
+  const menu = listen(element, 'item-context-menu');
+  const canvasMenu = listen(element, 'canvas-context-menu');
+  element.addEventListener('war-item-context-menu', (e) => e.preventDefault());
+  const title = element.shadowRoot!.querySelector('.er-title-hit')!;
+  const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+  title.dispatchEvent(ev);
+  expect(ev.defaultPrevented).toBe(true);
+  expect(menu[0]).toMatchObject({ targetType: 'node', nodeId: 'orders' });
+  element.shadowRoot!.querySelector('svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+  expect(canvasMenu[0]!.targetType).toBe('canvas');
+});
+
+test('DIAG-A20-F03 touch long-press maps to item-context-menu', async () => {
+  vi.useFakeTimers();
+  try {
+    const element = await mountEr();
+    const menu = listen(element, 'item-context-menu');
+    const title = element.shadowRoot!.querySelector('.er-title-hit')!;
+    pointer(title, 'pointerdown', { pointerType: 'touch' });
+    vi.advanceTimersByTime(600);
+    expect(menu[0]).toMatchObject({ targetType: 'node', source: 'touch' });
+    pointer(title, 'pointerdown', { pointerType: 'touch', pointerId: 2 });
+    pointer(title, 'pointerup', { pointerType: 'touch', pointerId: 2 });
+    vi.advanceTimersByTime(600);
+    expect(menu).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('DIAG-A20-F03 keyboard Enter, Shift+F10 and focus mirror click, context menu and hover', async () => {
+  const element = await mountEr();
+  const click = listen(element, 'item-click');
+  const menu = listen(element, 'item-context-menu');
+  const enter = listen(element, 'item-pointer-enter');
+  const group = element.shadowRoot!.querySelector('.diagram-node')!;
+  group.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+  group.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true }));
+  group.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  expect(enter[0]).toMatchObject({ source: 'keyboard', nodeId: 'orders' });
+  expect(menu[0]!.source).toBe('keyboard');
+  expect(click[0]!.source).toBe('keyboard');
+});
+
+test('DIAG-A20-F03 an item removed while hovered emits leave', async () => {
+  const element = await mountEr();
+  const leave = listen(element, 'item-pointer-leave');
+  pointer(element.shadowRoot!.querySelector('.er-title-hit')!, 'pointerover');
+  element.model.removeNode('orders');
+  element.requestUpdate();
+  await element.updateComplete;
+  expect(leave).toHaveLength(1);
 });
