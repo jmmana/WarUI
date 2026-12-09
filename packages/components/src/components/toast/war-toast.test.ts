@@ -243,3 +243,75 @@ describe('toast scope and queue bounds', () => {
     store.destroy();
   });
 });
+
+describe('toast content and variants', () => {
+  const mountRegion = async (id: string) => {
+    const store = createToaster({
+      id,
+      bufferBeforeMount: false,
+      enterDuration: 0,
+      exitDuration: 0,
+    });
+    const region = document.createElement('war-toaster') as WarToaster;
+    region.setAttribute('toaster-id', id);
+    document.body.append(region);
+    await region.updateComplete;
+    return { region, store };
+  };
+  const part = (region: WarToaster, name: string) =>
+    region.shadowRoot!.querySelector<HTMLElement>(`[part~="${name}"]`);
+
+  it('falls back to neutral for unknown or odd-case types', () => {
+    const store = createToaster({ id: 'types', bufferBeforeMount: false });
+    const a = store.show('a', { type: 'Success' as 'success' });
+    const b = store.show('b', { type: 'sparkle' as 'info' });
+    expect(store.find((t) => t.id === a.id)!.type).toBe('success');
+    expect(store.find((t) => t.id === b.id)!.type).toBe('neutral');
+    store.destroy();
+  });
+
+  it('renders title tag, variant, avatar, clamp and expand', async () => {
+    const { region, store } = await mountRegion('content');
+    store.show('Export complete', {
+      description: 'report.csv saved',
+      titleTag: 'h3',
+      variant: 'subtle',
+      avatar: 'https://example.test/a.png',
+      lines: 2,
+      expandable: true,
+      dir: 'rtl',
+      lang: 'ar',
+      duration: 0,
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(part(region, 'title')!.tagName).toBe('H3');
+    const toastEl = part(region, 'toast')!;
+    expect(toastEl.dataset.variantStyle).toBe('subtle');
+    expect(toastEl.dataset.lines).toBe('2');
+    expect(toastEl.getAttribute('dir')).toBe('rtl');
+    expect(part(region, 'avatar')!.tagName).toBe('IMG');
+    const expand = part(region, 'expand')!;
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+    expand.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(part(region, 'toast')!.hasAttribute('data-expanded')).toBe(true);
+    region.remove();
+    store.destroy();
+  });
+
+  it('shows clamped determinate progress that can be updated', async () => {
+    const { region, store } = await mountRegion('task');
+    const handle = store.show('Uploading', { progressValue: 140, duration: 0 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect((part(region, 'task-progress') as HTMLProgressElement).value).toBe(
+      100,
+    );
+    handle.update({ message: 'Uploading', progressValue: 40 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect((part(region, 'task-progress') as HTMLProgressElement).value).toBe(
+      40,
+    );
+    region.remove();
+    store.destroy();
+  });
+});

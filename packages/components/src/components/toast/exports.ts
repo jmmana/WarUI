@@ -49,5 +49,7 @@ export {
   type WarToastPromiseOptions,
   type WarToastSnapshot,
   type WarToastState,
+  type WarToastTitleTag,
   type WarToastType,
+  type WarToastVariant,
 } from './toast-store.js';
