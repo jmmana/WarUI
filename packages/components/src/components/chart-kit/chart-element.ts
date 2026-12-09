@@ -553,7 +553,7 @@ export abstract class WarChartElement extends WarElement {
     return this.visible().map((m) => this.detail(m));
   }
 
-  private say(message: string): void {
+  protected say(message: string): void {
     this.announcement = message;
   }
 
