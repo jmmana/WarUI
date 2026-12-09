@@ -1,14 +1,8 @@
 /** Input hardening of `war-bar-chart`: unsafe keys and resource limits. */
 
-const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
+import type { WarBarChartLimits } from './bar-chart-types.js';
 
-export interface WarBarChartLimits {
-  maxDataPoints?: number;
-  maxSeries?: number;
-  maxLabelLength?: number;
-  /** Longest tooltip template, in characters. */
-  maxTemplateLength?: number;
-}
+const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
 
 export interface LimitHit {
   limit: keyof WarBarChartLimits;

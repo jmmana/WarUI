@@ -1,18 +1,6 @@
 import type { BarShape } from './bar-chart-layout.js';
 import { readPath } from './bar-chart-layout.js';
-
-export interface WarBarChartWaterfall {
-  increaseColor?: string;
-  decreaseColor?: string;
-  totalColor?: string;
-  connectors?: boolean;
-  /** SVG dash pattern of the connectors, such as `4 3`. */
-  connectorDash?: string;
-  /** Field marking a point as a subtotal. Defaults to `isSubtotal`. */
-  subtotalKey?: string;
-  /** Field marking a point as a total. Defaults to `isTotal`. */
-  totalKey?: string;
-}
+import type { WarBarChartWaterfall } from './bar-chart-types.js';
 
 /** Role of one datum: a step, or a bar drawn from the baseline. */
 export function waterfallRole(

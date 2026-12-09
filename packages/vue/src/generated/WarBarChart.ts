@@ -26,6 +26,7 @@ import type {
   WarBarChartHover,
   WarBarChartInteraction,
   WarBarChartLegend,
+  WarBarChartLimits,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
   WarBarChartMessages,
@@ -123,6 +124,7 @@ type NativeElement = HTMLElement & {
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
   layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  limits?: WarBarChartLimits | undefined;
   fillMissing?: 'gap' | 'zero' | 'collapse';
   stackOffset?: 'none' | 'centered';
   neutralSplit?: boolean;
@@ -357,6 +359,9 @@ export const WarBarChart = defineComponent({
       type: null as unknown as PropType<
         'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall'
       >,
+    },
+    limits: {
+      type: null as unknown as PropType<WarBarChartLimits | undefined>,
     },
     fillMissing: {
       type: null as unknown as PropType<'gap' | 'zero' | 'collapse'>,
@@ -662,6 +667,10 @@ export const WarBarChart = defineComponent({
     'plugin-error': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'limit-exceeded': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'options-ignored': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'animation-start': (event: CustomEvent<unknown>) =>
@@ -740,6 +749,7 @@ export const WarBarChart = defineComponent({
         if (props.showDataTable !== undefined)
           node.showDataTable = props.showDataTable;
         if (props.layout !== undefined) node.layout = props.layout;
+        if (props.limits !== undefined) node.limits = props.limits;
         if (props.fillMissing !== undefined)
           node.fillMissing = props.fillMissing;
         if (props.stackOffset !== undefined)
@@ -987,6 +997,12 @@ export const WarBarChart = defineComponent({
           },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);
+          },
+          'on:war-limit-exceeded': (event: CustomEvent<unknown>) => {
+            emit('limit-exceeded', event);
+          },
+          'on:war-options-ignored': (event: CustomEvent<unknown>) => {
+            emit('options-ignored', event);
           },
           'on:war-data-warning': (event: CustomEvent<unknown>) => {
             emit('data-warning', event);

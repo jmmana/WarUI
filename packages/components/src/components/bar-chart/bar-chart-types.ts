@@ -660,3 +660,24 @@ export interface WarBarChartStateOptions {
   };
   linkSlices?: (keyof WarBarChartState)[];
 }
+
+export interface WarBarChartWaterfall {
+  increaseColor?: string;
+  decreaseColor?: string;
+  totalColor?: string;
+  connectors?: boolean;
+  /** SVG dash pattern of the connectors, such as `4 3`. */
+  connectorDash?: string;
+  /** Field marking a point as a subtotal. Defaults to `isSubtotal`. */
+  subtotalKey?: string;
+  /** Field marking a point as a total. Defaults to `isTotal`. */
+  totalKey?: string;
+}
+
+export interface WarBarChartLimits {
+  maxDataPoints?: number;
+  maxSeries?: number;
+  maxLabelLength?: number;
+  /** Longest tooltip template, in characters. */
+  maxTemplateLength?: number;
+}

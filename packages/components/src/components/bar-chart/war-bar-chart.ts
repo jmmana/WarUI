@@ -60,13 +60,11 @@ import {
   applyLimits,
   cleanOptions,
   type LimitHit,
-  type WarBarChartLimits,
 } from './bar-chart-safety.js';
 import {
   waterfallColor,
   waterfallConnectors,
   waterfallRole,
-  type WarBarChartWaterfall,
 } from './bar-chart-waterfall.js';
 import type {
   WarBarChartAnnotation,
@@ -156,6 +154,8 @@ import type {
   WarBarChartZoom,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
+  WarBarChartLimits,
+  WarBarChartWaterfall,
   WarBarChartBreakpoint,
   WarBarChartColorRule,
   WarBarChartHover,

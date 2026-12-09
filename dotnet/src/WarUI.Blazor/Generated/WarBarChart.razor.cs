@@ -51,7 +51,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? TopN { get; set; }
     [Parameter] public string? NormalizeTo { get; set; }
     [Parameter] public bool? ShowDataTable { get; set; }
-    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public JsonElement? Limits { get; set; }
     [Parameter] public string? FillMissing { get; set; }
     [Parameter] public string? StackOffset { get; set; }
     [Parameter] public bool? NeutralSplit { get; set; }
@@ -181,6 +182,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnRenderComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPluginError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLimitExceeded { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOptionsIgnored { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationEnd { get; set; }
@@ -205,6 +208,7 @@ public partial class WarBarChart : IAsyncDisposable
         ["invalid-value-mode"] = InvalidValueMode,
         ["normalize"] = NormalizeTo,
         ["show-data-table"] = ShowDataTable,
+        ["layout"] = Layout,
         ["fill-missing"] = FillMissing,
         ["stack-offset"] = StackOffset,
         ["neutral-split"] = NeutralSplit,
@@ -282,6 +286,8 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-render-complete"] = nameof(ReceiveOnRenderComplete),
                 ["war-plugin-error"] = nameof(ReceiveOnPluginError),
                 ["war-resize"] = nameof(ReceiveOnResize),
+                ["war-limit-exceeded"] = nameof(ReceiveOnLimitExceeded),
+                ["war-options-ignored"] = nameof(ReceiveOnOptionsIgnored),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
                 ["war-animation-end"] = nameof(ReceiveOnAnimationEnd),
@@ -336,6 +342,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["normalizeTo"] = NormalizeTo,
             ["showDataTable"] = ShowDataTable,
             ["layout"] = Layout,
+            ["limits"] = Limits,
             ["fillMissing"] = FillMissing,
             ["stackOffset"] = StackOffset,
             ["neutralSplit"] = NeutralSplit,
@@ -606,6 +613,18 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnResize(JsonElement detail)
     {
         await OnResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLimitExceeded(JsonElement detail)
+    {
+        await OnLimitExceeded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOptionsIgnored(JsonElement detail)
+    {
+        await OnOptionsIgnored.InvokeAsync(detail);
     }
 
     [JSInvokable]

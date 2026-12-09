@@ -35,6 +35,7 @@ import type {
   WarBarChartHover,
   WarBarChartInteraction,
   WarBarChartLegend,
+  WarBarChartLimits,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
   WarBarChartMessages,
@@ -125,6 +126,7 @@ type NativeElement = HTMLElement & {
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
   layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  limits?: WarBarChartLimits | undefined;
   fillMissing?: 'gap' | 'zero' | 'collapse';
   stackOffset?: 'none' | 'centered';
   neutralSplit?: boolean;
@@ -275,6 +277,8 @@ type NativeElement = HTMLElement & {
       (war-render-complete)="handleonRenderComplete($event)"
       (war-plugin-error)="handleonPluginError($event)"
       (war-resize)="handleonResize($event)"
+      (war-limit-exceeded)="handleonLimitExceeded($event)"
+      (war-options-ignored)="handleonOptionsIgnored($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
       (war-animation-end)="handleonAnimationEnd($event)"
@@ -368,6 +372,7 @@ export class WarBarChart {
   readonly layout = input<
     'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall'
   >();
+  readonly limits = input<WarBarChartLimits | undefined>();
   readonly fillMissing = input<'gap' | 'zero' | 'collapse'>();
   readonly stackOffset = input<'none' | 'centered'>();
   readonly neutralSplit = input<boolean>();
@@ -524,6 +529,8 @@ export class WarBarChart {
   readonly renderComplete = output<CustomEvent<unknown>>();
   readonly pluginError = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
+  readonly limitExceeded = output<CustomEvent<unknown>>();
+  readonly optionsIgnored = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
   readonly animationEnd = output<CustomEvent<unknown>>();
@@ -616,6 +623,8 @@ export class WarBarChart {
       if (showDataTable !== undefined) control.showDataTable = showDataTable;
       const layout = this.layout();
       if (layout !== undefined) control.layout = layout;
+      const limits = this.limits();
+      if (limits !== undefined) control.limits = limits;
       const fillMissing = this.fillMissing();
       if (fillMissing !== undefined) control.fillMissing = fillMissing;
       const stackOffset = this.stackOffset();
@@ -1004,6 +1013,18 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.resize.emit(customEvent);
+  }
+
+  protected handleonLimitExceeded(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.limitExceeded.emit(customEvent);
+  }
+
+  protected handleonOptionsIgnored(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.optionsIgnored.emit(customEvent);
   }
 
   protected handleonDataWarning(event: Event): void {
