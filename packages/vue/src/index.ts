@@ -44,5 +44,6 @@ export { WarDropdownButton } from './generated/WarDropdownButton.js';
 export { WarImageComparer } from './generated/WarImageComparer.js';
 export { WarSpeedDial } from './generated/WarSpeedDial.js';
 export { WarTour } from './generated/WarTour.js';
+export { WarCandlestickChart } from './generated/WarCandlestickChart.js';
 export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
