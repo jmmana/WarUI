@@ -51,13 +51,24 @@ export abstract class SelectValue extends SelectElement {
   protected readonly equal = Object.assign(
     (a: unknown, b: unknown): boolean =>
       same(a, b) ||
+      this.coerced(a, b) ||
       (Boolean(this.isValueEqual) &&
         a !== null &&
         b !== null &&
         a !== undefined &&
         this.isValueEqual!(a, b)),
-    { exact: () => !this.isValueEqual },
+    { exact: () => !this.isValueEqual && !this.coercing },
   );
+
+  /** Hook: matching of values of different types. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected coerced(_a: unknown, _b: unknown): boolean {
+    return false;
+  }
+
+  protected get coercing(): boolean {
+    return false;
+  }
 
   /** The committed values of a multiple selection. */
   protected get list(): unknown[] {
@@ -74,7 +85,7 @@ export abstract class SelectValue extends SelectElement {
   protected chosen(value: unknown): boolean {
     if (!this.multiple) return this.isSame(value, this.getValue());
     const list = this.working;
-    if (this.isValueEqual || list.length < 32)
+    if (!this.equal.exact() || list.length < 32)
       return has(list, value, this.equal);
     // Long selections: one Set lookup per option instead of a list scan.
     let cache = this.chosenCache;
@@ -91,7 +102,7 @@ export abstract class SelectValue extends SelectElement {
 
   protected itemOf(value: unknown): Item | undefined {
     const items = this.items;
-    if (items.length >= 64 && !this.isValueEqual) {
+    if (items.length >= 64 && this.equal.exact()) {
       // Big lists: look the value up in a map instead of scanning every item.
       let index = this.itemIndex;
       if (!index || index.items !== items) {

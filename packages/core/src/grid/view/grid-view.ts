@@ -1,5 +1,6 @@
 import {
   createCellEditing,
+  type CellEditingOptions,
   type CellEditing,
   type CellValueChanged,
 } from '../cell-editing.js';
@@ -84,6 +85,26 @@ export const defaultGridViewTexts: GridViewTexts = {
   pagerStatus: defaultGridPagerTexts.status,
 };
 
+/** Editor of a column. Dates are `YYYY-MM-DD` text. */
+export interface GridViewEditor {
+  readonly type:
+    'text' | 'number' | 'date' | 'select' | 'checkbox' | 'textarea';
+  /** Choices of a `select`. */
+  readonly options?: readonly (
+    string | { readonly value: string; readonly label: string }
+  )[];
+}
+
+/** One header band over a column. */
+export interface GridViewHeaderGroup {
+  /** Adjacent columns with the same key share the band. */
+  readonly key: string;
+  readonly label: string;
+  /** With `toggle`, the band has an expand and collapse button. */
+  readonly collapsed?: boolean;
+  readonly toggle?: () => void;
+}
+
 export interface GridViewOptions<TRow extends object> {
   /** Accessible name of the element with role="grid". */
   readonly label: string;
@@ -93,10 +114,29 @@ export interface GridViewOptions<TRow extends object> {
   readonly footer?: boolean | 'range';
   /** Nonce for the injected stylesheet, for a strict Content Security Policy. */
   readonly styleNonce?: string;
+  /**
+   * Draws only the columns in view, plus `overscan` (default 2) on each side,
+   * the pinned ones and the active one. Header bands keep every header cell,
+   * and `cellSpan` draws every column.
+   */
+  readonly columnVirtualization?: boolean | { readonly overscan?: number };
   /** Height of the scrolling area in CSS pixels. Defaults to 400. */
   readonly height?: number;
   /** Row selection on click and Space. Defaults to 'multiple'. */
   readonly selection?: GridViewSelectionMode;
+  /** Input of a column's editor. Columns without one edit as text. */
+  readonly editorFor?: (
+    columnId: string,
+    row?: TRow,
+  ) => GridViewEditor | undefined;
+  /** Extra class names of a header cell, read every time the header is drawn. */
+  readonly headerClass?: (columnId: string) => string | undefined;
+  /** True for a stand-in of a row that is still loading: it draws a skeleton. */
+  readonly isPlaceholder?: (row: TRow) => boolean;
+  /** Names shown over adjacent columns that share them, outermost first. */
+  readonly headerGroup?: (
+    columnId: string,
+  ) => string | readonly GridViewHeaderGroup[] | undefined;
   /** Column ids that open an inline editor, or true for every column with a plain field. */
   readonly editable?: readonly string[] | boolean;
   /** Row id for a row. By default the grid's own ids are found from `row.id` or the source position. */
@@ -122,6 +162,8 @@ export interface GridViewOptions<TRow extends object> {
    * Decides whether a typed value is written: call `apply` to write it, now or
    * later; never call it to refuse the value.
    */
+  /** Editors open on stored values, as formula text (see `createCellEditing`). */
+  readonly editSource?: CellEditingOptions<TRow>['source'];
   readonly interceptEdit?: (
     change: CellValueChanged,
     apply: () => void,
@@ -372,7 +414,7 @@ export function mountGridView<TRow extends object>(
     | {
         rowId: string;
         columnId: string;
-        input: HTMLInputElement;
+        input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
         invalid: boolean;
       }
     | undefined;
@@ -421,6 +463,7 @@ export function mountGridView<TRow extends object>(
           idMap.set(item, String(index));
       });
     }
+    if (options.isPlaceholder?.(row)) return `wg-pending-${position}`;
     return idMap.get(row) ?? options.rowId?.(row, position) ?? String(position);
   };
 
@@ -428,6 +471,57 @@ export function mountGridView<TRow extends object>(
     Math.max(MIN_WIDTH, column.width ?? 140);
   const totalWidth = () =>
     columns.reduce((sum, column) => sum + widthOf(column), 0);
+
+  const virtual =
+    options.cellSpan === undefined && Boolean(options.columnVirtualization);
+  const overscanColumns =
+    typeof options.columnVirtualization === 'object'
+      ? (options.columnVirtualization.overscan ?? 2)
+      : 2;
+  /** Indices of the columns to draw, in order. */
+  let drawn: number[] = [];
+  const columnWindow = (): number[] => {
+    if (!virtual) return columns.map((_, index) => index);
+    const from = Math.abs(gridEl.scrollLeft);
+    // Not laid out yet: assume the width of the window.
+    const to = from + (gridEl.clientWidth || win.innerWidth);
+    let first = -1;
+    let last = -1;
+    let at = 0;
+    columns.forEach((column, index) => {
+      const end = at + widthOf(column);
+      if (end > from && at < to) {
+        if (first < 0) first = index;
+        last = index;
+      }
+      at = end;
+    });
+    if (first < 0) first = last = columns.length - 1;
+    const keep = new Set<number>();
+    const lead = Math.max(0, first - overscanColumns);
+    const tail = Math.min(columns.length - 1, last + overscanColumns);
+    for (let index = lead; index <= tail; index++) keep.add(index);
+    const map = options.pinned?.();
+    columns.forEach((column, index) => {
+      if (map?.[column.id]) keep.add(index);
+    });
+    keep.add(active.col);
+    // A focused header control must survive the scroll.
+    const focused = doc.activeElement?.closest<HTMLElement>('[data-col]');
+    if (focused && head.contains(focused))
+      keep.add(Number(focused.dataset.col));
+    return [...keep]
+      .filter((index) => index >= 0 && index < columns.length)
+      .sort((a, b) => a - b);
+  };
+
+  /** Pushes a cell past the columns that are not drawn before it. */
+  const offsetCell = (el: HTMLElement, list: readonly number[], at: number) => {
+    let gap = 0;
+    for (let i = at === 0 ? 0 : list[at - 1]! + 1; i < list[at]!; i++)
+      gap += widthOf(columns[i]!);
+    el.style.marginInlineStart = gap ? `${gap}px` : '';
+  };
 
   const pinCell = (el: HTMLElement, index: number) => {
     const map = options.pinned?.();
@@ -523,6 +617,7 @@ export function mountGridView<TRow extends object>(
                 id: column.id,
                 editable: true,
               })),
+              ...(options.editSource && { source: options.editSource }),
               ...(options.interceptEdit && {
                 interceptCommit: options.interceptEdit,
               }),
@@ -554,26 +649,110 @@ export function mountGridView<TRow extends object>(
     if (rows.length === 0) active.row = -1;
   };
 
+  const groupBand = (
+    group: GridViewHeaderGroup,
+    level: number,
+    before: number,
+  ) => {
+    const band = doc.createElement('span');
+    band.className = 'wg-hgroup';
+    band.style.insetBlockStart = `${level * 24}px`;
+    band.style.inlineSize = `calc(${before}px + 100%)`;
+    const name = doc.createElement('span');
+    name.textContent = group.label;
+    name.setAttribute('aria-hidden', 'true');
+    band.append(name);
+    if (group.toggle) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'wg-hgroup-toggle';
+      button.tabIndex = -1;
+      button.dataset.group = group.key;
+      button.textContent = group.collapsed ? '+' : '\u2212';
+      button.setAttribute('aria-expanded', String(!group.collapsed));
+      button.setAttribute('aria-label', group.label);
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        group.toggle!();
+        [...head.querySelectorAll<HTMLElement>('[data-group]')]
+          .find((item) => item.dataset.group === group.key)
+          ?.focus({ preventScroll: true });
+      });
+      band.append(button);
+    }
+    return band;
+  };
+
   const renderHead = () => {
     const allowed = editableSet();
     const sortModel =
       grid && !disposedGrid ? safe(() => grid?.getSortModel() ?? [], []) : [];
     head.style.inlineSize = `${totalWidth()}px`;
     const focusedBefore = doc.activeElement;
+    const groups = columns.map((column): readonly GridViewHeaderGroup[] => {
+      const found = options.headerGroup?.(column.id);
+      return typeof found === 'string'
+        ? [{ key: found, label: found }]
+        : (found ?? []);
+    });
+    const levels = Math.max(0, ...groups.map((list) => list.length));
+    const side = (index: number) => options.pinned?.()[columns[index]!.id];
+    // Adjacent columns of one group share a band, unless pinning splits them.
+    const joins = (left: number, right: number, level: number) =>
+      left >= 0 &&
+      right < columns.length &&
+      groups[left]![level] !== undefined &&
+      groups[left]![level]?.key === groups[right]![level]?.key &&
+      side(left) === side(right);
+    // Group bands are measured over neighbouring headers: keep them all.
+    const shown = levels ? columns.map((_, index) => index) : drawn;
     head.replaceChildren(
-      ...columns.map((column, index) => {
+      ...shown.map((index, position) => {
+        const column = columns[index]!;
         const cell = doc.createElement('div');
         cell.className = 'wg-hcell';
+        const ruled = options.headerClass?.(column.id);
+        if (ruled) cell.classList.add(...ruled.split(/\s+/u).filter(Boolean));
         if (index === columns.length - 1) cell.style.flexGrow = '1';
         cell.setAttribute('role', 'columnheader');
         cell.setAttribute('aria-colindex', String(index + 1));
         cell.dataset.col = String(index);
         cell.style.inlineSize = `${widthOf(column)}px`;
+        offsetCell(cell, shown, position);
         cell.tabIndex = active.row === -1 && active.col === index ? 0 : -1;
         const label = doc.createElement('span');
         label.className = 'wg-label';
         label.textContent = headerOf(column);
         cell.append(label);
+        if (levels) {
+          cell.classList.add('wg-grouped');
+          cell.style.setProperty('--wg-levels', String(levels));
+          const own = groups[index]!;
+          if (own.length) {
+            cell.setAttribute(
+              'aria-description',
+              own.map((group) => group.label).join(', '),
+            );
+            own.forEach((group, level) => {
+              // Drawn from the last column of the run, which may stretch.
+              if (joins(index, index + 1, level)) return;
+              let before = 0;
+              for (let at = index - 1; joins(at, at + 1, level); at--)
+                before += widthOf(columns[at]!);
+              cell.append(groupBand(group, level, before));
+            });
+            const inner = [...own].reverse().find((group) => group.toggle);
+            if (inner)
+              cell.addEventListener('keydown', (event) => {
+                const open = event.key === 'ArrowRight';
+                if (!event.altKey || (!open && event.key !== 'ArrowLeft'))
+                  return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (inner.collapsed === open) inner.toggle!();
+              });
+          }
+        }
         if (allowed.has(column.id) && editing) {
           const pen = icon(doc, ICON_PEN, 'wg-edit-mark');
           cell.title = texts.editableHeader(headerOf(column));
@@ -653,7 +832,9 @@ export function mountGridView<TRow extends object>(
     cell.style.flexGrow = colIndex === columns.length - 1 ? '1' : '';
     cell.tabIndex = isActive ? 0 : -1;
     applySpan(cell, rowIndex, column, colIndex);
-    if (!grid || disposedGrid) {
+    const pending = options.isPlaceholder?.(row) ?? false;
+    if (pending) cell.replaceChildren();
+    if (!grid || disposedGrid || pending) {
       cell.className = classes.join(' ');
       pinCell(cell, colIndex);
       return;
@@ -752,7 +933,9 @@ export function mountGridView<TRow extends object>(
   const fillRow = (line: HTMLElement, index: number, allowed: Set<string>) => {
     const row = rows[index] as TRow;
     line.className = index % 2 === 1 ? 'wg-row even' : 'wg-row';
-    const rowExtra = options.rowClass?.(row);
+    const pending = options.isPlaceholder?.(row) ?? false;
+    if (pending) line.className += ' wg-pending';
+    const rowExtra = pending ? undefined : options.rowClass?.(row);
     if (rowExtra) line.className += ` ${rowExtra}`;
     line.setAttribute('aria-rowindex', String(index + 2));
     line.dataset.row = String(index);
@@ -763,32 +946,34 @@ export function mountGridView<TRow extends object>(
       : '';
     line.dataset.rowId = ids[index] ?? '';
     for (const [name, attr] of Object.entries(
-      options.rowAttributes?.(row) ?? {},
+      (pending ? undefined : options.rowAttributes?.(row)) ?? {},
     ))
       if (attr === undefined) line.removeAttribute(name);
       else line.setAttribute(name, String(attr));
     if (mode !== 'none' || options.isRowSelected)
       line.setAttribute('aria-selected', String(isSelected(index)));
     else line.removeAttribute('aria-selected');
-    while (line.children.length > columns.length)
-      line.lastElementChild?.remove();
-    while (line.children.length < columns.length) {
-      const cell = doc.createElement('div');
-      cell.setAttribute('role', 'gridcell');
-      line.append(cell);
+    // Reuse cells by column, so a focused one is never moved.
+    const kept = new Map<number, Element>();
+    const wanted = new Set(drawn);
+    for (const cell of [...line.children]) {
+      const col = Number((cell as HTMLElement).dataset.col);
+      if (wanted.has(col)) kept.set(col, cell);
+      else cell.remove();
     }
-    columns.forEach((column, col) =>
-      fillCell(
-        line.children[col] as HTMLElement,
-        row,
-        index,
-        column,
-        col,
-        allowed,
-      ),
-    );
+    drawn.forEach((col, position) => {
+      let cell = kept.get(col) as HTMLElement | undefined;
+      if (!cell) {
+        cell = doc.createElement('div');
+        cell.setAttribute('role', 'gridcell');
+        line.insertBefore(cell, line.children[position] ?? null);
+      }
+      fillCell(cell, row, index, columns[col]!, col, allowed);
+      offsetCell(cell, drawn, position);
+    });
   };
 
+  let rebuilding = false;
   let winStart = -1;
   let winEnd = -1;
   const rendered = new Map<number, HTMLElement>();
@@ -828,11 +1013,14 @@ export function mountGridView<TRow extends object>(
         const line = doc.createElement('div');
         line.className = 'wg-row wg-pinned-row';
         line.setAttribute('role', 'row');
-        columns.forEach((column) => {
+        drawn.forEach((col, position) => {
+          const column = columns[col]!;
           const cell = doc.createElement('div');
           cell.className = 'wg-cell';
           cell.setAttribute('role', 'gridcell');
+          if (virtual) cell.setAttribute('aria-colindex', String(col + 1));
           cell.style.inlineSize = `${widthOf(column)}px`;
+          offsetCell(cell, drawn, position);
           const raw = column.valueGetter
             ? column.valueGetter(row)
             : (row as Record<string, unknown>)[column.field ?? column.id];
@@ -861,7 +1049,12 @@ export function mountGridView<TRow extends object>(
         if (anchor) start = Math.min(start, anchor.row);
       });
     }
-    if (!force && start === winStart && end === winEnd) return;
+    const next = columnWindow();
+    const sideways = next.join() !== drawn.join();
+    if (!force && !sideways && start === winStart && end === winEnd) return;
+    drawn = next;
+    // `render` has just built the header; a scroll or a move has not.
+    if (virtual && sideways && !rebuilding) renderHead();
     winStart = start;
     winEnd = end;
     const hadFocus = gridEl.contains(doc.activeElement) && !editor;
@@ -912,10 +1105,13 @@ export function mountGridView<TRow extends object>(
     read();
     gridEl.setAttribute('aria-rowcount', String(rows.length + 1));
     gridEl.setAttribute('aria-colcount', String(columns.length));
+    drawn = columnWindow();
     renderHead();
     measure();
     measureRows();
+    rebuilding = true;
     renderRows(true);
+    rebuilding = false;
     showOverlay();
     if (inExtras?.isConnected) {
       if (doc.activeElement !== inExtras)
@@ -1112,22 +1308,25 @@ export function mountGridView<TRow extends object>(
     }
     if (!started) return false;
     const state = editing.getEditingCell();
-    const input = doc.createElement('input');
-    input.className = 'wg-editor';
-    input.type = 'text';
-    input.value = seed ?? state?.value ?? '';
+    const kind = options.editorFor?.(column.id, grid?.getRowNode(id)?.data);
+    const input = editorControl(doc, kind, seed ?? state?.value ?? '');
     input.setAttribute('aria-label', texts.editorLabel(headerOf(column), id));
-    if (seed !== undefined) editing.setEditorValue(seed);
+    // What the control accepted, which for a typed one may differ from the key.
+    if (seed !== undefined) editing.setEditorValue(editorText(input));
     input.addEventListener('input', () => {
-      editing?.setEditorValue(input.value);
+      editing?.setEditorValue(editorText(input));
       if (editor) {
         editor.invalid = false;
         input.closest('[role=gridcell]')?.removeAttribute('aria-invalid');
       }
     });
-    input.addEventListener('keydown', (event) => {
+    input.addEventListener('keydown', (pressed) => {
+      const event = pressed as KeyboardEvent;
       event.stopPropagation();
-      if (event.key === 'Enter') {
+      if (
+        event.key === 'Enter' &&
+        !(kind?.type === 'textarea' && event.shiftKey)
+      ) {
         event.preventDefault();
         // Move to the row that was below (or above) before the commit, even if a sort moves the edited row.
         const neighbour = ids[active.row + (event.shiftKey ? -1 : 1)];
@@ -1154,6 +1353,9 @@ export function mountGridView<TRow extends object>(
     ensureVisible();
     renderRows(true);
     input.focus({ preventScroll: true });
+    if (!('setSelectionRange' in input)) return true;
+    // Number, date and checkbox inputs have no text selection.
+    if (input.type !== 'text' && input.type !== 'textarea') return true;
     if (seed === undefined) input.select();
     else input.setSelectionRange(input.value.length, input.value.length);
     return true;
@@ -1176,7 +1378,7 @@ export function mountGridView<TRow extends object>(
       options.onEditRejected?.({
         rowId: current.rowId,
         columnId: current.columnId,
-        text: current.input.value,
+        text: editorText(current.input),
       });
       return false;
     }
@@ -1399,6 +1601,12 @@ export function mountGridView<TRow extends object>(
     render();
   };
 
+  const resized =
+    virtual && win.ResizeObserver
+      ? new win.ResizeObserver(() => renderRows(false))
+      : undefined;
+  resized?.observe(gridEl);
+
   connect(initial);
 
   return {
@@ -1464,6 +1672,7 @@ export function mountGridView<TRow extends object>(
       releases = [];
       editing?.dispose();
       observer.disconnect();
+      resized?.disconnect();
       if (frameRequest) win.cancelAnimationFrame(frameRequest);
       frame.remove();
     },
@@ -1477,3 +1686,49 @@ function safe<T>(read: () => T, fallback: T): T {
     return fallback;
   }
 }
+
+function editorControl(
+  doc: Document,
+  kind: GridViewEditor | undefined,
+  value: string,
+): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
+  if (kind?.type === 'select') {
+    const select = doc.createElement('select');
+    select.className = 'wg-editor';
+    const choices = (kind.options ?? []).map((choice) =>
+      typeof choice === 'string' ? { value: choice, label: choice } : choice,
+    );
+    // A value outside the choices stays until another one is picked.
+    if (!choices.some((choice) => choice.value === value))
+      choices.unshift({ value, label: value });
+    for (const choice of choices) {
+      const option = doc.createElement('option');
+      option.value = choice.value;
+      option.textContent = choice.label;
+      select.append(option);
+    }
+    select.value = value;
+    return select;
+  }
+  if (kind?.type === 'textarea') {
+    const area = doc.createElement('textarea');
+    area.className = 'wg-editor wg-editor-popup';
+    area.value = value;
+    return area;
+  }
+  const input = doc.createElement('input');
+  input.className = 'wg-editor';
+  input.type = kind?.type ?? 'text';
+  if (input.type === 'checkbox') {
+    input.classList.add('wg-editor-check');
+    input.checked = value === 'true';
+  } else input.value = value;
+  return input;
+}
+
+const editorText = (
+  control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
+): string =>
+  control.type === 'checkbox'
+    ? String((control as HTMLInputElement).checked)
+    : control.value;

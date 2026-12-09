@@ -43,6 +43,15 @@ export interface CellEditingOptions<TRow extends object> {
     change: CellValueChanged,
     apply: () => void,
   ) => void;
+  /**
+   * For cells whose shown value is derived from what is stored, as formulas:
+   * the editor opens on `raw` and `parse` may decide what is written.
+   * `undefined` from either keeps the default behavior.
+   */
+  readonly source?: {
+    raw(row: TRow, columnId: string): unknown;
+    parse(columnId: string, text: string, previous: unknown): unknown;
+  };
   readonly _row?: TRow;
 }
 
@@ -131,7 +140,9 @@ export function createCellEditing<TRow extends object>(
       }
       const node = api.getRowNode(rowId);
       if (!node) return false;
-      const original = api.getCellValue(node.data, columnId);
+      const raw = options.source?.raw(node.data, columnId);
+      const original =
+        raw === undefined ? api.getCellValue(node.data, columnId) : raw;
       current = { rowId, columnId, text: formatCellText(original), original };
       state = 'editing';
       notify(true, current);
@@ -149,8 +160,19 @@ export function createCellEditing<TRow extends object>(
         finish();
         return true;
       }
-      let next: unknown = edit.text;
-      if (typeof edit.original === 'number') {
+      const parsed = options.source?.parse(
+        edit.columnId,
+        edit.text,
+        edit.original,
+      );
+      let next: unknown = parsed ?? edit.text;
+      if (
+        parsed === undefined &&
+        typeof edit.original === 'boolean' &&
+        (edit.text === 'true' || edit.text === 'false')
+      )
+        next = edit.text === 'true';
+      if (parsed === undefined && typeof edit.original === 'number') {
         const n = Number(edit.text);
         if (!edit.text.trim() || !Number.isFinite(n)) return false;
         next = n;

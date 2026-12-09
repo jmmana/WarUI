@@ -15,6 +15,12 @@ export interface WarGridTexts {
   readonly densityComfortable: string;
   readonly columns: string;
   readonly sortAscending: string;
+  /** Spoken with `announce` after a sort or filter change. */
+  readonly announceSorted: (columns: string) => string;
+  readonly announceUnsorted: string;
+  readonly announceAscending: string;
+  readonly announceDescending: string;
+  readonly announceRows: (rows: number) => string;
   readonly sortDescending: string;
   readonly sortClear: string;
   readonly hideColumn: string;
@@ -58,6 +64,14 @@ export interface WarGridTexts {
   readonly pasteAll: string;
   readonly saveFailed: (rows: number, reason: string) => string;
   readonly retry: string;
+  readonly serverLoading: string;
+  readonly serverError: string;
+  readonly serverMore: string;
+  readonly rangeCells: string;
+  readonly rangeSum: string;
+  readonly rangeMin: string;
+  readonly rangeMax: string;
+  readonly rangeAverage: string;
   readonly discardFailed: string;
   readonly conflictCount: (rows: number) => string;
   readonly conflictReview: string;
@@ -77,6 +91,13 @@ export interface WarGridTexts {
   readonly logExport: string;
   readonly panelColumns: string;
   readonly panelFilters: string;
+  readonly panelPivot: string;
+  readonly pivotRole: string;
+  readonly pivotNone: string;
+  readonly pivotRows: string;
+  readonly pivotColumns: string;
+  readonly pivotValues: string;
+  readonly pivotAggregate: string;
   readonly sideBarLabel: string;
   readonly resizePanel: string;
   readonly selectAllColumns: string;
@@ -131,6 +152,11 @@ const english: WarGridTexts = {
   densityComfortable: 'Comfortable',
   columns: 'Columns',
   sortAscending: 'Sort ascending',
+  announceSorted: (columns) => `Sorted by ${columns}`,
+  announceUnsorted: 'Sorting removed',
+  announceAscending: 'ascending',
+  announceDescending: 'descending',
+  announceRows: (rows) => `Rows shown: ${rows}`,
   sortDescending: 'Sort descending',
   sortClear: 'Clear sort',
   hideColumn: 'Hide column',
@@ -174,6 +200,14 @@ const english: WarGridTexts = {
   pasteAll: 'Apply all and mark errors',
   saveFailed: (rows, reason) => `Rows not saved: ${rows}. ${reason}`,
   retry: 'Retry now',
+  serverLoading: 'Loading rows…',
+  serverError: 'The rows could not be loaded.',
+  serverMore: 'Loading more rows…',
+  rangeCells: 'Cells',
+  rangeSum: 'Sum',
+  rangeMin: 'Min',
+  rangeMax: 'Max',
+  rangeAverage: 'Average',
   discardFailed: 'Discard failed changes',
   conflictCount: (rows) => `Rows in conflict: ${rows}`,
   conflictReview: 'Review conflict',
@@ -193,6 +227,13 @@ const english: WarGridTexts = {
   logExport: 'Export JSON',
   panelColumns: 'Columns',
   panelFilters: 'Filters',
+  panelPivot: 'Pivot',
+  pivotRole: 'Use in pivot',
+  pivotNone: 'Not used',
+  pivotRows: 'Row group',
+  pivotColumns: 'Column label',
+  pivotValues: 'Value',
+  pivotAggregate: 'Aggregation',
   sideBarLabel: 'Tool panels',
   resizePanel: 'Resize panel',
   selectAllColumns: 'All columns',
@@ -244,6 +285,11 @@ const spanish: WarGridTexts = {
   densityComfortable: 'Amplia',
   columns: 'Columnas',
   sortAscending: 'Orden ascendente',
+  announceSorted: (columns) => `Ordenado por ${columns}`,
+  announceUnsorted: 'Orden quitado',
+  announceAscending: 'ascendente',
+  announceDescending: 'descendente',
+  announceRows: (rows) => `Filas visibles: ${rows}`,
   sortDescending: 'Orden descendente',
   sortClear: 'Quitar orden',
   hideColumn: 'Ocultar columna',
@@ -287,6 +333,14 @@ const spanish: WarGridTexts = {
   pasteAll: 'Aplicar todo y marcar errores',
   saveFailed: (rows, reason) => `Filas sin guardar: ${rows}. ${reason}`,
   retry: 'Reintentar',
+  serverLoading: 'Cargando filas…',
+  serverError: 'No se pudieron cargar las filas.',
+  serverMore: 'Cargando más filas…',
+  rangeCells: 'Celdas',
+  rangeSum: 'Suma',
+  rangeMin: 'Mín',
+  rangeMax: 'Máx',
+  rangeAverage: 'Promedio',
   discardFailed: 'Descartar los cambios fallidos',
   conflictCount: (rows) => `Filas en conflicto: ${rows}`,
   conflictReview: 'Revisar conflicto',
@@ -306,6 +360,13 @@ const spanish: WarGridTexts = {
   logExport: 'Exportar JSON',
   panelColumns: 'Columnas',
   panelFilters: 'Filtros',
+  panelPivot: 'Pivote',
+  pivotRole: 'Uso en el pivote',
+  pivotNone: 'Sin usar',
+  pivotRows: 'Grupo de filas',
+  pivotColumns: 'Etiqueta de columna',
+  pivotValues: 'Valor',
+  pivotAggregate: 'Agregación',
   sideBarLabel: 'Paneles de herramientas',
   resizePanel: 'Cambiar el ancho del panel',
   selectAllColumns: 'Todas las columnas',

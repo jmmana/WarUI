@@ -359,13 +359,20 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
       : selected.label;
   }
 
+  private get orphanBadge() {
+    return this.orphaned
+      ? html` <span part="orphan">(${this.text('unavailable')})</span>`
+      : '';
+  }
+
   /** A template is hidden from readers, who get the option's text instead. */
   private renderSingle(selected: Item | undefined, value: unknown) {
     const content = this.renderSelected(selected, value);
     if (!this.renderValue || !selected)
-      return html`<span part="value">${content}</span>`;
+      return html`<span part="value">${content}</span>${this.orphanBadge}`;
     return html`<span part="value" aria-hidden="true">${content}</span
-      ><span class="announce">${this.textFor(selected)}</span>`;
+      ><span class="announce">${this.textFor(selected)}</span
+      >${this.orphanBadge}`;
   }
 
   protected get chips(): Chip[] {
@@ -416,6 +423,13 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
       overflowLabel: (count) => this.text('moreSelected', count),
       remove: (value, source) => this.removeTag(value, source),
       expand: () => (this.expandedTags = true),
+      popover: this.overflowPopover
+        ? {
+            open: this.overflowOpen,
+            toggle: () => (this.overflowOpen = !this.overflowOpen),
+            close: () => (this.overflowOpen = false),
+          }
+        : undefined,
       focusTrigger: () => this.focusTrigger(),
       move:
         this.reorderableValues && !this.locked

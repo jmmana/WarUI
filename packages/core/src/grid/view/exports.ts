@@ -4,6 +4,8 @@ export {
   type GridView,
   type GridViewEdit,
   type GridViewHint,
+  type GridViewEditor,
+  type GridViewHeaderGroup,
   type GridViewOptions,
   type GridViewSelectionMode,
   type GridViewTexts,

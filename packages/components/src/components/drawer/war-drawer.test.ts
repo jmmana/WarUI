@@ -175,4 +175,92 @@ describe('war-drawer resizing and scroll lock', () => {
     a.remove();
     b.remove();
   });
+
+  it('moves the previous sibling with content-behavior and restores it', async () => {
+    const page = document.createElement('div');
+    const drawer = document.createElement('war-drawer');
+    drawer.mode = 'persistent';
+    drawer.contentBehavior = 'shrink';
+    drawer.animation = 'none';
+    document.body.append(page, drawer);
+    await drawer.show();
+    await drawer.updateComplete;
+    expect(page.style.marginRight).not.toBe('');
+    drawer.remove();
+    expect(page.getAttribute('style') ?? '').toBe('');
+    page.remove();
+  });
+
+  it('picks the mode from modeMap and reports the change', async () => {
+    const drawer = document.createElement('war-drawer');
+    const seen: string[] = [];
+    drawer.addEventListener('war-mode-change', (event) =>
+      seen.push((event as CustomEvent<{ mode: string }>).detail.mode),
+    );
+    drawer.modeMap = { 0: 'persistent' };
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    expect(drawer.mode).toBe('persistent');
+    expect(seen).toEqual(['persistent']);
+    drawer.remove();
+  });
+
+  it('marks a drawer covered while a nested one is open', async () => {
+    const parent = await mount({ animation: 'none' });
+    const child = document.createElement('war-drawer');
+    child.animation = 'none';
+    parent.append(child);
+    await parent.show();
+    await child.show();
+    expect(parent.hasAttribute('data-covered')).toBe(true);
+    await child.hide();
+    expect(parent.hasAttribute('data-covered')).toBe(false);
+    parent.remove();
+  });
+});
+
+describe('war-drawer gestures and hotkey', () => {
+  async function swipe(attributes: Record<string, string>, by: number) {
+    const drawer = await mount({ animation: 'none', ...attributes });
+    await drawer.show();
+    const panel = drawer.shadowRoot!.querySelector<HTMLElement>('.panel')!;
+    Object.defineProperty(panel, 'offsetWidth', { value: 300 });
+    const fire = (type: string, x: number) =>
+      panel.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          clientX: x,
+          clientY: 10,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    fire('pointerdown', 10);
+    fire('pointermove', 10 + by);
+    fire('pointerup', 10 + by);
+    await drawer.updateComplete;
+    return drawer;
+  }
+
+  it('closes when dragged past the threshold toward its edge', async () => {
+    const drawer = await swipe({ 'swipe-to-close': '' }, 200);
+    expect((await drawer.closed()).reason).toBe('swipe');
+    drawer.remove();
+  });
+
+  it('stays open for a drag the other way', async () => {
+    const drawer = await swipe({ 'swipe-to-close': '' }, -200);
+    expect(drawer.open).toBe(true);
+    drawer.remove();
+  });
+
+  it('toggles with the hotkey', async () => {
+    const drawer = await mount({ animation: 'none', hotkey: 'alt+m' });
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'm', altKey: true }),
+    );
+    await drawer.updateComplete;
+    expect(drawer.open).toBe(true);
+    drawer.remove();
+  });
 });
