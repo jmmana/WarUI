@@ -144,6 +144,7 @@ public partial class WarGauge : IAsyncDisposable
     [Parameter] public bool? DescribeRanges { get; set; }
     [Parameter] public bool? TableView { get; set; }
     [Parameter] public bool? TableToggle { get; set; }
+    [Parameter] public JsonElement? Renderer { get; set; }
     [Parameter] public double? TouchHitSlop { get; set; }
     [Parameter] public JsonElement? Color { get; set; }
     [Parameter] public JsonElement? Theme { get; set; }
@@ -444,6 +445,7 @@ public partial class WarGauge : IAsyncDisposable
             ["describeRanges"] = DescribeRanges,
             ["tableView"] = TableView,
             ["tableToggle"] = TableToggle,
+            ["renderer"] = Renderer,
             ["touchHitSlop"] = TouchHitSlop,
             ["color"] = Color,
             ["theme"] = Theme,
