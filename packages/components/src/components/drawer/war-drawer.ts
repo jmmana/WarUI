@@ -122,6 +122,8 @@ const PLACEMENTS = ['left', 'right', 'top', 'bottom', 'start', 'end'] as const;
 const MODES = ['temporary', 'persistent', 'permanent'] as const;
 const BACKDROPS = ['dimmed', 'transparent', 'none'] as const;
 
+const DIRECTION_SCAN_LIMIT = 500;
+
 type Source = 'method' | 'user' | 'prop';
 
 const outcome = (
@@ -247,6 +249,15 @@ export class WarDrawer extends WarElement {
     publishOffsets: { type: Boolean, attribute: 'publish-offsets' },
     unstyled: { type: Boolean, reflect: true },
     hash: {},
+    closeOnBack: { type: Boolean, attribute: 'close-on-back' },
+    keyboardAware: {
+      type: Boolean,
+      attribute: 'keyboard-aware',
+      reflect: true,
+    },
+    directionSource: { attribute: 'direction-source' },
+    directionSelector: { attribute: 'direction-selector' },
+    a11yWarnings: { attribute: 'a11y-warnings' },
     testId: { attribute: 'test-id' },
   };
 
@@ -332,6 +343,16 @@ export class WarDrawer extends WarElement {
   declare unstyled: boolean;
   /** Mirror the open state in the URL hash, so Back closes the drawer. */
   declare hash: string;
+  /** Close with the system or browser Back action, which adds a history entry while open. */
+  declare closeOnBack: boolean;
+  /** Keep the panel inside the visual viewport while an on-screen keyboard is open. */
+  declare keyboardAware: boolean;
+  /** With `dir="auto"`: take the direction from the `content`, the `locale`, or `both`. */
+  declare directionSource: 'locale' | 'content' | 'both';
+  /** Element whose text decides the direction; defaults to the heading, then the body. */
+  declare directionSelector: string;
+  /** `warn` (default) reports misconfigured accessibility; `off` keeps quiet. */
+  declare a11yWarnings: 'warn' | 'off';
   /** Prefix of the test ids written on every part. */
   declare testId: string;
 
@@ -483,6 +504,11 @@ export class WarDrawer extends WarElement {
     this.publishOffsets = false;
     this.unstyled = false;
     this.hash = '';
+    this.closeOnBack = false;
+    this.keyboardAware = false;
+    this.directionSource = 'both';
+    this.directionSelector = '';
+    this.a11yWarnings = 'warn';
     this.testId = '';
     this.addEventListener('click', (event) => {
       const link = event
@@ -867,6 +893,124 @@ export class WarDrawer extends WarElement {
       );
   }
 
+  private backEntry = false;
+  private skipBack = false;
+
+  /** Adds one history entry while open, so Back closes the drawer instead of leaving the page. */
+  private syncBack(open: boolean): void {
+    if (!this.closeOnBack || this.mode !== 'temporary') return;
+    if (open && !this.backEntry) {
+      history.pushState({ ...history.state, warDrawer: true }, '');
+      this.backEntry = true;
+    } else if (!open && this.backEntry) {
+      this.backEntry = false;
+      // Removing our own entry must not be read as a Back action.
+      this.skipBack = true;
+      history.back();
+    }
+  }
+
+  private readonly onBack = (): void => {
+    if (this.skipBack) {
+      this.skipBack = false;
+      return;
+    }
+    if (!this.backEntry) return;
+    this.backEntry = false;
+    if (this.target) void this.request(false, 'navigation', 'user');
+  };
+
+  private detected: 'ltr' | 'rtl' | null = null;
+  private detectedText = '';
+
+  /** The direction of the first strong character in `text`, or `null` when there is none. */
+  detectDirection(text: string): 'ltr' | 'rtl' | null {
+    const strong = /[\p{L}]/u;
+    const rtl =
+      /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+    for (const char of text.slice(0, DIRECTION_SCAN_LIMIT)) {
+      if (char === '\u200f' || char === '\u202b' || char === '\u2067')
+        return 'rtl';
+      if (char === '\u200e' || char === '\u202a' || char === '\u2066')
+        return 'ltr';
+      if (!strong.test(char)) continue;
+      return rtl.test(char) ? 'rtl' : 'ltr';
+    }
+    return null;
+  }
+
+  private syncDirection(): void {
+    let next: 'ltr' | 'rtl' | null = null;
+    if (
+      this.getAttribute('dir') === 'auto' &&
+      this.directionSource !== 'locale'
+    ) {
+      const node = this.directionSelector
+        ? this.querySelector(this.directionSelector)
+        : (this.renderRoot.querySelector('[part="heading"]') ?? this);
+      const text = node?.textContent ?? '';
+      if (text === this.detectedText) next = this.detected;
+      else {
+        this.detectedText = text;
+        next = this.detectDirection(text);
+      }
+    }
+    if (next === this.detected) return;
+    this.detected = next;
+    this.requestUpdate();
+    this.emit('direction-change', { direction: next ?? this.i18n.direction });
+  }
+
+  private readonly diagnosed = new Set<string>();
+
+  /** The accessibility codes reported so far for this instance. */
+  get a11yReport(): readonly string[] {
+    return [...this.diagnosed];
+  }
+
+  private diagnose(): void {
+    if (this.a11yWarnings === 'off') return;
+    const issues: [string, string, boolean][] = [
+      [
+        'WAR-DRAWER-A11Y-001',
+        'a modal drawer needs an accessible name: set label or heading.',
+        this.mode === 'temporary' && !this.label && !this.heading,
+      ],
+      [
+        'WAR-DRAWER-A11Y-002',
+        'with no close button and no Escape, keyboard users cannot dismiss the drawer.',
+        this.mode === 'temporary' && this.noCloseButton && this.noEscapeClose,
+      ],
+      [
+        'WAR-DRAWER-A11Y-003',
+        'initial-focus="none" leaves focus outside a modal drawer.',
+        this.mode === 'temporary' && this.initialFocus === 'none',
+      ],
+    ];
+    for (const [code, message, failing] of issues) {
+      if (!failing) this.diagnosed.delete(code);
+      else if (!this.diagnosed.has(code)) {
+        this.diagnosed.add(code);
+        devWarn('war-drawer', `${code}: ${message}`);
+        this.emit('a11y-warning', {
+          code,
+          message,
+          docs: `https://ui.warlockcode.com/components/drawer#${code.toLowerCase()}`,
+        });
+      }
+    }
+  }
+
+  private readonly onKeyboard = (): void => {
+    if (!this.keyboardAware) return;
+    const height = window.visualViewport?.height ?? window.innerHeight;
+    this.style.setProperty('--war-visual-viewport-height', `${height}px`);
+    if (height < window.innerHeight)
+      this.querySelector<HTMLElement>(':focus')?.scrollIntoView({
+        block: 'nearest',
+      });
+  };
+
   private syncTestIds(): void {
     if (!this.testId) return;
     const name = (this.constructor as typeof WarDrawer).testIdAttribute;
@@ -967,8 +1111,10 @@ export class WarDrawer extends WarElement {
     if (placement !== 'start' && placement !== 'end') return placement;
     const scoped = this.closest('[dir]')?.getAttribute('dir');
     const rtl =
-      (scoped === 'rtl' || scoped === 'ltr' ? scoped : this.i18n.direction) ===
-      'rtl';
+      (this.detected ??
+        (scoped === 'rtl' || scoped === 'ltr'
+          ? scoped
+          : this.i18n.direction)) === 'rtl';
     return (placement === 'start') !== rtl ? 'left' : 'right';
   }
 
@@ -1001,6 +1147,12 @@ export class WarDrawer extends WarElement {
       observer.observe(node, { attributeFilter: ['dir'] });
     this.disposables.add(() => observer.disconnect());
     window.addEventListener('resize', this.onViewport);
+    window.addEventListener('popstate', this.onBack);
+    window.visualViewport?.addEventListener('resize', this.onKeyboard);
+    this.disposables.add(() => {
+      window.removeEventListener('popstate', this.onBack);
+      window.visualViewport?.removeEventListener('resize', this.onKeyboard);
+    });
     document.addEventListener('keydown', this.onHotkey);
     document.addEventListener('war-drawer-messages', this.onMessages);
     window.addEventListener('popstate', this.onNavigate);
@@ -1087,6 +1239,12 @@ export class WarDrawer extends WarElement {
     this.syncContent();
     this.syncOffsets();
     this.syncTestIds();
+    this.syncDirection();
+    this.diagnose();
+    if (changed.has('keyboardAware')) {
+      if (this.keyboardAware) this.onKeyboard();
+      else this.style.removeProperty('--war-visual-viewport-height');
+    }
     holdScroll(this, this.scrollLock && this.phase !== 'closed');
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     if (panel && typeof ResizeObserver === 'function' && !this.sizeObserver) {
@@ -1225,6 +1383,7 @@ export class WarDrawer extends WarElement {
     this.asked = null;
     this.settleCurrent?.({ interrupted: true });
     this.writeHash(next);
+    this.syncBack(next);
     this.target = next;
     this.open = next;
     if (next && this.phase === 'closed')
@@ -1416,6 +1575,7 @@ export class WarDrawer extends WarElement {
       aria-labelledby=${!modal && this.heading ? 'heading' : nothing}
       aria-busy=${this.loading ? 'true' : nothing}
       data-placement=${this.resolvedPlacement}
+      dir=${this.detected ?? nothing}
       tabindex=${permanent && this.hotkey ? '-1' : nothing}
       @pointerdown=${this.onSwipeDown}
       @pointermove=${this.onSwipeMove}

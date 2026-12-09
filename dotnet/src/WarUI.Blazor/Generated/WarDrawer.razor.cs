@@ -73,6 +73,11 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public bool? PublishOffsets { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public string? Hash { get; set; }
+    [Parameter] public bool? CloseOnBack { get; set; }
+    [Parameter] public bool? KeyboardAware { get; set; }
+    [Parameter] public string? DirectionSource { get; set; }
+    [Parameter] public string? DirectionSelector { get; set; }
+    [Parameter] public string? A11yWarnings { get; set; }
     [Parameter] public string? TestId { get; set; }
     [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
@@ -147,6 +152,11 @@ public partial class WarDrawer : IAsyncDisposable
         ["publish-offsets"] = PublishOffsets,
         ["unstyled"] = Unstyled,
         ["hash"] = Hash,
+        ["close-on-back"] = CloseOnBack,
+        ["keyboard-aware"] = KeyboardAware,
+        ["direction-source"] = DirectionSource,
+        ["direction-selector"] = DirectionSelector,
+        ["a11y-warnings"] = A11yWarnings,
         ["test-id"] = TestId,
     };
 
@@ -237,6 +247,11 @@ public partial class WarDrawer : IAsyncDisposable
             ["publishOffsets"] = PublishOffsets,
             ["unstyled"] = Unstyled,
             ["hash"] = Hash,
+            ["closeOnBack"] = CloseOnBack,
+            ["keyboardAware"] = KeyboardAware,
+            ["directionSource"] = DirectionSource,
+            ["directionSelector"] = DirectionSelector,
+            ["a11yWarnings"] = A11yWarnings,
             ["testId"] = TestId,
             ["bodyScroll"] = BodyScroll,
         });

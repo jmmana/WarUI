@@ -85,6 +85,11 @@ type NativeElement = HTMLElement & {
   publishOffsets?: boolean;
   unstyled?: boolean;
   hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
   testId?: string;
   bodyScroll?: number;
 };
@@ -179,6 +184,11 @@ export class WarDrawer {
   readonly publishOffsets = input<boolean>();
   readonly unstyled = input<boolean>();
   readonly hash = input<string>();
+  readonly closeOnBack = input<boolean>();
+  readonly keyboardAware = input<boolean>();
+  readonly directionSource = input<'locale' | 'content' | 'both'>();
+  readonly directionSelector = input<string>();
+  readonly a11yWarnings = input<'warn' | 'off'>();
   readonly testId = input<string>();
   readonly bodyScroll = input<number>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -324,6 +334,18 @@ export class WarDrawer {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const hash = this.hash();
       if (hash !== undefined) control.hash = hash;
+      const closeOnBack = this.closeOnBack();
+      if (closeOnBack !== undefined) control.closeOnBack = closeOnBack;
+      const keyboardAware = this.keyboardAware();
+      if (keyboardAware !== undefined) control.keyboardAware = keyboardAware;
+      const directionSource = this.directionSource();
+      if (directionSource !== undefined)
+        control.directionSource = directionSource;
+      const directionSelector = this.directionSelector();
+      if (directionSelector !== undefined)
+        control.directionSelector = directionSelector;
+      const a11yWarnings = this.a11yWarnings();
+      if (a11yWarnings !== undefined) control.a11yWarnings = a11yWarnings;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
       const bodyScroll = this.bodyScroll();

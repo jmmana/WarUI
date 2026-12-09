@@ -83,6 +83,11 @@ type NativeElement = HTMLElement & {
   publishOffsets?: boolean;
   unstyled?: boolean;
   hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
   testId?: string;
   bodyScroll?: number;
 };
@@ -155,6 +160,13 @@ export const WarDrawer = defineComponent({
     publishOffsets: { type: Boolean, default: undefined },
     unstyled: { type: Boolean, default: undefined },
     hash: String,
+    closeOnBack: { type: Boolean, default: undefined },
+    keyboardAware: { type: Boolean, default: undefined },
+    directionSource: {
+      type: null as unknown as PropType<'locale' | 'content' | 'both'>,
+    },
+    directionSelector: String,
+    a11yWarnings: { type: null as unknown as PropType<'warn' | 'off'> },
     testId: String,
     bodyScroll: Number,
   },
@@ -280,6 +292,16 @@ export const WarDrawer = defineComponent({
           node.publishOffsets = props.publishOffsets;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.hash !== undefined) node.hash = props.hash;
+        if (props.closeOnBack !== undefined)
+          node.closeOnBack = props.closeOnBack;
+        if (props.keyboardAware !== undefined)
+          node.keyboardAware = props.keyboardAware;
+        if (props.directionSource !== undefined)
+          node.directionSource = props.directionSource;
+        if (props.directionSelector !== undefined)
+          node.directionSelector = props.directionSelector;
+        if (props.a11yWarnings !== undefined)
+          node.a11yWarnings = props.a11yWarnings;
         if (props.testId !== undefined) node.testId = props.testId;
         if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
       },
