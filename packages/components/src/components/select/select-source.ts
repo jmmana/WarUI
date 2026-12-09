@@ -12,12 +12,14 @@ import {
   type WarSelectMapOrder,
   type WarSelectObservable,
   type WarSelectReactivityAdapter,
+  type WarSelectSource,
   type WarSelectSourceKind,
 } from './select-data.js';
 
 /** Internal layer of `war-select`: where the options come from. */
 export abstract class SelectSource extends SelectOrder {
   static override properties: PropertyDeclarations = {
+    source: { attribute: false },
     mapOrder: { attribute: 'map-order' },
     mapValueMode: { attribute: 'map-value-mode' },
     valueCoercion: { attribute: 'value-coercion' },
@@ -32,6 +34,11 @@ export abstract class SelectSource extends SelectOrder {
     orphaned: { state: true },
   };
 
+  /**
+   * Instead of `options`: a `Map`, object, promise, observable or getter of
+   * options.
+   */
+  declare source: WarSelectSource | undefined;
   /** Order of the options of a `Map` or object source. */
   declare mapOrder: WarSelectMapOrder | undefined;
   /** Whether the value of a `Map` option is its key or its entry. */
@@ -52,7 +59,7 @@ export abstract class SelectSource extends SelectOrder {
   declare diffMode: 'off' | 'counts' | 'full' | undefined;
   declare protected orphaned: boolean;
 
-  private source: readonly unknown[] = [];
+  private rows: readonly unknown[] = [];
   private release: (() => void) | undefined;
   private kind: WarSelectSourceKind = 'array';
   private generation = 0;
@@ -80,7 +87,7 @@ export abstract class SelectSource extends SelectOrder {
 
   /** The options as a list, whatever kind of source `options` is. */
   protected get sourceList(): readonly unknown[] {
-    return this.source;
+    return this.rows;
   }
 
   /** Reads the source again, after changing it in place. */
@@ -97,7 +104,7 @@ export abstract class SelectSource extends SelectOrder {
 
   private attachSource(): void {
     this.detachSource();
-    const options: unknown = this.options;
+    const options: unknown = this.source ?? this.options;
     const previous = this.kind;
     const kind = this.dataAdapter ? 'adapter' : sourceKind(options);
     this.kind = kind;
@@ -107,7 +114,7 @@ export abstract class SelectSource extends SelectOrder {
     const take = (next: unknown) => {
       if (turn !== this.generation) return;
       // A copy tells an in-place change apart from the list seen before.
-      this.source = Array.isArray(next) ? [...(next as unknown[])] : [];
+      this.rows = Array.isArray(next) ? [...(next as unknown[])] : [];
       this.requestUpdate();
     };
     const fail = (error: unknown) => {
@@ -117,9 +124,9 @@ export abstract class SelectSource extends SelectOrder {
     };
     if (kind === 'adapter') return this.adapt(this.dataAdapter!);
     if (kind === 'array')
-      this.source = (options as readonly unknown[] | undefined) ?? [];
+      this.rows = (options as readonly unknown[] | undefined) ?? [];
     else if (kind === 'map')
-      this.source = mapOptions(options, this.mapOrder, this.mapValueMode);
+      this.rows = mapOptions(options, this.mapOrder, this.mapValueMode);
     else if (kind === 'promise') {
       this.pending = true;
       void (options as PromiseLike<unknown>).then((next) => {
@@ -151,7 +158,7 @@ export abstract class SelectSource extends SelectOrder {
   private adapt(adapter: WarSelectDataAdapter): void {
     if (Array.isArray(this.options) && this.options.length)
       devWarn('war-select', 'set either options or dataAdapter, not both.');
-    this.source = [];
+    this.rows = [];
     this.loader = async (query, { signal }) => {
       const raw: unknown = await adapter.load({ query, signal });
       return adapter.map ? adapter.map(raw) : (raw as readonly unknown[]);
@@ -214,6 +221,7 @@ export abstract class SelectSource extends SelectOrder {
     if (
       [
         'options',
+        'source',
         'dataAdapter',
         'optionsVersion',
         'reactivityAdapter',
@@ -228,9 +236,9 @@ export abstract class SelectSource extends SelectOrder {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const mode = this.diffMode;
-    if (!mode || mode === 'off' || this.diffed === this.source) return;
+    if (!mode || mode === 'off' || this.diffed === this.rows) return;
     const previous = this.diffed ? this.lastItems : [];
-    this.diffed = this.source;
+    this.diffed = this.rows;
     const diff = diffItems(previous, this.items);
     this.lastItems = this.items;
     if (!Object.values(diff).some((list: unknown[]) => list.length)) return;

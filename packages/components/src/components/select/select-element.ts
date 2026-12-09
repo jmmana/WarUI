@@ -165,11 +165,8 @@ export abstract class SelectElement extends WarElement {
     selectDisplayStyles,
   ];
 
-  /**
-   * Strings, numbers, option objects or `{ label, options }` groups; also a
-   * `Map`, object, promise, observable or getter of them.
-   */
-  declare options: readonly unknown[] | object;
+  /** Strings, numbers, option objects, or `{ label, options }` groups. */
+  declare options: readonly unknown[];
   /** Selected value. */
   declare value: unknown;
   /** Initial value, restored by form reset. */

@@ -96,6 +96,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? ActionShortcuts { get; set; }
     [Parameter] public bool? DisableShortcuts { get; set; }
     [Parameter] public JsonElement? ActionItems { get; set; }
+    [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? MapOrder { get; set; }
     [Parameter] public string? MapValueMode { get; set; }
     [Parameter] public string? ValueCoercion { get; set; }
@@ -600,6 +601,7 @@ public partial class WarSelect : IAsyncDisposable
             ["actionShortcuts"] = ActionShortcuts,
             ["disableShortcuts"] = DisableShortcuts,
             ["actionItems"] = ActionItems,
+            ["source"] = Source,
             ["mapOrder"] = MapOrder,
             ["mapValueMode"] = MapValueMode,
             ["valueCoercion"] = ValueCoercion,

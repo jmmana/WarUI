@@ -40,6 +40,7 @@ import type {
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -110,6 +111,7 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
   valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
@@ -181,7 +183,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   availabilityTtl?: number;
   devInspector?: boolean;
-  options?: readonly unknown[] | object;
+  options?: readonly unknown[];
   value?: unknown;
   defaultValue?: unknown;
   placeholder?: string;
@@ -450,6 +452,7 @@ export class WarSelect implements ControlValueAccessor {
     input<Partial<Record<WarSelectActionName, string>>>();
   readonly disableShortcuts = input<boolean>();
   readonly actionItems = input<readonly WarSelectActionItem[]>();
+  readonly source = input<WarSelectSource | undefined>();
   readonly mapOrder = input<WarSelectMapOrder | undefined>();
   readonly mapValueMode = input<'key' | 'entry' | undefined>();
   readonly valueCoercion = input<'strict' | 'loose' | 'custom' | undefined>();
@@ -530,7 +533,7 @@ export class WarSelect implements ControlValueAccessor {
   >();
   readonly availabilityTtl = input<number>();
   readonly devInspector = input<boolean>();
-  readonly options = input<readonly unknown[] | object>();
+  readonly options = input<readonly unknown[]>();
   readonly value = input<unknown>();
   readonly defaultValue = input<unknown>();
   readonly placeholder = input<string>();
@@ -918,6 +921,8 @@ export class WarSelect implements ControlValueAccessor {
         control.disableShortcuts = disableShortcuts;
       const actionItems = this.actionItems();
       if (actionItems !== undefined) control.actionItems = actionItems;
+      const source = this.source();
+      if (source !== undefined) control.source = source;
       const mapOrder = this.mapOrder();
       if (mapOrder !== undefined) control.mapOrder = mapOrder;
       const mapValueMode = this.mapValueMode();

@@ -22,9 +22,9 @@ describe('war-select data sources', () => {
   afterEach(() => (document.body.innerHTML = ''));
 
   it('reads maps and objects', async () => {
-    const el = await make({ options: new Map([[1, 'One']]), value: 1 });
+    const el = await make({ source: new Map([[1, 'One']]), value: 1 });
     expect(shown(el)).toBe('One');
-    el.options = { live: 'Published' };
+    el.source = { live: 'Published' };
     el.value = 'live';
     await el.updateComplete;
     expect(shown(el)).toBe('Published');
@@ -86,25 +86,25 @@ describe('war-select data sources', () => {
         return () => live--;
       },
     };
-    const el = await make({ options: source, value: 'x', diffMode: 'full' });
+    const el = await make({ source, value: 'x', diffMode: 'full' });
     const diffs = events(el, 'war-options-change');
     expect(live).toBe(1);
     push(['x', 'y']);
     await el.updateComplete;
     expect(diffs[0]).toMatchObject({ added: ['y'] });
-    el.options = ['x'];
+    el.source = ['x'];
     await el.updateComplete;
     expect(live).toBe(0);
   });
 
   it('reads getters and promises again on refresh', async () => {
     const list = ['a'];
-    const el = await make({ options: () => list, value: 'b' });
+    const el = await make({ source: () => list, value: 'b' });
     list.push('b');
     el.refreshOptions();
     await el.updateComplete;
     expect(el.selectedOption).toBe('b');
-    el.options = Promise.resolve([{ value: 'b', label: 'Bee' }]);
+    el.source = Promise.resolve([{ value: 'b', label: 'Bee' }]);
     await el.updateComplete;
     await new Promise((r) => setTimeout(r));
     await el.updateComplete;

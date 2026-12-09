@@ -30,6 +30,7 @@ import type {
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -107,6 +108,7 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
   valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
@@ -178,7 +180,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   availabilityTtl?: number;
   devInspector?: boolean;
-  options?: readonly unknown[] | object;
+  options?: readonly unknown[];
   value?: unknown;
   defaultValue?: unknown;
   placeholder?: string;
@@ -362,6 +364,7 @@ export interface WarSelectProps extends Omit<
   | 'actionShortcuts'
   | 'disableShortcuts'
   | 'actionItems'
+  | 'source'
   | 'mapOrder'
   | 'mapValueMode'
   | 'valueCoercion'
@@ -642,6 +645,7 @@ export interface WarSelectProps extends Omit<
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
   valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
@@ -713,7 +717,7 @@ export interface WarSelectProps extends Omit<
     | undefined;
   availabilityTtl?: number;
   devInspector?: boolean;
-  options?: readonly unknown[] | object;
+  options?: readonly unknown[];
   value?: unknown;
   defaultValue?: unknown;
   placeholder?: string;
@@ -987,6 +991,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       actionShortcuts,
       disableShortcuts,
       actionItems,
+      source,
       mapOrder,
       mapValueMode,
       valueCoercion,
@@ -1297,6 +1302,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (disableShortcuts !== undefined)
         node.disableShortcuts = disableShortcuts;
       if (actionItems !== undefined) node.actionItems = actionItems;
+      if (source !== undefined) node.source = source;
       if (mapOrder !== undefined) node.mapOrder = mapOrder;
       if (mapValueMode !== undefined) node.mapValueMode = mapValueMode;
       if (valueCoercion !== undefined) node.valueCoercion = valueCoercion;

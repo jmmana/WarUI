@@ -25,7 +25,7 @@ export default selectDemo(
   'Options come from a getter over app state. A reactivity adapter reports changes.',
   {
     attributes: [['label', 'Action']],
-    props: { options: allowed, reactivityAdapter: adapter },
+    props: { source: allowed, reactivityAdapter: adapter },
     state: () => `role: ${role}`,
     actions: {
       'Role: admin': () => setRole('admin'),

@@ -8,11 +8,11 @@ export default selectDemo(
   'A plain object or a Map: keys become values, entries become labels.',
   {
     attributes: [['label', 'Status']],
-    props: { options: status, value: 'draft' },
+    props: { source: status, value: 'draft' },
     state: (el) => `value: ${JSON.stringify(el.getValue())}`,
     actions: {
-      'Plain object': (el) => (el.options = status),
-      Map: (el) => (el.options = new Map(Object.entries(status))),
+      'Plain object': (el) => (el.source = status),
+      Map: (el) => (el.source = new Map(Object.entries(status))),
       'Order: label': (el) => (el.mapOrder = 'label-asc'),
       'Order: insertion': (el) => (el.mapOrder = 'insertion'),
     },

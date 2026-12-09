@@ -18,28 +18,29 @@ export default selectDemo(
   'Swap between array, Map, promise, observable and adapter: the selection stays.',
   {
     attributes: [['label', 'Preset']],
-    props: { options: list, value: 'Compact' },
+    props: { source: list, value: 'Compact' },
     events: ['war-source-change'],
     state: (el) =>
       `value: ${String(el.getValue())} | open subscriptions: ${subscriptions}`,
     actions: {
       Array: (el) => {
         el.dataAdapter = undefined;
-        el.options = list;
+        el.source = list;
       },
       Map: (el) => {
         el.dataAdapter = undefined;
-        el.options = new Map(list.map((v) => [v, v]));
+        el.source = new Map(list.map((v) => [v, v]));
       },
       Promise: (el) => {
         el.dataAdapter = undefined;
-        el.options = later([...list, 'From promise']);
+        el.source = later([...list, 'From promise']);
       },
       Observable: (el) => {
         el.dataAdapter = undefined;
-        el.options = stream;
+        el.source = stream;
       },
       Adapter: (el) => {
+        el.source = undefined;
         el.options = [];
         el.dataAdapter = { load: () => later([...list, 'From adapter']) };
       },

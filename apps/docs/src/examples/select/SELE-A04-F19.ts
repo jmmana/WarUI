@@ -22,7 +22,7 @@ export default selectDemo(
   'Any object with subscribe() works; this one is a few lines of plain JavaScript.',
   {
     attributes: [['label', 'Product']],
-    props: { options: stock, value: 'Item 1' },
+    props: { source: stock, value: 'Item 1' },
     events: ['war-source-error'],
     state: (el) =>
       `value: ${String(el.getValue())} | subscribers: ${listeners.size}`,
@@ -34,8 +34,8 @@ export default selectDemo(
       'Emit error': () => {
         for (const o of listeners) o.error('stream failed');
       },
-      'Unbind the stream': (el) => (el.options = [...items]),
-      'Bind the stream': (el) => (el.options = stock),
+      'Unbind the stream': (el) => (el.source = [...items]),
+      'Bind the stream': (el) => (el.source = stock),
     },
   },
 );

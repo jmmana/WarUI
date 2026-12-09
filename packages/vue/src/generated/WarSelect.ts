@@ -29,6 +29,7 @@ import type {
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -105,6 +106,7 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
   valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
@@ -176,7 +178,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   availabilityTtl?: number;
   devInspector?: boolean;
-  options?: readonly unknown[] | object;
+  options?: readonly unknown[];
   value?: unknown;
   defaultValue?: unknown;
   placeholder?: string;
@@ -436,6 +438,7 @@ export const WarSelect = defineComponent({
     actionItems: {
       type: null as unknown as PropType<readonly WarSelectActionItem[]>,
     },
+    source: { type: null as unknown as PropType<WarSelectSource | undefined> },
     mapOrder: {
       type: null as unknown as PropType<WarSelectMapOrder | undefined>,
     },
@@ -598,7 +601,7 @@ export const WarSelect = defineComponent({
     },
     availabilityTtl: Number,
     devInspector: { type: Boolean, default: undefined },
-    options: { type: null as unknown as PropType<readonly unknown[] | object> },
+    options: { type: null as unknown as PropType<readonly unknown[]> },
     modelValue: { type: null as unknown as PropType<unknown> },
     defaultValue: { type: null as unknown as PropType<unknown> },
     placeholder: String,
@@ -1072,6 +1075,7 @@ export const WarSelect = defineComponent({
           node.disableShortcuts = props.disableShortcuts;
         if (props.actionItems !== undefined)
           node.actionItems = props.actionItems;
+        if (props.source !== undefined) node.source = props.source;
         if (props.mapOrder !== undefined) node.mapOrder = props.mapOrder;
         if (props.mapValueMode !== undefined)
           node.mapValueMode = props.mapValueMode;
