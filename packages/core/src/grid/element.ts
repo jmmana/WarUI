@@ -57,6 +57,10 @@ import {
   type WarGridGroupSyncOptions,
 } from './element-sync.js';
 export type { WarGridGroupSyncOptions };
+import type {
+  ElementFormulas,
+  WarGridFormulaOptions,
+} from './element-formulas.js';
 import { mountElementA11y } from './element-a11y.js';
 import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
 import {
@@ -353,6 +357,11 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /**
+   * Cells starting with `=` are calculated (GRID-A13). The engine is loaded on
+   * demand and never runs cell text as code.
+   */
+  formulas: boolean | WarGridFormulaOptions | undefined;
+  /**
    * Grids with the same name mirror selection, sorting, filters and scrolling.
    * Attribute: `sync-group`.
    */
@@ -426,6 +435,8 @@ function createClass(): CustomElementConstructor {
     private hooks: WarGridViewOptions<Row> | undefined;
     private groupSettings: WarGridColumnGroups | undefined;
     private syncWhat: WarGridGroupSyncOptions | undefined;
+    private formulaOpts: boolean | WarGridFormulaOptions | undefined;
+    private calc: ElementFormulas | undefined;
     private sheet: boolean | WarGridSpreadsheetOptions | undefined;
     private captionText: string | undefined;
     private descriptionText: string | undefined;
@@ -542,6 +553,15 @@ function createClass(): CustomElementConstructor {
     }
     set syncOptions(value: WarGridGroupSyncOptions | undefined | null) {
       this.syncWhat = value ?? undefined;
+    }
+    get formulas(): boolean | WarGridFormulaOptions | undefined {
+      return this.formulaOpts;
+    }
+    set formulas(value: boolean | WarGridFormulaOptions | undefined | null) {
+      const next = value || undefined;
+      if (JSON.stringify(next) === JSON.stringify(this.formulaOpts)) return;
+      this.formulaOpts = next;
+      this.rebuild();
     }
     get spreadsheet(): boolean | WarGridSpreadsheetOptions | undefined {
       return this.sheet;
@@ -1270,6 +1290,7 @@ function createClass(): CustomElementConstructor {
         'menuOptions',
         'persistence',
         'columnGroups',
+        'formulas',
         'spreadsheet',
         'syncGroup',
         'syncOptions',
@@ -1678,7 +1699,8 @@ function createClass(): CustomElementConstructor {
     }
 
     private create(): GridApi<Row> {
-      const definitions = this.definitions();
+      let definitions = this.definitions();
+      this.calc = undefined;
       this.grouped = undefined;
       this.treed = undefined;
       if (this.groupOpts && (this.treeOpts || this.detailOpts))
@@ -1689,6 +1711,16 @@ function createClass(): CustomElementConstructor {
       )
         throw new Error(
           'changes cannot be combined with grouping, treeData or detail',
+        );
+      if (
+        this.formulaOpts &&
+        (this.groupOpts ||
+          this.treeOpts ||
+          this.detailOpts ||
+          this.remoteData)
+      )
+        throw new Error(
+          'formulas cannot be combined with grouping, treeData, detail or serverData',
         );
       if (this.treeOpts || this.detailOpts) {
         this.treed = createTreeBinding<Row>({
@@ -1723,7 +1755,19 @@ function createClass(): CustomElementConstructor {
         if (first) throw new Error(`${first.code}: ${first.message}`);
       }
       const getRowId = this.cfg?.getRowId;
-      return createGrid<Row>({
+      let made: GridApi<Row> | undefined;
+      if (this.formulaOpts) {
+        if (formulaModule) {
+          const initial = this.rows();
+          this.calc = formulaModule.createElementFormulas(
+            this.formulaOpts === true ? {} : this.formulaOpts,
+            definitions as ColumnDef<Row>[],
+            () => made?.getState().rows ?? initial,
+          );
+          definitions = this.calc.columns as typeof definitions;
+        } else this.loadFormulas();
+      }
+      made = createGrid<Row>({
         batching: 'sync',
         defaultColDef: { sortable: true },
         ...(getRowId && { getRowId }),
@@ -1732,6 +1776,18 @@ function createClass(): CustomElementConstructor {
         rows: this.remoteData ? [] : this.rows(),
         columns: definitions.map(coreColumn),
       } as GridOptions<Row>);
+      return made;
+    }
+
+    /** Cells show their text until the formula engine has arrived. */
+    private loadFormulas(): void {
+      void import('./element-formulas.js').then(
+        (loaded) => {
+          formulaModule = loaded;
+          if (this.formulaOpts && !this.calc) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
 
     /** Replaces the grid (unless it is external) and the view. */
@@ -1868,6 +1924,9 @@ function createClass(): CustomElementConstructor {
         editorFor: (id: string, row?: Row) => {
           const column = byId.get(id);
           if (!column?.editor) return undefined;
+          // A number input could not take "=".
+          if (column.editor === 'number' && this.calc?.accepts(id))
+            return undefined;
           const choices = column.editorOptions;
           return {
             type: column.editor,
@@ -1889,6 +1948,7 @@ function createClass(): CustomElementConstructor {
         }),
         ...merged,
         texts,
+        ...(this.calc && { editSource: this.calc.editing }),
         interceptEdit: (change, apply) => {
           if (!this.mayEdit(change)) return;
           if (checking?.blocks)
@@ -2083,11 +2143,13 @@ function createClass(): CustomElementConstructor {
       const field = found.field;
       const old = row[field];
       let value: unknown = text;
+      const parsed = this.calc?.editing.parse(columnId, text, old);
       // An emptied cell still belongs to a number column.
       const sample =
         old ??
         grid.getState().rows.find((item) => item[field] != null)?.[field];
-      if (typeof sample === 'number' || found.editor === 'number') {
+      if (parsed !== undefined) value = parsed;
+      else if (typeof sample === 'number' || found.editor === 'number') {
         value = text.trim() ? Number(text) : null;
         if (value !== null && !Number.isFinite(value)) return;
       } else if (typeof sample === 'boolean') {
@@ -2313,6 +2375,8 @@ function positive(value: number | undefined | null): number | undefined {
  * Registers the `<war-grid>` custom element. Registering twice is safe and
  * returns the tag name. Returns the tag without registering when no registry exists.
  */
+let formulaModule: typeof import('./element-formulas.js') | undefined;
+
 export function defineWarGrid(options: DefineWarGridOptions = {}): string {
   const tag = options.tagName ?? 'war-grid';
   const registry = options.registry ?? globalThis.customElements;

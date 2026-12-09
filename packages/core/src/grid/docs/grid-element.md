@@ -133,6 +133,20 @@ leading quote (`formulaGuard: false` turns it off). `aggregates` picks what the
 summary shows, including `min` and `max`. `fillHandle`, `cut` and `selectAll`
 can be switched off.
 
+`formulas` (or `{ columns, maxFormulaLength, maxAstDepth, maxRangeCells }`)
+calculates cells whose value starts with `=` (GRID-A13): arithmetic,
+comparisons, `&`, `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `ABS`, `ROUND`, `IF`,
+`AND`, `OR`, `NOT`, `CONCAT` and `LEN`. `A1` is the first column of `columns` in
+the first row of `rowData`; sorting and filtering do not move references.
+Sorting, filtering, totals and export use the results, the editor opens on the
+formula, and errors show as `#DIV/0!`, `#NAME?`, `#REF!` or `#CYCLE!`. The text
+is parsed, never run (no `eval`), and the engine is a separate chunk loaded only
+when the property is set. Every `field` column is calculated unless `columns`
+lists the ones that are, so list them when other columns hold untrusted text.
+Filling or pasting does not shift references, and validation sees the formula
+text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
+external `grid`.
+
 `columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
 draws only the columns in view, two more on each side, the pinned ones and the
 active one; `aria-colcount` and `aria-colindex` still describe all of them.

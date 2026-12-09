@@ -40,6 +40,7 @@ import {
   type WarGridColumnGroups,
   type WarGridSpreadsheetOptions,
   type WarGridGroupSyncOptions,
+  type WarGridFormulaOptions,
 } from '@warlockcode/warui-core';
 
 export type {
@@ -96,6 +97,7 @@ export type {
   WarGridRangeDetail,
   WarGridSpreadsheetOptions,
   WarGridGroupSyncOptions,
+  WarGridFormulaOptions,
 } from '@warlockcode/warui-core';
 
 /** A row of `<war-grid>` when the application does not narrow it. */
@@ -268,6 +270,8 @@ export class WarGrid extends WarGridBase {
   declare description: string | undefined;
   /** Speaks sort and filter changes in a polite live region. */
   declare announce: boolean;
+  /** Cells starting with `=` are calculated; the engine loads on demand. */
+  declare formulas: boolean | WarGridFormulaOptions | undefined;
   /** Cell ranges, clipboard, fill and range totals. */
   declare spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /** Grids with the same name mirror each other. */

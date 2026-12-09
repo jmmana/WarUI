@@ -58,6 +58,7 @@ export {
   type WarGridRangeDetail,
   type WarGridSpreadsheetOptions,
   type WarGridGroupSyncOptions,
+  type WarGridFormulaOptions,
 } from './war-grid.js';
 export type {
   WarGridServerRequest,
