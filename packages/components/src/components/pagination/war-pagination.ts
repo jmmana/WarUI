@@ -1,18 +1,54 @@
-import {
-  css,
-  html,
-  nothing,
-  type CSSResultGroup,
-  type PropertyValues,
-} from 'lit';
+import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { paginationRange, type WarPaginationItem } from './pagination-items.js';
+import { paginationStyles } from './pagination-styles.js';
+import {
+  getPageRange,
+  parseUrlState,
+  serializeUrlState,
+  type WarPaginationDataSource,
+  type WarPaginationResponse,
+} from './pagination-data.js';
 
 export type WarPaginationClampPolicy = 'clamp' | 'clamp-and-emit';
 export type WarPaginationDisabledStrategy = 'native' | 'aria';
+/** What caused a change. */
+export type WarPaginationSource =
+  'click' | 'api' | 'jumper' | 'size-selector' | 'history';
+export type WarPaginationSizeStrategy =
+  'reset' | 'preserve-first' | 'keep-page';
+
+export interface WarPaginationState {
+  page: number;
+  pageSize: number;
+  pageCount: number;
+  totalItems: number | undefined;
+}
+
+export interface WarPaginationRangeInfo extends WarPaginationState {
+  start: number;
+  end: number;
+  isEmpty: boolean;
+}
+
+export interface WarPaginationBeforeChange {
+  page: number;
+  pageSize: number;
+  previous: WarPaginationState;
+  source: WarPaginationSource;
+  /** Delays the change; resolving `false` or rejecting cancels it. */
+  waitUntil(guard: Promise<unknown>): void;
+  /** Sends the change to another page. */
+  redirect(page: number): void;
+}
+
+const list = {
+  fromAttribute: (value: string | null) =>
+    value ? value.split(',').map(Number) : [],
+};
 
 /** Boolean that defaults to true and is turned off with `="false"`. */
 const onByDefault = {
@@ -32,7 +68,33 @@ const NAMES = {
  *
  * @tag war-pagination
  *
- * @fires {CustomEvent<{ page: number; previousPage: number }>} war-page-change - The user or a method changed the page.
+ * @fires {CustomEvent<{ page: number; previousPage: number; source: WarPaginationSource }>} war-page-change - The user or a method changed the page.
+ * @fires {CustomEvent<{ pageSize: number; previousPageSize: number; page: number; all: boolean }>} war-page-size-change - The page size changed.
+ * @fires {CustomEvent<WarPaginationState & { reasons: string[] }>} war-change - One event per change of page, size or both.
+ * @fires {CustomEvent<WarPaginationBeforeChange>} war-before-change - Cancelable; fires before a change.
+ * @fires {CustomEvent<{ page: number }>} war-change-cancelled - A listener or guard stopped a change.
+ * @fires {CustomEvent<{ page: number }>} war-guard-start - An asynchronous guard began.
+ * @fires {CustomEvent<{ page: number; allowed: boolean }>} war-guard-end - An asynchronous guard settled.
+ * @fires {CustomEvent<WarPaginationRangeInfo>} war-range-change - The visible range changed.
+ * @fires {CustomEvent<{ message: string }>} war-announce - Text was sent to the live region.
+ * @fires {CustomEvent<{ requested: number; page: number }>} war-jump - The quick jumper accepted a value.
+ * @fires {CustomEvent<{ value: string; message: string }>} war-jump-error - The quick jumper rejected a value.
+ * @fires {CustomEvent<{ page: number; pageSize: number }>} war-load - The data source was called.
+ * @fires {CustomEvent<{ page: number }>} war-loaded - The data source answered; the detail carries `items`.
+ * @fires {CustomEvent<{ page: number; error: unknown }>} war-load-error - The data source failed.
+ * @fires {CustomEvent<{ page: number }>} war-stale-response - An outdated answer was ignored.
+ * @fires {CustomEvent<{ page: number }>} war-cache-hit - A page came from the cache.
+ * @fires {CustomEvent<{ page: number }>} war-prefetch - A following page is being loaded ahead.
+ * @fires {CustomEvent<WarPaginationState>} war-refresh - `refresh()` was called.
+ * @fires {CustomEvent<{ page: number; pageSize: number }>} war-restored - Persisted state was applied.
+ * @slot info - Replaces the range summary.
+ * @slot size-selector - Replaces the page size selector.
+ * @slot jumper - Replaces the quick jumper.
+ * @csspart root - The row holding summary, selector, pager and jumper.
+ * @csspart info - The range summary.
+ * @csspart size - The page size selector.
+ * @csspart jumper - The quick jumper form.
+ * @csspart error - A jumper or load error.
  * @fires {CustomEvent<{ requested: number; applied: number }>} war-page-corrected - An out-of-range page was clamped (`clamp-and-emit` only).
  * @fires {CustomEvent<{ message: string }>} war-config-warning - The totals are contradictory or invalid.
  * @csspart nav - The navigation landmark.
@@ -61,55 +123,78 @@ export class WarPagination extends WarElement {
     currentValue: { attribute: 'current-value' },
     disabled: { type: Boolean, reflect: true },
     disabledStrategy: { attribute: 'disabled-strategy' },
+    showInfo: { type: Boolean, attribute: 'show-info' },
+    infoPreset: { attribute: 'info-preset' },
+    infoTemplate: { attribute: 'info-template' },
+    infoPlacement: { attribute: 'info-placement' },
+    infoFormatter: { attribute: false },
+    itemLabel: { attribute: 'item-label' },
+    itemLabelPlural: { attribute: 'item-label-plural' },
+    numberFormatOptions: { attribute: false },
+    rangeSeparator: { attribute: 'range-separator' },
+    numberNotation: { attribute: 'number-notation' },
+    compactThreshold: { type: Number, attribute: 'compact-threshold' },
+    totalMode: { attribute: 'total-mode' },
+    hasMore: { type: Boolean, attribute: 'has-more' },
+    unfilteredTotalItems: { type: Number, attribute: 'unfiltered-total-items' },
+    selectedCount: { type: Number, attribute: 'selected-count' },
+    condenseBelow: { type: Number, attribute: 'condense-below' },
+    announceRangeChanges: {
+      attribute: 'announce-range-changes',
+      converter: onByDefault,
+    },
+    announcePoliteness: { attribute: 'announce-politeness' },
+    announceDebounce: { type: Number, attribute: 'announce-debounce' },
+    announceFormatter: { attribute: false },
+    showPageSizeSelector: {
+      type: Boolean,
+      attribute: 'show-page-size-selector',
+    },
+    pageSizeOptions: { attribute: 'page-size-options', converter: list },
+    maxPageSize: { type: Number, attribute: 'max-page-size' },
+    showAllOption: { type: Boolean, attribute: 'show-all-option' },
+    allOptionMaxItems: { type: Number, attribute: 'all-option-max-items' },
+    allSelected: { type: Boolean, attribute: 'all-selected', reflect: true },
+    pageSizeLabel: { attribute: 'page-size-label' },
+    allOptionLabel: { attribute: 'all-option-label' },
+    formatPageSizeOption: { attribute: false },
+    pageSizeStrategy: { attribute: 'page-size-strategy' },
+    resolveAnchor: { attribute: false },
+    showQuickJumper: { type: Boolean, attribute: 'show-quick-jumper' },
+    jumperLabel: { attribute: 'jumper-label' },
+    jumperSubmitOn: { attribute: 'jumper-submit-on' },
+    jumperOutOfRange: { attribute: 'jumper-out-of-range' },
+    jumperInputMode: { attribute: 'jumper-input-mode' },
+    jumperVariant: { attribute: 'jumper-variant' },
+    jumperButton: { attribute: 'jumper-button' },
+    jumperErrorDisplay: { attribute: 'jumper-error-display' },
+    validateJump: { attribute: false },
+    hideOnSinglePage: { type: Boolean, attribute: 'hide-on-single-page' },
+    layout: {},
+    loading: { type: Boolean, reflect: true },
+    guardTimeout: { type: Number, attribute: 'guard-timeout' },
+    debounce: { type: Number },
+    onTotalChange: { attribute: 'on-total-change' },
+    dataSource: { attribute: false },
+    errorPolicy: { attribute: 'error-policy' },
+    cache: { type: Boolean },
+    prefetch: { type: Number },
+    urlSync: { type: Boolean, attribute: 'url-sync' },
+    pageParam: { attribute: 'page-param' },
+    pageSizeParam: { attribute: 'page-size-param' },
+    urlHistory: { attribute: 'url-history' },
+    persistKey: { attribute: 'persist-key' },
+    error: { state: true },
+    jumpValue: { state: true },
+    jumpError: { state: true },
+    announcement: { state: true },
+    narrow: { state: true },
+    pending: { state: true },
   };
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
-    css`
-      :host {
-        display: block;
-      }
-      ul {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--war-space-xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-      button,
-      [part='ellipsis'] {
-        display: inline-block;
-        min-inline-size: var(--war-control-block-size);
-        min-block-size: var(--war-control-block-size);
-        text-align: center;
-      }
-      button {
-        font: inherit;
-        color: inherit;
-        background: var(--war-color-surface);
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        cursor: pointer;
-      }
-      button[aria-current] {
-        background: var(--war-color-primary);
-        border-color: var(--war-color-primary);
-        color: var(--war-color-on-primary);
-        font-weight: var(--war-font-weight-semibold);
-      }
-      button:disabled,
-      button[aria-disabled='true'] {
-        border-style: dashed;
-        color: var(--war-color-on-disabled);
-        cursor: default;
-      }
-      :host(:dir(rtl)) .glyph {
-        display: inline-block;
-        transform: scaleX(-1);
-      }
-    `,
+    paginationStyles,
   ];
 
   /** Current page, starting at 1. */
@@ -139,8 +224,94 @@ export class WarPagination extends WarElement {
   declare disabled: boolean;
   declare disabledStrategy: WarPaginationDisabledStrategy;
 
+  /** Shows the range summary, such as "21–30 of 95". */
+  declare showInfo: boolean;
+  declare infoPreset: 'range' | 'page' | 'total';
+  /** Tokens: {start} {end} {total} {page} {pageCount} {noun}. */
+  declare infoTemplate: string | undefined;
+  declare infoPlacement: 'start' | 'end' | 'above' | 'below';
+  declare infoFormatter: ((info: WarPaginationRangeInfo) => string) | undefined;
+  declare itemLabel: string | undefined;
+  declare itemLabelPlural: string | undefined;
+  declare numberFormatOptions: Intl.NumberFormatOptions | undefined;
+  declare rangeSeparator: string;
+  declare numberNotation: 'standard' | 'compact';
+  declare compactThreshold: number;
+  declare totalMode: 'exact' | 'approximate' | 'lower-bound';
+  /** With no total, whether another page exists. */
+  declare hasMore: boolean | undefined;
+  declare unfilteredTotalItems: number | undefined;
+  declare selectedCount: number;
+  /** Host width in pixels under which the summary is shortened. */
+  declare condenseBelow: number;
+  declare announceRangeChanges: boolean;
+  declare announcePoliteness: 'polite' | 'assertive';
+  declare announceDebounce: number;
+  declare announceFormatter:
+    ((info: WarPaginationRangeInfo) => string) | undefined;
+  declare showPageSizeSelector: boolean;
+  declare pageSizeOptions: number[];
+  declare maxPageSize: number | undefined;
+  declare showAllOption: boolean;
+  declare allOptionMaxItems: number | undefined;
+  declare allSelected: boolean;
+  declare pageSizeLabel: string | undefined;
+  declare allOptionLabel: string | undefined;
+  declare formatPageSizeOption: ((size: number) => string) | undefined;
+  declare pageSizeStrategy: WarPaginationSizeStrategy;
+  /** Item index (0-based) to keep visible when the page size changes. */
+  declare resolveAnchor:
+    ((state: WarPaginationState) => number | undefined) | undefined;
+  declare showQuickJumper: boolean;
+  declare jumperLabel: string | undefined;
+  declare jumperSubmitOn: 'enter' | 'blur' | 'both';
+  declare jumperOutOfRange: 'clamp' | 'reject';
+  declare jumperInputMode: 'free' | 'numeric';
+  declare jumperVariant: 'input' | 'stepper';
+  declare jumperButton: 'always' | 'when-dirty' | 'never';
+  declare jumperErrorDisplay: 'inline' | 'tooltip' | 'none';
+  /** Returns an error message to reject a jump. */
+  declare validateJump: ((page: number) => string | undefined) | undefined;
+  declare hideOnSinglePage: boolean;
+  /** Comma-separated order of `info`, `size`, `pager` and `jumper`. */
+  declare layout: string;
+  declare loading: boolean;
+  declare guardTimeout: number;
+  /** Milliseconds that user navigation waits before it is applied. */
+  declare debounce: number;
+  declare onTotalChange: 'clamp' | 'reset';
+  declare dataSource: WarPaginationDataSource | undefined;
+  declare errorPolicy: 'stay' | 'revert';
+  declare cache: boolean;
+  /** Pages after the current one loaded ahead of time (needs `cache`). */
+  declare prefetch: number;
+  declare urlSync: boolean;
+  declare pageParam: string;
+  declare pageSizeParam: string;
+  declare urlHistory: 'push' | 'replace';
+  /** `localStorage` key that keeps page and page size between visits. */
+  declare persistKey: string | undefined;
+  declare protected error: unknown;
+  declare protected jumpValue: string;
+  declare protected jumpError: string;
+  declare protected announcement: string;
+  declare protected narrow: boolean;
+  declare protected pending: boolean;
+
   private readonly localize = new LocalizeController(this);
   private warned = '';
+  private rangeKey: string | undefined;
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  private debounced: { page: number; source: WarPaginationSource } | undefined;
+  private guard = 0;
+  private abort: AbortController | undefined;
+  private requestId = 0;
+  private loadedPage: number | undefined;
+  private readonly pages = new Map<string, WarPaginationResponse>();
+  private readonly cursors = new Map<number, string>();
+  private resize: ResizeObserver | undefined;
+  private defaults = { page: 1, pageSize: 10 };
 
   constructor() {
     super();
@@ -160,6 +331,120 @@ export class WarPagination extends WarElement {
     this.currentValue = 'page';
     this.disabled = false;
     this.disabledStrategy = 'native';
+    this.showInfo = false;
+    this.infoPreset = 'range';
+    this.infoPlacement = 'start';
+    this.rangeSeparator = '–';
+    this.numberNotation = 'standard';
+    this.compactThreshold = 10000;
+    this.totalMode = 'exact';
+    this.selectedCount = 0;
+    this.condenseBelow = 0;
+    this.announceRangeChanges = true;
+    this.announcePoliteness = 'polite';
+    this.announceDebounce = 0;
+    this.showPageSizeSelector = false;
+    this.pageSizeOptions = [10, 20, 50, 100];
+    this.showAllOption = false;
+    this.allSelected = false;
+    this.pageSizeStrategy = 'preserve-first';
+    this.showQuickJumper = false;
+    this.jumperSubmitOn = 'enter';
+    this.jumperOutOfRange = 'clamp';
+    this.jumperInputMode = 'numeric';
+    this.jumperVariant = 'input';
+    this.jumperButton = 'never';
+    this.jumperErrorDisplay = 'inline';
+    this.hideOnSinglePage = false;
+    this.layout = 'info,size,pager,jumper';
+    this.loading = false;
+    this.guardTimeout = 0;
+    this.debounce = 0;
+    this.onTotalChange = 'clamp';
+    this.errorPolicy = 'stay';
+    this.cache = false;
+    this.prefetch = 0;
+    this.urlSync = false;
+    this.pageParam = 'page';
+    this.pageSizeParam = 'pageSize';
+    this.urlHistory = 'replace';
+    this.jumpValue = '';
+    this.jumpError = '';
+    this.announcement = '';
+    this.narrow = false;
+    this.pending = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (!this.hasUpdated)
+      this.defaults = {
+        page: Number(this.getAttribute('page') ?? 1),
+        pageSize: Number(this.getAttribute('page-size') ?? 10),
+      };
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resize = new ResizeObserver(([entry]) => {
+        const width = entry?.contentRect.width ?? 0;
+        this.narrow = width > 0 && width < this.condenseBelow;
+      });
+      this.resize.observe(this);
+    }
+    window.addEventListener('popstate', this.readUrl);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.resize?.disconnect();
+    window.removeEventListener('popstate', this.readUrl);
+    clearTimeout(this.announceTimer);
+    this.cancelPending();
+    this.guard++;
+    this.abort?.abort();
+  }
+
+  protected override firstUpdated(): void {
+    this.restore();
+    this.readUrl();
+  }
+
+  /** Whether no total is known and paging follows `hasMore`. */
+  private get unknownTotal(): boolean {
+    return (
+      this.totalItems === undefined &&
+      this.totalPages === undefined &&
+      (this.hasMore !== undefined || this.dataSource !== undefined)
+    );
+  }
+
+  private get size(): number {
+    if (this.allSelected && this.totalItems) return this.totalItems;
+    return this.pageSize >= 1 ? Math.floor(this.pageSize) : 10;
+  }
+
+  getState(): WarPaginationState {
+    return {
+      page: this.clampPage(this.page),
+      pageSize: this.size,
+      pageCount: this.pageCount,
+      totalItems: this.totalItems,
+    };
+  }
+
+  getRangeInfo(): WarPaginationRangeInfo {
+    const state = this.getState();
+    const total =
+      this.totalItems ??
+      (this.totalPages === undefined && !this.unknownTotal ? 0 : undefined);
+    const range = getPageRange(state.page, state.pageSize, total);
+    return { ...state, ...range, isEmpty: this.isEmpty };
+  }
+
+  get canPrevious(): boolean {
+    return !this.disabled && this.clampPage(this.page) > 1;
+  }
+
+  get canNext(): boolean {
+    return !this.disabled && this.clampPage(this.page) < this.pageCount;
   }
 
   get isEmpty(): boolean {
@@ -168,10 +453,13 @@ export class WarPagination extends WarElement {
 
   get pageCount(): number {
     if (this.isEmpty) return this.emptyPageCount === 1 ? 1 : 0;
-    const size = this.pageSize >= 1 ? Math.floor(this.pageSize) : 10;
+    if (this.unknownTotal) {
+      const page = Math.max(1, Math.floor(this.page) || 1);
+      return this.hasMore ? page + 1 : page;
+    }
     const count =
       this.totalItems !== undefined
-        ? Math.ceil(this.totalItems / size)
+        ? Math.ceil(this.totalItems / this.size)
         : Math.floor(this.totalPages ?? 0);
     return count > 0 ? count : 0;
   }
@@ -195,19 +483,292 @@ export class WarPagination extends WarElement {
     );
     if (this.showNextButton)
       items.push({ type: 'next', page: Math.min(count, page + 1) });
-    if (this.showLastButton) items.push({ type: 'last', page: count });
+    if (this.showLastButton && !this.unknownTotal)
+      items.push({ type: 'last', page: count });
     return items;
   }
 
   /** Moves to a page, clamped to the valid range. Returns whether it moved. */
-  goTo(page: number): boolean {
+  goTo(page: number, source: WarPaginationSource = 'api'): boolean {
     if (this.disabled || this.isEmpty || this.pageCount === 0) return false;
     const next = this.clampPage(page);
-    const previousPage = this.clampPage(this.page);
-    if (next === previousPage) return false;
-    this.page = next;
-    this.emit('page-change', { page: next, previousPage });
+    if (next === this.clampPage(this.page)) return false;
+    return this.requestChange(next, this.size, source);
+  }
+
+  /** Changes the page size; `'all'` shows every item. */
+  setPageSize(
+    size: number | 'all',
+    strategy: WarPaginationSizeStrategy = this.pageSizeStrategy,
+    source: WarPaginationSource = 'api',
+  ): boolean {
+    const all = size === 'all';
+    const next = all ? this.totalItems : Math.floor(size);
+    if (this.disabled || !next || next < 1) return false;
+    if (next === this.size && all === this.allSelected) return false;
+    const state = this.getState();
+    const anchor =
+      this.resolveAnchor?.(state) ?? (state.page - 1) * state.pageSize;
+    const page =
+      all || strategy === 'reset'
+        ? 1
+        : strategy === 'keep-page'
+          ? state.page
+          : Math.floor(anchor / next) + 1;
+    return this.requestChange(page, next, source, all);
+  }
+
+  private requestChange(
+    page: number,
+    pageSize: number,
+    source: WarPaginationSource,
+    all = this.allSelected && pageSize === this.size,
+  ): boolean {
+    const previous = this.getState();
+    const guards: Promise<unknown>[] = [];
+    let target = page;
+    const detail: WarPaginationBeforeChange = {
+      page,
+      pageSize,
+      previous,
+      source,
+      waitUntil: (guard) => void guards.push(guard),
+      redirect: (to) => {
+        target = to;
+      },
+    };
+    const ticket = ++this.guard;
+    const cancelled = () => {
+      this.emit('change-cancelled', { page: target, pageSize, source });
+    };
+    if (!this.emit('before-change', detail, { cancelable: true })) {
+      cancelled();
+      return false;
+    }
+    const apply = () => this.apply(target, pageSize, all, previous, source);
+    if (!guards.length) {
+      apply();
+      return true;
+    }
+    this.pending = true;
+    this.emit('guard-start', { page: target });
+    const settled = Promise.all(guards);
+    const timeout = new Promise<never>((_, reject) => {
+      if (this.guardTimeout > 0)
+        setTimeout(() => reject(new Error('timeout')), this.guardTimeout);
+    });
+    void Promise.race([settled, timeout])
+      .then((results) => !results.includes(false))
+      .catch(() => false)
+      .then((allowed) => {
+        if (ticket !== this.guard) return;
+        this.pending = false;
+        this.emit('guard-end', { page: target, allowed });
+        if (allowed) apply();
+        else cancelled();
+      });
     return true;
+  }
+
+  private apply(
+    page: number,
+    pageSize: number,
+    all: boolean,
+    previous: WarPaginationState,
+    source: WarPaginationSource,
+  ): void {
+    const sizeChanged =
+      pageSize !== previous.pageSize || all !== this.allSelected;
+    this.allSelected = all;
+    if (!all) this.pageSize = pageSize;
+    if (sizeChanged) this.cursors.clear();
+    this.page = this.unknownTotal ? Math.max(1, page) : this.clampPage(page);
+    const state = this.getState();
+    const reasons: ('page' | 'page-size')[] = [];
+    if (state.page !== previous.page) {
+      reasons.push('page');
+      this.emit('page-change', {
+        page: state.page,
+        previousPage: previous.page,
+        source,
+      });
+    }
+    if (sizeChanged) {
+      reasons.push('page-size');
+      this.emit('page-size-change', {
+        pageSize: state.pageSize,
+        previousPageSize: previous.pageSize,
+        page: state.page,
+        all,
+        source,
+      });
+    }
+    this.emit('change', { ...state, previous, reasons, source });
+    this.write();
+    void this.load(previous.page);
+  }
+
+  /** Applies a debounced navigation now. */
+  flush(): boolean {
+    const waiting = this.debounced;
+    this.cancelPending();
+    return waiting ? this.goTo(waiting.page, waiting.source) : false;
+  }
+
+  cancelPending(): void {
+    clearTimeout(this.debounceTimer);
+    this.debounced = undefined;
+  }
+
+  /** The page waiting for the debounce delay, if any. */
+  get pendingPage(): number | undefined {
+    return this.debounced?.page;
+  }
+
+  private navigate(page: number, source: WarPaginationSource): void {
+    if (!(this.debounce > 0)) {
+      this.goTo(page, source);
+      return;
+    }
+    clearTimeout(this.debounceTimer);
+    this.debounced = { page, source };
+    this.debounceTimer = setTimeout(() => this.flush(), this.debounce);
+  }
+
+  /** Drops cached pages and loads the current one again. */
+  refresh(): Promise<void> {
+    this.pages.clear();
+    this.emit('refresh', this.getState());
+    return this.load(this.loadedPage);
+  }
+
+  retry(): Promise<void> {
+    return this.load(this.loadedPage);
+  }
+
+  private async fetchPage(
+    page: number,
+    signal: AbortSignal,
+  ): Promise<WarPaginationResponse> {
+    const key = `${page}/${this.size}`;
+    const hit = this.cache ? this.pages.get(key) : undefined;
+    if (hit) {
+      this.emit('cache-hit', { page });
+      return hit;
+    }
+    const response = await this.dataSource!({
+      page,
+      pageSize: this.size,
+      cursor: this.cursors.get(page),
+      signal,
+    });
+    if (this.cache) this.pages.set(key, response);
+    if (response.nextCursor !== undefined)
+      this.cursors.set(page + 1, response.nextCursor);
+    return response;
+  }
+
+  private async load(from: number | undefined): Promise<void> {
+    if (!this.dataSource) return;
+    this.abort?.abort();
+    const abort = (this.abort = new AbortController());
+    const id = ++this.requestId;
+    const page = Math.max(1, this.page);
+    this.error = undefined;
+    this.loading = true;
+    this.emit('load', { page, pageSize: this.size });
+    try {
+      const response = await this.fetchPage(page, abort.signal);
+      if (id !== this.requestId) {
+        this.emit('stale-response', { page });
+        return;
+      }
+      this.loading = false;
+      this.loadedPage = page;
+      if (response.total !== undefined) this.totalItems = response.total;
+      if (response.hasMore !== undefined) this.hasMore = response.hasMore;
+      this.emit('loaded', { page, ...response });
+      for (let n = page + 1; this.cache && n <= page + this.prefetch; n++) {
+        if (this.pageCount < n || this.pages.has(`${n}/${this.size}`)) break;
+        this.emit('prefetch', { page: n });
+        await this.fetchPage(n, abort.signal);
+      }
+    } catch (error) {
+      if (id !== this.requestId) return;
+      this.loading = false;
+      this.error = error;
+      this.emit('load-error', { page, error });
+      if (this.errorPolicy === 'revert' && from !== undefined) this.page = from;
+    }
+  }
+
+  private readonly readUrl = (): void => {
+    if (!this.urlSync) return;
+    const { page, pageSize } = parseUrlState(
+      location.search,
+      this.pageParam,
+      this.pageSizeParam,
+    );
+    const previous = this.getState();
+    const next = page ?? this.defaults.page;
+    const size = pageSize ?? this.defaults.pageSize;
+    if (next === previous.page && size === previous.pageSize) return;
+    this.page = next;
+    this.pageSize = size;
+    this.emit('change', {
+      ...this.getState(),
+      previous,
+      reasons: ['page'],
+      source: 'history',
+    });
+  };
+
+  private write(): void {
+    const { page, pageSize } = this.getState();
+    if (this.urlSync) {
+      const search = serializeUrlState(
+        location.search,
+        { page, pageSize },
+        this.defaults,
+        this.pageParam,
+        this.pageSizeParam,
+      );
+      const url = `${location.pathname}${search}${location.hash}`;
+      if (this.urlHistory === 'push') history.pushState(history.state, '', url);
+      else history.replaceState(history.state, '', url);
+    }
+    if (this.persistKey)
+      try {
+        localStorage.setItem(
+          this.persistKey,
+          JSON.stringify({ page, pageSize }),
+        );
+      } catch {
+        // Storage can be blocked or full; paging still works.
+      }
+  }
+
+  private restore(): void {
+    if (!this.persistKey) return;
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(this.persistKey) ?? 'null',
+      ) as { page?: unknown; pageSize?: unknown } | null;
+      if (!saved) return;
+      if (typeof saved.pageSize === 'number') this.pageSize = saved.pageSize;
+      if (typeof saved.page === 'number') this.page = saved.page;
+      this.emit('restored', { page: this.page, pageSize: this.pageSize });
+    } catch {
+      // Unreadable state is ignored.
+    }
+  }
+
+  clearPersistedState(): void {
+    if (this.persistKey) localStorage.removeItem(this.persistKey);
+  }
+
+  focusQuickJumper(): void {
+    this.shadowRoot?.querySelector<HTMLInputElement>('input')?.focus();
   }
 
   first(): boolean {
@@ -226,9 +787,20 @@ export class WarPagination extends WarElement {
     return this.goTo(this.pageCount);
   }
 
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
+    if (
+      this.onTotalChange === 'reset' &&
+      changed.get('totalItems') !== undefined
+    )
+      this.page = 1;
+  }
+
   private clampPage(page: number): number {
     if (Number.isNaN(page)) return 1;
-    const count = this.pageCount || (this.isEmpty ? 1 : Infinity);
+    const count = this.unknownTotal
+      ? Infinity
+      : this.pageCount || (this.isEmpty ? 1 : Infinity);
     const applied = Math.max(1, Math.min(count, Math.floor(page)));
     return Number.isFinite(applied) ? applied : 1;
   }
@@ -248,6 +820,12 @@ export class WarPagination extends WarElement {
       this.emit('config-warning', { message });
     }
     this.warned = message;
+
+    if (changed.has('dataSource')) {
+      this.pages.clear();
+      void this.load(undefined);
+    }
+    this.announce();
 
     // Without a total the requested page cannot be judged yet.
     if (totalItems === undefined && totalPages === undefined) return;
@@ -282,7 +860,10 @@ export class WarPagination extends WarElement {
       item.type === 'first' || item.type === 'previous'
         ? page <= 1
         : item.type !== 'page' && page >= count;
-    const off = this.disabled || (item.type !== 'page' && (edge || count < 2));
+    const off =
+      this.disabled ||
+      this.loading ||
+      (item.type !== 'page' && (edge || count < 2));
     const aria = this.disabledStrategy === 'aria';
     const label =
       item.type === 'page'
@@ -301,7 +882,7 @@ export class WarPagination extends WarElement {
         ?disabled=${off && !aria}
         aria-disabled=${off && aria ? 'true' : nothing}
         @click=${() => {
-          if (!off) this.goTo(target);
+          if (!off) this.navigate(target, 'click');
         }}
       >
         ${
@@ -315,14 +896,320 @@ export class WarPagination extends WarElement {
     </li>`;
   }
 
+  private number(value: number): string {
+    const compact =
+      this.numberNotation === 'compact' &&
+      Math.abs(value) >= this.compactThreshold;
+    return new Intl.NumberFormat(this.localize.locale, {
+      ...this.numberFormatOptions,
+      ...(compact ? { notation: 'compact' } : {}),
+    }).format(value);
+  }
+
+  private noun(count: number | undefined): string {
+    const one =
+      new Intl.PluralRules(this.localize.locale).select(count ?? 2) === 'one';
+    return one
+      ? (this.itemLabel ?? this.localize.message('paginationItem'))
+      : (this.itemLabelPlural ??
+          (this.itemLabel
+            ? `${this.itemLabel}s`
+            : this.localize.message('paginationItems')));
+  }
+
+  /** The summary text for the current state. */
+  get infoText(): string {
+    const info = this.getRangeInfo();
+    const message = (key: string, values?: Record<string, string>) =>
+      this.localize.message(key, values);
+    if (this.loading) return message('paginationLoading');
+    if (this.infoFormatter) return this.infoFormatter(info);
+    const total = info.totalItems;
+    const noun = this.noun(total);
+    // Isolates keep the numbers in order inside right-to-left text.
+    const isolate = (text: string) => `\u2068${text}\u2069`;
+    const values: Record<string, string> = {
+      start: this.number(info.start),
+      end: this.number(info.end),
+      total: total === undefined ? '' : this.number(total),
+      page: this.number(info.page),
+      pageCount: this.number(info.pageCount),
+      noun,
+    };
+    if (this.infoTemplate)
+      return this.infoTemplate.replace(
+        /\{(\w+)\}/g,
+        (token, key: string) => values[key] ?? token,
+      );
+    if (info.isEmpty) return message('paginationRangeEmpty', { noun });
+    const range = isolate(
+      info.start === info.end
+        ? values.start!
+        : `${values.start}${this.rangeSeparator}${values.end}`,
+    );
+    const pageOf = () =>
+      message('paginationPageOf', {
+        page: values.page!,
+        count: values.pageCount!,
+      });
+    let text: string;
+    if (this.unknownTotal) text = message('paginationRangeUnknown', { range });
+    else if (this.infoPreset === 'page' || total === undefined) text = pageOf();
+    else if (this.infoPreset === 'total')
+      text = message('paginationTotal', { total: values.total!, noun });
+    else if (this.narrow) text = `${values.page} / ${values.pageCount}`;
+    else if (total === 1) text = message('paginationRangeSingle', { noun });
+    else
+      text = message(
+        this.totalMode === 'approximate'
+          ? 'paginationRangeApproximate'
+          : this.totalMode === 'lower-bound'
+            ? 'paginationRangeLowerBound'
+            : 'paginationRange',
+        { range, total: isolate(values.total!) },
+      );
+    if (
+      this.unfilteredTotalItems !== undefined &&
+      this.unfilteredTotalItems !== total
+    )
+      text += ` ${message('paginationFiltered', {
+        total: this.number(this.unfilteredTotalItems),
+      })}`;
+    if (this.selectedCount > 0)
+      text += `, ${message('paginationSelected', {
+        selected: this.number(this.selectedCount),
+      })}`;
+    return text;
+  }
+
+  private announce(): void {
+    if (this.loading) return;
+    const info = this.getRangeInfo();
+    const key = [info.start, info.end, info.totalItems, info.page].join();
+    if (key === this.rangeKey) return;
+    const first = this.rangeKey === undefined;
+    this.rangeKey = key;
+    if (first) return;
+    this.emit('range-change', info);
+    if (!this.showInfo || !this.announceRangeChanges) return;
+    clearTimeout(this.announceTimer);
+    const say = () => {
+      this.announcement =
+        this.announceFormatter?.(this.getRangeInfo()) ?? this.infoText;
+      this.emit('announce', { message: this.announcement });
+    };
+    if (this.announceDebounce > 0)
+      this.announceTimer = setTimeout(say, this.announceDebounce);
+    else queueMicrotask(say);
+  }
+
+  private renderInfo() {
+    const total = this.totalItems;
+    const exact =
+      this.numberNotation === 'compact' && total !== undefined
+        ? new Intl.NumberFormat(this.localize.locale).format(total)
+        : nothing;
+    return html`<span
+        part="info"
+        data-placement=${this.infoPlacement}
+        title=${exact}
+        ><slot name="info">${this.infoText}</slot></span
+      ><span class="live" role="status" aria-live=${this.announcePoliteness}
+        >${this.announcement}</span
+      >`;
+  }
+
+  private renderSize() {
+    const options = [...new Set([...this.pageSizeOptions, this.pageSize])]
+      .filter(
+        (size) =>
+          Number.isInteger(size) &&
+          size > 0 &&
+          size <= (this.maxPageSize ?? Infinity),
+      )
+      .sort((a, b) => a - b);
+    const all =
+      this.showAllOption &&
+      (this.totalItems ?? 0) > 0 &&
+      this.totalItems! <= (this.allOptionMaxItems ?? Infinity);
+    return html`<slot name="size-selector"
+      ><label part="size"
+        ><span
+          >${
+            this.pageSizeLabel ?? this.localize.message('paginationPageSize')
+          }</span
+        ><select
+          ?disabled=${this.disabled || this.loading}
+          @change=${(event: Event) => {
+            const select = event.target as HTMLSelectElement;
+            const value = select.value;
+            this.setPageSize(
+              value === 'all' ? 'all' : Number(value),
+              this.pageSizeStrategy,
+              'size-selector',
+            );
+            // A cancelled change must not stay selected.
+            select.value = this.allSelected ? 'all' : String(this.pageSize);
+          }}
+        >
+          ${options.map(
+            (size) =>
+              html`<option
+                value=${size}
+                .selected=${!this.allSelected && size === this.pageSize}
+              >
+                ${this.formatPageSizeOption?.(size) ?? this.number(size)}
+              </option>`,
+          )}
+          ${
+            all
+              ? html`<option value="all" .selected=${this.allSelected}>
+                  ${
+                    this.allOptionLabel ??
+                    this.localize.message('paginationAll')
+                  }
+                </option>`
+              : nothing
+          }
+        </select></label
+      ></slot
+    >`;
+  }
+
+  /** Validates and applies the text typed in the quick jumper. */
+  jump(value: string = this.jumpValue): boolean {
+    const text = value.trim();
+    if (!text) return false;
+    const requested = Number(text);
+    const count = this.unknownTotal ? Infinity : this.pageCount;
+    let error = '';
+    if (!Number.isInteger(requested))
+      error = this.localize.message('paginationJumpInvalid');
+    else if (
+      this.jumperOutOfRange === 'reject' &&
+      (requested < 1 || requested > count)
+    )
+      error = this.localize.message('paginationJumpRange', {
+        min: 1,
+        max: count,
+      });
+    else error = this.validateJump?.(requested) ?? '';
+    this.jumpError = error;
+    if (error) {
+      this.emit('jump-error', { value: text, message: error });
+      return false;
+    }
+    this.jumpValue = '';
+    const page = this.clampPage(requested);
+    this.emit('jump', { requested, page });
+    this.navigate(page, 'jumper');
+    return true;
+  }
+
+  private renderJumper() {
+    const stepper = this.jumperVariant === 'stepper';
+    const showButton =
+      this.jumperButton === 'always' ||
+      (this.jumperButton === 'when-dirty' && this.jumpValue !== '');
+    const off = this.disabled || this.loading;
+    return html`<slot name="jumper"
+      ><form
+        part="jumper"
+        novalidate
+        @submit=${(event: Event) => {
+          event.preventDefault();
+          if (this.jumperSubmitOn !== 'blur') this.jump();
+        }}
+      >
+        <label
+          ><span
+            >${
+              this.jumperLabel ?? this.localize.message('paginationJump')
+            }</span
+          ><input
+            type=${stepper ? 'number' : 'text'}
+            min="1"
+            max=${this.unknownTotal ? nothing : this.pageCount}
+            inputmode="numeric"
+            .value=${this.jumpValue}
+            ?disabled=${off}
+            aria-invalid=${this.jumpError ? 'true' : 'false'}
+            aria-describedby=${this.jumpError ? 'jump-error' : nothing}
+            title=${
+              this.jumperErrorDisplay === 'tooltip' && this.jumpError
+                ? this.jumpError
+                : nothing
+            }
+            @input=${(event: Event) => {
+              const input = event.target as HTMLInputElement;
+              if (this.jumperInputMode === 'numeric' && !stepper)
+                input.value = input.value.replace(/\D/g, '');
+              this.jumpValue = input.value;
+              this.jumpError = '';
+            }}
+            @keydown=${(event: KeyboardEvent) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              if (this.jumperSubmitOn !== 'blur') this.jump();
+            }}
+            @blur=${() => {
+              if (this.jumperSubmitOn !== 'enter') this.jump();
+            }}
+        /></label>
+        ${
+          showButton
+            ? html`<button type="submit" ?disabled=${off}>
+                ${this.localize.message('paginationGo')}
+              </button>`
+            : nothing
+        }
+        ${
+          this.jumpError && this.jumperErrorDisplay === 'inline'
+            ? html`<span id="jump-error" part="error" role="alert"
+                >${this.jumpError}</span
+              >`
+            : nothing
+        }
+      </form></slot
+    >`;
+  }
+
   override render() {
     if (this.isEmpty && this.hideWhenEmpty) return nothing;
+    if (this.hideOnSinglePage && this.pageCount <= 1) return nothing;
     const list = html`<ul>
       ${this.items.map((item) => this.renderItem(item))}
     </ul>`;
-    return this.landmark
-      ? html`<nav part="nav" aria-label=${this.name()}>${list}</nav>`
-      : html`<div part="nav">${list}</div>`;
+    const busy = this.loading || this.pending ? 'true' : nothing;
+    const pager = this.landmark
+      ? html`<nav part="nav" aria-label=${this.name()} aria-busy=${busy}>
+          ${list}
+        </nav>`
+      : html`<div part="nav" aria-busy=${busy}>${list}</div>`;
+    const error = this.error
+      ? html`<span part="error" role="alert"
+          >${this.localize.message('paginationLoadError')}
+          <button type="button" @click=${() => void this.retry()}>
+            ${this.localize.message('paginationRetry')}
+          </button></span
+        >`
+      : nothing;
+    if (
+      !this.showInfo &&
+      !this.showPageSizeSelector &&
+      !this.showQuickJumper &&
+      !this.error
+    )
+      return pager;
+    const parts: Record<string, () => unknown> = {
+      info: () => (this.showInfo ? this.renderInfo() : nothing),
+      size: () => (this.showPageSizeSelector ? this.renderSize() : nothing),
+      pager: () => pager,
+      jumper: () => (this.showQuickJumper ? this.renderJumper() : nothing),
+    };
+    return html`<div class="root" part="root">
+      ${this.layout.split(',').map((name) => parts[name.trim()]?.())}${error}
+    </div>`;
   }
 }
 
