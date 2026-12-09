@@ -1651,13 +1651,29 @@ export class WarCarousel extends WarKitElement {
     this.requestUpdate();
   };
 
+  /**
+   * Geometry the first paint needs before anything is measured, so server HTML
+   * and the first client frame have the final slide columns and ratio (no layout
+   * shift). Measured values on the host take over as soon as they exist.
+   */
+  private firstPaintVars(): Record<string, string> {
+    const per = this.perView;
+    const gap = this.layout.gap;
+    const vars: Record<string, string> = {};
+    if (this.layout.slidesPerView !== 'auto')
+      vars['--_slide-initial'] = `calc((100% - ${gap * (per - 1)}px) / ${per})`;
+    if (this.aspectRatio && this.aspectRatio !== 'auto')
+      vars['--_ratio-initial'] = this.aspectRatio;
+    return vars;
+  }
+
   private renderSlides(): TemplateResult {
     if (!this.items.length) return this.slotted();
     const from = this.virtualFrom;
     const to = this.virtualTo;
     const total = this.items.length;
     const slide =
-      Number.parseFloat(this.style.getPropertyValue('--_slide')) || 0;
+      Number.parseFloat(this.style?.getPropertyValue('--_slide')) || 0;
     const step = slide + this.layout.gap;
     const spacer = (count: number) =>
       this.virtualize && count > 0 && step
@@ -1777,6 +1793,7 @@ export class WarCarousel extends WarKitElement {
                         ?data-drag=${this.draggable && !this.layered}
                         data-fill=${this.gridFill}
                         aria-label=${name}
+                        style=${styleMap(this.firstPaintVars())}
                       >
                         ${this.renderSlides()}
                       </div>`
