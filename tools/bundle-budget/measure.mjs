@@ -1,0 +1,124 @@
+// Bundle-size budget tool. Builds each component entry
+// (packages/components/src/components/<name>/war-<name>.ts) with Vite
+// (rolldown), minifies it and reports its gzip size.
+//
+//   node tools/bundle-budget/measure.mjs             check against budgets.json
+//   node tools/bundle-budget/measure.mjs --seed      write budgets.json (size + 15 %)
+//   node tools/bundle-budget/measure.mjs --only=button,tabs
+import { existsSync, readdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const componentsDir = `${root}packages/components/src/components`;
+export const budgetFile = fileURLToPath(
+  new URL('./budgets.json', import.meta.url),
+);
+export const HEADROOM = 1.15;
+
+export function listEntries(only) {
+  return readdirSync(componentsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .filter((name) => existsSync(`${componentsDir}/${name}/war-${name}.ts`))
+    .filter((name) => !only || only.includes(name))
+    .sort();
+}
+
+export async function gzipSizeOf(name) {
+  const result = await build({
+    root,
+    logLevel: 'silent',
+    configFile: false,
+    resolve: {
+      alias: {
+        '@warlockcode/warui-themes': `${root}packages/themes/src/index.ts`,
+        '@warlockcode/warui-core': `${root}packages/core/src/index.ts`,
+      },
+    },
+    build: {
+      write: false,
+      minify: true,
+      target: 'es2022',
+      lib: {
+        entry: `${componentsDir}/${name}/war-${name}.ts`,
+        formats: ['es'],
+        fileName: 'out',
+      },
+      rollupOptions: { output: { codeSplitting: false } },
+    },
+  });
+  const outputs = (Array.isArray(result) ? result : [result]).flatMap(
+    (r) => r.output,
+  );
+  const code = outputs
+    .filter((o) => o.type === 'chunk')
+    .map((o) => o.code)
+    .join('');
+  return gzipSync(code, { level: 9 }).length;
+}
+
+export function checkBudgets(sizes, budgets) {
+  const rows = Object.entries(sizes).map(([name, size]) => {
+    const budget = budgets[name];
+    const status =
+      budget === undefined ? 'NO BUDGET' : size > budget ? 'OVER' : 'ok';
+    return { name, size, budget, status };
+  });
+  return { rows, failed: rows.filter((r) => r.status !== 'ok') };
+}
+
+export function formatTable(rows) {
+  const w = Math.max(9, ...rows.map((r) => r.name.length));
+  const line = (a, b, c, d) =>
+    `${a.padEnd(w)}  ${b.padStart(9)}  ${c.padStart(9)}  ${d}`;
+  return [
+    line('component', 'gzip (B)', 'budget (B)', 'status'),
+    ...rows.map((r) =>
+      line(r.name, String(r.size), String(r.budget ?? '-'), r.status),
+    ),
+  ].join('\n');
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const only = args
+    .find((a) => a.startsWith('--only='))
+    ?.slice(7)
+    .split(',');
+  const seed = args.includes('--seed');
+  const sizes = {};
+  for (const name of listEntries(only)) sizes[name] = await gzipSizeOf(name);
+  if (seed) {
+    const previous = existsSync(budgetFile)
+      ? JSON.parse(readFileSync(budgetFile, 'utf8'))
+      : {};
+    const budgets = { ...previous };
+    for (const [name, size] of Object.entries(sizes))
+      budgets[name] = Math.ceil(size * HEADROOM);
+    writeFileSync(
+      budgetFile,
+      JSON.stringify(
+        Object.fromEntries(Object.entries(budgets).sort()),
+        null,
+        2,
+      ) + '\n',
+    );
+    console.log(
+      `Seeded ${Object.keys(sizes).length} budgets (gzip size + 15 %).`,
+    );
+    return;
+  }
+  const budgets = JSON.parse(readFileSync(budgetFile, 'utf8'));
+  const { rows, failed } = checkBudgets(sizes, budgets);
+  console.log(formatTable(rows));
+  if (failed.length) {
+    console.error(
+      `\n${failed.length} component(s) over budget or without one: ${failed.map((r) => r.name).join(', ')}`,
+    );
+    process.exitCode = 1;
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

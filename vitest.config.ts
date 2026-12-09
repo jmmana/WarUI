@@ -110,6 +110,14 @@ export default defineConfig({
           setupFiles: ['apps/docs/test/drain-pending.ts'],
         },
       },
+      {
+        test: {
+          name: 'tools',
+          environment: 'node',
+          testTimeout: 60_000,
+          include: ['tools/bundle-budget/**/*.test.ts'],
+        },
+      },
       ...packages.map((name) => ({
         resolve: { alias: packageAliases[name] ?? {} },
         test: {

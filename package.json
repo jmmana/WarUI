@@ -12,6 +12,7 @@
     "test": "pnpm -r run test",
     "build": "pnpm -r run build",
     "format": "prettier --write .",
+    "bundle-budget": "node tools/bundle-budget/measure.mjs",
     "progress": "node scripts/progress.mjs",
     "progress:check": "node scripts/progress.mjs --check",
     "test:e2e": "playwright test",
