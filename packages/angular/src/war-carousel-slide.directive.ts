@@ -60,13 +60,14 @@ export class WarCarouselSlideDirective implements OnInit, OnDestroy {
   private readonly onChange = () => this.sync();
 
   // Type guard only: it lets templates infer the context, so its parameters are unused.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  /* eslint-disable @typescript-eslint/no-unused-vars */
   static ngTemplateContextGuard(
     _directive: WarCarouselSlideDirective,
     _context: unknown,
   ): _context is WarCarouselSlideContext {
     return true;
   }
+  /* eslint-enable @typescript-eslint/no-unused-vars */
 
   ngOnInit(): void {
     const anchor = this.anchor.nativeElement;
