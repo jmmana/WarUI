@@ -399,8 +399,12 @@ type NativeElement = HTMLElement & {
       (war-value-type-resolved)="handleonValueTypeResolved($event)"
       (war-external-update-conflict)="handleonExternalUpdateConflict($event)"
       (war-reset-request)="handleonResetRequest($event)"
+      (war-calendar-update)="handleonCalendarUpdate($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='navigation']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
     </war-date-time-picker>
   `,
 })
@@ -854,6 +858,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
     }>
   >();
   readonly resetRequest = output<CustomEvent<void>>();
+  readonly calendarUpdate =
+    output<CustomEvent<{ viewDate: string; view: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1605,5 +1611,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
     const customEvent = event as CustomEvent<void>;
 
     this.resetRequest.emit(customEvent);
+  }
+
+  protected handleonCalendarUpdate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      viewDate: string;
+      view: string;
+    }>;
+
+    this.calendarUpdate.emit(customEvent);
   }
 }

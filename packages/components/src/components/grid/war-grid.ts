@@ -16,6 +16,16 @@ import {
   type WarGridTexts,
   type WarGridChanges,
   type WarGridChangesOptions,
+  type WarGridChromeState,
+  type WarGridCommand,
+  type WarGridCommandPaletteOptions,
+  type WarGridExportFormat,
+  type WarGridExportOptions,
+  type WarGridMenuOptions,
+  type WarGridPersistenceOptions,
+  type WarGridServerData,
+  type WarGridServerState,
+  type WarGridSideBarOptions,
   type WarGridFilterOptions,
   type WarGridPaginationOptions,
   type WarGridGroupingOptions,
@@ -51,6 +61,16 @@ export type {
   WarGridTexts,
   WarGridChanges,
   WarGridChangesOptions,
+  WarGridChromeState,
+  WarGridCommand,
+  WarGridCommandPaletteOptions,
+  WarGridExportFormat,
+  WarGridExportOptions,
+  WarGridMenuOptions,
+  WarGridServerData,
+  WarGridServerState,
+  WarGridPersistenceOptions,
+  WarGridSideBarOptions,
   WarGridGroupChangeDetail,
   WarGridGroupDisplayRow,
   WarGridGroupExpandChangeDetail,
@@ -113,6 +133,14 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<{ issues: readonly WarGridValidationIssue[] }>} war-validation-change - The validation issues changed.
  * @fires {CustomEvent<{ changes: readonly object[]; history: object }>} war-changes-change - The pending changes or the history changed.
  * @fires {CustomEvent<{ rowId: string; message: string }>} war-save-error - A row could not be saved.
+ * @fires {CustomEvent<{ source: string; kind: string; columnId?: string; rowId?: string }>} war-menu-open - A header or cell menu opened, by mouse, keyboard or touch.
+ * @fires {CustomEvent<{ id: string; label: string }>} war-menu-focus - A menu item received focus.
+ * @fires {CustomEvent<{ panel: string | null }>} war-tool-panel-change - A sidebar panel opened or closed.
+ * @fires {CustomEvent<{ width: number }>} war-tool-panel-resize - The sidebar panel was resized.
+ * @fires {CustomEvent<{ id: string; args: unknown; source: string }>} war-command-execute - A command ran.
+ * @fires {CustomEvent<{ format: string; fileName: string; rows: number }>} war-export - The rows were exported.
+ * @fires {CustomEvent<WarGridServerState>} war-server-state-change - A server request started, ended or failed.
+ * @fires {CustomEvent<{ state: WarGridChromeState }>} war-chrome-state-change - Density, sidebar or recent commands changed.
  * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
@@ -182,7 +210,23 @@ export class WarGrid extends WarGridBase {
   declare changes: WarGridChangesOptions | undefined;
   /** The change set, history and save methods while `changes` is set. */
   declare readonly changesApi: WarGridChanges | undefined;
-  /** Toolbar above the grid: search, density, column chooser, your buttons. */
+  /** Sidebar with tool panels: columns, filters and your own. */
+  declare sideBar: boolean | WarGridSideBarOptions | undefined;
+  /** Your commands, for the palette, menus, the toolbar and shortcuts. */
+  declare commands: readonly WarGridCommand[] | undefined;
+  /** Palette that searches every command (Ctrl or Cmd+K). */
+  declare commandPalette: boolean | WarGridCommandPaletteOptions | undefined;
+  /** Keyboard and touch behavior of the menus. */
+  declare menuOptions: WarGridMenuOptions | undefined;
+  /** Rows from a server that sorts, filters and pages them. */
+  declare serverData: WarGridServerData<Record<string, unknown>> | undefined;
+  /** Loading, error and total of the server rows. */
+  declare readonly serverState: WarGridServerState | undefined;
+  /** Asks the server for the current page again. */
+  declare refreshServerData: () => Promise<void>;
+  /** Keeps density, sidebar and recent commands in a storage. */
+  declare persistence: WarGridPersistenceOptions | undefined;
+  /** Toolbar above the grid: search, density, column chooser, export, your buttons. */
   declare toolbar: WarGridToolbarOptions | undefined;
   /** Status bar under the grid: row count, selection and aggregates. */
   declare statusBar: boolean | WarGridStatusBarOptions | undefined;
@@ -217,7 +261,29 @@ export interface WarGrid {
   scrollToRow(index: number): void;
   /** Makes a cell of this row active and focuses it. */
   focusRow(rowId: string, columnId?: string): boolean;
+  /** Adds a command to the palette, menus, toolbar and shortcuts. */
+  registerCommand(command: WarGridCommand): void;
+  unregisterCommand(id: string): boolean;
+  /** Runs a command; false when it does not exist or is disabled. */
+  executeCommand(id: string, args?: unknown): boolean;
+  openCommandPalette(): void;
+  /** Opens a panel of the sidebar and moves focus into it. */
+  openToolPanel(id: string): boolean;
+  closeToolPanel(): void;
+  getOpenedToolPanel(): string | null;
+  /** Draws an open panel again. */
+  refreshToolPanel(id: string): void;
+  /** Writes the rows as a file or to the clipboard; false when cancelled. */
+  exportData(
+    format: WarGridExportFormat,
+    options?: WarGridExportOptions,
+  ): Promise<boolean>;
+  getChromeState(): WarGridChromeState;
+  /** Applies the keys a state has; the rest stays. */
+  applyChromeState(state: Partial<WarGridChromeState>): void;
 }
+
+export type { WarGridToolPanel } from '@warlockcode/warui-core';
 
 // `defineWarGrid()` from the core may have registered the tag already.
 if (globalThis.customElements && !globalThis.customElements.get('war-grid'))

@@ -11,12 +11,21 @@ import {
 import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
+  WarDrawerContentBehavior,
+  WarDrawerDragRegion,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeBasis,
+  WarDrawerModeDetail,
+  WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
+  WarDrawerResizeDetail,
   WarDrawerSizeDetail,
+  WarDrawerSizeMap,
+  WarDrawerSnapDetail,
   WarDrawerStateDetail,
+  WarDrawerSwipeDetail,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -41,6 +50,43 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   destroyOnClose?: boolean;
   hookTimeout?: number;
+  heading?: string;
+  description?: string;
+  loading?: boolean;
+  resizable?: boolean;
+  resizeLabel?: string;
+  persistKey?: string;
+  sizeMap?: WarDrawerSizeMap | undefined;
+  fullscreen?: boolean;
+  collapsed?: boolean;
+  railSize?: string;
+  snapPoints?: string;
+  snapIndex?: number;
+  scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
+  hash?: string;
+  testId?: string;
+  bodyScroll?: number;
 };
 
 @Component({
@@ -61,9 +107,17 @@ type NativeElement = HTMLElement & {
       (war-state-change)="handleonStateChange($event)"
       (war-backdrop-click)="handleonBackdropClick($event)"
       (war-size-change)="handleonSizeChange($event)"
+      (war-resize)="handleonResize($event)"
+      (war-snap-change)="handleonSnapChange($event)"
+      (war-mode-change)="handleonModeChange($event)"
+      (war-swipe-start)="handleonSwipeStart($event)"
+      (war-swipe-move)="handleonSwipeMove($event)"
+      (war-swipe-end)="handleonSwipeEnd($event)"
+      (war-swipe-cancel)="handleonSwipeCancel($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='header-actions']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
     </war-drawer>
   `,
@@ -90,6 +144,43 @@ export class WarDrawer {
   readonly keepMounted = input<boolean>();
   readonly destroyOnClose = input<boolean>();
   readonly hookTimeout = input<number>();
+  readonly heading = input<string>();
+  readonly description = input<string>();
+  readonly loading = input<boolean>();
+  readonly resizable = input<boolean>();
+  readonly resizeLabel = input<string>();
+  readonly persistKey = input<string>();
+  readonly sizeMap = input<WarDrawerSizeMap | undefined>();
+  readonly fullscreen = input<boolean>();
+  readonly collapsed = input<boolean>();
+  readonly railSize = input<string>();
+  readonly snapPoints = input<string>();
+  readonly snapIndex = input<number>();
+  readonly scrollLock = input<boolean>();
+  readonly contentBehavior = input<WarDrawerContentBehavior>();
+  readonly contentTarget = input<HTMLElement | undefined>();
+  readonly expandOnHover = input<boolean>();
+  readonly modeMap = input<WarDrawerModeMap | undefined>();
+  readonly collapseThreshold = input<number>();
+  readonly restoreScroll = input<boolean>();
+  readonly stagger = input<boolean>();
+  readonly swipeToClose = input<boolean>();
+  readonly edgeSwipe = input<boolean>();
+  readonly edgeSize = input<number>();
+  readonly swipeThreshold = input<number>();
+  readonly velocityThreshold = input<number>();
+  readonly dragRegion = input<WarDrawerDragRegion>();
+  readonly initialFocus = input<string>();
+  readonly hotkey = input<string>();
+  readonly announce = input<boolean>();
+  readonly modeBasis = input<WarDrawerModeBasis>();
+  readonly closeOnModeChange = input<boolean>();
+  readonly closeOnNavigate = input<boolean>();
+  readonly publishOffsets = input<boolean>();
+  readonly unstyled = input<boolean>();
+  readonly hash = input<string>();
+  readonly testId = input<string>();
+  readonly bodyScroll = input<number>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly contentDestroyed = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly beforeOpen = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -100,6 +191,13 @@ export class WarDrawer {
   readonly stateChange = output<CustomEvent<WarDrawerStateDetail>>();
   readonly backdropClick = output<CustomEvent<WarDrawerBackdropDetail>>();
   readonly sizeChange = output<CustomEvent<WarDrawerSizeDetail>>();
+  readonly resize = output<CustomEvent<WarDrawerResizeDetail>>();
+  readonly snapChange = output<CustomEvent<WarDrawerSnapDetail>>();
+  readonly modeChange = output<CustomEvent<WarDrawerModeDetail>>();
+  readonly swipeStart = output<CustomEvent<WarDrawerSwipeDetail>>();
+  readonly swipeMove = output<CustomEvent<WarDrawerSwipeDetail>>();
+  readonly swipeEnd = output<CustomEvent<WarDrawerSwipeDetail>>();
+  readonly swipeCancel = output<CustomEvent<WarDrawerSwipeDetail>>();
   readonly openChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -151,6 +249,85 @@ export class WarDrawer {
       if (destroyOnClose !== undefined) control.destroyOnClose = destroyOnClose;
       const hookTimeout = this.hookTimeout();
       if (hookTimeout !== undefined) control.hookTimeout = hookTimeout;
+      const heading = this.heading();
+      if (heading !== undefined) control.heading = heading;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const resizable = this.resizable();
+      if (resizable !== undefined) control.resizable = resizable;
+      const resizeLabel = this.resizeLabel();
+      if (resizeLabel !== undefined) control.resizeLabel = resizeLabel;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const sizeMap = this.sizeMap();
+      if (sizeMap !== undefined) control.sizeMap = sizeMap;
+      const fullscreen = this.fullscreen();
+      if (fullscreen !== undefined) control.fullscreen = fullscreen;
+      const collapsed = this.collapsed();
+      if (collapsed !== undefined) control.collapsed = collapsed;
+      const railSize = this.railSize();
+      if (railSize !== undefined) control.railSize = railSize;
+      const snapPoints = this.snapPoints();
+      if (snapPoints !== undefined) control.snapPoints = snapPoints;
+      const snapIndex = this.snapIndex();
+      if (snapIndex !== undefined) control.snapIndex = snapIndex;
+      const scrollLock = this.scrollLock();
+      if (scrollLock !== undefined) control.scrollLock = scrollLock;
+      const contentBehavior = this.contentBehavior();
+      if (contentBehavior !== undefined)
+        control.contentBehavior = contentBehavior;
+      const contentTarget = this.contentTarget();
+      if (contentTarget !== undefined) control.contentTarget = contentTarget;
+      const expandOnHover = this.expandOnHover();
+      if (expandOnHover !== undefined) control.expandOnHover = expandOnHover;
+      const modeMap = this.modeMap();
+      if (modeMap !== undefined) control.modeMap = modeMap;
+      const collapseThreshold = this.collapseThreshold();
+      if (collapseThreshold !== undefined)
+        control.collapseThreshold = collapseThreshold;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const stagger = this.stagger();
+      if (stagger !== undefined) control.stagger = stagger;
+      const swipeToClose = this.swipeToClose();
+      if (swipeToClose !== undefined) control.swipeToClose = swipeToClose;
+      const edgeSwipe = this.edgeSwipe();
+      if (edgeSwipe !== undefined) control.edgeSwipe = edgeSwipe;
+      const edgeSize = this.edgeSize();
+      if (edgeSize !== undefined) control.edgeSize = edgeSize;
+      const swipeThreshold = this.swipeThreshold();
+      if (swipeThreshold !== undefined) control.swipeThreshold = swipeThreshold;
+      const velocityThreshold = this.velocityThreshold();
+      if (velocityThreshold !== undefined)
+        control.velocityThreshold = velocityThreshold;
+      const dragRegion = this.dragRegion();
+      if (dragRegion !== undefined) control.dragRegion = dragRegion;
+      const initialFocus = this.initialFocus();
+      if (initialFocus !== undefined) control.initialFocus = initialFocus;
+      const hotkey = this.hotkey();
+      if (hotkey !== undefined) control.hotkey = hotkey;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const modeBasis = this.modeBasis();
+      if (modeBasis !== undefined) control.modeBasis = modeBasis;
+      const closeOnModeChange = this.closeOnModeChange();
+      if (closeOnModeChange !== undefined)
+        control.closeOnModeChange = closeOnModeChange;
+      const closeOnNavigate = this.closeOnNavigate();
+      if (closeOnNavigate !== undefined)
+        control.closeOnNavigate = closeOnNavigate;
+      const publishOffsets = this.publishOffsets();
+      if (publishOffsets !== undefined) control.publishOffsets = publishOffsets;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const hash = this.hash();
+      if (hash !== undefined) control.hash = hash;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const bodyScroll = this.bodyScroll();
+      if (bodyScroll !== undefined) control.bodyScroll = bodyScroll;
     });
   }
 
@@ -216,5 +393,47 @@ export class WarDrawer {
     const customEvent = event as CustomEvent<WarDrawerSizeDetail>;
 
     this.sizeChange.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerResizeDetail>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonSnapChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerSnapDetail>;
+
+    this.snapChange.emit(customEvent);
+  }
+
+  protected handleonModeChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerModeDetail>;
+
+    this.modeChange.emit(customEvent);
+  }
+
+  protected handleonSwipeStart(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerSwipeDetail>;
+
+    this.swipeStart.emit(customEvent);
+  }
+
+  protected handleonSwipeMove(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerSwipeDetail>;
+
+    this.swipeMove.emit(customEvent);
+  }
+
+  protected handleonSwipeEnd(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerSwipeDetail>;
+
+    this.swipeEnd.emit(customEvent);
+  }
+
+  protected handleonSwipeCancel(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerSwipeDetail>;
+
+    this.swipeCancel.emit(customEvent);
   }
 }

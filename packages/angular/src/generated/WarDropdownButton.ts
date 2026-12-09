@@ -41,9 +41,13 @@ import type {
   WarSplitButtonAppearance,
   WarSplitButtonClickDetail,
   WarSplitButtonColor,
+  WarSplitButtonLoadingPlacement,
   WarSplitButtonMode,
   WarSplitButtonSize,
+  WarSplitButtonStorage,
   WarSplitButtonToggleDetail,
+  WarSplitButtonTrackDetail,
+  WarSplitButtonType,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -88,6 +92,21 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   rotateChevron?: boolean;
   submenuPlacement?: 'start' | 'end';
+  type?: WarSplitButtonType;
+  persistSelectionKey?: string;
+  storageType?: WarSplitButtonStorage;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  primaryShortcut?: string;
+  showShortcut?: boolean;
+  platformOverride?: 'mac' | 'other' | undefined;
+  visibleWhen?:
+    ((item: WarDropdownItem, context: unknown) => boolean) | undefined;
+  context?: unknown;
+  announceChanges?: boolean;
+  announceTemplate?: string;
+  loadingPlacement?: WarSplitButtonLoadingPlacement;
   items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
@@ -277,6 +296,8 @@ type NativeElement = HTMLElement & {
       (war-action-error)="handleonActionError($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
+      (war-action-complete)="handleonActionComplete($event)"
+      (war-track)="handleonTrack($event)"
       (war-select)="handleonSelect($event)"
       (war-change)="handleonChange($event)"
       (war-before-change)="handleonBeforeChange($event)"
@@ -359,6 +380,26 @@ export class WarDropdownButton implements ControlValueAccessor {
   readonly showDivider = input<boolean>();
   readonly rotateChevron = input<boolean>();
   readonly submenuPlacement = input<'start' | 'end'>();
+  readonly type = input<WarSplitButtonType>();
+  readonly persistSelectionKey = input<string>();
+  readonly storageType = input<WarSplitButtonStorage>();
+  readonly actionCompleteHook = input<((id: string) => void) | undefined>();
+  readonly actionErrorHook = input<
+    ((id: string, error: unknown) => void) | undefined
+  >();
+  readonly trackHook = input<
+    ((detail: WarSplitButtonTrackDetail) => void) | undefined
+  >();
+  readonly primaryShortcut = input<string>();
+  readonly showShortcut = input<boolean>();
+  readonly platformOverride = input<'mac' | 'other' | undefined>();
+  readonly visibleWhen = input<
+    ((item: WarDropdownItem, context: unknown) => boolean) | undefined
+  >();
+  readonly context = input<unknown>();
+  readonly announceChanges = input<boolean>();
+  readonly announceTemplate = input<string>();
+  readonly loadingPlacement = input<WarSplitButtonLoadingPlacement>();
   readonly items = input<readonly WarPopoverItem[] | undefined>();
   readonly placeholder = input<string>();
   readonly selectable = input<boolean>();
@@ -546,6 +587,8 @@ export class WarDropdownButton implements ControlValueAccessor {
   readonly actionError = output<CustomEvent<{ id: string; error: string }>>();
   readonly openEvent = output<CustomEvent<WarSplitButtonToggleDetail>>();
   readonly close = output<CustomEvent<WarSplitButtonToggleDetail>>();
+  readonly actionComplete = output<CustomEvent<{ id: string }>>();
+  readonly track = output<CustomEvent<WarSplitButtonTrackDetail>>();
   readonly select = output<CustomEvent<{ id: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
   readonly beforeChangeEvent =
@@ -653,6 +696,42 @@ export class WarDropdownButton implements ControlValueAccessor {
       const submenuPlacement = this.submenuPlacement();
       if (submenuPlacement !== undefined)
         control.submenuPlacement = submenuPlacement;
+      const type = this.type();
+      if (type !== undefined) control.type = type;
+      const persistSelectionKey = this.persistSelectionKey();
+      if (persistSelectionKey !== undefined)
+        control.persistSelectionKey = persistSelectionKey;
+      const storageType = this.storageType();
+      if (storageType !== undefined) control.storageType = storageType;
+      const actionCompleteHook = this.actionCompleteHook();
+      if (actionCompleteHook !== undefined)
+        control.actionCompleteHook = actionCompleteHook;
+      const actionErrorHook = this.actionErrorHook();
+      if (actionErrorHook !== undefined)
+        control.actionErrorHook = actionErrorHook;
+      const trackHook = this.trackHook();
+      if (trackHook !== undefined) control.trackHook = trackHook;
+      const primaryShortcut = this.primaryShortcut();
+      if (primaryShortcut !== undefined)
+        control.primaryShortcut = primaryShortcut;
+      const showShortcut = this.showShortcut();
+      if (showShortcut !== undefined) control.showShortcut = showShortcut;
+      const platformOverride = this.platformOverride();
+      if (platformOverride !== undefined)
+        control.platformOverride = platformOverride;
+      const visibleWhen = this.visibleWhen();
+      if (visibleWhen !== undefined) control.visibleWhen = visibleWhen;
+      const context = this.context();
+      if (context !== undefined) control.context = context;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const announceTemplate = this.announceTemplate();
+      if (announceTemplate !== undefined)
+        control.announceTemplate = announceTemplate;
+      const loadingPlacement = this.loadingPlacement();
+      if (loadingPlacement !== undefined)
+        control.loadingPlacement = loadingPlacement;
       const items = this.items();
       if (items !== undefined) control.items = items;
       const placeholder = this.placeholder();
@@ -1025,6 +1104,18 @@ export class WarDropdownButton implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarSplitButtonToggleDetail>;
 
     this.close.emit(customEvent);
+  }
+
+  protected handleonActionComplete(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.actionComplete.emit(customEvent);
+  }
+
+  protected handleonTrack(event: Event): void {
+    const customEvent = event as CustomEvent<WarSplitButtonTrackDetail>;
+
+    this.track.emit(customEvent);
   }
 
   protected handleonSelect(event: Event): void {

@@ -39,10 +39,7 @@ export default textAreaExample(
         ['max-length', '100'],
       ]);
       el.classList.add('part-demo');
-      const status = readout(
-        doc,
-        `Highlighting ::part(${String(partName)})`,
-      );
+      const status = readout(doc, `Highlighting ::part(${String(partName)})`);
       target.append(style, stack(doc, el, status));
     },
   },

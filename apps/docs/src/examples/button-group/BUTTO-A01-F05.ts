@@ -19,20 +19,44 @@ export default buttonGroupExample(
       'Changing a group value restyles every button except the one that sets its own value.',
     controls: [
       choice('size', 'Size', 'md', ['sm', 'md', 'lg']),
-      choice('variant', 'Variant', 'primary', ['primary', 'secondary', 'tertiary', 'danger', 'ghost']),
-      choice('appearance', 'Appearance', 'filled', ['filled', 'outlined', 'soft']),
+      choice('variant', 'Variant', 'primary', [
+        'primary',
+        'secondary',
+        'tertiary',
+        'danger',
+        'ghost',
+      ]),
+      choice('appearance', 'Appearance', 'filled', [
+        'filled',
+        'outlined',
+        'soft',
+      ]),
     ],
     render(target, values) {
       const doc = target.ownerDocument;
-      const group = groupOf(doc, ['Day', 'Week'], [
-        ['label', 'Calendar view'],
-        ['size', String(values.size)],
-        ['variant', String(values.variant)],
-        ['appearance', String(values.appearance)],
-      ]);
+      const group = groupOf(
+        doc,
+        ['Day', 'Week'],
+        [
+          ['label', 'Calendar view'],
+          ['size', String(values.size)],
+          ['variant', String(values.variant)],
+          ['appearance', String(values.appearance)],
+        ],
+      );
       group.append(groupButton(doc, 'Month (own size)', [['size', 'lg']]));
       target.append(group);
     },
   },
-  (frame) => groupSource(frame, ['Day', 'Week', 'Month'], [['label', 'Calendar view'], ['size', 'md'], ['variant', 'primary'], ['appearance', 'filled']]),
+  (frame) =>
+    groupSource(
+      frame,
+      ['Day', 'Week', 'Month'],
+      [
+        ['label', 'Calendar view'],
+        ['size', 'md'],
+        ['variant', 'primary'],
+        ['appearance', 'filled'],
+      ],
+    ),
 );

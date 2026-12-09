@@ -151,6 +151,7 @@ export class WarTextBox extends WarElement {
   static override properties = {
     value: { attribute: false, noAccessor: true },
     defaultValue: { attribute: 'default-value' },
+    hydrationPolicy: { attribute: 'hydration-policy' },
     type: {},
     label: {},
     labelPlacement: { attribute: 'label-placement' },
@@ -282,6 +283,13 @@ export class WarTextBox extends WarElement {
   static override styles = [WarElement.styles, textBoxStyles];
 
   declare defaultValue: string | undefined;
+  /**
+   * What wins when a server rendered field was edited before the element
+   * upgraded: the typed text (`adopt-dom`, the default) or `prefer-state`.
+   */
+  declare hydrationPolicy: 'adopt-dom' | 'prefer-state';
+  /** Text typed before hydration, until it has been reported. */
+  private adopted: string | undefined;
   declare autofocus: boolean;
   declare mask: string;
   declare unmask: boolean;
@@ -573,6 +581,7 @@ export class WarTextBox extends WarElement {
     this.localizedCounter = false;
     this.textDirection = '';
     this.normalizeDigits = false;
+    this.hydrationPolicy = 'adopt-dom';
     this.announcement = '';
     // A form submission attempt reveals the message of every invalid field.
     this.addEventListener('invalid', () => {
@@ -1464,6 +1473,7 @@ export class WarTextBox extends WarElement {
       // setValue() may already have run before the first render.
       if (!this.assigned) this.text ||= this.defaultValue ?? '';
       this.committed = this.text;
+      this.adoptServerText();
     }
     if (changed.has('type') && !types.includes(this.type))
       warn(`unsupported type "${this.type}", using "text".`);
@@ -1477,6 +1487,19 @@ export class WarTextBox extends WarElement {
       warnedLocales.add(lang);
       warn(`no messages for locale "${lang}", using "en".`);
     }
+  }
+
+  /**
+   * Before the first client render the shadow root only holds an input when the
+   * server rendered it; text differing from its markup was typed by the user.
+   */
+  private adoptServerText(): void {
+    const input = this.inputElement;
+    if (!input || this.hydrationPolicy === 'prefer-state') return;
+    if (input.value === input.defaultValue || input.value === this.text) return;
+    this.text = input.value;
+    this.adopted = input.value;
+    this.dirty = true;
   }
 
   private referencedText(ids: string | null): string {
@@ -1651,6 +1674,10 @@ export class WarTextBox extends WarElement {
   }
 
   protected override firstUpdated(): void {
+    if (this.adopted !== undefined) {
+      this.emit<WarTextBoxValueDetail>('input', { value: this.adopted });
+      this.adopted = undefined;
+    }
     if (this.autofocus) this.inputElement?.focus();
   }
 

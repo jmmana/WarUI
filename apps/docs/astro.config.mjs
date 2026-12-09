@@ -2,9 +2,14 @@ import { defineConfig } from 'astro/config';
 
 // One chunk per component area instead of one per example: Cloudflare Pages accepts at most
 // 20,000 files per deployment.
+// A module in `_element/` joins the area of its example: left in the example's own chunk it forms a
+// cycle with the group, which then reads the raw source before it is assigned.
 const exampleGroup = (id) => {
-  const match = /\/src\/examples\/([a-z0-9-]+)\/[A-Z0-9]+-(A\d+)-/.exec(id);
-  return match ? `examples-${match[1]}-${match[2]}` : null;
+  const match =
+    /\/src\/examples\/([a-z0-9-]+)\/(?:[A-Z0-9]+-|_element\/)([Aa]\d+)-/.exec(
+      id,
+    );
+  return match ? `examples-${match[1]}-${match[2].toUpperCase()}` : null;
 };
 
 // Keeps shared libraries out of those chunks. Astro asks for exact entry exports, which rolldown

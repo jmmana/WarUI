@@ -15,7 +15,11 @@ export default badgeExample(
     expectedBehavior:
       'Choosing visible shows the text form next to the badge and it matches the visual.',
     controls: [
-      choice('visibility', 'Visibility', 'visible', ['sr', 'visible', 'hidden']),
+      choice('visibility', 'Visibility', 'visible', [
+        'sr',
+        'visible',
+        'hidden',
+      ]),
     ],
     render(target, { visibility }) {
       const doc = target.ownerDocument;

@@ -58,6 +58,8 @@ export interface WarGridTexts {
   readonly pasteAll: string;
   readonly saveFailed: (rows: number, reason: string) => string;
   readonly retry: string;
+  readonly serverLoading: string;
+  readonly serverError: string;
   readonly discardFailed: string;
   readonly conflictCount: (rows: number) => string;
   readonly conflictReview: string;
@@ -75,6 +77,46 @@ export interface WarGridTexts {
   readonly unsaved: string;
   readonly logLabel: string;
   readonly logExport: string;
+  readonly panelColumns: string;
+  readonly panelFilters: string;
+  readonly sideBarLabel: string;
+  readonly resizePanel: string;
+  readonly selectAllColumns: string;
+  readonly searchColumns: string;
+  readonly moveUp: string;
+  readonly moveDown: string;
+  readonly groupBy: string;
+  readonly rowGroups: string;
+  readonly rowGroupsEmpty: string;
+  readonly removeGroup: (header: string) => string;
+  readonly clearFilters: string;
+  readonly filterActive: string;
+  readonly filtersActiveOnly: string;
+  readonly filterColumn: (header: string) => string;
+  readonly paletteLabel: string;
+  readonly palettePlaceholder: string;
+  readonly paletteEmpty: string;
+  readonly paletteRecent: string;
+  readonly cmdShow: (header: string) => string;
+  readonly cmdHide: (header: string) => string;
+  readonly cmdGoTo: (header: string) => string;
+  readonly cmdSortAsc: (header: string) => string;
+  readonly cmdSortDesc: (header: string) => string;
+  readonly cmdOpenPanel: (label: string) => string;
+  readonly cmdClosePanel: string;
+  readonly catColumns: string;
+  readonly catSort: string;
+  readonly catFilter: string;
+  readonly catView: string;
+  readonly catPanels: string;
+  readonly catExport: string;
+  readonly catCustom: string;
+  readonly exportLabel: string;
+  readonly exportCopy: string;
+  readonly exportScopeAll: string;
+  readonly exportScopeFiltered: string;
+  readonly exportScopeSelected: string;
+  readonly back: string;
 }
 
 const number = (value: number, locale: string) =>
@@ -134,6 +176,8 @@ const english: WarGridTexts = {
   pasteAll: 'Apply all and mark errors',
   saveFailed: (rows, reason) => `Rows not saved: ${rows}. ${reason}`,
   retry: 'Retry now',
+  serverLoading: 'Loading rows…',
+  serverError: 'The rows could not be loaded.',
   discardFailed: 'Discard failed changes',
   conflictCount: (rows) => `Rows in conflict: ${rows}`,
   conflictReview: 'Review conflict',
@@ -151,6 +195,46 @@ const english: WarGridTexts = {
   unsaved: 'not saved',
   logLabel: 'Transaction log',
   logExport: 'Export JSON',
+  panelColumns: 'Columns',
+  panelFilters: 'Filters',
+  sideBarLabel: 'Tool panels',
+  resizePanel: 'Resize panel',
+  selectAllColumns: 'All columns',
+  searchColumns: 'Search columns',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  groupBy: 'Group by',
+  rowGroups: 'Row groups',
+  rowGroupsEmpty: 'No groups',
+  removeGroup: (header) => `Stop grouping by ${header}`,
+  clearFilters: 'Clear all filters',
+  filterActive: 'active',
+  filtersActiveOnly: 'Only active filters',
+  filterColumn: (header) => `Filter ${header}`,
+  paletteLabel: 'Command palette',
+  palettePlaceholder: 'Type a command',
+  paletteEmpty: 'No commands found',
+  paletteRecent: 'Recent',
+  cmdShow: (header) => `Show ${header}`,
+  cmdHide: (header) => `Hide ${header}`,
+  cmdGoTo: (header) => `Go to ${header}`,
+  cmdSortAsc: (header) => `Sort ${header} ascending`,
+  cmdSortDesc: (header) => `Sort ${header} descending`,
+  cmdOpenPanel: (label) => `Open panel: ${label}`,
+  cmdClosePanel: 'Close panel',
+  catColumns: 'Columns',
+  catSort: 'Sort',
+  catFilter: 'Filter',
+  catView: 'View',
+  catPanels: 'Panels',
+  catExport: 'Export',
+  catCustom: 'Commands',
+  exportLabel: 'Export',
+  exportCopy: 'Copy to clipboard',
+  exportScopeAll: 'All rows',
+  exportScopeFiltered: 'Filtered rows',
+  exportScopeSelected: 'Selected rows',
+  back: 'Back',
 };
 
 const spanish: WarGridTexts = {
@@ -207,6 +291,8 @@ const spanish: WarGridTexts = {
   pasteAll: 'Aplicar todo y marcar errores',
   saveFailed: (rows, reason) => `Filas sin guardar: ${rows}. ${reason}`,
   retry: 'Reintentar',
+  serverLoading: 'Cargando filas…',
+  serverError: 'No se pudieron cargar las filas.',
   discardFailed: 'Descartar los cambios fallidos',
   conflictCount: (rows) => `Filas en conflicto: ${rows}`,
   conflictReview: 'Revisar conflicto',
@@ -224,6 +310,46 @@ const spanish: WarGridTexts = {
   unsaved: 'sin guardar',
   logLabel: 'Registro de transacciones',
   logExport: 'Exportar JSON',
+  panelColumns: 'Columnas',
+  panelFilters: 'Filtros',
+  sideBarLabel: 'Paneles de herramientas',
+  resizePanel: 'Cambiar el ancho del panel',
+  selectAllColumns: 'Todas las columnas',
+  searchColumns: 'Buscar columnas',
+  moveUp: 'Subir',
+  moveDown: 'Bajar',
+  groupBy: 'Agrupar por',
+  rowGroups: 'Grupos de filas',
+  rowGroupsEmpty: 'Sin grupos',
+  removeGroup: (header) => `Dejar de agrupar por ${header}`,
+  clearFilters: 'Quitar todos los filtros',
+  filterActive: 'activo',
+  filtersActiveOnly: 'Solo filtros activos',
+  filterColumn: (header) => `Filtrar ${header}`,
+  paletteLabel: 'Paleta de comandos',
+  palettePlaceholder: 'Escribe un comando',
+  paletteEmpty: 'No se encontraron comandos',
+  paletteRecent: 'Reciente',
+  cmdShow: (header) => `Mostrar ${header}`,
+  cmdHide: (header) => `Ocultar ${header}`,
+  cmdGoTo: (header) => `Ir a ${header}`,
+  cmdSortAsc: (header) => `Ordenar ${header} ascendente`,
+  cmdSortDesc: (header) => `Ordenar ${header} descendente`,
+  cmdOpenPanel: (label) => `Abrir panel: ${label}`,
+  cmdClosePanel: 'Cerrar panel',
+  catColumns: 'Columnas',
+  catSort: 'Orden',
+  catFilter: 'Filtro',
+  catView: 'Vista',
+  catPanels: 'Paneles',
+  catExport: 'Exportar',
+  catCustom: 'Comandos',
+  exportLabel: 'Exportar',
+  exportCopy: 'Copiar al portapapeles',
+  exportScopeAll: 'Todas las filas',
+  exportScopeFiltered: 'Filas filtradas',
+  exportScopeSelected: 'Filas seleccionadas',
+  back: 'Atrás',
 };
 
 /** Renderer texts in Spanish; English ones are the renderer's own defaults. */

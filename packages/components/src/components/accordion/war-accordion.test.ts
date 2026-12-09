@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { WarAccordionItem } from './war-accordion-item.js';
 import './war-accordion.js';
 import type { WarAccordion } from './war-accordion.js';
 
@@ -84,5 +85,32 @@ describe('war-accordion-list', () => {
     expect(element.getItems()[0]!.shadowRoot!.textContent).toContain(
       '<b>Q</b>',
     );
+  });
+});
+
+describe('war-accordion keyboard and read-only', () => {
+  it('moves between headers with arrows and ignores read-only toggles', async () => {
+    const list = document.createElement('war-accordion-list');
+    list.innerHTML =
+      '<war-accordion-item value="a" header="A"></war-accordion-item><war-accordion-item value="b" header="B" readonly></war-accordion-item>';
+    document.body.append(list);
+    const [a, b] = [
+      ...list.querySelectorAll<WarAccordionItem>('war-accordion-item'),
+    ];
+    await b!.updateComplete;
+    const first = a!.shadowRoot!.querySelector('button')!;
+    const second = b!.shadowRoot!.querySelector('button')!;
+    first.focus();
+    first.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    expect(b!.shadowRoot!.activeElement).toBe(second);
+    second.click();
+    expect(b!.expanded).toBe(false);
+    list.remove();
   });
 });
