@@ -15,7 +15,7 @@ export interface WarOrgChartNode {
 
 export interface WarOrgChartIssue {
   key: string;
-  kind: 'duplicate' | 'missing-parent' | 'cycle' | 'self-parent';
+  kind: 'duplicate' | 'missing-parent' | 'cycle' | 'self-parent' | 'invalid';
   message: string;
 }
 
@@ -47,8 +47,15 @@ export function buildOrgTree(records: unknown[], o: OrgTreeOptions): OrgTree {
     const id =
       o.keyFn?.(raw, index) ??
       (field(raw, o.idField) as string | number | undefined) ??
-      (field(raw, o.labelField) as string | undefined) ??
-      `node-${index}`;
+      (field(raw, o.labelField) as string | undefined);
+    if (id === undefined || id === null || id === '') {
+      issues.push({
+        key: `#${index}`,
+        kind: 'invalid',
+        message: `Record ${index + 1} has no id and no name, it is ignored`,
+      });
+      return;
+    }
     const key = String(id);
     if (nodes.has(key)) {
       issues.push({

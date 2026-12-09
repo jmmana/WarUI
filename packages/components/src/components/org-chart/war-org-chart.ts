@@ -79,6 +79,13 @@ export interface WarOrgChartDiff {
   moved: string[];
 }
 
+const str = (value: unknown): string =>
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'boolean'
+    ? String(value)
+    : '';
+
 const initials = (name: string): string =>
   name
     .split(/\s+/)
@@ -307,7 +314,7 @@ export class WarOrgChart extends WarChartElement {
     this.filterMode = 'dim';
     this.searchFields = ['name', 'title'];
     this.legend = 'none';
-    this.height = 360;
+    this.height = 0;
     this.loaded = 0;
     this.editVersion = 0;
   }
@@ -345,8 +352,7 @@ export class WarOrgChart extends WarChartElement {
 
   private categoryOf(node: WarOrgChartNode): string {
     if (!this.colorBy) return '';
-    const value = field(node.raw, this.colorBy);
-    return value === undefined || value === null ? '' : String(value);
+    return str(field(node.raw, this.colorBy));
   }
 
   private matching(node: WarOrgChartNode, query: string): boolean {
@@ -354,9 +360,7 @@ export class WarOrgChart extends WarChartElement {
     return (
       !!text &&
       this.searchFields.some((f) =>
-        String(field(node.raw, f) ?? '')
-          .toLowerCase()
-          .includes(text),
+        str(field(node.raw, f)).toLowerCase().includes(text),
       )
     );
   }
@@ -407,6 +411,20 @@ export class WarOrgChart extends WarChartElement {
       virtualRoot: this.virtualRoot,
       extra: this.extra,
     });
+    if (this.sort !== 'none') {
+      const collator = new Intl.Collator(this.resolvedLocale, {
+        numeric: true,
+      });
+      const order = (a: WarOrgChartNode, b: WarOrgChartNode) =>
+        this.sort === 'label'
+          ? collator.compare(this.nameOf(a), this.nameOf(b))
+          : (this.sort === 'asc' ? 1 : -1) * (a.count - b.count);
+      const sorted = (list: WarOrgChartNode[]) => {
+        list.sort(order);
+        list.forEach((n) => sorted(n.children));
+      };
+      sorted(this.tree.roots);
+    }
     const report = this.tree.issues.map((i) => i.message).join('\n');
     if (report && report !== this.reported)
       this.emit('data-warning', { warnings: this.tree.issues });
@@ -496,7 +514,7 @@ export class WarOrgChart extends WarChartElement {
           extra: new Map(),
         }),
       };
-    return this.compareCache!.tree;
+    return this.compareCache.tree;
   }
 
   protected override tooltipContent(mark: WarChartMark): unknown {
@@ -767,10 +785,8 @@ export class WarOrgChart extends WarChartElement {
     return [...this.tree.nodes.values()]
       .filter((n) => n.key !== '__root__')
       .map((n) => {
-        const { [this.childrenField]: _, ...rest } = (n.raw ?? {}) as Record<
-          string,
-          unknown
-        >;
+        const rest = { ...((n.raw ?? {}) as Record<string, unknown>) };
+        delete rest[this.childrenField];
         return {
           ...rest,
           [this.idField]: n.key,
@@ -791,7 +807,7 @@ export class WarOrgChart extends WarChartElement {
 
   add(record: Record<string, unknown>, parent?: string): string {
     const id = String(
-      record[this.idField] ?? `new-${this.tree.nodes.size + 1}`,
+      str(record[this.idField]) || `new-${this.tree.nodes.size + 1}`,
     );
     this.apply(
       [
@@ -940,9 +956,7 @@ export class WarOrgChart extends WarChartElement {
 
   private lines(node: WarOrgChartNode): string[] {
     if (this.nodeTemplate) return this.nodeTemplate(node.raw);
-    const extra = (this.fields ?? []).map((f) =>
-      String(field(node.raw, f) ?? ''),
-    );
+    const extra = (this.fields ?? []).map((f) => str(field(node.raw, f)));
     const tags = this.tagsOf(node).join(' · ');
     return [
       this.nameOf(node),
@@ -954,12 +968,12 @@ export class WarOrgChart extends WarChartElement {
 
   private onPan(event: PointerEvent): void {
     if (event.button !== 0) return;
-    const start = [event.clientX, event.clientY];
+    const start: [number, number] = [event.clientX, event.clientY];
     const from = this.pan;
     const move = (e: PointerEvent) =>
       (this.pan = [
-        from[0]! + e.clientX - start[0]!,
-        from[1]! + e.clientY - start[1]!,
+        from[0] + e.clientX - start[0],
+        from[1] + e.clientY - start[1],
       ]);
     const stop = () => {
       window.removeEventListener('pointermove', move);
@@ -1010,9 +1024,7 @@ export class WarOrgChart extends WarChartElement {
     const photo = this.photoField
       ? (field(node.raw, this.photoField) as string | undefined)
       : undefined;
-    const badge = this.badgeField
-      ? String(field(node.raw, this.badgeField) ?? '')
-      : '';
+    const badge = this.badgeField ? str(field(node.raw, this.badgeField)) : '';
     const rule = this.highlightRules?.find((r) => r.when(node.raw));
     const diff = this.diffOf(node.key);
     const span = this.spanFlag(node);
@@ -1093,8 +1105,8 @@ export class WarOrgChart extends WarChartElement {
       }
       ${diff ? svg`<text aria-hidden="true" x=${p.width / 2} y="-4" text-anchor="middle" style="font-size:9px;fill:var(--war-color-on-surface)">${diff === 'added' ? 'new' : 'moved'}</text>` : ''}
       ${span ? svg`<text aria-hidden="true" x=${p.width / 2} y=${p.height + 11} text-anchor="middle" style="font-size:9px;fill:var(--war-color-danger)">${span}</text>` : ''}
-      ${stackedKids}
-    </g>${button}`;
+      ${stackedKids}${button}
+    </g>`;
   }
 
   private diffOf(key: string): 'added' | 'moved' | '' {
@@ -1116,19 +1128,15 @@ export class WarOrgChart extends WarChartElement {
         : '';
   }
 
-  protected override draw(
-    marks: WarChartMark[],
-    box: ChartBox,
-  ): SVGTemplateResult[] {
-    this.lastBox = box;
-    const keys = new Set(marks.map((m) => m.key));
-    const rtl = this.direction === 'rtl';
+  /** Places the shown nodes; runs before every render. */
+  private plan(): void {
+    const keys = new Set(this.visible().map((m) => m.key));
     const base = this.top[0]?.depth ?? 0;
     const layout = layoutOrgChart(
       this.top.filter((n) => keys.has(n.key)),
       {
         orientation: this.orientation,
-        rtl,
+        rtl: this.direction === 'rtl',
         siblingGap: this.siblingGap,
         levelGap: this.levelGap,
         childLayout: this.childLayout,
@@ -1145,6 +1153,34 @@ export class WarOrgChart extends WarChartElement {
         p.stacked && p.node.parent ? [p.node.parent] : [],
       ),
     );
+  }
+
+  protected override plotBox(): ChartBox {
+    const box = super.plotBox();
+    const height =
+      this.height > 0
+        ? this.height
+        : Math.max(
+            160,
+            Math.ceil(
+              (this.layout?.height ?? 160) * this.effectiveZoomRaw() + 8,
+            ),
+          );
+    this.lastBox = { width: box.width, height };
+    return this.lastBox;
+  }
+
+  private effectiveZoomRaw(): number {
+    return this.autoFit ? 1 : this.zoom;
+  }
+
+  protected override draw(
+    marks: WarChartMark[],
+    box: ChartBox,
+  ): SVGTemplateResult[] {
+    const layout = this.layout ?? { placed: [], width: 0, height: 0 };
+    const rtl = this.direction === 'rtl';
+    const base = this.top[0]?.depth ?? 0;
     const z = this.effectiveZoom();
     const [ox, oy] = this.origin();
     const tx = ox + (this.autoFit ? 0 : this.pan[0]);
@@ -1286,6 +1322,7 @@ export class WarOrgChart extends WarChartElement {
       if (pass.join() !== this.highlightKeys.join()) this.highlightKeys = pass;
     } else if (this.filterLit) this.highlightKeys = [];
     this.filterLit = dim;
+    this.plan();
   }
 }
 

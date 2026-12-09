@@ -60,6 +60,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarScatterChart: ['WarChart', 'WarScatter'],
   WarRadarChart: ['WarChart'],
   WarFunnelChart: ['WarChart'],
+  WarOrgChart: ['WarChart'],
   WarCurrencyInput: ['WarNumericTextBox'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
