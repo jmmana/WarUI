@@ -44,6 +44,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -647,6 +648,10 @@ export interface WarSelectProps extends Omit<
   | 'onSearch'
   | 'onLoad'
   | 'onLoadError'
+  | 'prefixContent'
+  | 'suffixContent'
+  | 'headerContent'
+  | 'footerContent'
 > {
   initialState?: WarSelectState | undefined;
   persistKey?: string | undefined;
@@ -1038,6 +1043,10 @@ export interface WarSelectProps extends Omit<
   onSearch?: (event: CustomEvent<{ query: string }>) => void;
   onLoad?: (event: CustomEvent<{ query: string; count: number }>) => void;
   onLoadError?: (event: CustomEvent<{ query: string; error: unknown }>) => void;
+  prefixContent?: ReactNode;
+  suffixContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
@@ -1358,6 +1367,11 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onSearch,
       onLoad,
       onLoadError,
+      prefixContent,
+      suffixContent,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -2099,6 +2113,38 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       };
     });
 
-    return createElement('war-select', { ...attributes, ref: element });
+    return createElement(
+      'war-select',
+      { ...attributes, ref: element },
+      children,
+      prefixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'prefix', style: { display: 'contents' } },
+            prefixContent,
+          )
+        : null,
+      suffixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'suffix', style: { display: 'contents' } },
+            suffixContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

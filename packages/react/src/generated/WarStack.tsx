@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -140,6 +141,8 @@ export interface WarStackProps extends Omit<
   | 'hideDividerOnWrap'
   | 'variant'
   | 'onItemsChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   axis?: string;
   gap?: string | number | null;
@@ -218,6 +221,8 @@ export interface WarStackProps extends Omit<
   onItemsChange?: (
     event: CustomEvent<{ count: number; previousCount: number }>,
   ) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarStack = forwardRef<HTMLElement, WarStackProps>(
@@ -274,6 +279,9 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       hideDividerOnWrap,
       variant,
       onItemsChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -348,6 +356,24 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       };
     });
 
-    return createElement('war-stack', { ...attributes, ref: element });
+    return createElement(
+      'war-stack',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

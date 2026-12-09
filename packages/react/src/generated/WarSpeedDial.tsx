@@ -25,6 +25,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -307,6 +308,11 @@ export interface WarSpeedDialProps extends Omit<
   | 'onCollapseChange'
   | 'onAvoidChange'
   | 'onMove'
+  | 'triggerContent'
+  | 'tooltipContent'
+  | 'labelContent'
+  | 'iconContent'
+  | 'activeIconContent'
 > {
   defaultOpen?: boolean;
   staticLabels?: boolean;
@@ -510,6 +516,11 @@ export interface WarSpeedDialProps extends Omit<
   onMove?: (
     event: CustomEvent<{ x: number; y: number; reason: 'drag' | 'keyboard' }>,
   ) => void;
+  triggerContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  labelContent?: ReactNode;
+  iconContent?: ReactNode;
+  activeIconContent?: ReactNode;
 }
 
 export const WarSpeedDial = forwardRef<HTMLElement, WarSpeedDialProps>(
@@ -655,6 +666,12 @@ export const WarSpeedDial = forwardRef<HTMLElement, WarSpeedDialProps>(
       onCollapseChange,
       onAvoidChange,
       onMove,
+      triggerContent,
+      tooltipContent,
+      labelContent,
+      iconContent,
+      activeIconContent,
+      children,
       ...attributes
     },
     ref,
@@ -952,6 +969,45 @@ export const WarSpeedDial = forwardRef<HTMLElement, WarSpeedDialProps>(
       };
     });
 
-    return createElement('war-speed-dial', { ...attributes, ref: element });
+    return createElement(
+      'war-speed-dial',
+      { ...attributes, ref: element },
+      children,
+      triggerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'trigger', style: { display: 'contents' } },
+            triggerContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      activeIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'active-icon', style: { display: 'contents' } },
+            activeIconContent,
+          )
+        : null,
+    );
   },
 );

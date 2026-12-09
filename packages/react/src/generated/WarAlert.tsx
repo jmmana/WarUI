@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -334,6 +335,8 @@ export interface WarAlertProps extends Omit<
   | 'onReplace'
   | 'onResize'
   | 'onContentError'
+  | 'iconContent'
+  | 'actionsContent'
 > {
   severity?: string | undefined;
   inheritSeverity?: boolean;
@@ -499,6 +502,8 @@ export interface WarAlertProps extends Omit<
   onReplace?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onContentError?: (event: CustomEvent<unknown>) => void;
+  iconContent?: ReactNode;
+  actionsContent?: ReactNode;
 }
 
 export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
@@ -662,6 +667,9 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       onReplace,
       onResize,
       onContentError,
+      iconContent,
+      actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -883,6 +891,24 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       };
     });
 
-    return createElement('war-alert', { ...attributes, ref: element });
+    return createElement(
+      'war-alert',
+      { ...attributes, ref: element },
+      children,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      actionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'actions', style: { display: 'contents' } },
+            actionsContent,
+          )
+        : null,
+    );
   },
 );

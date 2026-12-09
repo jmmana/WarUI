@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -49,6 +50,13 @@ export interface WarAccordionItemProps extends Omit<
   | 'footerAlign'
   | 'showFooterDivider'
   | 'onAccordionItemToggle'
+  | 'headerContent'
+  | 'titleContent'
+  | 'subtitleContent'
+  | 'iconContent'
+  | 'badgeContent'
+  | 'panelContent'
+  | 'footerContent'
 > {
   value?: string;
   header?: string;
@@ -68,6 +76,13 @@ export interface WarAccordionItemProps extends Omit<
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   onAccordionItemToggle?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  titleContent?: ReactNode;
+  subtitleContent?: ReactNode;
+  iconContent?: ReactNode;
+  badgeContent?: ReactNode;
+  panelContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
@@ -91,6 +106,14 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       footerAlign,
       showFooterDivider,
       onAccordionItemToggle,
+      headerContent,
+      titleContent,
+      subtitleContent,
+      iconContent,
+      badgeContent,
+      panelContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -136,6 +159,59 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       };
     });
 
-    return createElement('war-accordion-item', { ...attributes, ref: element });
+    return createElement(
+      'war-accordion-item',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      titleContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'title', style: { display: 'contents' } },
+            titleContent,
+          )
+        : null,
+      subtitleContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'subtitle', style: { display: 'contents' } },
+            subtitleContent,
+          )
+        : null,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      badgeContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'badge', style: { display: 'contents' } },
+            badgeContent,
+          )
+        : null,
+      panelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'panel', style: { display: 'contents' } },
+            panelContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

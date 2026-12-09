@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -678,6 +679,13 @@ export interface WarSliderProps extends Omit<
   | 'onSliderChange'
   | 'onSliderHoldComplete'
   | 'onSliderHoldCancel'
+  | 'thumbContent'
+  | 'labelContent'
+  | 'headerContent'
+  | 'tooltipContent'
+  | 'emptyContent'
+  | 'beforeContent'
+  | 'afterContent'
 > {
   value?: number | string | Date | null;
   defaultValue?: number | string | Date | null;
@@ -1135,6 +1143,13 @@ export interface WarSliderProps extends Omit<
   onSliderChange?: (event: CustomEvent<unknown>) => void;
   onSliderHoldComplete?: (event: CustomEvent<unknown>) => void;
   onSliderHoldCancel?: (event: CustomEvent<unknown>) => void;
+  thumbContent?: ReactNode;
+  labelContent?: ReactNode;
+  headerContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
+  beforeContent?: ReactNode;
+  afterContent?: ReactNode;
 }
 
 export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
@@ -1393,6 +1408,14 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       onSliderChange,
       onSliderHoldComplete,
       onSliderHoldCancel,
+      thumbContent,
+      labelContent,
+      headerContent,
+      tooltipContent,
+      emptyContent,
+      beforeContent,
+      afterContent,
+      children,
       ...attributes
     },
     ref,
@@ -2010,6 +2033,59 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       };
     });
 
-    return createElement('war-slider', { ...attributes, ref: element });
+    return createElement(
+      'war-slider',
+      { ...attributes, ref: element },
+      children,
+      thumbContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'thumb', style: { display: 'contents' } },
+            thumbContent,
+          )
+        : null,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      beforeContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'before', style: { display: 'contents' } },
+            beforeContent,
+          )
+        : null,
+      afterContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'after', style: { display: 'contents' } },
+            afterContent,
+          )
+        : null,
+    );
   },
 );

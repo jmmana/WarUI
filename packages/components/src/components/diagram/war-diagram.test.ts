@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createDiagramModel } from '@warlockcode/warui-core';
+import { createDiagramModel, createErTableNode } from '@warlockcode/warui-core';
 import { WarDiagram } from './war-diagram.js';
 
 async function mount(): Promise<WarDiagram> {
@@ -582,4 +582,63 @@ test('DIAG-A01 selects a node on a pointer press without movement and drags only
   pointer('pointerup', surface, 90, 70);
   expect(element.model.getNode('one')).toMatchObject({ x: 70, y: 50 });
   expect(moves).toHaveLength(1);
+});
+
+test('ER renders table nodes with column ports and connects them with crow-foot markers', async () => {
+  const element = await mount();
+  const model = createDiagramModel();
+  const table = (id: string, x: number) =>
+    createErTableNode({
+      id,
+      name: id,
+      x,
+      y: 0,
+      columns: [
+        { id: 'id', name: 'id', type: 'INTEGER', pk: true },
+        { id: 'ref', name: 'ref', type: 'INTEGER', fk: true },
+      ],
+    });
+  model.addNode(table('a', 0));
+  model.addNode(table('b', 400));
+  element.model = model;
+  element.requestUpdate();
+  await element.updateComplete;
+  const root = element.shadowRoot!;
+  expect(root.querySelectorAll('.er-table')).toHaveLength(2);
+  expect(root.querySelectorAll('.er-port')).toHaveLength(8);
+  const events: unknown[] = [];
+  element.addEventListener('war-relationship-create', (e) => events.push(e));
+  const id = element.connectPorts(
+    { nodeId: 'a', portId: 'id:r' },
+    { nodeId: 'b', portId: 'ref:l' },
+  );
+  expect(id).toBeDefined();
+  await element.updateComplete;
+  expect(root.querySelectorAll('.er-relationship')).toHaveLength(1);
+  expect(root.querySelectorAll('.er-relationship .er-marker').length).toBe(2);
+  expect(events).toHaveLength(1);
+  const rejected: unknown[] = [];
+  element.addEventListener('war-relationship-rejected', (e) =>
+    rejected.push(e),
+  );
+  expect(
+    element.connectPorts(
+      { nodeId: 'a', portId: 'id:r' },
+      { nodeId: 'b', portId: 'ref:l' },
+    ),
+  ).toBeUndefined();
+  expect(
+    element.connectPorts(
+      { nodeId: 'a', portId: 'id:r' },
+      { nodeId: 'a', portId: 'ref:l' },
+    ),
+  ).toBeUndefined();
+  expect(rejected).toHaveLength(2);
+  element.allowSelfReference = true;
+  expect(
+    element.connectPorts(
+      { nodeId: 'a', portId: 'id:r' },
+      { nodeId: 'a', portId: 'ref:r' },
+    ),
+  ).toBeDefined();
 });

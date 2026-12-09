@@ -15,6 +15,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -196,6 +197,8 @@ export interface WarSearchBoxProps extends Omit<
   | 'onImage'
   | 'onLocalechange'
   | 'onKeydown'
+  | 'prefixContent'
+  | 'suffixContent'
 > {
   value?: string;
   label?: string;
@@ -298,6 +301,8 @@ export interface WarSearchBoxProps extends Omit<
   onImage?: (event: CustomEvent<unknown>) => void;
   onLocalechange?: (event: CustomEvent<unknown>) => void;
   onKeydown?: (event: CustomEvent<unknown>) => void;
+  prefixContent?: ReactNode;
+  suffixContent?: ReactNode;
 }
 
 export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
@@ -393,6 +398,9 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
       onImage,
       onLocalechange,
       onKeydown,
+      prefixContent,
+      suffixContent,
+      children,
       ...attributes
     },
     ref,
@@ -566,6 +574,24 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
       };
     });
 
-    return createElement('war-search-box', { ...attributes, ref: element });
+    return createElement(
+      'war-search-box',
+      { ...attributes, ref: element },
+      children,
+      prefixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'prefix', style: { display: 'contents' } },
+            prefixContent,
+          )
+        : null,
+      suffixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'suffix', style: { display: 'contents' } },
+            suffixContent,
+          )
+        : null,
+    );
   },
 );
