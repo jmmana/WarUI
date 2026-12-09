@@ -14,12 +14,14 @@ export const drawerStyles = css`
     z-index: var(--war-drawer-layer, 1000);
     box-sizing: border-box;
     inline-size: 100%;
-    block-size: 100%;
     max-inline-size: none;
     max-block-size: none;
     margin: 0;
     padding: 0;
     border: 0;
+    top: var(--war-drawer-inset-top, 0);
+    bottom: var(--war-drawer-inset-bottom, 0);
+    block-size: auto;
     overflow: hidden;
     background: transparent;
     color: inherit;
@@ -61,8 +63,10 @@ export const drawerStyles = css`
     box-shadow: var(--war-drawer-shadow-offset)
       var(--war-drawer-shadow-blur, 24px)
       color-mix(in srgb, var(--war-color-on-surface) 25%, transparent);
-    transition: transform var(--war-drawer-duration, 220ms)
-      var(--war-drawer-easing, ease);
+    transform-origin: var(--war-drawer-origin, center);
+    transition-property: transform, opacity, translate;
+    transition-duration: var(--war-drawer-duration, 220ms);
+    transition-timing-function: var(--war-drawer-easing, ease);
   }
   .panel.left,
   .panel.right {
@@ -76,22 +80,22 @@ export const drawerStyles = css`
   }
   .panel.left {
     left: 0;
-    transform: translateX(-100%);
+    transform: translateX(calc(-1 * var(--war-drawer-distance, 100%)));
     --war-drawer-shadow-offset: 8px 0;
   }
   .panel.right {
     right: 0;
-    transform: translateX(100%);
+    transform: translateX(var(--war-drawer-distance, 100%));
     --war-drawer-shadow-offset: -8px 0;
   }
   .panel.top {
     top: 0;
-    transform: translateY(-100%);
+    transform: translateY(calc(-1 * var(--war-drawer-distance, 100%)));
     --war-drawer-shadow-offset: 0 8px;
   }
   .panel.bottom {
     bottom: 0;
-    transform: translateY(100%);
+    transform: translateY(var(--war-drawer-distance, 100%));
     --war-drawer-shadow-offset: 0 -8px;
   }
   .root[data-visible] .panel {
@@ -102,6 +106,66 @@ export const drawerStyles = css`
   }
   .root:not([data-visible]) .panel {
     box-shadow: none;
+    transition-duration: var(
+      --war-drawer-exit-duration,
+      var(--war-drawer-duration, 220ms)
+    );
+    transition-timing-function: var(
+      --war-drawer-exit-easing,
+      var(--war-drawer-easing, ease)
+    );
+  }
+  :host([animation='fade']) .root:not([data-visible]) .panel {
+    transform: none;
+    opacity: 0;
+  }
+  :host([animation='scale']) .root:not([data-visible]) .panel {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  :host([animation='slide-fade']) .root:not([data-visible]) .panel {
+    opacity: 0;
+  }
+  :host([data-state='opening']) .panel,
+  :host([data-state='closing']) .panel {
+    will-change: transform, opacity;
+  }
+  :host([data-covered]) .panel.right {
+    translate: calc(-1 * var(--war-drawer-stack-offset, 2rem)) 0;
+  }
+  :host([data-covered]) .panel.left {
+    translate: var(--war-drawer-stack-offset, 2rem) 0;
+  }
+  :host([data-covered]) .panel.bottom {
+    translate: 0 calc(-1 * var(--war-drawer-stack-offset, 2rem));
+  }
+  :host([data-covered]) .panel.top {
+    translate: 0 var(--war-drawer-stack-offset, 2rem);
+  }
+  :host([content-behavior='reveal'][mode='persistent']) .panel {
+    transform: none;
+    box-shadow: none;
+    transition: none;
+  }
+  :host([stagger]) .body ::slotted(*) {
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition:
+      opacity 200ms,
+      translate 200ms;
+  }
+  :host([stagger]) .root[data-visible] .body ::slotted(*) {
+    opacity: 1;
+    translate: none;
+  }
+  :host([stagger]) .root[data-visible] .body ::slotted(:nth-child(2)) {
+    transition-delay: 80ms;
+  }
+  :host([stagger]) .root[data-visible] .body ::slotted(:nth-child(3)) {
+    transition-delay: 160ms;
+  }
+  :host([stagger]) .root[data-visible] .body ::slotted(:nth-child(n + 4)) {
+    transition-delay: 240ms;
   }
   .root.permanent {
     position: static;
@@ -234,6 +298,7 @@ export const drawerStyles = css`
     flex: 1;
     min-block-size: 0;
     overflow: auto;
+    overscroll-behavior: contain;
     padding: var(--war-space-4, 1rem);
   }
   footer:not(.filled) {
@@ -244,7 +309,8 @@ export const drawerStyles = css`
       animation: none;
     }
     .panel,
-    .scrim {
+    .scrim,
+    :host([stagger]) .body ::slotted(*) {
       transition: none;
     }
   }

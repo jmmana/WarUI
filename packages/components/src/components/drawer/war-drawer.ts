@@ -16,6 +16,14 @@ export type WarDrawerState = 'closed' | 'opening' | 'open' | 'closing';
  * `button`, `programmatic` and `initial`; custom strings are preserved.
  */
 export type WarDrawerReason = string;
+/** How an open non-modal drawer treats the page content next to it. */
+export type WarDrawerContentBehavior = 'overlay' | 'push' | 'shrink' | 'reveal';
+/** Modes by minimum viewport width, for example `{0:'temporary',900:'permanent'}`. */
+export type WarDrawerModeMap = Record<number, WarDrawerMode>;
+export interface WarDrawerModeDetail {
+  previous: WarDrawerMode;
+  mode: WarDrawerMode;
+}
 
 export interface WarDrawerOutcome {
   completed: boolean;
@@ -116,12 +124,22 @@ const outcome = (
  * @fires {CustomEvent<WarDrawerSizeDetail>} war-size-change - The resolved size in pixels changed.
  * @fires {CustomEvent<WarDrawerResizeDetail>} war-resize - The user resized the drawer with the handle.
  * @fires {CustomEvent<WarDrawerSnapDetail>} war-snap-change - The drawer moved to another snap point.
+ * @fires {CustomEvent<WarDrawerModeDetail>} war-mode-change - `modeMap` switched the mode.
  * @csspart handle - The resize separator.
  * @csspart heading - The title set with `heading`.
  * @csspart description - The text set with `description`.
  * @csspart loading - The busy overlay.
  * @cssprop --war-drawer-backdrop - Backdrop color.
  * @cssprop --war-drawer-backdrop-blur - Blur behind the backdrop.
+ * @cssprop --war-drawer-duration - Enter duration, also used by exit unless overridden.
+ * @cssprop --war-drawer-exit-duration - Exit duration.
+ * @cssprop --war-drawer-easing - Enter easing.
+ * @cssprop --war-drawer-exit-easing - Exit easing.
+ * @cssprop --war-drawer-distance - How far the panel travels when sliding (default 100%).
+ * @cssprop --war-drawer-origin - Transform origin for scale.
+ * @cssprop --war-drawer-inset-top - Space left free above, for an app bar.
+ * @cssprop --war-drawer-inset-bottom - Space left free below, for a footer.
+ * @cssprop --war-drawer-stack-offset - How far a drawer moves while a nested one is open.
  */
 export class WarDrawer extends WarElement {
   static override styles = [WarElement.styles, drawerStyles];
@@ -161,6 +179,13 @@ export class WarDrawer extends WarElement {
     snapPoints: { attribute: 'snap-points' },
     snapIndex: { type: Number, attribute: 'snap-index' },
     scrollLock: { type: Boolean, attribute: 'scroll-lock' },
+    contentBehavior: { attribute: 'content-behavior', reflect: true },
+    contentTarget: { attribute: false },
+    expandOnHover: { type: Boolean, attribute: 'expand-on-hover' },
+    modeMap: { attribute: false },
+    collapseThreshold: { type: Number, attribute: 'collapse-threshold' },
+    restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
+    stagger: { type: Boolean, reflect: true },
   };
 
   declare open: boolean;
@@ -204,6 +229,22 @@ export class WarDrawer extends WarElement {
   declare snapIndex: number;
   /** Stop the page behind from scrolling while open. */
   declare scrollLock: boolean;
+  declare contentBehavior: WarDrawerContentBehavior;
+  /** Content moved by `contentBehavior`; defaults to the previous sibling. */
+  declare contentTarget: HTMLElement | undefined;
+  /** A collapsed drawer widens while hovered or focused. */
+  declare expandOnHover: boolean;
+  declare modeMap: WarDrawerModeMap | undefined;
+  /** Releasing the handle below this many pixels collapses the drawer. */
+  declare collapseThreshold: number;
+  /** Return the body to its last scroll position when reopened. */
+  declare restoreScroll: boolean;
+  /** Body children enter one after another. */
+  declare stagger: boolean;
+
+  private peeking = false;
+  private savedScroll = 0;
+  private moved: { element: HTMLElement; style: string } | null = null;
 
   /** Size chosen with the handle; replaces `size` until it is reset. */
   private resized = '';
@@ -271,6 +312,84 @@ export class WarDrawer extends WarElement {
     this.snapPoints = '';
     this.snapIndex = 0;
     this.scrollLock = false;
+    this.contentBehavior = 'overlay';
+    this.expandOnHover = false;
+    this.collapseThreshold = 0;
+    this.restoreScroll = false;
+    this.stagger = false;
+    // A nested drawer reports its state through this one.
+    this.addEventListener('war-state-change', (event) => {
+      const child = event.target;
+      if (child === this || !(child instanceof WarDrawer)) return;
+      const { current } = (event as CustomEvent<WarDrawerStateDetail>).detail;
+      this.toggleAttribute(
+        'data-covered',
+        current === 'opening' || current === 'open',
+      );
+    });
+  }
+
+  /** Scroll offset of the body, in pixels. */
+  get bodyScroll(): number {
+    return this.renderRoot.querySelector('.body')?.scrollTop ?? 0;
+  }
+
+  set bodyScroll(top: number) {
+    const body = this.renderRoot.querySelector('.body');
+    if (body) body.scrollTop = top;
+    this.savedScroll = top;
+  }
+
+  private applyModeMap(): void {
+    if (!this.modeMap) return;
+    const match = Object.keys(this.modeMap)
+      .map(Number)
+      .filter((width) => width <= window.innerWidth)
+      .sort((a, b) => b - a)[0];
+    if (match === undefined) return;
+    const next = this.modeMap[match]!;
+    const previous = this.mode;
+    if (next === previous) return;
+    this.mode = next;
+    this.emit<WarDrawerModeDetail>('mode-change', { previous, mode: next });
+  }
+
+  private restoreContent(): void {
+    if (!this.moved) return;
+    this.moved.element.style.cssText = this.moved.style;
+    this.moved = null;
+  }
+
+  private syncContent(): void {
+    const behavior = this.contentBehavior;
+    const element =
+      this.contentTarget ?? (this.previousElementSibling as HTMLElement | null);
+    const open = this.phase === 'opening' || this.phase === 'open';
+    if (behavior === 'overlay' || this.mode !== 'persistent' || !element) {
+      this.restoreContent();
+      return;
+    }
+    if (this.moved?.element !== element) {
+      this.restoreContent();
+      this.moved = { element, style: element.style.cssText };
+    }
+    const side = this.resolvedPlacement;
+    const size = open ? this.pixels() : 0;
+    element.style.cssText = this.moved.style;
+    element.style.transition =
+      'margin var(--war-drawer-duration, 220ms), translate var(--war-drawer-duration, 220ms)';
+    if (behavior === 'shrink') {
+      element.style.setProperty(`margin-${side}`, `${size}px`);
+      return;
+    }
+    const away = side === 'left' || side === 'top' ? size : -size;
+    element.style.translate =
+      side === 'left' || side === 'right' ? `${away}px 0` : `0 ${away}px`;
+    if (behavior === 'reveal') {
+      element.style.position = 'relative';
+      element.style.zIndex = 'calc(var(--war-drawer-layer, 1000) + 1)';
+      element.style.background = 'var(--war-color-surface)';
+    }
   }
 
   private get snaps(): string[] {
@@ -374,6 +493,12 @@ export class WarDrawer extends WarElement {
     const drag = this.drag;
     this.drag = null;
     if (!drag || drag.size === drag.start) return;
+    if (drag.size < this.collapseThreshold) {
+      this.resized = '';
+      this.collapsed = true;
+      this.emit<WarDrawerResizeDetail>('resize', { size: this.railSize });
+      return;
+    }
     if (this.snaps.length) this.snapTo(this.nearestSnap(drag.size));
     else this.store(this.resized);
   };
@@ -418,12 +543,22 @@ export class WarDrawer extends WarElement {
   };
 
   private readonly onViewport = (): void => {
+    this.applyModeMap();
     if (this.sizeMap) this.requestUpdate();
+  };
+
+  private readonly onPeek = (event: Event): void => {
+    const peeking =
+      this.expandOnHover &&
+      (event.type === 'pointerenter' || event.type === 'focusin');
+    if (peeking === this.peeking) return;
+    this.peeking = peeking;
+    this.requestUpdate();
   };
 
   private requestedSize(): string {
     if (this.fullscreen) return '100%';
-    if (this.collapsed) return this.railSize;
+    if (this.collapsed && !this.peeking) return this.railSize;
     if (this.resized) return this.resized;
     const snap = this.snaps[this.snapIndex];
     if (snap) return snap;
@@ -507,6 +642,7 @@ export class WarDrawer extends WarElement {
       window.removeEventListener('resize', this.onViewport);
       holdScroll(this, false);
     });
+    this.disposables.add(() => this.restoreContent());
     if (this.mounted) this.requestUpdate();
   }
 
@@ -524,6 +660,7 @@ export class WarDrawer extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('modeMap')) this.applyModeMap();
     if (changed.has('controlled') && this.mounted && this.controlled)
       devWarn(
         'war-drawer',
@@ -561,6 +698,12 @@ export class WarDrawer extends WarElement {
       else void this.request(this.open, 'programmatic', 'prop');
     }
     this.syncDialog();
+    // A mode change while open renders a new root, which starts hidden.
+    if (changed.has('mode') && this.phase === 'open')
+      this.renderRoot
+        .querySelector('.root')
+        ?.toggleAttribute('data-visible', true);
+    this.syncContent();
     holdScroll(this, this.scrollLock && this.phase !== 'closed');
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     if (panel && typeof ResizeObserver === 'function' && !this.sizeObserver) {
@@ -582,6 +725,7 @@ export class WarDrawer extends WarElement {
     const size = vertical ? panel.offsetHeight : panel.offsetWidth;
     if (size === 0 || size === this.lastSize) return;
     this.lastSize = size;
+    this.syncContent();
     this.emit<WarDrawerSizeDetail>('size-change', { size });
   }
 
@@ -722,20 +866,24 @@ export class WarDrawer extends WarElement {
   ): Promise<void> {
     const instant = reason === 'initial' && !this.animateOnMount;
     this.toggleAttribute('data-instant', instant);
+    if (!next) this.savedScroll = this.bodyScroll;
     this.setPhase(next ? 'opening' : 'closing');
     if (next) this.mountContent(reason);
     await this.updateComplete;
     if (token !== this.token) return;
     this.syncDialog();
+    if (next && this.restoreScroll) this.bodyScroll = this.savedScroll;
     const root = this.renderRoot.querySelector<HTMLElement>('.root');
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     // Force a style flush so the transition starts from the off-screen position.
     void panel?.offsetWidth;
     root?.toggleAttribute('data-visible', next);
+    // Browsers report seconds; some DOM shims keep the authored unit.
+    const authored =
+      instant || !panel ? '' : getComputedStyle(panel).transitionDuration;
+    const first = authored.split(',')[0]!.trim();
     const duration =
-      instant || !panel
-        ? 0
-        : parseFloat(getComputedStyle(panel).transitionDuration) * 1000 || 0;
+      (parseFloat(first) || 0) * (first.endsWith('ms') ? 1 : 1000);
     if (duration > 0 && panel) {
       await new Promise<void>((resolve) => {
         const done = (event?: Event): void => {
@@ -804,7 +952,7 @@ export class WarDrawer extends WarElement {
     const clamped =
       size === 'auto'
         ? 'fit-content'
-        : this.fullscreen || this.collapsed
+        : this.fullscreen || (this.collapsed && !this.peeking)
           ? size
           : `clamp(${this.minSize || '0px'}, ${size}, ${this.maxSize || '100%'})`;
     if (this.mode === 'permanent')
@@ -863,6 +1011,10 @@ export class WarDrawer extends WarElement {
       aria-labelledby=${!modal && this.heading ? 'heading' : nothing}
       aria-busy=${this.loading ? 'true' : nothing}
       data-placement=${this.resolvedPlacement}
+      @pointerenter=${this.onPeek}
+      @pointerleave=${this.onPeek}
+      @focusin=${this.onPeek}
+      @focusout=${this.onPeek}
     >
       <header part="header">
         ${

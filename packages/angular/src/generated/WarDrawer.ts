@@ -11,8 +11,11 @@ import {
 import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
+  WarDrawerContentBehavior,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeDetail,
+  WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
   WarDrawerResizeDetail,
@@ -57,6 +60,14 @@ type NativeElement = HTMLElement & {
   snapPoints?: string;
   snapIndex?: number;
   scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  bodyScroll?: number;
 };
 
 @Component({
@@ -79,6 +90,7 @@ type NativeElement = HTMLElement & {
       (war-size-change)="handleonSizeChange($event)"
       (war-resize)="handleonResize($event)"
       (war-snap-change)="handleonSnapChange($event)"
+      (war-mode-change)="handleonModeChange($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
@@ -122,6 +134,14 @@ export class WarDrawer {
   readonly snapPoints = input<string>();
   readonly snapIndex = input<number>();
   readonly scrollLock = input<boolean>();
+  readonly contentBehavior = input<WarDrawerContentBehavior>();
+  readonly contentTarget = input<HTMLElement | undefined>();
+  readonly expandOnHover = input<boolean>();
+  readonly modeMap = input<WarDrawerModeMap | undefined>();
+  readonly collapseThreshold = input<number>();
+  readonly restoreScroll = input<boolean>();
+  readonly stagger = input<boolean>();
+  readonly bodyScroll = input<number>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly contentDestroyed = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly beforeOpen = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -134,6 +154,7 @@ export class WarDrawer {
   readonly sizeChange = output<CustomEvent<WarDrawerSizeDetail>>();
   readonly resize = output<CustomEvent<WarDrawerResizeDetail>>();
   readonly snapChange = output<CustomEvent<WarDrawerSnapDetail>>();
+  readonly modeChange = output<CustomEvent<WarDrawerModeDetail>>();
   readonly openChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -211,6 +232,24 @@ export class WarDrawer {
       if (snapIndex !== undefined) control.snapIndex = snapIndex;
       const scrollLock = this.scrollLock();
       if (scrollLock !== undefined) control.scrollLock = scrollLock;
+      const contentBehavior = this.contentBehavior();
+      if (contentBehavior !== undefined)
+        control.contentBehavior = contentBehavior;
+      const contentTarget = this.contentTarget();
+      if (contentTarget !== undefined) control.contentTarget = contentTarget;
+      const expandOnHover = this.expandOnHover();
+      if (expandOnHover !== undefined) control.expandOnHover = expandOnHover;
+      const modeMap = this.modeMap();
+      if (modeMap !== undefined) control.modeMap = modeMap;
+      const collapseThreshold = this.collapseThreshold();
+      if (collapseThreshold !== undefined)
+        control.collapseThreshold = collapseThreshold;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const stagger = this.stagger();
+      if (stagger !== undefined) control.stagger = stagger;
+      const bodyScroll = this.bodyScroll();
+      if (bodyScroll !== undefined) control.bodyScroll = bodyScroll;
     });
   }
 
@@ -288,5 +327,11 @@ export class WarDrawer {
     const customEvent = event as CustomEvent<WarDrawerSnapDetail>;
 
     this.snapChange.emit(customEvent);
+  }
+
+  protected handleonModeChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerModeDetail>;
+
+    this.modeChange.emit(customEvent);
   }
 }
