@@ -502,7 +502,10 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
     return html`
       ${
         this.label
-          ? html`<span part="label" @click=${() => this.focusTrigger()}
+          ? html`<span
+              part="label"
+              ?data-float=${this.shown || !empty}
+              @click=${() => this.focusTrigger()}
               >${this.label}</span
             >`
           : nothing

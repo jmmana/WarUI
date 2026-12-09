@@ -276,6 +276,8 @@ type NativeElement = HTMLElement & {
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
+  floatingLabel?: boolean;
+  reserveMessage?: boolean;
   stickyGroups?: boolean;
   multiple?: boolean;
   maxSelected?: number;
@@ -686,6 +688,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly status = input<'default' | 'warning' | 'success'>();
   readonly labelPosition = input<'top' | 'inline'>();
   readonly fullWidth = input<boolean>();
+  readonly floatingLabel = input<boolean>();
+  readonly reserveMessage = input<boolean>();
   readonly stickyGroups = input<boolean>();
   readonly multiple = input<boolean>();
   readonly maxSelected = input<number>();
@@ -1338,6 +1342,10 @@ export class WarSelect implements ControlValueAccessor {
       if (labelPosition !== undefined) control.labelPosition = labelPosition;
       const fullWidth = this.fullWidth();
       if (fullWidth !== undefined) control.fullWidth = fullWidth;
+      const floatingLabel = this.floatingLabel();
+      if (floatingLabel !== undefined) control.floatingLabel = floatingLabel;
+      const reserveMessage = this.reserveMessage();
+      if (reserveMessage !== undefined) control.reserveMessage = reserveMessage;
       const stickyGroups = this.stickyGroups();
       if (stickyGroups !== undefined) control.stickyGroups = stickyGroups;
       const multiple = this.multiple();

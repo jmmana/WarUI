@@ -248,6 +248,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? Status { get; set; }
     [Parameter] public string? LabelPosition { get; set; }
     [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public bool? FloatingLabel { get; set; }
+    [Parameter] public bool? ReserveMessage { get; set; }
     [Parameter] public bool? StickyGroups { get; set; }
     [Parameter] public bool? Multiple { get; set; }
     [Parameter] public double? MaxSelected { get; set; }
@@ -489,6 +491,8 @@ public partial class WarSelect : IAsyncDisposable
         ["status"] = Status,
         ["label-position"] = LabelPosition,
         ["full-width"] = FullWidth,
+        ["floating-label"] = FloatingLabel,
+        ["reserve-message"] = ReserveMessage,
         ["sticky-groups"] = StickyGroups,
         ["multiple"] = Multiple,
         ["max-selected"] = MaxSelected,
@@ -806,6 +810,8 @@ public partial class WarSelect : IAsyncDisposable
             ["status"] = Status,
             ["labelPosition"] = LabelPosition,
             ["fullWidth"] = FullWidth,
+            ["floatingLabel"] = FloatingLabel,
+            ["reserveMessage"] = ReserveMessage,
             ["stickyGroups"] = StickyGroups,
             ["multiple"] = Multiple,
             ["maxSelected"] = MaxSelected,
