@@ -278,6 +278,8 @@ export interface WarBarChartTooltip {
   showTotal?: boolean;
   totalLabel?: string;
   showPercent?: boolean;
+  /** Adds the raw value beside the share when values are normalised. */
+  showRaw?: boolean;
   signDisplay?: 'auto' | 'always' | 'exceptZero';
   /** Line through the hovered category. */
   crosshair?: boolean;

@@ -376,6 +376,7 @@ export class WarBarChart extends WarElement {
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
     waterfall: { attribute: false },
     stackOffset: { attribute: 'stack-offset' },
+    fillMissing: { attribute: 'fill-missing' },
     neutralSplit: { type: Boolean, attribute: 'neutral-split' },
     stackLabels: { attribute: false },
     stackOrder: { attribute: 'stack-order' },
@@ -981,6 +982,8 @@ export class WarBarChart extends WarElement {
     | 'percent'
     | 'overlapped'
     | 'waterfall';
+  /** What a missing series value becomes: a gap, a zero, or no slot. */
+  declare fillMissing: 'gap' | 'zero' | 'collapse';
   /** `centered` diverges `series.divergeSide` stacks around zero. */
   declare stackOffset: 'none' | 'centered';
   /** Splits the neutral segment of a centred stack across the centre. */
@@ -2247,6 +2250,7 @@ export class WarBarChart extends WarElement {
     this.stackTotals = false;
     this.waterfall = undefined;
     this.stackOffset = 'none';
+    this.fillMissing = 'gap';
     this.neutralSplit = true;
     this.stackOrder = 'none';
     this.collapseEmptySlots = false;
@@ -2660,7 +2664,7 @@ export class WarBarChart extends WarElement {
       categoryOrder: this.categoryOrder,
       filter: this.filter,
       aggregate: this.aggregate,
-      nullPolicy: this.nullPolicy,
+      nullPolicy: this.fillMissing === 'zero' ? 'zero' : this.nullPolicy,
       invalidValueMode: this.invalidValueMode,
       sort: this.sort,
       topN: this.fitTopN() ?? this.topN,
@@ -3058,16 +3062,28 @@ export class WarBarChart extends WarElement {
       );
       const value =
         found?.value ?? this.rows[shape.category]!.values[series] ?? null;
+      const raw =
+        options.showRaw && this.shareMode !== 'none' && !this.seriesField
+          ? Number(
+              readPath(
+                this.rows[shape.category]!.datum,
+                this.seriesList[series]!.key,
+              ),
+            )
+          : NaN;
+      const own = found
+        ? sign
+          ? format(found.value)
+          : this.tooltipValue(found)
+        : value === null
+          ? '–'
+          : format(value);
       return {
         label: this.seriesLabel(series),
         value,
-        text: found
-          ? sign
-            ? format(found.value)
-            : this.tooltipValue(found)
-          : value === null
-            ? '–'
-            : format(value),
+        text: Number.isFinite(raw)
+          ? `${own} (${new Intl.NumberFormat(this.locale || undefined).format(raw)})`
+          : own,
         color: found ? this.colorOf(found) : this.seriesColor(series),
       };
     };
@@ -3807,7 +3823,7 @@ export class WarBarChart extends WarElement {
         maxWidth: this.barMaxWidth,
         baseline: this.baseline,
         minLength: this.minBarLength,
-        collapse: this.collapseEmptySlots,
+        collapse: this.collapseEmptySlots || this.fillMissing === 'collapse',
         horizontal,
         width,
         height,
