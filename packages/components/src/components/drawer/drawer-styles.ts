@@ -65,6 +65,7 @@ export const drawerStyles = css`
       var(--war-drawer-shadow-offset) var(--war-drawer-shadow-blur, 24px)
         color-mix(in srgb, var(--war-color-on-surface) 25%, transparent)
     );
+    contain: layout style;
     transform-origin: var(--war-drawer-origin, center);
     transition-property: transform, opacity, translate;
     transition-duration: var(--war-drawer-duration, 220ms);

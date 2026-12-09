@@ -1,2 +1,0 @@
-import { chromium } from '@playwright/test';
-const b=await chromium.launch();const p=await b.newPage();await p.goto('http://localhost:5391/_check.html');await p.waitForFunction(()=>window.run);await p.evaluate(()=>window.run('drawer','DRAW-A09-F11'));await p.evaluate(()=>document.querySelector('war-drawer').show());await p.waitForTimeout(500);await p.getByRole('link',{name:'Go to section'}).click();await p.waitForTimeout(500);console.log(await p.evaluate(()=>document.querySelector('war-drawer').open));await b.close();
