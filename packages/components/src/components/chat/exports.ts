@@ -1,5 +1,7 @@
 export type {
   WarChatAction,
+  WarChatCustomAction,
+  WarChatIndicator,
   WarChatCopyDetail,
   WarChatCopyFormat,
   WarChatCopyOptions,
@@ -38,6 +40,7 @@ export {
   WarChatTypingIndicator,
   resolveChatMotion,
   type WarChatMotion,
+  type WarChatIndicatorVariant,
 } from './war-chat-typing-indicator.js';
 export {
   applyChunk as applyChatChunk,

@@ -23,6 +23,7 @@ import {
   safeLink,
 } from './markdown-core.js';
 import '../icon-button/war-icon-button.js';
+import '../avatar/war-avatar.js';
 import { messageStyles } from './chat-styles.js';
 import {
   resolveChatMotion,
@@ -35,8 +36,17 @@ import type { WarChatMarkdown } from './war-chat-markdown.js';
 export type WarChatLayout = 'bubble' | 'flat' | 'mixed';
 export type WarChatEnter = 'fade' | 'slide' | 'scale' | 'none';
 export type WarChatReveal = 'none' | 'fade' | 'blur' | 'typewriter';
-export type WarChatWaiting = 'dots' | 'thinking';
+export type WarChatWaiting = 'dots' | 'thinking' | 'skeleton';
 export type WarChatAction = 'copy' | 'regenerate';
+export type WarChatIndicator = 'dots' | 'pulse' | 'wave' | 'bars' | 'ring';
+export interface WarChatCustomAction {
+  id: string;
+  label: string;
+  /** SVG markup or an icon name accepted by war-icon-button. */
+  icon?: string;
+  roles?: ('user' | 'assistant' | 'system')[];
+  placement?: 'bar' | 'menu';
+}
 export type WarChatCopyFormat = 'markdown' | 'text' | 'both';
 export type WarChatReasoningDefault = 'auto' | 'open' | 'closed';
 export type WarChatSourcesLayout = 'collapsed' | 'list' | 'cards';
@@ -121,6 +131,17 @@ export class WarChatMessage extends WarElement {
     citationStyle: { attribute: 'citation-style' },
     messageLabel: { attribute: false },
     messageDir: { attribute: 'message-dir' },
+    showAvatar: { attribute: 'show-avatar', reflect: true },
+    showName: { type: Boolean, attribute: 'show-name' },
+    showTime: { attribute: 'show-time', reflect: true },
+    formatTime: { attribute: false },
+    caret: { type: Boolean },
+    indicator: { reflect: true },
+    indicatorDelay: { type: Number, attribute: 'indicator-delay' },
+    customActions: { attribute: false },
+    readonly: { type: Boolean, reflect: true },
+    showFollowUps: { type: Boolean, attribute: 'show-follow-ups' },
+    tableTools: { attribute: 'table-tools' },
     roleKind: { attribute: 'role-kind', reflect: true },
   };
   declare message: WarChatItem | undefined;
@@ -148,6 +169,17 @@ export class WarChatMessage extends WarElement {
   declare messageLabel:
     ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   declare messageDir: 'auto' | 'inherit';
+  declare showAvatar: 'none' | 'assistant' | 'all';
+  declare showName: boolean;
+  declare showTime: 'never' | 'hover' | 'always';
+  declare formatTime: ((time: number) => string) | undefined;
+  declare caret: boolean;
+  declare indicator: WarChatIndicator;
+  declare indicatorDelay: number;
+  declare customActions: WarChatCustomAction[];
+  declare readonly: boolean;
+  declare showFollowUps: boolean;
+  declare tableTools: 'none' | 'copy';
   declare locale: string;
   declare roleKind: string;
 
@@ -221,6 +253,17 @@ export class WarChatMessage extends WarElement {
     this.citationStyle = 'number';
     this.messageLabel = undefined;
     this.messageDir = 'auto';
+    this.showAvatar = 'none';
+    this.showName = false;
+    this.showTime = 'never';
+    this.formatTime = undefined;
+    this.caret = true;
+    this.indicator = 'dots';
+    this.indicatorDelay = 0;
+    this.customActions = [];
+    this.readonly = false;
+    this.showFollowUps = false;
+    this.tableTools = 'none';
     this.locale = '';
     this.roleKind = '';
   }
@@ -355,6 +398,7 @@ export class WarChatMessage extends WarElement {
               .sources=${this.#sources.sources}
               .citationMap=${this.#sources.map}
               .citationStyle=${this.citationStyle}
+              .tableTools=${this.tableTools}
             ></war-chat-markdown>`;
           const shown = Math.min(part.text.length, remaining);
           remaining -= shown;
@@ -421,7 +465,26 @@ export class WarChatMessage extends WarElement {
       running: [t.toolRunning, '▶'],
       done: [t.toolDone, '✓'],
       error: [t.toolError, '✕'],
+      'approval-requested': [
+        formatChat(t.approvalNeeded, { tool: label }),
+        '?',
+      ],
+      denied: [t.denied, '⊘'],
     }[part.state];
+    const pendingApproval =
+      part.state === 'approval-requested' && part.approved === undefined;
+    const decide = (approve: boolean, event: Event) => {
+      const root = (
+        event.currentTarget as HTMLElement
+      ).getRootNode() as ShadowRoot;
+      const remember =
+        !!root.querySelector<HTMLInputElement>('[part=remember]')?.checked;
+      this.emit(approve ? 'chat-tool-approve' : 'chat-tool-deny', {
+        messageId: this.message?.id,
+        toolCallId: part.id,
+        remember,
+      });
+    };
     const block = (kind: 'input' | 'output', value: unknown) => {
       if (value === undefined) return nothing;
       const key = `${index}:${kind}`;
@@ -449,7 +512,39 @@ export class WarChatMessage extends WarElement {
         <strong>${label}</strong>
         <span part="tool-state">${state[0]}</span>
       </div>
-      ${block('input', part.input)} ${block('output', part.output)}
+      ${
+        pendingApproval && part.input !== undefined
+          ? html`<pre part="tool-args">${formatJson(part.input).text}</pre>`
+          : block('input', part.input)
+      }
+      ${block('output', part.output)}
+      ${
+        pendingApproval
+          ? html`<div part="approval">
+              <label
+                ><input type="checkbox" part="remember" /> ${t.remember}</label
+              >
+              <button
+                type="button"
+                part="approve"
+                @click=${(e: Event) => decide(true, e)}
+              >
+                ${t.approve}
+              </button>
+              <button
+                type="button"
+                part="deny"
+                @click=${(e: Event) => decide(false, e)}
+              >
+                ${t.deny}
+              </button>
+            </div>`
+          : part.state === 'approval-requested'
+            ? html`<div part="approval-outcome">
+                ${part.approved ? t.approved : t.denied}
+              </div>`
+            : nothing
+      }
     </div>`;
   }
 
@@ -582,9 +677,19 @@ export class WarChatMessage extends WarElement {
     const list = allowed.filter(
       (a) =>
         a === 'copy' ||
-        (a === 'regenerate' && m.role === 'assistant' && this.canRegenerate),
+        (a === 'regenerate' &&
+          m.role === 'assistant' &&
+          this.canRegenerate &&
+          !this.readonly),
     );
-    if (list.length === 0) return nothing;
+    const custom = this.customActions.filter(
+      (a) => !a.roles || a.roles.includes(m.role),
+    );
+    const inBar = custom.filter((a) => (a.placement ?? 'bar') === 'bar');
+    const inMenu = custom.filter((a) => a.placement === 'menu');
+    if (list.length === 0 && custom.length === 0) return nothing;
+    const fire = (a: WarChatCustomAction) =>
+      this.emit('chat-action', { id: m.id, actionId: a.id, message: m });
     return html`<div part="actions" role="toolbar" aria-label=${t.actions}>
       ${list.map((a) =>
         a === 'copy'
@@ -601,7 +706,53 @@ export class WarChatMessage extends WarElement {
               @click=${() => this.emit('chat-regenerate', { id: m.id, userMessageId: this.previousUserId })}
             ></war-icon-button>`,
       )}
+      ${inBar.map(
+        (a) =>
+          html`<war-icon-button
+            part="action-custom"
+            .icon=${a.icon ?? chatIcons.copy}
+            .label=${a.label}
+            @click=${() => fire(a)}
+          ></war-icon-button>`,
+      )}
+      ${
+        inMenu.length
+          ? html`<details part="action-menu">
+              <summary aria-label=${t.moreActions}>…</summary>
+              <div role="menu">
+                ${inMenu.map((a) => html`<button type="button" role="menuitem" @click=${() => fire(a)}>${a.label}</button>`)}
+              </div>
+            </details>`
+          : nothing
+      }
     </div>`;
+  }
+
+  #delayTimer: ReturnType<typeof setTimeout> | undefined;
+  #delayDone = false;
+
+  /** `indicatorDelay`: true while the indicator is still suppressed (first token may arrive sooner). */
+  #delayed(m: WarChatItem): boolean {
+    if (this.indicatorDelay <= 0 || m.status !== 'pending') {
+      this.#delayDone = false;
+      clearTimeout(this.#delayTimer);
+      this.#delayTimer = undefined;
+      return false;
+    }
+    if (this.#delayDone) return false;
+    if (!this.#delayTimer)
+      this.#delayTimer = setTimeout(() => {
+        this.#delayDone = true;
+        this.requestUpdate();
+      }, this.indicatorDelay);
+    return true;
+  }
+
+  /** Moves keyboard focus to this message (CHAT-A11-F04). */
+  focusArticle(): void {
+    const article = this.shadowRoot?.querySelector<HTMLElement>('article');
+    article?.focus();
+    article?.scrollIntoView?.({ block: 'nearest' });
   }
 
   #useMarkdown(m: WarChatItem): boolean {
@@ -640,33 +791,119 @@ export class WarChatMessage extends WarElement {
     if (this.messageDir === 'auto' && !this.#dir)
       this.#dir = detectDirection(messageText(m));
     const dir = this.messageDir === 'auto' ? this.#dir : null;
+    const delayed = this.#delayed(m);
     const waiting =
-      m.status === 'pending' && m.parts.length === 0
-        ? this.waiting === 'thinking'
-          ? html`<span part="thinking" role="status"
-              ><span>${t.thinking}</span>${
-                this.elapsed >= 1
-                  ? html`<span aria-hidden="true"
-                      >· ${t.seconds.replace('{n}', String(this.elapsed))}</span
-                    >`
-                  : nothing
-              }</span
-            >`
-          : html`<war-chat-typing-indicator
-              .motion=${this.motion}
-              .locale=${this.locale}
-              .label=${t.typing}
-            ></war-chat-typing-indicator>`
+      m.status === 'pending' && m.parts.length === 0 && !delayed
+        ? this.waiting === 'skeleton'
+          ? html`<war-skeleton
+              part="skeleton"
+              loading
+              variant="text"
+              lines="3"
+            ></war-skeleton>`
+          : this.waiting === 'thinking'
+            ? html`<span part="thinking" role="status"
+                ><span>${t.thinking}</span>${
+                  this.elapsed >= 1
+                    ? html`<span aria-hidden="true"
+                        >·
+                        ${t.seconds.replace('{n}', String(this.elapsed))}</span
+                      >`
+                    : nothing
+                }</span
+              >`
+            : html`<span part="indicator-slot"
+                ><slot name="indicator"
+                  ><war-chat-typing-indicator
+                    .motion=${this.motion}
+                    .locale=${this.locale}
+                    .label=${t.typing}
+                    .variant=${this.indicator}
+                  ></war-chat-typing-indicator></slot
+              ></span>`
+        : nothing;
+    const showAvatar =
+      this.showAvatar === 'all' ||
+      (this.showAvatar === 'assistant' && m.role === 'assistant');
+    const header =
+      showAvatar || this.showName || this.showTime !== 'never'
+        ? html`<div part="header">
+            ${
+              showAvatar
+                ? html`<slot name="avatar"
+                    ><war-avatar
+                      part="avatar"
+                      size="sm"
+                      .name=${m.author?.name ?? who}
+                      .src=${m.author?.avatar ?? ''}
+                    ></war-avatar
+                  ></slot>`
+                : nothing
+            }
+            ${this.showName ? html`<strong part="author">${who}</strong>` : nothing}
+            ${
+              this.showTime !== 'never' && m.createdAt
+                ? html`<time
+                    part="time"
+                    datetime=${new Date(m.createdAt).toISOString()}
+                    >${this.formatTime ? this.formatTime(m.createdAt) : when}</time
+                  >`
+                : nothing
+            }
+          </div>`
+        : nothing;
+    const cutOff =
+      m.finishReason === 'length' &&
+      m.status !== 'streaming' &&
+      m.status !== 'pending';
+    const note =
+      cutOff || m.status === 'stopped'
+        ? html`<div part="cut-off">
+            <span>${cutOff ? t.cutOff : t.stopped}</span>
+            ${
+              m.role === 'assistant' && !this.readonly
+                ? html`<button
+                    type="button"
+                    part="continue"
+                    @click=${() => this.emit('chat-continue', { id: m.id })}
+                  >
+                    ${t.continue}
+                  </button>`
+                : nothing
+            }
+          </div>`
+        : nothing;
+    const followUps =
+      this.showFollowUps && m.followUps?.length && m.status === 'complete'
+        ? html`<div part="follow-ups" role="group" aria-label=${t.followUps}>
+            ${m.followUps.map(
+              (q) =>
+                html`<button
+                  type="button"
+                  part="follow-up"
+                  @click=${() => this.emit('chat-suggestion-select', { text: q, source: 'follow-up' }, { cancelable: true })}
+                >
+                  ${q}
+                </button>`,
+            )}
+          </div>`
+        : nothing;
+    const caret =
+      this.caret &&
+      m.status === 'streaming' &&
+      m.parts.some((p) => p.type === 'text')
+        ? html`<span part="caret" aria-hidden="true"></span>`
         : nothing;
     return html`<article
       part="message"
+      tabindex="-1"
       aria-label=${name}
       dir=${dir ?? nothing}
       @pointerup=${this.#tap}
       aria-live=${m.status === 'streaming' ? 'off' : nothing}
       aria-busy=${m.status === 'pending' || m.status === 'streaming' ? 'true' : 'false'}
     >
-      ${this.#renderParts(m)} ${waiting}
+      ${header} ${this.#renderParts(m)} ${caret} ${waiting}
       ${
         m.status === 'error'
           ? html`<div part="error" role="alert">
@@ -677,8 +914,7 @@ export class WarChatMessage extends WarElement {
             </div>`
           : nothing
       }
-      ${m.status === 'stopped' ? html`<div part="stopped">${t.stopped}</div>` : nothing}
-      ${this.#sourcesBlock()} ${this.#actionBar(m)}
+      ${note} ${this.#sourcesBlock()} ${followUps} ${this.#actionBar(m)}
     </article>`;
   }
 }

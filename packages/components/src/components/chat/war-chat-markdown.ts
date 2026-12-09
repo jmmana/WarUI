@@ -7,6 +7,7 @@ import {
   formatChat,
   type WarChatMessages,
 } from './chat-messages.js';
+import { tableToText } from './markdown-core.js';
 import type { ChatSource, WarChatSourceItem } from './chat-core.js';
 import {
   checkImage,
@@ -89,6 +90,16 @@ const markdownStyles = css`
   pre code {
     padding: 0;
     background: none;
+  }
+  [part='table-tools'] {
+    display: flex;
+    gap: var(--war-space-xs, 0.25rem);
+    justify-content: flex-end;
+  }
+  [part='table-tools'] button {
+    font: inherit;
+    font-size: var(--war-font-size-sm, 0.875rem);
+    cursor: pointer;
   }
   [part='table-wrap'] {
     overflow-x: auto;
@@ -201,7 +212,9 @@ export class WarChatMarkdown extends WarElement {
     sources: { attribute: false },
     citationMap: { attribute: false },
     citationStyle: { attribute: 'citation-style' },
+    tableTools: { type: Boolean, attribute: 'table-tools' },
   };
+  declare tableTools: boolean;
   declare source: string;
   declare streaming: boolean;
   declare incompleteLinkMode: 'text' | 'disabled-link';
@@ -243,6 +256,7 @@ export class WarChatMarkdown extends WarElement {
 
   constructor() {
     super();
+    this.tableTools = false;
     this.source = '';
     this.streaming = false;
     this.incompleteLinkMode = 'text';
@@ -364,6 +378,15 @@ export class WarChatMarkdown extends WarElement {
 
   #blocked(kind: WarChatUrlKind, url: string, reason: string) {
     this.emit('chat-content-blocked', { kind, url, reason });
+  }
+
+  #copyTable(
+    table: Parameters<typeof tableToText>[0],
+    format: 'csv' | 'tsv' | 'markdown',
+  ): void {
+    const text = tableToText(table, format);
+    void navigator.clipboard?.writeText(text);
+    this.emit('chat-table-copy', { format, text });
   }
 
   #inline(nodes: Inline[]): unknown[] {
@@ -506,23 +529,39 @@ export class WarChatMarkdown extends WarElement {
             </ul>`;
       }
       case 'table':
-        return html`<div part="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                ${b.head.map((h, i) => html`<th scope="col" align=${b.align[i] ?? nothing}>${this.#inline(h)}</th>`)}
-              </tr>
-            </thead>
-            <tbody>
-              ${b.rows.map(
-                (row) =>
-                  html`<tr>
-                    ${row.map((c, i) => html`<td align=${b.align[i] ?? nothing}>${this.#inline(c)}</td>`)}
-                  </tr>`,
-              )}
-            </tbody>
-          </table>
-        </div>`;
+        return html`${
+            this.tableTools
+              ? html`<div part="table-tools">
+                  ${(['csv', 'tsv', 'markdown'] as const).map(
+                    (f) =>
+                      html`<button
+                        type="button"
+                        part="table-copy"
+                        @click=${() => this.#copyTable(b, f)}
+                      >
+                        ${f === 'csv' ? this.#t.copyCsv : f === 'tsv' ? this.#t.copyTsv : this.#t.copyMarkdown}
+                      </button>`,
+                  )}
+                </div>`
+              : nothing
+          }
+          <div part="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  ${b.head.map((h, i) => html`<th scope="col" align=${b.align[i] ?? nothing}>${this.#inline(h)}</th>`)}
+                </tr>
+              </thead>
+              <tbody>
+                ${b.rows.map(
+                  (row) =>
+                    html`<tr>
+                      ${row.map((c, i) => html`<td align=${b.align[i] ?? nothing}>${this.#inline(c)}</td>`)}
+                    </tr>`,
+                )}
+              </tbody>
+            </table>
+          </div>`;
       case 'code':
         return html`<div part="code-block">
           <div part="code-header">

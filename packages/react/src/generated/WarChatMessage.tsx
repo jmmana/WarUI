@@ -4,7 +4,9 @@ import type {
   WarChatAction,
   WarChatCopyFormat,
   WarChatCopyOptions,
+  WarChatCustomAction,
   WarChatEnter,
+  WarChatIndicator,
   WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
@@ -50,6 +52,17 @@ type NativeElement = HTMLElement & {
   citationStyle?: 'number' | 'domain';
   messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: 'none' | 'copy';
   locale?: string;
   roleKind?: string;
 };
@@ -79,6 +92,17 @@ export interface WarChatMessageProps extends Omit<
   | 'citationStyle'
   | 'messageLabel'
   | 'messageDir'
+  | 'showAvatar'
+  | 'showName'
+  | 'showTime'
+  | 'formatTime'
+  | 'caret'
+  | 'indicator'
+  | 'indicatorDelay'
+  | 'customActions'
+  | 'readonly'
+  | 'showFollowUps'
+  | 'tableTools'
   | 'locale'
   | 'roleKind'
   | 'onChatRetry'
@@ -106,6 +130,17 @@ export interface WarChatMessageProps extends Omit<
   citationStyle?: 'number' | 'domain';
   messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: 'none' | 'copy';
   locale?: string;
   roleKind?: string;
   onChatRetry?: (event: CustomEvent<unknown>) => void;
@@ -137,6 +172,17 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       citationStyle,
       messageLabel,
       messageDir,
+      showAvatar,
+      showName,
+      showTime,
+      formatTime,
+      caret,
+      indicator,
+      indicatorDelay,
+      customActions,
+      readonly,
+      showFollowUps,
+      tableTools,
       locale,
       roleKind,
       onChatRetry,
@@ -175,6 +221,17 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       if (citationStyle !== undefined) node.citationStyle = citationStyle;
       if (messageLabel !== undefined) node.messageLabel = messageLabel;
       if (messageDir !== undefined) node.messageDir = messageDir;
+      if (showAvatar !== undefined) node.showAvatar = showAvatar;
+      if (showName !== undefined) node.showName = showName;
+      if (showTime !== undefined) node.showTime = showTime;
+      if (formatTime !== undefined) node.formatTime = formatTime;
+      if (caret !== undefined) node.caret = caret;
+      if (indicator !== undefined) node.indicator = indicator;
+      if (indicatorDelay !== undefined) node.indicatorDelay = indicatorDelay;
+      if (customActions !== undefined) node.customActions = customActions;
+      if (readonly !== undefined) node.readonly = readonly;
+      if (showFollowUps !== undefined) node.showFollowUps = showFollowUps;
+      if (tableTools !== undefined) node.tableTools = tableTools;
       if (locale !== undefined) node.locale = locale;
       if (roleKind !== undefined) node.roleKind = roleKind;
       const handleonChatRetry = (event: Event) => {

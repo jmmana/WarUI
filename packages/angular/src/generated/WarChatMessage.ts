@@ -12,7 +12,9 @@ import type {
   WarChatAction,
   WarChatCopyFormat,
   WarChatCopyOptions,
+  WarChatCustomAction,
   WarChatEnter,
+  WarChatIndicator,
   WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
@@ -50,6 +52,17 @@ type NativeElement = HTMLElement & {
   citationStyle?: 'number' | 'domain';
   messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: 'none' | 'copy';
   locale?: string;
   roleKind?: string;
 };
@@ -92,6 +105,17 @@ export class WarChatMessage {
     ((m: WarChatItem, t: WarChatMessages) => string) | undefined
   >();
   readonly messageDir = input<'auto' | 'inherit'>();
+  readonly showAvatar = input<'none' | 'assistant' | 'all'>();
+  readonly showName = input<boolean>();
+  readonly showTime = input<'never' | 'hover' | 'always'>();
+  readonly formatTime = input<((time: number) => string) | undefined>();
+  readonly caret = input<boolean>();
+  readonly indicator = input<WarChatIndicator>();
+  readonly indicatorDelay = input<number>();
+  readonly customActions = input<WarChatCustomAction[]>();
+  readonly readonly = input<boolean>();
+  readonly showFollowUps = input<boolean>();
+  readonly tableTools = input<'none' | 'copy'>();
   readonly locale = input<string>();
   readonly roleKind = input<string>();
   readonly chatRetry = output<CustomEvent<unknown>>();
@@ -151,6 +175,28 @@ export class WarChatMessage {
       if (messageLabel !== undefined) control.messageLabel = messageLabel;
       const messageDir = this.messageDir();
       if (messageDir !== undefined) control.messageDir = messageDir;
+      const showAvatar = this.showAvatar();
+      if (showAvatar !== undefined) control.showAvatar = showAvatar;
+      const showName = this.showName();
+      if (showName !== undefined) control.showName = showName;
+      const showTime = this.showTime();
+      if (showTime !== undefined) control.showTime = showTime;
+      const formatTime = this.formatTime();
+      if (formatTime !== undefined) control.formatTime = formatTime;
+      const caret = this.caret();
+      if (caret !== undefined) control.caret = caret;
+      const indicator = this.indicator();
+      if (indicator !== undefined) control.indicator = indicator;
+      const indicatorDelay = this.indicatorDelay();
+      if (indicatorDelay !== undefined) control.indicatorDelay = indicatorDelay;
+      const customActions = this.customActions();
+      if (customActions !== undefined) control.customActions = customActions;
+      const readonly = this.readonly();
+      if (readonly !== undefined) control.readonly = readonly;
+      const showFollowUps = this.showFollowUps();
+      if (showFollowUps !== undefined) control.showFollowUps = showFollowUps;
+      const tableTools = this.tableTools();
+      if (tableTools !== undefined) control.tableTools = tableTools;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
       const roleKind = this.roleKind();

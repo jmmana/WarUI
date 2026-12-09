@@ -3,7 +3,9 @@ import type {
   WarChatAction,
   WarChatCopyFormat,
   WarChatCopyOptions,
+  WarChatCustomAction,
   WarChatEnter,
+  WarChatIndicator,
   WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
@@ -48,6 +50,17 @@ type NativeElement = HTMLElement & {
   citationStyle?: 'number' | 'domain';
   messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: 'none' | 'copy';
   locale?: string;
   roleKind?: string;
 };
@@ -95,6 +108,23 @@ export const WarChatMessage = defineComponent({
       >,
     },
     messageDir: { type: null as unknown as PropType<'auto' | 'inherit'> },
+    showAvatar: {
+      type: null as unknown as PropType<'none' | 'assistant' | 'all'>,
+    },
+    showName: { type: Boolean, default: undefined },
+    showTime: {
+      type: null as unknown as PropType<'never' | 'hover' | 'always'>,
+    },
+    formatTime: {
+      type: null as unknown as PropType<((time: number) => string) | undefined>,
+    },
+    caret: { type: Boolean, default: undefined },
+    indicator: { type: null as unknown as PropType<WarChatIndicator> },
+    indicatorDelay: Number,
+    customActions: { type: null as unknown as PropType<WarChatCustomAction[]> },
+    readonly: { type: Boolean, default: undefined },
+    showFollowUps: { type: Boolean, default: undefined },
+    tableTools: { type: null as unknown as PropType<'none' | 'copy'> },
     locale: String,
     roleKind: String,
   },
@@ -140,6 +170,20 @@ export const WarChatMessage = defineComponent({
         if (props.messageLabel !== undefined)
           node.messageLabel = props.messageLabel;
         if (props.messageDir !== undefined) node.messageDir = props.messageDir;
+        if (props.showAvatar !== undefined) node.showAvatar = props.showAvatar;
+        if (props.showName !== undefined) node.showName = props.showName;
+        if (props.showTime !== undefined) node.showTime = props.showTime;
+        if (props.formatTime !== undefined) node.formatTime = props.formatTime;
+        if (props.caret !== undefined) node.caret = props.caret;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
+        if (props.indicatorDelay !== undefined)
+          node.indicatorDelay = props.indicatorDelay;
+        if (props.customActions !== undefined)
+          node.customActions = props.customActions;
+        if (props.readonly !== undefined) node.readonly = props.readonly;
+        if (props.showFollowUps !== undefined)
+          node.showFollowUps = props.showFollowUps;
+        if (props.tableTools !== undefined) node.tableTools = props.tableTools;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.roleKind !== undefined) node.roleKind = props.roleKind;
       },

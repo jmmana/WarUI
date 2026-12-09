@@ -15,6 +15,9 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  readonly?: boolean;
+  disabledReason?: string;
+  draftKey?: string;
   value?: string;
   placeholder?: string;
   minRows?: number;
@@ -41,11 +44,18 @@ type NativeElement = HTMLElement & {
       (war-chat-stop)="handleonChatStop($event)"
       (war-chat-draft-change)="handleonChatDraftChange($event)"
     >
+      <ng-content select="[slot='start']"></ng-content>
+      <ng-content select="[slot='end']"></ng-content>
+      <ng-content select="[slot='toolbar']"></ng-content>
+      <ng-content select="[slot='above']"></ng-content>
       <ng-content select="[slot='send']"></ng-content>
     </war-chat-composer>
   `,
 })
 export class WarChatComposer {
+  readonly readonly = input<boolean>();
+  readonly disabledReason = input<string>();
+  readonly draftKey = input<string>();
   readonly value = input<string>();
   readonly placeholder = input<string>();
   readonly minRows = input<number>();
@@ -68,6 +78,12 @@ export class WarChatComposer {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const readonly = this.readonly();
+      if (readonly !== undefined) control.readonly = readonly;
+      const disabledReason = this.disabledReason();
+      if (disabledReason !== undefined) control.disabledReason = disabledReason;
+      const draftKey = this.draftKey();
+      if (draftKey !== undefined) control.draftKey = draftKey;
       const value = this.value();
       if (value !== undefined) control.value = value;
       const placeholder = this.placeholder();

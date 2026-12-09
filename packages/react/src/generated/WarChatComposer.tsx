@@ -16,6 +16,9 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  readonly?: boolean;
+  disabledReason?: string;
+  draftKey?: string;
   value?: string;
   placeholder?: string;
   minRows?: number;
@@ -32,6 +35,9 @@ type NativeElement = HTMLElement & {
 
 export interface WarChatComposerProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'readonly'
+  | 'disabledReason'
+  | 'draftKey'
   | 'value'
   | 'placeholder'
   | 'minRows'
@@ -47,8 +53,15 @@ export interface WarChatComposerProps extends Omit<
   | 'onChatSend'
   | 'onChatStop'
   | 'onChatDraftChange'
+  | 'startContent'
+  | 'endContent'
+  | 'toolbarContent'
+  | 'aboveContent'
   | 'sendContent'
 > {
+  readonly?: boolean;
+  disabledReason?: string;
+  draftKey?: string;
   value?: string;
   placeholder?: string;
   minRows?: number;
@@ -64,12 +77,19 @@ export interface WarChatComposerProps extends Omit<
   onChatSend?: (event: CustomEvent<unknown>) => void;
   onChatStop?: (event: CustomEvent<unknown>) => void;
   onChatDraftChange?: (event: CustomEvent<unknown>) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
+  toolbarContent?: ReactNode;
+  aboveContent?: ReactNode;
   sendContent?: ReactNode;
 }
 
 export const WarChatComposer = forwardRef<HTMLElement, WarChatComposerProps>(
   function WarChatComposer(
     {
+      readonly,
+      disabledReason,
+      draftKey,
       value,
       placeholder,
       minRows,
@@ -85,6 +105,10 @@ export const WarChatComposer = forwardRef<HTMLElement, WarChatComposerProps>(
       onChatSend,
       onChatStop,
       onChatDraftChange,
+      startContent,
+      endContent,
+      toolbarContent,
+      aboveContent,
       sendContent,
       children,
       ...attributes
@@ -97,6 +121,9 @@ export const WarChatComposer = forwardRef<HTMLElement, WarChatComposerProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (readonly !== undefined) node.readonly = readonly;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (draftKey !== undefined) node.draftKey = draftKey;
       if (value !== undefined) node.value = value;
       if (placeholder !== undefined) node.placeholder = placeholder;
       if (minRows !== undefined) node.minRows = minRows;
@@ -135,6 +162,34 @@ export const WarChatComposer = forwardRef<HTMLElement, WarChatComposerProps>(
       'war-chat-composer',
       { ...attributes, ref: element },
       children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+      toolbarContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'toolbar', style: { display: 'contents' } },
+            toolbarContent,
+          )
+        : null,
+      aboveContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'above', style: { display: 'contents' } },
+            aboveContent,
+          )
+        : null,
       sendContent !== undefined
         ? createElement(
             'span',

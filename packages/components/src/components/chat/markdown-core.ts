@@ -619,3 +619,36 @@ export function blocksToHtml(blocks: Block[]): string {
     })
     .join('');
 }
+
+/** Serializes a parsed table as CSV (RFC 4180 quoting), TSV or Markdown, keeping alignment markers. */
+export function tableToText(
+  table: Extract<Block, { t: 'table' }>,
+  format: 'csv' | 'tsv' | 'markdown',
+): string {
+  const rows = [table.head, ...table.rows].map((row) => row.map(inlineText));
+  if (format === 'tsv')
+    return rows
+      .map((r) => r.map((c) => c.replace(/[\t\r\n]+/g, ' ')).join('\t'))
+      .join('\n');
+  if (format === 'csv') {
+    const cell = (c: string) =>
+      /[",\r\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c;
+    return rows.map((r) => r.map(cell).join(',')).join('\r\n');
+  }
+  const line = (r: string[]) =>
+    `| ${r.map((c) => c.replace(/\|/g, '\\|')).join(' | ')} |`;
+  const marker = table.align.map((a) =>
+    a === 'center'
+      ? ':---:'
+      : a === 'right'
+        ? '---:'
+        : a === 'left'
+          ? ':---'
+          : '---',
+  );
+  return [
+    line(rows[0]!),
+    `| ${marker.join(' | ')} |`,
+    ...rows.slice(1).map(line),
+  ].join('\n');
+}

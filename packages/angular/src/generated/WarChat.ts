@@ -14,7 +14,9 @@ import type {
   WarChatAnnouncementKey,
   WarChatCopyFormat,
   WarChatCopyOptions,
+  WarChatCustomAction,
   WarChatEnter,
+  WarChatIndicator,
   WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
@@ -72,6 +74,25 @@ type NativeElement = HTMLElement & {
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  dateSeparators?: boolean;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  disabled?: boolean;
+  hideComposer?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: boolean;
+  controlled?: boolean;
+  suggestions?: WarChatStarter[];
+  suggestionBehavior?: 'send' | 'fill';
+  disclaimer?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
 };
 
 @Component({
@@ -150,6 +171,25 @@ export class WarChat {
     input<Partial<Record<WarChatAnnouncementKey, boolean>>>();
   readonly stillWorkingMs = input<number>();
   readonly autofocus = input<boolean>();
+  readonly showAvatar = input<'none' | 'assistant' | 'all'>();
+  readonly showName = input<boolean>();
+  readonly showTime = input<'never' | 'hover' | 'always'>();
+  readonly formatTime = input<((time: number) => string) | undefined>();
+  readonly dateSeparators = input<boolean>();
+  readonly caret = input<boolean>();
+  readonly indicator = input<WarChatIndicator>();
+  readonly indicatorDelay = input<number>();
+  readonly customActions = input<WarChatCustomAction[]>();
+  readonly readonly = input<boolean>();
+  readonly disabled = input<boolean>();
+  readonly hideComposer = input<boolean>();
+  readonly showFollowUps = input<boolean>();
+  readonly tableTools = input<boolean>();
+  readonly controlled = input<boolean>();
+  readonly suggestions = input<WarChatStarter[]>();
+  readonly suggestionBehavior = input<'send' | 'fill'>();
+  readonly disclaimer = input<string>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly chatStreamStart = output<CustomEvent<unknown>>();
   readonly chatStreamEnd = output<CustomEvent<unknown>>();
   readonly chatMessageStatusChange = output<CustomEvent<unknown>>();
@@ -261,6 +301,45 @@ export class WarChat {
       if (stillWorkingMs !== undefined) control.stillWorkingMs = stillWorkingMs;
       const autofocus = this.autofocus();
       if (autofocus !== undefined) control.autofocus = autofocus;
+      const showAvatar = this.showAvatar();
+      if (showAvatar !== undefined) control.showAvatar = showAvatar;
+      const showName = this.showName();
+      if (showName !== undefined) control.showName = showName;
+      const showTime = this.showTime();
+      if (showTime !== undefined) control.showTime = showTime;
+      const formatTime = this.formatTime();
+      if (formatTime !== undefined) control.formatTime = formatTime;
+      const dateSeparators = this.dateSeparators();
+      if (dateSeparators !== undefined) control.dateSeparators = dateSeparators;
+      const caret = this.caret();
+      if (caret !== undefined) control.caret = caret;
+      const indicator = this.indicator();
+      if (indicator !== undefined) control.indicator = indicator;
+      const indicatorDelay = this.indicatorDelay();
+      if (indicatorDelay !== undefined) control.indicatorDelay = indicatorDelay;
+      const customActions = this.customActions();
+      if (customActions !== undefined) control.customActions = customActions;
+      const readonly = this.readonly();
+      if (readonly !== undefined) control.readonly = readonly;
+      const disabled = this.disabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const hideComposer = this.hideComposer();
+      if (hideComposer !== undefined) control.hideComposer = hideComposer;
+      const showFollowUps = this.showFollowUps();
+      if (showFollowUps !== undefined) control.showFollowUps = showFollowUps;
+      const tableTools = this.tableTools();
+      if (tableTools !== undefined) control.tableTools = tableTools;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const suggestions = this.suggestions();
+      if (suggestions !== undefined) control.suggestions = suggestions;
+      const suggestionBehavior = this.suggestionBehavior();
+      if (suggestionBehavior !== undefined)
+        control.suggestionBehavior = suggestionBehavior;
+      const disclaimer = this.disclaimer();
+      if (disclaimer !== undefined) control.disclaimer = disclaimer;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
     });
   }
 

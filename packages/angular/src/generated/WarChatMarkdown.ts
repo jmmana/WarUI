@@ -16,6 +16,7 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  tableTools?: boolean;
   source?: string;
   streaming?: boolean;
   incompleteLinkMode?: 'text' | 'disabled-link';
@@ -52,6 +53,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarChatMarkdown {
+  readonly tableTools = input<boolean>();
   readonly source = input<string>();
   readonly streaming = input<boolean>();
   readonly incompleteLinkMode = input<'text' | 'disabled-link'>();
@@ -81,6 +83,8 @@ export class WarChatMarkdown {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const tableTools = this.tableTools();
+      if (tableTools !== undefined) control.tableTools = tableTools;
       const source = this.source();
       if (source !== undefined) control.source = source;
       const streaming = this.streaming();

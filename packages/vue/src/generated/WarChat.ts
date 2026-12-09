@@ -5,7 +5,9 @@ import type {
   WarChatAnnouncementKey,
   WarChatCopyFormat,
   WarChatCopyOptions,
+  WarChatCustomAction,
   WarChatEnter,
+  WarChatIndicator,
   WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
@@ -70,6 +72,25 @@ type NativeElement = HTMLElement & {
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  dateSeparators?: boolean;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  disabled?: boolean;
+  hideComposer?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: boolean;
+  controlled?: boolean;
+  suggestions?: WarChatStarter[];
+  suggestionBehavior?: 'send' | 'fill';
+  disclaimer?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
 };
 
 export const WarChat = defineComponent({
@@ -137,6 +158,33 @@ export const WarChat = defineComponent({
     },
     stillWorkingMs: Number,
     autofocus: { type: Boolean, default: undefined },
+    showAvatar: {
+      type: null as unknown as PropType<'none' | 'assistant' | 'all'>,
+    },
+    showName: { type: Boolean, default: undefined },
+    showTime: {
+      type: null as unknown as PropType<'never' | 'hover' | 'always'>,
+    },
+    formatTime: {
+      type: null as unknown as PropType<((time: number) => string) | undefined>,
+    },
+    dateSeparators: { type: Boolean, default: undefined },
+    caret: { type: Boolean, default: undefined },
+    indicator: { type: null as unknown as PropType<WarChatIndicator> },
+    indicatorDelay: Number,
+    customActions: { type: null as unknown as PropType<WarChatCustomAction[]> },
+    readonly: { type: Boolean, default: undefined },
+    disabled: { type: Boolean, default: undefined },
+    hideComposer: { type: Boolean, default: undefined },
+    showFollowUps: { type: Boolean, default: undefined },
+    tableTools: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    suggestions: { type: null as unknown as PropType<WarChatStarter[]> },
+    suggestionBehavior: { type: null as unknown as PropType<'send' | 'fill'> },
+    disclaimer: String,
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
   },
   emits: {
     'chat-stream-start': (event: CustomEvent<unknown>) =>
@@ -230,6 +278,32 @@ export const WarChat = defineComponent({
         if (props.stillWorkingMs !== undefined)
           node.stillWorkingMs = props.stillWorkingMs;
         if (props.autofocus !== undefined) node.autofocus = props.autofocus;
+        if (props.showAvatar !== undefined) node.showAvatar = props.showAvatar;
+        if (props.showName !== undefined) node.showName = props.showName;
+        if (props.showTime !== undefined) node.showTime = props.showTime;
+        if (props.formatTime !== undefined) node.formatTime = props.formatTime;
+        if (props.dateSeparators !== undefined)
+          node.dateSeparators = props.dateSeparators;
+        if (props.caret !== undefined) node.caret = props.caret;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
+        if (props.indicatorDelay !== undefined)
+          node.indicatorDelay = props.indicatorDelay;
+        if (props.customActions !== undefined)
+          node.customActions = props.customActions;
+        if (props.readonly !== undefined) node.readonly = props.readonly;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.hideComposer !== undefined)
+          node.hideComposer = props.hideComposer;
+        if (props.showFollowUps !== undefined)
+          node.showFollowUps = props.showFollowUps;
+        if (props.tableTools !== undefined) node.tableTools = props.tableTools;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.suggestions !== undefined)
+          node.suggestions = props.suggestions;
+        if (props.suggestionBehavior !== undefined)
+          node.suggestionBehavior = props.suggestionBehavior;
+        if (props.disclaimer !== undefined) node.disclaimer = props.disclaimer;
+        if (props.density !== undefined) node.density = props.density;
       },
       { flush: 'post' },
     );

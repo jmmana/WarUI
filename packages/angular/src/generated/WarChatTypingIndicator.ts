@@ -7,10 +7,14 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import type { WarChatMotion } from '@warlockcode/warui';
+import type {
+  WarChatIndicatorVariant,
+  WarChatMotion,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   motion?: WarChatMotion;
+  variant?: WarChatIndicatorVariant;
   label?: string;
   locale?: string;
 };
@@ -26,6 +30,7 @@ type NativeElement = HTMLElement & {
 })
 export class WarChatTypingIndicator {
   readonly motion = input<WarChatMotion>();
+  readonly variant = input<WarChatIndicatorVariant>();
   readonly label = input<string>();
   readonly locale = input<string>();
 
@@ -37,6 +42,8 @@ export class WarChatTypingIndicator {
       if (!control) return;
       const motion = this.motion();
       if (motion !== undefined) control.motion = motion;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();

@@ -14,6 +14,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  tableTools?: boolean;
   source?: string;
   streaming?: boolean;
   incompleteLinkMode?: 'text' | 'disabled-link';
@@ -38,6 +39,7 @@ export const WarChatMarkdown = defineComponent({
   name: 'WarChatMarkdown',
   inheritAttrs: false,
   props: {
+    tableTools: { type: Boolean, default: undefined },
     source: String,
     streaming: { type: Boolean, default: undefined },
     incompleteLinkMode: {
@@ -84,6 +86,7 @@ export const WarChatMarkdown = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.tableTools !== undefined) node.tableTools = props.tableTools;
         if (props.source !== undefined) node.source = props.source;
         if (props.streaming !== undefined) node.streaming = props.streaming;
         if (props.incompleteLinkMode !== undefined)

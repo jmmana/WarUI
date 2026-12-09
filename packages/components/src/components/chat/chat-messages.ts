@@ -52,6 +52,21 @@ export interface WarChatMessages {
   announceError: string;
   announceStillWorking: string;
   announceComplete: string;
+  continue: string;
+  cutOff: string;
+  approve: string;
+  deny: string;
+  remember: string;
+  approvalNeeded: string;
+  approved: string;
+  denied: string;
+  copyCsv: string;
+  copyTsv: string;
+  copyMarkdown: string;
+  moreActions: string;
+  followUps: string;
+  suggestions: string;
+  today: string;
 }
 
 const en: WarChatMessages = {
@@ -107,6 +122,21 @@ const en: WarChatMessages = {
   announceError: 'Error: {error}',
   announceStillWorking: 'Still working',
   announceComplete: 'Response complete',
+  continue: 'Continue',
+  cutOff: 'The answer was cut off.',
+  approve: 'Approve',
+  deny: 'Deny',
+  remember: 'Remember my choice',
+  approvalNeeded: 'Approval needed to run {tool}',
+  approved: 'Approved',
+  denied: 'Denied',
+  copyCsv: 'Copy CSV',
+  copyTsv: 'Copy TSV',
+  copyMarkdown: 'Copy Markdown',
+  moreActions: 'More actions',
+  followUps: 'Follow-up questions',
+  suggestions: 'Suggestions',
+  today: 'Today',
 };
 
 const es: WarChatMessages = {
@@ -163,6 +193,21 @@ const es: WarChatMessages = {
   announceError: 'Error: {error}',
   announceStillWorking: 'Sigue trabajando',
   announceComplete: 'Respuesta completa',
+  continue: 'Continuar',
+  cutOff: 'La respuesta se cortó.',
+  approve: 'Aprobar',
+  deny: 'Denegar',
+  remember: 'Recordar mi elección',
+  approvalNeeded: 'Se necesita aprobación para ejecutar {tool}',
+  approved: 'Aprobado',
+  denied: 'Denegado',
+  copyCsv: 'Copiar CSV',
+  copyTsv: 'Copiar TSV',
+  copyMarkdown: 'Copiar Markdown',
+  moreActions: 'Más acciones',
+  followUps: 'Preguntas de seguimiento',
+  suggestions: 'Sugerencias',
+  today: 'Hoy',
 };
 
 export const warChatLocales: Record<string, WarChatMessages> = { en, es };

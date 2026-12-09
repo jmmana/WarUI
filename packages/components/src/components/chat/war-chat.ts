@@ -17,6 +17,7 @@ import {
   type WarChatChunkItem,
   type WarChatItem,
   type ChatStatus,
+  dayKey,
 } from './chat-core.js';
 import { chatIcons } from './chat-icons.js';
 import {
@@ -39,6 +40,8 @@ import type {
   WarChatSourcesLayout,
   WarChatToolLabel,
   WarChatWaiting,
+  WarChatIndicator,
+  WarChatCustomAction,
 } from './war-chat-message.js';
 import {
   resolveChatMotion,
@@ -180,6 +183,25 @@ export class WarChat extends WarElement {
     announcements: { attribute: false },
     stillWorkingMs: { type: Number, attribute: 'still-working-ms' },
     autofocus: { type: Boolean },
+    showAvatar: { attribute: 'show-avatar' },
+    showName: { type: Boolean, attribute: 'show-name' },
+    showTime: { attribute: 'show-time' },
+    formatTime: { attribute: false },
+    dateSeparators: { type: Boolean, attribute: 'date-separators' },
+    caret: { type: Boolean },
+    indicator: { reflect: true },
+    indicatorDelay: { type: Number, attribute: 'indicator-delay' },
+    customActions: { attribute: false },
+    readonly: { type: Boolean, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    hideComposer: { type: Boolean, attribute: 'hide-composer' },
+    showFollowUps: { type: Boolean, attribute: 'show-follow-ups' },
+    tableTools: { type: Boolean, attribute: 'table-tools' },
+    controlled: { type: Boolean },
+    suggestions: { attribute: false },
+    suggestionBehavior: { attribute: 'suggestion-behavior' },
+    disclaimer: { type: String },
+    density: { reflect: true },
   };
   declare messages: WarChatItem[];
   declare layout: WarChatLayout;
@@ -224,6 +246,25 @@ export class WarChat extends WarElement {
   declare announcements: Partial<Record<WarChatAnnouncementKey, boolean>>;
   declare stillWorkingMs: number;
   declare autofocus: boolean;
+  declare showAvatar: 'none' | 'assistant' | 'all';
+  declare showName: boolean;
+  declare showTime: 'never' | 'hover' | 'always';
+  declare formatTime: ((time: number) => string) | undefined;
+  declare dateSeparators: boolean;
+  declare caret: boolean;
+  declare indicator: WarChatIndicator;
+  declare indicatorDelay: number;
+  declare customActions: WarChatCustomAction[];
+  declare readonly: boolean;
+  declare disabled: boolean;
+  declare hideComposer: boolean;
+  declare showFollowUps: boolean;
+  declare tableTools: boolean;
+  declare controlled: boolean;
+  declare suggestions: WarChatStarter[];
+  declare suggestionBehavior: 'send' | 'fill';
+  declare disclaimer: string;
+  declare density: 'compact' | 'comfortable' | 'spacious';
 
   #seen = new Set<string>();
   #initial = true;
@@ -336,6 +377,31 @@ export class WarChat extends WarElement {
     this.announcements = {};
     this.stillWorkingMs = 15_000;
     this.autofocus = false;
+    this.showAvatar = 'none';
+    this.showName = false;
+    this.showTime = 'never';
+    this.formatTime = undefined;
+    this.dateSeparators = false;
+    this.caret = false;
+    this.indicator = 'dots';
+    this.indicatorDelay = 0;
+    this.customActions = [];
+    this.readonly = false;
+    this.disabled = false;
+    this.hideComposer = false;
+    this.showFollowUps = true;
+    this.tableTools = false;
+    this.controlled = false;
+    this.suggestions = [];
+    this.suggestionBehavior = 'fill';
+    this.disclaimer = '';
+    this.density = 'comfortable';
+    this.addEventListener('war-chat-tool-approve', (e) =>
+      this.#decideTool(e, true),
+    );
+    this.addEventListener('war-chat-tool-deny', (e) =>
+      this.#decideTool(e, false),
+    );
     this.addEventListener('war-chat-regenerate', (event) => {
       if (event.target !== this && this.regenerateMode === 'replace')
         this.#replaceId = (event as CustomEvent<{ id: string }>).detail.id;
@@ -519,6 +585,160 @@ export class WarChat extends WarElement {
       if (!isFinalStatus(m.status))
         this.endMessage(m.id, { status: 'stopped' });
   }
+
+  // ---- imperative message API (CHAT-A01-F10) ----
+
+  #commit(next: WarChatItem[], change: { type: string; id?: string }) {
+    const frozen = deepFreeze(next.map((m) => structuredClone(m)));
+    const proceed = this.emit(
+      'chat-messages-change',
+      { messages: frozen, ...change },
+      { cancelable: true },
+    );
+    if (!this.controlled && proceed) this.messages = next;
+  }
+
+  /** Deep-frozen snapshot of the current messages. */
+  getMessages(): readonly WarChatItem[] {
+    return deepFreeze(this.messages.map((m) => structuredClone(m)));
+  }
+
+  /** Appends a message. In `controlled` mode it only fires `war-chat-messages-change`. */
+  addMessage(
+    message: Partial<WarChatItem> & { role: WarChatItem['role'] },
+  ): string {
+    const id = message.id ?? `chat-${Date.now().toString(36)}-${++counter}`;
+    const item = normalizeMessage({
+      createdAt: Date.now(),
+      status: 'complete',
+      parts: [],
+      ...message,
+      id,
+    });
+    if (!item) return id;
+    this.#commit([...this.messages, item], { type: 'add', id });
+    return id;
+  }
+
+  updateMessage(id: string, patch: Partial<WarChatItem>): void {
+    const current = this.#find(id);
+    if (!current) return;
+    const next = normalizeMessage({ ...current, ...patch, id });
+    if (!next) return;
+    this.#commit(
+      this.messages.map((m) => (m.id === id ? next : m)),
+      { type: 'update', id },
+    );
+  }
+
+  removeMessage(id: string): void {
+    if (!this.#find(id)) return;
+    this.#commit(
+      this.messages.filter((m) => m.id !== id),
+      { type: 'remove', id },
+    );
+  }
+
+  clearMessages(): void {
+    this.#commit([], { type: 'clear' });
+  }
+
+  /** Reopens a finished message so `appendDelta` continues it (CHAT-A03-F07). */
+  continueMessage(id: string): boolean {
+    const m = this.#find(id);
+    if (
+      !m ||
+      m.role !== 'assistant' ||
+      m.status === 'streaming' ||
+      m.status === 'pending'
+    )
+      return false;
+    this.#replace(id, {
+      ...m,
+      status: 'streaming',
+      finishReason: undefined,
+      error: undefined,
+    });
+    return true;
+  }
+
+  #decideTool(event: Event, approved: boolean) {
+    const { messageId, toolCallId } = (
+      event as CustomEvent<{ messageId: string; toolCallId: string }>
+    ).detail;
+    queueMicrotask(() => {
+      if (event.defaultPrevented) return;
+      const m = this.#find(messageId);
+      if (!m) return;
+      this.#replace(messageId, {
+        ...m,
+        parts: m.parts.map((p) =>
+          p.type === 'tool' && p.id === toolCallId
+            ? { ...p, state: approved ? 'running' : 'denied', approved }
+            : p,
+        ),
+      });
+    });
+  }
+
+  /** Inserts text at the composer caret (CHAT-A05-F04). */
+  insertText(text: string): boolean {
+    const composer = this.#composer as {
+      insertText?: (t: string) => void;
+    } | null;
+    if (!composer?.insertText) return false;
+    composer.insertText(text);
+    return true;
+  }
+
+  // ---- keyboard navigation between messages (CHAT-A11-F04) ----
+
+  #messageEls(): HTMLElement[] {
+    return [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>('war-chat-message') ??
+        []),
+    ];
+  }
+
+  /** Focuses the message at `index` (negative counts from the end). */
+  focusMessage(index: number): boolean {
+    const els = this.#messageEls();
+    const el = els.at(index) as { focusArticle?: () => void } | undefined;
+    if (!el?.focusArticle) return false;
+    el.focusArticle();
+    return true;
+  }
+
+  #onKey = (event: KeyboardEvent) => {
+    const els = this.#messageEls();
+    const active = this.shadowRoot?.activeElement;
+    const at = els.findIndex((el) => el === active);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (at < 0 && active !== this.#log) return;
+      if (event.target !== this.#log && at < 0) return;
+      const next =
+        at < 0
+          ? event.key === 'ArrowUp'
+            ? els.length - 1
+            : 0
+          : at + (event.key === 'ArrowDown' ? 1 : -1);
+      if (next >= 0 && next < els.length) {
+        event.preventDefault();
+        this.focusMessage(next);
+      } else if (next >= els.length) {
+        event.preventDefault();
+        this.focusComposer();
+      }
+    } else if (at >= 0 && event.key === 'Home') {
+      event.preventDefault();
+      this.focusMessage(0);
+    } else if (at >= 0 && event.key === 'End') {
+      event.preventDefault();
+      this.focusMessage(-1);
+    } else if (at >= 0 && event.key === 'Escape') {
+      this.focusComposer();
+    }
+  };
 
   // ---- scrolling (CHAT-A09-F01, F02) ----
 
@@ -749,6 +969,62 @@ export class WarChat extends WarElement {
     );
   }
 
+  #pickSuggestion(s: WarChatStarter) {
+    if (this.disabled || this.readonly) return;
+    if (
+      !this.emit(
+        'chat-suggestion-select',
+        { text: s.prompt, source: 'chip' },
+        { cancelable: true },
+      )
+    )
+      return;
+    if (this.suggestionBehavior === 'send')
+      this.emit(
+        'chat-send',
+        { text: s.prompt, attachments: [] },
+        { cancelable: true },
+      );
+    else {
+      const composer = this.#composer;
+      if (composer) {
+        composer.value = s.prompt;
+        composer.focus();
+      }
+    }
+  }
+
+  #chips() {
+    if (!this.suggestions.length || this.readonly || this.generating)
+      return nothing;
+    return html`<div
+      part="suggestions"
+      role="group"
+      aria-label=${this.#t.suggestions}
+    >
+      ${this.suggestions.map(
+        (s) =>
+          html`<button
+            type="button"
+            part="suggestion"
+            ?disabled=${this.disabled}
+            @click=${() => this.#pickSuggestion(s)}
+          >
+            ${s.label}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  #dayLabel(time: number): string {
+    const t = this.#t;
+    const now = Date.now();
+    if (dayKey(time) === dayKey(now)) return t.today;
+    return new Intl.DateTimeFormat(this.locale || undefined, {
+      dateStyle: 'medium',
+    }).format(time);
+  }
+
   #welcome() {
     if (this.loading) return nothing;
     const t = this.#t;
@@ -842,7 +1118,16 @@ export class WarChat extends WarElement {
     this.#initialRender = false;
     this.#syncStillWorking();
     const composer = this.#composer;
-    if (composer) composer.busy = this.generating;
+    if (composer) {
+      composer.busy = this.generating;
+      const c = composer as HTMLElement & {
+        disabled?: boolean;
+        readonly?: boolean;
+      };
+      c.disabled = this.disabled;
+      c.readonly = this.readonly;
+      composer.toggleAttribute('hidden', this.hideComposer || this.readonly);
+    }
     this.#follow();
     const gone = this.#focusedMessage;
     if (
@@ -868,13 +1153,17 @@ export class WarChat extends WarElement {
     const idle = !this.generating;
     const showButton =
       this.scrollButton && this.distance > this.bottomThreshold;
-    return html`<div
+    return html`<slot name="header"
+        >${this.heading ? html`<h2 part="heading">${this.heading}</h2>` : nothing}</slot
+      >
+      <div
         part="log"
         role="log"
         aria-label=${this.label || this.heading || t.log}
         aria-busy=${this.loading ? 'true' : 'false'}
         tabindex="0"
         @scroll=${this.#onScroll}
+        @keydown=${this.#onKey}
         data-empty=${messages.length === 0 ? '' : nothing}
         data-layout=${messages.length === 0 ? this.emptyLayout : nothing}
       >
@@ -888,36 +1177,61 @@ export class WarChat extends WarElement {
                 .slice(0, index)
                 .reverse()
                 .find((x) => x.role === 'user');
-              return html`<war-chat-message
-                .message=${m}
-                .layout=${this.layout}
-                .motion=${this.motion}
-                .enter=${this.enter}
-                .reveal=${this.reveal}
-                .waiting=${this.waiting}
-                .markdown=${this.markdown}
-                .markdownOptions=${this.markdownOptions}
-                .strings=${this.strings}
-                .locale=${this.locale}
-                .actions=${this.actions}
-                .actionsVisibility=${this.actionsVisibility}
-                .copyFormat=${this.copyFormat}
-                .copyOptions=${this.copyOptions}
-                .canRegenerate=${
-                  idle &&
-                  m.role === 'assistant' &&
-                  (this.allowMidThreadRegenerate || m === lastAssistant)
-                }
-                .previousUserId=${previousUser?.id}
-                .reasoningDefault=${this.reasoningDefault}
-                .toolLabels=${this.toolLabels}
-                .sourcesLayout=${this.sourcesLayout}
-                .sourceFavicon=${this.sourceFavicon}
-                .citationStyle=${this.citationStyle}
-                .messageLabel=${this.messageLabel}
-                .messageDir=${this.messageDir}
-                ?entering=${this.#entering.has(m.id)}
-              ></war-chat-message>`;
+              const prev = messages[index - 1];
+              const separator =
+                this.dateSeparators &&
+                m.createdAt &&
+                (!prev?.createdAt ||
+                  dayKey(prev.createdAt) !== dayKey(m.createdAt))
+                  ? html`<div
+                      part="date-separator"
+                      role="separator"
+                      aria-label=${this.#dayLabel(m.createdAt)}
+                    >
+                      <span>${this.#dayLabel(m.createdAt)}</span>
+                    </div>`
+                  : nothing;
+              return html`${separator}<war-chat-message
+                  .message=${m}
+                  .layout=${this.layout}
+                  .motion=${this.motion}
+                  .enter=${this.enter}
+                  .reveal=${this.reveal}
+                  .waiting=${this.waiting}
+                  .markdown=${this.markdown}
+                  .markdownOptions=${this.markdownOptions}
+                  .strings=${this.strings}
+                  .locale=${this.locale}
+                  .actions=${this.actions}
+                  .actionsVisibility=${this.actionsVisibility}
+                  .copyFormat=${this.copyFormat}
+                  .copyOptions=${this.copyOptions}
+                  .canRegenerate=${
+                    idle &&
+                    m.role === 'assistant' &&
+                    (this.allowMidThreadRegenerate || m === lastAssistant)
+                  }
+                  .previousUserId=${previousUser?.id}
+                  .reasoningDefault=${this.reasoningDefault}
+                  .toolLabels=${this.toolLabels}
+                  .sourcesLayout=${this.sourcesLayout}
+                  .sourceFavicon=${this.sourceFavicon}
+                  .citationStyle=${this.citationStyle}
+                  .messageLabel=${this.messageLabel}
+                  .messageDir=${this.messageDir}
+                  .showAvatar=${this.showAvatar}
+                  .showName=${this.showName}
+                  .showTime=${this.showTime}
+                  .formatTime=${this.formatTime}
+                  .caret=${this.caret}
+                  .indicator=${this.indicator}
+                  .indicatorDelay=${this.indicatorDelay}
+                  .customActions=${this.customActions}
+                  .readonly=${this.readonly}
+                  .showFollowUps=${this.showFollowUps}
+                  .tableTools=${this.tableTools}
+                  ?entering=${this.#entering.has(m.id)}
+                ></war-chat-message>`;
             },
           )}
         </div>
@@ -954,7 +1268,10 @@ export class WarChat extends WarElement {
             >`
           : nothing
       }
+      ${this.#chips()}
+      <slot name="footer"></slot>
       <slot name="composer"></slot>
+      ${this.disclaimer ? html`<p part="disclaimer">${this.disclaimer}</p>` : nothing}
       <div
         part="live-polite"
         role="status"
@@ -972,6 +1289,14 @@ export class WarChat extends WarElement {
         ${this.assertive}
       </div>`;
   }
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const v of Object.values(value)) deepFreeze(v);
+  }
+  return value;
 }
 
 type AnnouncementKeyOrText = WarChatAnnouncementKey;

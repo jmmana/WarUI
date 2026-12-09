@@ -13,6 +13,9 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  readonly?: boolean;
+  disabledReason?: string;
+  draftKey?: string;
   value?: string;
   placeholder?: string;
   minRows?: number;
@@ -31,6 +34,9 @@ export const WarChatComposer = defineComponent({
   name: 'WarChatComposer',
   inheritAttrs: false,
   props: {
+    readonly: { type: Boolean, default: undefined },
+    disabledReason: String,
+    draftKey: String,
     value: String,
     placeholder: String,
     minRows: Number,
@@ -56,6 +62,10 @@ export const WarChatComposer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.readonly !== undefined) node.readonly = props.readonly;
+        if (props.disabledReason !== undefined)
+          node.disabledReason = props.disabledReason;
+        if (props.draftKey !== undefined) node.draftKey = props.draftKey;
         if (props.value !== undefined) node.value = props.value;
         if (props.placeholder !== undefined)
           node.placeholder = props.placeholder;
@@ -92,6 +102,34 @@ export const WarChatComposer = defineComponent({
         },
         [
           ...(slots.default?.() ?? []),
+          slots['start']
+            ? h(
+                'span',
+                { slot: 'start', style: 'display: contents' },
+                slots['start']?.(),
+              )
+            : null,
+          slots['end']
+            ? h(
+                'span',
+                { slot: 'end', style: 'display: contents' },
+                slots['end']?.(),
+              )
+            : null,
+          slots['toolbar']
+            ? h(
+                'span',
+                { slot: 'toolbar', style: 'display: contents' },
+                slots['toolbar']?.(),
+              )
+            : null,
+          slots['above']
+            ? h(
+                'span',
+                { slot: 'above', style: 'display: contents' },
+                slots['above']?.(),
+              )
+            : null,
           slots['send']
             ? h(
                 'span',

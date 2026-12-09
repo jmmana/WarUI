@@ -6,7 +6,9 @@ import type {
   WarChatAnnouncementKey,
   WarChatCopyFormat,
   WarChatCopyOptions,
+  WarChatCustomAction,
   WarChatEnter,
+  WarChatIndicator,
   WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
@@ -73,6 +75,25 @@ type NativeElement = HTMLElement & {
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  dateSeparators?: boolean;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  disabled?: boolean;
+  hideComposer?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: boolean;
+  controlled?: boolean;
+  suggestions?: WarChatStarter[];
+  suggestionBehavior?: 'send' | 'fill';
+  disclaimer?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
 };
 
 export interface WarChatProps extends Omit<
@@ -118,6 +139,25 @@ export interface WarChatProps extends Omit<
   | 'announcements'
   | 'stillWorkingMs'
   | 'autofocus'
+  | 'showAvatar'
+  | 'showName'
+  | 'showTime'
+  | 'formatTime'
+  | 'dateSeparators'
+  | 'caret'
+  | 'indicator'
+  | 'indicatorDelay'
+  | 'customActions'
+  | 'readonly'
+  | 'disabled'
+  | 'hideComposer'
+  | 'showFollowUps'
+  | 'tableTools'
+  | 'controlled'
+  | 'suggestions'
+  | 'suggestionBehavior'
+  | 'disclaimer'
+  | 'density'
   | 'onChatStreamStart'
   | 'onChatStreamEnd'
   | 'onChatMessageStatusChange'
@@ -177,6 +217,25 @@ export interface WarChatProps extends Omit<
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
+  showAvatar?: 'none' | 'assistant' | 'all';
+  showName?: boolean;
+  showTime?: 'never' | 'hover' | 'always';
+  formatTime?: ((time: number) => string) | undefined;
+  dateSeparators?: boolean;
+  caret?: boolean;
+  indicator?: WarChatIndicator;
+  indicatorDelay?: number;
+  customActions?: WarChatCustomAction[];
+  readonly?: boolean;
+  disabled?: boolean;
+  hideComposer?: boolean;
+  showFollowUps?: boolean;
+  tableTools?: boolean;
+  controlled?: boolean;
+  suggestions?: WarChatStarter[];
+  suggestionBehavior?: 'send' | 'fill';
+  disclaimer?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
   onChatStreamStart?: (event: CustomEvent<unknown>) => void;
   onChatStreamEnd?: (event: CustomEvent<unknown>) => void;
   onChatMessageStatusChange?: (event: CustomEvent<unknown>) => void;
@@ -239,6 +298,25 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     announcements,
     stillWorkingMs,
     autofocus,
+    showAvatar,
+    showName,
+    showTime,
+    formatTime,
+    dateSeparators,
+    caret,
+    indicator,
+    indicatorDelay,
+    customActions,
+    readonly,
+    disabled,
+    hideComposer,
+    showFollowUps,
+    tableTools,
+    controlled,
+    suggestions,
+    suggestionBehavior,
+    disclaimer,
+    density,
     onChatStreamStart,
     onChatStreamEnd,
     onChatMessageStatusChange,
@@ -313,6 +391,26 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     if (announcements !== undefined) node.announcements = announcements;
     if (stillWorkingMs !== undefined) node.stillWorkingMs = stillWorkingMs;
     if (autofocus !== undefined) node.autofocus = autofocus;
+    if (showAvatar !== undefined) node.showAvatar = showAvatar;
+    if (showName !== undefined) node.showName = showName;
+    if (showTime !== undefined) node.showTime = showTime;
+    if (formatTime !== undefined) node.formatTime = formatTime;
+    if (dateSeparators !== undefined) node.dateSeparators = dateSeparators;
+    if (caret !== undefined) node.caret = caret;
+    if (indicator !== undefined) node.indicator = indicator;
+    if (indicatorDelay !== undefined) node.indicatorDelay = indicatorDelay;
+    if (customActions !== undefined) node.customActions = customActions;
+    if (readonly !== undefined) node.readonly = readonly;
+    if (disabled !== undefined) node.disabled = disabled;
+    if (hideComposer !== undefined) node.hideComposer = hideComposer;
+    if (showFollowUps !== undefined) node.showFollowUps = showFollowUps;
+    if (tableTools !== undefined) node.tableTools = tableTools;
+    if (controlled !== undefined) node.controlled = controlled;
+    if (suggestions !== undefined) node.suggestions = suggestions;
+    if (suggestionBehavior !== undefined)
+      node.suggestionBehavior = suggestionBehavior;
+    if (disclaimer !== undefined) node.disclaimer = disclaimer;
+    if (density !== undefined) node.density = density;
     const handleonChatStreamStart = (event: Event) => {
       onChatStreamStart?.(event as CustomEvent<unknown>);
     };

@@ -16,6 +16,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  tableTools?: boolean;
   source?: string;
   streaming?: boolean;
   incompleteLinkMode?: 'text' | 'disabled-link';
@@ -38,6 +39,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarChatMarkdownProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'tableTools'
   | 'source'
   | 'streaming'
   | 'incompleteLinkMode'
@@ -58,6 +60,7 @@ export interface WarChatMarkdownProps extends Omit<
   | 'onChatContentBlocked'
   | 'onChatCodeCopy'
 > {
+  tableTools?: boolean;
   source?: string;
   streaming?: boolean;
   incompleteLinkMode?: 'text' | 'disabled-link';
@@ -84,6 +87,7 @@ export interface WarChatMarkdownProps extends Omit<
 export const WarChatMarkdown = forwardRef<HTMLElement, WarChatMarkdownProps>(
   function WarChatMarkdown(
     {
+      tableTools,
       source,
       streaming,
       incompleteLinkMode,
@@ -113,6 +117,7 @@ export const WarChatMarkdown = forwardRef<HTMLElement, WarChatMarkdownProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (tableTools !== undefined) node.tableTools = tableTools;
       if (source !== undefined) node.source = source;
       if (streaming !== undefined) node.streaming = streaming;
       if (incompleteLinkMode !== undefined)

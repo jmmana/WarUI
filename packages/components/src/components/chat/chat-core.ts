@@ -13,7 +13,15 @@ export type ChatPart =
       name: string;
       input?: unknown;
       output?: unknown;
-      state: 'pending' | 'running' | 'done' | 'error';
+      state:
+        | 'pending'
+        | 'running'
+        | 'done'
+        | 'error'
+        | 'approval-requested'
+        | 'denied';
+      /** Set by the host after the reader decided. */
+      approved?: boolean;
     }
   | { type: 'source'; url: string; title?: string }
   | { type: 'file'; name: string; url?: string; mime?: string }
@@ -28,6 +36,10 @@ export interface ChatMessage {
   author?: { name?: string; avatar?: string };
   /** Human-readable reason shown when `status` is `error`. */
   error?: string;
+  /** Why generation ended (`stop`, `length`, `content-filter`, ...); `length` shows the cut-off note and the Continue action. */
+  finishReason?: string;
+  /** Suggested next questions, shown under the last finished answer. */
+  followUps?: string[];
   meta?: Record<string, unknown>;
 }
 
@@ -407,4 +419,10 @@ export function normalizeMessageCached(raw: unknown): ChatMessage | null {
   const value = normalizeMessage(raw);
   normalized.set(raw, value);
   return value;
+}
+
+/** Local calendar day of a timestamp, as `YYYY-M-D`. */
+export function dayKey(time: number): string {
+  const d = new Date(time);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }

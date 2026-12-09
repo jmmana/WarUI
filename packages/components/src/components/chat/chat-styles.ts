@@ -48,6 +48,44 @@ export const chatStyles = css`
     display: flex;
     flex-direction: column;
     gap: var(--war-chat-gap, var(--war-space-md, 1rem));
+    inline-size: 100%;
+    max-inline-size: var(--war-chat-content-max-width, none);
+    margin-inline: auto;
+  }
+  :host([density='compact']) {
+    --war-chat-gap: var(--war-space-xs, 0.25rem);
+    --war-chat-padding: var(--war-space-sm, 0.5rem);
+  }
+  :host([density='spacious']) {
+    --war-chat-gap: var(--war-space-lg, 1.5rem);
+    --war-chat-padding: var(--war-space-lg, 1.5rem);
+  }
+  [part='date-separator'] {
+    display: flex;
+    align-items: center;
+    gap: var(--war-space-sm, 0.5rem);
+    color: var(--war-color-on-surface-muted, inherit);
+    font-size: var(--war-font-size-sm, 0.875rem);
+  }
+  [part='date-separator']::before,
+  [part='date-separator']::after {
+    content: '';
+    flex: 1;
+    border-block-start: var(--war-border-width, 1px) solid
+      var(--war-color-border, currentColor);
+  }
+  [part='suggestions'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--war-space-xs, 0.25rem);
+    padding-inline: var(--war-chat-padding, var(--war-space-md, 1rem));
+  }
+  [part='disclaimer'] {
+    margin: 0;
+    padding-inline: var(--war-chat-padding, var(--war-space-md, 1rem));
+    color: var(--war-color-on-surface-muted, inherit);
+    font-size: var(--war-font-size-sm, 0.875rem);
+    text-align: center;
   }
   [part='log'][data-layout='center'] {
     justify-content: center;
@@ -338,6 +376,45 @@ export const messageStyles = css`
     background: var(--war-color-surface-variant, transparent);
     font-size: 0.625rem;
   }
+  [part='header'] {
+    display: flex;
+    align-items: center;
+    gap: var(--war-space-xs, 0.25rem);
+    font-size: var(--war-font-size-sm, 0.875rem);
+  }
+  [part='time'] {
+    color: var(--war-color-on-surface-muted, inherit);
+  }
+  [part='caret'] {
+    display: inline-block;
+    inline-size: 0.5ch;
+    block-size: 1em;
+    vertical-align: text-bottom;
+    background: currentColor;
+    opacity: 0.7;
+  }
+  :host([data-motion='full']) [part='caret'] {
+    animation: war-chat-pulse 1s steps(2, jump-none) infinite;
+  }
+  [part='cut-off'],
+  [part='approval'],
+  [part='follow-ups'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--war-space-xs, 0.25rem);
+  }
+  [part='action-menu'] [role='menu'] {
+    display: flex;
+    flex-direction: column;
+  }
+  :host([show-time='hover']) [part='time'] {
+    opacity: 0;
+  }
+  :host([show-time='hover']:hover) [part='time'],
+  :host([show-time='hover']:focus-within) [part='time'] {
+    opacity: 1;
+  }
   [part='stopped'] {
     color: var(--war-color-on-surface-muted, inherit);
     font-size: var(--war-font-size-sm, 0.875rem);
@@ -442,6 +519,54 @@ export const indicatorStyles = css`
   }
   :host([data-motion='reduced']) [part='dot'] {
     animation: war-chat-pulse 2s ease-in-out 2;
+  }
+  :host([variant='pulse']) [part='dot']:not(:first-child),
+  :host([variant='ring']) [part='dot']:not(:first-child) {
+    display: none;
+  }
+  :host([variant='pulse']) [part='dot'] {
+    inline-size: calc(var(--war-chat-dot-size, 0.5rem) * 1.5);
+    block-size: calc(var(--war-chat-dot-size, 0.5rem) * 1.5);
+  }
+  :host([variant='pulse'][data-motion='full']) [part='dot'] {
+    animation: war-chat-pulse 1.4s ease-in-out infinite;
+  }
+  :host([variant='ring']) [part='dot'] {
+    inline-size: calc(var(--war-chat-dot-size, 0.5rem) * 2.5);
+    block-size: calc(var(--war-chat-dot-size, 0.5rem) * 2.5);
+    background: transparent;
+    border: 2px solid
+      var(--war-chat-dot-color, var(--war-color-on-surface-muted, currentColor));
+    border-block-start-color: transparent;
+    opacity: 0.8;
+  }
+  :host([variant='ring'][data-motion='full']) [part='dot'] {
+    animation: war-chat-spin 0.9s linear infinite;
+  }
+  :host([variant='bars']) [part='dot'] {
+    inline-size: calc(var(--war-chat-dot-size, 0.5rem) * 0.6);
+    block-size: calc(var(--war-chat-dot-size, 0.5rem) * 2);
+    border-radius: 1px;
+  }
+  :host([variant='bars'][data-motion='full']) [part='dot'] {
+    animation: war-chat-bars 1s ease-in-out infinite;
+  }
+  :host([variant='wave'][data-motion='full']) [part='dot'] {
+    animation: war-chat-bounce 0.9s ease-in-out infinite;
+  }
+  @keyframes war-chat-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes war-chat-bars {
+    0%,
+    100% {
+      transform: scaleY(0.4);
+    }
+    50% {
+      transform: scaleY(1);
+    }
   }
   @keyframes war-chat-bounce {
     0%,

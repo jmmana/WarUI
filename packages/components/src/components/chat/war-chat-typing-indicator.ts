@@ -4,6 +4,8 @@ import { WarElement } from '../../base/war-element.js';
 import { chatMessages } from './chat-messages.js';
 import { indicatorStyles } from './chat-styles.js';
 
+export type WarChatIndicatorVariant =
+  'dots' | 'pulse' | 'wave' | 'bars' | 'ring';
 export type WarChatMotion = 'auto' | 'full' | 'reduced' | 'none';
 
 /** Resolves `auto` against the user's reduced-motion preference. */
@@ -22,6 +24,7 @@ export function resolveChatMotion(
  * Three-dot typing indicator (CHAT-A02-F01).
  * @tag war-chat-typing-indicator
  * @attr {WarChatMotion} motion - `auto | full | reduced | none`.
+ * @attr {WarChatIndicatorVariant} variant - `dots | pulse | wave | bars | ring`.
  * @attr label - Accessible name; defaults to the localized "Assistant is typing".
  * @csspart dot - One of the three dots.
  * @cssprop --war-chat-dot-size
@@ -31,16 +34,19 @@ export class WarChatTypingIndicator extends WarElement {
   static override styles = [WarElement.styles, indicatorStyles];
   static override properties = {
     motion: { reflect: true },
+    variant: { reflect: true },
     label: { type: String },
     locale: { type: String },
   };
   declare motion: WarChatMotion;
+  declare variant: WarChatIndicatorVariant;
   declare label: string;
   declare locale: string;
 
   constructor() {
     super();
     this.motion = 'auto';
+    this.variant = 'dots';
     this.label = '';
     this.locale = '';
   }
