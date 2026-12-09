@@ -206,7 +206,10 @@ is clean again. A new `rowData` array is a new baseline. `sync.send(change,
 { signal, attempt, version })` stores one row; reject with `{ status, message,
 server, errors }`. The log stays in memory and is never sent anywhere.
 
-Rows need a stable id (`getRowId` or an `id` field): without one a row is known
+Rows need a stable id: `gridOptions.getRowId` (or `config.getRowId`), or an `id`
+field. When every row has a distinct `id` (text or number) the grid uses it, so
+selection, events (`rowId`) and pending changes follow a row through a refreshed
+or reordered `rowData`. Without one a row is known
 by its position, which a deletion shifts. When `send` resolves with a row that
 has another id (a key assigned by the server), the row and its history follow
 it. Assigning a new `changes` object with the same shape, as a framework does on
