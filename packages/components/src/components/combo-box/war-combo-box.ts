@@ -3,8 +3,6 @@ import {
   MultiValueModel,
   tokenize,
   type AsyncSourceOptions,
-  type BlurBehavior,
-  type EscapeBehavior,
   type GroupHeaderRow,
   type MultiChange,
   type MultiChangeReason,
@@ -33,7 +31,8 @@ const STRATEGY = {
   none: 'substring',
 } as const;
 
-type Accessor = (item: unknown) => unknown;
+/** Options of the async source behind `dataSource`. */
+export type WarComboBoxSourceOptions = Partial<AsyncSourceOptions<unknown>>;
 
 /** What an option template knows about its row. */
 export interface WarComboBoxRow {
@@ -301,15 +300,15 @@ export class WarComboBox extends WarAutocomplete {
   /** Selected values of a multiple selection. */
   declare values: readonly unknown[] | undefined;
   declare defaultValues: readonly unknown[] | undefined;
-  declare textAccessor: Accessor | undefined;
-  declare valueAccessor: Accessor | undefined;
+  declare textAccessor: ((item: unknown) => unknown) | undefined;
+  declare valueAccessor: ((item: unknown) => unknown) | undefined;
   declare disabledAccessor: ((item: unknown) => boolean) | undefined;
-  declare descriptionAccessor: Accessor | undefined;
+  declare descriptionAccessor: ((item: unknown) => unknown) | undefined;
   declare compareWith: ((a: unknown, b: unknown) => boolean) | undefined;
   /** Controlled input text; `undefined` leaves the field in charge. */
   declare inputText: string | undefined;
-  declare blurBehavior: BlurBehavior;
-  declare escapeBehavior: EscapeBehavior;
+  declare blurBehavior: 'revert' | 'keep' | 'commit' | 'clear';
+  declare escapeBehavior: 'close-only' | 'revert' | 'clear';
   declare creatable: boolean;
   declare createLabel: string;
   declare createValue: ((text: string) => unknown) | undefined;
@@ -382,7 +381,7 @@ export class WarComboBox extends WarAutocomplete {
   declare stickyGroups: boolean;
   declare collapsibleGroups: boolean;
   declare selectableGroups: boolean;
-  declare sourceOptions: Partial<AsyncSourceOptions<unknown>> | undefined;
+  declare sourceOptions: WarComboBoxSourceOptions | undefined;
   /** Extra request parameters; changing them fetches again. */
   declare sourceParams: unknown;
   /** Rewrites each request before the data source sees it. */

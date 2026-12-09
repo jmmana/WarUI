@@ -6,6 +6,7 @@ import type {
   WarComboBoxMessages,
   WarComboBoxPredicate,
   WarComboBoxRow,
+  WarComboBoxSourceOptions,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -27,14 +28,14 @@ type NativeElement = HTMLElement & {
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: Accessor | undefined;
-  valueAccessor?: Accessor | undefined;
+  textAccessor?: ((item: unknown) => unknown) | undefined;
+  valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
-  descriptionAccessor?: Accessor | undefined;
+  descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
   inputText?: string | undefined;
-  blurBehavior?: BlurBehavior;
-  escapeBehavior?: EscapeBehavior;
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
   creatable?: boolean;
   createLabel?: string;
   createValue?: ((text: string) => unknown) | undefined;
@@ -97,7 +98,7 @@ type NativeElement = HTMLElement & {
   stickyGroups?: boolean;
   collapsibleGroups?: boolean;
   selectableGroups?: boolean;
-  sourceOptions?: Partial<AsyncSourceOptions<unknown>> | undefined;
+  sourceOptions?: WarComboBoxSourceOptions | undefined;
   sourceParams?: unknown;
   prepareRequest?: ((context: { query: string }) => object) | undefined;
   infiniteScroll?: boolean;
@@ -282,14 +283,14 @@ export interface WarComboBoxProps extends Omit<
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: Accessor | undefined;
-  valueAccessor?: Accessor | undefined;
+  textAccessor?: ((item: unknown) => unknown) | undefined;
+  valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
-  descriptionAccessor?: Accessor | undefined;
+  descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
   inputText?: string | undefined;
-  blurBehavior?: BlurBehavior;
-  escapeBehavior?: EscapeBehavior;
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
   creatable?: boolean;
   createLabel?: string;
   createValue?: ((text: string) => unknown) | undefined;
@@ -352,7 +353,7 @@ export interface WarComboBoxProps extends Omit<
   stickyGroups?: boolean;
   collapsibleGroups?: boolean;
   selectableGroups?: boolean;
-  sourceOptions?: Partial<AsyncSourceOptions<unknown>> | undefined;
+  sourceOptions?: WarComboBoxSourceOptions | undefined;
   sourceParams?: unknown;
   prepareRequest?: ((context: { query: string }) => object) | undefined;
   infiniteScroll?: boolean;
