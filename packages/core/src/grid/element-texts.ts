@@ -91,6 +91,13 @@ export interface WarGridTexts {
   readonly logExport: string;
   readonly panelColumns: string;
   readonly panelFilters: string;
+  readonly panelPivot: string;
+  readonly pivotRole: string;
+  readonly pivotNone: string;
+  readonly pivotRows: string;
+  readonly pivotColumns: string;
+  readonly pivotValues: string;
+  readonly pivotAggregate: string;
   readonly sideBarLabel: string;
   readonly resizePanel: string;
   readonly selectAllColumns: string;
@@ -220,6 +227,13 @@ const english: WarGridTexts = {
   logExport: 'Export JSON',
   panelColumns: 'Columns',
   panelFilters: 'Filters',
+  panelPivot: 'Pivot',
+  pivotRole: 'Use in pivot',
+  pivotNone: 'Not used',
+  pivotRows: 'Row group',
+  pivotColumns: 'Column label',
+  pivotValues: 'Value',
+  pivotAggregate: 'Aggregation',
   sideBarLabel: 'Tool panels',
   resizePanel: 'Resize panel',
   selectAllColumns: 'All columns',
@@ -346,6 +360,13 @@ const spanish: WarGridTexts = {
   logExport: 'Exportar JSON',
   panelColumns: 'Columnas',
   panelFilters: 'Filtros',
+  panelPivot: 'Pivote',
+  pivotRole: 'Uso en el pivote',
+  pivotNone: 'Sin usar',
+  pivotRows: 'Grupo de filas',
+  pivotColumns: 'Etiqueta de columna',
+  pivotValues: 'Valor',
+  pivotAggregate: 'Agregación',
   sideBarLabel: 'Paneles de herramientas',
   resizePanel: 'Cambiar el ancho del panel',
   selectAllColumns: 'Todas las columnas',
