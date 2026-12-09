@@ -88,6 +88,10 @@ public partial class WarDropdownButton : IAsyncDisposable
     [Parameter] public JsonElement? Values { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public string? MenuBar { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public bool? LazyPanel { get; set; }
+    [Parameter] public bool? HoverSwitch { get; set; }
     [Parameter] public double? MinSelected { get; set; }
     [Parameter] public double? MaxSelected { get; set; }
     [Parameter] public string? LimitMessage { get; set; }
@@ -315,6 +319,10 @@ public partial class WarDropdownButton : IAsyncDisposable
         ["multiple"] = Multiple,
         ["default-value"] = DefaultValue,
         ["close-on-select"] = CloseOnSelect,
+        ["menu-bar"] = MenuBar,
+        ["brand"] = Brand,
+        ["lazy-panel"] = LazyPanel,
+        ["hover-switch"] = HoverSwitch,
         ["min-selected"] = MinSelected,
         ["max-selected"] = MaxSelected,
         ["limit-message"] = LimitMessage,
@@ -526,6 +534,10 @@ public partial class WarDropdownButton : IAsyncDisposable
             ["values"] = Values,
             ["defaultValue"] = DefaultValue,
             ["closeOnSelect"] = CloseOnSelect,
+            ["menuBar"] = MenuBar,
+            ["brand"] = Brand,
+            ["lazyPanel"] = LazyPanel,
+            ["hoverSwitch"] = HoverSwitch,
             ["minSelected"] = MinSelected,
             ["maxSelected"] = MaxSelected,
             ["limitMessage"] = LimitMessage,
