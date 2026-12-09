@@ -72,15 +72,11 @@ import {
   type JsonExportOptions,
 } from './json-export.js';
 import type { StreamWorkerLike } from './stream-worker.js';
-import {
-  runStreamingExport,
-  type StreamExportOptions,
-} from './streaming-export.js';
-import {
-  streamImport,
-  type StreamImportInput,
-  type StreamImportOptions,
-  type StreamImportResult,
+import type { StreamExportOptions } from './streaming-export.js';
+import type {
+  StreamImportInput,
+  StreamImportOptions,
+  StreamImportResult,
 } from './streaming-import.js';
 import {
   runExport,
@@ -2219,28 +2215,30 @@ function createGridCore<TRow extends object>(
             field: column.field ?? column.id,
             ...(column.header !== undefined && { header: column.header }),
           }));
-      return streamImport(
-        input,
-        {
-          columns,
-          createWorker: createExportWorker,
-          commit: (rows, info) => {
-            active();
-            importer.commit(rows as unknown as readonly TRow[], {
-              mode: mode === 'replace' && !info.first ? 'append' : mode,
-              ...(streamOptions.keyField !== undefined && {
-                keyField: streamOptions.keyField,
-              }),
-            });
+      return import('./streaming-import.js').then((streaming) =>
+        streaming.streamImport(
+          input,
+          {
+            columns,
+            createWorker: createExportWorker,
+            commit: (rows, info) => {
+              active();
+              importer.commit(rows as unknown as readonly TRow[], {
+                mode: mode === 'replace' && !info.first ? 'append' : mode,
+                ...(streamOptions.keyField !== undefined && {
+                  keyField: streamOptions.keyField,
+                }),
+              });
+            },
           },
-        },
-        {
-          ...streamOptions,
-          onProgress: (progress) => {
-            streamOptions.onProgress?.(progress);
-            events.emit('importProgress', progress);
+          {
+            ...streamOptions,
+            onProgress: (progress) => {
+              streamOptions.onProgress?.(progress);
+              events.emit('importProgress', progress);
+            },
           },
-        },
+        ),
       );
     },
     notifyFileDrop(file) {
@@ -2456,6 +2454,7 @@ function createGridCore<TRow extends object>(
       return result;
     },
     getVisibleRows: () => getRowModel().visible,
+    // Streaming export and import load on first use.
     print: (printOptions) =>
       runPrint(
         {
@@ -2482,20 +2481,22 @@ function createGridCore<TRow extends object>(
     runExport: (options) => {
       active();
       if ((options as { readonly stream?: unknown }).stream === true)
-        return runStreamingExport<TRow>(
-          {
-            grid: api,
-            events,
-            gridLocale,
-            getRows: (scope) => getExportRows(scope),
-            remoteSource: streamRemoteSource,
-            createWorker: createExportWorker,
-            onError: (columnId, error) =>
-              events.emit('exportError', { columnId, error }),
-            onDuplicate: (columnIds) =>
-              events.emit('export:duplicate-columns', { columnIds }),
-          },
-          options as ExportStartOptions & StreamExportOptions<TRow>,
+        return import('./streaming-export.js').then((streaming) =>
+          streaming.runStreamingExport<TRow>(
+            {
+              grid: api,
+              events,
+              gridLocale,
+              getRows: (scope) => getExportRows(scope),
+              remoteSource: streamRemoteSource,
+              createWorker: createExportWorker,
+              onError: (columnId, error) =>
+                events.emit('exportError', { columnId, error }),
+              onDuplicate: (columnIds) =>
+                events.emit('export:duplicate-columns', { columnIds }),
+            },
+            options as ExportStartOptions & StreamExportOptions<TRow>,
+          ),
         );
       return runExport(
         { events },
