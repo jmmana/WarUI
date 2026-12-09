@@ -9,6 +9,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarWordCloudHoverEffect,
   WarWordCloudLayoutMode,
   WarWordCloudOverflow,
@@ -59,7 +60,7 @@ type NativeElement = HTMLElement & {
   fontSizeStep?: number;
   minFontWeight?: number;
   maxFontWeight?: number;
-  lineHeight?: number;
+  lineHeight?: number | undefined;
   fontFamily?: string;
   animated?: boolean;
   layoutMode?: WarWordCloudLayoutMode;
@@ -121,6 +122,8 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
 };
 
 export const WarWordCloud = defineComponent({
@@ -161,7 +164,7 @@ export const WarWordCloud = defineComponent({
     fontSizeStep: Number,
     minFontWeight: Number,
     maxFontWeight: Number,
-    lineHeight: Number,
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
     fontFamily: String,
     animated: { type: Boolean, default: undefined },
     layoutMode: { type: null as unknown as PropType<WarWordCloudLayoutMode> },
@@ -263,6 +266,8 @@ export const WarWordCloud = defineComponent({
     patterns: { type: Boolean, default: undefined },
     gradient: { type: Boolean, default: undefined },
     exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -403,6 +408,9 @@ export const WarWordCloud = defineComponent({
         if (props.patterns !== undefined) node.patterns = props.patterns;
         if (props.gradient !== undefined) node.gradient = props.gradient;
         if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );

@@ -10,6 +10,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarHierarchyColorMode,
   WarHierarchyLabels,
   WarHierarchyNote,
@@ -124,6 +125,9 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 export interface WarSunburstProps extends Omit<
@@ -225,6 +229,9 @@ export interface WarSunburstProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -337,6 +344,9 @@ export interface WarSunburstProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -453,6 +463,9 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       patterns,
       gradient,
       exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -576,6 +589,9 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

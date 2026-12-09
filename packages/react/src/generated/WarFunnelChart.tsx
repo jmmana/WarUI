@@ -10,6 +10,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarFunnelChartStageContext,
   WarFunnelChartVariant,
 } from '@warlockcode/warui';
@@ -43,6 +44,8 @@ type NativeElement = HTMLElement & {
   labels?: 'inside' | 'beside' | 'none';
   labelTemplate?: string;
   labelStages?: string[] | undefined;
+  labelOverflow?: string;
+  leaderLines?: boolean;
   annotations?: { key: string; text: string }[] | undefined;
   bottleneck?: number;
   percentInput?: boolean;
@@ -100,6 +103,9 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 export interface WarFunnelChartProps extends Omit<
@@ -123,6 +129,8 @@ export interface WarFunnelChartProps extends Omit<
   | 'labels'
   | 'labelTemplate'
   | 'labelStages'
+  | 'labelOverflow'
+  | 'leaderLines'
   | 'annotations'
   | 'bottleneck'
   | 'percentInput'
@@ -180,6 +188,9 @@ export interface WarFunnelChartProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -213,6 +224,8 @@ export interface WarFunnelChartProps extends Omit<
   labels?: 'inside' | 'beside' | 'none';
   labelTemplate?: string;
   labelStages?: string[] | undefined;
+  labelOverflow?: string;
+  leaderLines?: boolean;
   annotations?: { key: string; text: string }[] | undefined;
   bottleneck?: number;
   percentInput?: boolean;
@@ -270,6 +283,9 @@ export interface WarFunnelChartProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -307,6 +323,8 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       labels,
       labelTemplate,
       labelStages,
+      labelOverflow,
+      leaderLines,
       annotations,
       bottleneck,
       percentInput,
@@ -364,6 +382,9 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       patterns,
       gradient,
       exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -407,6 +428,8 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       if (labels !== undefined) node.labels = labels;
       if (labelTemplate !== undefined) node.labelTemplate = labelTemplate;
       if (labelStages !== undefined) node.labelStages = labelStages;
+      if (labelOverflow !== undefined) node.labelOverflow = labelOverflow;
+      if (leaderLines !== undefined) node.leaderLines = leaderLines;
       if (annotations !== undefined) node.annotations = annotations;
       if (bottleneck !== undefined) node.bottleneck = bottleneck;
       if (percentInput !== undefined) node.percentInput = percentInput;
@@ -465,6 +488,9 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };
