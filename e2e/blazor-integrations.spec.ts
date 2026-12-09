@@ -38,6 +38,18 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Input group')).toContainText('warui.dev');
     });
 
+    test('raises the candlestick chart candle click in C#', async ({
+      page,
+    }) => {
+      await expect(model(page, 'Candlestick chart')).toHaveText('none');
+      await section(page, 'Candlestick chart')
+        .locator('.mark[data-key="2026-01-06T00:00:00.000Z"]')
+        .click();
+      await expect(model(page, 'Candlestick chart')).toHaveText(
+        '2026-01-06T00:00:00.000Z',
+      );
+    });
+
     test('binds the lightbox and the tour', async ({ page }) => {
       for (const [name, trigger] of [
         ['Lightbox', 'View photo'],

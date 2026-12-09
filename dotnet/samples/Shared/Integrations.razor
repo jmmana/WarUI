@@ -84,6 +84,11 @@
         <output aria-label="Split button model">@(splitOpen == true ? "open" : "closed") @saved</output>
     </section>
 
+    <section aria-label="Candlestick chart">
+        <WarCandlestickChart Label="Prices" Data="CandleData" VisibleCount="3" OnItemClick="PickCandle" />
+        <output aria-label="Candlestick chart model">@(candlePicked ?? "none")</output>
+    </section>
+
     <h2 id="intro">Introduction</h2>
     <p style="min-block-size: 60vh">First section.</p>
     <h2 id="usage">Usage</h2>
@@ -93,6 +98,15 @@
 @code {
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
     private static string Show(JsonElement? value) => value?.GetRawText() ?? "";
+
+    private static readonly JsonElement CandleData = Json(new[]
+    {
+        new { time = "2026-01-05T00:00:00.000Z", open = 100, high = 104, low = 98, close = 103, volume = 900 },
+        new { time = "2026-01-06T00:00:00.000Z", open = 103, high = 107, low = 101, close = 102, volume = 1100 },
+        new { time = "2026-01-07T00:00:00.000Z", open = 102, high = 108, low = 100, close = 107, volume = 1300 },
+    });
+    private string? candlePicked;
+    private void PickCandle(JsonElement detail) => candlePicked = detail.GetProperty("key").GetString();
 
     private static readonly JsonElement Fruits = Json(new[]
     {
