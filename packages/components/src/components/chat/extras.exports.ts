@@ -16,3 +16,4 @@ export {
   type WarChatExtraMessages,
 } from './extras/i18n.js';
 export * from './extras/message-tools.js';
+export * from './extras/input-tools.js';

@@ -325,7 +325,7 @@ export class WarChatReadAloud extends WarChatExtra {
     chunks.forEach((chunk, i) => {
       const u = new SpeechSynthesisUtterance(chunk);
       u.rate = this.rate;
-      u.lang = this.lang;
+      u.lang = this.tongue;
       if (i === chunks.length - 1)
         u.onend = () => {
           this.speaking = false;

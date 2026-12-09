@@ -77,7 +77,7 @@ export function extraExample(demo: ExtraDemo): Example {
 }
 
 /** Creates an element with properties assigned and appends it. */
-export function mount<T extends HTMLElement>(
+export function mount<T extends HTMLElement = HTMLElement>(
   target: HTMLElement,
   tag: string,
   props: Record<string, unknown> = {},

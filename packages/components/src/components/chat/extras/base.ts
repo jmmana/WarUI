@@ -21,14 +21,14 @@ export abstract class WarChatExtra extends WarElement {
   }
 
   protected get t(): WarChatExtraMessages {
-    return extraMessages(this.lang, this.labels);
+    return extraMessages(this.tongue, this.labels);
   }
 
   protected f(
     template: string,
     values: Record<string, string | number> = {},
   ): string {
-    return fill(template, values, this.lang);
+    return fill(template, values, this.tongue);
   }
 
   protected get reducedMotion(): boolean {
@@ -48,6 +48,14 @@ export const extraStyles = css`
   }
   :host([hidden]) {
     display: none;
+  }
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   button {
     font: inherit;
