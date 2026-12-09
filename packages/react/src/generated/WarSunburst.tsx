@@ -23,6 +23,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -235,6 +236,9 @@ export interface WarSunburstProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
+  | 'centerContent'
 > {
   variant?: WarSunburstVariant;
   innerRadius?: number;
@@ -344,6 +348,9 @@ export interface WarSunburstProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  centerContent?: ReactNode;
 }
 
 export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
@@ -457,6 +464,10 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      centerContent,
+      children,
       ...attributes
     },
     ref,
@@ -627,6 +638,31 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       };
     });
 
-    return createElement('war-sunburst', { ...attributes, ref: element });
+    return createElement(
+      'war-sunburst',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      centerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'center', style: { display: 'contents' } },
+            centerContent,
+          )
+        : null,
+    );
   },
 );

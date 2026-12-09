@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -381,6 +382,11 @@ export interface WarButtonGroupProps extends Omit<
   | 'onLocalechange'
   | 'onButtonGroupError'
   | 'onButtonGroupDiagnostics'
+  | 'headerContent'
+  | 'captionContent'
+  | 'menuContent'
+  | 'tooltipContent'
+  | 'emptyContent'
 > {
   orientation?: 'horizontal' | 'vertical';
   attached?: boolean;
@@ -777,6 +783,11 @@ export interface WarButtonGroupProps extends Omit<
   onButtonGroupDiagnostics?: (
     event: CustomEvent<{ localOnly: true; enabled: boolean }>,
   ) => void;
+  headerContent?: ReactNode;
+  captionContent?: ReactNode;
+  menuContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
@@ -931,6 +942,12 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       onLocalechange,
       onButtonGroupError,
       onButtonGroupDiagnostics,
+      headerContent,
+      captionContent,
+      menuContent,
+      tooltipContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1452,6 +1469,45 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       };
     });
 
-    return createElement('war-button-group', { ...attributes, ref: element });
+    return createElement(
+      'war-button-group',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      captionContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'caption', style: { display: 'contents' } },
+            captionContent,
+          )
+        : null,
+      menuContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'menu', style: { display: 'contents' } },
+            menuContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

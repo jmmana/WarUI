@@ -28,6 +28,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -230,6 +231,8 @@ export interface WarWordCloudProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   words?: WarWordCloudWord[] | undefined;
   corpus?: string;
@@ -334,6 +337,8 @@ export interface WarWordCloudProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
@@ -442,6 +447,9 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -608,6 +616,24 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       };
     });
 
-    return createElement('war-word-cloud', { ...attributes, ref: element });
+    return createElement(
+      'war-word-cloud',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

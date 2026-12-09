@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -267,6 +268,9 @@ export interface WarTabsProps extends Omit<
   | 'onReorder'
   | 'onRename'
   | 'onError'
+  | 'extraContent'
+  | 'emptyContent'
+  | 'tooltipContent'
 > {
   items?: WarTabsItem[];
   value?: string;
@@ -405,6 +409,9 @@ export interface WarTabsProps extends Omit<
   ) => void;
   onRename?: (event: CustomEvent<{ value: string; label: string }>) => void;
   onError?: (event: CustomEvent<{ source: string; message: string }>) => void;
+  extraContent?: ReactNode;
+  emptyContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
@@ -529,6 +536,10 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
     onReorder,
     onRename,
     onError,
+    extraContent,
+    emptyContent,
+    tooltipContent,
+    children,
     ...attributes
   },
   ref,
@@ -701,5 +712,30 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
     };
   });
 
-  return createElement('war-tabs', { ...attributes, ref: element });
+  return createElement(
+    'war-tabs',
+    { ...attributes, ref: element },
+    children,
+    extraContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'extra', style: { display: 'contents' } },
+          extraContent,
+        )
+      : null,
+    emptyContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'empty', style: { display: 'contents' } },
+          emptyContent,
+        )
+      : null,
+    tooltipContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'tooltip', style: { display: 'contents' } },
+          tooltipContent,
+        )
+      : null,
+  );
 });

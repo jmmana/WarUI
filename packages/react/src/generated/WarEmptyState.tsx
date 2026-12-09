@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 import type {
@@ -117,6 +118,12 @@ export interface WarEmptyStateProps extends Omit<
   | 'onHide'
   | 'onInteraction'
   | 'onError'
+  | 'imageContent'
+  | 'emptyContent'
+  | 'tooltipContent'
+  | 'titleContent'
+  | 'bodyContent'
+  | 'actionsContent'
 > {
   title?: string;
   description?: string;
@@ -219,6 +226,12 @@ export interface WarEmptyStateProps extends Omit<
   onHide?: (event: WarEmptyStateEventMap['war-hide']) => void;
   onInteraction?: (event: WarEmptyStateEventMap['war-interaction']) => void;
   onError?: (event: WarEmptyStateEventMap['war-error']) => void;
+  imageContent?: ReactNode;
+  emptyContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  titleContent?: ReactNode;
+  bodyContent?: ReactNode;
+  actionsContent?: ReactNode;
 }
 
 export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
@@ -325,6 +338,13 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       onHide,
       onInteraction,
       onError,
+      imageContent,
+      emptyContent,
+      tooltipContent,
+      titleContent,
+      bodyContent,
+      actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -468,6 +488,52 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       };
     });
 
-    return createElement('war-empty-state', { ...attributes, ref: element });
+    return createElement(
+      'war-empty-state',
+      { ...attributes, ref: element },
+      children,
+      imageContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'image', style: { display: 'contents' } },
+            imageContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      titleContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'title', style: { display: 'contents' } },
+            titleContent,
+          )
+        : null,
+      bodyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'body', style: { display: 'contents' } },
+            bodyContent,
+          )
+        : null,
+      actionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'actions', style: { display: 'contents' } },
+            actionsContent,
+          )
+        : null,
+    );
   },
 );

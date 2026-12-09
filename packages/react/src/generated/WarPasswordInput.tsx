@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -178,6 +179,10 @@ export interface WarPasswordInputProps extends Omit<
   | 'onPasskeyRequest'
   | 'onRememberChange'
   | 'onContinue'
+  | 'toggleContent'
+  | 'prefixContent'
+  | 'suffixContent'
+  | 'helpContent'
 > {
   value?: string;
   name?: string;
@@ -255,6 +260,10 @@ export interface WarPasswordInputProps extends Omit<
   onPasskeyRequest?: (event: CustomEvent<unknown>) => void;
   onRememberChange?: (event: CustomEvent<unknown>) => void;
   onContinue?: (event: CustomEvent<unknown>) => void;
+  toggleContent?: ReactNode;
+  prefixContent?: ReactNode;
+  suffixContent?: ReactNode;
+  helpContent?: ReactNode;
 }
 
 export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
@@ -336,6 +345,11 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
       onPasskeyRequest,
       onRememberChange,
       onContinue,
+      toggleContent,
+      prefixContent,
+      suffixContent,
+      helpContent,
+      children,
       ...attributes
     },
     ref,
@@ -462,6 +476,38 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
       };
     });
 
-    return createElement('war-password-input', { ...attributes, ref: element });
+    return createElement(
+      'war-password-input',
+      { ...attributes, ref: element },
+      children,
+      toggleContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'toggle', style: { display: 'contents' } },
+            toggleContent,
+          )
+        : null,
+      prefixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'prefix', style: { display: 'contents' } },
+            prefixContent,
+          )
+        : null,
+      suffixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'suffix', style: { display: 'contents' } },
+            suffixContent,
+          )
+        : null,
+      helpContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'help', style: { display: 'contents' } },
+            helpContent,
+          )
+        : null,
+    );
   },
 );

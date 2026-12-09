@@ -23,6 +23,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -234,6 +235,13 @@ export interface WarCarouselProps extends Omit<
   | 'onAutoplayChange'
   | 'onImageError'
   | 'onA11yIssue'
+  | 'prevIconContent'
+  | 'nextIconContent'
+  | 'playIconContent'
+  | 'pauseIconContent'
+  | 'controlsContent'
+  | 'paginationContent'
+  | 'captionContent'
 > {
   items?: WarCarouselItem[];
   renderItem?: WarCarouselRenderer | null;
@@ -340,6 +348,13 @@ export interface WarCarouselProps extends Omit<
   onAutoplayChange?: (event: CustomEvent<unknown>) => void;
   onImageError?: (event: CustomEvent<unknown>) => void;
   onA11yIssue?: (event: CustomEvent<unknown>) => void;
+  prevIconContent?: ReactNode;
+  nextIconContent?: ReactNode;
+  playIconContent?: ReactNode;
+  pauseIconContent?: ReactNode;
+  controlsContent?: ReactNode;
+  paginationContent?: ReactNode;
+  captionContent?: ReactNode;
 }
 
 export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
@@ -450,6 +465,14 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
       onAutoplayChange,
       onImageError,
       onA11yIssue,
+      prevIconContent,
+      nextIconContent,
+      playIconContent,
+      pauseIconContent,
+      controlsContent,
+      paginationContent,
+      captionContent,
+      children,
       ...attributes
     },
     ref,
@@ -597,6 +620,59 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
       };
     });
 
-    return createElement('war-carousel', { ...attributes, ref: element });
+    return createElement(
+      'war-carousel',
+      { ...attributes, ref: element },
+      children,
+      prevIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'prev-icon', style: { display: 'contents' } },
+            prevIconContent,
+          )
+        : null,
+      nextIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'next-icon', style: { display: 'contents' } },
+            nextIconContent,
+          )
+        : null,
+      playIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'play-icon', style: { display: 'contents' } },
+            playIconContent,
+          )
+        : null,
+      pauseIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'pause-icon', style: { display: 'contents' } },
+            pauseIconContent,
+          )
+        : null,
+      controlsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'controls', style: { display: 'contents' } },
+            controlsContent,
+          )
+        : null,
+      paginationContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'pagination', style: { display: 'contents' } },
+            paginationContent,
+          )
+        : null,
+      captionContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'caption', style: { display: 'contents' } },
+            captionContent,
+          )
+        : null,
+    );
   },
 );

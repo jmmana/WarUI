@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -425,6 +426,21 @@ export interface WarCardProps extends Omit<
   | 'onContentStateChange'
   | 'onContentError'
   | 'onMetricsReport'
+  | 'headerContent'
+  | 'mediaContent'
+  | 'mediaReplacementContent'
+  | 'leadingContent'
+  | 'bodyContent'
+  | 'footerContent'
+  | 'actionsContent'
+  | 'badgeContent'
+  | 'overlayTopStartContent'
+  | 'overlayTopEndContent'
+  | 'overlayBottomStartContent'
+  | 'overlayBottomEndContent'
+  | 'skeletonContent'
+  | 'emptyContent'
+  | 'contextMenuContent'
 > {
   heading?: string;
   subtitle?: string;
@@ -737,6 +753,21 @@ export interface WarCardProps extends Omit<
       reducedMotion: boolean;
     }>,
   ) => void;
+  headerContent?: ReactNode;
+  mediaContent?: ReactNode;
+  mediaReplacementContent?: ReactNode;
+  leadingContent?: ReactNode;
+  bodyContent?: ReactNode;
+  footerContent?: ReactNode;
+  actionsContent?: ReactNode;
+  badgeContent?: ReactNode;
+  overlayTopStartContent?: ReactNode;
+  overlayTopEndContent?: ReactNode;
+  overlayBottomStartContent?: ReactNode;
+  overlayBottomEndContent?: ReactNode;
+  skeletonContent?: ReactNode;
+  emptyContent?: ReactNode;
+  contextMenuContent?: ReactNode;
 }
 
 export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
@@ -920,6 +951,22 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     onContentStateChange,
     onContentError,
     onMetricsReport,
+    headerContent,
+    mediaContent,
+    mediaReplacementContent,
+    leadingContent,
+    bodyContent,
+    footerContent,
+    actionsContent,
+    badgeContent,
+    overlayTopStartContent,
+    overlayTopEndContent,
+    overlayBottomStartContent,
+    overlayBottomEndContent,
+    skeletonContent,
+    emptyContent,
+    contextMenuContent,
+    children,
     ...attributes
   },
   ref,
@@ -1296,5 +1343,114 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     };
   });
 
-  return createElement('war-card', { ...attributes, ref: element });
+  return createElement(
+    'war-card',
+    { ...attributes, ref: element },
+    children,
+    headerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'header', style: { display: 'contents' } },
+          headerContent,
+        )
+      : null,
+    mediaContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'media', style: { display: 'contents' } },
+          mediaContent,
+        )
+      : null,
+    mediaReplacementContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'media-replacement', style: { display: 'contents' } },
+          mediaReplacementContent,
+        )
+      : null,
+    leadingContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'leading', style: { display: 'contents' } },
+          leadingContent,
+        )
+      : null,
+    bodyContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'body', style: { display: 'contents' } },
+          bodyContent,
+        )
+      : null,
+    footerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'footer', style: { display: 'contents' } },
+          footerContent,
+        )
+      : null,
+    actionsContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'actions', style: { display: 'contents' } },
+          actionsContent,
+        )
+      : null,
+    badgeContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'badge', style: { display: 'contents' } },
+          badgeContent,
+        )
+      : null,
+    overlayTopStartContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'overlay-top-start', style: { display: 'contents' } },
+          overlayTopStartContent,
+        )
+      : null,
+    overlayTopEndContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'overlay-top-end', style: { display: 'contents' } },
+          overlayTopEndContent,
+        )
+      : null,
+    overlayBottomStartContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'overlay-bottom-start', style: { display: 'contents' } },
+          overlayBottomStartContent,
+        )
+      : null,
+    overlayBottomEndContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'overlay-bottom-end', style: { display: 'contents' } },
+          overlayBottomEndContent,
+        )
+      : null,
+    skeletonContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'skeleton', style: { display: 'contents' } },
+          skeletonContent,
+        )
+      : null,
+    emptyContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'empty', style: { display: 'contents' } },
+          emptyContent,
+        )
+      : null,
+    contextMenuContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'context-menu', style: { display: 'contents' } },
+          contextMenuContent,
+        )
+      : null,
+  );
 });

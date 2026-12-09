@@ -19,6 +19,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -265,6 +266,10 @@ export interface WarFabProps extends Omit<
   | 'onCollapseChange'
   | 'onAvoidChange'
   | 'onMove'
+  | 'tooltipContent'
+  | 'labelContent'
+  | 'iconContent'
+  | 'activeIconContent'
 > {
   icon?: string;
   label?: string;
@@ -449,6 +454,10 @@ export interface WarFabProps extends Omit<
   onMove?: (
     event: CustomEvent<{ x: number; y: number; reason: 'drag' | 'keyboard' }>,
   ) => void;
+  tooltipContent?: ReactNode;
+  labelContent?: ReactNode;
+  iconContent?: ReactNode;
+  activeIconContent?: ReactNode;
 }
 
 export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
@@ -574,6 +583,11 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
     onCollapseChange,
     onAvoidChange,
     onMove,
+    tooltipContent,
+    labelContent,
+    iconContent,
+    activeIconContent,
+    children,
     ...attributes
   },
   ref,
@@ -840,5 +854,37 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
     };
   });
 
-  return createElement('war-fab', { ...attributes, ref: element });
+  return createElement(
+    'war-fab',
+    { ...attributes, ref: element },
+    children,
+    tooltipContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'tooltip', style: { display: 'contents' } },
+          tooltipContent,
+        )
+      : null,
+    labelContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'label', style: { display: 'contents' } },
+          labelContent,
+        )
+      : null,
+    iconContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'icon', style: { display: 'contents' } },
+          iconContent,
+        )
+      : null,
+    activeIconContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'active-icon', style: { display: 'contents' } },
+          activeIconContent,
+        )
+      : null,
+  );
 });
