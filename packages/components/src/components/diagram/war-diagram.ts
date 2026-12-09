@@ -6,6 +6,20 @@ import {
   createDiagramViewportHistory,
   createDiagramModel,
   createDiagramViewport,
+  ER_NODE_TYPE,
+  ER_HEADER_HEIGHT,
+  ER_ROW_HEIGHT,
+  createErRelationship,
+  erCardinalityOf,
+  erColumnsOf,
+  erMarkerShape,
+  erMarkerTransform,
+  erPortPoint,
+  erPortSide,
+  refreshErTableNode,
+  routeErRelationship,
+  validateErRelationship,
+  type ErRouting,
   ensureDiagramRectVisible,
   getDiagramContentBounds,
   getDiagramVisibleNodes,
@@ -17,6 +31,7 @@ import {
   panDiagramViewport,
   resizeDiagramViewport,
   zoomDiagramViewportAt,
+  type DiagramConnector,
   type DiagramModel,
   type DiagramNode,
   type DiagramPoint,
@@ -25,6 +40,14 @@ import {
 } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+
+function badgeWidth(text: string): number {
+  return 10 + text.length * 6;
+}
+
+function badgeOffset(tags: readonly string[], index: number): number {
+  return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
+}
 
 function nodeLabel(node: DiagramNode): string {
   const label = node.data?.label;
@@ -76,6 +99,9 @@ export class WarDiagram extends WarElement {
     motionPolicy: { attribute: 'motion-policy' },
     motionDuration: { type: Number, attribute: 'motion-duration' },
     motionEasing: { attribute: 'motion-easing' },
+    relationshipRouting: { attribute: 'relationship-routing' },
+    allowSelfReference: { type: Boolean, attribute: 'allow-self-reference' },
+    connectPreview: { state: true },
     animationEnabled: { state: true },
   };
 
@@ -211,13 +237,116 @@ export class WarDiagram extends WarElement {
         stroke-width: 1;
       }
       .connector {
-        stroke: var(--war-color-on-surface-subtle);
+        stroke: var(--war-color-on-surface);
         stroke-width: 2;
       }
       .node {
         fill: var(--war-color-primary-container);
         stroke: var(--war-color-primary);
         stroke-width: 2;
+      }
+      .er-table {
+        fill: var(--war-color-surface);
+        stroke: var(--war-color-border);
+        stroke-width: 1.5;
+      }
+      .er-table.selected {
+        stroke: var(--war-color-focus-ring);
+        stroke-width: 3;
+      }
+      .er-header {
+        fill: var(--war-color-primary);
+      }
+      .er-title {
+        fill: var(--war-color-on-primary);
+        font: 600 14px var(--war-font-family);
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .er-cell {
+        fill: var(--war-color-on-surface);
+        font: 13px var(--war-font-family);
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .er-type {
+        fill: var(--war-color-on-surface);
+        font: 12px var(--war-font-family);
+        dominant-baseline: middle;
+        text-anchor: end;
+        opacity: 0.7;
+        pointer-events: none;
+      }
+      .er-row-line {
+        stroke: var(--war-color-border-subtle);
+      }
+      .er-badge {
+        fill: var(--war-color-primary-container);
+        stroke: var(--war-color-primary);
+      }
+      .er-badge-text {
+        fill: var(--war-color-on-primary-container);
+        font: 600 9px var(--war-font-family);
+        text-anchor: middle;
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .er-port {
+        fill: var(--war-color-surface);
+        stroke: var(--war-color-primary);
+        stroke-width: 1.5;
+        opacity: 0.35;
+        cursor: crosshair;
+      }
+      .diagram-node:hover .er-port,
+      .diagram-node:focus-within .er-port,
+      .er-port.target,
+      .connecting .er-port {
+        opacity: 1;
+      }
+      .er-port.target {
+        fill: var(--war-color-success);
+      }
+      .er-resize {
+        fill: transparent;
+        cursor: ew-resize;
+      }
+      .er-edge {
+        fill: none;
+        stroke: var(--war-color-on-surface);
+        stroke-width: 2;
+      }
+      .er-edge-hit {
+        fill: none;
+        stroke: transparent;
+        stroke-width: 12;
+        cursor: pointer;
+      }
+      .er-marker {
+        fill: none;
+        stroke: var(--war-color-on-surface);
+        stroke-width: 2;
+      }
+      .er-marker-circle {
+        fill: var(--war-color-surface);
+      }
+      .er-preview {
+        pointer-events: none;
+        fill: none;
+        stroke: var(--war-color-primary);
+        stroke-width: 2;
+        stroke-dasharray: 6 4;
+      }
+      .er-preview.invalid {
+        stroke: var(--war-color-danger);
+      }
+      .er-label {
+        fill: var(--war-color-on-surface);
+        font: 12px var(--war-font-family);
+        text-anchor: middle;
+        paint-order: stroke;
+        stroke: var(--war-color-surface);
+        stroke-width: 4px;
       }
       .node.selected {
         stroke: var(--war-color-focus-ring);
@@ -281,7 +410,17 @@ export class WarDiagram extends WarElement {
   declare motionPolicy: 'system' | 'always' | 'never';
   declare motionDuration: number;
   declare motionEasing: string;
+  declare relationshipRouting: 'orthogonal' | 'curved' | 'straight';
+  declare allowSelfReference: boolean;
+  declare private connectPreview:
+    { from: DiagramPoint; to: DiagramPoint; valid: boolean } | undefined;
   declare private animationEnabled: boolean;
+  private connecting:
+    { nodeId: string; portId: string; pointerId: number } | undefined;
+  private resizing:
+    | { id: string; startX: number; startWidth: number; pointerId: number }
+    | undefined;
+  private relationshipCounter = 0;
 
   private pointer:
     { id: number; x: number; y: number; pointerType: string } | undefined;
@@ -342,6 +481,8 @@ export class WarDiagram extends WarElement {
     this.motionPolicy = 'system';
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
+    this.relationshipRouting = 'orthogonal';
+    this.allowSelfReference = false;
     this.animationEnabled = false;
   }
 
@@ -629,7 +770,56 @@ export class WarDiagram extends WarElement {
         }
       }
     }
-    const nodeGroup = (event.target as Element).closest('.diagram-node');
+    const target = event.target as Element;
+    const portEl = target.closest('.er-port');
+    if (portEl && event.button === 0) {
+      const nodeId = portEl
+        .closest('.diagram-node')
+        ?.getAttribute('data-node-id');
+      const portId = portEl.getAttribute('data-port-id');
+      const node = nodeId ? this.model.getNode(nodeId) : undefined;
+      if (node && portId) {
+        const from = erPortPoint(node, portId);
+        this.connecting = {
+          nodeId: node.id,
+          portId,
+          pointerId: event.pointerId,
+        };
+        this.connectPreview = { from, to: from, valid: true };
+        try {
+          (event.currentTarget as SVGSVGElement).setPointerCapture?.(
+            event.pointerId,
+          );
+        } catch {
+          // Pointer capture is not available in every DOM.
+        }
+        return;
+      }
+    }
+    const resizeEl = target.closest('.er-resize');
+    if (resizeEl && event.button === 0) {
+      const id = resizeEl
+        .closest('.diagram-node')
+        ?.getAttribute('data-node-id');
+      const node = id ? this.model.getNode(id) : undefined;
+      if (node) {
+        this.resizing = {
+          id: node.id,
+          startX: event.clientX,
+          startWidth: node.width,
+          pointerId: event.pointerId,
+        };
+        try {
+          (event.currentTarget as SVGSVGElement).setPointerCapture?.(
+            event.pointerId,
+          );
+        } catch {
+          // Pointer capture is not available in every DOM.
+        }
+        return;
+      }
+    }
+    const nodeGroup = target.closest('.diagram-node');
     if (nodeGroup) {
       if (event.button !== 0) return;
       if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan')
@@ -688,6 +878,30 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
+    if (this.connecting && this.connecting.pointerId === event.pointerId) {
+      const point = this.clientToModel({ x: event.clientX, y: event.clientY });
+      const source = this.model.getNode(this.connecting.nodeId);
+      if (point && source) {
+        const hit = this.portAt(event);
+        this.connectPreview = {
+          from: erPortPoint(source, this.connecting.portId),
+          to: hit ? erPortPoint(hit.node, hit.portId) : point,
+          valid: !hit || !this.relationshipError(this.connecting, hit),
+        };
+      }
+      return;
+    }
+    if (this.resizing && this.resizing.pointerId === event.pointerId) {
+      const node = this.model.getNode(this.resizing.id);
+      if (node) {
+        const width =
+          this.resizing.startWidth +
+          (event.clientX - this.resizing.startX) / this.viewport.zoom;
+        this.model.updateNode(node.id, refreshErTableNode({ ...node, width }));
+        this.requestUpdate();
+      }
+      return;
+    }
     if (
       event.pointerType === 'touch' &&
       this.activePointers.has(event.pointerId)
@@ -788,6 +1002,24 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
+    if (this.resizing?.pointerId === event.pointerId) {
+      this.emit('node-resize', {
+        id: this.resizing.id,
+        node: this.model.getNode(this.resizing.id),
+      });
+      this.resizing = undefined;
+      return;
+    }
+    if (this.connecting?.pointerId === event.pointerId) {
+      const from = this.connecting;
+      this.connecting = undefined;
+      this.connectPreview = undefined;
+      if (event.type === 'pointerup') {
+        const hit = this.portAt(event);
+        if (hit) this.connectPorts(from, hit);
+      }
+      return;
+    }
     if (event.pointerType === 'touch')
       this.activePointers.delete(event.pointerId);
     if (this.pinchStart) {
@@ -935,6 +1167,121 @@ export class WarDiagram extends WarElement {
   }
 
   /** Clicks without a pointer press, such as those of assistive technology. */
+  private portAt(
+    event: PointerEvent,
+  ): { nodeId: string; portId: string; node: DiagramNode } | undefined {
+    const el =
+      this.shadowRoot?.elementFromPoint?.(event.clientX, event.clientY) ??
+      this.ownerDocument.elementFromPoint(event.clientX, event.clientY);
+    const port = el?.closest?.('.er-port');
+    const nodeId = port?.closest('.diagram-node')?.getAttribute('data-node-id');
+    const portId = port?.getAttribute('data-port-id');
+    const node = nodeId ? this.model.getNode(nodeId) : undefined;
+    return node && portId ? { nodeId: node.id, portId, node } : undefined;
+  }
+
+  private relationshipError(
+    from: { nodeId: string; portId: string },
+    to: { nodeId: string; portId: string },
+  ): string | undefined {
+    return validateErRelationship(
+      this.model.connectors,
+      { nodeId: from.nodeId, portId: from.portId },
+      { nodeId: to.nodeId, portId: to.portId },
+      { allowSelfReference: this.allowSelfReference },
+    );
+  }
+
+  /** Creates a relationship between two column ports; returns its id, or undefined when invalid. */
+  connectPorts(
+    from: { nodeId: string; portId: string },
+    to: { nodeId: string; portId: string },
+    options: Parameters<typeof createErRelationship>[3] = {},
+  ): string | undefined {
+    const error = this.relationshipError(from, to);
+    if (error) {
+      this.emit('relationship-rejected', {
+        reason: error,
+        source: from,
+        target: to,
+      });
+      return undefined;
+    }
+    let id: string;
+    do id = `rel-${(this.relationshipCounter += 1)}`;
+    while (this.model.connectors.some((c) => c.id === id));
+    const connector = createErRelationship(id, from, to, options);
+    this.model.addConnector(connector);
+    this.requestUpdate();
+    this.emit('relationship-create', { id, connector });
+    return id;
+  }
+
+  private renderRelationship(
+    connector: DiagramConnector,
+    nodeById: Map<string, DiagramNode>,
+  ) {
+    const source = nodeById.get(connector.source.nodeId);
+    const target = nodeById.get(connector.target.nodeId);
+    if (!source || !target) return '';
+    if (connector.type !== 'er-relationship')
+      return svg`<line class="connector" x1=${source.x + source.width / 2} y1=${source.y + source.height / 2} x2=${target.x + target.width / 2} y2=${target.y + target.height / 2}></line>`;
+    const route = routeErRelationship(
+      erPortPoint(source, connector.source.portId),
+      erPortSide(connector.source.portId),
+      erPortPoint(target, connector.target.portId),
+      erPortSide(connector.target.portId),
+      this.relationshipRouting,
+    );
+    const marker = (end: 'source' | 'target') => {
+      const shape = erMarkerShape(erCardinalityOf(connector, end));
+      const isSource = end === 'source';
+      return svg`<g transform=${erMarkerTransform(isSource ? route.points[0]! : route.points[route.points.length - 1]!, isSource ? route.startDir : route.endDir)}>
+        ${shape.circle ? svg`<circle class="er-marker er-marker-circle" cx=${shape.circle.cx} cy="0" r=${shape.circle.r}></circle>` : ''}
+        <path class="er-marker" d=${shape.d}></path></g>`;
+    };
+    const label = connector.data?.label;
+    return svg`<g class="er-relationship" data-connector-id=${connector.id}>
+      <path class="er-edge" d=${route.d}></path>
+      <path class="er-edge-hit" d=${route.d}></path>
+      ${marker('source')}${marker('target')}
+      ${typeof label === 'string' && label ? svg`<text class="er-label" x=${route.mid.x} y=${route.mid.y - 6}>${label}</text>` : ''}
+    </g>`;
+  }
+
+  private renderErTable(node: DiagramNode) {
+    const columns = erColumnsOf(node);
+    const selected = this.selectedIds.includes(node.id);
+    const badges = (c: (typeof columns)[number]) =>
+      [
+        c.pk ? 'PK' : '',
+        c.fk ? 'FK' : '',
+        c.unique ? 'UQ' : '',
+        c.nullable ? 'NULL' : '',
+      ].filter(Boolean);
+    return svg`<g class="diagram-node er-node${this.connecting ? ' connecting' : ''}" data-node-id=${node.id}
+        role="button" tabindex="0"
+        aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
+        @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
+        @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}>
+      <rect part="node" class=${`er-table${selected ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="6"></rect>
+      <path class="er-header" d=${`M${node.x} ${node.y + ER_HEADER_HEIGHT}V${node.y + 6}a6 6 0 0 1 6 -6H${node.x + node.width - 6}a6 6 0 0 1 6 6V${node.y + ER_HEADER_HEIGHT}Z`}></path>
+      <text class="er-title" x=${node.x + 12} y=${node.y + ER_HEADER_HEIGHT / 2}>${nodeLabel(node)}</text>
+      ${columns.map((c, i) => {
+        const y = node.y + ER_HEADER_HEIGHT + i * ER_ROW_HEIGHT;
+        const tags = badges(c);
+        return svg`<g class="er-row" data-column-id=${c.id}>
+          ${i > 0 ? svg`<line class="er-row-line" x1=${node.x} x2=${node.x + node.width} y1=${y} y2=${y}></line>` : ''}
+          ${tags.map((t, k) => svg`<rect class="er-badge" x=${node.x + 8 + badgeOffset(tags, k)} y=${y + 6} width=${badgeWidth(t)} height="14" rx="3"></rect><text class="er-badge-text" x=${node.x + 8 + badgeOffset(tags, k) + badgeWidth(t) / 2} y=${y + 13.5}>${t}</text>`)}
+          <text class="er-cell" x=${node.x + 12 + badgeOffset(tags, tags.length)} y=${y + ER_ROW_HEIGHT / 2}>${c.name}</text>
+          <text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>
+        </g>`;
+      })}
+      <rect class="er-resize" x=${node.x + node.width - 4} y=${node.y + ER_HEADER_HEIGHT} width="8" height=${Math.max(0, node.height - ER_HEADER_HEIGHT)}></rect>
+      ${(node.ports ?? []).map((p) => svg`<circle class="er-port" data-port-id=${p.id} cx=${node.x + p.x} cy=${node.y + p.y} r="5" role="presentation"></circle>`)}
+    </g>`;
+  }
+
   private onNodeClick(id: string, event: MouseEvent): void {
     if (Math.abs(event.timeStamp - this.pointerSelectedAt) < 500) return;
     this.selectNode(id, event);
@@ -1114,28 +1461,11 @@ export class WarDiagram extends WarElement {
           `
                 : ''
             }
-            ${this.model.connectors.map((connector) => {
-              const source = nodeById.get(connector.source.nodeId);
-              const target = nodeById.get(connector.target.nodeId);
-              if (!source || !target) return '';
-              const start = diagramModelToScreen(
-                { x: 0, y: 0, zoom: 1, width: 0, height: 0 },
-                {
-                  x: source.x + source.width / 2,
-                  y: source.y + source.height / 2,
-                },
-              );
-              const end = diagramModelToScreen(
-                { x: 0, y: 0, zoom: 1, width: 0, height: 0 },
-                {
-                  x: target.x + target.width / 2,
-                  y: target.y + target.height / 2,
-                },
-              );
-              return svg`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
-            })}
-            ${renderedNodes.map(
-              (node) => svg`
+            ${this.model.connectors.map((connector) => this.renderRelationship(connector, nodeById))}
+            ${renderedNodes.map((node) =>
+              node.type === ER_NODE_TYPE
+                ? this.renderErTable(node)
+                : svg`
               <g
                 class="diagram-node"
                 data-node-id=${node.id}
@@ -1150,6 +1480,7 @@ export class WarDiagram extends WarElement {
               </g>
             `,
             )}
+            ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>
         </svg>
         ${
