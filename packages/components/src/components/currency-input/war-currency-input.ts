@@ -55,6 +55,8 @@ export class WarCurrencyInput extends WarNumericTextBox {
     noZero: { type: Boolean, attribute: 'no-zero' },
     stepMultiple: { type: Number, attribute: 'step-multiple' },
     maxIntegerDigits: { type: Number, attribute: 'max-integer-digits' },
+    liveFormat: { type: Boolean, attribute: 'live-format' },
+    scrub: { type: Boolean },
   };
 
   static override styles = [
@@ -98,6 +100,11 @@ export class WarCurrencyInput extends WarNumericTextBox {
   /** The amount must be a multiple of this. */
   declare stepMultiple: number | undefined;
   declare maxIntegerDigits: number | undefined;
+  /** Groups thousands while typing and keeps the caret beside its digit. */
+  declare liveFormat: boolean;
+  /** Dragging the label sideways steps the amount. */
+  declare scrub: boolean;
+  private scrubFrom: number | null = null;
 
   private rejected = false;
   private ownDecimals = false;
@@ -123,6 +130,66 @@ export class WarCurrencyInput extends WarNumericTextBox {
     this.outOfRange = '';
     this.snapToStep = false;
     this.noZero = false;
+    this.liveFormat = false;
+    this.scrub = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const root = this.shadowRoot!;
+    const typed = (event: Event) => this.groupWhileTyping(event);
+    const down = (event: Event) => {
+      const { clientX, pointerId, target } = event as PointerEvent;
+      const label = (target as Element).closest?.('[part~="label"]');
+      if (!this.scrub || !label) return;
+      event.preventDefault();
+      label.setPointerCapture?.(pointerId);
+      this.scrubFrom = clientX;
+    };
+    const move = (event: Event) => {
+      if (this.scrubFrom === null) return;
+      // One step for every eight pixels, the same as one arrow key press.
+      const x = (event as PointerEvent).clientX;
+      const steps = Math.trunc((x - this.scrubFrom) / 8);
+      if (!steps) return;
+      this.scrubFrom += steps * 8;
+      this.stepBy(steps);
+    };
+    const up = () => (this.scrubFrom = null);
+    const listeners = [
+      ['input', typed],
+      ['pointerdown', down],
+      ['pointermove', move],
+      ['pointerup', up],
+      ['pointercancel', up],
+    ] as const;
+    for (const [type, listener] of listeners)
+      root.addEventListener(type, listener);
+    this.disposables.add(() => {
+      for (const [type, listener] of listeners)
+        root.removeEventListener(type, listener);
+    });
+  }
+
+  private groupWhileTyping(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!this.liveFormat || input.tagName !== 'INPUT') return;
+    if ((event as InputEvent).isComposing) return;
+    const { decimal, group } = this.separators();
+    const text = input.value.split(group).join('');
+    const match = /^(-?)(\d+)(.*)$/.exec(text);
+    if (!match || (match[3] && !match[3].startsWith(decimal))) return;
+    const [, sign = '', whole = '', rest = ''] = match;
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group);
+    const next = sign + grouped + rest;
+    if (next === input.value) return;
+    const caret = input.selectionStart ?? input.value.length;
+    let kept = input.value.slice(0, caret).split(group).join('').length;
+    let index = 0;
+    while (index < next.length && kept > 0) if (next[index++] !== group) kept--;
+    input.value = next;
+    input.setSelectionRange(index, index);
+    this.draft = next;
   }
 
   /** Decimal places of the current currency. */
