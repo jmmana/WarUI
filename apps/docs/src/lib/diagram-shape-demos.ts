@@ -101,7 +101,7 @@ export const named = (
 ): Node => ({
   id: shape,
   shape,
-  data: { label: shape.replace(/^(flow|geo)\./, '') },
+  data: { label: shape.replace(/^(flow|geo|bpmn|uml|net)\./, '') },
   ...extra,
 });
 

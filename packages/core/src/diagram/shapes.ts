@@ -253,13 +253,25 @@ const lazySets: Record<string, () => Promise<DiagramShapeSet>> = {
     import('./shapes-geometric.js').then(
       (module) => module.geometricDiagramShapes,
     ),
+  bpmn: () =>
+    import('./shapes-notation.js').then((module) => module.bpmnDiagramShapes),
+  uml: () =>
+    import('./shapes-notation.js').then((module) => module.umlDiagramShapes),
+  network: () =>
+    import('./shapes-notation.js').then(
+      (module) => module.networkDiagramShapes,
+    ),
 };
 const lazyPrefixes: Record<string, string> = {
+  'bpmn.': 'bpmn',
+  'uml.': 'uml',
+  'net.': 'network',
   'flow.': 'flowchart',
   'geo.': 'geometric',
 };
 
-export type DiagramLazyShapeSet = 'flowchart' | 'geometric';
+export type DiagramLazyShapeSet =
+  'flowchart' | 'geometric' | 'bpmn' | 'uml' | 'network';
 
 function normalizeName(name: unknown): string {
   return typeof name === 'string' ? name.trim().toLowerCase() : '';
