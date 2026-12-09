@@ -10,9 +10,15 @@ test('Keyboard command palette (non-AI)', async ({ page }) => {
   await expect(input).toBeFocused();
   await input.fill('broken');
   await input.press('Enter');
-  await expect(page.getByRole('status', { name: 'Last palette command' })).toHaveText('Broken sample command: rejected');
+  await expect(
+    page.getByRole('status', { name: 'Last palette command' }),
+  ).toHaveText('Broken sample command: rejected');
   await input.fill('sort by');
   await input.press('Enter');
-  await expect(page.getByRole('columnheader', { name: /Age/ }).first()).toHaveAttribute('aria-sort', 'descending');
-  await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeHidden();
+  await expect(
+    page.getByRole('columnheader', { name: /Age/ }).first(),
+  ).toHaveAttribute('aria-sort', 'descending');
+  await expect(
+    page.getByRole('dialog', { name: 'Command palette' }),
+  ).toBeHidden();
 });

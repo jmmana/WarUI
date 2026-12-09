@@ -62,6 +62,12 @@ public partial class WarMaskedInput : IAsyncDisposable
     [Parameter] public bool? Debug { get; set; }
     [Parameter] public bool? EscapeReverts { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? RemainingMessages { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? LabelWritingMode { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public string? HydrationPolicy { get; set; }
     [Parameter] public bool? Autofocus { get; set; }
@@ -232,6 +238,9 @@ public partial class WarMaskedInput : IAsyncDisposable
         ["draft-ttl"] = DraftTtl,
         ["debug"] = Debug,
         ["escape-reverts"] = EscapeReverts,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["pseudo-locale"] = PseudoLocale,
         ["default-value"] = DefaultValue,
         ["hydration-policy"] = HydrationPolicy,
         ["autofocus"] = Autofocus,
@@ -395,6 +404,12 @@ public partial class WarMaskedInput : IAsyncDisposable
             ["debug"] = Debug,
             ["escapeReverts"] = EscapeReverts,
             ["clock"] = Clock,
+            ["palette"] = Palette,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["remainingMessages"] = RemainingMessages,
+            ["pseudoLocale"] = PseudoLocale,
+            ["labelWritingMode"] = LabelWritingMode,
             ["defaultValue"] = DefaultValue,
             ["hydrationPolicy"] = HydrationPolicy,
             ["autofocus"] = Autofocus,
