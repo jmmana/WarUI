@@ -711,10 +711,10 @@ export class WarStepper extends WarKitElement {
   }
 
   /** Leaves an optional step without completing it. */
-  async skip(): Promise<boolean> {
+  skip(): Promise<boolean> {
     const item = this.current;
     if (!item?.optional || this.activeStep >= this.items.length - 1)
-      return false;
+      return Promise.resolve(false);
     this.skippedIds.add(item.id);
     this.completedIds.delete(item.id);
     this.results.delete(item.id);
@@ -725,7 +725,7 @@ export class WarStepper extends WarKitElement {
     this.moving = 'forward';
     this.activeStep = to;
     this.arrive(this.items[to]!, { to, step: this.items[to]!.id }, 'next');
-    return true;
+    return Promise.resolve(true);
   }
 
   /** Validates, runs `beforeFinish` and completes the process. */
