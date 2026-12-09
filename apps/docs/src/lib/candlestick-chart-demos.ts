@@ -1144,6 +1144,27 @@ const demos: Record<string, ChartDemo> = {
     },
     markup: '<button slot="toolbar" type="button">My toolbar button</button>',
   },
+  'A10-F09': {
+    expected:
+      'Markup made without a DOM shows a drawn chart first; once the element is defined it takes over and removes the drawing.',
+    async setup({ element, doc, panel }) {
+      const { renderCandlestickMarkup } =
+        await import('@warlockcode/warui/components/candlestick-chart/candle-static');
+      const out = panel('Hydration');
+      const host = doc.createElement('div');
+      // What a server would send: no script has run yet.
+      host.innerHTML = renderCandlestickMarkup(daily.slice(0, 40), {
+        label: 'Rendered on the server',
+        attributes: 'visible-count="40" height="320"',
+      });
+      element.replaceWith(host);
+      const chart = host.firstElementChild as ChartElement;
+      out.textContent = `static drawing present: ${!!chart.querySelector('[slot="static"]')}`;
+      void chart.updateComplete.then(() => {
+        out.textContent = `hydrated: ${chart.hydrated}, candles ${q(chart, '.mark').length}, static drawing present: ${!!chart.querySelector('[slot="static"]')}`;
+      });
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

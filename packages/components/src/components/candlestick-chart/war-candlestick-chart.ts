@@ -138,6 +138,7 @@ const groups = new Map<string, Set<WarCandlestickChart>>();
  * @slot header - Content above the chart.
  * @slot footer - Content below the chart.
  * @slot toolbar - Extra controls above the chart.
+ * @slot static - Server-drawn fallback, removed once the chart has drawn.
  * @csspart mark - One candle.
  * @csspart axis - Price and time labels.
  * @csspart ranges - The range buttons.
@@ -229,6 +230,8 @@ export class WarCandlestickChart extends WarChartElement {
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
     eventMap: { attribute: false },
+    staticFallback: { type: Boolean, attribute: 'static-fallback' },
+    hydrated: { type: Boolean, reflect: true },
     tooltipTemplate: { attribute: false },
     legendTemplate: { attribute: false },
     tabularNumbers: { type: Boolean, attribute: 'tabular-numbers' },
@@ -320,6 +323,12 @@ export class WarCandlestickChart extends WarChartElement {
    * also raises `rangechange`, the style some frameworks bind to.
    */
   declare eventMap: Record<string, string> | undefined;
+  /**
+   * Server markup: the light-DOM child with `slot="static"` is shown until the
+   * chart has drawn once, then removed. `hydrated` turns true at that point.
+   */
+  declare staticFallback: boolean;
+  declare hydrated: boolean;
   /** Builds the tooltip of a candle; may return text or a Lit template. */
   declare tooltipTemplate:
     ((candle: unknown, key: string) => unknown) | undefined;
@@ -420,6 +429,8 @@ export class WarCandlestickChart extends WarChartElement {
     this.announceThreshold = 0;
     this.announceInterval = 0;
     this.tabularNumbers = false;
+    this.staticFallback = false;
+    this.hydrated = false;
     this.cursor = null;
     this.pending = [];
     this.picked = '';
@@ -444,6 +455,25 @@ export class WarCandlestickChart extends WarChartElement {
         new CustomEvent<T>(alias, { detail, bubbles: true, composed: true }),
       );
     return ok;
+  }
+
+  /** Reads `<script type="application/json" data-war-candles>` sent by a server. */
+  private readServerData(): void {
+    const script = this.querySelector<HTMLScriptElement>(
+      ':scope > script[type="application/json"][data-war-candles]',
+    );
+    if (!script || (Array.isArray(this.data) && this.data.length)) return;
+    try {
+      const parsed: unknown = JSON.parse(script.textContent ?? '[]');
+      if (Array.isArray(parsed)) this.data = parsed;
+    } catch (error) {
+      this.emit('data-error', { message: String(error) });
+    }
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (!this.hydrated) this.readServerData();
+    super.willUpdate(changed);
   }
 
   override connectedCallback(): void {
@@ -1283,6 +1313,13 @@ export class WarCandlestickChart extends WarChartElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.renders++;
+    if (!this.hydrated && this.series.length) {
+      this.hydrated = true;
+      if (this.staticFallback)
+        this.querySelectorAll(':scope > [slot="static"]').forEach((n) =>
+          n.remove(),
+        );
+    }
     if (changed.has('syncGroup')) {
       const old = changed.get('syncGroup') as string | undefined;
       if (old) groups.get(old)?.delete(this);

@@ -63,3 +63,8 @@ export {
   type TypedIndicator,
   type WarCandlestickChartEventMap,
 } from './candle-types.js';
+export {
+  renderCandlestickMarkup,
+  renderCandlestickSvg,
+  type WarCandlestickChartStaticOptions,
+} from './candle-static.js';

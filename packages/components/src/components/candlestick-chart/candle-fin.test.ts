@@ -79,3 +79,35 @@ describe('templates and slots (CAND-A10-F10)', () => {
     ).not.toBeNull();
   });
 });
+
+describe('server rendering and hydration (CAND-A10-F09)', () => {
+  it('renders an SVG without any DOM', async () => {
+    const { renderCandlestickSvg } = await import('./candle-static.js');
+    const svg = renderCandlestickSvg(data.slice(0, 5), { label: 'A <b>' });
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg.match(/<rect/g)).toHaveLength(5);
+    expect(svg).toContain('A &#60;b&#62;');
+  });
+
+  it('upgrades server markup and drops the static drawing', async () => {
+    const { renderCandlestickMarkup } = await import('./candle-static.js');
+    const host = document.body.appendChild(document.createElement('div'));
+    host.innerHTML = renderCandlestickMarkup(data.slice(0, 12));
+    const chart = host.firstElementChild as WarCandlestickChart;
+    expect(chart.querySelector('[slot="static"]')).not.toBeNull();
+    await chart.updateComplete;
+    expect(chart.querySelector('[slot="static"]')).toBeNull();
+    expect(chart.hydrated).toBe(true);
+    expect(chart.shadowRoot!.querySelectorAll('.mark').length).toBe(12);
+  });
+
+  it('keeps data given as a property over the script', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    host.innerHTML =
+      '<war-candlestick-chart><script type="application/json" data-war-candles>[]</script></war-candlestick-chart>';
+    const chart = host.firstElementChild as WarCandlestickChart;
+    chart.data = data.slice(0, 5);
+    await chart.updateComplete;
+    expect(chart.shadowRoot!.querySelectorAll('.mark').length).toBe(5);
+  });
+});
