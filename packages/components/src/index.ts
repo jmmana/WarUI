@@ -62,6 +62,9 @@ export {
   type ResolvedWarCalendarOptions,
   type WarCalendarEventMap,
   type WarCalendarOptions,
+  type EventApi as WarCalendarEvent,
+  type EventInput as WarCalendarEventInput,
+  type EventSourceInput as WarCalendarEventSource,
 } from './calendar/war-calendar.js';
 export * from './components.generated.js';
 export {
