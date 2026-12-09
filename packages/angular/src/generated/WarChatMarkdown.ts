@@ -24,8 +24,12 @@ type NativeElement = HTMLElement & {
     | undefined;
   renderMarkdown?:
     ((source: string) => TemplateResult | Node | string) | undefined;
-  copyLabel?: string;
-  loadImageLabel?: string;
+  strings?: Partial<WarChatMessages>;
+  locale?: string;
+  sources?: ChatSource[];
+  citationMap?: Record<number, number> | undefined;
+  citationStyle?: WarChatCitationStyle;
+  openCard?: string;
   loaded?: Set<string>;
 };
 
@@ -61,8 +65,12 @@ export class WarChatMarkdown {
   readonly renderMarkdown = input<
     ((source: string) => TemplateResult | Node | string) | undefined
   >();
-  readonly copyLabel = input<string>();
-  readonly loadImageLabel = input<string>();
+  readonly strings = input<Partial<WarChatMessages>>();
+  readonly locale = input<string>();
+  readonly sources = input<ChatSource[]>();
+  readonly citationMap = input<Record<number, number> | undefined>();
+  readonly citationStyle = input<WarChatCitationStyle>();
+  readonly openCard = input<string>();
   readonly loaded = input<Set<string>>();
   readonly chatLinkClick = output<CustomEvent<unknown>>();
   readonly chatContentBlocked = output<CustomEvent<unknown>>();
@@ -100,10 +108,18 @@ export class WarChatMarkdown {
       if (urlTransform !== undefined) control.urlTransform = urlTransform;
       const renderMarkdown = this.renderMarkdown();
       if (renderMarkdown !== undefined) control.renderMarkdown = renderMarkdown;
-      const copyLabel = this.copyLabel();
-      if (copyLabel !== undefined) control.copyLabel = copyLabel;
-      const loadImageLabel = this.loadImageLabel();
-      if (loadImageLabel !== undefined) control.loadImageLabel = loadImageLabel;
+      const strings = this.strings();
+      if (strings !== undefined) control.strings = strings;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const sources = this.sources();
+      if (sources !== undefined) control.sources = sources;
+      const citationMap = this.citationMap();
+      if (citationMap !== undefined) control.citationMap = citationMap;
+      const citationStyle = this.citationStyle();
+      if (citationStyle !== undefined) control.citationStyle = citationStyle;
+      const openCard = this.openCard();
+      if (openCard !== undefined) control.openCard = openCard;
       const loaded = this.loaded();
       if (loaded !== undefined) control.loaded = loaded;
     });

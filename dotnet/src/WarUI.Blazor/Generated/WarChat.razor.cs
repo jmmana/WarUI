@@ -25,20 +25,81 @@ public partial class WarChat : IAsyncDisposable
     [Parameter] public JsonElement? Waiting { get; set; }
     [Parameter] public JsonElement? Markdown { get; set; }
     [Parameter] public JsonElement? MarkdownOptions { get; set; }
-    [Parameter] public JsonElement? Labels { get; set; }
+    [Parameter] public JsonElement? Strings { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? Label { get; set; }
     [Parameter] public string? Heading { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public bool? Fullscreen { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? AutoScroll { get; set; }
+    [Parameter] public double? BottomThreshold { get; set; }
+    [Parameter] public bool? ScrollButton { get; set; }
+    [Parameter] public JsonElement? Actions { get; set; }
+    [Parameter] public string? ActionsVisibility { get; set; }
+    [Parameter] public JsonElement? CopyFormat { get; set; }
+    [Parameter] public JsonElement? CopyOptions { get; set; }
+    [Parameter] public string? RegenerateMode { get; set; }
+    [Parameter] public bool? AllowMidThreadRegenerate { get; set; }
+    [Parameter] public JsonElement? ReasoningDefault { get; set; }
+    [Parameter] public JsonElement? ToolLabels { get; set; }
+    [Parameter] public JsonElement? SourcesLayout { get; set; }
+    [Parameter] public JsonElement? SourceFavicon { get; set; }
+    [Parameter] public string? CitationStyle { get; set; }
+    [Parameter] public JsonElement? MessageLabel { get; set; }
+    [Parameter] public string? MessageDir { get; set; }
+    [Parameter] public string? WelcomeTitle { get; set; }
+    [Parameter] public string? WelcomeDescription { get; set; }
+    [Parameter] public string? EmptyLayout { get; set; }
+    [Parameter] public JsonElement? Starters { get; set; }
+    [Parameter] public string? StarterBehavior { get; set; }
+    [Parameter] public JsonElement? Announce { get; set; }
+    [Parameter] public double? AnnounceMaxLength { get; set; }
+    [Parameter] public JsonElement? Announcements { get; set; }
+    [Parameter] public double? StillWorkingMs { get; set; }
+    [Parameter] public bool? Autofocus { get; set; }
+    [Parameter] public double? Distance { get; set; }
+    [Parameter] public double? NewCount { get; set; }
+    [Parameter] public bool? Growing { get; set; }
+    [Parameter] public string? Polite { get; set; }
+    [Parameter] public string? Assertive { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStreamStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStreamEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatMessageStatusChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStop { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnChatRetry { get; set; }
-
+    [Parameter] public EventCallback<JsonElement> OnChatScrollState { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatSuggestionSelect { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? ComposerContent { get; set; }
+    [Parameter] public RenderFragment? ScrollButtonContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["locale"] = Locale,
+        ["label"] = Label,
         ["heading"] = Heading,
+        ["fullscreen"] = Fullscreen,
+        ["loading"] = Loading,
+        ["auto-scroll"] = AutoScroll,
+        ["bottom-threshold"] = BottomThreshold,
+        ["scroll-button"] = ScrollButton,
+        ["actions-visibility"] = ActionsVisibility,
+        ["regenerate-mode"] = RegenerateMode,
+        ["allow-mid-thread-regenerate"] = AllowMidThreadRegenerate,
+        ["citation-style"] = CitationStyle,
+        ["message-dir"] = MessageDir,
+        ["welcome-title"] = WelcomeTitle,
+        ["welcome-description"] = WelcomeDescription,
+        ["empty-layout"] = EmptyLayout,
+        ["starter-behavior"] = StarterBehavior,
+        ["announce-max-length"] = AnnounceMaxLength,
+        ["still-working-ms"] = StillWorkingMs,
+        ["autofocus"] = Autofocus,
+        ["distance"] = Distance,
+        ["newCount"] = NewCount,
+        ["growing"] = Growing,
+        ["polite"] = Polite,
+        ["assertive"] = Assertive,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -53,7 +114,8 @@ public partial class WarChat : IAsyncDisposable
                 ["war-chat-stream-end"] = nameof(ReceiveOnChatStreamEnd),
                 ["war-chat-message-status-change"] = nameof(ReceiveOnChatMessageStatusChange),
                 ["war-chat-stop"] = nameof(ReceiveOnChatStop),
-                ["war-chat-retry"] = nameof(ReceiveOnChatRetry),
+                ["war-chat-scroll-state"] = nameof(ReceiveOnChatScrollState),
+                ["war-chat-suggestion-select"] = nameof(ReceiveOnChatSuggestionSelect),
             });
         }
 
@@ -68,9 +130,44 @@ public partial class WarChat : IAsyncDisposable
             ["waiting"] = Waiting,
             ["markdown"] = Markdown,
             ["markdownOptions"] = MarkdownOptions,
-            ["labels"] = Labels,
+            ["strings"] = Strings,
             ["locale"] = Locale,
+            ["label"] = Label,
             ["heading"] = Heading,
+            ["theme"] = Theme,
+            ["fullscreen"] = Fullscreen,
+            ["loading"] = Loading,
+            ["autoScroll"] = AutoScroll,
+            ["bottomThreshold"] = BottomThreshold,
+            ["scrollButton"] = ScrollButton,
+            ["actions"] = Actions,
+            ["actionsVisibility"] = ActionsVisibility,
+            ["copyFormat"] = CopyFormat,
+            ["copyOptions"] = CopyOptions,
+            ["regenerateMode"] = RegenerateMode,
+            ["allowMidThreadRegenerate"] = AllowMidThreadRegenerate,
+            ["reasoningDefault"] = ReasoningDefault,
+            ["toolLabels"] = ToolLabels,
+            ["sourcesLayout"] = SourcesLayout,
+            ["sourceFavicon"] = SourceFavicon,
+            ["citationStyle"] = CitationStyle,
+            ["messageLabel"] = MessageLabel,
+            ["messageDir"] = MessageDir,
+            ["welcomeTitle"] = WelcomeTitle,
+            ["welcomeDescription"] = WelcomeDescription,
+            ["emptyLayout"] = EmptyLayout,
+            ["starters"] = Starters,
+            ["starterBehavior"] = StarterBehavior,
+            ["announce"] = Announce,
+            ["announceMaxLength"] = AnnounceMaxLength,
+            ["announcements"] = Announcements,
+            ["stillWorkingMs"] = StillWorkingMs,
+            ["autofocus"] = Autofocus,
+            ["distance"] = Distance,
+            ["newCount"] = NewCount,
+            ["growing"] = Growing,
+            ["polite"] = Polite,
+            ["assertive"] = Assertive,
         });
     }
 
@@ -99,9 +196,15 @@ public partial class WarChat : IAsyncDisposable
     }
 
     [JSInvokable]
-    public async Task ReceiveOnChatRetry(JsonElement detail)
+    public async Task ReceiveOnChatScrollState(JsonElement detail)
     {
-        await OnChatRetry.InvokeAsync(detail);
+        await OnChatScrollState.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatSuggestionSelect(JsonElement detail)
+    {
+        await OnChatSuggestionSelect.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

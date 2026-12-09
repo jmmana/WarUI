@@ -18,8 +18,8 @@ type NativeElement = HTMLElement & {
   busy?: boolean;
   disabled?: boolean;
   label?: string;
-  sendLabel?: string;
-  stopLabel?: string;
+  locale?: string;
+  strings?: Partial<WarChatMessages>;
   motion?: WarChatMotion;
   attachments?: unknown[];
 };
@@ -49,8 +49,8 @@ export class WarChatComposer {
   readonly busy = input<boolean>();
   readonly disabled = input<boolean>();
   readonly label = input<string>();
-  readonly sendLabel = input<string>();
-  readonly stopLabel = input<string>();
+  readonly locale = input<string>();
+  readonly strings = input<Partial<WarChatMessages>>();
   readonly motion = input<WarChatMotion>();
   readonly attachments = input<unknown[]>();
   readonly chatSend = output<CustomEvent<unknown>>();
@@ -79,10 +79,10 @@ export class WarChatComposer {
       if (disabled !== undefined) control.disabled = disabled;
       const label = this.label();
       if (label !== undefined) control.label = label;
-      const sendLabel = this.sendLabel();
-      if (sendLabel !== undefined) control.sendLabel = sendLabel;
-      const stopLabel = this.stopLabel();
-      if (stopLabel !== undefined) control.stopLabel = stopLabel;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const strings = this.strings();
+      if (strings !== undefined) control.strings = strings;
       const motion = this.motion();
       if (motion !== undefined) control.motion = motion;
       const attachments = this.attachments();

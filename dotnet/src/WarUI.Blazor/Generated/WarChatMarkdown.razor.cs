@@ -28,8 +28,12 @@ public partial class WarChatMarkdown : IAsyncDisposable
     [Parameter] public bool? AllowDataImages { get; set; }
     [Parameter] public JsonElement? UrlTransform { get; set; }
     [Parameter] public JsonElement? RenderMarkdown { get; set; }
-    [Parameter] public string? CopyLabel { get; set; }
-    [Parameter] public string? LoadImageLabel { get; set; }
+    [Parameter] public JsonElement? Strings { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Sources { get; set; }
+    [Parameter] public JsonElement? CitationMap { get; set; }
+    [Parameter] public JsonElement? CitationStyle { get; set; }
+    [Parameter] public string? OpenCard { get; set; }
     [Parameter] public JsonElement? Loaded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatLinkClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatContentBlocked { get; set; }
@@ -45,8 +49,8 @@ public partial class WarChatMarkdown : IAsyncDisposable
         ["link-base"] = LinkBase,
         ["heading-offset"] = HeadingOffset,
         ["allow-data-images"] = AllowDataImages,
-        ["copy-label"] = CopyLabel,
-        ["load-image-label"] = LoadImageLabel,
+        ["locale"] = Locale,
+        ["openCard"] = OpenCard,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -77,8 +81,12 @@ public partial class WarChatMarkdown : IAsyncDisposable
             ["allowDataImages"] = AllowDataImages,
             ["urlTransform"] = UrlTransform,
             ["renderMarkdown"] = RenderMarkdown,
-            ["copyLabel"] = CopyLabel,
-            ["loadImageLabel"] = LoadImageLabel,
+            ["strings"] = Strings,
+            ["locale"] = Locale,
+            ["sources"] = Sources,
+            ["citationMap"] = CitationMap,
+            ["citationStyle"] = CitationStyle,
+            ["openCard"] = OpenCard,
             ["loaded"] = Loaded,
         });
     }

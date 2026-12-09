@@ -20,7 +20,23 @@ type NativeElement = HTMLElement & {
   markdown?: WarChatMarkdownMode;
   markdownOptions?: WarChatMarkdownOptions;
   entering?: boolean;
-  labels?: Partial<WarChatMessages>;
+  strings?: Partial<WarChatMessages>;
+  actions?: WarChatAction[] | undefined;
+  actionsVisibility?: 'hover' | 'always';
+  copyFormat?: WarChatCopyFormat;
+  copyOptions?: WarChatCopyOptions;
+  canRegenerate?: boolean;
+  previousUserId?: string | undefined;
+  reasoningDefault?: WarChatReasoningDefault;
+  toolLabels?: Record<string, WarChatToolLabel>;
+  sourcesLayout?: WarChatSourcesLayout;
+  sourceFavicon?: ((url: string) => string | undefined) | undefined;
+  citationStyle?: 'number' | 'domain';
+  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageDir?: 'auto' | 'inherit';
+  copied?: boolean;
+  manual?: Record<number, boolean>;
+  expanded?: Set<string>;
   locale?: string;
   roleKind?: string;
   elapsed?: number;
@@ -46,7 +62,27 @@ export class WarChatMessage {
   readonly markdown = input<WarChatMarkdownMode>();
   readonly markdownOptions = input<WarChatMarkdownOptions>();
   readonly entering = input<boolean>();
-  readonly labels = input<Partial<WarChatMessages>>();
+  readonly strings = input<Partial<WarChatMessages>>();
+  readonly actions = input<WarChatAction[] | undefined>();
+  readonly actionsVisibility = input<'hover' | 'always'>();
+  readonly copyFormat = input<WarChatCopyFormat>();
+  readonly copyOptions = input<WarChatCopyOptions>();
+  readonly canRegenerate = input<boolean>();
+  readonly previousUserId = input<string | undefined>();
+  readonly reasoningDefault = input<WarChatReasoningDefault>();
+  readonly toolLabels = input<Record<string, WarChatToolLabel>>();
+  readonly sourcesLayout = input<WarChatSourcesLayout>();
+  readonly sourceFavicon = input<
+    ((url: string) => string | undefined) | undefined
+  >();
+  readonly citationStyle = input<'number' | 'domain'>();
+  readonly messageLabel = input<
+    ((m: ChatMessage, t: WarChatMessages) => string) | undefined
+  >();
+  readonly messageDir = input<'auto' | 'inherit'>();
+  readonly copied = input<boolean>();
+  readonly manual = input<Record<number, boolean>>();
+  readonly expanded = input<Set<string>>();
   readonly locale = input<string>();
   readonly roleKind = input<string>();
   readonly elapsed = input<number>();
@@ -77,8 +113,42 @@ export class WarChatMessage {
         control.markdownOptions = markdownOptions;
       const entering = this.entering();
       if (entering !== undefined) control.entering = entering;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      const strings = this.strings();
+      if (strings !== undefined) control.strings = strings;
+      const actions = this.actions();
+      if (actions !== undefined) control.actions = actions;
+      const actionsVisibility = this.actionsVisibility();
+      if (actionsVisibility !== undefined)
+        control.actionsVisibility = actionsVisibility;
+      const copyFormat = this.copyFormat();
+      if (copyFormat !== undefined) control.copyFormat = copyFormat;
+      const copyOptions = this.copyOptions();
+      if (copyOptions !== undefined) control.copyOptions = copyOptions;
+      const canRegenerate = this.canRegenerate();
+      if (canRegenerate !== undefined) control.canRegenerate = canRegenerate;
+      const previousUserId = this.previousUserId();
+      if (previousUserId !== undefined) control.previousUserId = previousUserId;
+      const reasoningDefault = this.reasoningDefault();
+      if (reasoningDefault !== undefined)
+        control.reasoningDefault = reasoningDefault;
+      const toolLabels = this.toolLabels();
+      if (toolLabels !== undefined) control.toolLabels = toolLabels;
+      const sourcesLayout = this.sourcesLayout();
+      if (sourcesLayout !== undefined) control.sourcesLayout = sourcesLayout;
+      const sourceFavicon = this.sourceFavicon();
+      if (sourceFavicon !== undefined) control.sourceFavicon = sourceFavicon;
+      const citationStyle = this.citationStyle();
+      if (citationStyle !== undefined) control.citationStyle = citationStyle;
+      const messageLabel = this.messageLabel();
+      if (messageLabel !== undefined) control.messageLabel = messageLabel;
+      const messageDir = this.messageDir();
+      if (messageDir !== undefined) control.messageDir = messageDir;
+      const copied = this.copied();
+      if (copied !== undefined) control.copied = copied;
+      const manual = this.manual();
+      if (manual !== undefined) control.manual = manual;
+      const expanded = this.expanded();
+      if (expanded !== undefined) control.expanded = expanded;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
       const roleKind = this.roleKind();

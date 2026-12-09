@@ -9,13 +9,23 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarChatAction,
+  WarChatAnnounce,
+  WarChatAnnouncementKey,
+  WarChatCopyFormat,
+  WarChatCopyOptions,
   WarChatEnter,
   WarChatLayout,
   WarChatMarkdownMode,
   WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
+  WarChatReasoningDefault,
   WarChatReveal,
+  WarChatSourcesLayout,
+  WarChatStarter,
+  WarChatTheme,
+  WarChatToolLabel,
   WarChatWaiting,
 } from '@warlockcode/warui';
 
@@ -28,9 +38,44 @@ type NativeElement = HTMLElement & {
   waiting?: WarChatWaiting;
   markdown?: WarChatMarkdownMode;
   markdownOptions?: WarChatMarkdownOptions;
-  labels?: Partial<WarChatMessages>;
+  strings?: Partial<WarChatMessages>;
   locale?: string;
+  label?: string;
   heading?: string;
+  theme?: WarChatTheme;
+  fullscreen?: boolean;
+  loading?: boolean;
+  autoScroll?: boolean;
+  bottomThreshold?: number;
+  scrollButton?: boolean;
+  actions?: WarChatAction[] | undefined;
+  actionsVisibility?: 'hover' | 'always';
+  copyFormat?: WarChatCopyFormat;
+  copyOptions?: WarChatCopyOptions;
+  regenerateMode?: 'branch' | 'replace';
+  allowMidThreadRegenerate?: boolean;
+  reasoningDefault?: WarChatReasoningDefault;
+  toolLabels?: Record<string, WarChatToolLabel>;
+  sourcesLayout?: WarChatSourcesLayout;
+  sourceFavicon?: ((url: string) => string | undefined) | undefined;
+  citationStyle?: 'number' | 'domain';
+  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageDir?: 'auto' | 'inherit';
+  welcomeTitle?: string;
+  welcomeDescription?: string;
+  emptyLayout?: 'center' | 'top';
+  starters?: WarChatStarter[];
+  starterBehavior?: 'send' | 'fill';
+  announce?: WarChatAnnounce;
+  announceMaxLength?: number;
+  announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
+  stillWorkingMs?: number;
+  autofocus?: boolean;
+  distance?: number;
+  newCount?: number;
+  growing?: boolean;
+  polite?: string;
+  assertive?: string;
 };
 
 @Component({
@@ -45,8 +90,12 @@ type NativeElement = HTMLElement & {
       (war-chat-stream-end)="handleonChatStreamEnd($event)"
       (war-chat-message-status-change)="handleonChatMessageStatusChange($event)"
       (war-chat-stop)="handleonChatStop($event)"
-      (war-chat-retry)="handleonChatRetry($event)"
+      (war-chat-scroll-state)="handleonChatScrollState($event)"
+      (war-chat-suggestion-select)="handleonChatSuggestionSelect($event)"
     >
+      <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='composer']"></ng-content>
+      <ng-content select="[slot='scroll-button']"></ng-content>
     </war-chat>
   `,
 })
@@ -59,14 +108,55 @@ export class WarChat {
   readonly waiting = input<WarChatWaiting>();
   readonly markdown = input<WarChatMarkdownMode>();
   readonly markdownOptions = input<WarChatMarkdownOptions>();
-  readonly labels = input<Partial<WarChatMessages>>();
+  readonly strings = input<Partial<WarChatMessages>>();
   readonly locale = input<string>();
+  readonly label = input<string>();
   readonly heading = input<string>();
+  readonly theme = input<WarChatTheme>();
+  readonly fullscreen = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly autoScroll = input<boolean>();
+  readonly bottomThreshold = input<number>();
+  readonly scrollButton = input<boolean>();
+  readonly actions = input<WarChatAction[] | undefined>();
+  readonly actionsVisibility = input<'hover' | 'always'>();
+  readonly copyFormat = input<WarChatCopyFormat>();
+  readonly copyOptions = input<WarChatCopyOptions>();
+  readonly regenerateMode = input<'branch' | 'replace'>();
+  readonly allowMidThreadRegenerate = input<boolean>();
+  readonly reasoningDefault = input<WarChatReasoningDefault>();
+  readonly toolLabels = input<Record<string, WarChatToolLabel>>();
+  readonly sourcesLayout = input<WarChatSourcesLayout>();
+  readonly sourceFavicon = input<
+    ((url: string) => string | undefined) | undefined
+  >();
+  readonly citationStyle = input<'number' | 'domain'>();
+  readonly messageLabel = input<
+    ((m: ChatMessage, t: WarChatMessages) => string) | undefined
+  >();
+  readonly messageDir = input<'auto' | 'inherit'>();
+  readonly welcomeTitle = input<string>();
+  readonly welcomeDescription = input<string>();
+  readonly emptyLayout = input<'center' | 'top'>();
+  readonly starters = input<WarChatStarter[]>();
+  readonly starterBehavior = input<'send' | 'fill'>();
+  readonly announce = input<WarChatAnnounce>();
+  readonly announceMaxLength = input<number>();
+  readonly announcements =
+    input<Partial<Record<WarChatAnnouncementKey, boolean>>>();
+  readonly stillWorkingMs = input<number>();
+  readonly autofocus = input<boolean>();
+  readonly distance = input<number>();
+  readonly newCount = input<number>();
+  readonly growing = input<boolean>();
+  readonly polite = input<string>();
+  readonly assertive = input<string>();
   readonly chatStreamStart = output<CustomEvent<unknown>>();
   readonly chatStreamEnd = output<CustomEvent<unknown>>();
   readonly chatMessageStatusChange = output<CustomEvent<unknown>>();
   readonly chatStop = output<CustomEvent<unknown>>();
-  readonly chatRetry = output<CustomEvent<unknown>>();
+  readonly chatScrollState = output<CustomEvent<unknown>>();
+  readonly chatSuggestionSelect = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -91,12 +181,89 @@ export class WarChat {
       const markdownOptions = this.markdownOptions();
       if (markdownOptions !== undefined)
         control.markdownOptions = markdownOptions;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      const strings = this.strings();
+      if (strings !== undefined) control.strings = strings;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
       const heading = this.heading();
       if (heading !== undefined) control.heading = heading;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const fullscreen = this.fullscreen();
+      if (fullscreen !== undefined) control.fullscreen = fullscreen;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const autoScroll = this.autoScroll();
+      if (autoScroll !== undefined) control.autoScroll = autoScroll;
+      const bottomThreshold = this.bottomThreshold();
+      if (bottomThreshold !== undefined)
+        control.bottomThreshold = bottomThreshold;
+      const scrollButton = this.scrollButton();
+      if (scrollButton !== undefined) control.scrollButton = scrollButton;
+      const actions = this.actions();
+      if (actions !== undefined) control.actions = actions;
+      const actionsVisibility = this.actionsVisibility();
+      if (actionsVisibility !== undefined)
+        control.actionsVisibility = actionsVisibility;
+      const copyFormat = this.copyFormat();
+      if (copyFormat !== undefined) control.copyFormat = copyFormat;
+      const copyOptions = this.copyOptions();
+      if (copyOptions !== undefined) control.copyOptions = copyOptions;
+      const regenerateMode = this.regenerateMode();
+      if (regenerateMode !== undefined) control.regenerateMode = regenerateMode;
+      const allowMidThreadRegenerate = this.allowMidThreadRegenerate();
+      if (allowMidThreadRegenerate !== undefined)
+        control.allowMidThreadRegenerate = allowMidThreadRegenerate;
+      const reasoningDefault = this.reasoningDefault();
+      if (reasoningDefault !== undefined)
+        control.reasoningDefault = reasoningDefault;
+      const toolLabels = this.toolLabels();
+      if (toolLabels !== undefined) control.toolLabels = toolLabels;
+      const sourcesLayout = this.sourcesLayout();
+      if (sourcesLayout !== undefined) control.sourcesLayout = sourcesLayout;
+      const sourceFavicon = this.sourceFavicon();
+      if (sourceFavicon !== undefined) control.sourceFavicon = sourceFavicon;
+      const citationStyle = this.citationStyle();
+      if (citationStyle !== undefined) control.citationStyle = citationStyle;
+      const messageLabel = this.messageLabel();
+      if (messageLabel !== undefined) control.messageLabel = messageLabel;
+      const messageDir = this.messageDir();
+      if (messageDir !== undefined) control.messageDir = messageDir;
+      const welcomeTitle = this.welcomeTitle();
+      if (welcomeTitle !== undefined) control.welcomeTitle = welcomeTitle;
+      const welcomeDescription = this.welcomeDescription();
+      if (welcomeDescription !== undefined)
+        control.welcomeDescription = welcomeDescription;
+      const emptyLayout = this.emptyLayout();
+      if (emptyLayout !== undefined) control.emptyLayout = emptyLayout;
+      const starters = this.starters();
+      if (starters !== undefined) control.starters = starters;
+      const starterBehavior = this.starterBehavior();
+      if (starterBehavior !== undefined)
+        control.starterBehavior = starterBehavior;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceMaxLength = this.announceMaxLength();
+      if (announceMaxLength !== undefined)
+        control.announceMaxLength = announceMaxLength;
+      const announcements = this.announcements();
+      if (announcements !== undefined) control.announcements = announcements;
+      const stillWorkingMs = this.stillWorkingMs();
+      if (stillWorkingMs !== undefined) control.stillWorkingMs = stillWorkingMs;
+      const autofocus = this.autofocus();
+      if (autofocus !== undefined) control.autofocus = autofocus;
+      const distance = this.distance();
+      if (distance !== undefined) control.distance = distance;
+      const newCount = this.newCount();
+      if (newCount !== undefined) control.newCount = newCount;
+      const growing = this.growing();
+      if (growing !== undefined) control.growing = growing;
+      const polite = this.polite();
+      if (polite !== undefined) control.polite = polite;
+      const assertive = this.assertive();
+      if (assertive !== undefined) control.assertive = assertive;
     });
   }
 
@@ -124,9 +291,15 @@ export class WarChat {
     this.chatStop.emit(customEvent);
   }
 
-  protected handleonChatRetry(event: Event): void {
+  protected handleonChatScrollState(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
-    this.chatRetry.emit(customEvent);
+    this.chatScrollState.emit(customEvent);
+  }
+
+  protected handleonChatSuggestionSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatSuggestionSelect.emit(customEvent);
   }
 }

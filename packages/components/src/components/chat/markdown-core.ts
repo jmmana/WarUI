@@ -503,3 +503,107 @@ export function checkImage(
     ? { ok: true, src: parsed.href }
     : { ok: false, reason: 'origin' };
 }
+
+const esc = (s: string) =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+function inlineText(nodes: Inline[]): string {
+  return nodes
+    .map((n) =>
+      n.t === 'text' || n.t === 'code'
+        ? n.text
+        : n.t === 'image'
+          ? n.alt
+          : inlineText(n.children),
+    )
+    .join('');
+}
+
+/** Plain text of a markdown document (no markers). */
+export function blocksToText(blocks: Block[]): string {
+  return blocks
+    .map((b): string => {
+      switch (b.t) {
+        case 'heading':
+        case 'paragraph':
+          return inlineText(b.children);
+        case 'code':
+          return b.text;
+        case 'quote':
+          return blocksToText(b.children);
+        case 'list':
+          return b.items
+            .map(
+              (it, i) =>
+                `${b.ordered ? `${b.start + i}.` : '-'} ${blocksToText(it.children)}`,
+            )
+            .join('\n');
+        case 'table':
+          return [b.head, ...b.rows]
+            .map((r) => r.map(inlineText).join('\t'))
+            .join('\n');
+        case 'hr':
+          return '';
+      }
+    })
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+function inlineHtml(nodes: Inline[]): string {
+  return nodes
+    .map((n): string => {
+      switch (n.t) {
+        case 'text':
+          return esc(n.text);
+        case 'code':
+          return `<code>${esc(n.text)}</code>`;
+        case 'image':
+          return esc(n.alt);
+        case 'link': {
+          const href = safeLink(n.href);
+          return href && !n.disabled
+            ? `<a href="${esc(href)}">${inlineHtml(n.children)}</a>`
+            : inlineHtml(n.children);
+        }
+        default:
+          return `<${n.t === 'strong' ? 'strong' : n.t === 'em' ? 'em' : 'del'}>${inlineHtml(n.children)}</${n.t === 'strong' ? 'strong' : n.t === 'em' ? 'em' : 'del'}>`;
+      }
+    })
+    .join('');
+}
+
+/** Escaped HTML for the clipboard. Only produced from the parsed tree, never from raw input. */
+export function blocksToHtml(blocks: Block[]): string {
+  return blocks
+    .map((b): string => {
+      switch (b.t) {
+        case 'heading':
+          return `<h${Math.min(6, b.level)}>${inlineHtml(b.children)}</h${Math.min(6, b.level)}>`;
+        case 'paragraph':
+          return `<p>${inlineHtml(b.children)}</p>`;
+        case 'code':
+          return `<pre><code>${esc(b.text)}</code></pre>`;
+        case 'quote':
+          return `<blockquote>${blocksToHtml(b.children)}</blockquote>`;
+        case 'list': {
+          const tag = b.ordered ? 'ol' : 'ul';
+          return `<${tag}>${b.items.map((it) => `<li>${blocksToHtml(it.children)}</li>`).join('')}</${tag}>`;
+        }
+        case 'table':
+          return `<table><thead><tr>${b.head.map((h) => `<th>${inlineHtml(h)}</th>`).join('')}</tr></thead><tbody>${b.rows
+            .map(
+              (r) =>
+                `<tr>${r.map((c) => `<td>${inlineHtml(c)}</td>`).join('')}</tr>`,
+            )
+            .join('')}</tbody></table>`;
+        case 'hr':
+          return '<hr>';
+      }
+    })
+    .join('');
+}

@@ -26,7 +26,23 @@ public partial class WarChatMessage : IAsyncDisposable
     [Parameter] public JsonElement? Markdown { get; set; }
     [Parameter] public JsonElement? MarkdownOptions { get; set; }
     [Parameter] public bool? Entering { get; set; }
-    [Parameter] public JsonElement? Labels { get; set; }
+    [Parameter] public JsonElement? Strings { get; set; }
+    [Parameter] public JsonElement? Actions { get; set; }
+    [Parameter] public string? ActionsVisibility { get; set; }
+    [Parameter] public JsonElement? CopyFormat { get; set; }
+    [Parameter] public JsonElement? CopyOptions { get; set; }
+    [Parameter] public bool? CanRegenerate { get; set; }
+    [Parameter] public string? PreviousUserId { get; set; }
+    [Parameter] public JsonElement? ReasoningDefault { get; set; }
+    [Parameter] public JsonElement? ToolLabels { get; set; }
+    [Parameter] public JsonElement? SourcesLayout { get; set; }
+    [Parameter] public JsonElement? SourceFavicon { get; set; }
+    [Parameter] public string? CitationStyle { get; set; }
+    [Parameter] public JsonElement? MessageLabel { get; set; }
+    [Parameter] public string? MessageDir { get; set; }
+    [Parameter] public bool? Copied { get; set; }
+    [Parameter] public JsonElement? Manual { get; set; }
+    [Parameter] public JsonElement? Expanded { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? RoleKind { get; set; }
     [Parameter] public double? Elapsed { get; set; }
@@ -36,6 +52,11 @@ public partial class WarChatMessage : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["entering"] = Entering,
+        ["actions-visibility"] = ActionsVisibility,
+        ["can-regenerate"] = CanRegenerate,
+        ["citation-style"] = CitationStyle,
+        ["message-dir"] = MessageDir,
+        ["copied"] = Copied,
         ["locale"] = Locale,
         ["role-kind"] = RoleKind,
         ["elapsed"] = Elapsed,
@@ -65,7 +86,23 @@ public partial class WarChatMessage : IAsyncDisposable
             ["markdown"] = Markdown,
             ["markdownOptions"] = MarkdownOptions,
             ["entering"] = Entering,
-            ["labels"] = Labels,
+            ["strings"] = Strings,
+            ["actions"] = Actions,
+            ["actionsVisibility"] = ActionsVisibility,
+            ["copyFormat"] = CopyFormat,
+            ["copyOptions"] = CopyOptions,
+            ["canRegenerate"] = CanRegenerate,
+            ["previousUserId"] = PreviousUserId,
+            ["reasoningDefault"] = ReasoningDefault,
+            ["toolLabels"] = ToolLabels,
+            ["sourcesLayout"] = SourcesLayout,
+            ["sourceFavicon"] = SourceFavicon,
+            ["citationStyle"] = CitationStyle,
+            ["messageLabel"] = MessageLabel,
+            ["messageDir"] = MessageDir,
+            ["copied"] = Copied,
+            ["manual"] = Manual,
+            ["expanded"] = Expanded,
             ["locale"] = Locale,
             ["roleKind"] = RoleKind,
             ["elapsed"] = Elapsed,

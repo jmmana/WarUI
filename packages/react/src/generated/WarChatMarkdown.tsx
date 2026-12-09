@@ -24,8 +24,12 @@ type NativeElement = HTMLElement & {
     | undefined;
   renderMarkdown?:
     ((source: string) => TemplateResult | Node | string) | undefined;
-  copyLabel?: string;
-  loadImageLabel?: string;
+  strings?: Partial<WarChatMessages>;
+  locale?: string;
+  sources?: ChatSource[];
+  citationMap?: Record<number, number> | undefined;
+  citationStyle?: WarChatCitationStyle;
+  openCard?: string;
   loaded?: Set<string>;
 };
 
@@ -42,8 +46,12 @@ export interface WarChatMarkdownProps extends Omit<
   | 'allowDataImages'
   | 'urlTransform'
   | 'renderMarkdown'
-  | 'copyLabel'
-  | 'loadImageLabel'
+  | 'strings'
+  | 'locale'
+  | 'sources'
+  | 'citationMap'
+  | 'citationStyle'
+  | 'openCard'
   | 'loaded'
   | 'onChatLinkClick'
   | 'onChatContentBlocked'
@@ -63,8 +71,12 @@ export interface WarChatMarkdownProps extends Omit<
     | undefined;
   renderMarkdown?:
     ((source: string) => TemplateResult | Node | string) | undefined;
-  copyLabel?: string;
-  loadImageLabel?: string;
+  strings?: Partial<WarChatMessages>;
+  locale?: string;
+  sources?: ChatSource[];
+  citationMap?: Record<number, number> | undefined;
+  citationStyle?: WarChatCitationStyle;
+  openCard?: string;
   loaded?: Set<string>;
   onChatLinkClick?: (event: CustomEvent<unknown>) => void;
   onChatContentBlocked?: (event: CustomEvent<unknown>) => void;
@@ -85,8 +97,12 @@ export const WarChatMarkdown = forwardRef<HTMLElement, WarChatMarkdownProps>(
       allowDataImages,
       urlTransform,
       renderMarkdown,
-      copyLabel,
-      loadImageLabel,
+      strings,
+      locale,
+      sources,
+      citationMap,
+      citationStyle,
+      openCard,
       loaded,
       onChatLinkClick,
       onChatContentBlocked,
@@ -115,8 +131,12 @@ export const WarChatMarkdown = forwardRef<HTMLElement, WarChatMarkdownProps>(
       if (allowDataImages !== undefined) node.allowDataImages = allowDataImages;
       if (urlTransform !== undefined) node.urlTransform = urlTransform;
       if (renderMarkdown !== undefined) node.renderMarkdown = renderMarkdown;
-      if (copyLabel !== undefined) node.copyLabel = copyLabel;
-      if (loadImageLabel !== undefined) node.loadImageLabel = loadImageLabel;
+      if (strings !== undefined) node.strings = strings;
+      if (locale !== undefined) node.locale = locale;
+      if (sources !== undefined) node.sources = sources;
+      if (citationMap !== undefined) node.citationMap = citationMap;
+      if (citationStyle !== undefined) node.citationStyle = citationStyle;
+      if (openCard !== undefined) node.openCard = openCard;
       if (loaded !== undefined) node.loaded = loaded;
       const handleonChatLinkClick = (event: Event) => {
         onChatLinkClick?.(event as CustomEvent<unknown>);

@@ -22,8 +22,12 @@ type NativeElement = HTMLElement & {
     | undefined;
   renderMarkdown?:
     ((source: string) => TemplateResult | Node | string) | undefined;
-  copyLabel?: string;
-  loadImageLabel?: string;
+  strings?: Partial<WarChatMessages>;
+  locale?: string;
+  sources?: ChatSource[];
+  citationMap?: Record<number, number> | undefined;
+  citationStyle?: WarChatCitationStyle;
+  openCard?: string;
   loaded?: Set<string>;
 };
 
@@ -55,8 +59,14 @@ export const WarChatMarkdown = defineComponent({
         ((source: string) => TemplateResult | Node | string) | undefined
       >,
     },
-    copyLabel: String,
-    loadImageLabel: String,
+    strings: { type: null as unknown as PropType<Partial<WarChatMessages>> },
+    locale: String,
+    sources: { type: null as unknown as PropType<ChatSource[]> },
+    citationMap: {
+      type: null as unknown as PropType<Record<number, number> | undefined>,
+    },
+    citationStyle: { type: null as unknown as PropType<WarChatCitationStyle> },
+    openCard: String,
     loaded: { type: null as unknown as PropType<Set<string>> },
   },
   emits: {
@@ -91,9 +101,14 @@ export const WarChatMarkdown = defineComponent({
           node.urlTransform = props.urlTransform;
         if (props.renderMarkdown !== undefined)
           node.renderMarkdown = props.renderMarkdown;
-        if (props.copyLabel !== undefined) node.copyLabel = props.copyLabel;
-        if (props.loadImageLabel !== undefined)
-          node.loadImageLabel = props.loadImageLabel;
+        if (props.strings !== undefined) node.strings = props.strings;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.sources !== undefined) node.sources = props.sources;
+        if (props.citationMap !== undefined)
+          node.citationMap = props.citationMap;
+        if (props.citationStyle !== undefined)
+          node.citationStyle = props.citationStyle;
+        if (props.openCard !== undefined) node.openCard = props.openCard;
         if (props.loaded !== undefined) node.loaded = props.loaded;
       },
       { flush: 'post' },

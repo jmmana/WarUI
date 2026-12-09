@@ -20,7 +20,23 @@ type NativeElement = HTMLElement & {
   markdown?: WarChatMarkdownMode;
   markdownOptions?: WarChatMarkdownOptions;
   entering?: boolean;
-  labels?: Partial<WarChatMessages>;
+  strings?: Partial<WarChatMessages>;
+  actions?: WarChatAction[] | undefined;
+  actionsVisibility?: 'hover' | 'always';
+  copyFormat?: WarChatCopyFormat;
+  copyOptions?: WarChatCopyOptions;
+  canRegenerate?: boolean;
+  previousUserId?: string | undefined;
+  reasoningDefault?: WarChatReasoningDefault;
+  toolLabels?: Record<string, WarChatToolLabel>;
+  sourcesLayout?: WarChatSourcesLayout;
+  sourceFavicon?: ((url: string) => string | undefined) | undefined;
+  citationStyle?: 'number' | 'domain';
+  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageDir?: 'auto' | 'inherit';
+  copied?: boolean;
+  manual?: Record<number, boolean>;
+  expanded?: Set<string>;
   locale?: string;
   roleKind?: string;
   elapsed?: number;
@@ -37,7 +53,23 @@ export interface WarChatMessageProps extends Omit<
   | 'markdown'
   | 'markdownOptions'
   | 'entering'
-  | 'labels'
+  | 'strings'
+  | 'actions'
+  | 'actionsVisibility'
+  | 'copyFormat'
+  | 'copyOptions'
+  | 'canRegenerate'
+  | 'previousUserId'
+  | 'reasoningDefault'
+  | 'toolLabels'
+  | 'sourcesLayout'
+  | 'sourceFavicon'
+  | 'citationStyle'
+  | 'messageLabel'
+  | 'messageDir'
+  | 'copied'
+  | 'manual'
+  | 'expanded'
   | 'locale'
   | 'roleKind'
   | 'elapsed'
@@ -52,7 +84,23 @@ export interface WarChatMessageProps extends Omit<
   markdown?: WarChatMarkdownMode;
   markdownOptions?: WarChatMarkdownOptions;
   entering?: boolean;
-  labels?: Partial<WarChatMessages>;
+  strings?: Partial<WarChatMessages>;
+  actions?: WarChatAction[] | undefined;
+  actionsVisibility?: 'hover' | 'always';
+  copyFormat?: WarChatCopyFormat;
+  copyOptions?: WarChatCopyOptions;
+  canRegenerate?: boolean;
+  previousUserId?: string | undefined;
+  reasoningDefault?: WarChatReasoningDefault;
+  toolLabels?: Record<string, WarChatToolLabel>;
+  sourcesLayout?: WarChatSourcesLayout;
+  sourceFavicon?: ((url: string) => string | undefined) | undefined;
+  citationStyle?: 'number' | 'domain';
+  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageDir?: 'auto' | 'inherit';
+  copied?: boolean;
+  manual?: Record<number, boolean>;
+  expanded?: Set<string>;
   locale?: string;
   roleKind?: string;
   elapsed?: number;
@@ -71,7 +119,23 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       markdown,
       markdownOptions,
       entering,
-      labels,
+      strings,
+      actions,
+      actionsVisibility,
+      copyFormat,
+      copyOptions,
+      canRegenerate,
+      previousUserId,
+      reasoningDefault,
+      toolLabels,
+      sourcesLayout,
+      sourceFavicon,
+      citationStyle,
+      messageLabel,
+      messageDir,
+      copied,
+      manual,
+      expanded,
       locale,
       roleKind,
       elapsed,
@@ -95,7 +159,25 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       if (markdown !== undefined) node.markdown = markdown;
       if (markdownOptions !== undefined) node.markdownOptions = markdownOptions;
       if (entering !== undefined) node.entering = entering;
-      if (labels !== undefined) node.labels = labels;
+      if (strings !== undefined) node.strings = strings;
+      if (actions !== undefined) node.actions = actions;
+      if (actionsVisibility !== undefined)
+        node.actionsVisibility = actionsVisibility;
+      if (copyFormat !== undefined) node.copyFormat = copyFormat;
+      if (copyOptions !== undefined) node.copyOptions = copyOptions;
+      if (canRegenerate !== undefined) node.canRegenerate = canRegenerate;
+      if (previousUserId !== undefined) node.previousUserId = previousUserId;
+      if (reasoningDefault !== undefined)
+        node.reasoningDefault = reasoningDefault;
+      if (toolLabels !== undefined) node.toolLabels = toolLabels;
+      if (sourcesLayout !== undefined) node.sourcesLayout = sourcesLayout;
+      if (sourceFavicon !== undefined) node.sourceFavicon = sourceFavicon;
+      if (citationStyle !== undefined) node.citationStyle = citationStyle;
+      if (messageLabel !== undefined) node.messageLabel = messageLabel;
+      if (messageDir !== undefined) node.messageDir = messageDir;
+      if (copied !== undefined) node.copied = copied;
+      if (manual !== undefined) node.manual = manual;
+      if (expanded !== undefined) node.expanded = expanded;
       if (locale !== undefined) node.locale = locale;
       if (roleKind !== undefined) node.roleKind = roleKind;
       if (elapsed !== undefined) node.elapsed = elapsed;

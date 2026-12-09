@@ -1,5 +1,7 @@
-import { css, html } from 'lit';
+import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
+import { chatIcons } from './chat-icons.js';
+import { chatMessages, type WarChatMessages } from './chat-messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import '../icon-button/war-icon-button.js';
@@ -16,7 +18,7 @@ export interface WarChatSendDetail {
   attachments: unknown[];
 }
 
-const composerStyles = css`
+export const composerStyles = css`
   :host {
     display: block;
   }
@@ -70,7 +72,8 @@ const composerStyles = css`
  * @attr submit-key - `enter` (Shift+Enter inserts a line) or `mod+enter` (Enter inserts a line).
  * @attr busy - Generation is running: the send button becomes stop.
  * @attr disabled - Blocks typing and sending.
- * @attr label - Accessible name of the input.
+ * @attr label - Accessible name of the input (default: localized "Message").
+ * @attr locale - Locale of the built-in strings.
  * @attr motion - `auto | full | reduced | none` for the send/stop morph.
  * @slot send - Replaces the send/stop button; keyboard submission keeps working.
  * @fires war-chat-send - Cancelable, detail `{ text, attachments }`. The draft clears unless cancelled.
@@ -90,8 +93,8 @@ export class WarChatComposer extends WarElement {
     busy: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     label: { type: String },
-    sendLabel: { type: String, attribute: 'send-label' },
-    stopLabel: { type: String, attribute: 'stop-label' },
+    locale: { type: String },
+    strings: { attribute: false },
     motion: { reflect: true },
     attachments: { attribute: false },
   };
@@ -103,8 +106,8 @@ export class WarChatComposer extends WarElement {
   declare busy: boolean;
   declare disabled: boolean;
   declare label: string;
-  declare sendLabel: string;
-  declare stopLabel: string;
+  declare locale: string;
+  declare strings: Partial<WarChatMessages>;
   declare motion: WarChatMotion;
   declare attachments: unknown[];
 
@@ -117,9 +120,9 @@ export class WarChatComposer extends WarElement {
     this.submitKey = 'enter';
     this.busy = false;
     this.disabled = false;
-    this.label = 'Message';
-    this.sendLabel = 'Send';
-    this.stopLabel = 'Stop';
+    this.label = '';
+    this.locale = '';
+    this.strings = {};
     this.motion = 'auto';
     this.attachments = [];
   }
@@ -186,11 +189,19 @@ export class WarChatComposer extends WarElement {
 
   protected override render() {
     const stop = this.busy;
+    const t = chatMessages(
+      this.locale || this.ownerDocument.documentElement.lang || 'en',
+      this.strings,
+    );
+    const coarse =
+      typeof matchMedia === 'function' &&
+      matchMedia('(pointer: coarse)').matches;
     return html`<div part="composer">
       <war-text-area
         .value=${this.value}
         .placeholder=${this.placeholder}
-        .label=${this.label}
+        .label=${this.label || t.composerLabel}
+        font-size=${coarse ? '16px' : nothing}
         .minRows=${this.minRows}
         .maxRows=${this.maxRows}
         .rows=${this.minRows}
@@ -204,8 +215,8 @@ export class WarChatComposer extends WarElement {
           >${keyed(
             stop,
             html`<war-icon-button
-              .icon=${stop ? 'stop' : 'send'}
-              .label=${stop ? this.stopLabel : this.sendLabel}
+              .icon=${stop ? chatIcons.stop : chatIcons.send}
+              .label=${stop ? t.stop : t.send}
               ?disabled=${stop ? false : !this.canSend}
             ></war-icon-button>`,
           )}</slot

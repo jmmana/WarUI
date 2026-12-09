@@ -3,6 +3,12 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import '../copy-button/war-copy-button.js';
 import {
+  chatMessages,
+  formatChat,
+  type WarChatMessages,
+} from './chat-messages.js';
+import type { ChatSource } from './chat-core.js';
+import {
   checkImage,
   parseMarkdown,
   safeLink,
@@ -11,6 +17,7 @@ import {
 } from './markdown-core.js';
 
 export type WarChatUrlKind = 'link' | 'image';
+export type WarChatCitationStyle = 'number' | 'domain';
 
 const markdownStyles = css`
   :host {
@@ -107,6 +114,49 @@ const markdownStyles = css`
   img {
     max-inline-size: 100%;
   }
+  [part='citation'] {
+    position: relative;
+    display: inline-block;
+  }
+  [part='citation-pill'] {
+    display: inline-block;
+    min-inline-size: 1.25rem;
+    padding: 0 var(--war-space-xs, 0.25rem);
+    border-radius: var(--war-radius-full, 999px);
+    background: var(
+      --war-chat-citation-background,
+      var(--war-color-surface-variant, transparent)
+    );
+    color: var(--war-chat-citation-color, var(--war-color-primary, inherit));
+    border: var(--war-border-width, 1px) solid
+      var(--war-color-border-subtle, currentColor);
+    font-size: 0.75em;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: super;
+  }
+  [part='citation-card'] {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    z-index: 2;
+    display: none;
+    flex-direction: column;
+    gap: var(--war-space-xs, 0.25rem);
+    min-inline-size: 12rem;
+    max-inline-size: 18rem;
+    padding: var(--war-space-sm, 0.5rem);
+    border: var(--war-border-width, 1px) solid
+      var(--war-color-border, currentColor);
+    border-radius: var(--war-radius-md, 0.5rem);
+    background: var(--war-color-surface, canvas);
+    color: var(--war-color-on-surface, inherit);
+    font-size: var(--war-font-size-sm, 0.875rem);
+  }
+  [part='citation'][data-open] [part='citation-card'] {
+    display: flex;
+  }
   hr {
     border: 0;
     border-block-start: var(--war-border-width, 1px) solid
@@ -146,8 +196,12 @@ export class WarChatMarkdown extends WarElement {
     allowDataImages: { type: Boolean, attribute: 'allow-data-images' },
     urlTransform: { attribute: false },
     renderMarkdown: { attribute: false },
-    copyLabel: { attribute: 'copy-label' },
-    loadImageLabel: { attribute: 'load-image-label' },
+    strings: { attribute: false },
+    locale: { type: String },
+    sources: { attribute: false },
+    citationMap: { attribute: false },
+    citationStyle: { attribute: 'citation-style' },
+    openCard: { state: true },
     loaded: { state: true },
   };
   declare source: string;
@@ -165,8 +219,13 @@ export class WarChatMarkdown extends WarElement {
   /** Replaces the built-in renderer; receives the source and returns a template or node. */
   declare renderMarkdown:
     ((source: string) => TemplateResult | Node | string) | undefined;
-  declare copyLabel: string;
-  declare loadImageLabel: string;
+  declare strings: Partial<WarChatMessages>;
+  declare locale: string;
+  declare sources: ChatSource[];
+  /** Maps a marker number of the original source list to the displayed number. */
+  declare citationMap: Record<number, number> | undefined;
+  declare citationStyle: WarChatCitationStyle;
+  declare openCard: string;
   declare loaded: Set<string>;
 
   constructor() {
@@ -182,9 +241,108 @@ export class WarChatMarkdown extends WarElement {
     this.allowDataImages = false;
     this.urlTransform = undefined;
     this.renderMarkdown = undefined;
-    this.copyLabel = 'Copy';
-    this.loadImageLabel = 'Load image';
+    this.strings = {};
+    this.locale = '';
+    this.sources = [];
+    this.citationMap = undefined;
+    this.citationStyle = 'number';
+    this.openCard = '';
     this.loaded = new Set();
+  }
+
+  get #t(): WarChatMessages {
+    return chatMessages(
+      this.locale || this.ownerDocument.documentElement.lang || 'en',
+      this.strings,
+    );
+  }
+
+  #cards = 0;
+
+  /** Splits text at citation markers; adjacent markers become one pill with a card. */
+  #text(text: string) {
+    if (this.sources.length === 0) return text;
+    const parts: unknown[] = [];
+    let last = 0;
+    for (const run of text.matchAll(/(?:\[\d{1,3}\]\s*)+/g)) {
+      const numbers = [...run[0].matchAll(/\[(\d{1,3})\]/g)]
+        .map((m) => {
+          const displayed = this.citationMap
+            ? this.citationMap[Number(m[1])]
+            : Number(m[1]);
+          return this.sources.find((s) => s.number === displayed);
+        })
+        .filter((s): s is ChatSource => !!s);
+      const unique = [...new Map(numbers.map((s) => [s.number, s])).values()];
+      if (unique.length === 0) continue;
+      parts.push(text.slice(last, run.index));
+      parts.push(this.#citation(unique));
+      last = run.index + run[0].length;
+    }
+    if (last === 0) return text;
+    parts.push(text.slice(last));
+    return parts;
+  }
+
+  #citation(group: ChatSource[]) {
+    const key = `c${this.#cards++}`;
+    const t = this.#t;
+    const first = group[0]!;
+    const host = (url: string) => {
+      try {
+        return new URL(url).hostname.replace(/^www\./, '');
+      } catch {
+        return url;
+      }
+    };
+    const label = (s: ChatSource) =>
+      this.citationStyle === 'domain' ? host(s.url) : String(s.number);
+    const href = safeLink(first.url, {
+      allowedProtocols: this.allowedProtocols,
+      linkBase: this.linkBase || undefined,
+    });
+    const open = () => (this.openCard = key);
+    const close = () => {
+      if (this.openCard === key) this.openCard = '';
+    };
+    return html`<span
+      part="citation"
+      ?data-open=${this.openCard === key}
+      @mouseenter=${open}
+      @mouseleave=${close}
+      @focusin=${open}
+      @focusout=${close}
+      @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && close()}
+      ><a
+        part="citation-pill"
+        href=${href ?? nothing}
+        target=${this.linkTarget}
+        rel="noopener noreferrer nofollow"
+        aria-label=${formatChat(t.sourceN, { n: first.number }, this.locale || 'en')}
+        >${label(first)}${
+          group.length > 1
+            ? html`<span>
+                ${formatChat(t.citationMore, { n: group.length - 1 })}</span
+              >`
+            : nothing
+        }</a
+      ><span part="citation-card"
+        >${group.map((s) => {
+          const h = safeLink(s.url, {
+            allowedProtocols: this.allowedProtocols,
+            linkBase: this.linkBase || undefined,
+          });
+          return h
+            ? html`<a
+                href=${h}
+                target=${this.linkTarget}
+                rel="noopener noreferrer nofollow"
+                >${s.number}. ${s.title}</a
+              >`
+            : html`<span>${s.number}. ${s.title}</span>`;
+        })}</span
+      ></span
+    >`;
   }
 
   #url(url: string, kind: WarChatUrlKind): string | null {
@@ -201,7 +359,7 @@ export class WarChatMarkdown extends WarElement {
     return nodes.map((n) => {
       switch (n.t) {
         case 'text':
-          return n.text;
+          return this.#text(n.text);
         case 'strong':
           return html`<strong>${this.#inline(n.children)}</strong>`;
         case 'em':
@@ -275,13 +433,13 @@ export class WarChatMarkdown extends WarElement {
       />`;
     this.#blocked('image', src, verdict.reason);
     return html`<span part="blocked-image"
-      ><span>${alt || 'Image'}</span>${
+      ><span>${alt || this.#t.image}</span>${
         verdict.reason === 'origin'
           ? html`<button
               type="button"
               @click=${() => (this.loaded = new Set([...this.loaded, src]))}
             >
-              ${this.loadImageLabel}
+              ${this.#t.loadImage}
             </button>`
           : nothing
       }</span
@@ -322,7 +480,7 @@ export class WarChatMarkdown extends WarElement {
                       type="checkbox"
                       disabled
                       ?checked=${item.task}
-                      aria-label=${item.task ? 'Done' : 'Not done'}
+                      aria-label=${item.task ? this.#t.taskDone : this.#t.taskOpen}
                     />`
               }
               ${item.children.map((c) => this.#block(c))}
@@ -357,12 +515,12 @@ export class WarChatMarkdown extends WarElement {
       case 'code':
         return html`<div part="code-block">
           <div part="code-header">
-            <span>${b.lang || 'code'}</span>
+            <span>${b.lang || this.#t.codeLabel}</span>
             <war-copy-button
               .value=${b.text}
               .language=${b.lang}
               @war-copy-success=${() => this.emit('chat-code-copy', { text: b.text, language: b.lang })}
-              >${this.copyLabel}</war-copy-button
+              >${this.#t.copy}</war-copy-button
             >
           </div>
           <pre><code>${b.text}</code></pre>
@@ -371,6 +529,7 @@ export class WarChatMarkdown extends WarElement {
   }
 
   protected override render() {
+    this.#cards = 0;
     if (this.renderMarkdown) {
       const out = this.renderMarkdown(this.source);
       return html`<div part="content">${out}</div>`;

@@ -63,6 +63,8 @@ export type ChatEl = HTMLElement & {
   streamFrom(s: unknown, o?: object): Promise<unknown>;
   stop(): void;
   flush(): void;
+  scrollToBottom(): void;
+  focusComposer(): boolean;
   generating: boolean;
 };
 
@@ -71,6 +73,7 @@ export function makeChat(
   target: HTMLElement,
   attributes: Record<string, string | boolean> = {},
   messages: unknown[] = [],
+  props: Record<string, unknown> = {},
 ): ChatEl {
   const chat = target.ownerDocument.createElement('war-chat') as ChatEl;
   chat.style.blockSize = '20rem';
@@ -78,6 +81,7 @@ export function makeChat(
   for (const [name, value] of Object.entries(attributes))
     if (value === true) chat.setAttribute(name, '');
     else if (value !== false) chat.setAttribute(name, String(value));
+  Object.assign(chat, props);
   chat.messages = messages;
   target.append(chat);
   return chat;
@@ -231,3 +235,45 @@ export function markdownExample(
 
 export const markdownSample =
   '# Heading\n\nSome **bold**, *italic*, ~~gone~~ and `inline code`.\n\n- [x] done\n- [ ] todo\n\n> A quote\n\n| Name | Value |\n|:-----|------:|\n| a | 1 |\n\n```ts\nconst answer = 42;\n```';
+
+export const longChat = Array.from({ length: 24 }, (_, i) => ({
+  id: `l${i}`,
+  role: i % 2 ? 'assistant' : 'user',
+  status: 'complete',
+  parts: [
+    {
+      type: 'text',
+      text:
+        i % 2
+          ? `Answer number ${i}. It has a couple of sentences so the list grows.`
+          : `Question number ${i}?`,
+    },
+  ],
+}));
+
+export const answerWithSources = {
+  id: 'cite',
+  role: 'assistant',
+  status: 'complete',
+  parts: [
+    {
+      type: 'text',
+      text: 'Web components are supported in every major browser [1]. Shadow DOM isolates styles [1][2][3].',
+    },
+    {
+      type: 'source',
+      url: 'https://developer.mozilla.org/docs/Web/API/Web_components',
+      title: 'MDN: Web components',
+    },
+    {
+      type: 'source',
+      url: 'https://html.spec.whatwg.org/',
+      title: 'HTML Standard',
+    },
+    {
+      type: 'source',
+      url: 'https://www.w3.org/TR/shadow-dom/',
+      title: 'Shadow DOM',
+    },
+  ],
+};

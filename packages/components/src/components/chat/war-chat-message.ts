@@ -2,8 +2,27 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { messageText, type ChatMessage, type ChatPart } from './chat-core.js';
-import { chatMessages, type WarChatMessages } from './chat-messages.js';
+import {
+  buildSources,
+  detectDirection,
+  formatJson,
+  messageText,
+  type ChatMessage,
+  type ChatPart,
+} from './chat-core.js';
+import { chatIcons } from './chat-icons.js';
+import {
+  chatMessages,
+  formatChat,
+  type WarChatMessages,
+} from './chat-messages.js';
+import {
+  blocksToHtml,
+  blocksToText,
+  parseMarkdown,
+  safeLink,
+} from './markdown-core.js';
+import '../icon-button/war-icon-button.js';
 import { messageStyles } from './chat-styles.js';
 import {
   resolveChatMotion,
@@ -17,6 +36,26 @@ export type WarChatLayout = 'bubble' | 'flat' | 'mixed';
 export type WarChatEnter = 'fade' | 'slide' | 'scale' | 'none';
 export type WarChatReveal = 'none' | 'fade' | 'blur' | 'typewriter';
 export type WarChatWaiting = 'dots' | 'thinking';
+export type WarChatAction = 'copy' | 'regenerate';
+export type WarChatCopyFormat = 'markdown' | 'text' | 'both';
+export type WarChatReasoningDefault = 'auto' | 'open' | 'closed';
+export type WarChatSourcesLayout = 'collapsed' | 'list' | 'cards';
+export interface WarChatToolLabel {
+  label: string;
+  icon?: string;
+}
+export interface WarChatCopyDetail {
+  id: string;
+  format: WarChatCopyFormat;
+  /** Hosts may replace `text` (and `html`) before the clipboard is written. */
+  text: string;
+  html?: string;
+}
+export interface WarChatCopyOptions {
+  reasoning?: boolean;
+  tools?: boolean;
+  sources?: boolean;
+}
 export type WarChatMarkdownMode = 'assistant' | 'all' | 'none';
 export type WarChatMarkdownOptions = Partial<
   Pick<
@@ -67,8 +106,24 @@ export class WarChatMessage extends WarElement {
     markdown: { reflect: true },
     markdownOptions: { attribute: false },
     entering: { type: Boolean, reflect: true },
-    labels: { attribute: false },
+    strings: { attribute: false },
     locale: { type: String },
+    actions: { attribute: false },
+    actionsVisibility: { attribute: 'actions-visibility', reflect: true },
+    copyFormat: { attribute: 'copy-format' },
+    copyOptions: { attribute: false },
+    canRegenerate: { type: Boolean, attribute: 'can-regenerate' },
+    previousUserId: { attribute: false },
+    reasoningDefault: { attribute: 'reasoning-default' },
+    toolLabels: { attribute: false },
+    sourcesLayout: { attribute: 'sources-layout' },
+    sourceFavicon: { attribute: false },
+    citationStyle: { attribute: 'citation-style' },
+    messageLabel: { attribute: false },
+    messageDir: { attribute: 'message-dir' },
+    copied: { state: true },
+    manual: { state: true },
+    expanded: { state: true },
     roleKind: { attribute: 'role-kind', reflect: true },
     elapsed: { state: true },
   };
@@ -81,7 +136,25 @@ export class WarChatMessage extends WarElement {
   declare markdown: WarChatMarkdownMode;
   declare markdownOptions: WarChatMarkdownOptions;
   declare entering: boolean;
-  declare labels: Partial<WarChatMessages>;
+  declare strings: Partial<WarChatMessages>;
+  /** Built-in actions per role; `undefined` uses copy and regenerate (assistant) or copy (user). */
+  declare actions: WarChatAction[] | undefined;
+  declare actionsVisibility: 'hover' | 'always';
+  declare copyFormat: WarChatCopyFormat;
+  declare copyOptions: WarChatCopyOptions;
+  declare canRegenerate: boolean;
+  declare previousUserId: string | undefined;
+  declare reasoningDefault: WarChatReasoningDefault;
+  declare toolLabels: Record<string, WarChatToolLabel>;
+  declare sourcesLayout: WarChatSourcesLayout;
+  declare sourceFavicon: ((url: string) => string | undefined) | undefined;
+  declare citationStyle: 'number' | 'domain';
+  declare messageLabel:
+    ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  declare messageDir: 'auto' | 'inherit';
+  declare copied: boolean;
+  declare manual: Record<number, boolean>;
+  declare expanded: Set<string>;
   declare locale: string;
   declare roleKind: string;
   declare elapsed: number;
@@ -103,7 +176,23 @@ export class WarChatMessage extends WarElement {
     this.markdown = 'assistant';
     this.markdownOptions = {};
     this.entering = false;
-    this.labels = {};
+    this.strings = {};
+    this.actions = undefined;
+    this.actionsVisibility = 'hover';
+    this.copyFormat = 'markdown';
+    this.copyOptions = {};
+    this.canRegenerate = false;
+    this.previousUserId = undefined;
+    this.reasoningDefault = 'auto';
+    this.toolLabels = {};
+    this.sourcesLayout = 'collapsed';
+    this.sourceFavicon = undefined;
+    this.citationStyle = 'number';
+    this.messageLabel = undefined;
+    this.messageDir = 'auto';
+    this.copied = false;
+    this.manual = {};
+    this.expanded = new Set();
     this.locale = '';
     this.roleKind = '';
     this.elapsed = 0;
@@ -111,6 +200,7 @@ export class WarChatMessage extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.#copyTimer);
     this.#stopTimer();
     if (this.#frame) cancelAnimationFrame(this.#frame);
     this.#frame = 0;
@@ -124,7 +214,7 @@ export class WarChatMessage extends WarElement {
   #strings(): WarChatMessages {
     return chatMessages(
       this.locale || this.ownerDocument.documentElement.lang || 'en',
-      this.labels,
+      this.strings,
     );
   }
 
@@ -233,6 +323,11 @@ export class WarChatMessage extends WarElement {
               .renderMarkdown=${this.markdownOptions.renderMarkdown}
               .incompleteLinkMode=${this.markdownOptions.incompleteLinkMode ?? 'text'}
               .headingOffset=${this.markdownOptions.headingOffset ?? 2}
+              .strings=${this.strings}
+              .locale=${this.locale}
+              .sources=${this.#sources.sources}
+              .citationMap=${this.#sources.map}
+              .citationStyle=${this.citationStyle}
             ></war-chat-markdown>`;
           const shown = Math.min(part.text.length, remaining);
           remaining -= shown;
@@ -241,11 +336,11 @@ export class WarChatMessage extends WarElement {
           </div>`;
         }
         case 'reasoning':
-          return html`<div part="reasoning">${part.text}</div>`;
+          return this.#reasoning(m, part, index);
         case 'tool':
-          return html`<span part="part-chip">${part.name}</span>`;
+          return this.#tool(part, index);
         case 'source':
-          return html`<span part="part-chip">${part.title ?? part.url}</span>`;
+          return nothing as unknown as TemplateResult;
         case 'file':
           return html`<span part="part-chip">${part.name}</span>`;
         case 'custom':
@@ -254,12 +349,244 @@ export class WarChatMessage extends WarElement {
     });
   }
 
+  #sources: ReturnType<typeof buildSources> = { sources: [], map: {} };
+  #dir: 'ltr' | 'rtl' | null = null;
+  #copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  #reasoning(
+    m: ChatMessage,
+    part: Extract<ChatPart, { type: 'reasoning' }>,
+    index: number,
+  ) {
+    const t = this.#strings();
+    const auto =
+      this.reasoningDefault === 'auto'
+        ? !part.done
+        : this.reasoningDefault === 'open';
+    const open = this.manual[index] ?? auto;
+    const toggle = (event: Event) => {
+      event.preventDefault();
+      const next = !open;
+      this.manual = { ...this.manual, [index]: next };
+      this.emit('chat-reasoning-toggle', { id: m.id, index, open: next });
+    };
+    return html`<details part="reasoning" ?open=${open}>
+      <summary @click=${toggle}>${t.reasoning}</summary>
+      ${
+        open
+          ? html`<war-chat-markdown
+              part="reasoning-body"
+              .source=${part.text}
+              .streaming=${!part.done}
+              .strings=${this.strings}
+              .locale=${this.locale}
+            ></war-chat-markdown>`
+          : nothing
+      }
+    </details>`;
+  }
+
+  #tool(part: Extract<ChatPart, { type: 'tool' }>, index: number) {
+    const t = this.#strings();
+    const label = this.toolLabels[part.name]?.label ?? part.name;
+    const state = {
+      pending: [t.toolPending, '○'],
+      running: [t.toolRunning, '▶'],
+      done: [t.toolDone, '✓'],
+      error: [t.toolError, '✕'],
+    }[part.state];
+    const block = (kind: 'input' | 'output', value: unknown) => {
+      if (value === undefined) return nothing;
+      const key = `${index}:${kind}`;
+      const full = this.expanded.has(key);
+      const { text, truncated } = formatJson(value, full ? Infinity : 20_000);
+      return html`<details part="tool-${kind}">
+        <summary>${kind === 'input' ? t.toolInput : t.toolOutput}</summary>
+        <pre>${text}</pre>
+        ${
+          truncated
+            ? html`<button
+                type="button"
+                part="show-all"
+                @click=${() => (this.expanded = new Set([...this.expanded, key]))}
+              >
+                ${t.showAll}
+              </button>`
+            : nothing
+        }
+      </details>`;
+    };
+    return html`<div part="tool" data-state=${part.state}>
+      <div part="tool-header">
+        <span aria-hidden="true">${state[1]}</span>
+        <strong>${label}</strong>
+        <span part="tool-state">${state[0]}</span>
+      </div>
+      ${block('input', part.input)} ${block('output', part.output)}
+    </div>`;
+  }
+
+  #sourcesBlock() {
+    const { sources } = this.#sources;
+    if (sources.length === 0) return nothing;
+    const t = this.#strings();
+    const loc = this.locale || 'en';
+    const items = sources.map((s) => {
+      const href = safeLink(s.url, {
+        allowedProtocols: this.markdownOptions.allowedProtocols,
+        linkBase: this.markdownOptions.linkBase || undefined,
+      });
+      const host = (() => {
+        try {
+          return new URL(s.url).hostname.replace(/^www\./, '');
+        } catch {
+          return s.url;
+        }
+      })();
+      const icon = this.sourceFavicon?.(s.url);
+      const mark = icon
+        ? html`<img
+            part="favicon"
+            src=${icon}
+            alt=""
+            width="16"
+            height="16"
+            referrerpolicy="no-referrer"
+          />`
+        : html`<span part="favicon" aria-hidden="true"
+            >${host.charAt(0).toUpperCase()}</span
+          >`;
+      const body = html`${mark}<span>${s.number}. ${s.title}</span>`;
+      return html`<li part="source">
+        ${
+          href
+            ? html`<a
+                href=${href}
+                target=${this.markdownOptions.linkTarget ?? '_blank'}
+                rel="noopener noreferrer nofollow"
+                >${body}</a
+              >`
+            : html`<span>${body}</span>`
+        }
+      </li>`;
+    });
+    const title = formatChat(t.sourcesCount, { count: sources.length }, loc);
+    if (this.sourcesLayout === 'collapsed')
+      return html`<details part="sources">
+        <summary>${title}</summary>
+        <ol>
+          ${items}
+        </ol>
+      </details>`;
+    return html`<section
+      part="sources"
+      data-layout=${this.sourcesLayout}
+      aria-label=${t.sources}
+    >
+      <h4 part="sources-title">${title}</h4>
+      <ol>
+        ${items}
+      </ol>
+    </section>`;
+  }
+
+  #copyText(m: ChatMessage): { text: string; html: string } {
+    const o = this.copyOptions;
+    const sections: string[] = [];
+    for (const part of m.parts) {
+      if (part.type === 'text') sections.push(part.text);
+      else if (part.type === 'reasoning' && o.reasoning)
+        sections.push(part.text);
+      else if (part.type === 'tool' && o.tools)
+        sections.push(
+          `${part.name}: ${formatJson(part.output ?? part.input ?? '').text}`,
+        );
+      else if (part.type === 'source' && o.sources)
+        sections.push(`${part.title ?? ''} ${part.url}`.trim());
+    }
+    const source = sections.join('\n\n');
+    const blocks = parseMarkdown(source);
+    return this.copyFormat === 'text'
+      ? { text: blocksToText(blocks), html: '' }
+      : {
+          text: source,
+          html: this.copyFormat === 'both' ? blocksToHtml(blocks) : '',
+        };
+  }
+
+  async #copy(m: ChatMessage) {
+    const { text, html: markup } = this.#copyText(m);
+    const detail: WarChatCopyDetail = {
+      id: m.id,
+      format: this.copyFormat,
+      text,
+      html: markup || undefined,
+    };
+    if (!this.emit('chat-copy', detail, { cancelable: true })) return;
+    try {
+      const nav = this.ownerDocument.defaultView?.navigator;
+      if (
+        this.copyFormat === 'both' &&
+        detail.html &&
+        typeof ClipboardItem !== 'undefined' &&
+        nav?.clipboard?.write
+      )
+        await nav.clipboard.write([
+          new ClipboardItem({
+            'text/plain': new Blob([detail.text], { type: 'text/plain' }),
+            'text/html': new Blob([detail.html], { type: 'text/html' }),
+          }),
+        ]);
+      else await nav?.clipboard?.writeText(detail.text);
+      this.copied = true;
+      clearTimeout(this.#copyTimer);
+      this.#copyTimer = setTimeout(() => (this.copied = false), 1500);
+    } catch {
+      this.copied = false;
+    }
+  }
+
+  #actionBar(m: ChatMessage) {
+    if (m.status === 'pending' || m.status === 'streaming') return nothing;
+    const t = this.#strings();
+    const allowed =
+      this.actions ??
+      (m.role === 'assistant' ? ['copy', 'regenerate'] : ['copy']);
+    const list = allowed.filter(
+      (a) =>
+        a === 'copy' ||
+        (a === 'regenerate' && m.role === 'assistant' && this.canRegenerate),
+    );
+    if (list.length === 0) return nothing;
+    return html`<div part="actions" role="toolbar" aria-label=${t.actions}>
+      ${list.map((a) =>
+        a === 'copy'
+          ? html`<war-icon-button
+              part="action-copy"
+              .icon=${this.copied ? chatIcons.check : chatIcons.copy}
+              .label=${this.copied ? t.copied : t.copy}
+              @click=${() => void this.#copy(m)}
+            ></war-icon-button>`
+          : html`<war-icon-button
+              part="action-regenerate"
+              .icon=${chatIcons.regenerate}
+              .label=${t.regenerate}
+              @click=${() => this.emit('chat-regenerate', { id: m.id, userMessageId: this.previousUserId })}
+            ></war-icon-button>`,
+      )}
+    </div>`;
+  }
+
   #useMarkdown(m: ChatMessage): boolean {
     return (
       this.markdown === 'all' ||
       (this.markdown === 'assistant' && m.role === 'assistant')
     );
   }
+
+  #tap = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') this.toggleAttribute('data-tapped');
+  };
 
   #retry = () => {
     if (this.message) this.emit('chat-retry', { id: this.message.id });
@@ -277,7 +604,15 @@ export class WarChatMessage extends WarElement {
           timeStyle: 'short',
         })
       : '';
-    const name = when ? `${who}, ${when}` : who;
+    const name = this.messageLabel
+      ? this.messageLabel(m, t)
+      : when
+        ? formatChat(t.messageLabel, { author: who, time: when })
+        : who;
+    this.#sources = buildSources(m);
+    if (this.messageDir === 'auto' && !this.#dir)
+      this.#dir = detectDirection(messageText(m));
+    const dir = this.messageDir === 'auto' ? this.#dir : null;
     const waiting =
       m.status === 'pending' && m.parts.length === 0
         ? this.waiting === 'thinking'
@@ -299,6 +634,9 @@ export class WarChatMessage extends WarElement {
     return html`<article
       part="message"
       aria-label=${name}
+      dir=${dir ?? nothing}
+      @pointerup=${this.#tap}
+      aria-live=${m.status === 'streaming' ? 'off' : nothing}
       aria-busy=${m.status === 'pending' || m.status === 'streaming' ? 'true' : 'false'}
     >
       ${this.#renderParts(m)} ${waiting}
@@ -313,6 +651,7 @@ export class WarChatMessage extends WarElement {
           : nothing
       }
       ${m.status === 'stopped' ? html`<div part="stopped">${t.stopped}</div>` : nothing}
+      ${this.#sourcesBlock()} ${this.#actionBar(m)}
     </article>`;
   }
 }

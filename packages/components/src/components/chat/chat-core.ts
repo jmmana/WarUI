@@ -13,7 +13,7 @@ export type ChatPart =
       name: string;
       input?: unknown;
       output?: unknown;
-      state: 'running' | 'done' | 'error';
+      state: 'pending' | 'running' | 'done' | 'error';
     }
   | { type: 'source'; url: string; title?: string }
   | { type: 'file'; name: string; url?: string; mime?: string }
@@ -273,4 +273,122 @@ export function createFrameBatcher(
     has: (id: string) => pending.has(id),
     discard: (id: string) => void pending.delete(id),
   };
+}
+
+export interface ChatSource {
+  url: string;
+  title: string;
+  /** Number shown to the reader, in first-citation order. */
+  number: number;
+}
+
+const CITATION = /\[(\d{1,3})\]/g;
+
+/**
+ * De-duplicates `source` parts by URL and numbers them in first-citation order
+ * (sources never cited follow in part order). `map` turns a marker `[n]` of the
+ * original list into the displayed number.
+ */
+export function buildSources(message: ChatMessage): {
+  sources: ChatSource[];
+  map: Record<number, number>;
+} {
+  const raw = message.parts.filter(
+    (p): p is Extract<ChatPart, { type: 'source' }> => p.type === 'source',
+  );
+  const unique: { url: string; title: string }[] = [];
+  const indexOf = new Map<string, number>();
+  const toUnique: number[] = [];
+  for (const p of raw) {
+    let i = indexOf.get(p.url);
+    if (i === undefined) {
+      i = unique.length;
+      indexOf.set(p.url, i);
+      unique.push({ url: p.url, title: p.title || p.url });
+    }
+    toUnique.push(i);
+  }
+  const order: number[] = [];
+  const text = messageText(message);
+  for (const m of text.matchAll(CITATION)) {
+    const u = toUnique[Number(m[1]) - 1];
+    if (u !== undefined && !order.includes(u)) order.push(u);
+  }
+  unique.forEach((_, i) => {
+    if (!order.includes(i)) order.push(i);
+  });
+  const number = new Map(order.map((u, n) => [u, n + 1]));
+  const map: Record<number, number> = {};
+  toUnique.forEach((u, i) => (map[i + 1] = number.get(u)!));
+  const sources = order.map((u, n) => ({ ...unique[u]!, number: n + 1 }));
+  return { sources, map };
+}
+
+/** Text that is safe and short enough to be read aloud: markers, code and URLs are simplified. */
+export function simplifyForSpeech(
+  text: string,
+  max = 300,
+  continues = 'Response continues',
+): string {
+  let out = text
+    .replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/\[\d{1,3}\]/g, '')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
+    .replace(/[*_~|]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (out.length > max) out = `${out.slice(0, max).trimEnd()}... ${continues}`;
+  return out;
+}
+
+/** Index just after the last complete sentence in `text`, or 0. */
+export function lastSentenceEnd(text: string): number {
+  let end = 0;
+  for (const m of text.matchAll(/[.!?\u3002\uff01\uff1f]+(?=\s|$)/g))
+    end = m.index + m[0].length;
+  return end;
+}
+
+/** `rtl` or `ltr` from the first strong character, or null while there is none yet. */
+export function detectDirection(text: string): 'ltr' | 'rtl' | null {
+  for (const ch of text) {
+    if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(ch)) return 'rtl';
+    if (/\p{L}/u.test(ch)) return 'ltr';
+  }
+  return null;
+}
+
+/** Formats a value as indented JSON text; never throws, handles cycles and huge values. */
+export function formatJson(
+  value: unknown,
+  max = 20_000,
+): { text: string; truncated: boolean } {
+  let text: string;
+  if (typeof value === 'string') text = value;
+  else {
+    const seen = new WeakSet<object>();
+    try {
+      text =
+        JSON.stringify(
+          value,
+          (_k, v: unknown) => {
+            if (typeof v === 'object' && v !== null) {
+              if (seen.has(v)) return '[circular]';
+              seen.add(v);
+            }
+            return typeof v === 'bigint' ? v.toString() : v;
+          },
+          2,
+        ) ?? String(value);
+    } catch {
+      text = String(value);
+    }
+  }
+  return text.length > max
+    ? { text: text.slice(0, max), truncated: true }
+    : { text, truncated: false };
 }

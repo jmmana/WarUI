@@ -25,8 +25,8 @@ public partial class WarChatComposer : IAsyncDisposable
     [Parameter] public bool? Busy { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public string? Label { get; set; }
-    [Parameter] public string? SendLabel { get; set; }
-    [Parameter] public string? StopLabel { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Strings { get; set; }
     [Parameter] public JsonElement? Motion { get; set; }
     [Parameter] public JsonElement? Attachments { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatSend { get; set; }
@@ -43,8 +43,7 @@ public partial class WarChatComposer : IAsyncDisposable
         ["busy"] = Busy,
         ["disabled"] = Disabled,
         ["label"] = Label,
-        ["send-label"] = SendLabel,
-        ["stop-label"] = StopLabel,
+        ["locale"] = Locale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -72,8 +71,8 @@ public partial class WarChatComposer : IAsyncDisposable
             ["busy"] = Busy,
             ["disabled"] = Disabled,
             ["label"] = Label,
-            ["sendLabel"] = SendLabel,
-            ["stopLabel"] = StopLabel,
+            ["locale"] = Locale,
+            ["strings"] = Strings,
             ["motion"] = Motion,
             ["attachments"] = Attachments,
         });

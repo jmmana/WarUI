@@ -19,8 +19,8 @@ type NativeElement = HTMLElement & {
   busy?: boolean;
   disabled?: boolean;
   label?: string;
-  sendLabel?: string;
-  stopLabel?: string;
+  locale?: string;
+  strings?: Partial<WarChatMessages>;
   motion?: WarChatMotion;
   attachments?: unknown[];
 };
@@ -35,8 +35,8 @@ export interface WarChatComposerProps extends Omit<
   | 'busy'
   | 'disabled'
   | 'label'
-  | 'sendLabel'
-  | 'stopLabel'
+  | 'locale'
+  | 'strings'
   | 'motion'
   | 'attachments'
   | 'onChatSend'
@@ -52,8 +52,8 @@ export interface WarChatComposerProps extends Omit<
   busy?: boolean;
   disabled?: boolean;
   label?: string;
-  sendLabel?: string;
-  stopLabel?: string;
+  locale?: string;
+  strings?: Partial<WarChatMessages>;
   motion?: WarChatMotion;
   attachments?: unknown[];
   onChatSend?: (event: CustomEvent<unknown>) => void;
@@ -73,8 +73,8 @@ export const WarChatComposer = forwardRef<HTMLElement, WarChatComposerProps>(
       busy,
       disabled,
       label,
-      sendLabel,
-      stopLabel,
+      locale,
+      strings,
       motion,
       attachments,
       onChatSend,
@@ -100,8 +100,8 @@ export const WarChatComposer = forwardRef<HTMLElement, WarChatComposerProps>(
       if (busy !== undefined) node.busy = busy;
       if (disabled !== undefined) node.disabled = disabled;
       if (label !== undefined) node.label = label;
-      if (sendLabel !== undefined) node.sendLabel = sendLabel;
-      if (stopLabel !== undefined) node.stopLabel = stopLabel;
+      if (locale !== undefined) node.locale = locale;
+      if (strings !== undefined) node.strings = strings;
       if (motion !== undefined) node.motion = motion;
       if (attachments !== undefined) node.attachments = attachments;
       const handleonChatSend = (event: Event) => {

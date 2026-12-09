@@ -16,8 +16,8 @@ type NativeElement = HTMLElement & {
   busy?: boolean;
   disabled?: boolean;
   label?: string;
-  sendLabel?: string;
-  stopLabel?: string;
+  locale?: string;
+  strings?: Partial<WarChatMessages>;
   motion?: WarChatMotion;
   attachments?: unknown[];
 };
@@ -34,8 +34,8 @@ export const WarChatComposer = defineComponent({
     busy: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     label: String,
-    sendLabel: String,
-    stopLabel: String,
+    locale: String,
+    strings: { type: null as unknown as PropType<Partial<WarChatMessages>> },
     motion: { type: null as unknown as PropType<WarChatMotion> },
     attachments: { type: null as unknown as PropType<unknown[]> },
   },
@@ -60,8 +60,8 @@ export const WarChatComposer = defineComponent({
         if (props.busy !== undefined) node.busy = props.busy;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.label !== undefined) node.label = props.label;
-        if (props.sendLabel !== undefined) node.sendLabel = props.sendLabel;
-        if (props.stopLabel !== undefined) node.stopLabel = props.stopLabel;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.strings !== undefined) node.strings = props.strings;
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.attachments !== undefined)
           node.attachments = props.attachments;

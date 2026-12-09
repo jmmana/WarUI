@@ -18,7 +18,23 @@ type NativeElement = HTMLElement & {
   markdown?: WarChatMarkdownMode;
   markdownOptions?: WarChatMarkdownOptions;
   entering?: boolean;
-  labels?: Partial<WarChatMessages>;
+  strings?: Partial<WarChatMessages>;
+  actions?: WarChatAction[] | undefined;
+  actionsVisibility?: 'hover' | 'always';
+  copyFormat?: WarChatCopyFormat;
+  copyOptions?: WarChatCopyOptions;
+  canRegenerate?: boolean;
+  previousUserId?: string | undefined;
+  reasoningDefault?: WarChatReasoningDefault;
+  toolLabels?: Record<string, WarChatToolLabel>;
+  sourcesLayout?: WarChatSourcesLayout;
+  sourceFavicon?: ((url: string) => string | undefined) | undefined;
+  citationStyle?: 'number' | 'domain';
+  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageDir?: 'auto' | 'inherit';
+  copied?: boolean;
+  manual?: Record<number, boolean>;
+  expanded?: Set<string>;
   locale?: string;
   roleKind?: string;
   elapsed?: number;
@@ -39,7 +55,37 @@ export const WarChatMessage = defineComponent({
       type: null as unknown as PropType<WarChatMarkdownOptions>,
     },
     entering: { type: Boolean, default: undefined },
-    labels: { type: null as unknown as PropType<Partial<WarChatMessages>> },
+    strings: { type: null as unknown as PropType<Partial<WarChatMessages>> },
+    actions: { type: null as unknown as PropType<WarChatAction[] | undefined> },
+    actionsVisibility: {
+      type: null as unknown as PropType<'hover' | 'always'>,
+    },
+    copyFormat: { type: null as unknown as PropType<WarChatCopyFormat> },
+    copyOptions: { type: null as unknown as PropType<WarChatCopyOptions> },
+    canRegenerate: { type: Boolean, default: undefined },
+    previousUserId: { type: null as unknown as PropType<string | undefined> },
+    reasoningDefault: {
+      type: null as unknown as PropType<WarChatReasoningDefault>,
+    },
+    toolLabels: {
+      type: null as unknown as PropType<Record<string, WarChatToolLabel>>,
+    },
+    sourcesLayout: { type: null as unknown as PropType<WarChatSourcesLayout> },
+    sourceFavicon: {
+      type: null as unknown as PropType<
+        ((url: string) => string | undefined) | undefined
+      >,
+    },
+    citationStyle: { type: null as unknown as PropType<'number' | 'domain'> },
+    messageLabel: {
+      type: null as unknown as PropType<
+        ((m: ChatMessage, t: WarChatMessages) => string) | undefined
+      >,
+    },
+    messageDir: { type: null as unknown as PropType<'auto' | 'inherit'> },
+    copied: { type: Boolean, default: undefined },
+    manual: { type: null as unknown as PropType<Record<number, boolean>> },
+    expanded: { type: null as unknown as PropType<Set<string>> },
     locale: String,
     roleKind: String,
     elapsed: Number,
@@ -63,7 +109,32 @@ export const WarChatMessage = defineComponent({
         if (props.markdownOptions !== undefined)
           node.markdownOptions = props.markdownOptions;
         if (props.entering !== undefined) node.entering = props.entering;
-        if (props.labels !== undefined) node.labels = props.labels;
+        if (props.strings !== undefined) node.strings = props.strings;
+        if (props.actions !== undefined) node.actions = props.actions;
+        if (props.actionsVisibility !== undefined)
+          node.actionsVisibility = props.actionsVisibility;
+        if (props.copyFormat !== undefined) node.copyFormat = props.copyFormat;
+        if (props.copyOptions !== undefined)
+          node.copyOptions = props.copyOptions;
+        if (props.canRegenerate !== undefined)
+          node.canRegenerate = props.canRegenerate;
+        if (props.previousUserId !== undefined)
+          node.previousUserId = props.previousUserId;
+        if (props.reasoningDefault !== undefined)
+          node.reasoningDefault = props.reasoningDefault;
+        if (props.toolLabels !== undefined) node.toolLabels = props.toolLabels;
+        if (props.sourcesLayout !== undefined)
+          node.sourcesLayout = props.sourcesLayout;
+        if (props.sourceFavicon !== undefined)
+          node.sourceFavicon = props.sourceFavicon;
+        if (props.citationStyle !== undefined)
+          node.citationStyle = props.citationStyle;
+        if (props.messageLabel !== undefined)
+          node.messageLabel = props.messageLabel;
+        if (props.messageDir !== undefined) node.messageDir = props.messageDir;
+        if (props.copied !== undefined) node.copied = props.copied;
+        if (props.manual !== undefined) node.manual = props.manual;
+        if (props.expanded !== undefined) node.expanded = props.expanded;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.roleKind !== undefined) node.roleKind = props.roleKind;
         if (props.elapsed !== undefined) node.elapsed = props.elapsed;
