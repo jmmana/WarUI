@@ -124,6 +124,14 @@ average (`war-range-change`). Only `editable` columns are written; each write is
 validated and reported like an inline edit, and with `changes` it joins the
 pending changes and undo. It is off with `grouping` and `treeData`.
 
+The range also has a fill handle (drag to repeat or continue a number, date,
+weekday, month or text series; double click to fill down beside the data next
+to it), Ctrl/Cmd+X to cut, Ctrl/Cmd+A to select all and Ctrl/Cmd+Shift+arrows to
+jump to the edge of the data. Copied strings that look like formulas get a
+leading quote (`formulaGuard: false` turns it off). `aggregates` picks what the
+summary shows, including `min` and `max`. `fillHandle`, `cut` and `selectAll`
+can be switched off.
+
 `columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
 draws only the columns in view, two more on each side, the pinned ones and the
 active one; `aria-colcount` and `aria-colindex` still describe all of them.
