@@ -39,7 +39,7 @@ test('DRAW-A13-F04 / DRAW-A02-F03 the open signal and openChange stay in sync', 
     await fixture.whenStable();
   };
   await settle();
-  document.body.append(fixture.nativeElement);
+  document.body.append(fixture.nativeElement as HTMLElement);
   const drawer = (fixture.nativeElement as HTMLElement).querySelector(
     'war-drawer',
   ) as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
