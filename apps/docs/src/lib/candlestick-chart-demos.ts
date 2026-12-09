@@ -1104,6 +1104,19 @@ const demos: Record<string, ChartDemo> = {
           : undefined,
     }),
   },
+  'A10-F06': {
+    expected:
+      'Listeners get a typed detail from the event name; indicators are checked against their inputs.',
+    code: "chart.addEventListener('war-range-change', (e) => e.detail.count); // number",
+    setup({ element, panel }) {
+      const out = panel('Typed range-change');
+      element.addEventListener('war-range-change', (e: Event) => {
+        const d = (e as CustomEvent<{ count: number; offset: number }>).detail;
+        out.textContent = `count ${d.count}, offset ${d.offset}`;
+      });
+      out.textContent = 'Zoom or drag the chart to see the detail.';
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

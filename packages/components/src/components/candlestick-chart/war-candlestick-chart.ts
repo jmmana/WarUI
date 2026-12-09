@@ -40,6 +40,7 @@ import {
   type WarCandlestickChartIndicator,
   type WarCandlestickChartIndicatorResult,
 } from './candle-indicators.js';
+import type { WarCandlestickChartEventMap } from './candle-types.js';
 
 export type WarCandlestickChartType =
   | 'candles'
@@ -144,6 +145,20 @@ const groups = new Map<string, Set<WarCandlestickChart>>();
  * @cssprop --war-candle-down - Colour of falling candles.
  */
 export class WarCandlestickChart extends WarChartElement {
+  /** Typed listeners: the event name decides the type of `detail`. */
+  declare addEventListener: {
+    <K extends keyof WarCandlestickChartEventMap>(
+      type: K,
+      listener: (event: CustomEvent<WarCandlestickChartEventMap[K]>) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+  };
+
   static override properties: PropertyDeclarations = {
     fields: { attribute: false },
     adapter: { attribute: false },

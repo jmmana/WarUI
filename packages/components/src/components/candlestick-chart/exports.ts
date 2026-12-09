@@ -56,3 +56,10 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export {
+  candlestickEvents,
+  type CandleRecord,
+  type IndicatorInputs,
+  type TypedIndicator,
+  type WarCandlestickChartEventMap,
+} from './candle-types.js';
