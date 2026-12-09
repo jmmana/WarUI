@@ -13,16 +13,13 @@ import {
   BulkSelection,
   GroupModel,
   VirtualAxis,
-  type DataSourceFn,
   type GroupHeaderRow,
   type GroupRow,
   MultiValueModel,
   OptionModel,
   SearchEngine,
   type MultiChange,
-  type MultiSerializeMode,
   type OptionItem,
-  type SearchStrategy,
 } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -262,11 +259,11 @@ export class WarMultiSelect extends WarElement {
   declare valueField: string | undefined;
   declare descriptionField: string | undefined;
   declare disabledField: string | undefined;
-  declare match: SearchStrategy;
+  declare match: import('@warlockcode/warui-core').SearchStrategy;
   declare ignoreDiacritics: boolean;
   declare closeOnSelect: boolean;
   declare hideSelected: boolean;
-  declare serializeMode: MultiSerializeMode;
+  declare serializeMode: import('@warlockcode/warui-core').MultiSerializeMode;
   declare delimiter: string;
   declare noResultsText: string;
   declare groupBy:
@@ -282,7 +279,8 @@ export class WarMultiSelect extends WarElement {
   declare selectAllText: string;
   declare clearAllText: string;
   /** Function that loads options for the typed text. When set, `options` is ignored. */
-  declare dataSource: DataSourceFn<unknown> | undefined;
+  declare dataSource:
+    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   declare debounce: number;
   declare loadingText: string;
   declare errorText: string;
