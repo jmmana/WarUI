@@ -53,6 +53,10 @@ export {
   type WarGridSelectionMode,
   type WarGridSortChangeDetail,
   type WarGridViewOptions,
+  type WarGridColumnGroup,
+  type WarGridColumnGroups,
+  type WarGridRangeDetail,
+  type WarGridSpreadsheetOptions,
 } from './war-grid.js';
 export type {
   WarGridServerRequest,

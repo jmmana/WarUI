@@ -97,8 +97,67 @@ Element, after `defineWarGrid()`:
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
 | `label`                 | `label`          | Accessible name of the grid                                                                                                                                                                                              |
-| `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                                                                                                                                                        |
+| `theme`                 | `theme`          | Sets `data-war-theme` on the host: `light`, `dark`, `high-contrast` or `auto`                                                                                                                                            |
+| `density`               | `density`        | `compact`, `standard` or `comfortable` rows; the toolbar density list changes the same setting                                                                                                                           |
 | `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                                                                                                                                                        |
+
+`serverData.mode` picks how server rows arrive: `pages` (default), `infinite`
+(the next block is appended while scrolling; `totalCount` may be `NaN` and a
+short block ends the list) or `window` (the scrollbar covers `totalCount`, only
+the blocks in view are requested and `maxCachedBlocks` are kept). Sort and
+filter changes start over. `subscribe(push)` streams `{ update, add, remove }`
+by row id; in `window` and `pages` an addition or removal reloads the rows in
+view. Browsers limit the height of a scrolling area, so `window` suits up to
+about 400,000 rows at the default density.
+
+`columns[].group` takes a path (`['2027', 'Q1']`) for nested header bands.
+`columnGroups['2027/Q1'] = { collapsible, collapsed }` adds a button (Alt+Left
+and Alt+Right on a header); `toggleColumnGroup(key)` does the same and
+`war-column-group-change` reports it. A collapsed group follows
+`columns[].groupShow` (`open` or `closed`), or keeps its first column. Sorting,
+widths and scroll are kept.
+
+`spreadsheet` (or `{ paste, fill, clear, summary }`) selects a cell range by
+drag, Shift+click or Shift+arrows, copies and pastes tab-separated text, fills
+with Ctrl/Cmd+D and Ctrl/Cmd+R, clears with Delete and shows count, sum and
+average (`war-range-change`). Only `editable` columns are written; each write is
+validated and reported like an inline edit, and with `changes` it joins the
+pending changes and undo. It is off with `grouping` and `treeData`.
+
+The range also has a fill handle (drag to repeat or continue a number, date,
+weekday, month or text series; double click to fill down beside the data next
+to it), Ctrl/Cmd+X to cut, Ctrl/Cmd+A to select all and Ctrl/Cmd+Shift+arrows to
+jump to the edge of the data. Copied strings that look like formulas get a
+leading quote (`formulaGuard: false` turns it off). `aggregates` picks what the
+summary shows, including `min` and `max`. `fillHandle`, `cut` and `selectAll`
+can be switched off.
+
+`columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
+draws only the columns in view, two more on each side, the pinned ones and the
+active one; `aria-colcount` and `aria-colindex` still describe all of them.
+Columns need no measuring: widths come from `columns[].width` (140 px by
+default). With column groups the header keeps every cell.
+
+`caption` shows a title above the grid and names it when there is no `label`;
+`description` is read with the name (`aria-describedby`); `announce` speaks the
+sort order and the row count after filtering, in the language of `locale`. All
+three are also attributes. Roles, `aria-rowcount`, `aria-colcount`, `aria-sort`
+and the keyboard pattern are always on.
+
+`columns[].format` (`{ type: 'number' | 'currency' | 'date', currency,
+currencyField, options }`) shows values with `Intl` in the language of `locale`
+and follows it when it changes; sorting still uses the raw value and a
+`valueFormatter` wins. For right-to-left languages set `dir="rtl"` on the
+element or an ancestor: columns, pinning, resizing and arrow keys mirror. Built-in
+texts are English and Spanish; other languages pass them in `localeText` and
+`viewOptions.texts`.
+
+Slow `valueGetter`s are cached with `gridOptions.valueCache` (every getter
+column) or `columns[].cacheValue` (one column): a getter then runs once per row
+until the row object changes. `expireOn: 'anyChange'` is for getters that read
+other rows, `'manual'` keeps values by row id until
+`api.clearValueCache(rowIds?)`. Clearing does not re-sort; call
+`element.refresh()` to redraw.
 
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,

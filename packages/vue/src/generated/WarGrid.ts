@@ -7,6 +7,7 @@ import type {
   WarGridChangesOptions,
   WarGridChromeState,
   WarGridColumn,
+  WarGridColumnGroups,
   WarGridCommand,
   WarGridCommandPaletteOptions,
   WarGridConfig,
@@ -25,12 +26,14 @@ import type {
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
   WarGridPersistenceOptions,
+  WarGridRangeDetail,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridServerData,
   WarGridServerState,
   WarGridSideBarOptions,
   WarGridSortChangeDetail,
+  WarGridSpreadsheetOptions,
   WarGridStatusBarOptions,
   WarGridTexts,
   WarGridToolbarOptions,
@@ -75,7 +78,6 @@ type NativeElement = HTMLElement & {
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
   serverData?: WarGridServerData<Record<string, unknown>> | undefined;
-  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -85,6 +87,13 @@ type NativeElement = HTMLElement & {
   localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
+  density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  columnVirtualization?: boolean | { overscan?: number };
+  caption?: string | undefined;
+  description?: string | undefined;
+  announce?: boolean;
+  spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  columnGroups?: WarGridColumnGroups | undefined;
 };
 
 export const WarGrid = defineComponent({
@@ -157,9 +166,6 @@ export const WarGrid = defineComponent({
         WarGridServerData<Record<string, unknown>> | undefined
       >,
     },
-    refreshServerData: {
-      type: null as unknown as PropType<() => Promise<void>>,
-    },
     persistence: {
       type: null as unknown as PropType<WarGridPersistenceOptions | undefined>,
     },
@@ -183,6 +189,25 @@ export const WarGrid = defineComponent({
     },
     label: { type: null as unknown as PropType<string | undefined> },
     theme: { type: null as unknown as PropType<string | undefined> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'standard' | 'comfortable' | undefined
+      >,
+    },
+    columnVirtualization: {
+      type: null as unknown as PropType<boolean | { overscan?: number }>,
+    },
+    caption: { type: null as unknown as PropType<string | undefined> },
+    description: { type: null as unknown as PropType<string | undefined> },
+    announce: { type: Boolean, default: undefined },
+    spreadsheet: {
+      type: null as unknown as PropType<
+        boolean | WarGridSpreadsheetOptions | undefined
+      >,
+    },
+    columnGroups: {
+      type: null as unknown as PropType<WarGridColumnGroups | undefined>,
+    },
   },
   emits: {
     'cell-click': (event: CustomEvent<WarGridCellClickDetail>) =>
@@ -239,6 +264,11 @@ export const WarGrid = defineComponent({
     'chrome-state-change': (
       event: CustomEvent<{ state: WarGridChromeState }>,
     ) => event instanceof CustomEvent,
+    'column-group-change': (
+      event: CustomEvent<{ key: string; collapsed: boolean }>,
+    ) => event instanceof CustomEvent,
+    'range-change': (event: CustomEvent<WarGridRangeDetail | undefined>) =>
+      event instanceof CustomEvent,
     error: (event: CustomEvent<WarGridErrorDetail>) =>
       event instanceof CustomEvent,
   },
@@ -281,8 +311,6 @@ export const WarGrid = defineComponent({
         if (props.menuOptions !== undefined)
           node.menuOptions = props.menuOptions;
         if (props.serverData !== undefined) node.serverData = props.serverData;
-        if (props.refreshServerData !== undefined)
-          node.refreshServerData = props.refreshServerData;
         if (props.persistence !== undefined)
           node.persistence = props.persistence;
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
@@ -294,6 +322,17 @@ export const WarGrid = defineComponent({
         if (props.localeText !== undefined) node.localeText = props.localeText;
         if (props.label !== undefined) node.label = props.label;
         if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.columnVirtualization !== undefined)
+          node.columnVirtualization = props.columnVirtualization;
+        if (props.caption !== undefined) node.caption = props.caption;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.spreadsheet !== undefined)
+          node.spreadsheet = props.spreadsheet;
+        if (props.columnGroups !== undefined)
+          node.columnGroups = props.columnGroups;
       },
       { flush: 'post' },
     );
@@ -413,6 +452,16 @@ export const WarGrid = defineComponent({
             event: CustomEvent<{ state: WarGridChromeState }>,
           ) => {
             emit('chrome-state-change', event);
+          },
+          'on:war-column-group-change': (
+            event: CustomEvent<{ key: string; collapsed: boolean }>,
+          ) => {
+            emit('column-group-change', event);
+          },
+          'on:war-range-change': (
+            event: CustomEvent<WarGridRangeDetail | undefined>,
+          ) => {
+            emit('range-change', event);
           },
           'on:war-error': (event: CustomEvent<WarGridErrorDetail>) => {
             emit('error', event);

@@ -218,3 +218,49 @@ describe('war-drawer resizing and scroll lock', () => {
     parent.remove();
   });
 });
+
+describe('war-drawer gestures and hotkey', () => {
+  async function swipe(attributes: Record<string, string>, by: number) {
+    const drawer = await mount({ animation: 'none', ...attributes });
+    await drawer.show();
+    const panel = drawer.shadowRoot!.querySelector<HTMLElement>('.panel')!;
+    Object.defineProperty(panel, 'offsetWidth', { value: 300 });
+    const fire = (type: string, x: number) =>
+      panel.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          clientX: x,
+          clientY: 10,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    fire('pointerdown', 10);
+    fire('pointermove', 10 + by);
+    fire('pointerup', 10 + by);
+    await drawer.updateComplete;
+    return drawer;
+  }
+
+  it('closes when dragged past the threshold toward its edge', async () => {
+    const drawer = await swipe({ 'swipe-to-close': '' }, 200);
+    expect((await drawer.closed()).reason).toBe('swipe');
+    drawer.remove();
+  });
+
+  it('stays open for a drag the other way', async () => {
+    const drawer = await swipe({ 'swipe-to-close': '' }, -200);
+    expect(drawer.open).toBe(true);
+    drawer.remove();
+  });
+
+  it('toggles with the hotkey', async () => {
+    const drawer = await mount({ animation: 'none', hotkey: 'alt+m' });
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'm', altKey: true }),
+    );
+    await drawer.updateComplete;
+    expect(drawer.open).toBe(true);
+    drawer.remove();
+  });
+});

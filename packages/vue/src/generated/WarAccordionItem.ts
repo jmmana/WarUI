@@ -17,6 +17,7 @@ type NativeElement = HTMLElement & {
   defaultOpen?: boolean;
   disabled?: boolean;
   locked?: boolean;
+  readOnly?: boolean;
   headingLevel?: number;
   subtitlePosition?: 'below' | 'inline';
   iconPosition?: 'start' | 'end';
@@ -39,6 +40,7 @@ export const WarAccordionItem = defineComponent({
     defaultOpen: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     locked: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: undefined },
     headingLevel: Number,
     subtitlePosition: { type: null as unknown as PropType<'below' | 'inline'> },
     iconPosition: { type: null as unknown as PropType<'start' | 'end'> },
@@ -73,6 +75,7 @@ export const WarAccordionItem = defineComponent({
           node.defaultOpen = props.defaultOpen;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.locked !== undefined) node.locked = props.locked;
+        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.headingLevel !== undefined)
           node.headingLevel = props.headingLevel;
         if (props.subtitlePosition !== undefined)
