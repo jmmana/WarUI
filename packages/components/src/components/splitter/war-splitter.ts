@@ -169,7 +169,7 @@ export class WarSplitter extends WarKitElement {
   private readonly collapsed = new Set<number>();
   private readonly closed = new Set<number>();
   private readonly auto = new Set<number>();
-  private readonly restore = new Map<number, number>();
+
   private pixels: number[] = [];
   private maximized = -1;
   private extent = { width: 0, height: 0 };
@@ -261,8 +261,11 @@ export class WarSplitter extends WarKitElement {
     if (
       this.order.length !== this.items.length ||
       this.order.some((key) => key >= this.items.length)
-    )
+    ) {
+      // Chosen sizes describe another set of panes.
+      if (this.order.length) this.sizes = [...this.defaultSizes];
       this.order = this.items.map((item) => item.key);
+    }
   }
 
   private get ordered(): Info[] {
@@ -345,9 +348,12 @@ export class WarSplitter extends WarKitElement {
       let min = toPixels(item.data.min, total, rem) ?? 0;
       if (item.data.min === 'content' && item.element) {
         const vertical = this.currentOrientation === 'vertical';
-        min = vertical
-          ? item.element.scrollHeight
-          : item.element.scrollWidth + 16;
+        const { style } = item.element;
+        const property = vertical ? 'height' : 'width';
+        const before = style[property];
+        style[property] = 'max-content';
+        min = item.element.getBoundingClientRect()[property] + 16;
+        style[property] = before;
       }
       return {
         min,
@@ -475,8 +481,7 @@ export class WarSplitter extends WarKitElement {
   collapse(key: number, cause: WarSplitterCause = 'api'): boolean {
     if (this.collapsed.has(key) || !this.items[key]) return false;
     this.checkpoint();
-    const index = this.shown.findIndex((item) => item.key === key);
-    this.restore.set(key, this.pixels[index] ?? 0);
+
     const done = this.setLayout({ collapsed: [...this.collapsed, key] }, cause);
     if (done) this.announceCollapse(key, true);
     return done;
@@ -486,14 +491,9 @@ export class WarSplitter extends WarKitElement {
     if (!this.collapsed.has(key) && !this.auto.has(key)) return false;
     this.checkpoint();
     this.auto.delete(key);
-    const sizes = [...this.sizes];
-    const before = this.restore.get(key);
-    if (before) sizes[key] = `${Math.round(before)}px`;
+
     const done = this.setLayout(
-      {
-        sizes,
-        collapsed: [...this.collapsed].filter((other) => other !== key),
-      },
+      { collapsed: [...this.collapsed].filter((other) => other !== key) },
       cause,
     );
     if (done) this.announceCollapse(key, false);
@@ -738,6 +738,8 @@ export class WarSplitter extends WarKitElement {
   ): boolean {
     if (this.locked(divider)) return false;
     if (!this.send('resize-start', { divider, cause }, true)) return false;
+    // Another change may not have been drawn yet.
+    this.compute();
     this.checkpoint();
     const start = [...this.pixels];
     const done = this.apply(
@@ -769,7 +771,11 @@ export class WarSplitter extends WarKitElement {
     if (!this.send('resize-start', { divider, cause: 'pointer' }, true)) return;
     event.preventDefault();
     const target = event.currentTarget as HTMLElement;
-    target.setPointerCapture?.(event.pointerId);
+    try {
+      target.setPointerCapture?.(event.pointerId);
+    } catch {
+      // A scripted event has no active pointer to capture.
+    }
     target.focus({ preventScroll: true });
     this.drag = {
       id: event.pointerId,
@@ -790,7 +796,11 @@ export class WarSplitter extends WarKitElement {
     drag.moved ||= delta !== 0;
     const gone = this.collapseByDrag(drag.start, drag.divider, delta);
     if (gone >= 0) {
+      // Expanding again returns to the size from before this drag.
+      const before = drag.layout;
       this.endDrag(false);
+      this.write(before);
+      this.compute();
       this.collapse(gone, 'pointer');
       return;
     }

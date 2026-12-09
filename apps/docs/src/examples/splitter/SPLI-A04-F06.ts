@@ -12,7 +12,7 @@ export default warSplitterExample(
       button('Phone width', async () => {
         s.style.inlineSize = '360px';
         await new Promise((done) => setTimeout(done, 150));
-        log(`drawer button: ${toggle().textContent!.trim()}`);
+        log(`drawer button: ${toggle()?.textContent?.trim()}`);
       });
       button('Open the drawer', async () => {
         toggle()?.click();
@@ -23,6 +23,6 @@ export default warSplitterExample(
         s.toggleDrawer(false);
       });
     },
-    code: "const toggle = () => s.shadowRoot!.querySelector<HTMLButtonElement>('.root > button')!;\nbutton('Phone width', async () => { s.style.inlineSize = '360px'; await new Promise((done) => setTimeout(done, 150)); log(`drawer button: ${toggle().textContent!.trim()}`); });\nbutton('Open the drawer', async () => { toggle()?.click(); await s.updateComplete; log(`expanded ${toggle()?.getAttribute('aria-expanded')}`); });\nbutton('Close it', () => { s.toggleDrawer(false); });",
+    code: "const toggle = () => s.shadowRoot!.querySelector<HTMLButtonElement>('.root > button')!;\nbutton('Phone width', async () => { s.style.inlineSize = '360px'; await new Promise((done) => setTimeout(done, 150)); log(`drawer button: ${toggle()?.textContent?.trim()}`); });\nbutton('Open the drawer', async () => { toggle()?.click(); await s.updateComplete; log(`expanded ${toggle()?.getAttribute('aria-expanded')}`); });\nbutton('Close it', () => { s.toggleDrawer(false); });",
   },
 );

@@ -15,13 +15,13 @@ export default warSplitterExample(
           }),
         ),
       );
-      for (const palette of ['okabe-ito', 'viridis'])
+      for (const palette of ['okabe-ito', 'blues'])
         button(palette, async () => {
           s.palette = palette;
           await s.updateComplete;
           log(s.swatches(3).join(' '));
         });
     },
-    code: "s.replaceChildren(...['Nav', 'Main', 'Info'].map((name) => el('div', `${name} content`, { 'data-title': name, 'data-min': '60px', 'data-collapsible': '' })));\nfor (const palette of ['okabe-ito', 'viridis']) button(palette, async () => { s.palette = palette; await s.updateComplete; log(s.swatches(3).join(' ')); });",
+    code: "s.replaceChildren(...['Nav', 'Main', 'Info'].map((name) => el('div', `${name} content`, { 'data-title': name, 'data-min': '60px', 'data-collapsible': '' })));\nfor (const palette of ['okabe-ito', 'blues']) button(palette, async () => { s.palette = palette; await s.updateComplete; log(s.swatches(3).join(' ')); });",
   },
 );

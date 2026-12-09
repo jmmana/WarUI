@@ -24,8 +24,10 @@ export default warSplitterExample(
         s.focusPane(1);
         where();
       });
-      button('F6', () => {
-        s.shadowRoot!.activeElement?.dispatchEvent(
+      button('Focus pane 2, then F6', async () => {
+        await s.updateComplete;
+        s.focusPane(1);
+        s.shadowRoot!.activeElement!.dispatchEvent(
           new KeyboardEvent('keydown', {
             key: 'F6',
             bubbles: true,
@@ -35,6 +37,6 @@ export default warSplitterExample(
         where();
       });
     },
-    code: "s.replaceChildren(...['Nav', 'Main', 'Info'].map((name) => el('div', `${name} content`, { 'data-title': name, 'data-min': '60px', 'data-collapsible': '' })));\nconst where = () => log(`focus in pane ${s.shadowRoot!.activeElement?.closest('.pane')?.getAttribute('aria-label')}`);\nbutton('focusPane(1)', async () => { await s.updateComplete; s.focusPane(1); where(); });\nbutton('F6', () => { s.shadowRoot!.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6', bubbles: true, composed: true })); where(); });",
+    code: "s.replaceChildren(...['Nav', 'Main', 'Info'].map((name) => el('div', `${name} content`, { 'data-title': name, 'data-min': '60px', 'data-collapsible': '' })));\nconst where = () => log(`focus in pane ${s.shadowRoot!.activeElement?.closest('.pane')?.getAttribute('aria-label')}`);\nbutton('focusPane(1)', async () => { await s.updateComplete; s.focusPane(1); where(); });\nbutton('Focus pane 2, then F6', async () => { await s.updateComplete; s.focusPane(1); s.shadowRoot!.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6', bubbles: true, composed: true })); where(); });",
   },
 );

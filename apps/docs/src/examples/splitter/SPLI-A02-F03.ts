@@ -17,6 +17,7 @@ export default warSplitterExample(
       for (const action of ['reset', 'collapse', 'equalize'] as const)
         button(action, async () => {
           s.dblclickAction = action;
+          s.reset();
           s.nudge(0, 60);
           await s.updateComplete;
           dbl();
@@ -24,6 +25,6 @@ export default warSplitterExample(
           sizes();
         });
     },
-    code: "const sizes = () => log(`${s.getState().orientation}: ${s.getState().pixels.join(' | ')} px`);\nconst dbl = () => s.shadowRoot!.querySelector('[role=separator]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));\nfor (const action of ['reset', 'collapse', 'equalize'] as const) button(action, async () => { s.dblclickAction = action; s.nudge(0, 60); await s.updateComplete; dbl(); await s.updateComplete; sizes(); });",
+    code: "const sizes = () => log(`${s.getState().orientation}: ${s.getState().pixels.join(' | ')} px`);\nconst dbl = () => s.shadowRoot!.querySelector('[role=separator]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));\nfor (const action of ['reset', 'collapse', 'equalize'] as const) button(action, async () => { s.dblclickAction = action; s.reset(); s.nudge(0, 60); await s.updateComplete; dbl(); await s.updateComplete; sizes(); });",
   },
 );

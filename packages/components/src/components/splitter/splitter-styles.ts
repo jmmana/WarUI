@@ -152,6 +152,7 @@ export const splitterStyles = css`
   }
   .toggles {
     position: absolute;
+    inset-inline-start: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;

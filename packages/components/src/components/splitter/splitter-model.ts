@@ -49,6 +49,7 @@ export function resolveSizes(
   total: number,
   rem = 16,
 ): number[] {
+  if (!sizes.length) return [];
   const out = sizes.map((size, i) => {
     const px = toPixels(size, total, rem);
     return px === null ? null : clamp(px, limits[i]!);

@@ -21,9 +21,9 @@ export default warSplitterExample(
         button(size, async () => {
           s.size = size;
           await s.updateComplete;
-          read();
+          log(`${size}: text ${getComputedStyle(s).fontSize}`);
         });
     },
-    code: "s.firstElementChild!.setAttribute('data-closable', '');\nconst read = () => log(`header ${Math.round(s.shadowRoot!.querySelector('.head')!.getBoundingClientRect().height)}px`);\nfor (const density of ['compact', 'spacious'] as const) button(density, async () => { s.density = density; await s.updateComplete; read(); });\nfor (const size of ['sm', 'lg'] as const) button(size, async () => { s.size = size; await s.updateComplete; read(); });",
+    code: "s.firstElementChild!.setAttribute('data-closable', '');\nconst read = () => log(`header ${Math.round(s.shadowRoot!.querySelector('.head')!.getBoundingClientRect().height)}px`);\nfor (const density of ['compact', 'spacious'] as const) button(density, async () => { s.density = density; await s.updateComplete; read(); });\nfor (const size of ['sm', 'lg'] as const) button(size, async () => { s.size = size; await s.updateComplete; log(`${size}: text ${getComputedStyle(s).fontSize}`); });",
   },
 );
