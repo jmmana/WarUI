@@ -241,3 +241,26 @@ test('DIAG-A01 keeps a tabindex provided by the application', async () => {
   await element.updateComplete;
   expect(element.getAttribute('tabindex')).toBe('-1');
 });
+
+test('DIAG-A01 renders pages, connectors, nodes and the minimap in the SVG namespace', async () => {
+  const element = await mount();
+  element.canvasMode = 'bounded';
+  element.showMinimap = true;
+  element.model = createDiagramModel({
+    nodes: [
+      { id: 'one', type: 'task', x: 40, y: 30, width: 80, height: 40 },
+      { id: 'two', type: 'task', x: 200, y: 120, width: 80, height: 40 },
+    ],
+    connectors: [{ id: 'link', source: { nodeId: 'one' }, target: { nodeId: 'two' } }],
+  });
+  await element.updateComplete;
+  const drawn = [
+    ...element.shadowRoot!.querySelectorAll(
+      '.page, .connector, .diagram-node, .node, .node-label, .minimap-node, .minimap-viewport',
+    ),
+  ];
+  expect(drawn).toHaveLength(11);
+  // Nested html`` templates would create HTML elements that browsers never paint.
+  for (const item of drawn)
+    expect(item.namespaceURI, item.getAttribute('class') ?? '').toBe('http://www.w3.org/2000/svg');
+});

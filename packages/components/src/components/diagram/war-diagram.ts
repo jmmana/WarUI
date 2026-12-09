@@ -1,4 +1,4 @@
-import { css, html } from 'lit';
+import { css, html, svg } from 'lit';
 import {
   assertDiagramViewport,
   calculateDiagramEdgePan,
@@ -832,12 +832,12 @@ export class WarDiagram extends WarElement {
         >
           <title>${this.label}</title>
           <g class=${`viewport-group${this.animationEnabled ? ' animate' : ''}`} style=${`transform:translate(${this.viewport.x}px, ${this.viewport.y}px) scale(${this.viewport.zoom});--war-diagram-motion-duration:${this.motionDuration}ms;--war-diagram-motion-easing:${this.motionEasing}`}>
-          ${this.canvasMode === 'bounded' ? html`
+          ${this.canvasMode === 'bounded' ? svg`
             ${this.autoExpandPages
               ? Array.from({ length: pageColumns * pageRows }, (_, index) => {
-                  return html`<rect class="page" x=${(index % pageColumns) * pageWidth} y=${Math.floor(index / pageColumns) * pageHeight} width=${pageWidth} height=${pageHeight}></rect>`;
+                  return svg`<rect class="page" x=${(index % pageColumns) * pageWidth} y=${Math.floor(index / pageColumns) * pageHeight} width=${pageWidth} height=${pageHeight}></rect>`;
                 })
-              : html`<rect class="page" x=${canvas.x} y=${canvas.y} width=${canvas.width} height=${canvas.height}></rect>`}
+              : svg`<rect class="page" x=${canvas.x} y=${canvas.y} width=${canvas.width} height=${canvas.height}></rect>`}
           ` : ''}
             ${this.model.connectors.map((connector) => {
               const source = nodeById.get(connector.source.nodeId);
@@ -845,9 +845,9 @@ export class WarDiagram extends WarElement {
               if (!source || !target) return '';
               const start = diagramModelToScreen({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }, { x: source.x + source.width / 2, y: source.y + source.height / 2 });
               const end = diagramModelToScreen({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
-              return html`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
+              return svg`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
             })}
-            ${renderedNodes.map((node) => html`
+            ${renderedNodes.map((node) => svg`
               <g
                 class="diagram-node"
                 data-node-id=${node.id}
@@ -872,7 +872,7 @@ export class WarDiagram extends WarElement {
         ${this.showMinimap && nodes.length > 0 ? html`
           <div class="minimap" role="group" aria-label="Diagram overview">
             <svg viewBox="0 0 160 96" aria-label="Minimap navigator" @pointerdown=${(event: PointerEvent) => this.onMinimapPointer(event, true)} @pointermove=${(event: PointerEvent) => { if (this.minimapPointer) this.onMinimapPointer(event); }} @pointerup=${() => { this.minimapPointer = false; }}>
-              ${nodes.map((node) => html`<rect class="minimap-node" x=${((node.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((node.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(1, (node.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(1, (node.height / Math.max(contentBounds.height, 1)) * 96)}></rect>`)}
+              ${nodes.map((node) => svg`<rect class="minimap-node" x=${((node.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((node.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(1, (node.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(1, (node.height / Math.max(contentBounds.height, 1)) * 96)}></rect>`)}
               <rect class="minimap-viewport" x=${((visible.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((visible.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(2, (visible.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(2, (visible.height / Math.max(contentBounds.height, 1)) * 96)}></rect>
             </svg>
           </div>
