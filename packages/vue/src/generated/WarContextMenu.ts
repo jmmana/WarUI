@@ -52,6 +52,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -241,6 +245,10 @@ export const WarContextMenu = defineComponent({
     values: { type: null as unknown as PropType<string[]> },
     defaultValue: String,
     closeOnSelect: { type: Boolean, default: undefined },
+    menuBar: String,
+    brand: String,
+    lazyPanel: { type: Boolean, default: undefined },
+    hoverSwitch: { type: Boolean, default: undefined },
     minSelected: Number,
     maxSelected: Number,
     limitMessage: String,
@@ -564,6 +572,11 @@ export const WarContextMenu = defineComponent({
           node.defaultValue = props.defaultValue;
         if (props.closeOnSelect !== undefined)
           node.closeOnSelect = props.closeOnSelect;
+        if (props.menuBar !== undefined) node.menuBar = props.menuBar;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.lazyPanel !== undefined) node.lazyPanel = props.lazyPanel;
+        if (props.hoverSwitch !== undefined)
+          node.hoverSwitch = props.hoverSwitch;
         if (props.minSelected !== undefined)
           node.minSelected = props.minSelected;
         if (props.maxSelected !== undefined)
