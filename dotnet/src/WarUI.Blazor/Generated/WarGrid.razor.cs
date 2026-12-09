@@ -69,6 +69,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? SyncOptions { get; set; }
     [Parameter] public JsonElement? ColumnGroups { get; set; }
     [Parameter] public bool? EmptyRows { get; set; }
+    [Parameter] public bool? AutoHeight { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeCellEdit { get; set; }
@@ -195,6 +196,7 @@ public partial class WarGrid : IAsyncDisposable
             ["syncOptions"] = SyncOptions,
             ["columnGroups"] = ColumnGroups,
             ["emptyRows"] = EmptyRows,
+            ["autoHeight"] = AutoHeight,
         });
     }
 
