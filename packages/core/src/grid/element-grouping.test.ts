@@ -1,5 +1,4 @@
 import { afterEach, expect, it } from 'vitest';
-import type { WarGridGroupChangeDetail } from './element-grouping.js';
 import { defineWarGrid, type WarGridElement } from './element.js';
 
 const tag = defineWarGrid();
