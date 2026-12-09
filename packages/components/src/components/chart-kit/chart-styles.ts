@@ -86,6 +86,9 @@ export const chartStyles = css`
   .legend {
     line-height: var(--war-chart-line-height, normal);
   }
+  dt.strong {
+    font-weight: 600;
+  }
   .feature {
     margin: 0.25rem 0 0;
     font-size: 0.8em;
