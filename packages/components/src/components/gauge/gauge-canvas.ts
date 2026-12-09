@@ -41,18 +41,21 @@ export function resolveGaugeColors(host: HTMLElement): WarGaugePaintColors {
   const style = host.ownerDocument.defaultView?.getComputedStyle(host);
   const read = (name: string, fallback: string) =>
     style?.getPropertyValue(name).trim() || fallback;
-  const onSurface = read('--war-color-on-surface', '#1f2937');
+  const onSurface = read('--war-color-on-surface', style?.color ?? '');
   return {
     track: read(
       '--war-gauge-track-color',
       `color-mix(in srgb, ${onSurface} 14%, transparent)`,
     ),
-    fill: read('--war-gauge-fill-color', read('--_tone', '#2563eb')),
+    fill: read('--war-gauge-fill-color', read('--_tone', onSurface)),
     needle: read('--war-gauge-needle-color', onSurface),
     tick: read('--war-gauge-tick-color', onSurface),
     tickLabel: read('--war-gauge-subtext-color', onSurface),
     guide: `color-mix(in srgb, ${onSurface} 14%, transparent)`,
-    thumb: read('--war-gauge-thumb-color', read('--war-color-surface', '#fff')),
+    thumb: read(
+      '--war-gauge-thumb-color',
+      read('--war-color-surface', style?.backgroundColor ?? ''),
+    ),
     tickFontSize:
       Number.parseFloat(read('--war-gauge-tick-font-size', '9')) || 9,
   };
