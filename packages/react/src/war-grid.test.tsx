@@ -76,6 +76,22 @@ describe('React WarGrid', () => {
     expect(names(grid())).toEqual(['Grace']);
   });
 
+  it('forwards caption, grouping, density and column virtualization', async () => {
+    const { grid } = mount({
+      columns,
+      rowData,
+      caption: 'People',
+      density: 'compact',
+      columnVirtualization: true,
+      grouping: { groupBy: ['age'] },
+    });
+    await drawn();
+    expect(grid().textContent).toContain('People');
+    expect(grid().getAttribute('density')).toBe('compact');
+    expect(grid().hasAttribute('column-virtualization')).toBe(true);
+    expect(grid().groupingApi).toBeDefined();
+  });
+
   it('keeps one grid across renders with an inline getRowId', () => {
     const props = (title: string): WarGridProps => ({
       columns,

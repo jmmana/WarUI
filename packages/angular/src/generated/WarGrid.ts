@@ -16,6 +16,7 @@ import type {
   WarGridChangesOptions,
   WarGridChromeState,
   WarGridColumn,
+  WarGridColumnGroups,
   WarGridCommand,
   WarGridCommandPaletteOptions,
   WarGridConfig,
@@ -34,12 +35,14 @@ import type {
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
   WarGridPersistenceOptions,
+  WarGridRangeDetail,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridServerData,
   WarGridServerState,
   WarGridSideBarOptions,
   WarGridSortChangeDetail,
+  WarGridSpreadsheetOptions,
   WarGridStatusBarOptions,
   WarGridTexts,
   WarGridToolbarOptions,
@@ -77,7 +80,6 @@ type NativeElement = HTMLElement & {
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
   serverData?: WarGridServerData<Record<string, unknown>> | undefined;
-  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -88,6 +90,12 @@ type NativeElement = HTMLElement & {
   label?: string | undefined;
   theme?: string | undefined;
   density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  columnVirtualization?: boolean | { overscan?: number };
+  caption?: string | undefined;
+  description?: string | undefined;
+  announce?: boolean;
+  spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  columnGroups?: WarGridColumnGroups | undefined;
 };
 
 @Component({
@@ -119,6 +127,8 @@ type NativeElement = HTMLElement & {
       (war-export)="handleonExport($event)"
       (war-server-state-change)="handleonServerStateChange($event)"
       (war-chrome-state-change)="handleonChromeStateChange($event)"
+      (war-column-group-change)="handleonColumnGroupChange($event)"
+      (war-range-change)="handleonRangeChange($event)"
       (war-error)="handleonError($event)"
     >
     </war-grid>
@@ -155,7 +165,6 @@ export class WarGrid {
   readonly serverData = input<
     WarGridServerData<Record<string, unknown>> | undefined
   >();
-  readonly refreshServerData = input<() => Promise<void>>();
   readonly persistence = input<WarGridPersistenceOptions | undefined>();
   readonly toolbar = input<WarGridToolbarOptions | undefined>();
   readonly statusBar = input<boolean | WarGridStatusBarOptions | undefined>();
@@ -168,6 +177,14 @@ export class WarGrid {
   readonly density = input<
     'compact' | 'standard' | 'comfortable' | undefined
   >();
+  readonly columnVirtualization = input<boolean | { overscan?: number }>();
+  readonly caption = input<string | undefined>();
+  readonly description = input<string | undefined>();
+  readonly announce = input<boolean>();
+  readonly spreadsheet = input<
+    boolean | WarGridSpreadsheetOptions | undefined
+  >();
+  readonly columnGroups = input<WarGridColumnGroups | undefined>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -206,6 +223,9 @@ export class WarGrid {
   readonly serverStateChange = output<CustomEvent<WarGridServerState>>();
   readonly chromeStateChange =
     output<CustomEvent<{ state: WarGridChromeState }>>();
+  readonly columnGroupChange =
+    output<CustomEvent<{ key: string; collapsed: boolean }>>();
+  readonly rangeChange = output<CustomEvent<WarGridRangeDetail | undefined>>();
   readonly error = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -266,9 +286,6 @@ export class WarGrid {
       if (menuOptions !== undefined) control.menuOptions = menuOptions;
       const serverData = this.serverData();
       if (serverData !== undefined) control.serverData = serverData;
-      const refreshServerData = this.refreshServerData();
-      if (refreshServerData !== undefined)
-        control.refreshServerData = refreshServerData;
       const persistence = this.persistence();
       if (persistence !== undefined) control.persistence = persistence;
       const toolbar = this.toolbar();
@@ -289,6 +306,19 @@ export class WarGrid {
       if (theme !== undefined) control.theme = theme;
       const density = this.density();
       if (density !== undefined) control.density = density;
+      const columnVirtualization = this.columnVirtualization();
+      if (columnVirtualization !== undefined)
+        control.columnVirtualization = columnVirtualization;
+      const caption = this.caption();
+      if (caption !== undefined) control.caption = caption;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const spreadsheet = this.spreadsheet();
+      if (spreadsheet !== undefined) control.spreadsheet = spreadsheet;
+      const columnGroups = this.columnGroups();
+      if (columnGroups !== undefined) control.columnGroups = columnGroups;
     });
   }
 
@@ -437,6 +467,21 @@ export class WarGrid {
     const customEvent = event as CustomEvent<{ state: WarGridChromeState }>;
 
     this.chromeStateChange.emit(customEvent);
+  }
+
+  protected handleonColumnGroupChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      collapsed: boolean;
+    }>;
+
+    this.columnGroupChange.emit(customEvent);
+  }
+
+  protected handleonRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarGridRangeDetail | undefined>;
+
+    this.rangeChange.emit(customEvent);
   }
 
   protected handleonError(event: Event): void {
