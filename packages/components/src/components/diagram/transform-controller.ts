@@ -1,4 +1,5 @@
 import { css, svg, type TemplateResult } from 'lit';
+import { DiagramPortController, type DiagramPortOptions } from './port-controller.js';
 import {
   alignmentGuides, angleToPoint, handleHitSize, handleLabel, handlePoint, lassoSelect, marqueeSelect,
   normalizeRect, RESIZE_HANDLES, resizeRect, simplifyLasso, snapAngle, transformGroup, unionRect,
@@ -24,6 +25,8 @@ export interface DiagramTransformOptions {
   groupTransform?: boolean;
   /** Keyboard transform mode: Enter on a selection, arrows resize, R rotates, Escape leaves. */
   keyboardMode?: boolean;
+  /** Ports on nodes: rendering, visibility, validation and connecting. */
+  ports?: DiagramPortOptions;
   /** Called with a proposed change; return false to cancel it. */
   validate?: (change: { id: string; kind: 'resize' | 'rotate'; rect: TRect; rotation: number }) => boolean;
 }
@@ -59,6 +62,17 @@ export const transformStyles = css`
   .tf-marquee { fill: var(--war-diagram-selection); fill-opacity: 0.12; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
   .tf-lasso { fill: var(--war-diagram-selection); fill-opacity: 0.08; stroke: var(--war-diagram-selection); stroke-dasharray: 4 2; pointer-events: none; }
   .tf-guide { stroke: var(--war-diagram-selection); stroke-width: 1; pointer-events: none; }
+  .tf-port { cursor: crosshair; }
+  .tf-port > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-node-bg); stroke: var(--war-diagram-node-stroke); stroke-width: 1.5; }
+  .tf-port.dir-input > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); }
+  .tf-port.hover > :not(.tf-port-hit):not(text), .tf-port.focused > :not(.tf-port-hit):not(text) { stroke: var(--war-diagram-selection); stroke-width: 3; }
+  .tf-port.valid > :not(.tf-port-hit):not(text) { fill: var(--war-diagram-selection); }
+  .tf-port.invalid { opacity: 0.35; }
+  .tf-port.full > :not(.tf-port-hit):not(text) { stroke-dasharray: 2 2; }
+  .tf-port-hit { fill: transparent; stroke: none; }
+  .tf-port-label { fill: var(--war-diagram-node-label); font-size: 10px; pointer-events: none; }
+  .tf-port-preview { stroke: var(--war-diagram-selection); stroke-width: 1.5; stroke-dasharray: 4 2; pointer-events: none; }
+  .tf-port-preview.invalid { opacity: 0.4; }
   @media (prefers-reduced-motion: no-preference) { .tf-handle { transition: stroke-width 0.1s; } }
 `;
 
@@ -71,7 +85,11 @@ export class DiagramTransformController {
   private pointerType = 'mouse';
   private keyMode = false;
 
-  constructor(private readonly host: TransformHost) {}
+  readonly portController: DiagramPortController;
+
+  constructor(private readonly host: TransformHost) {
+    this.portController = new DiagramPortController(host as never);
+  }
 
   get active(): boolean { return this.gesture !== undefined; }
   get keyboardTransforming(): boolean { return this.keyMode; }
@@ -85,6 +103,8 @@ export class DiagramTransformController {
   }
 
   pointerDown(event: PointerEvent): boolean {
+    this.portController.options = this.options.ports;
+    if (this.portController.pointerDown(event)) return true;
     this.pointerType = event.pointerType || 'mouse';
     if (event.button !== 0 || this.host.readOnly) return false;
     const target = event.target as Element;
@@ -125,6 +145,8 @@ export class DiagramTransformController {
   }
 
   pointerMove(event: PointerEvent): boolean {
+    this.portController.options = this.options.ports;
+    if (this.portController.pointerMove(event)) return true;
     const g = this.gesture;
     if (!g || g.pointerId !== event.pointerId) return false;
     const p = this.host.clientToModel({ x: event.clientX, y: event.clientY });
@@ -176,6 +198,7 @@ export class DiagramTransformController {
   }
 
   pointerUp(event: PointerEvent): boolean {
+    if (this.portController.pointerUp(event)) return true;
     const g = this.gesture;
     if (!g || g.pointerId !== event.pointerId) return false;
     this.gesture = undefined;
@@ -197,6 +220,8 @@ export class DiagramTransformController {
 
   /** Keyboard transform mode. Returns true when the key was consumed. */
   keyDown(event: KeyboardEvent): boolean {
+    this.portController.options = this.options.ports;
+    if (this.portController.keyDown(event)) return true;
     if (!this.options.keyboardMode || this.host.readOnly) return false;
     if (!this.keyMode) {
       if (event.key === 'Enter' && event.shiftKey && this.selectedNodes().length) {
@@ -261,6 +286,8 @@ export class DiagramTransformController {
       const rotateHandle = o.rotate && nodes.length === 1 ? svg`<line class="tf-rotate-stem" x1=${top.x} y1=${top.y} x2=${top.x} y2=${top.y - 24 / zoom}></line><g class="tf-handle-group tf-rotate" part="rotate-handle" data-kind="rotate" role="button" tabindex=${focusable} aria-label="Rotate"><circle class="tf-hit" cx=${top.x} cy=${top.y - 24 / zoom} r=${hit / 2}></circle><circle class="tf-handle" cx=${top.x} cy=${top.y - 24 / zoom} r=${size / 2}></circle></g>` : undefined;
       parts.push(svg`<g class="tf-overlay" part="transform-overlay" transform=${rot ? `rotate(${rot} ${box.x + box.width / 2} ${box.y + box.height / 2})` : ''}><rect class="tf-frame" x=${box.x} y=${box.y} width=${box.width} height=${box.height}></rect>${hs}${rotateHandle ?? ''}</g>`);
     }
+    this.portController.options = o.ports;
+    parts.push(...this.portController.render());
     return parts;
   }
 }

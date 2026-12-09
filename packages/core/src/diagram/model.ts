@@ -28,6 +28,23 @@ export interface DiagramPort {
   x: number;
   y: number;
   direction?: DiagramPortDirection;
+  /** Places the port on a side of the node; `x` and `y` are then computed (see `resolveNodePorts`). */
+  side?: 'top' | 'right' | 'bottom' | 'left';
+  /** Position along `side`, from 0 to 1. Ports without one are spread evenly. */
+  offset?: number;
+  shape?: 'circle' | 'square' | 'diamond' | 'triangle';
+  size?: number;
+  label?: string;
+  /** Maximum number of connectors that may attach to the port. */
+  maxConnections?: number;
+  /** Connector types: an `output` port only connects to an `input` port accepting its type. */
+  portType?: string;
+  /** Port types this port accepts; empty or missing accepts all. */
+  accepts?: string[];
+  /** Name of a port group whose defaults apply (see `DiagramNode.portGroups`). */
+  group?: string;
+  /** `always` (default), `hover`, `selected`, `connecting` or `hidden`. */
+  visibility?: 'always' | 'hover' | 'selected' | 'connecting' | 'hidden';
   data?: Record<string, DiagramJsonValue>;
 }
 
@@ -68,6 +85,8 @@ export interface DiagramNode extends DiagramRect {
   maxWidth?: number;
   maxHeight?: number;
   ports?: DiagramPort[];
+  /** Shared defaults per `DiagramPort.group`. */
+  portGroups?: Record<string, Partial<Omit<DiagramPort, 'id' | 'group'>>>;
   /** Texts of the node; see `diagramNodeLabels`. */
   labels?: DiagramNodeLabel[];
   data?: Record<string, DiagramJsonValue>;

@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
+import type { DiagramPort } from '@warlockcode/warui-core';
 import { DiagramTransformController, transformStyles, type DiagramTransformOptions } from './transform-controller.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { themes } from '@warlockcode/warui-themes';
@@ -153,6 +154,10 @@ const CHANGE_EVENTS = new Set([
   'node-resize',
   'transform-resize',
   'transform-rotate',
+  'port-connect',
+  'port-add',
+  'port-update',
+  'port-remove',
   'shape-change',
   'connector-add',
   'connector-remove',
@@ -189,6 +194,14 @@ function nodeLabel(node: DiagramNode): string {
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
  * @fires {CustomEvent<{ids: string[]}>} war-marquee-select - A rubber-band rectangle selected nodes.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-enter - The pointer entered a port.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-leave - The pointer left a port.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-click - A port was clicked.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-connect - A connector was created between two ports.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-connect-rejected - A connection between ports was refused; `reason` says why.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-add - A port was added.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-update - A port was changed.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-remove - A port was removed.
  * @fires {CustomEvent<{ids: string[]}>} war-lasso-select - A freeform lasso selected nodes.
  * @fires {CustomEvent<{ids: string[], nodes: unknown[]}>} war-transform-resize - Resize handles or keyboard transform mode resized nodes.
  * @fires {CustomEvent<{ids: string[], nodes: unknown[]}>} war-transform-rotate - The rotation handle rotated a node.
@@ -3562,6 +3575,22 @@ export class WarDiagram extends WarElement {
   private renderTransform() {
     this.transformer.options = this.transformOptions ?? {};
     return this.transformer.render();
+  }
+
+  /** Adds a port to a node (see `transformOptions.ports`). */
+  addPort(nodeId: string, port: DiagramPort): boolean {
+    this.transformer.portController.options = this.transformOptions?.ports;
+    return this.transformer.portController.addPort(nodeId, port);
+  }
+
+  updatePort(nodeId: string, portId: string, patch: Partial<Omit<DiagramPort, 'id'>>): boolean {
+    this.transformer.portController.options = this.transformOptions?.ports;
+    return this.transformer.portController.updatePort(nodeId, portId, patch);
+  }
+
+  removePort(nodeId: string, portId: string): boolean {
+    this.transformer.portController.options = this.transformOptions?.ports;
+    return this.transformer.portController.removePort(nodeId, portId);
   }
 
   selectFromGesture(ids: readonly string[], additive: boolean): void {
