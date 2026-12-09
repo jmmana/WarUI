@@ -14,6 +14,7 @@ export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
 export { WarPieChart } from './generated/WarPieChart.js';
 export { WarMegaMenu } from './generated/WarMegaMenu.js';
+export { WarMasonry } from './generated/WarMasonry.js';
 export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';
