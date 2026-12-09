@@ -154,7 +154,7 @@ export interface RestoreResult {
 
 /** Restore (F02, F14): parse JSON, validate, apply or fall back safely. */
 export function restoreLayout(
-  json: string | unknown,
+  json: unknown,
   options: { fallback?: FallbackPolicy; defaultPanels?: PanelRecord[]; lastGood?: PanelRecord[] } = {},
 ): RestoreResult {
   let parsed: unknown = json;

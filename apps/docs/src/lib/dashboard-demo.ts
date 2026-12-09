@@ -4,6 +4,7 @@ import {
   itemPixelRect,
   type GridGeometry,
   type LayoutItem,
+  type PanelRecord,
 } from '@warlockcode/warui-core';
 import type { Control, Example } from './examples.js';
 
@@ -219,7 +220,7 @@ export function pre(doc: Document, label: string, text: string): HTMLElement {
   return el;
 }
 
-export const docPanels = [
+export const docPanels: PanelRecord[] = [
   { id: 'revenue', x: 0, y: 0, w: 6, h: 2 },
   { id: 'orders', x: 6, y: 0, w: 3, h: 1 },
   { id: 'traffic', x: 9, y: 0, w: 3, h: 2 },
@@ -227,10 +228,10 @@ export const docPanels = [
   { id: 'log', x: 0, y: 2, w: 12, h: 2 },
 ];
 
-export const docItems = docPanels as readonly LayoutItem[];
+export const docItems: readonly PanelRecord[] = docPanels;
 
 /** Layout moved around from docPanels, used as "current" in many demos. */
-export const editedPanels = [
+export const editedPanels: PanelRecord[] = [
   { id: 'revenue', x: 0, y: 0, w: 8, h: 2 },
   { id: 'orders', x: 8, y: 0, w: 4, h: 1 },
   { id: 'traffic', x: 9, y: 1, w: 3, h: 2 },

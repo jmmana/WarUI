@@ -120,7 +120,7 @@ describe('state and persistence', () => {
     pers.request({ version: 2, panels: [p('a', 0, 0), p('b', 2, 0)] });
     expect(pers.writes()).toBe(0);
     await pers.setKey('k2');
-    expect(JSON.parse(storage.getItem('k1') as string).panels).toHaveLength(2);
+    expect((JSON.parse(storage.getItem('k1') as string) as LayoutDocument).panels).toHaveLength(2);
     expect(await pers.load()).toBeUndefined();
     const manual = createPersistence({ adapter: storageAdapter(storage), key: 'm', mode: 'manual', timers });
     manual.request({ version: 2, panels: [] });
@@ -134,16 +134,16 @@ describe('state and persistence', () => {
     let stored = JSON.stringify({ version: 2, panels: [p('r', 0, 0)] });
     let fail = 2;
     const backend: RemoteBackend = {
-      get: async () => ({ revision: rev, value: stored }),
-      put: async (_k, v, exp) => {
-        if (fail-- > 0) throw { retryable: true };
-        if (exp !== rev) throw { conflict: true };
+      get: () => Promise.resolve({ revision: rev, value: stored }),
+      put: (_k, v, exp) => {
+        if (fail-- > 0) return Promise.reject(Object.assign(new Error('transient'), { retryable: true }));
+        if (exp !== rev) return Promise.reject(Object.assign(new Error('conflict'), { conflict: true }));
         stored = v;
-        return { revision: ++rev, value: v };
+        return Promise.resolve({ revision: ++rev, value: v });
       },
     };
     const delays: number[] = [];
-    const sleep = async (ms: number) => void delays.push(ms);
+    const sleep = (ms: number) => Promise.resolve(void delays.push(ms));
     const local: LayoutDocument = { version: 2, panels: [p('a', 0, 0)] };
     const ok = await saveRemote(backend, 'k', local, 1, { sleep, random: () => 1 });
     expect(ok).toMatchObject({ status: 'saved', attempts: 3 });
@@ -157,7 +157,7 @@ describe('state and persistence', () => {
   });
   it('supports controlled and uncontrolled stores', () => {
     const calls: string[] = [];
-    const u = createLayoutStore({ defaultLayout: [p('a', 0, 0)], onLayoutChange: (_n, m) => calls.push(`${m.reason}/${m.phase}/${m.panelIds}`) });
+    const u = createLayoutStore({ defaultLayout: [p('a', 0, 0)], onLayoutChange: (_n, m) => calls.push(`${m.reason}/${m.phase}/${m.panelIds.join(',')}`) });
     u.setLayout([p('a', 3, 0)], 'drag', 'preview');
     expect(u.getLayout()[0]?.x).toBe(0);
     u.setLayout([p('a', 3, 0)], 'drag');
