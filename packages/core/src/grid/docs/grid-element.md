@@ -100,6 +100,15 @@ Element, after `defineWarGrid()`:
 | `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                                                                                                                                                        |
 | `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                                                                                                                                                        |
 
+`serverData.mode` picks how server rows arrive: `pages` (default), `infinite`
+(the next block is appended while scrolling; `totalCount` may be `NaN` and a
+short block ends the list) or `window` (the scrollbar covers `totalCount`, only
+the blocks in view are requested and `maxCachedBlocks` are kept). Sort and
+filter changes start over. `subscribe(push)` streams `{ update, add, remove }`
+by row id; in `window` and `pages` an addition or removal reloads the rows in
+view. Browsers limit the height of a scrolling area, so `window` suits up to
+about 400,000 rows at the default density.
+
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
 pinning, visibility, group headers over `createColumnLayout`) and

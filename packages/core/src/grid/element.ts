@@ -48,6 +48,7 @@ import {
   type WarGridServerData,
   type WarGridServerState,
 } from './element-server.js';
+import { mountElementServerBlocks } from './element-server-blocks.js';
 import {
   createElementChanges,
   type ElementChanges,
@@ -1327,8 +1328,15 @@ function createClass(): CustomElementConstructor {
     private mountServer(grid: GridApi<Row>, view: GridView<Row>): void {
       let failure: unknown;
       let shown = this.pageAt;
-      const server = mountElementServer<Row>(grid, view.element, {
-        data: this.remoteData!,
+      const data = this.remoteData!;
+      const blocks = data.mode === 'infinite' || data.mode === 'window';
+      const options = {
+        data,
+        idOf: (row: Row) => {
+          const id = this.extra?.getRowId?.(row, 0) ?? row['id'];
+          return id === undefined || id === null ? undefined : String(id);
+        },
+        height: () => this.heightPx ?? 400,
         pageIndex: this.pageAt,
         pageSize: this.pagePx,
         filters: () => ({
@@ -1336,13 +1344,13 @@ function createClass(): CustomElementConstructor {
           quickFilter: this.quick,
         }),
         texts: () => this.texts(),
-        changed: (state) => {
+        changed: (state: WarGridServerState) => {
           this.pageAt = state.pageIndex;
           if (state.error !== undefined && state.error !== failure)
             this.fail(state.error);
           failure = state.error;
           this.emit('war-server-state-change', { ...state });
-          if (!state.loading && state.pageIndex !== shown) {
+          if (!blocks && !state.loading && state.pageIndex !== shown) {
             shown = state.pageIndex;
             const detail: WarGridPageChangeDetail = {
               pageIndex: state.pageIndex,
@@ -1352,13 +1360,16 @@ function createClass(): CustomElementConstructor {
             this.emit('war-page-change', detail);
           }
         },
-      });
+      };
+      const server: ElementServer = blocks
+        ? mountElementServerBlocks<Row>(grid, view, options)
+        : mountElementServer<Row>(grid, view.element, options);
       this.server = server;
-      const { host, drawn } = this.drawPager(view, server.query);
+      const pager = blocks ? undefined : this.drawPager(view, server.query);
       this.releases.push(() => {
         server.destroy();
-        drawn.destroy();
-        host.remove();
+        pager?.drawn.destroy();
+        pager?.host.remove();
         this.server = undefined;
       });
     }
@@ -1642,6 +1653,13 @@ function createClass(): CustomElementConstructor {
               texts.filterLabel(column?.header ?? columnId),
             );
           },
+        }),
+        ...(this.remoteData?.mode === 'window' && {
+          getRows: (current: GridApi<Row>) =>
+            (this.server?.rows?.() as readonly Row[] | undefined) ??
+            current.getVisibleRows(),
+          isPlaceholder: (row: Row) =>
+            this.server?.isPlaceholder?.(row) ?? false,
         }),
         label: this.accessibleName(),
         selection: this.selectionMode,

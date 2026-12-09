@@ -34,6 +34,7 @@ export type {
   WarGridViewOptions,
 } from './element.js';
 export type {
+  WarGridServerChange,
   WarGridServerData,
   WarGridServerRequest,
   WarGridServerResult,

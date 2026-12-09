@@ -109,6 +109,8 @@ export interface GridViewOptions<TRow extends object> {
   readonly selection?: GridViewSelectionMode;
   /** Input of a column's editor. Columns without one edit as text. */
   readonly editorFor?: (columnId: string) => GridViewEditor | undefined;
+  /** True for a stand-in of a row that is still loading: it draws a skeleton. */
+  readonly isPlaceholder?: (row: TRow) => boolean;
   /** Name shown over adjacent columns that share it. */
   readonly headerGroup?: (columnId: string) => string | undefined;
   /** Column ids that open an inline editor, or true for every column with a plain field. */
@@ -435,6 +437,7 @@ export function mountGridView<TRow extends object>(
           idMap.set(item, String(index));
       });
     }
+    if (options.isPlaceholder?.(row)) return `wg-pending-${position}`;
     return idMap.get(row) ?? options.rowId?.(row, position) ?? String(position);
   };
 
@@ -695,7 +698,9 @@ export function mountGridView<TRow extends object>(
     cell.style.flexGrow = colIndex === columns.length - 1 ? '1' : '';
     cell.tabIndex = isActive ? 0 : -1;
     applySpan(cell, rowIndex, column, colIndex);
-    if (!grid || disposedGrid) {
+    const pending = options.isPlaceholder?.(row) ?? false;
+    if (pending) cell.replaceChildren();
+    if (!grid || disposedGrid || pending) {
       cell.className = classes.join(' ');
       pinCell(cell, colIndex);
       return;
@@ -794,7 +799,9 @@ export function mountGridView<TRow extends object>(
   const fillRow = (line: HTMLElement, index: number, allowed: Set<string>) => {
     const row = rows[index] as TRow;
     line.className = index % 2 === 1 ? 'wg-row even' : 'wg-row';
-    const rowExtra = options.rowClass?.(row);
+    const pending = options.isPlaceholder?.(row) ?? false;
+    if (pending) line.className += ' wg-pending';
+    const rowExtra = pending ? undefined : options.rowClass?.(row);
     if (rowExtra) line.className += ` ${rowExtra}`;
     line.setAttribute('aria-rowindex', String(index + 2));
     line.dataset.row = String(index);
@@ -805,7 +812,7 @@ export function mountGridView<TRow extends object>(
       : '';
     line.dataset.rowId = ids[index] ?? '';
     for (const [name, attr] of Object.entries(
-      options.rowAttributes?.(row) ?? {},
+      (pending ? undefined : options.rowAttributes?.(row)) ?? {},
     ))
       if (attr === undefined) line.removeAttribute(name);
       else line.setAttribute(name, String(attr));

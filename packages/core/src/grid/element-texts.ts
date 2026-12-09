@@ -60,6 +60,7 @@ export interface WarGridTexts {
   readonly retry: string;
   readonly serverLoading: string;
   readonly serverError: string;
+  readonly serverMore: string;
   readonly discardFailed: string;
   readonly conflictCount: (rows: number) => string;
   readonly conflictReview: string;
@@ -178,6 +179,7 @@ const english: WarGridTexts = {
   retry: 'Retry now',
   serverLoading: 'Loading rows…',
   serverError: 'The rows could not be loaded.',
+  serverMore: 'Loading more rows…',
   discardFailed: 'Discard failed changes',
   conflictCount: (rows) => `Rows in conflict: ${rows}`,
   conflictReview: 'Review conflict',
@@ -293,6 +295,7 @@ const spanish: WarGridTexts = {
   retry: 'Reintentar',
   serverLoading: 'Cargando filas…',
   serverError: 'No se pudieron cargar las filas.',
+  serverMore: 'Cargando más filas…',
   discardFailed: 'Descartar los cambios fallidos',
   conflictCount: (rows) => `Filas en conflicto: ${rows}`,
   conflictReview: 'Revisar conflicto',
