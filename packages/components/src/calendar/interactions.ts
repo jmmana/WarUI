@@ -126,9 +126,9 @@ export class Interactions {
     if (!root || this.tracking) return;
     const doc = root.ownerDocument;
     const move = (e: Event): void => this.onPointerMove(e as MouseEvent);
-    const up = (e: Event): void => {
+    const up = (): void => {
       this.untrack();
-      this.onPointerUp(e as MouseEvent);
+      this.onPointerUp();
     };
     const key = (e: Event): void => {
       if ((e as KeyboardEvent).key === 'Escape' && this.drag) {
@@ -301,9 +301,9 @@ export class Interactions {
     this.paintSelection(this.rangeOf(state.anchor, cell));
   }
 
-  private onPointerUp(e: MouseEvent): void {
+  private onPointerUp(): void {
     if (this.drag) {
-      this.endDrag(e);
+      this.endDrag();
       return;
     }
     const state = this.select_;
@@ -434,7 +434,7 @@ export class Interactions {
     if (d.dragging) this.host.fire('eventdragstop', { event: d.event, cancelled: true });
   }
 
-  private endDrag(_e: MouseEvent): void {
+  private endDrag(): void {
     const d = this.drag;
     if (!d) return;
     this.clearDrag(d);

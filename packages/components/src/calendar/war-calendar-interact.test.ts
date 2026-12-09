@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WarCalendar } from './war-calendar.js';
+import { WarCalendar, type WarCalendarEventMap } from './war-calendar.js';
 
 let host: HTMLElement;
 let calendar: WarCalendar | undefined;
@@ -27,6 +27,13 @@ const make = (options: ConstructorParameters<typeof WarCalendar>[1]): WarCalenda
   calendar.mount();
   return calendar;
 };
+const record = <K extends keyof WarCalendarEventMap>(c: WarCalendar, type: K): WarCalendarEventMap[K][] => {
+  const list: WarCalendarEventMap[K][] = [];
+  c.on(type, (detail) => {
+    list.push(detail);
+  });
+  return list;
+};
 const day = (iso: string): HTMLElement => host.querySelector(`td.war-calendar__day[data-date="${iso}"]`) as HTMLElement;
 const slot = (iso: string, time: string): HTMLElement =>
   host.querySelector(`.war-calendar__slot[data-date="${iso}"][data-time="${time}"]`) as HTMLElement;
@@ -47,23 +54,20 @@ const key = (target: HTMLElement, k: string, init: KeyboardEventInit = {}): void
 describe('CALE-A02-F18 date click and range selection', () => {
   it('emits dateclick for an enabled day', () => {
     const c = make({});
-    const seen = vi.fn();
-    c.on('dateclick', seen);
+    const seen = record(c, 'dateclick');
     day('2024-02-10').click();
-    expect(seen).toHaveBeenCalledTimes(1);
-    expect(seen.mock.calls[0]?.[0].date).toEqual(new Date(2024, 1, 10));
-    expect(seen.mock.calls[0]?.[0].allDay).toBe(true);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.date).toEqual(new Date(2024, 1, 10));
+    expect(seen[0]?.allDay).toBe(true);
   });
 
   it('selects a range by dragging across days', () => {
     const c = make({ selectable: true });
-    const selected = vi.fn();
-    c.on('select', selected);
+    const selected = record(c, 'select');
     gesture(day('2024-02-12'), day('2024-02-14'));
-    expect(selected).toHaveBeenCalledTimes(1);
-    const range = selected.mock.calls[0]?.[0];
-    expect(range.start).toEqual(new Date(2024, 1, 12));
-    expect(range.end).toEqual(new Date(2024, 1, 15));
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.start).toEqual(new Date(2024, 1, 12));
+    expect(selected[0]?.end).toEqual(new Date(2024, 1, 15));
     expect(day('2024-02-13').dataset.selected).toBe('');
     expect(c.getSelection()?.allDay).toBe(true);
   });
@@ -106,11 +110,10 @@ describe('CALE-A02-F21 valid range and disabled dates', () => {
     expect(day('2024-02-20').getAttribute('aria-disabled')).toBe('true');
     expect(day('2024-02-11').getAttribute('aria-disabled')).toBe('true');
     expect(day('2024-02-12').getAttribute('aria-disabled')).toBeNull();
-    const seen = vi.fn();
-    c.on('dateclick', seen);
+    const seen = record(c, 'dateclick');
     day('2024-02-09').click();
     day('2024-02-12').click();
-    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveLength(1);
   });
 
   it('blocks selection over disabled days and navigation outside the range', () => {
@@ -154,10 +157,8 @@ describe('CALE-A02-F22 drag and drop between days', () => {
 
   it('cancels with Escape and rejects drops on disabled dates', () => {
     const c = make({ editable: true, events, validRange: { start: '2024-02-01', end: '2024-02-14' } });
-    const stop = vi.fn();
-    const rejected = vi.fn();
-    c.on('eventdragstop', stop);
-    c.on('eventrejected', rejected);
+    const stop = record(c, 'eventdragstop');
+    const rejected = record(c, 'eventrejected');
     const el = host.querySelector<HTMLElement>('[data-event-id="e1"]') as HTMLElement;
     hit = el;
     fire(el, 'pointerdown', { clientX: 0, clientY: 0 });
@@ -165,10 +166,10 @@ describe('CALE-A02-F22 drag and drop between days', () => {
     fire(document, 'pointermove', { clientX: 40, clientY: 0 });
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fire(document, 'pointerup');
-    expect(stop.mock.calls[0]?.[0].cancelled).toBe(true);
+    expect(stop[0]?.cancelled).toBe(true);
     expect(c.getEventById('e1')?.start).toEqual(new Date(2024, 1, 12, 10));
     gesture(host.querySelector<HTMLElement>('[data-event-id="e1"]') as HTMLElement, day('2024-02-20'));
-    expect(rejected.mock.calls[0]?.[0].reason).toBe('disabled-date');
+    expect(rejected[0]?.reason).toBe('disabled-date');
   });
 });
 
@@ -213,13 +214,11 @@ describe('CALE-A02-F25 responsive compact mode', () => {
 describe('CALE-A03-F22 slot selection and keyboard navigation', () => {
   it('selects a time range by dragging inside one column', () => {
     const c = make({ view: 'day', selectable: true });
-    const selected = vi.fn();
-    c.on('select', selected);
+    const selected = record(c, 'select');
     gesture(slot('2024-02-29', '10:00'), slot('2024-02-29', '11:00'));
-    const range = selected.mock.calls[0]?.[0];
-    expect(range.start).toEqual(new Date(2024, 1, 29, 10, 0));
-    expect(range.end).toEqual(new Date(2024, 1, 29, 11, 30));
-    expect(range.allDay).toBe(false);
+    expect(selected[0]?.start).toEqual(new Date(2024, 1, 29, 10, 0));
+    expect(selected[0]?.end).toEqual(new Date(2024, 1, 29, 11, 30));
+    expect(selected[0]?.allDay).toBe(false);
     expect(slot('2024-02-29', '10:30').dataset.selected).toBe('');
   });
 

@@ -331,7 +331,8 @@ export class WarCalendar {
       getEvents: () => this.getEvents(),
       updateEvent: (id, patch) => this.updateEvent(id, patch),
       addEvent: (input) => this.addEvent(input),
-      fire: (type, detail) => !this.emitter.emit(type as keyof WarCalendarEventMap, detail as never).cancelled,
+      fire: (type, detail) =>
+        !(this.emitter as unknown as Emitter<InteractionEventMap>).emit(type, detail).cancelled,
       announce: (text) => {
         if (this.live) this.live.textContent = text;
       },

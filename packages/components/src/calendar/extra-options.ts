@@ -259,12 +259,12 @@ export const EXTRA_CHECKS: Readonly<Record<string, Check>> = {
   keyboardNavigation: bool,
   weekNumbers: bool,
   shortcutHelp: bool,
-  viewClassNames: (v) => (typeof v === 'object' && v !== null ? ok({ ...(v as object) }) : 'must be an object'),
+  viewClassNames: (v) => (typeof v === 'object' && v !== null ? ok({ ...v }) : 'must be an object'),
   eventClassNames: fnOrNull,
   eventStyle: fnOrNull,
   unstyled: bool,
   theme: oneOf('auto', 'light', 'dark', 'high-contrast'),
-  tokens: (v) => (typeof v === 'object' && v !== null ? ok({ ...(v as object) }) : 'must be an object'),
+  tokens: (v) => (typeof v === 'object' && v !== null ? ok({ ...v }) : 'must be an object'),
 };
 
 /** Values that force a body rebuild when they change. */
