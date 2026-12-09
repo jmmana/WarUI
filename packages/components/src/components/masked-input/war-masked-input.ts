@@ -479,7 +479,7 @@ export class WarMaskedInput extends WarTextBox {
         dateStyle: 'full',
         calendar: this.calendar || undefined,
         timeZone: this.timeZone || undefined,
-      } as Intl.DateTimeFormatOptions).format(typed);
+      }).format(typed);
     } catch {
       return '';
     }
