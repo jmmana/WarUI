@@ -91,6 +91,16 @@ export interface WarToastOptions {
   closeButton?: WarToastCloseButton;
   /** Click on the toast body closes it with reason `click`. */
   dismissOnClick?: boolean;
+  /** Overrides the role picked from the type. */
+  politeness?: 'polite' | 'assertive';
+  /** `alertdialog` moves focus to the first action. */
+  role?: 'alertdialog';
+  closeLabel?: string;
+  className?: string;
+  /** Inline CSS, for example token overrides. */
+  style?: string;
+  /** Aborting it dismisses the toast with reason `aborted`. */
+  signal?: AbortSignal;
   /** On `update()`: `keep` leaves the time left, `reset` starts again. */
   timer?: 'reset' | 'keep';
   group?: string | readonly string[];
@@ -128,6 +138,11 @@ export interface WarToastSnapshot {
   readonly input?: WarToastInput;
   readonly closeButton?: WarToastCloseButton;
   readonly dismissOnClick?: boolean;
+  readonly politeness?: 'polite' | 'assertive';
+  readonly role?: 'alertdialog';
+  readonly closeLabel?: string;
+  readonly className?: string;
+  readonly style?: string;
   readonly groups: readonly string[];
   readonly priority: number;
   readonly count: number;
@@ -202,6 +217,8 @@ export interface WarToasterConfig {
   timerStart: 'visible' | 'enqueued';
   /** Toasts with at least this priority ignore `maxVisible`. */
   bypassPriority: number;
+  /** Most toasts that may wait; the oldest waiting one is dropped. */
+  maxQueued: number;
 }
 
 export interface WarToastDismissAllOptions {
@@ -245,6 +262,7 @@ const defaults: WarToasterConfig = {
   actionDuration: 'none',
   timerStart: 'visible',
   bypassPriority: Infinity,
+  maxQueued: Infinity,
 };
 
 const instances = new Map<string, ToasterStore>();
@@ -341,6 +359,11 @@ class ToasterStore {
       input: options.input,
       closeButton: options.closeButton,
       dismissOnClick: options.dismissOnClick,
+      politeness: options.politeness,
+      role: options.role,
+      closeLabel: options.closeLabel,
+      className: options.className,
+      style: options.style,
       groups: groupsOf(options.group),
       priority: options.priority ?? 0,
       count: 1,
@@ -375,6 +398,23 @@ class ToasterStore {
     this.fire('queued', item, 'queued');
     this.changed();
     this.promote();
+    const waiting = [...this.items.values()].filter(
+      (other) => other.snapshot.state === 'queued',
+    );
+    for (const old of waiting.slice(
+      0,
+      Math.max(0, waiting.length - this.config.maxQueued),
+    ))
+      this.remove(old.snapshot.id, { reason: 'overflow' });
+    const { signal } = options;
+    if (signal) {
+      const abort = () => item.handle.dismiss({ reason: 'aborted' });
+      if (signal.aborted) abort();
+      else {
+        signal.addEventListener('abort', abort, { once: true });
+        void closed.then(() => signal.removeEventListener('abort', abort));
+      }
+    }
     if (
       this.config.timerStart === 'enqueued' &&
       item.snapshot.state === 'queued' &&
@@ -409,6 +449,11 @@ class ToasterStore {
       input: 'input' in patch ? patch.input : previous.input,
       closeButton: patch.closeButton ?? previous.closeButton,
       dismissOnClick: patch.dismissOnClick ?? previous.dismissOnClick,
+      politeness: patch.politeness ?? previous.politeness,
+      role: patch.role ?? previous.role,
+      closeLabel: patch.closeLabel ?? previous.closeLabel,
+      className: patch.className ?? previous.className,
+      style: patch.style ?? previous.style,
       duration: retime
         ? this.durationFor(
             type,
@@ -507,6 +552,22 @@ class ToasterStore {
       this.move(item, 'visible', 'resumed');
       this.startTimer(item);
     }
+  }
+
+  /** Give a toast more time. */
+  extend(id: string, ms: number): boolean {
+    const item = this.items.get(id);
+    if (!item || !Number.isFinite(item.remaining)) return false;
+    const running = item.timer !== undefined;
+    this.stopTimer(item);
+    item.remaining += ms;
+    item.snapshot = Object.freeze({
+      ...item.snapshot,
+      duration: item.snapshot.duration + ms,
+    });
+    if (running) this.startTimer(item);
+    this.changed();
+    return true;
   }
 
   /** Why the countdown of a toast is stopped. */
@@ -998,6 +1059,7 @@ export type WarToastApi = Shortcut & {
     | 'getPauseReasons'
     | 'pauseQueue'
     | 'resumeQueue'
+    | 'extend'
     | 'getRemaining'
     | 'getState'
     | 'isActive'
@@ -1037,6 +1099,7 @@ export function toastFor(toasterId = 'default'): WarToastApi {
     'getPauseReasons',
     'pauseQueue',
     'resumeQueue',
+    'extend',
     'getRemaining',
     'getState',
     'isActive',

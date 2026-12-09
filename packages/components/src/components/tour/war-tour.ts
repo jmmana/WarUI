@@ -117,6 +117,7 @@ const emptyMemory = (): Memory => ({
  *
  * Guided tours, checklists and onboarding prompts.
  *
+ * @fires {CustomEvent<{open: boolean}>} war-open-change - The tour opened or closed.
  * @fires war-before-start - Cancelable.
  * @fires war-tour-start - A tour began.
  * @fires war-before-step - Cancelable; `detail.wait(promise)` delays the step.
@@ -315,6 +316,9 @@ export class WarTour extends WarKitElement {
   private boxes: WarTourBox[] = [];
   private touchX: number | null = null;
   private side: WarTourPlacement = 'bottom';
+  /** A tour is running, so `open` turned off from outside must end it. */
+  private active = false;
+  private reportedOpen = false;
 
   constructor() {
     super();
@@ -601,6 +605,7 @@ export class WarTour extends WarKitElement {
     }
     this.opener = this.ownerDocument.activeElement;
     this.opened = true;
+    this.active = true;
     this.paused = false;
     this.prompt = null;
     this.panel = null;
@@ -753,6 +758,7 @@ export class WarTour extends WarKitElement {
       this.send('navigate', { route: step.route, tour: this.tour, index });
       if (step.route !== this.route) {
         this.opened = false;
+        this.active = false;
         this.clearStep();
         return;
       }
@@ -945,6 +951,7 @@ export class WarTour extends WarKitElement {
     const index = this.index;
     this.clearStep();
     this.opened = false;
+    this.active = false;
     this.paused = false;
     this.waiting = false;
     if (reason === 'finished') {
@@ -1335,9 +1342,18 @@ export class WarTour extends WarKitElement {
     super.updated(changed);
     if (changed.has('persistKey')) this.memory = null;
     if (changed.has('discovery') && this.isConnected) this.armDiscovery();
-    // `open` set from markup or a binding starts the tour.
-    if (changed.has('opened') && this.opened && !this.visited.size && !this.run)
-      this.start(this.tour);
+    // `open` set from markup or a binding starts the tour, and ends it.
+    if (changed.has('opened')) {
+      if (this.opened && !this.active) this.start(this.tour);
+      else if (!this.opened && this.active) {
+        this.opened = true;
+        this.stop('closed');
+      }
+      if (this.opened !== this.reportedOpen) {
+        this.reportedOpen = this.opened;
+        this.send('open-change', { open: this.opened });
+      }
+    }
     const layer = this.renderRoot.querySelector<HTMLElement>('.layer');
     if (layer && !layer.matches(':popover-open')) {
       try {

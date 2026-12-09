@@ -305,6 +305,8 @@ export const WarTour = defineComponent({
     clock: { type: null as unknown as PropType<(() => number) | null> },
   },
   emits: {
+    'open-change': (event: CustomEvent<{ open: boolean }>) =>
+      event instanceof CustomEvent,
     'before-start': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'tour-start': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -325,6 +327,7 @@ export const WarTour = defineComponent({
     interaction: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     announce: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     error: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'update:opened': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -473,6 +476,16 @@ export const WarTour = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-open-change': (event: CustomEvent<{ open: boolean }>) => {
+            emit('open-change', event);
+            // Ignore events of nested elements and cancelled changes.
+            if (event.target !== event.currentTarget || event.defaultPrevented)
+              return;
+            emit(
+              'update:opened',
+              (event as CustomEvent<{ open: boolean }>).detail.open,
+            );
+          },
           'on:war-before-start': (event: CustomEvent<unknown>) => {
             emit('before-start', event);
           },

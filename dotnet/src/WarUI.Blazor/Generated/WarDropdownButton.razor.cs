@@ -275,7 +275,7 @@ public partial class WarDropdownButton : IAsyncDisposable
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -730,10 +730,6 @@ public partial class WarDropdownButton : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(WarDropdownButtonChangeDetail detail)
     {
-        Value = detail.Value;
-        await ValueChanged.InvokeAsync(Value);
-        if (EditContext is not null && ValueExpression is not null)
-            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
         await OnChange.InvokeAsync(detail);
     }
 

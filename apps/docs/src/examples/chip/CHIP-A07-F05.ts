@@ -14,7 +14,9 @@ export default chipExample(
       'The bidi attribute defaults to isolate, wrapping mixed RTL/LTR labels and numbers with unicode-bidi isolation so punctuation never jumps out of order.',
     expectedBehavior:
       'Compare mixed Arabic/Latin labels across isolate, plaintext and none bidi modes.',
-    controls: [choice('bidi', 'Bidi mode', 'isolate', ['isolate', 'plaintext', 'none'])],
+    controls: [
+      choice('bidi', 'Bidi mode', 'isolate', ['isolate', 'plaintext', 'none']),
+    ],
     render(target, { bidi }) {
       const doc = target.ownerDocument;
       const a = chip(doc, '', [

@@ -4,14 +4,20 @@ import type {
   WarToasterActionDismiss,
   WarToasterActionDuration,
   WarToasterActionLayout,
+  WarToasterClassNames,
   WarToasterCloseButton,
+  WarToasterDensity,
   WarToasterDurationByType,
+  WarToasterMotion,
   WarToasterPauseScope,
+  WarToasterPoliteness,
   WarToasterPosition,
   WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterSize,
   WarToasterStackOrder,
   WarToasterTimerStart,
+  WarToasterTransition,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -55,6 +61,22 @@ type NativeElement = HTMLElement & {
   durationScale?: number | undefined;
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
+  maxQueued?: number | undefined;
+  transition?: WarToasterTransition;
+  exitTransition?: WarToasterTransition | undefined;
+  enterDuration?: number | undefined;
+  exitDuration?: number | undefined;
+  motion?: WarToasterMotion;
+  swipe?: boolean;
+  swipeDirections?: string | undefined;
+  swipeThreshold?: number;
+  swipeVelocity?: number;
+  size?: WarToasterSize;
+  density?: WarToasterDensity;
+  unstyled?: boolean;
+  severityLabel?: boolean;
+  politenessMap?: WarToasterPoliteness | undefined;
+  classNames?: WarToasterClassNames | undefined;
 };
 
 export interface WarToasterProps extends Omit<
@@ -91,8 +113,25 @@ export interface WarToasterProps extends Omit<
   | 'durationScale'
   | 'timerStart'
   | 'bypassPriority'
+  | 'maxQueued'
+  | 'transition'
+  | 'exitTransition'
+  | 'enterDuration'
+  | 'exitDuration'
+  | 'motion'
+  | 'swipe'
+  | 'swipeDirections'
+  | 'swipeThreshold'
+  | 'swipeVelocity'
+  | 'size'
+  | 'density'
+  | 'unstyled'
+  | 'severityLabel'
+  | 'politenessMap'
+  | 'classNames'
   | 'onToastRemoved'
   | 'onToastAction'
+  | 'onToastSwipe'
 > {
   toasterId?: string;
   position?: WarToasterPosition;
@@ -126,9 +165,33 @@ export interface WarToasterProps extends Omit<
   durationScale?: number | undefined;
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
+  maxQueued?: number | undefined;
+  transition?: WarToasterTransition;
+  exitTransition?: WarToasterTransition | undefined;
+  enterDuration?: number | undefined;
+  exitDuration?: number | undefined;
+  motion?: WarToasterMotion;
+  swipe?: boolean;
+  swipeDirections?: string | undefined;
+  swipeThreshold?: number;
+  swipeVelocity?: number;
+  size?: WarToasterSize;
+  density?: WarToasterDensity;
+  unstyled?: boolean;
+  severityLabel?: boolean;
+  politenessMap?: WarToasterPoliteness | undefined;
+  classNames?: WarToasterClassNames | undefined;
   onToastRemoved?: (event: CustomEvent<{ id: string; reason: string }>) => void;
   onToastAction?: (
     event: CustomEvent<{ id: string; action: string; data: unknown }>,
+  ) => void;
+  onToastSwipe?: (
+    event: CustomEvent<{
+      id: string;
+      phase: string;
+      direction: string;
+      distance: number;
+    }>,
   ) => void;
 }
 
@@ -167,8 +230,25 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       durationScale,
       timerStart,
       bypassPriority,
+      maxQueued,
+      transition,
+      exitTransition,
+      enterDuration,
+      exitDuration,
+      motion,
+      swipe,
+      swipeDirections,
+      swipeThreshold,
+      swipeVelocity,
+      size,
+      density,
+      unstyled,
+      severityLabel,
+      politenessMap,
+      classNames,
       onToastRemoved,
       onToastAction,
+      onToastSwipe,
       ...attributes
     },
     ref,
@@ -212,6 +292,22 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (durationScale !== undefined) node.durationScale = durationScale;
       if (timerStart !== undefined) node.timerStart = timerStart;
       if (bypassPriority !== undefined) node.bypassPriority = bypassPriority;
+      if (maxQueued !== undefined) node.maxQueued = maxQueued;
+      if (transition !== undefined) node.transition = transition;
+      if (exitTransition !== undefined) node.exitTransition = exitTransition;
+      if (enterDuration !== undefined) node.enterDuration = enterDuration;
+      if (exitDuration !== undefined) node.exitDuration = exitDuration;
+      if (motion !== undefined) node.motion = motion;
+      if (swipe !== undefined) node.swipe = swipe;
+      if (swipeDirections !== undefined) node.swipeDirections = swipeDirections;
+      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
+      if (swipeVelocity !== undefined) node.swipeVelocity = swipeVelocity;
+      if (size !== undefined) node.size = size;
+      if (density !== undefined) node.density = density;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (severityLabel !== undefined) node.severityLabel = severityLabel;
+      if (politenessMap !== undefined) node.politenessMap = politenessMap;
+      if (classNames !== undefined) node.classNames = classNames;
       const handleonToastRemoved = (event: Event) => {
         onToastRemoved?.(event as CustomEvent<{ id: string; reason: string }>);
       };
@@ -222,9 +318,21 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
         );
       };
       node.addEventListener('war-toast-action', handleonToastAction);
+      const handleonToastSwipe = (event: Event) => {
+        onToastSwipe?.(
+          event as CustomEvent<{
+            id: string;
+            phase: string;
+            direction: string;
+            distance: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-toast-swipe', handleonToastSwipe);
       return () => {
         node.removeEventListener('war-toast-removed', handleonToastRemoved);
         node.removeEventListener('war-toast-action', handleonToastAction);
+        node.removeEventListener('war-toast-swipe', handleonToastSwipe);
       };
     });
 

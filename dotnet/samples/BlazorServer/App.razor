@@ -1,6 +1,9 @@
 @using WarUI.Samples
+@using Microsoft.AspNetCore.Components
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
 @page "/"
+@page "/integrations"
+@inject NavigationManager Navigation
 
 <!DOCTYPE html>
 <html lang="en">
@@ -10,8 +13,15 @@
     <title>WarButton Blazor Server sample</title>
 </head>
 <body>
-    <SampleForm @rendermode="InteractiveServer" />
-    <script src="sample.js" type="module"></script>
-    <script src="_framework/blazor.web.js"></script>
+    @if (Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("integrations", StringComparison.Ordinal))
+    {
+        <Integrations @rendermode="InteractiveServer" />
+    }
+    else
+    {
+        <SampleForm @rendermode="InteractiveServer" />
+    }
+    <script src="/sample.js" type="module"></script>
+    <script src="/_framework/blazor.web.js"></script>
 </body>
 </html>

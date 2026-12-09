@@ -9,8 +9,7 @@ export default backdropExample(
   {
     featureId: 'BACKD-A09-F05',
     title: 'Many instances on one page',
-    description:
-      'Hundreds of instances share one resize observer.',
+    description: 'Hundreds of instances share one resize observer.',
     expectedBehavior: 'Hundreds of instances share one resize observer.',
     controls: [check('modal', 'Modal', false)],
     render(target, v) {
@@ -20,8 +19,5 @@ export default backdropExample(
       ]);
     },
   },
-  (frame) =>
-    backdropSource(frame, '', [
-      ['open', true],
-    ]),
+  (frame) => backdropSource(frame, '', [['open', true]]),
 );

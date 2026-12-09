@@ -283,6 +283,7 @@ export interface WarLightboxProps extends Omit<
   | 'testid'
   | 'clock'
   | 'model'
+  | 'onOpenChange'
   | 'onBeforeOpen'
   | 'onOpen'
   | 'onBeforeClose'
@@ -427,6 +428,9 @@ export interface WarLightboxProps extends Omit<
   testid?: string | null;
   clock?: (() => number) | null;
   model?: unknown;
+  onOpenChange?: (
+    event: CustomEvent<{ open: boolean; reason: string }>,
+  ) => void;
   onBeforeOpen?: (event: CustomEvent<unknown>) => void;
   onOpen?: (event: CustomEvent<unknown>) => void;
   onBeforeClose?: (event: CustomEvent<unknown>) => void;
@@ -575,6 +579,7 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       testid,
       clock,
       model,
+      onOpenChange,
       onBeforeOpen,
       onOpen,
       onBeforeClose,
@@ -732,6 +737,10 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       if (testid !== undefined) node.testid = testid;
       if (clock !== undefined) node.clock = clock;
       if (model !== undefined) node.model = model;
+      const handleonOpenChange = (event: Event) => {
+        onOpenChange?.(event as CustomEvent<{ open: boolean; reason: string }>);
+      };
+      node.addEventListener('war-open-change', handleonOpenChange);
       const handleonBeforeOpen = (event: Event) => {
         onBeforeOpen?.(event as CustomEvent<unknown>);
       };
@@ -793,6 +802,7 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       };
       node.addEventListener('war-error', handleonError);
       return () => {
+        node.removeEventListener('war-open-change', handleonOpenChange);
         node.removeEventListener('war-before-open', handleonBeforeOpen);
         node.removeEventListener('war-open', handleonOpen);
         node.removeEventListener('war-before-close', handleonBeforeClose);

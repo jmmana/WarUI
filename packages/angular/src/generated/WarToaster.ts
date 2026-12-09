@@ -12,14 +12,20 @@ import type {
   WarToasterActionDismiss,
   WarToasterActionDuration,
   WarToasterActionLayout,
+  WarToasterClassNames,
   WarToasterCloseButton,
+  WarToasterDensity,
   WarToasterDurationByType,
+  WarToasterMotion,
   WarToasterPauseScope,
+  WarToasterPoliteness,
   WarToasterPosition,
   WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterSize,
   WarToasterStackOrder,
   WarToasterTimerStart,
+  WarToasterTransition,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -55,6 +61,22 @@ type NativeElement = HTMLElement & {
   durationScale?: number | undefined;
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
+  maxQueued?: number | undefined;
+  transition?: WarToasterTransition;
+  exitTransition?: WarToasterTransition | undefined;
+  enterDuration?: number | undefined;
+  exitDuration?: number | undefined;
+  motion?: WarToasterMotion;
+  swipe?: boolean;
+  swipeDirections?: string | undefined;
+  swipeThreshold?: number;
+  swipeVelocity?: number;
+  size?: WarToasterSize;
+  density?: WarToasterDensity;
+  unstyled?: boolean;
+  severityLabel?: boolean;
+  politenessMap?: WarToasterPoliteness | undefined;
+  classNames?: WarToasterClassNames | undefined;
 };
 
 @Component({
@@ -67,6 +89,7 @@ type NativeElement = HTMLElement & {
       #control
       (war-toast-removed)="handleonToastRemoved($event)"
       (war-toast-action)="handleonToastAction($event)"
+      (war-toast-swipe)="handleonToastSwipe($event)"
     >
     </war-toaster>
   `,
@@ -104,9 +127,33 @@ export class WarToaster {
   readonly durationScale = input<number | undefined>();
   readonly timerStart = input<WarToasterTimerStart | undefined>();
   readonly bypassPriority = input<number | undefined>();
+  readonly maxQueued = input<number | undefined>();
+  readonly transition = input<WarToasterTransition>();
+  readonly exitTransition = input<WarToasterTransition | undefined>();
+  readonly enterDuration = input<number | undefined>();
+  readonly exitDuration = input<number | undefined>();
+  readonly motion = input<WarToasterMotion>();
+  readonly swipe = input<boolean>();
+  readonly swipeDirections = input<string | undefined>();
+  readonly swipeThreshold = input<number>();
+  readonly swipeVelocity = input<number>();
+  readonly size = input<WarToasterSize>();
+  readonly density = input<WarToasterDensity>();
+  readonly unstyled = input<boolean>();
+  readonly severityLabel = input<boolean>();
+  readonly politenessMap = input<WarToasterPoliteness | undefined>();
+  readonly classNames = input<WarToasterClassNames | undefined>();
   readonly toastRemoved = output<CustomEvent<{ id: string; reason: string }>>();
   readonly toastAction =
     output<CustomEvent<{ id: string; action: string; data: unknown }>>();
+  readonly toastSwipe = output<
+    CustomEvent<{
+      id: string;
+      phase: string;
+      direction: string;
+      distance: number;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -180,6 +227,39 @@ export class WarToaster {
       if (timerStart !== undefined) control.timerStart = timerStart;
       const bypassPriority = this.bypassPriority();
       if (bypassPriority !== undefined) control.bypassPriority = bypassPriority;
+      const maxQueued = this.maxQueued();
+      if (maxQueued !== undefined) control.maxQueued = maxQueued;
+      const transition = this.transition();
+      if (transition !== undefined) control.transition = transition;
+      const exitTransition = this.exitTransition();
+      if (exitTransition !== undefined) control.exitTransition = exitTransition;
+      const enterDuration = this.enterDuration();
+      if (enterDuration !== undefined) control.enterDuration = enterDuration;
+      const exitDuration = this.exitDuration();
+      if (exitDuration !== undefined) control.exitDuration = exitDuration;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const swipe = this.swipe();
+      if (swipe !== undefined) control.swipe = swipe;
+      const swipeDirections = this.swipeDirections();
+      if (swipeDirections !== undefined)
+        control.swipeDirections = swipeDirections;
+      const swipeThreshold = this.swipeThreshold();
+      if (swipeThreshold !== undefined) control.swipeThreshold = swipeThreshold;
+      const swipeVelocity = this.swipeVelocity();
+      if (swipeVelocity !== undefined) control.swipeVelocity = swipeVelocity;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const severityLabel = this.severityLabel();
+      if (severityLabel !== undefined) control.severityLabel = severityLabel;
+      const politenessMap = this.politenessMap();
+      if (politenessMap !== undefined) control.politenessMap = politenessMap;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
     });
   }
 
@@ -197,5 +277,16 @@ export class WarToaster {
     }>;
 
     this.toastAction.emit(customEvent);
+  }
+
+  protected handleonToastSwipe(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      phase: string;
+      direction: string;
+      distance: number;
+    }>;
+
+    this.toastSwipe.emit(customEvent);
   }
 }

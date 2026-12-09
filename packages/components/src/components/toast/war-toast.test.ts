@@ -224,3 +224,22 @@ describe('toast actions and timing', () => {
     store.destroy();
   });
 });
+
+describe('toast scope and queue bounds', () => {
+  it('drops the oldest waiting toast, aborts by signal and extends', () => {
+    const store = createToaster({ id: 'bounds', maxQueued: 2 });
+    const controller = new AbortController();
+    const first = store.show('1');
+    store.show('2');
+    const third = store.show('3', {
+      signal: controller.signal,
+      duration: 1000,
+    });
+    expect(first.isActive()).toBe(false);
+    expect(store.extend(third.id, 500)).toBe(true);
+    expect(store.getRemaining(third.id)).toBe(1500);
+    controller.abort();
+    expect(third.isActive()).toBe(false);
+    store.destroy();
+  });
+});
