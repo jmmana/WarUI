@@ -143,7 +143,8 @@ formula, and errors show as `#DIV/0!`, `#NAME?`, `#REF!` or `#CYCLE!`. The text
 is parsed, never run (no `eval`), and the engine is a separate chunk loaded only
 when the property is set. Every `field` column is calculated unless `columns`
 lists the ones that are, so list them when other columns hold untrusted text.
-Filling or pasting does not shift references, and validation sees the formula
+Filling down or right (handle, Ctrl+D, Ctrl+R) and pasting what the grid itself copied move the relative references of a formula (`$A$1`, `A$1` and `$A1` stay
+anchored; a reference pushed off the sheet gives `#REF!`). Text pasted from elsewhere is never shifted. Validation sees the formula
 text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
 external `grid`.
 

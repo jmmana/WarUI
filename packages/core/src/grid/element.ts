@@ -61,6 +61,7 @@ import type {
   ElementFormulas,
   WarGridFormulaOptions,
 } from './element-formulas.js';
+import { shiftFormula } from './formula-shift.js';
 import { mountElementA11y } from './element-a11y.js';
 import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
 import {
@@ -2095,6 +2096,30 @@ function createClass(): CustomElementConstructor {
           },
           editable: (id) =>
             this.owned && !!column(id)?.editable && field(id) !== undefined,
+          ...(this.calc && {
+            formula: (rowId: string, columnId: string) => {
+              const data = this.current?.getRowNode(rowId)?.data;
+              const raw = data && this.calc!.editing.raw(data, columnId);
+              return typeof raw === 'string' && /^=.{1,}/.test(raw)
+                ? raw
+                : undefined;
+            },
+            shift: (
+              text: string,
+              from: { rowId: string; columnId: string },
+              to: { rowId: string; columnId: string },
+            ) => {
+              const all = this.current?.getState().rows ?? [];
+              const rowAt = (id: string) =>
+                all.indexOf(this.current?.getRowNode(id)?.data as Row);
+              const calc = this.calc!;
+              return shiftFormula(
+                text,
+                rowAt(to.rowId) - rowAt(from.rowId),
+                calc.position(to.columnId) - calc.position(from.columnId),
+              );
+            },
+          }),
           write: (cells, anchor, block) => {
             if (this.tracking) {
               void this.tracking.api.paste(block, anchor);
