@@ -27,7 +27,7 @@ export type InteractionOptions = Pick<
   | 'selectable' | 'selectMirror' | 'selectMinDistance' | 'selectAllow' | 'editable' | 'eventStartEditable'
   | 'eventDurationEditable' | 'snapMinutes' | 'eventMinDuration' | 'eventMaxDuration' | 'eventConstrainToBusinessHours'
   | 'eventOverlap' | 'eventAllow' | 'copyModifier' | 'readOnly' | 'dragGhost' | 'keyboardNavigation'
-  | 'validRange' | 'dateDisabled' | 'businessHours' | 'businessHoursOverrides'
+  | 'validRange' | 'dateDisabled' | 'businessHours' | 'businessHoursOverrides' | 'editor'
 >;
 
 export interface InteractionHost {
@@ -47,6 +47,8 @@ export interface InteractionHost {
   announce(text: string): void;
   goTo(date: Date): void;
   step(delta: number): void;
+  /** Opens the editor for a new event; absent when the editor is not available. */
+  edit?(target: { start: Date; end?: Date; allDay?: boolean }): void;
 }
 
 const MONTH_CELL = 'td.war-calendar__day[data-date]';
@@ -100,6 +102,8 @@ export class Interactions {
   private cursor: Cursor | undefined;
   private kbAnchor: Cursor | undefined;
   private suppressClick = false;
+  private dragClick = false;
+  private dragTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly undoStack: (() => void)[] = [];
 
   constructor(private readonly host: InteractionHost) {}
@@ -112,11 +116,28 @@ export class Interactions {
       this.cleanup.push(() => target.removeEventListener(type, fn as EventListener));
     };
     on<MouseEvent>(root, 'pointerdown', (e) => this.onPointerDown(e));
-    on<MouseEvent>(root, 'click', (e) => this.onClick(e));
+    on<MouseEvent>(root, 'click', (e) => {
+      // A drag ends with a click on the event; it must not open the event.
+      if (this.dragClick) {
+        this.dragClick = false;
+        e.stopPropagation();
+        return;
+      }
+      this.onClick(e);
+    });
+    root.addEventListener('click', this.captureClick, true);
+    this.cleanup.push(() => root.removeEventListener('click', this.captureClick, true));
     on<KeyboardEvent>(root, 'keydown', (e) => this.onKeyDown(e));
     on<FocusEvent>(root, 'focusin', (e) => this.onFocusIn(e));
     void doc;
   }
+
+  private readonly captureClick = (e: Event): void => {
+    if (this.dragClick && (e.target as HTMLElement).closest('.war-calendar__event')) {
+      this.dragClick = false;
+      e.stopPropagation();
+    }
+  };
 
   private tracking: (() => void) | undefined;
 
@@ -154,6 +175,7 @@ export class Interactions {
   detach(): void {
     for (const fn of this.cleanup) fn();
     this.cleanup = [];
+    clearTimeout(this.dragTimer);
     this.untrack();
     this.select_ = undefined;
     this.drag = undefined;
@@ -177,6 +199,7 @@ export class Interactions {
     this.selection = { start, end, allDay };
     this.paintSelection();
     this.host.fire('select', { start, end, allDay });
+    if (o.editor) this.host.edit?.({ start, end, allDay });
     return true;
   }
 
@@ -185,6 +208,11 @@ export class Interactions {
     this.selection = undefined;
     this.paintSelection();
     this.host.fire('unselect', {});
+  }
+
+  /** Registers a callback that undoes the latest change. */
+  pushUndo(revert: () => void): void {
+    this.undoStack.push(revert);
   }
 
   /** Undoes the most recent move or resize. */
@@ -335,6 +363,7 @@ export class Interactions {
       info.minutes === null ? day : new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, info.minutes);
     this.setCursor({ date: info.date, minutes: info.minutes });
     this.host.fire('dateclick', { date, allDay: info.minutes === null, element: info.element });
+    if (o.editor && !o.selectable && !o.readOnly) this.host.edit?.({ start: date, allDay: info.minutes === null });
     if (alsoSelect && o.selectable) {
       const range = this.rangeOf(info, info);
       this.select(range.start, range.end, range.allDay);
@@ -440,6 +469,11 @@ export class Interactions {
     this.clearDrag(d);
     if (!d.dragging) return;
     this.suppressClick = true;
+    this.dragClick = true;
+    clearTimeout(this.dragTimer);
+    this.dragTimer = setTimeout(() => {
+      this.dragClick = false;
+    }, 0);
     this.host.fire('eventdragstop', { event: d.event, cancelled: false });
     this.commit(d.event, d.kind, d.days, d.minutes, d.copy);
   }

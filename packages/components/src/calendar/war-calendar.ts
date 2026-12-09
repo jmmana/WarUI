@@ -32,6 +32,7 @@ import {
 } from './options.js';
 import { annotateGrid } from './a11y.js';
 import { extraInputs } from './extra-options.js';
+import { Editor, type EditorEventMap, type EditorTarget } from './editor.js';
 import { Interactions, type InteractionEventMap } from './interactions.js';
 import type { SelectionRange } from './extra-options.js';
 import { normalizeBreakpoints, pickBreakpoint, type Breakpoint } from './breakpoints.js';
@@ -86,7 +87,7 @@ export type {
   WarCalendarOptions,
 };
 
-export interface WarCalendarEventMap extends InteractionEventMap {
+export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap {
   regionvisibilitychange: { region: RegionName; visible: boolean };
   error: { region?: RegionName; event?: string; error: unknown };
   resize: {
@@ -237,6 +238,7 @@ export class WarCalendar {
   private lastSize: { width: number; height: number } | undefined;
   private geometry: SlotGeometry;
   private readonly interactions: Interactions;
+  private readonly editor: Editor;
   private pendingScroll: (() => void) | undefined;
   private queuedScroll: (() => void) | undefined;
   private readonly warned = new Set<string>();
@@ -338,6 +340,26 @@ export class WarCalendar {
       },
       goTo: (date) => this.goTo(date),
       step: (delta) => (delta > 0 ? this.next() : this.prev()),
+      edit: (target) => {
+        this.editor.open(target);
+      },
+    });
+    this.editor = new Editor({
+      get root() {
+        return self.root;
+      },
+      options: () => this.resolved,
+      defaultDuration: () => this.resolved.defaultTimedEventDuration as number,
+      getEvent: (id) => this.getEventById(id),
+      addEvent: (input) => this.addEvent(input),
+      updateEvent: (id, patch) => this.updateEvent(id, patch),
+      removeEvent: (id) => this.removeEvent(id),
+      fire: (type, detail) =>
+        !(this.emitter as unknown as Emitter<EditorEventMap>).emit(type, detail).cancelled,
+      announce: (text) => {
+        if (this.live) this.live.textContent = text;
+      },
+      pushUndo: (revert) => this.interactions.pushUndo(revert),
     });
     this.recompute();
     this.committed = this.resolved;
@@ -544,6 +566,7 @@ export class WarCalendar {
     this.scrollFrame = undefined;
     this.debug = undefined;
     this.interactions.detach();
+    this.editor.dispose();
     this.root?.querySelectorAll<HTMLElement>('.war-calendar__grid').forEach(unmountSlotLanes);
     this.root?.remove();
     this.root = undefined;
@@ -1421,6 +1444,15 @@ export class WarCalendar {
     return this.interactions.getSelection();
   }
 
+  /** Opens the editor for an existing event (`{ id }`, details or edit mode) or a new one (`{ start }`). */
+  openEditor(target: EditorTarget): boolean {
+    return this.alive() ? this.editor.open(target) : false;
+  }
+
+  closeEditor(): void {
+    if (this.alive()) this.editor.close();
+  }
+
   /** Reverts the most recent drag, resize or keyboard move. */
   undoEdit(): boolean {
     return this.alive() ? this.interactions.undo() : false;
@@ -1541,6 +1573,7 @@ export class WarCalendar {
       onEventClick: (event, element) => {
         o.eventClick?.(event, element);
         this.emit('eventclick', { event, element });
+        if (o.editor) this.editor.open({ id: event.id });
       },
       collision: o.eventCollision,
       maxColumns: o.maxEventColumns,

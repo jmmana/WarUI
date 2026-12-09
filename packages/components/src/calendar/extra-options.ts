@@ -49,6 +49,25 @@ export interface EditChange {
   readonly copy: boolean;
 }
 
+export interface EditorField {
+  /** Key inside `extendedProps`. */
+  name: string;
+  label: string;
+  type?: 'text' | 'number' | 'select' | 'checkbox';
+  required?: boolean;
+  options?: string[];
+}
+
+export interface EditorContext {
+  readonly event: import('./events.js').EventApi | null;
+  readonly start: Date;
+  readonly end: Date;
+  readonly allDay: boolean;
+  /** Saves with the given fields; returns `false` when it was refused. */
+  save(values: { title: string; start: Date; end: Date; allDay: boolean; extendedProps?: Record<string, unknown> }): boolean;
+  close(): void;
+}
+
 export interface ExtraOptions {
   /** Columns of the week view: `null` is a calendar week, any other count starts at the focused date. */
   dayCount: number | null;
@@ -106,6 +125,17 @@ export interface ExtraOptions {
   copyModifier: 'ctrl' | 'alt' | 'meta' | 'shift' | null;
   /** Read-only mode: nothing can be selected, moved or resized. */
   readOnly: boolean;
+  /** Built-in details view and editor dialog; clicking a date, slot or event opens it. */
+  editor: boolean;
+  /** Values for new events, or a function of the selected range. */
+  newEventDefaults: Partial<import('./events.js').EventInput> | ((range: SelectionRange) => Partial<import('./events.js').EventInput>) | null;
+  editorFields: EditorField[];
+  /** Replaces the built-in form; return the content of the dialog. */
+  editorRender: ((context: EditorContext) => Node) | null;
+  /** Persists a change; a rejected promise rolls the optimistic update back. */
+  eventCommit: ((change: { type: 'create' | 'update' | 'delete'; event: import('./events.js').EventApi }) => Promise<unknown>) | null;
+  /** Ask before discarding a changed form. */
+  confirmDiscard: boolean;
   /** Placeholder shown at the drop target while dragging. */
   dragGhost: boolean;
   /** Keeps a keyboard-focusable cursor on the day or slot cells. */
@@ -168,6 +198,12 @@ export const EXTRA_DEFAULTS: ExtraOptions = {
   copyModifier: null,
   readOnly: false,
   dragGhost: true,
+  editor: false,
+  newEventDefaults: null,
+  editorFields: [],
+  editorRender: null,
+  eventCommit: null,
+  confirmDiscard: true,
   keyboardNavigation: true,
   weekNumbers: false,
   shortcutHelp: false,
@@ -256,6 +292,12 @@ export const EXTRA_CHECKS: Readonly<Record<string, Check>> = {
   copyModifier: oneOf(null, 'ctrl', 'alt', 'meta', 'shift'),
   readOnly: bool,
   dragGhost: bool,
+  editor: bool,
+  newEventDefaults: (v) => (v === null || typeof v === 'function' || typeof v === 'object' ? ok(v) : 'must be an object, a function or null'),
+  editorFields: (v) => (Array.isArray(v) ? ok([...(v as unknown[])]) : 'must be an array'),
+  editorRender: fnOrNull,
+  eventCommit: fnOrNull,
+  confirmDiscard: bool,
   keyboardNavigation: bool,
   weekNumbers: bool,
   shortcutHelp: bool,
