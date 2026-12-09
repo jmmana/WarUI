@@ -69,14 +69,19 @@ test('WarDiagram draws at the viewport scale and responds to mouse and keyboard'
   // One model unit is one pixel at 100%: the first node is 140 by 64 at (40, 80).
   const surfaceBox = (await surface.boundingBox())!;
   const nodeBox = (await node.boundingBox())!;
-  // The box of the outline includes its 2 px stroke.
-  const drawn = [
-    nodeBox.x - surfaceBox.x + 1,
-    nodeBox.y - surfaceBox.y + 1,
-    nodeBox.width - 2,
-    nodeBox.height - 2,
-  ];
-  [40, 80, 140, 64].forEach((expected, index) =>
+  // The outline without its stroke, in page pixels.
+  const drawn = await node.evaluate((element) => {
+    const shape = element as SVGGraphicsElement;
+    const box = shape.getBBox();
+    const matrix = shape.getScreenCTM()!;
+    return [
+      matrix.e + box.x * matrix.a,
+      matrix.f + box.y * matrix.d,
+      box.width * matrix.a,
+      box.height * matrix.d,
+    ];
+  });
+  [surfaceBox.x + 40, surfaceBox.y + 80, 140, 64].forEach((expected, index) =>
     expect(Math.abs(drawn[index]! - expected)).toBeLessThan(1),
   );
 
@@ -107,9 +112,18 @@ test('WarDiagram draws at the viewport scale and responds to mouse and keyboard'
   await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(1);
 
   await surface.focus();
-  const panned = await state(page);
+  // Wheel events can still be arriving: wait for the viewport to settle.
+  let panned = await state(page);
+  await expect
+    .poll(async () => {
+      const previous = panned;
+      panned = await state(page);
+      return panned.zoom === previous.zoom && panned.x === previous.x;
+    })
+    .toBe(true);
   await page.keyboard.press('ArrowRight');
-  expect((await state(page)).x).toBeCloseTo(panned.x - 48, 5);
+  // A scroll bar appearing resizes the surface, which shifts the view a little.
+  expect(Math.abs((await state(page)).x - (panned.x - 48))).toBeLessThan(10);
   await page.keyboard.press('-');
   expect((await state(page)).zoom).toBeLessThan(panned.zoom);
   expect(errors).toEqual([]);

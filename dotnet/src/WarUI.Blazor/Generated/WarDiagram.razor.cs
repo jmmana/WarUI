@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarDiagramConnectorClickDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarDiagramConnectorRemoveDetail([property: JsonPropertyName("id")] string Id);
 
 public partial class WarDiagram : IAsyncDisposable
 {
@@ -52,10 +54,36 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? MotionPolicy { get; set; }
     [Parameter] public double? MotionDuration { get; set; }
     [Parameter] public string? MotionEasing { get; set; }
+    [Parameter] public bool? ShowAnchors { get; set; }
+    [Parameter] public JsonElement? StyleClasses { get; set; }
+    [Parameter] public JsonElement? ShapeDefaults { get; set; }
+    [Parameter] public JsonElement? HighlightedIds { get; set; }
+    [Parameter] public bool? RenderShadows { get; set; }
+    [Parameter] public string? HighContrast { get; set; }
+    [Parameter] public JsonElement? ConnectorDefaults { get; set; }
+    [Parameter] public JsonElement? SelectedConnectorIds { get; set; }
+    [Parameter] public double? ConnectorHitWidth { get; set; }
+    [Parameter] public bool? ConnectorsSelectable { get; set; }
+    [Parameter] public double? ParallelSpacing { get; set; }
+    [Parameter] public bool? DecoratorScaleWithStroke { get; set; }
+    [Parameter] public bool? DashScaleWithStroke { get; set; }
+    [Parameter] public double? SnapToGrid { get; set; }
+    [Parameter] public bool? Motion { get; set; }
+    [Parameter] public bool? AnimatedEdges { get; set; }
     [Parameter] public string? RelationshipRouting { get; set; }
     [Parameter] public bool? AllowSelfReference { get; set; }
+    [Parameter] public JsonElement? Nodes { get; set; }
+    [Parameter] public JsonElement? Connectors { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<WarDiagramConnectorClickDetail> OnConnectorClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConnectorHover { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConnectorAdd { get; set; }
+    [Parameter] public EventCallback<WarDiagramConnectorRemoveDetail> OnConnectorRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnShapeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeStateChange { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -90,6 +118,17 @@ public partial class WarDiagram : IAsyncDisposable
         ["motion-policy"] = MotionPolicy,
         ["motion-duration"] = MotionDuration,
         ["motion-easing"] = MotionEasing,
+        ["show-anchors"] = ShowAnchors,
+        ["render-shadows"] = RenderShadows,
+        ["high-contrast"] = HighContrast,
+        ["connector-hit-width"] = ConnectorHitWidth,
+        ["connectors-selectable"] = ConnectorsSelectable,
+        ["parallel-spacing"] = ParallelSpacing,
+        ["decorator-scale-with-stroke"] = DecoratorScaleWithStroke,
+        ["dash-scale-with-stroke"] = DashScaleWithStroke,
+        ["snap-to-grid"] = SnapToGrid,
+        ["motion"] = Motion,
+        ["animated-edges"] = AnimatedEdges,
         ["relationship-routing"] = RelationshipRouting,
         ["allow-self-reference"] = AllowSelfReference,
     };
@@ -104,6 +143,14 @@ public partial class WarDiagram : IAsyncDisposable
             {
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-connector-click"] = nameof(ReceiveOnConnectorClick),
+                ["war-connector-hover"] = nameof(ReceiveOnConnectorHover),
+                ["war-connector-add"] = nameof(ReceiveOnConnectorAdd),
+                ["war-connector-remove"] = nameof(ReceiveOnConnectorRemove),
+                ["war-node-move"] = nameof(ReceiveOnNodeMove),
+                ["war-node-resize"] = nameof(ReceiveOnNodeResize),
+                ["war-shape-change"] = nameof(ReceiveOnShapeChange),
+                ["war-node-state-change"] = nameof(ReceiveOnNodeStateChange),
             });
         }
 
@@ -145,8 +192,26 @@ public partial class WarDiagram : IAsyncDisposable
             ["motionPolicy"] = MotionPolicy,
             ["motionDuration"] = MotionDuration,
             ["motionEasing"] = MotionEasing,
+            ["showAnchors"] = ShowAnchors,
+            ["styleClasses"] = StyleClasses,
+            ["shapeDefaults"] = ShapeDefaults,
+            ["highlightedIds"] = HighlightedIds,
+            ["renderShadows"] = RenderShadows,
+            ["highContrast"] = HighContrast,
+            ["connectorDefaults"] = ConnectorDefaults,
+            ["selectedConnectorIds"] = SelectedConnectorIds,
+            ["connectorHitWidth"] = ConnectorHitWidth,
+            ["connectorsSelectable"] = ConnectorsSelectable,
+            ["parallelSpacing"] = ParallelSpacing,
+            ["decoratorScaleWithStroke"] = DecoratorScaleWithStroke,
+            ["dashScaleWithStroke"] = DashScaleWithStroke,
+            ["snapToGrid"] = SnapToGrid,
+            ["motion"] = Motion,
+            ["animatedEdges"] = AnimatedEdges,
             ["relationshipRouting"] = RelationshipRouting,
             ["allowSelfReference"] = AllowSelfReference,
+            ["nodes"] = Nodes,
+            ["connectors"] = Connectors,
         });
     }
 
@@ -160,6 +225,54 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnSelectionChange(JsonElement detail)
     {
         await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorClick(WarDiagramConnectorClickDetail detail)
+    {
+        await OnConnectorClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorHover(JsonElement detail)
+    {
+        await OnConnectorHover.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorAdd(JsonElement detail)
+    {
+        await OnConnectorAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorRemove(WarDiagramConnectorRemoveDetail detail)
+    {
+        await OnConnectorRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeMove(JsonElement detail)
+    {
+        await OnNodeMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeResize(JsonElement detail)
+    {
+        await OnNodeResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnShapeChange(JsonElement detail)
+    {
+        await OnShapeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeStateChange(JsonElement detail)
+    {
+        await OnNodeStateChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
