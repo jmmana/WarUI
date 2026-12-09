@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSelectSourceChangeDetail([property: JsonPropertyName("previous")] string Previous, [property: JsonPropertyName("kind")] string Kind);
 public sealed record WarSelectLimitReachedDetail([property: JsonPropertyName("max")] double Max);
 public sealed record WarSelectGroupSelectAllDetail([property: JsonPropertyName("group")] string Group, [property: JsonPropertyName("selected")] bool Selected);
 public sealed record WarSelectSelectedOnlyChangeDetail([property: JsonPropertyName("selectedOnly")] bool SelectedOnly);
@@ -95,6 +96,17 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? ActionShortcuts { get; set; }
     [Parameter] public bool? DisableShortcuts { get; set; }
     [Parameter] public JsonElement? ActionItems { get; set; }
+    [Parameter] public JsonElement? MapOrder { get; set; }
+    [Parameter] public string? MapValueMode { get; set; }
+    [Parameter] public string? ValueCoercion { get; set; }
+    [Parameter] public JsonElement? CoerceValue { get; set; }
+    [Parameter] public JsonElement? DuplicatePolicy { get; set; }
+    [Parameter] public string? OrphanPolicy { get; set; }
+    [Parameter] public JsonElement? OrphanFallbackValue { get; set; }
+    [Parameter] public JsonElement? OptionsVersion { get; set; }
+    [Parameter] public JsonElement? ReactivityAdapter { get; set; }
+    [Parameter] public JsonElement? DataAdapter { get; set; }
+    [Parameter] public string? DiffMode { get; set; }
     [Parameter] public JsonElement? SortBy { get; set; }
     [Parameter] public JsonElement? SortComparator { get; set; }
     [Parameter] public string? SortNulls { get; set; }
@@ -249,6 +261,10 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
     [Parameter] public double? PendingTimeout { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionOrphaned { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOptionsChange { get; set; }
+    [Parameter] public EventCallback<WarSelectSourceChangeDetail> OnSourceChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSourceError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeSelectAll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectAll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeClearAll { get; set; }
@@ -351,6 +367,10 @@ public partial class WarSelect : IAsyncDisposable
         ["show-pending-changes"] = ShowPendingChanges,
         ["pending-dismiss"] = PendingDismiss,
         ["disable-shortcuts"] = DisableShortcuts,
+        ["map-value-mode"] = MapValueMode,
+        ["value-coercion"] = ValueCoercion,
+        ["orphan-policy"] = OrphanPolicy,
+        ["diff-mode"] = DiffMode,
         ["sort-nulls"] = SortNulls,
         ["sort-mode"] = SortMode,
         ["disabled-position"] = DisabledPosition,
@@ -461,6 +481,10 @@ public partial class WarSelect : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-selection-orphaned"] = nameof(ReceiveOnSelectionOrphaned),
+                ["war-options-change"] = nameof(ReceiveOnOptionsChange),
+                ["war-source-change"] = nameof(ReceiveOnSourceChange),
+                ["war-source-error"] = nameof(ReceiveOnSourceError),
                 ["war-before-select-all"] = nameof(ReceiveOnBeforeSelectAll),
                 ["war-select-all"] = nameof(ReceiveOnSelectAll),
                 ["war-before-clear-all"] = nameof(ReceiveOnBeforeClearAll),
@@ -576,6 +600,17 @@ public partial class WarSelect : IAsyncDisposable
             ["actionShortcuts"] = ActionShortcuts,
             ["disableShortcuts"] = DisableShortcuts,
             ["actionItems"] = ActionItems,
+            ["mapOrder"] = MapOrder,
+            ["mapValueMode"] = MapValueMode,
+            ["valueCoercion"] = ValueCoercion,
+            ["coerceValue"] = CoerceValue,
+            ["duplicatePolicy"] = DuplicatePolicy,
+            ["orphanPolicy"] = OrphanPolicy,
+            ["orphanFallbackValue"] = OrphanFallbackValue,
+            ["optionsVersion"] = OptionsVersion,
+            ["reactivityAdapter"] = ReactivityAdapter,
+            ["dataAdapter"] = DataAdapter,
+            ["diffMode"] = DiffMode,
             ["sortBy"] = SortBy,
             ["sortComparator"] = SortComparator,
             ["sortNulls"] = SortNulls,
@@ -731,6 +766,30 @@ public partial class WarSelect : IAsyncDisposable
             ["mobileBreakpoint"] = MobileBreakpoint,
             ["pendingTimeout"] = PendingTimeout,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionOrphaned(JsonElement detail)
+    {
+        await OnSelectionOrphaned.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOptionsChange(JsonElement detail)
+    {
+        await OnOptionsChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSourceChange(WarSelectSourceChangeDetail detail)
+    {
+        await OnSourceChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSourceError(JsonElement detail)
+    {
+        await OnSourceError.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -9,16 +9,20 @@ import type {
   WarSelectComparator,
   WarSelectContext,
   WarSelectCounts,
+  WarSelectDataAdapter,
+  WarSelectDuplicatePolicy,
   WarSelectFilter,
   WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
+  WarSelectMapOrder,
   WarSelectMessageOverrides,
   WarSelectOptionAction,
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
   WarSelectPredicate,
+  WarSelectReactivityAdapter,
   WarSelectRecentStorage,
   WarSelectRule,
   WarSelectScorer,
@@ -101,6 +105,17 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -161,7 +176,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   availabilityTtl?: number;
   devInspector?: boolean;
-  options?: readonly unknown[];
+  options?: readonly unknown[] | object;
   value?: unknown;
   defaultValue?: unknown;
   placeholder?: string;
@@ -421,6 +436,41 @@ export const WarSelect = defineComponent({
     actionItems: {
       type: null as unknown as PropType<readonly WarSelectActionItem[]>,
     },
+    mapOrder: {
+      type: null as unknown as PropType<WarSelectMapOrder | undefined>,
+    },
+    mapValueMode: {
+      type: null as unknown as PropType<'key' | 'entry' | undefined>,
+    },
+    valueCoercion: {
+      type: null as unknown as PropType<
+        'strict' | 'loose' | 'custom' | undefined
+      >,
+    },
+    coerceValue: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    duplicatePolicy: {
+      type: null as unknown as PropType<WarSelectDuplicatePolicy | undefined>,
+    },
+    orphanPolicy: {
+      type: null as unknown as PropType<
+        'keep' | 'clear' | 'fallback' | undefined
+      >,
+    },
+    orphanFallbackValue: { type: null as unknown as PropType<unknown> },
+    optionsVersion: { type: null as unknown as PropType<number | undefined> },
+    reactivityAdapter: {
+      type: null as unknown as PropType<WarSelectReactivityAdapter | undefined>,
+    },
+    dataAdapter: {
+      type: null as unknown as PropType<WarSelectDataAdapter | undefined>,
+    },
+    diffMode: {
+      type: null as unknown as PropType<'off' | 'counts' | 'full' | undefined>,
+    },
     sortBy: {
       type: null as unknown as PropType<WarSelectAccessor | undefined>,
     },
@@ -548,7 +598,7 @@ export const WarSelect = defineComponent({
     },
     availabilityTtl: Number,
     devInspector: { type: Boolean, default: undefined },
-    options: { type: null as unknown as PropType<readonly unknown[]> },
+    options: { type: null as unknown as PropType<readonly unknown[] | object> },
     modelValue: { type: null as unknown as PropType<unknown> },
     defaultValue: { type: null as unknown as PropType<unknown> },
     placeholder: String,
@@ -781,6 +831,21 @@ export const WarSelect = defineComponent({
     pendingTimeout: Number,
   },
   emits: {
+    'selection-orphaned': (
+      event: CustomEvent<{ values: unknown[]; policy: string }>,
+    ) => event instanceof CustomEvent,
+    'options-change': (
+      event: CustomEvent<{
+        added: unknown;
+        removed: unknown;
+        updated: unknown;
+        moved: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
+    'source-change': (event: CustomEvent<{ previous: string; kind: string }>) =>
+      event instanceof CustomEvent,
+    'source-error': (event: CustomEvent<{ error: unknown }>) =>
+      event instanceof CustomEvent,
     'before-select-all': (event: CustomEvent<{ values: unknown[] }>) =>
       event instanceof CustomEvent,
     'select-all': (
@@ -1007,6 +1072,26 @@ export const WarSelect = defineComponent({
           node.disableShortcuts = props.disableShortcuts;
         if (props.actionItems !== undefined)
           node.actionItems = props.actionItems;
+        if (props.mapOrder !== undefined) node.mapOrder = props.mapOrder;
+        if (props.mapValueMode !== undefined)
+          node.mapValueMode = props.mapValueMode;
+        if (props.valueCoercion !== undefined)
+          node.valueCoercion = props.valueCoercion;
+        if (props.coerceValue !== undefined)
+          node.coerceValue = props.coerceValue;
+        if (props.duplicatePolicy !== undefined)
+          node.duplicatePolicy = props.duplicatePolicy;
+        if (props.orphanPolicy !== undefined)
+          node.orphanPolicy = props.orphanPolicy;
+        if (props.orphanFallbackValue !== undefined)
+          node.orphanFallbackValue = props.orphanFallbackValue;
+        if (props.optionsVersion !== undefined)
+          node.optionsVersion = props.optionsVersion;
+        if (props.reactivityAdapter !== undefined)
+          node.reactivityAdapter = props.reactivityAdapter;
+        if (props.dataAdapter !== undefined)
+          node.dataAdapter = props.dataAdapter;
+        if (props.diffMode !== undefined) node.diffMode = props.diffMode;
         if (props.sortBy !== undefined) node.sortBy = props.sortBy;
         if (props.sortComparator !== undefined)
           node.sortComparator = props.sortComparator;
@@ -1262,6 +1347,29 @@ export const WarSelect = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-selection-orphaned': (
+            event: CustomEvent<{ values: unknown[]; policy: string }>,
+          ) => {
+            emit('selection-orphaned', event);
+          },
+          'on:war-options-change': (
+            event: CustomEvent<{
+              added: unknown;
+              removed: unknown;
+              updated: unknown;
+              moved: unknown;
+            }>,
+          ) => {
+            emit('options-change', event);
+          },
+          'on:war-source-change': (
+            event: CustomEvent<{ previous: string; kind: string }>,
+          ) => {
+            emit('source-change', event);
+          },
+          'on:war-source-error': (event: CustomEvent<{ error: unknown }>) => {
+            emit('source-error', event);
+          },
           'on:war-before-select-all': (
             event: CustomEvent<{ values: unknown[] }>,
           ) => {

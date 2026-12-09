@@ -20,16 +20,20 @@ import type {
   WarSelectComparator,
   WarSelectContext,
   WarSelectCounts,
+  WarSelectDataAdapter,
+  WarSelectDuplicatePolicy,
   WarSelectFilter,
   WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
+  WarSelectMapOrder,
   WarSelectMessageOverrides,
   WarSelectOptionAction,
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
   WarSelectPredicate,
+  WarSelectReactivityAdapter,
   WarSelectRecentStorage,
   WarSelectRule,
   WarSelectScorer,
@@ -106,6 +110,17 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -166,7 +181,7 @@ type NativeElement = HTMLElement & {
     | undefined;
   availabilityTtl?: number;
   devInspector?: boolean;
-  options?: readonly unknown[];
+  options?: readonly unknown[] | object;
   value?: unknown;
   defaultValue?: unknown;
   placeholder?: string;
@@ -299,6 +314,10 @@ type NativeElement = HTMLElement & {
   template: `
     <war-select
       #control
+      (war-selection-orphaned)="handleonSelectionOrphaned($event)"
+      (war-options-change)="handleonOptionsChange($event)"
+      (war-source-change)="handleonSourceChange($event)"
+      (war-source-error)="handleonSourceError($event)"
       (war-before-select-all)="handleonBeforeSelectAll($event)"
       (war-select-all)="handleonSelectAll($event)"
       (war-before-clear-all)="handleonBeforeClearAll($event)"
@@ -431,6 +450,17 @@ export class WarSelect implements ControlValueAccessor {
     input<Partial<Record<WarSelectActionName, string>>>();
   readonly disableShortcuts = input<boolean>();
   readonly actionItems = input<readonly WarSelectActionItem[]>();
+  readonly mapOrder = input<WarSelectMapOrder | undefined>();
+  readonly mapValueMode = input<'key' | 'entry' | undefined>();
+  readonly valueCoercion = input<'strict' | 'loose' | 'custom' | undefined>();
+  readonly coerceValue = input<((value: unknown) => unknown) | undefined>();
+  readonly duplicatePolicy = input<WarSelectDuplicatePolicy | undefined>();
+  readonly orphanPolicy = input<'keep' | 'clear' | 'fallback' | undefined>();
+  readonly orphanFallbackValue = input<unknown>();
+  readonly optionsVersion = input<number | undefined>();
+  readonly reactivityAdapter = input<WarSelectReactivityAdapter | undefined>();
+  readonly dataAdapter = input<WarSelectDataAdapter | undefined>();
+  readonly diffMode = input<'off' | 'counts' | 'full' | undefined>();
   readonly sortBy = input<WarSelectAccessor | undefined>();
   readonly sortComparator = input<WarSelectComparator | undefined>();
   readonly sortNulls = input<'first' | 'last'>();
@@ -500,7 +530,7 @@ export class WarSelect implements ControlValueAccessor {
   >();
   readonly availabilityTtl = input<number>();
   readonly devInspector = input<boolean>();
-  readonly options = input<readonly unknown[]>();
+  readonly options = input<readonly unknown[] | object>();
   readonly value = input<unknown>();
   readonly defaultValue = input<unknown>();
   readonly placeholder = input<string>();
@@ -651,6 +681,19 @@ export class WarSelect implements ControlValueAccessor {
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
   readonly pendingTimeout = input<number>();
+  readonly selectionOrphaned =
+    output<CustomEvent<{ values: unknown[]; policy: string }>>();
+  readonly optionsChange = output<
+    CustomEvent<{
+      added: unknown;
+      removed: unknown;
+      updated: unknown;
+      moved: unknown;
+    }>
+  >();
+  readonly sourceChange =
+    output<CustomEvent<{ previous: string; kind: string }>>();
+  readonly sourceError = output<CustomEvent<{ error: unknown }>>();
   readonly beforeSelectAll = output<CustomEvent<{ values: unknown[] }>>();
   readonly selectAllEvent =
     output<CustomEvent<{ values: unknown[]; selected: boolean }>>();
@@ -875,6 +918,31 @@ export class WarSelect implements ControlValueAccessor {
         control.disableShortcuts = disableShortcuts;
       const actionItems = this.actionItems();
       if (actionItems !== undefined) control.actionItems = actionItems;
+      const mapOrder = this.mapOrder();
+      if (mapOrder !== undefined) control.mapOrder = mapOrder;
+      const mapValueMode = this.mapValueMode();
+      if (mapValueMode !== undefined) control.mapValueMode = mapValueMode;
+      const valueCoercion = this.valueCoercion();
+      if (valueCoercion !== undefined) control.valueCoercion = valueCoercion;
+      const coerceValue = this.coerceValue();
+      if (coerceValue !== undefined) control.coerceValue = coerceValue;
+      const duplicatePolicy = this.duplicatePolicy();
+      if (duplicatePolicy !== undefined)
+        control.duplicatePolicy = duplicatePolicy;
+      const orphanPolicy = this.orphanPolicy();
+      if (orphanPolicy !== undefined) control.orphanPolicy = orphanPolicy;
+      const orphanFallbackValue = this.orphanFallbackValue();
+      if (orphanFallbackValue !== undefined)
+        control.orphanFallbackValue = orphanFallbackValue;
+      const optionsVersion = this.optionsVersion();
+      if (optionsVersion !== undefined) control.optionsVersion = optionsVersion;
+      const reactivityAdapter = this.reactivityAdapter();
+      if (reactivityAdapter !== undefined)
+        control.reactivityAdapter = reactivityAdapter;
+      const dataAdapter = this.dataAdapter();
+      if (dataAdapter !== undefined) control.dataAdapter = dataAdapter;
+      const diffMode = this.diffMode();
+      if (diffMode !== undefined) control.diffMode = diffMode;
       const sortBy = this.sortBy();
       if (sortBy !== undefined) control.sortBy = sortBy;
       const sortComparator = this.sortComparator();
@@ -1242,6 +1310,41 @@ export class WarSelect implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonSelectionOrphaned(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      values: unknown[];
+      policy: string;
+    }>;
+
+    this.selectionOrphaned.emit(customEvent);
+  }
+
+  protected handleonOptionsChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      added: unknown;
+      removed: unknown;
+      updated: unknown;
+      moved: unknown;
+    }>;
+
+    this.optionsChange.emit(customEvent);
+  }
+
+  protected handleonSourceChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      previous: string;
+      kind: string;
+    }>;
+
+    this.sourceChange.emit(customEvent);
+  }
+
+  protected handleonSourceError(event: Event): void {
+    const customEvent = event as CustomEvent<{ error: unknown }>;
+
+    this.sourceError.emit(customEvent);
+  }
+
   protected handleonBeforeSelectAll(event: Event): void {
     const customEvent = event as CustomEvent<{ values: unknown[] }>;
 

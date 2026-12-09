@@ -45,6 +45,11 @@ export type {
  * @slot suffix - Content or actions after the trigger.
  * @slot header - Content above the list.
  * @slot footer - Content below the list.
+ * @fires {CustomEvent<{ values: unknown[], policy: string }>} war-selection-orphaned - New options no longer hold a chosen value.
+ * @fires {CustomEvent<{ added: unknown, removed: unknown, updated: unknown, moved: unknown }>} war-options-change - With `diff-mode`, what changed in the options.
+ * @fires {CustomEvent<{ previous: string, kind: string }>} war-source-change - Another kind of source was bound.
+ * @fires {CustomEvent<{ error: unknown }>} war-source-error - A source failed.
+ * @csspart orphan - Badge of a kept value that is no longer offered.
  * @fires {CustomEvent<{ values: unknown[] }>} war-before-select-all - Cancelable, before select-all.
  * @fires {CustomEvent<{ values: unknown[], selected: boolean }>} war-select-all - Select-all ran.
  * @fires {CustomEvent<{ values: unknown[] }>} war-before-clear-all - Cancelable, before clear-all.
@@ -294,6 +299,7 @@ export class WarSelect extends SelectApi {
     } else if (this.open !== this.shown) this.apply(this.open);
     this.resolveMissing();
     this.settleSelection();
+    this.settleSource();
   }
 
   protected resolveMissing(): void {

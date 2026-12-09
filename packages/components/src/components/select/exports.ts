@@ -42,3 +42,15 @@ export type {
   WarSelectOptionAction,
 } from './select-display.js';
 export type { WarSelectPage, WarSelectPageLoader } from './select-behaviour.js';
+export {
+  normalizeSelectOptions,
+  type WarSelectDataAdapter,
+  type WarSelectDuplicatePolicy,
+  type WarSelectMapOrder,
+  type WarSelectNormalized,
+  type WarSelectObservable,
+  type WarSelectOptionsDiff,
+  type WarSelectReactivityAdapter,
+  type WarSelectSource,
+  type WarSelectSourceKind,
+} from './select-data.js';
