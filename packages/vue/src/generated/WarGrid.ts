@@ -85,6 +85,7 @@ type NativeElement = HTMLElement & {
   localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
+  density?: 'compact' | 'standard' | 'comfortable' | undefined;
 };
 
 export const WarGrid = defineComponent({
@@ -183,6 +184,11 @@ export const WarGrid = defineComponent({
     },
     label: { type: null as unknown as PropType<string | undefined> },
     theme: { type: null as unknown as PropType<string | undefined> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'standard' | 'comfortable' | undefined
+      >,
+    },
   },
   emits: {
     'cell-click': (event: CustomEvent<WarGridCellClickDetail>) =>
@@ -294,6 +300,7 @@ export const WarGrid = defineComponent({
         if (props.localeText !== undefined) node.localeText = props.localeText;
         if (props.label !== undefined) node.label = props.label;
         if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
       },
       { flush: 'post' },
     );

@@ -34,7 +34,7 @@ describe('AI off by default (A27-F01)', () => {
     launcher.destroy();
   });
   it('the grid core never imports the AI or command modules', () => {
-    const core = readFileSync(resolve(process.cwd(), 'src/grid/create-grid.ts'), 'utf8');
+    const core = readFileSync(resolve(import.meta.dirname, 'create-grid.ts'), 'utf8');
     expect(core).not.toMatch(/command-kit|command-palette|command-schema/);
   });
 });

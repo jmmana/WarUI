@@ -547,6 +547,8 @@ export interface WarBarChartExport {
   delimiter?: string;
   bom?: boolean;
   escapeFormulas?: boolean;
+  /** Text of each value in CSV files. */
+  valueFormatter?: (value: number) => string;
 }
 
 export interface WarBarChartState {
@@ -554,4 +556,105 @@ export interface WarBarChartState {
   drill?: string[];
   hidden?: string[];
   selected?: string[];
+  orientation?: 'vertical' | 'horizontal';
+  /** The data table is shown. */
+  table?: boolean;
+}
+
+export type WarBarChartStateSource =
+  'user' | 'api' | 'url' | 'storage' | 'history' | 'replay' | 'link';
+
+export interface WarBarChartStateChange {
+  state: WarBarChartState;
+  changed: string[];
+  events: { type: string; payload: unknown }[];
+  meta: {
+    source: WarBarChartStateSource;
+    seq: number;
+    timestamp: number;
+    correlationId?: string;
+  };
+}
+
+export interface WarBarChartStorageAdapter {
+  get(key: string): string | null | Promise<string | null>;
+  set(key: string, value: string): void | Promise<void>;
+  remove(key: string): void | Promise<void>;
+}
+
+export interface WarBarChartUrlSync {
+  mode?: 'push' | 'replace';
+  prefix?: string;
+  slices?: string[];
+  debounceMs?: number;
+  encoding?: 'readable' | 'compact' | 'auto';
+  maxLength?: number;
+  /** Replaces `location` and `history`, for routers and tests. */
+  adapter?: {
+    read(): string;
+    write(search: string, mode: 'push' | 'replace'): void;
+    subscribe?(listener: () => void): () => void;
+  };
+  onSync?: (search: string) => void;
+}
+
+export interface WarBarChartStateOptions {
+  /** Applied once, then the chart owns its state. */
+  defaultState?: WarBarChartState;
+  /** State rendered by the server, applied before saved state. */
+  initialState?: WarBarChartState;
+  /** Controlled: the chart only proposes changes through `onStateChange`. */
+  state?: WarBarChartState;
+  onStateChange?: (
+    state: WarBarChartState,
+    changed: string[],
+    change: WarBarChartStateChange,
+  ) => void;
+  /** Mutate `next`, or set `prevented` and `reason`. */
+  onBeforeStateChange?: (context: {
+    previous: WarBarChartState;
+    next: WarBarChartState;
+    changed: string[];
+    source: WarBarChartStateSource;
+    prevented: boolean;
+    reason: string;
+  }) => void;
+  devWarnings?: boolean;
+  historyLimit?: number;
+  onHistoryChange?: (history: {
+    canUndo: boolean;
+    canRedo: boolean;
+    size: number;
+  }) => void;
+  /** Storage key; setting it turns persistence on. Off by default. */
+  persistKey?: string;
+  persistStorage?: WarBarChartStorageAdapter;
+  persistDebounceMs?: number;
+  persistInclude?: (keyof WarBarChartState)[];
+  persistExclude?: (keyof WarBarChartState)[];
+  /** Milliseconds a saved slice stays valid. */
+  persistTtl?: Partial<Record<keyof WarBarChartState, number>>;
+  now?: () => number;
+  chartId?: string;
+  version?: number;
+  stateMigrations?: Record<
+    number,
+    (state: Record<string, unknown>) => Record<string, unknown>
+  >;
+  onMigrate?: (from: number, to: number) => void;
+  strictRestore?: boolean;
+  onStateSanitized?: (report: {
+    state: WarBarChartState;
+    dropped: string[];
+  }) => void;
+  onRestore?: (state: WarBarChartState | undefined) => void;
+  onPersistError?: (error: unknown) => void;
+  urlSync?: WarBarChartUrlSync;
+  /** Shared store linking several charts. */
+  store?: {
+    getState(): WarBarChartState;
+    setState(patch: WarBarChartState): void;
+    subscribe(listener: (state: WarBarChartState) => void): () => void;
+  };
+  linkSlices?: (keyof WarBarChartState)[];
 }

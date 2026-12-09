@@ -21,7 +21,10 @@ export function toCsv(
       ? `"${text.replaceAll('"', '""')}"`
       : text;
   };
-  const lines = [header, ...rows.map((r) => [r.category, ...r.values])].map(
+  const format = options.valueFormatter;
+  const values = (r: WarBarChartRow) =>
+    format ? r.values.map((v) => (v === null ? v : format(v))) : r.values;
+  const lines = [header, ...rows.map((r) => [r.category, ...values(r)])].map(
     (line) => line.map(cell).join(delimiter),
   );
   return `${options.bom ? '﻿' : ''}${lines.join('\r\n')}`;

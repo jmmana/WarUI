@@ -126,6 +126,12 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public string? LocaleSort { get; set; }
     [Parameter] public JsonElement? ValueFormatter { get; set; }
     [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public JsonElement? ContextMenu { get; set; }
+    [Parameter] public JsonElement? ToolState { get; set; }
+    [Parameter] public string? InteractionMode { get; set; }
+    [Parameter] public JsonElement? StateOptions { get; set; }
+    [Parameter] public JsonElement? FeaturesReady { get; set; }
     [Parameter] public JsonElement? Zoom { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? Drilldown { get; set; }
@@ -149,6 +155,9 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnHighlightChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLegendClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCrossFilter { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToolbarAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeToolbarAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
@@ -163,7 +172,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDrillUp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDrillError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDrillThrough { get; set; }
-
+    [Parameter] public RenderFragment? ToolbarStartContent { get; set; }
+    [Parameter] public RenderFragment? ToolbarEndContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -234,6 +244,9 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-highlight-change"] = nameof(ReceiveOnHighlightChange),
                 ["war-legend-click"] = nameof(ReceiveOnLegendClick),
                 ["war-cross-filter"] = nameof(ReceiveOnCrossFilter),
+                ["war-state-change"] = nameof(ReceiveOnStateChange),
+                ["war-toolbar-action"] = nameof(ReceiveOnToolbarAction),
+                ["war-before-toolbar-action"] = nameof(ReceiveOnBeforeToolbarAction),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
@@ -363,6 +376,12 @@ public partial class WarBarChart : IAsyncDisposable
             ["localeSort"] = LocaleSort,
             ["valueFormatter"] = ValueFormatter,
             ["exportOptions"] = ExportOptions,
+            ["toolbar"] = Toolbar,
+            ["contextMenu"] = ContextMenu,
+            ["toolState"] = ToolState,
+            ["interactionMode"] = InteractionMode,
+            ["stateOptions"] = StateOptions,
+            ["featuresReady"] = FeaturesReady,
             ["zoom"] = Zoom,
             ["viewport"] = Viewport,
             ["drilldown"] = Drilldown,
@@ -482,6 +501,24 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnCrossFilter(JsonElement detail)
     {
         await OnCrossFilter.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStateChange(JsonElement detail)
+    {
+        await OnStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToolbarAction(JsonElement detail)
+    {
+        await OnToolbarAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeToolbarAction(JsonElement detail)
+    {
+        await OnBeforeToolbarAction.InvokeAsync(detail);
     }
 
     [JSInvokable]

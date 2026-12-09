@@ -20,6 +20,7 @@ import type {
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
+  WarBarChartContextMenu,
   WarBarChartDataLabels,
   WarBarChartDataPipeline,
   WarBarChartDrilldown,
@@ -43,7 +44,10 @@ import type {
   WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
+  WarBarChartStateOptions,
   WarBarChartStreaming,
+  WarBarChartToolState,
+  WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
@@ -196,6 +200,12 @@ type NativeElement = HTMLElement & {
   valueFormatter?:
     ((value: number, context: { locale: string }) => string) | undefined;
   exportOptions?: WarBarChartExport | undefined;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
+  featuresReady?: Promise<void>;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -229,6 +239,9 @@ type NativeElement = HTMLElement & {
       (war-highlight-change)="handleonHighlightChange($event)"
       (war-legend-click)="handleonLegendClick($event)"
       (war-cross-filter)="handleonCrossFilter($event)"
+      (war-state-change)="handleonStateChange($event)"
+      (war-toolbar-action)="handleonToolbarAction($event)"
+      (war-before-toolbar-action)="handleonBeforeToolbarAction($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
@@ -244,6 +257,8 @@ type NativeElement = HTMLElement & {
       (war-drill-error)="handleonDrillError($event)"
       (war-drill-through)="handleonDrillThrough($event)"
     >
+      <ng-content select="[slot='toolbar-start']"></ng-content>
+      <ng-content select="[slot='toolbar-end']"></ng-content>
     </war-bar-chart>
   `,
 })
@@ -416,6 +431,12 @@ export class WarBarChart {
     ((value: number, context: { locale: string }) => string) | undefined
   >();
   readonly exportOptions = input<WarBarChartExport | undefined>();
+  readonly toolbar = input<boolean | WarBarChartToolbar | undefined>();
+  readonly contextMenu = input<boolean | WarBarChartContextMenu | undefined>();
+  readonly toolState = input<Record<string, WarBarChartToolState>>();
+  readonly interactionMode = input<'zoomSelect' | 'pan' | undefined>();
+  readonly stateOptions = input<WarBarChartStateOptions | undefined>();
+  readonly featuresReady = input<Promise<void>>();
   readonly zoom = input<WarBarChartZoom | undefined>();
   readonly viewport = input<WarBarChartViewport | undefined>();
   readonly drilldown = input<WarBarChartDrilldown | undefined>();
@@ -439,6 +460,9 @@ export class WarBarChart {
   readonly highlightChange = output<CustomEvent<unknown>>();
   readonly legendClick = output<CustomEvent<unknown>>();
   readonly crossFilter = output<CustomEvent<unknown>>();
+  readonly stateChange = output<CustomEvent<unknown>>();
+  readonly toolbarAction = output<CustomEvent<unknown>>();
+  readonly beforeToolbarAction = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
@@ -694,6 +718,19 @@ export class WarBarChart {
       if (valueFormatter !== undefined) control.valueFormatter = valueFormatter;
       const exportOptions = this.exportOptions();
       if (exportOptions !== undefined) control.exportOptions = exportOptions;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const contextMenu = this.contextMenu();
+      if (contextMenu !== undefined) control.contextMenu = contextMenu;
+      const toolState = this.toolState();
+      if (toolState !== undefined) control.toolState = toolState;
+      const interactionMode = this.interactionMode();
+      if (interactionMode !== undefined)
+        control.interactionMode = interactionMode;
+      const stateOptions = this.stateOptions();
+      if (stateOptions !== undefined) control.stateOptions = stateOptions;
+      const featuresReady = this.featuresReady();
+      if (featuresReady !== undefined) control.featuresReady = featuresReady;
       const zoom = this.zoom();
       if (zoom !== undefined) control.zoom = zoom;
       const viewport = this.viewport();
@@ -817,6 +854,24 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.crossFilter.emit(customEvent);
+  }
+
+  protected handleonStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.stateChange.emit(customEvent);
+  }
+
+  protected handleonToolbarAction(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.toolbarAction.emit(customEvent);
+  }
+
+  protected handleonBeforeToolbarAction(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.beforeToolbarAction.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {
