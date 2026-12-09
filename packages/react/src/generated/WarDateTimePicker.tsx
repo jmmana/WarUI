@@ -2,11 +2,15 @@
 import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
 import type {
   WarDateTimePickerAsyncValidator,
+  WarDateTimePickerBadge,
+  WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
+  WarDateTimePickerIndicator,
+  WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerPlacement,
@@ -355,6 +359,17 @@ type NativeElement = HTMLElement & {
   noAnimation?: boolean | undefined;
   classNames?: Record<string, string> | undefined;
   slotStyles?: Record<string, string> | undefined;
+  renderDayCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  getCellDescription?:
+    ((context: WarDateTimePickerCellContext) => string) | undefined;
+  dayBadges?: WarDateTimePickerBadge[] | undefined;
+  badgeMax?: number | undefined;
+  hideZeroBadges?: boolean | undefined;
+  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
+  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
+  maxIndicators?: number | undefined;
+  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
   dayStyle?:
     ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
   swipeNavigation?: boolean | undefined;
@@ -635,6 +650,15 @@ export interface WarDateTimePickerProps extends Omit<
   | 'noAnimation'
   | 'classNames'
   | 'slotStyles'
+  | 'renderDayCell'
+  | 'getCellDescription'
+  | 'dayBadges'
+  | 'badgeMax'
+  | 'hideZeroBadges'
+  | 'dayIndicators'
+  | 'indicatorCategories'
+  | 'maxIndicators'
+  | 'indicatorPosition'
   | 'dayStyle'
   | 'swipeNavigation'
   | 'swipeDismiss'
@@ -986,6 +1010,17 @@ export interface WarDateTimePickerProps extends Omit<
   noAnimation?: boolean | undefined;
   classNames?: Record<string, string> | undefined;
   slotStyles?: Record<string, string> | undefined;
+  renderDayCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  getCellDescription?:
+    ((context: WarDateTimePickerCellContext) => string) | undefined;
+  dayBadges?: WarDateTimePickerBadge[] | undefined;
+  badgeMax?: number | undefined;
+  hideZeroBadges?: boolean | undefined;
+  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
+  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
+  maxIndicators?: number | undefined;
+  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
   dayStyle?:
     ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
   swipeNavigation?: boolean | undefined;
@@ -1328,6 +1363,15 @@ export const WarDateTimePicker = forwardRef<
     noAnimation,
     classNames,
     slotStyles,
+    renderDayCell,
+    getCellDescription,
+    dayBadges,
+    badgeMax,
+    hideZeroBadges,
+    dayIndicators,
+    indicatorCategories,
+    maxIndicators,
+    indicatorPosition,
     dayStyle,
     swipeNavigation,
     swipeDismiss,
@@ -1683,6 +1727,18 @@ export const WarDateTimePicker = forwardRef<
     if (noAnimation !== undefined) node.noAnimation = noAnimation;
     if (classNames !== undefined) node.classNames = classNames;
     if (slotStyles !== undefined) node.slotStyles = slotStyles;
+    if (renderDayCell !== undefined) node.renderDayCell = renderDayCell;
+    if (getCellDescription !== undefined)
+      node.getCellDescription = getCellDescription;
+    if (dayBadges !== undefined) node.dayBadges = dayBadges;
+    if (badgeMax !== undefined) node.badgeMax = badgeMax;
+    if (hideZeroBadges !== undefined) node.hideZeroBadges = hideZeroBadges;
+    if (dayIndicators !== undefined) node.dayIndicators = dayIndicators;
+    if (indicatorCategories !== undefined)
+      node.indicatorCategories = indicatorCategories;
+    if (maxIndicators !== undefined) node.maxIndicators = maxIndicators;
+    if (indicatorPosition !== undefined)
+      node.indicatorPosition = indicatorPosition;
     if (dayStyle !== undefined) node.dayStyle = dayStyle;
     if (swipeNavigation !== undefined) node.swipeNavigation = swipeNavigation;
     if (swipeDismiss !== undefined) node.swipeDismiss = swipeDismiss;
