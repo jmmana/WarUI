@@ -1,0 +1,152 @@
+import type { Control, Example, Framework } from './examples.js';
+
+type Attribute = readonly [string, string | true];
+
+const tags: Record<Framework, string> = {
+  html: 'war-chat',
+  react: 'WarChat',
+  angular: 'war-chat-angular',
+  vue: 'WarChat',
+  blazor: 'WarChat',
+};
+
+/** Markup for one framework; `extra` is a note or script appended after the element. */
+export function chatSource(
+  frame: Framework,
+  attributes: readonly Attribute[] = [],
+  extra = '',
+): string {
+  const tag = tags[frame];
+  const props = attributes
+    .map(([name, value]) => {
+      const camel = name.replace(/-([a-z])/g, (_, c: string) =>
+        c.toUpperCase(),
+      );
+      const pascal = camel[0]!.toUpperCase() + camel.slice(1);
+      if (frame === 'blazor') return ` ${pascal}="${value}"`;
+      if (frame === 'react' || frame === 'vue')
+        return value === true ? ` ${camel}` : ` ${camel}="${value}"`;
+      return value === true ? ` ${name}` : ` ${name}="${value}"`;
+    })
+    .join('');
+  return `<${tag}${props}></${tag}>${extra ? `\n${extra}` : ''}`;
+}
+
+export function chatExample(
+  demo: Omit<Example, 'element' | 'status' | 'sources'>,
+  source: (frame: Framework) => string,
+): Example {
+  return {
+    ...demo,
+    element: 'war-chat',
+    status: 'experimental',
+    sources: {
+      html: source('html'),
+      react: source('react'),
+      angular: source('angular'),
+      vue: source('vue'),
+      blazor: source('blazor'),
+    },
+    async render(target, values) {
+      await import('@warlockcode/warui');
+      await demo.render(target, values);
+    },
+  };
+}
+
+export type ChatEl = HTMLElement & {
+  messages: unknown[];
+  beginMessage(init?: object): string;
+  appendDelta(id: string, text: string): void;
+  appendChunk(id: string, chunk: object): void;
+  endMessage(id: string, o?: object): void;
+  streamFrom(s: unknown, o?: object): Promise<unknown>;
+  stop(): void;
+  flush(): void;
+  generating: boolean;
+};
+
+/** A war-chat with a fixed height, attributes applied and the scripted example messages. */
+export function makeChat(
+  target: HTMLElement,
+  attributes: Record<string, string | boolean> = {},
+  messages: unknown[] = [],
+): ChatEl {
+  const chat = target.ownerDocument.createElement('war-chat') as ChatEl;
+  chat.style.blockSize = '20rem';
+  chat.style.border = '1px solid var(--war-color-border, currentColor)';
+  for (const [name, value] of Object.entries(attributes))
+    if (value === true) chat.setAttribute(name, '');
+    else if (value !== false) chat.setAttribute(name, String(value));
+  chat.messages = messages;
+  target.append(chat);
+  return chat;
+}
+
+export const sample = [
+  {
+    id: 'u1',
+    role: 'user',
+    status: 'complete',
+    parts: [{ type: 'text', text: 'What is a web component?' }],
+  },
+  {
+    id: 'a1',
+    role: 'assistant',
+    status: 'complete',
+    parts: [
+      {
+        type: 'text',
+        text: 'A web component is a reusable custom HTML element with its own encapsulated markup and styles.',
+      },
+    ],
+  },
+];
+
+export const poem =
+  'Streaming text arrives in small pieces, and the interface shows each piece as soon as the next frame is drawn.';
+
+/** Scripted fake stream: no network, words arrive on a timer and stop when the signal aborts. */
+export async function* fakeStream(
+  text = poem,
+  delay = 70,
+  signal?: AbortSignal,
+) {
+  for (const word of text.split(/(?<= )/)) {
+    await new Promise((r) => setTimeout(r, delay));
+    if (signal?.aborted) return;
+    yield word;
+  }
+}
+
+export function button(
+  target: HTMLElement,
+  label: string,
+  onClick: () => void,
+): HTMLButtonElement {
+  const b = target.ownerDocument.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.addEventListener('click', onClick);
+  target.append(b);
+  return b;
+}
+
+export function status(target: HTMLElement, text = ''): HTMLOutputElement {
+  const o = target.ownerDocument.createElement('output');
+  o.setAttribute('role', 'status');
+  o.textContent = text;
+  target.append(o);
+  return o;
+}
+
+export const motionControl: Control = {
+  name: 'motion',
+  label: 'Motion',
+  type: 'select',
+  default: 'auto',
+  options: ['auto', 'full', 'reduced', 'none'].map((value) => ({
+    value,
+    label: value,
+  })),
+};
