@@ -120,6 +120,7 @@ export class WarAccordion extends WarElement {
     this.expandedField = 'expanded';
     this.emptyText = 'No items';
     this.count = 0;
+    this.addEventListener('keydown', this.#navigate);
     this.addEventListener('war-accordion-item-toggle', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
       if (!this.getItems().includes(item)) return;
@@ -128,6 +129,28 @@ export class WarAccordion extends WarElement {
       this.#request(item, !item.expanded, 'user');
     });
   }
+
+  /** Arrow keys, Home and End move between the headers of this accordion. */
+  #navigate = (event: KeyboardEvent): void => {
+    const path = event.composedPath();
+    const from = path[0];
+    if (!(from instanceof HTMLButtonElement)) return;
+    if (from.getAttribute('part') !== 'trigger') return;
+    const items = this.getItems().filter(
+      (item) => !item.disabled && !item.hidden,
+    );
+    const index = items.findIndex((item) => path.includes(item));
+    if (index < 0 || event.defaultPrevented) return;
+    const next = {
+      ArrowDown: (index + 1) % items.length,
+      ArrowUp: (index - 1 + items.length) % items.length,
+      Home: 0,
+      End: items.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    items[next]!.focus();
+  };
 
   /** Items of this accordion, markup items first. */
   getItems(): WarAccordionItem[] {

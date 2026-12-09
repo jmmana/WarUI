@@ -19,6 +19,7 @@ type NativeElement = HTMLElement & {
   defaultOpen?: boolean;
   disabled?: boolean;
   locked?: boolean;
+  readOnly?: boolean;
   headingLevel?: number;
   subtitlePosition?: 'below' | 'inline';
   iconPosition?: 'start' | 'end';
@@ -58,6 +59,7 @@ export class WarAccordionItem {
   readonly defaultOpen = input<boolean>();
   readonly disabled = input<boolean>();
   readonly locked = input<boolean>();
+  readonly readOnly = input<boolean>();
   readonly headingLevel = input<number>();
   readonly subtitlePosition = input<'below' | 'inline'>();
   readonly iconPosition = input<'start' | 'end'>();
@@ -91,6 +93,8 @@ export class WarAccordionItem {
       if (disabled !== undefined) control.disabled = disabled;
       const locked = this.locked();
       if (locked !== undefined) control.locked = locked;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
       const headingLevel = this.headingLevel();
       if (headingLevel !== undefined) control.headingLevel = headingLevel;
       const subtitlePosition = this.subtitlePosition();
