@@ -8,6 +8,24 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarChartFrame,
+  WarChartLegendPosition,
+  WarChartMark,
+  WarChartMessages,
+  WarChartSelectionMode,
+  WarChartSort,
+  WarChartTable,
+  WarChartTheme,
+  WarChartThreshold,
+  WarScatterAnnotation,
+  WarScatterReference,
+  WarScatterScale,
+  WarScatterSeries,
+  WarScatterShape,
+  WarScatterTrend,
+  WarScatterView,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   series?: WarScatterSeries[] | undefined;
@@ -21,8 +39,8 @@ type NativeElement = HTMLElement & {
   imageField?: string;
   xType?: WarScatterScale;
   yType?: WarScatterScale;
-  xDomain?: XY | undefined;
-  yDomain?: XY | undefined;
+  xDomain?: [number, number] | undefined;
+  yDomain?: [number, number] | undefined;
   view?: WarScatterView | undefined;
   invertX?: boolean;
   invertY?: boolean;
@@ -49,7 +67,13 @@ type NativeElement = HTMLElement & {
   heatCells?: number;
   marginals?: boolean;
   clusters?: number;
-  ranges?: { x?: XY; y?: XY; size?: XY } | undefined;
+  ranges?:
+    | {
+        x?: [number, number];
+        y?: [number, number];
+        size?: [number, number];
+      }
+    | undefined;
   annotations?: WarScatterAnnotation[] | undefined;
   maxPoints?: number;
   zoomable?: boolean;
@@ -145,8 +169,8 @@ export class WarScatterChart {
   readonly imageField = input<string>();
   readonly xType = input<WarScatterScale>();
   readonly yType = input<WarScatterScale>();
-  readonly xDomain = input<XY | undefined>();
-  readonly yDomain = input<XY | undefined>();
+  readonly xDomain = input<[number, number] | undefined>();
+  readonly yDomain = input<[number, number] | undefined>();
   readonly view = input<WarScatterView | undefined>();
   readonly invertX = input<boolean>();
   readonly invertY = input<boolean>();
@@ -176,7 +200,14 @@ export class WarScatterChart {
   readonly heatCells = input<number>();
   readonly marginals = input<boolean>();
   readonly clusters = input<number>();
-  readonly ranges = input<{ x?: XY; y?: XY; size?: XY } | undefined>();
+  readonly ranges = input<
+    | {
+        x?: [number, number];
+        y?: [number, number];
+        size?: [number, number];
+      }
+    | undefined
+  >();
   readonly annotations = input<WarScatterAnnotation[] | undefined>();
   readonly maxPoints = input<number>();
   readonly zoomable = input<boolean>();

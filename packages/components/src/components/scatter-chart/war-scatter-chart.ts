@@ -181,8 +181,8 @@ export class WarScatterChart extends WarChartElement {
   declare imageField: string;
   declare xType: WarScatterScale;
   declare yType: WarScatterScale;
-  declare xDomain: XY | undefined;
-  declare yDomain: XY | undefined;
+  declare xDomain: [number, number] | undefined;
+  declare yDomain: [number, number] | undefined;
   /** Zoomed domain; `undefined` shows everything. */
   declare view: WarScatterView | undefined;
   declare invertX: boolean;
@@ -215,7 +215,13 @@ export class WarScatterChart extends WarChartElement {
   declare heatCells: number;
   declare marginals: boolean;
   declare clusters: number;
-  declare ranges: { x?: XY; y?: XY; size?: XY } | undefined;
+  declare ranges:
+    | {
+        x?: [number, number];
+        y?: [number, number];
+        size?: [number, number];
+      }
+    | undefined;
   declare annotations: WarScatterAnnotation[] | undefined;
   /** Draws an even sample when there are more points than this. */
   declare maxPoints: number;
