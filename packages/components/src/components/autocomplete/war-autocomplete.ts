@@ -464,7 +464,8 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Extra part names of one option. */
-  protected optionParts(_option: OptionItem<unknown>): string {
+  protected optionParts(option: OptionItem<unknown>): string {
+    void option;
     return '';
   }
 
