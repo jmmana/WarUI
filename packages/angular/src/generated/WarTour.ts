@@ -141,6 +141,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-tour
       #control
+      (war-open-change)="handleonOpenChange($event)"
       (war-before-start)="handleonBeforeStart($event)"
       (war-tour-start)="handleonTourStart($event)"
       (war-before-step)="handleonBeforeStep($event)"
@@ -277,6 +278,7 @@ export class WarTour {
   readonly renderBudget = input<number>();
   readonly testid = input<string | null>();
   readonly clock = input<(() => number) | null>();
+  readonly openChange = output<CustomEvent<{ open: boolean }>>();
   readonly beforeStart = output<CustomEvent<unknown>>();
   readonly tourStart = output<CustomEvent<unknown>>();
   readonly beforeStep = output<CustomEvent<unknown>>();
@@ -292,6 +294,7 @@ export class WarTour {
   readonly interaction = output<CustomEvent<unknown>>();
   readonly announceEvent = output<CustomEvent<unknown>>();
   readonly errorEvent = output<CustomEvent<unknown>>();
+  readonly openedChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -520,6 +523,16 @@ export class WarTour {
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
     });
+  }
+
+  protected handleonOpenChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean }>;
+
+    this.openChange.emit(customEvent);
+    // Ignore events of nested elements and cancelled changes.
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    const next = (event as CustomEvent<{ open: boolean }>).detail.open;
+    this.openedChange.emit(next);
   }
 
   protected handleonBeforeStart(event: Event): void {

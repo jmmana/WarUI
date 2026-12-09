@@ -3,7 +3,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-file-uploader @ref="element" @attributes="ElementAttributes">
-
+    @ChildContent
 </war-file-uploader>
 
 @if (ValueExpression is { } expression && EditContext is not null)

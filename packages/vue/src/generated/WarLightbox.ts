@@ -357,6 +357,8 @@ export const WarLightbox = defineComponent({
     model: { type: null as unknown as PropType<unknown> },
   },
   emits: {
+    'open-change': (event: CustomEvent<{ open: boolean; reason: string }>) =>
+      event instanceof CustomEvent,
     'before-open': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     open: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -378,6 +380,7 @@ export const WarLightbox = defineComponent({
     interaction: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     announce: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     error: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'update:opened': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -556,6 +559,18 @@ export const WarLightbox = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-open-change': (
+            event: CustomEvent<{ open: boolean; reason: string }>,
+          ) => {
+            emit('open-change', event);
+            // Ignore events of nested elements and cancelled changes.
+            if (event.target !== event.currentTarget || event.defaultPrevented)
+              return;
+            emit(
+              'update:opened',
+              (event as CustomEvent<{ open: boolean }>).detail.open,
+            );
+          },
           'on:war-before-open': (event: CustomEvent<unknown>) => {
             emit('before-open', event);
           },

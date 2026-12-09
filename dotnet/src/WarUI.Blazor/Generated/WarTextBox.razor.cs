@@ -18,6 +18,7 @@ public partial class WarTextBox : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public string? DefaultValue { get; set; }
+    [Parameter] public string? HydrationPolicy { get; set; }
     [Parameter] public bool? Autofocus { get; set; }
     [Parameter] public string? Mask { get; set; }
     [Parameter] public bool? Unmask { get; set; }
@@ -155,6 +156,7 @@ public partial class WarTextBox : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["default-value"] = DefaultValue,
+        ["hydration-policy"] = HydrationPolicy,
         ["autofocus"] = Autofocus,
         ["mask"] = Mask,
         ["unmask"] = Unmask,
@@ -268,6 +270,7 @@ public partial class WarTextBox : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["defaultValue"] = DefaultValue,
+            ["hydrationPolicy"] = HydrationPolicy,
             ["autofocus"] = Autofocus,
             ["mask"] = Mask,
             ["unmask"] = Unmask,
@@ -463,6 +466,13 @@ public partial class WarTextBox : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = next.ToString();
+            await ValueChanged.InvokeAsync(Value);
+            if (EditContext is not null && ValueExpression is not null)
+                EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        }
         await OnChange.InvokeAsync(detail);
     }
 

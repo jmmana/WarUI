@@ -36,5 +36,6 @@ export type {
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
 } from './cell-content.js';
+export type { WarDateTimePickerCalendarContext } from './calendar-context.js';
 export { missingMessages } from './strings.js';
 export { resolveExpression } from './presets.js';

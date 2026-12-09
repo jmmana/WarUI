@@ -683,6 +683,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onValueTypeResolved'
   | 'onExternalUpdateConflict'
   | 'onResetRequest'
+  | 'onCalendarUpdate'
 > {
   value?: unknown;
   defaultValue?: unknown;
@@ -1089,6 +1090,9 @@ export interface WarDateTimePickerProps extends Omit<
     }>,
   ) => void;
   onResetRequest?: (event: CustomEvent<void>) => void;
+  onCalendarUpdate?: (
+    event: CustomEvent<{ viewDate: string; view: string }>,
+  ) => void;
 }
 
 export const WarDateTimePicker = forwardRef<
@@ -1392,6 +1396,7 @@ export const WarDateTimePicker = forwardRef<
     onValueTypeResolved,
     onExternalUpdateConflict,
     onResetRequest,
+    onCalendarUpdate,
     ...attributes
   },
   ref,
@@ -1851,6 +1856,12 @@ export const WarDateTimePicker = forwardRef<
       onResetRequest?.(event as CustomEvent<void>);
     };
     node.addEventListener('war-reset-request', handleonResetRequest);
+    const handleonCalendarUpdate = (event: Event) => {
+      onCalendarUpdate?.(
+        event as CustomEvent<{ viewDate: string; view: string }>,
+      );
+    };
+    node.addEventListener('war-calendar-update', handleonCalendarUpdate);
     return () => {
       node.removeEventListener('war-value-input', handleonValueInput);
       node.removeEventListener('war-value-change', handleonValueChange);
@@ -1879,6 +1890,7 @@ export const WarDateTimePicker = forwardRef<
         handleonExternalUpdateConflict,
       );
       node.removeEventListener('war-reset-request', handleonResetRequest);
+      node.removeEventListener('war-calendar-update', handleonCalendarUpdate);
     };
   });
 

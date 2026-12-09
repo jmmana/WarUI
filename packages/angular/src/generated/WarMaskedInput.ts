@@ -75,6 +75,7 @@ type NativeElement = HTMLElement & {
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -281,6 +282,7 @@ export class WarMaskedInput implements ControlValueAccessor {
   readonly escapeReverts = input<boolean>();
   readonly clock = input<(() => number) | undefined>();
   readonly defaultValue = input<string | undefined>();
+  readonly hydrationPolicy = input<'adopt-dom' | 'prefer-state'>();
   readonly autofocus = input<boolean>();
   readonly mask = input<string>();
   readonly unmask = input<boolean>();
@@ -526,6 +528,9 @@ export class WarMaskedInput implements ControlValueAccessor {
       if (clock !== undefined) control.clock = clock;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const hydrationPolicy = this.hydrationPolicy();
+      if (hydrationPolicy !== undefined)
+        control.hydrationPolicy = hydrationPolicy;
       const autofocus = this.autofocus();
       if (autofocus !== undefined) control.autofocus = autofocus;
       const mask = this.mask();

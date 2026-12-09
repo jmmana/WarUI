@@ -1,5 +1,6 @@
 export const VERSION = '0.0.0';
 export { WarButton } from './generated/WarButton.js';
+export { WarCarousel } from './generated/WarCarousel.js';
 export { WarCheckbox } from './generated/WarCheckbox.js';
 export { WarChip } from './generated/WarChip.js';
 export { WarPasswordInput } from './generated/WarPasswordInput.js';
@@ -10,6 +11,7 @@ export { WarCollapse } from './generated/WarCollapse.js';
 export { WarAccordionItem } from './generated/WarAccordionItem.js';
 export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
+export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';
 export {

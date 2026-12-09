@@ -43,5 +43,8 @@ export default dividerExample(
     },
   },
   (frame) =>
-    dividerSource(frame, '', [['for', 'form'], ['label', 'Billing address']]),
+    dividerSource(frame, '', [
+      ['for', 'form'],
+      ['label', 'Billing address'],
+    ]),
 );

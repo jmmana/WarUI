@@ -23,6 +23,7 @@ import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -178,6 +179,7 @@ type NativeElement = HTMLElement & {
 })
 export class WarTextBox implements ControlValueAccessor {
   readonly defaultValue = input<string | undefined>();
+  readonly hydrationPolicy = input<'adopt-dom' | 'prefer-state'>();
   readonly autofocus = input<boolean>();
   readonly mask = input<string>();
   readonly unmask = input<boolean>();
@@ -325,6 +327,9 @@ export class WarTextBox implements ControlValueAccessor {
       if (!control) return;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const hydrationPolicy = this.hydrationPolicy();
+      if (hydrationPolicy !== undefined)
+        control.hydrationPolicy = hydrationPolicy;
       const autofocus = this.autofocus();
       if (autofocus !== undefined) control.autofocus = autofocus;
       const mask = this.mask();

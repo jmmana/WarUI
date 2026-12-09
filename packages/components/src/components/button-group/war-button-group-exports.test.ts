@@ -485,6 +485,7 @@ describe('BUTTO-A08-F11 lazy loading and tree-shaking', () => {
     expect(pkgJson.sideEffects).toEqual([
       './dist/index.js',
       './dist/components/**/war-*.js',
+      './dist/ssr.js',
     ]);
     const source = readRepoFile('./war-button-group.ts');
     expect(source).not.toContain('./button-group-framework');

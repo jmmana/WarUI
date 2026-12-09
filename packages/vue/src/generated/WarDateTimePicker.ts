@@ -1172,6 +1172,9 @@ export const WarDateTimePicker = defineComponent({
       }>,
     ) => event instanceof CustomEvent,
     'reset-request': (event: CustomEvent<void>) => event instanceof CustomEvent,
+    'calendar-update': (
+      event: CustomEvent<{ viewDate: string; view: string }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -1750,8 +1753,36 @@ export const WarDateTimePicker = defineComponent({
           'on:war-reset-request': (event: CustomEvent<void>) => {
             emit('reset-request', event);
           },
+          'on:war-calendar-update': (
+            event: CustomEvent<{ viewDate: string; view: string }>,
+          ) => {
+            emit('calendar-update', event);
+          },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['navigation']
+            ? h(
+                'span',
+                { slot: 'navigation', style: 'display: contents' },
+                slots['navigation']?.(),
+              )
+            : null,
+          slots['footer']
+            ? h(
+                'span',
+                { slot: 'footer', style: 'display: contents' },
+                slots['footer']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

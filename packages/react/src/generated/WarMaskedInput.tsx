@@ -72,6 +72,7 @@ type NativeElement = HTMLElement & {
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -235,6 +236,7 @@ export interface WarMaskedInputProps extends Omit<
   | 'escapeReverts'
   | 'clock'
   | 'defaultValue'
+  | 'hydrationPolicy'
   | 'autofocus'
   | 'mask'
   | 'unmask'
@@ -412,6 +414,7 @@ export interface WarMaskedInputProps extends Omit<
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -595,6 +598,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       escapeReverts,
       clock,
       defaultValue,
+      hydrationPolicy,
       autofocus,
       mask,
       unmask,
@@ -783,6 +787,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       if (escapeReverts !== undefined) node.escapeReverts = escapeReverts;
       if (clock !== undefined) node.clock = clock;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (hydrationPolicy !== undefined) node.hydrationPolicy = hydrationPolicy;
       if (autofocus !== undefined) node.autofocus = autofocus;
       if (mask !== undefined) node.mask = mask;
       if (unmask !== undefined) node.unmask = unmask;

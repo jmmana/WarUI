@@ -6,7 +6,10 @@ import type {
   WarGridCellClickDetail,
   WarGridCellEditDetail,
   WarGridChangesOptions,
+  WarGridChromeState,
   WarGridColumn,
+  WarGridCommand,
+  WarGridCommandPaletteOptions,
   WarGridConfig,
   WarGridContextMenu,
   WarGridDetailOptions,
@@ -18,11 +21,16 @@ import type {
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
   WarGridHeaderMenu,
+  WarGridMenuOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
+  WarGridPersistenceOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
+  WarGridServerData,
+  WarGridServerState,
+  WarGridSideBarOptions,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
   WarGridTexts,
@@ -64,6 +72,13 @@ type NativeElement = HTMLElement & {
   detail?: WarGridDetailOptions | undefined;
   validation?: WarGridValidationOptions | undefined;
   changes?: WarGridChangesOptions | undefined;
+  sideBar?: boolean | WarGridSideBarOptions | undefined;
+  commands?: readonly WarGridCommand[] | undefined;
+  commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
+  menuOptions?: WarGridMenuOptions | undefined;
+  serverData?: WarGridServerData<Record<string, unknown>> | undefined;
+  refreshServerData?: () => Promise<void>;
+  persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
@@ -97,6 +112,13 @@ export interface WarGridProps extends Omit<
   | 'detail'
   | 'validation'
   | 'changes'
+  | 'sideBar'
+  | 'commands'
+  | 'commandPalette'
+  | 'menuOptions'
+  | 'serverData'
+  | 'refreshServerData'
+  | 'persistence'
   | 'toolbar'
   | 'statusBar'
   | 'headerMenu'
@@ -118,6 +140,14 @@ export interface WarGridProps extends Omit<
   | 'onValidationChange'
   | 'onChangesChange'
   | 'onSaveError'
+  | 'onMenuOpen'
+  | 'onMenuFocus'
+  | 'onToolPanelChange'
+  | 'onToolPanelResize'
+  | 'onCommandExecute'
+  | 'onExport'
+  | 'onServerStateChange'
+  | 'onChromeStateChange'
   | 'onError'
 > {
   columns?: readonly WarGridColumn[] | undefined;
@@ -141,6 +171,13 @@ export interface WarGridProps extends Omit<
   detail?: WarGridDetailOptions | undefined;
   validation?: WarGridValidationOptions | undefined;
   changes?: WarGridChangesOptions | undefined;
+  sideBar?: boolean | WarGridSideBarOptions | undefined;
+  commands?: readonly WarGridCommand[] | undefined;
+  commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
+  menuOptions?: WarGridMenuOptions | undefined;
+  serverData?: WarGridServerData<Record<string, unknown>> | undefined;
+  refreshServerData?: () => Promise<void>;
+  persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
@@ -176,6 +213,27 @@ export interface WarGridProps extends Omit<
   onSaveError?: (
     event: CustomEvent<{ rowId: string; message: string }>,
   ) => void;
+  onMenuOpen?: (
+    event: CustomEvent<{
+      source: string;
+      kind: string;
+      columnId?: string;
+      rowId?: string;
+    }>,
+  ) => void;
+  onMenuFocus?: (event: CustomEvent<{ id: string; label: string }>) => void;
+  onToolPanelChange?: (event: CustomEvent<{ panel: string | null }>) => void;
+  onToolPanelResize?: (event: CustomEvent<{ width: number }>) => void;
+  onCommandExecute?: (
+    event: CustomEvent<{ id: string; args: unknown; source: string }>,
+  ) => void;
+  onExport?: (
+    event: CustomEvent<{ format: string; fileName: string; rows: number }>,
+  ) => void;
+  onServerStateChange?: (event: CustomEvent<WarGridServerState>) => void;
+  onChromeStateChange?: (
+    event: CustomEvent<{ state: WarGridChromeState }>,
+  ) => void;
   onError?: (event: CustomEvent<WarGridErrorDetail>) => void;
 }
 
@@ -202,6 +260,13 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     detail,
     validation,
     changes,
+    sideBar,
+    commands,
+    commandPalette,
+    menuOptions,
+    serverData,
+    refreshServerData,
+    persistence,
     toolbar,
     statusBar,
     headerMenu,
@@ -223,6 +288,14 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     onValidationChange,
     onChangesChange,
     onSaveError,
+    onMenuOpen,
+    onMenuFocus,
+    onToolPanelChange,
+    onToolPanelResize,
+    onCommandExecute,
+    onExport,
+    onServerStateChange,
+    onChromeStateChange,
     onError,
     ...attributes
   },
@@ -255,6 +328,14 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (detail !== undefined) node.detail = detail;
     if (validation !== undefined) node.validation = validation;
     if (changes !== undefined) node.changes = changes;
+    if (sideBar !== undefined) node.sideBar = sideBar;
+    if (commands !== undefined) node.commands = commands;
+    if (commandPalette !== undefined) node.commandPalette = commandPalette;
+    if (menuOptions !== undefined) node.menuOptions = menuOptions;
+    if (serverData !== undefined) node.serverData = serverData;
+    if (refreshServerData !== undefined)
+      node.refreshServerData = refreshServerData;
+    if (persistence !== undefined) node.persistence = persistence;
     if (toolbar !== undefined) node.toolbar = toolbar;
     if (statusBar !== undefined) node.statusBar = statusBar;
     if (headerMenu !== undefined) node.headerMenu = headerMenu;
@@ -321,6 +402,55 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       onSaveError?.(event as CustomEvent<{ rowId: string; message: string }>);
     };
     node.addEventListener('war-save-error', handleonSaveError);
+    const handleonMenuOpen = (event: Event) => {
+      onMenuOpen?.(
+        event as CustomEvent<{
+          source: string;
+          kind: string;
+          columnId?: string;
+          rowId?: string;
+        }>,
+      );
+    };
+    node.addEventListener('war-menu-open', handleonMenuOpen);
+    const handleonMenuFocus = (event: Event) => {
+      onMenuFocus?.(event as CustomEvent<{ id: string; label: string }>);
+    };
+    node.addEventListener('war-menu-focus', handleonMenuFocus);
+    const handleonToolPanelChange = (event: Event) => {
+      onToolPanelChange?.(event as CustomEvent<{ panel: string | null }>);
+    };
+    node.addEventListener('war-tool-panel-change', handleonToolPanelChange);
+    const handleonToolPanelResize = (event: Event) => {
+      onToolPanelResize?.(event as CustomEvent<{ width: number }>);
+    };
+    node.addEventListener('war-tool-panel-resize', handleonToolPanelResize);
+    const handleonCommandExecute = (event: Event) => {
+      onCommandExecute?.(
+        event as CustomEvent<{ id: string; args: unknown; source: string }>,
+      );
+    };
+    node.addEventListener('war-command-execute', handleonCommandExecute);
+    const handleonExport = (event: Event) => {
+      onExport?.(
+        event as CustomEvent<{
+          format: string;
+          fileName: string;
+          rows: number;
+        }>,
+      );
+    };
+    node.addEventListener('war-export', handleonExport);
+    const handleonServerStateChange = (event: Event) => {
+      onServerStateChange?.(event as CustomEvent<WarGridServerState>);
+    };
+    node.addEventListener('war-server-state-change', handleonServerStateChange);
+    const handleonChromeStateChange = (event: Event) => {
+      onChromeStateChange?.(
+        event as CustomEvent<{ state: WarGridChromeState }>,
+      );
+    };
+    node.addEventListener('war-chrome-state-change', handleonChromeStateChange);
     const handleonError = (event: Event) => {
       onError?.(event as CustomEvent<WarGridErrorDetail>);
     };
@@ -351,6 +481,26 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       );
       node.removeEventListener('war-changes-change', handleonChangesChange);
       node.removeEventListener('war-save-error', handleonSaveError);
+      node.removeEventListener('war-menu-open', handleonMenuOpen);
+      node.removeEventListener('war-menu-focus', handleonMenuFocus);
+      node.removeEventListener(
+        'war-tool-panel-change',
+        handleonToolPanelChange,
+      );
+      node.removeEventListener(
+        'war-tool-panel-resize',
+        handleonToolPanelResize,
+      );
+      node.removeEventListener('war-command-execute', handleonCommandExecute);
+      node.removeEventListener('war-export', handleonExport);
+      node.removeEventListener(
+        'war-server-state-change',
+        handleonServerStateChange,
+      );
+      node.removeEventListener(
+        'war-chrome-state-change',
+        handleonChromeStateChange,
+      );
       node.removeEventListener('war-error', handleonError);
     };
   });
