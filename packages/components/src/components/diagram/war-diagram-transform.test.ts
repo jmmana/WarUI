@@ -90,3 +90,12 @@ test('keyboard transform mode resizes and rotates', async () => {
   key('ArrowRight');
   expect(el.model.getNode('n0')!.width).toBe(110);
 });
+
+test('theme change emits an event', async () => {
+  const el = await mount();
+  const seen: string[] = [];
+  el.addEventListener('war-theme-change', (e) => seen.push((e as CustomEvent).detail.theme));
+  el.theme = 'dark';
+  await el.updateComplete;
+  expect(seen).toEqual(['dark']);
+});

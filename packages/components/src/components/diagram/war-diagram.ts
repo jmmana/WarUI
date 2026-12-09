@@ -193,6 +193,7 @@ function nodeLabel(node: DiagramNode): string {
  * @csspart surface - The interactive diagram surface.
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
+ * @fires {CustomEvent<{theme: string, previous: string}>} war-theme-change - The theme changed at runtime.
  * @fires {CustomEvent<{ids: string[]}>} war-marquee-select - A rubber-band rectangle selected nodes.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-enter - The pointer entered a port.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-leave - The pointer left a port.
@@ -1532,8 +1533,11 @@ export class WarDiagram extends WarElement {
       warnedTheme = true;
       console.warn(`war-diagram: unknown theme "${String(this.theme)}", using light.`);
     }
+    const previous = this.getAttribute('data-war-theme') ?? 'auto';
     if (theme === 'auto') this.removeAttribute('data-war-theme');
     else this.setAttribute('data-war-theme', theme);
+    if (previous !== theme && this.hasUpdated)
+      this.emit('theme-change', { theme, previous });
   }
 
   private toolbarStop = 0;
