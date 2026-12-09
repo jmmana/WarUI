@@ -845,6 +845,7 @@ export class WarDiagram extends WarElement {
   declare reconcile: DiagramReconcileMode;
   /** With `byKey`, nodes that already exist keep their position. */
   declare preserveLayoutOnUpdate: boolean;
+  private boundWith: [DiagramNodeFields, DiagramEdgeFields] | undefined;
   private boundNodes: readonly Record<string, unknown>[] | undefined;
   private boundEdges: readonly Record<string, unknown>[] | undefined;
   private declaredNodes: readonly DiagramNodeInput[] | undefined;
@@ -1195,6 +1196,7 @@ export class WarDiagram extends WarElement {
   }
 
   private applyBoundData(): void {
+    this.boundWith = [this.nodeFields, this.edgeFields];
     const bound = bindDiagramData({
       nodes: this.boundNodes ?? [],
       edges: this.boundEdges ?? [],
@@ -1234,7 +1236,8 @@ export class WarDiagram extends WarElement {
     if (
       this.boundNodes &&
       this.hasUpdated &&
-      (changed.has('nodeFields') || changed.has('edgeFields'))
+      (this.nodeFields !== this.boundWith?.[0] ||
+        this.edgeFields !== this.boundWith[1])
     )
       this.applyBoundData();
   }
