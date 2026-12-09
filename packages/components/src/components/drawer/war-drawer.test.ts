@@ -195,7 +195,7 @@ describe('war-drawer resizing and scroll lock', () => {
     const drawer = document.createElement('war-drawer');
     const seen: string[] = [];
     drawer.addEventListener('war-mode-change', (event) =>
-      seen.push((event as CustomEvent).detail.mode),
+      seen.push((event as CustomEvent<{ mode: string }>).detail.mode),
     );
     drawer.modeMap = { 0: 'persistent' };
     document.body.append(drawer);
