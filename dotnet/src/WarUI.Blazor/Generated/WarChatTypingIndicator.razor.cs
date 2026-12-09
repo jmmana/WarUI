@@ -18,6 +18,7 @@ public partial class WarChatTypingIndicator : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public JsonElement? Motion { get; set; }
+    [Parameter] public JsonElement? Variant { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
 
@@ -45,6 +46,7 @@ public partial class WarChatTypingIndicator : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["motion"] = Motion,
+            ["variant"] = Variant,
             ["label"] = Label,
             ["locale"] = Locale,
         });

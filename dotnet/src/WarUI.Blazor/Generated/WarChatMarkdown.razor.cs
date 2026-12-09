@@ -17,6 +17,7 @@ public partial class WarChatMarkdown : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? TableTools { get; set; }
     [Parameter] public string? Source { get; set; }
     [Parameter] public bool? Streaming { get; set; }
     [Parameter] public string? IncompleteLinkMode { get; set; }
@@ -40,6 +41,7 @@ public partial class WarChatMarkdown : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["table-tools"] = TableTools,
         ["source"] = Source,
         ["streaming"] = Streaming,
         ["incomplete-link-mode"] = IncompleteLinkMode,
@@ -67,6 +69,7 @@ public partial class WarChatMarkdown : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["tableTools"] = TableTools,
             ["source"] = Source,
             ["streaming"] = Streaming,
             ["incompleteLinkMode"] = IncompleteLinkMode,

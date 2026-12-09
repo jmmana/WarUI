@@ -58,6 +58,25 @@ public partial class WarChat : IAsyncDisposable
     [Parameter] public JsonElement? Announcements { get; set; }
     [Parameter] public double? StillWorkingMs { get; set; }
     [Parameter] public bool? Autofocus { get; set; }
+    [Parameter] public string? ShowAvatar { get; set; }
+    [Parameter] public bool? ShowName { get; set; }
+    [Parameter] public string? ShowTime { get; set; }
+    [Parameter] public JsonElement? FormatTime { get; set; }
+    [Parameter] public bool? DateSeparators { get; set; }
+    [Parameter] public bool? Caret { get; set; }
+    [Parameter] public JsonElement? Indicator { get; set; }
+    [Parameter] public double? IndicatorDelay { get; set; }
+    [Parameter] public JsonElement? CustomActions { get; set; }
+    [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? HideComposer { get; set; }
+    [Parameter] public bool? ShowFollowUps { get; set; }
+    [Parameter] public bool? TableTools { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public JsonElement? Suggestions { get; set; }
+    [Parameter] public string? SuggestionBehavior { get; set; }
+    [Parameter] public string? Disclaimer { get; set; }
+    [Parameter] public string? Density { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStreamStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStreamEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatMessageStatusChange { get; set; }
@@ -98,6 +117,21 @@ public partial class WarChat : IAsyncDisposable
         ["announce-max-length"] = AnnounceMaxLength,
         ["still-working-ms"] = StillWorkingMs,
         ["autofocus"] = Autofocus,
+        ["show-avatar"] = ShowAvatar,
+        ["show-name"] = ShowName,
+        ["show-time"] = ShowTime,
+        ["date-separators"] = DateSeparators,
+        ["caret"] = Caret,
+        ["indicator-delay"] = IndicatorDelay,
+        ["readonly"] = Readonly,
+        ["disabled"] = Disabled,
+        ["hide-composer"] = HideComposer,
+        ["show-follow-ups"] = ShowFollowUps,
+        ["table-tools"] = TableTools,
+        ["controlled"] = Controlled,
+        ["suggestion-behavior"] = SuggestionBehavior,
+        ["disclaimer"] = Disclaimer,
+        ["density"] = Density,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -169,6 +203,25 @@ public partial class WarChat : IAsyncDisposable
             ["announcements"] = Announcements,
             ["stillWorkingMs"] = StillWorkingMs,
             ["autofocus"] = Autofocus,
+            ["showAvatar"] = ShowAvatar,
+            ["showName"] = ShowName,
+            ["showTime"] = ShowTime,
+            ["formatTime"] = FormatTime,
+            ["dateSeparators"] = DateSeparators,
+            ["caret"] = Caret,
+            ["indicator"] = Indicator,
+            ["indicatorDelay"] = IndicatorDelay,
+            ["customActions"] = CustomActions,
+            ["readonly"] = Readonly,
+            ["disabled"] = Disabled,
+            ["hideComposer"] = HideComposer,
+            ["showFollowUps"] = ShowFollowUps,
+            ["tableTools"] = TableTools,
+            ["controlled"] = Controlled,
+            ["suggestions"] = Suggestions,
+            ["suggestionBehavior"] = SuggestionBehavior,
+            ["disclaimer"] = Disclaimer,
+            ["density"] = Density,
         });
     }
 

@@ -17,6 +17,9 @@ public partial class WarChatComposer : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public string? DraftKey { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public double? MinRows { get; set; }
@@ -32,10 +35,17 @@ public partial class WarChatComposer : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnChatSend { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatDraftChange { get; set; }
+    [Parameter] public RenderFragment? StartContent { get; set; }
+    [Parameter] public RenderFragment? EndContent { get; set; }
+    [Parameter] public RenderFragment? ToolbarContent { get; set; }
+    [Parameter] public RenderFragment? AboveContent { get; set; }
     [Parameter] public RenderFragment? SendContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["readonly"] = Readonly,
+        ["disabled-reason"] = DisabledReason,
+        ["draft-key"] = DraftKey,
         ["value"] = Value,
         ["placeholder"] = Placeholder,
         ["min-rows"] = MinRows,
@@ -63,6 +73,9 @@ public partial class WarChatComposer : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["readonly"] = Readonly,
+            ["disabledReason"] = DisabledReason,
+            ["draftKey"] = DraftKey,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
             ["minRows"] = MinRows,

@@ -40,6 +40,17 @@ public partial class WarChatMessage : IAsyncDisposable
     [Parameter] public string? CitationStyle { get; set; }
     [Parameter] public JsonElement? MessageLabel { get; set; }
     [Parameter] public string? MessageDir { get; set; }
+    [Parameter] public string? ShowAvatar { get; set; }
+    [Parameter] public bool? ShowName { get; set; }
+    [Parameter] public string? ShowTime { get; set; }
+    [Parameter] public JsonElement? FormatTime { get; set; }
+    [Parameter] public bool? Caret { get; set; }
+    [Parameter] public JsonElement? Indicator { get; set; }
+    [Parameter] public double? IndicatorDelay { get; set; }
+    [Parameter] public JsonElement? CustomActions { get; set; }
+    [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public bool? ShowFollowUps { get; set; }
+    [Parameter] public string? TableTools { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? RoleKind { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatRetry { get; set; }
@@ -52,6 +63,14 @@ public partial class WarChatMessage : IAsyncDisposable
         ["can-regenerate"] = CanRegenerate,
         ["citation-style"] = CitationStyle,
         ["message-dir"] = MessageDir,
+        ["show-avatar"] = ShowAvatar,
+        ["show-name"] = ShowName,
+        ["show-time"] = ShowTime,
+        ["caret"] = Caret,
+        ["indicator-delay"] = IndicatorDelay,
+        ["readonly"] = Readonly,
+        ["show-follow-ups"] = ShowFollowUps,
+        ["table-tools"] = TableTools,
         ["locale"] = Locale,
         ["role-kind"] = RoleKind,
     };
@@ -94,6 +113,17 @@ public partial class WarChatMessage : IAsyncDisposable
             ["citationStyle"] = CitationStyle,
             ["messageLabel"] = MessageLabel,
             ["messageDir"] = MessageDir,
+            ["showAvatar"] = ShowAvatar,
+            ["showName"] = ShowName,
+            ["showTime"] = ShowTime,
+            ["formatTime"] = FormatTime,
+            ["caret"] = Caret,
+            ["indicator"] = Indicator,
+            ["indicatorDelay"] = IndicatorDelay,
+            ["customActions"] = CustomActions,
+            ["readonly"] = Readonly,
+            ["showFollowUps"] = ShowFollowUps,
+            ["tableTools"] = TableTools,
             ["locale"] = Locale,
             ["roleKind"] = RoleKind,
         });
