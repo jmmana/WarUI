@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run --config ../../vitest.config.ts --project docs",
-    "build": "node scripts/astro.mjs build && node scripts/write-redirects.mjs && vite build --config ../../tools/wrapper-gen/vite.empty-state.config.ts && vite build --config ../../tools/wrapper-gen/vite.collapse.config.ts",
+    "build": "node scripts/measure-bundles.mjs && node scripts/astro.mjs build && node scripts/write-redirects.mjs && vite build --config ../../tools/wrapper-gen/vite.empty-state.config.ts && vite build --config ../../tools/wrapper-gen/vite.collapse.config.ts",
     "preview": "node scripts/astro.mjs preview",
     "dev": "node scripts/astro.mjs dev"
   },
@@ -24,8 +24,12 @@
     "vue": "3.5.46"
   },
   "devDependencies": {
+<<<<<<< HEAD
     "formik": "^2.4.9",
     "react-hook-form": "^7.93.0",
     "vee-validate": "^4.15.1"
+=======
+    "esbuild": "0.28.2"
+>>>>>>> origin/develop
   }
 }
