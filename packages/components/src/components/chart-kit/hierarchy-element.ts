@@ -5,7 +5,7 @@ import {
   type PropertyDeclarations,
   type SVGTemplateResult,
 } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
+import { cssomStyle } from '../../base/cssom-style.js';
 import {
   field,
   seriesColor,
@@ -692,7 +692,7 @@ export abstract class WarHierarchyElement extends WarChartElement {
     const target = toNumber(field(mark.raw, this.targetField));
     const strong = this.emphasis.includes(mark.key);
     const missed = target !== null && mark.value < target;
-    return svg`<g style=${styleMap({
+    return svg`<g style=${cssomStyle({
       opacity: hit ? '1' : '0.25',
       '--node-stroke':
         strong || missed || this.isAnomaly(mark.key)

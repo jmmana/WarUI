@@ -1,5 +1,9 @@
 /** Shared types of the radial and point charts built on `WarChartElement`. */
 
+/** Writing mode of the labels and legend. */
+export type WarChartWritingMode =
+  '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+
 export type WarChartTheme = 'auto' | 'light' | 'dark' | 'high-contrast';
 export type WarChartLegendPosition =
   'top' | 'bottom' | 'start' | 'end' | 'none';
@@ -54,6 +58,8 @@ export interface WarChartMessages {
   empty: string;
   error: string;
   retry: string;
+  featureLoading: string;
+  featureError: string;
   legend: string;
   showTable: string;
   hideTable: string;
