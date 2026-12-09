@@ -602,15 +602,16 @@ export function mountGridView<TRow extends object>(
           const name = groups[index];
           if (name) {
             cell.setAttribute('aria-description', name);
-            if (!joins(index - 1, index)) {
-              let width = widthOf(column);
-              for (let next = index + 1; joins(next - 1, next); next++)
-                width += widthOf(columns[next]!);
+            // Drawn from the last column of the run, which may stretch.
+            if (!joins(index, index + 1)) {
+              let before = 0;
+              for (let at = index - 1; joins(at, at + 1); at--)
+                before += widthOf(columns[at]!);
               const band = doc.createElement('span');
               band.className = 'wg-hgroup';
               band.setAttribute('aria-hidden', 'true');
               band.textContent = name;
-              band.style.inlineSize = `${width}px`;
+              band.style.inlineSize = `calc(${before}px + 100%)`;
               cell.append(band);
             }
           }
