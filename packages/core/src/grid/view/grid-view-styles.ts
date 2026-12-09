@@ -144,6 +144,7 @@ export const gridViewCss = /* css */ `
 .wg-side-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .wg-side-list li { display: flex; align-items: center; gap: 4px; }
 .wg-frame .wg-side .wg-side-check, .wg-frame .wg-dialog label { flex: 1; display: flex; flex-direction: row; align-items: center; gap: 4px; min-inline-size: 0; margin: 0; font: inherit; color: inherit; }
+.wg-frame .wg-side-panel > .wg-side-check { flex: none; }
 .wg-frame .wg-side .wg-side-check input, .wg-frame .wg-dialog label input { display: inline-block; flex: none; inline-size: auto; margin: 0; }
 .wg-side-icon { padding: 2px 6px; min-block-size: 24px; }
 .wg-side-icon[aria-pressed='true'] { background: var(--wg-selected-bg); color: var(--wg-selected-fg); }
