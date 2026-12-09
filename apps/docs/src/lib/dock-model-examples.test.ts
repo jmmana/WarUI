@@ -12,7 +12,7 @@ describe('WarDockManager model examples', () => {
       expect(path).toContain(example.featureId);
       const target = document.createElement('div');
       example.render(target);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 60));
       const alert = target.querySelector('[role="alert"]');
       expect(alert === null || (alert as HTMLElement).hidden).toBe(true);
       expect(
