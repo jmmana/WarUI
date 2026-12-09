@@ -22,6 +22,10 @@ import type {
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridGroupChangeDetail,
+  WarGridGroupExpandChangeDetail,
+  WarGridRangeDetail,
+  WarGridTreeExpandChangeDetail,
   WarGridPageChangeDetail,
   WarGridSortChangeDetail,
 } from '@warlockcode/warui-core';
@@ -77,6 +81,17 @@ export class WarGridComponent {
   readonly filterable = input<boolean>();
   readonly filterModel = input<WarGridFilterModel>();
   readonly quickFilter = input<string>();
+  readonly pagination = input<NativeGrid['pagination']>();
+  readonly filters = input<NativeGrid['filters']>();
+  readonly grouping = input<NativeGrid['grouping']>();
+  readonly treeData = input<NativeGrid['treeData']>();
+  readonly detail = input<NativeGrid['detail']>();
+  readonly spreadsheet = input<NativeGrid['spreadsheet']>();
+  readonly columnGroups = input<NativeGrid['columnGroups']>();
+  readonly columnVirtualization = input<NativeGrid['columnVirtualization']>();
+  readonly caption = input<NativeGrid['caption']>();
+  readonly description = input<NativeGrid['description']>();
+  readonly announce = input<NativeGrid['announce']>();
   readonly validation = input<NativeGrid['validation']>();
   readonly toolbar = input<NativeGrid['toolbar']>();
   readonly statusBar = input<NativeGrid['statusBar']>();
@@ -92,6 +107,15 @@ export class WarGridComponent {
   readonly locale = input<NativeGrid['locale']>();
   readonly localeText = input<NativeGrid['localeText']>();
 
+  readonly groupChange = output<CustomEvent<WarGridGroupChangeDetail>>();
+  readonly groupExpandChange =
+    output<CustomEvent<WarGridGroupExpandChangeDetail>>();
+  readonly treeExpandChange =
+    output<CustomEvent<WarGridTreeExpandChangeDetail>>();
+  readonly menuFocus = output<CustomEvent<{ id: string; label: string }>>();
+  readonly columnGroupChange =
+    output<CustomEvent<{ key: string; collapsed: boolean }>>();
+  readonly rangeChange = output<CustomEvent<WarGridRangeDetail | undefined>>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -171,6 +195,20 @@ export class WarGridComponent {
     this.forward(this.filterable, (e, value) => (e.filterable = value));
     this.forward(this.filterModel, (e, value) => (e.filterModel = value));
     this.forward(this.quickFilter, (e, value) => (e.quickFilter = value));
+    this.forward(this.pagination, (e, value) => (e.pagination = value));
+    this.forward(this.filters, (e, value) => (e.filters = value));
+    this.forward(this.grouping, (e, value) => (e.grouping = value));
+    this.forward(this.treeData, (e, value) => (e.treeData = value));
+    this.forward(this.detail, (e, value) => (e.detail = value));
+    this.forward(this.spreadsheet, (e, value) => (e.spreadsheet = value));
+    this.forward(this.columnGroups, (e, value) => (e.columnGroups = value));
+    this.forward(
+      this.columnVirtualization,
+      (e, value) => (e.columnVirtualization = value),
+    );
+    this.forward(this.caption, (e, value) => (e.caption = value));
+    this.forward(this.description, (e, value) => (e.description = value));
+    this.forward(this.announce, (e, value) => (e.announce = value));
     this.forward(this.validation, (e, value) => (e.validation = value));
     this.forward(this.toolbar, (e, value) => (e.toolbar = value));
     this.forward(this.statusBar, (e, value) => (e.statusBar = value));
@@ -186,6 +224,12 @@ export class WarGridComponent {
     this.forward(this.locale, (e, value) => (e.locale = value));
     this.forward(this.localeText, (e, value) => (e.localeText = value));
 
+    this.listen('war-group-change', this.groupChange);
+    this.listen('war-group-expand-change', this.groupExpandChange);
+    this.listen('war-tree-expand-change', this.treeExpandChange);
+    this.listen('war-menu-focus', this.menuFocus);
+    this.listen('war-column-group-change', this.columnGroupChange);
+    this.listen('war-range-change', this.rangeChange);
     this.listen('war-cell-click', this.cellClick);
     this.listen('war-selection-change', this.selectionChange);
     this.listen('war-sort-change', this.sortChange);

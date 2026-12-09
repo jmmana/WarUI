@@ -45,6 +45,21 @@ export interface WarPaginationBeforeChange {
   redirect(page: number): void;
 }
 
+export type WarPaginationVariant =
+  'numeric' | 'simple' | 'compact' | 'mini' | 'dots' | 'load-more' | 'infinite';
+
+export interface WarPaginationBreakpoint {
+  /** The rule applies up to this width in pixels. */
+  maxWidth: number;
+  variant?: WarPaginationVariant;
+  siblingCount?: number;
+  boundaryCount?: number;
+  /** Parts to show, as in `layout`. */
+  layout?: string;
+}
+
+type ControlType = 'first' | 'previous' | 'next' | 'last';
+
 const list = {
   fromAttribute: (value: string | null) =>
     value ? value.split(',').map(Number) : [],
@@ -56,6 +71,12 @@ const onByDefault = {
 };
 
 const GLYPHS = { first: '«', previous: '‹', next: '›', last: '»' } as const;
+const SHORT = {
+  first: 'paginationFirstShort',
+  previous: 'paginationPreviousShort',
+  next: 'paginationNextShort',
+  last: 'paginationLastShort',
+} as const;
 const NAMES = {
   first: 'paginationFirst',
   previous: 'paginationPrevious',
@@ -88,6 +109,14 @@ const NAMES = {
  * @fires {CustomEvent<WarPaginationState>} war-refresh - `refresh()` was called.
  * @fires {CustomEvent<{ page: number; pageSize: number }>} war-restored - Persisted state was applied.
  * @slot info - Replaces the range summary.
+ * @slot first-icon - Icon of the first-page control.
+ * @slot previous-icon - Icon of the previous-page control.
+ * @slot next-icon - Icon of the next-page control.
+ * @slot last-icon - Icon of the last-page control.
+ * @slot start-ellipsis - Content of the leading truncation mark.
+ * @slot end-ellipsis - Content of the trailing truncation mark.
+ * @csspart summary - The "Page X of Y" text of the compact variant.
+ * @csspart more - The load-more button.
  * @slot size-selector - Replaces the page size selector.
  * @slot jumper - Replaces the quick jumper.
  * @csspart root - The row holding summary, selector, pager and jumper.
@@ -184,7 +213,28 @@ export class WarPagination extends WarElement {
     pageSizeParam: { attribute: 'page-size-param' },
     urlHistory: { attribute: 'url-history' },
     persistKey: { attribute: 'persist-key' },
+    variant: {},
+    size: { reflect: true },
+    shape: { reflect: true },
+    appearance: { reflect: true },
+    align: { reflect: true },
+    orientation: { reflect: true },
+    sizeSelectorStyle: { attribute: 'size-selector-style' },
+    edgeContent: { attribute: 'edge-content' },
+    controlsPosition: { attribute: 'controls-position' },
+    hideDisabledEdges: { type: Boolean, attribute: 'hide-disabled-edges' },
+    ellipsisAction: { attribute: 'ellipsis-action' },
+    jumpStep: { type: Number, attribute: 'jump-step' },
+    formatPage: { attribute: false },
+    getItemLabel: { attribute: false },
+    getPageHref: { attribute: false },
+    renderItemContent: { attribute: false },
+    breakpoints: { type: Array },
+    breakpointTarget: { attribute: 'breakpoint-target' },
+    focusStrategy: { attribute: 'focus-strategy' },
+    keyboardShortcuts: { type: Boolean, attribute: 'keyboard-shortcuts' },
     error: { state: true },
+    width: { state: true },
     jumpValue: { state: true },
     jumpError: { state: true },
     announcement: { state: true },
@@ -291,6 +341,33 @@ export class WarPagination extends WarElement {
   declare urlHistory: 'push' | 'replace';
   /** `localStorage` key that keeps page and page size between visits. */
   declare persistKey: string | undefined;
+  declare variant: WarPaginationVariant;
+  declare size: 'xs' | 'sm' | 'md' | 'lg';
+  declare shape: 'rounded' | 'pill' | 'square';
+  declare appearance: 'default' | 'outlined' | 'text' | 'filled';
+  declare align: 'start' | 'center' | 'end' | 'between';
+  declare orientation: 'horizontal' | 'vertical';
+  declare sizeSelectorStyle: 'select' | 'buttons';
+  declare edgeContent: 'icon' | 'text' | 'both';
+  /** Where the step controls sit relative to the page numbers. */
+  declare controlsPosition: 'split' | 'start' | 'end';
+  declare hideDisabledEdges: boolean;
+  declare ellipsisAction: 'none' | 'jump' | 'menu';
+  /** Pages skipped by a clickable ellipsis; 0 goes to the hidden middle. */
+  declare jumpStep: number;
+  declare formatPage: ((page: number) => string) | undefined;
+  declare getItemLabel:
+    ((page: number, current: boolean) => string) | undefined;
+  /** Renders page items and step controls as links. */
+  declare getPageHref: ((page: number) => string) | undefined;
+  declare renderItemContent:
+    ((item: WarPaginationItem, current: boolean) => unknown) | undefined;
+  declare breakpoints: WarPaginationBreakpoint[] | undefined;
+  declare breakpointTarget: 'container' | 'viewport';
+  declare focusStrategy: 'sequential' | 'roving';
+  /** Arrows, Home, End, PageUp and PageDown change focus or page. */
+  declare keyboardShortcuts: boolean;
+  declare protected width: number;
   declare protected error: unknown;
   declare protected jumpValue: string;
   declare protected jumpError: string;
@@ -312,6 +389,24 @@ export class WarPagination extends WarElement {
   private readonly cursors = new Map<number, string>();
   private resize: ResizeObserver | undefined;
   private defaults = { page: 1, pageSize: 10 };
+  private sentinel: IntersectionObserver | undefined;
+  private watched: Element | undefined;
+  private refocus: string | undefined;
+
+  private readonly onViewport = (): void => {
+    if (this.breakpointTarget === 'viewport' && this.breakpoints)
+      this.requestUpdate();
+  };
+
+  /** The narrowest breakpoint rule that currently applies. */
+  get activeBreakpoint(): WarPaginationBreakpoint | undefined {
+    const width =
+      this.breakpointTarget === 'viewport' ? window.innerWidth : this.width;
+    if (!(width > 0)) return undefined;
+    return [...(this.breakpoints ?? [])]
+      .sort((a, b) => a.maxWidth - b.maxWidth)
+      .find((rule) => width <= rule.maxWidth);
+  }
 
   constructor() {
     super();
@@ -368,6 +463,22 @@ export class WarPagination extends WarElement {
     this.pageParam = 'page';
     this.pageSizeParam = 'pageSize';
     this.urlHistory = 'replace';
+    this.variant = 'numeric';
+    this.size = 'md';
+    this.shape = 'rounded';
+    this.appearance = 'default';
+    this.align = 'start';
+    this.orientation = 'horizontal';
+    this.sizeSelectorStyle = 'select';
+    this.edgeContent = 'icon';
+    this.controlsPosition = 'split';
+    this.hideDisabledEdges = false;
+    this.ellipsisAction = 'none';
+    this.jumpStep = 0;
+    this.breakpointTarget = 'container';
+    this.focusStrategy = 'sequential';
+    this.keyboardShortcuts = false;
+    this.width = 0;
     this.jumpValue = '';
     this.jumpError = '';
     this.announcement = '';
@@ -386,9 +497,11 @@ export class WarPagination extends WarElement {
       this.resize = new ResizeObserver(([entry]) => {
         const width = entry?.contentRect.width ?? 0;
         this.narrow = width > 0 && width < this.condenseBelow;
+        this.width = width;
       });
       this.resize.observe(this);
     }
+    window.addEventListener('resize', this.onViewport);
     window.addEventListener('popstate', this.readUrl);
   }
 
@@ -396,6 +509,8 @@ export class WarPagination extends WarElement {
     super.disconnectedCallback();
     this.resize?.disconnect();
     window.removeEventListener('popstate', this.readUrl);
+    window.removeEventListener('resize', this.onViewport);
+    this.sentinel?.disconnect();
     clearTimeout(this.announceTimer);
     this.cancelPending();
     this.guard++;
@@ -416,7 +531,7 @@ export class WarPagination extends WarElement {
     );
   }
 
-  private get size(): number {
+  private get rowsPerPage(): number {
     if (this.allSelected && this.totalItems) return this.totalItems;
     return this.pageSize >= 1 ? Math.floor(this.pageSize) : 10;
   }
@@ -424,7 +539,7 @@ export class WarPagination extends WarElement {
   getState(): WarPaginationState {
     return {
       page: this.clampPage(this.page),
-      pageSize: this.size,
+      pageSize: this.rowsPerPage,
       pageCount: this.pageCount,
       totalItems: this.totalItems,
     };
@@ -459,7 +574,7 @@ export class WarPagination extends WarElement {
     }
     const count =
       this.totalItems !== undefined
-        ? Math.ceil(this.totalItems / this.size)
+        ? Math.ceil(this.totalItems / this.rowsPerPage)
         : Math.floor(this.totalPages ?? 0);
     return count > 0 ? count : 0;
   }
@@ -469,23 +584,36 @@ export class WarPagination extends WarElement {
     const count = this.pageCount;
     const page = this.clampPage(this.page);
     const items: WarPaginationItem[] = [];
-    if (this.showFirstButton) items.push({ type: 'first', page: 1 });
-    if (this.showPrevButton)
-      items.push({ type: 'previous', page: Math.max(1, page - 1) });
-    items.push(
-      ...paginationRange(
-        page,
-        count,
-        this.siblingCount,
-        this.boundaryCount,
-        this.ellipsisMinGap,
-      ),
-    );
-    if (this.showNextButton)
-      items.push({ type: 'next', page: Math.min(count, page + 1) });
-    if (this.showLastButton && !this.unknownTotal)
-      items.push({ type: 'last', page: count });
-    return items;
+    const rule = this.activeBreakpoint;
+    const variant = rule?.variant ?? this.variant;
+    const before: WarPaginationItem[] = [];
+    const after: WarPaginationItem[] = [];
+    const edges = this.hideDisabledEdges;
+    if (this.showFirstButton && !(edges && page <= 1))
+      before.push({ type: 'first', page: 1 });
+    if (this.showPrevButton && !(edges && page <= 1))
+      before.push({ type: 'previous', page: Math.max(1, page - 1) });
+    if (variant === 'numeric')
+      items.push(
+        ...paginationRange(
+          page,
+          count,
+          rule?.siblingCount ?? this.siblingCount,
+          rule?.boundaryCount ?? this.boundaryCount,
+          this.ellipsisMinGap,
+        ),
+      );
+    else if (variant === 'dots')
+      for (let n = 1; n <= Math.min(count, 50); n++)
+        items.push({ type: 'page', page: n });
+    if (this.showNextButton && !(edges && page >= count))
+      after.push({ type: 'next', page: Math.min(count, page + 1) });
+    if (this.showLastButton && !this.unknownTotal && !(edges && page >= count))
+      after.push({ type: 'last', page: count });
+    if (this.controlsPosition === 'start')
+      return [...before, ...after, ...items];
+    if (this.controlsPosition === 'end') return [...items, ...before, ...after];
+    return [...before, ...items, ...after];
   }
 
   /** Moves to a page, clamped to the valid range. Returns whether it moved. */
@@ -493,7 +621,7 @@ export class WarPagination extends WarElement {
     if (this.disabled || this.isEmpty || this.pageCount === 0) return false;
     const next = this.clampPage(page);
     if (next === this.clampPage(this.page)) return false;
-    return this.requestChange(next, this.size, source);
+    return this.requestChange(next, this.rowsPerPage, source);
   }
 
   /** Changes the page size; `'all'` shows every item. */
@@ -505,7 +633,7 @@ export class WarPagination extends WarElement {
     const all = size === 'all';
     const next = all ? this.totalItems : Math.floor(size);
     if (this.disabled || !next || next < 1) return false;
-    if (next === this.size && all === this.allSelected) return false;
+    if (next === this.rowsPerPage && all === this.allSelected) return false;
     const state = this.getState();
     const anchor =
       this.resolveAnchor?.(state) ?? (state.page - 1) * state.pageSize;
@@ -522,7 +650,7 @@ export class WarPagination extends WarElement {
     page: number,
     pageSize: number,
     source: WarPaginationSource,
-    all = this.allSelected && pageSize === this.size,
+    all = this.allSelected && pageSize === this.rowsPerPage,
   ): boolean {
     const previous = this.getState();
     const guards: Promise<unknown>[] = [];
@@ -650,7 +778,7 @@ export class WarPagination extends WarElement {
     page: number,
     signal: AbortSignal,
   ): Promise<WarPaginationResponse> {
-    const key = `${page}/${this.size}`;
+    const key = `${page}/${this.rowsPerPage}`;
     const hit = this.cache ? this.pages.get(key) : undefined;
     if (hit) {
       this.emit('cache-hit', { page });
@@ -658,7 +786,7 @@ export class WarPagination extends WarElement {
     }
     const response = await this.dataSource!({
       page,
-      pageSize: this.size,
+      pageSize: this.rowsPerPage,
       cursor: this.cursors.get(page),
       signal,
     });
@@ -676,7 +804,7 @@ export class WarPagination extends WarElement {
     const page = Math.max(1, this.page);
     this.error = undefined;
     this.loading = true;
-    this.emit('load', { page, pageSize: this.size });
+    this.emit('load', { page, pageSize: this.rowsPerPage });
     try {
       const response = await this.fetchPage(page, abort.signal);
       if (id !== this.requestId) {
@@ -689,7 +817,8 @@ export class WarPagination extends WarElement {
       if (response.hasMore !== undefined) this.hasMore = response.hasMore;
       this.emit('loaded', { page, ...response });
       for (let n = page + 1; this.cache && n <= page + this.prefetch; n++) {
-        if (this.pageCount < n || this.pages.has(`${n}/${this.size}`)) break;
+        if (this.pageCount < n || this.pages.has(`${n}/${this.rowsPerPage}`))
+          break;
         this.emit('prefetch', { page: n });
         await this.fetchPage(n, abort.signal);
       }
@@ -789,6 +918,9 @@ export class WarPagination extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
+    if (changed.has('page') && this.hasUpdated)
+      this.refocus = (this.shadowRoot?.activeElement as HTMLElement | null)
+        ?.dataset.key;
     if (
       this.onTotalChange === 'reset' &&
       changed.get('totalItems') !== undefined
@@ -826,6 +958,17 @@ export class WarPagination extends WarElement {
       void this.load(undefined);
     }
     this.announce();
+    this.watchSentinel();
+    if (this.refocus) {
+      // Keep keyboard focus when the activated control moved or disabled.
+      const root = this.shadowRoot!;
+      const same = root.querySelector<HTMLElement>(
+        `[data-key="${this.refocus}"]:not(:disabled)`,
+      );
+      if (!root.activeElement || root.activeElement.matches(':disabled'))
+        (same ?? root.querySelector<HTMLElement>('[aria-current]'))?.focus();
+      this.refocus = undefined;
+    }
 
     // Without a total the requested page cannot be judged yet.
     if (totalItems === undefined && totalPages === undefined) return;
@@ -847,53 +990,222 @@ export class WarPagination extends WarElement {
     return this.label || this.localize.message('paginationLabel');
   }
 
+  private pageText(page: number): string {
+    return this.formatPage?.(page) ?? String(page);
+  }
+
+  private isOff(item: WarPaginationItem): boolean {
+    if (this.disabled || this.loading) return true;
+    if (item.type === 'page') return false;
+    const page = this.clampPage(this.page);
+    const count = this.pageCount;
+    const back = item.type === 'first' || item.type === 'previous';
+    return count < 2 || (back ? page <= 1 : page >= count);
+  }
+
+  private renderEllipsis(item: WarPaginationItem) {
+    const from = item.fromPage ?? 1;
+    const to = item.toPage ?? from;
+    const label = this.localize.message('paginationOmitted', { from, to });
+    const mark = html`<slot name=${item.type}>…</slot>`;
+    if (this.ellipsisAction === 'menu') {
+      const pages = Array.from(
+        { length: Math.min(to - from + 1, 200) },
+        (_, index) => from + index,
+      );
+      return html`<li>
+        <span part="ellipsis"
+          ><select
+            aria-label=${label}
+            ?disabled=${this.disabled || this.loading}
+            @change=${(event: Event) => {
+              const select = event.target as HTMLSelectElement;
+              this.navigate(Number(select.value), 'click');
+              select.value = '';
+            }}
+          >
+            <option value="" selected>…</option>
+            ${pages.map(
+              (page) =>
+                html`<option value=${page}>${this.pageText(page)}</option>`,
+            )}
+          </select></span
+        >
+      </li>`;
+    }
+    if (this.ellipsisAction === 'jump') {
+      const page = this.clampPage(this.page);
+      const target = this.jumpStep
+        ? page + (to < page ? -this.jumpStep : this.jumpStep)
+        : Math.floor((from + to) / 2);
+      return html`<li>
+        <button
+          type="button"
+          part="ellipsis"
+          data-type=${item.type}
+          aria-label=${label}
+          title=${label}
+          ?disabled=${this.disabled || this.loading}
+          @click=${() => this.navigate(target, 'click')}
+        >
+          <span aria-hidden="true">${mark}</span>
+        </button>
+      </li>`;
+    }
+    return html`<li>
+      <span part="ellipsis" aria-hidden="true">${mark}</span
+      ><span class="sr">${label}</span>
+    </li>`;
+  }
+
+  private renderContent(item: WarPaginationItem, current: boolean) {
+    if (this.renderItemContent) return this.renderItemContent(item, current);
+    if (item.type === 'page')
+      return this.variant === 'dots'
+        ? html`<span class="dot" aria-hidden="true"></span>`
+        : this.pageText(item.page ?? 1);
+    const type = item.type as ControlType;
+    const icon = html`<span class="glyph" aria-hidden="true"
+      ><slot name="${type}-icon">${GLYPHS[type]}</slot></span
+    >`;
+    const text = this.localize.message(SHORT[type]);
+    if (this.edgeContent === 'text') return text;
+    if (this.edgeContent === 'both')
+      return type === 'next' || type === 'last'
+        ? html`${text} ${icon}`
+        : html`${icon} ${text}`;
+    return icon;
+  }
+
   private renderItem(item: WarPaginationItem) {
     if (item.type === 'start-ellipsis' || item.type === 'end-ellipsis')
-      return html`<li aria-hidden="true">
-        <span part="ellipsis">…</span>
-      </li>`;
+      return this.renderEllipsis(item);
     const target = item.page ?? 1;
     const page = this.clampPage(this.page);
     const count = this.pageCount;
     const current = item.type === 'page' && target === page;
-    const edge =
-      item.type === 'first' || item.type === 'previous'
-        ? page <= 1
-        : item.type !== 'page' && page >= count;
-    const off =
-      this.disabled ||
-      this.loading ||
-      (item.type !== 'page' && (edge || count < 2));
+    const off = this.isOff(item);
     const aria = this.disabledStrategy === 'aria';
     const label =
       item.type === 'page'
-        ? this.localize.message(
-            target === count ? 'paginationLastPage' : 'paginationPage',
-            { page: target },
-          )
-        : this.localize.message(NAMES[item.type]);
+        ? (this.getItemLabel?.(target, current) ??
+          this.localize.message(
+            this.variant === 'dots'
+              ? 'paginationDot'
+              : target === count && !this.unknownTotal
+                ? 'paginationLastPage'
+                : 'paginationPage',
+            { page: target, count },
+          ))
+        : this.localize.message(NAMES[item.type as ControlType]);
+    const roving = this.focusStrategy === 'roving';
+    const tab = roving ? (current ? '0' : '-1') : nothing;
+    const name = item.type === 'page' ? `page-${target}` : item.type;
+    const content = this.renderContent(item, current);
+    if (this.getPageHref)
+      return html`<li>
+        <a
+          part="item"
+          data-type=${item.type}
+          data-key=${name}
+          href=${off ? nothing : this.getPageHref(target)}
+          role=${off ? 'link' : nothing}
+          aria-disabled=${off ? 'true' : nothing}
+          aria-label=${label}
+          aria-current=${current ? this.currentValue : nothing}
+          tabindex=${tab}
+          @click=${(event: MouseEvent) => {
+            // Modified clicks keep their browser meaning (new tab).
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            if (!off) this.navigate(target, 'click');
+          }}
+          >${content}</a
+        >
+      </li>`;
     return html`<li>
       <button
         type="button"
         part="item"
         data-type=${item.type}
+        data-key=${name}
         aria-label=${label}
         aria-current=${current ? this.currentValue : nothing}
+        tabindex=${tab}
         ?disabled=${off && !aria}
         aria-disabled=${off && aria ? 'true' : nothing}
         @click=${() => {
           if (!off) this.navigate(target, 'click');
         }}
       >
-        ${
-          item.type === 'page'
-            ? target
-            : html`<span class="glyph" aria-hidden="true"
-                >${GLYPHS[item.type]}</span
-              >`
-        }
+        ${content}
       </button>
     </li>`;
+  }
+
+  private onKeydown(event: KeyboardEvent): void {
+    const roving = this.focusStrategy === 'roving';
+    if (!roving && !this.keyboardShortcuts) return;
+    const controls = [
+      ...this.shadowRoot!.querySelectorAll<HTMLElement>('[data-type]'),
+    ].filter((element) => !element.hasAttribute('disabled'));
+    const index = controls.indexOf(
+      this.shadowRoot!.activeElement as HTMLElement,
+    );
+    if (index < 0) return;
+    const rtl = this.localize.direction === 'rtl';
+    const vertical = this.orientation === 'vertical';
+    const forward = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
+    const back = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
+    if (event.key === forward || event.key === back) {
+      const step = event.key === forward ? 1 : -1;
+      const next =
+        controls[(index + step + controls.length) % controls.length]!;
+      if (roving)
+        for (const control of controls)
+          control.tabIndex = control === next ? 0 : -1;
+      next.focus();
+    } else if (this.keyboardShortcuts && event.key === 'Home') this.first();
+    else if (this.keyboardShortcuts && event.key === 'End') this.last();
+    else if (this.keyboardShortcuts && event.key === 'PageUp') this.previous();
+    else if (this.keyboardShortcuts && event.key === 'PageDown') this.next();
+    else return;
+    event.preventDefault();
+  }
+
+  /** Loads the next page and keeps the ones already shown. */
+  loadMore(): boolean {
+    return this.loading ? false : this.goTo(this.page + 1, 'click');
+  }
+
+  private watchSentinel(): void {
+    const target = this.shadowRoot?.querySelector('.sentinel') ?? undefined;
+    if (target === this.watched) return;
+    this.sentinel?.disconnect();
+    this.watched = target;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    this.sentinel = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) this.loadMore();
+    });
+    this.sentinel.observe(target);
+  }
+
+  private renderMore(variant: WarPaginationVariant) {
+    const done = this.clampPage(this.page) >= this.pageCount;
+    return html`${
+        variant === 'infinite' && !done && !this.loading && !this.error
+          ? html`<span class="sentinel">&nbsp;</span>`
+          : nothing
+      }<button
+        type="button"
+        part="more"
+        ?disabled=${done || this.disabled || this.loading}
+        @click=${() => this.loadMore()}
+      >
+        ${this.localize.message(
+          this.loading ? 'paginationLoading' : 'paginationLoadMore',
+        )}
+      </button>`;
   }
 
   private number(value: number): string {
@@ -1032,6 +1344,34 @@ export class WarPagination extends WarElement {
       this.showAllOption &&
       (this.totalItems ?? 0) > 0 &&
       this.totalItems! <= (this.allOptionMaxItems ?? Infinity);
+    if (this.sizeSelectorStyle === 'buttons')
+      return html`<slot name="size-selector"
+        ><span
+          part="size"
+          role="group"
+          aria-label=${
+            this.pageSizeLabel ?? this.localize.message('paginationPageSize')
+          }
+          >${options.map(
+            (size) =>
+              html`<button
+                type="button"
+                aria-pressed=${String(
+                  !this.allSelected && size === this.pageSize,
+                )}
+                ?disabled=${this.disabled || this.loading}
+                @click=${() =>
+                  this.setPageSize(
+                    size,
+                    this.pageSizeStrategy,
+                    'size-selector',
+                  )}
+              >
+                ${this.formatPageSizeOption?.(size) ?? this.number(size)}
+              </button>`,
+          )}</span
+        ></slot
+      >`;
     return html`<slot name="size-selector"
       ><label part="size"
         ><span
@@ -1177,9 +1517,28 @@ export class WarPagination extends WarElement {
   override render() {
     if (this.isEmpty && this.hideWhenEmpty) return nothing;
     if (this.hideOnSinglePage && this.pageCount <= 1) return nothing;
-    const list = html`<ul>
-      ${this.items.map((item) => this.renderItem(item))}
-    </ul>`;
+    const rule = this.activeBreakpoint;
+    const variant = rule?.variant ?? this.variant;
+    const more = variant === 'load-more' || variant === 'infinite';
+    const items = this.items;
+    if (variant === 'compact')
+      items.splice(items.findIndex((item) => item.type === 'previous') + 1, 0, {
+        type: 'summary',
+      });
+    const list = more
+      ? this.renderMore(variant)
+      : html`<ul @keydown=${(event: KeyboardEvent) => this.onKeydown(event)}>
+          ${items.map((item) =>
+            item.type === 'summary'
+              ? html`<li part="summary">
+                  ${this.localize.message('paginationPageOf', {
+                    page: this.pageText(this.clampPage(this.page)),
+                    count: this.pageText(this.pageCount),
+                  })}
+                </li>`
+              : this.renderItem(item),
+          )}
+        </ul>`;
     const busy = this.loading || this.pending ? 'true' : nothing;
     const pager = this.landmark
       ? html`<nav part="nav" aria-label=${this.name()} aria-busy=${busy}>
@@ -1194,6 +1553,7 @@ export class WarPagination extends WarElement {
           </button></span
         >`
       : nothing;
+    const layout = rule?.layout ?? this.layout;
     if (
       !this.showInfo &&
       !this.showPageSizeSelector &&
@@ -1208,7 +1568,7 @@ export class WarPagination extends WarElement {
       jumper: () => (this.showQuickJumper ? this.renderJumper() : nothing),
     };
     return html`<div class="root" part="root">
-      ${this.layout.split(',').map((name) => parts[name.trim()]?.())}${error}
+      ${layout.split(',').map((name) => parts[name.trim()]?.())}${error}
     </div>`;
   }
 }

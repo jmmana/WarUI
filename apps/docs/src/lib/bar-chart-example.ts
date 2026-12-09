@@ -205,6 +205,15 @@ export function barChartExample(demo: {
     stateOptions?: WarBarChart['stateOptions'];
     toolbar?: WarBarChart['toolbar'];
     contextMenu?: WarBarChart['contextMenu'];
+    appearance?: WarBarChart['appearance'];
+    combo?: WarBarChart['combo'];
+    plugins?: WarBarChart['plugins'];
+    barShape?: WarBarChart['barShape'];
+    dataLabels?: WarBarChart['dataLabels'];
+    tooltipOptions?: WarBarChart['tooltipOptions'];
+    sparkline?: WarBarChart['sparkline'];
+    accessibility?: WarBarChart['accessibility'];
+    responsive?: WarBarChart['responsive'];
   };
 }): Example {
   const { code, props, ...meta } = demo;
@@ -305,4 +314,26 @@ export {
   serializeState,
   stateToUrlParams,
   urlParamsToState,
+} from '@warlockcode/warui';
+export {
+  createBarChartModel,
+  getThemeTokens,
+  registerPalette,
+  registerTheme,
+} from '@warlockcode/warui';
+export {
+  createFacetGrid,
+  safeLinkUrl,
+  sanitizeChartHtml,
+} from '@warlockcode/warui';
+export {
+  exportRepro,
+  generateBarData,
+  getBar,
+  hoverBar,
+  readTooltip,
+  registerBarFormatter,
+  registerBarShape,
+  serializeBarChart,
+  whenRendered,
 } from '@warlockcode/warui';
