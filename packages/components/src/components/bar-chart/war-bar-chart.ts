@@ -95,6 +95,32 @@ import type {
   WarBarChartTransaction,
 } from './bar-chart-perf-types.js';
 import { ZoomController } from './bar-chart-zoom.js';
+import type { PluginRunner } from './bar-chart-plugins.js';
+import {
+  barFormatters,
+  barPlugins,
+  shapePath,
+  type WarBarChartPlugin,
+  type WarBarChartShape,
+} from './bar-chart-registry.js';
+import type { ComboController, WarBarChartCombo } from './bar-chart-combo.js';
+import type {
+  renderSparkline,
+  WarBarChartSparkline,
+} from './bar-chart-sparkline.js';
+import type {
+  AccessController,
+  AccessBar,
+  WarBarChartAccessibility,
+} from './bar-chart-access.js';
+import type {
+  AdaptController,
+  WarBarChartResponsive,
+} from './bar-chart-adapt.js';
+import type {
+  LookController,
+  WarBarChartAppearance,
+} from './bar-chart-look.js';
 import type { StateController } from './bar-chart-state-control.js';
 import type { ToolbarController } from './bar-chart-toolbar.js';
 import type {
@@ -205,6 +231,13 @@ const json = {
  * @csspart toolbar - The built-in toolbar.
  * @csspart tool - One toolbar button.
  * @csspart context-menu - The context menu.
+ * @fires war-theme-change - With `appearance.theme`; detail has `theme`.
+ * @fires war-breakpoint-change - With `responsive`; detail has `breakpoint`.
+ * @fires war-layout-change - With `responsive`; detail is a `WarBarChartLayoutState`.
+ * @csspart bar-selected - A selected bar.
+ * @csspart bar-hovered - The bar under the pointer or focus.
+ * @fires war-render-complete - After each render.
+ * @fires war-plugin-error - A plugin threw; detail has `id` and `error`.
  * @fires war-resize - The measured width changed; detail has `width`.
  * @cssprop --war-barchart-bar-fill - Fill of the first series.
  * @cssprop --war-barchart-bar-fill-negative - Fill of negative bars.
@@ -243,6 +276,19 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    plugins: { attribute: false },
+    pluginOptions: { attribute: false },
+    pluginErrorPolicy: { attribute: 'plugin-error-policy' },
+    barShape: { attribute: 'bar-shape' },
+    testId: { attribute: 'test-id' },
+    testIdAttribute: { attribute: 'test-id-attribute' },
+    idSeed: { attribute: 'id-seed' },
+    combo: { attribute: false },
+    sparkline: { attribute: false },
+    appearance: { attribute: false },
+    accessibility: { attribute: false },
+    responsive: { attribute: false },
+    unstyled: { type: Boolean, reflect: true },
     toolbar: { attribute: false },
     contextMenu: { attribute: false },
     toolState: { attribute: false },
@@ -1071,7 +1117,11 @@ export class WarBarChart extends WarElement {
   declare private active: string;
   declare private hovered: string | undefined;
 
-  private readonly uid = `war-bar-chart-${++nextId}`;
+  private readonly instance = `war-bar-chart-${++nextId}`;
+  /** Prefix of internal ids; `idSeed` keeps it stable between renders. */
+  private get uid(): string {
+    return this.idSeed ? `war-bar-chart-${this.idSeed}` : this.instance;
+  }
   private shapes: BarShape[] = [];
   private rows: WarBarChartRow[] = [];
   private items: WarBarChart['series'] = [];
@@ -1283,8 +1333,111 @@ export class WarBarChart extends WarElement {
   private loadingTools = false;
   private loadingState = false;
 
+  /** Theme, palette, gradients, patterns and class names. Loaded on demand. */
+  declare appearance: WarBarChartAppearance | undefined;
+  /** Extra keys, announcements, sonification and audit. Loaded on demand. */
+  declare accessibility: WarBarChartAccessibility | undefined;
+  /** Behaviour when space is short. Loaded on demand. */
+  declare responsive: WarBarChartResponsive | undefined;
+  /** No theme decoration, for your own stylesheet through parts. */
+  declare unstyled: boolean;
+
+  /** Line, area, scatter and marker series over the bars. Loaded on demand. */
+  declare combo: WarBarChartCombo | undefined;
+  /** Word-sized bars without axes. Loaded on demand. */
+  declare sparkline: boolean | WarBarChartSparkline | undefined;
+  /** License of this component. No key is read or needed. */
+  static readonly license = 'Apache-2.0';
+
+  /** Plugins of this chart, besides the registered ones. */
+  declare plugins: WarBarChartPlugin[] | undefined;
+  /** Options by plugin id; `false` turns a plugin off. */
+  declare pluginOptions:
+    Record<string, Record<string, unknown> | false> | undefined;
+  declare pluginErrorPolicy: 'isolate' | 'throw' | undefined;
+  /** A registered shape name or a path function. */
+  declare barShape: string | WarBarChartShape | undefined;
+  /** Prefix of the test ids added to the chart's parts. */
+  declare testId: string | undefined;
+  declare testIdAttribute: string | undefined;
+  declare idSeed: string | undefined;
+
+  private runner?: PluginRunner;
+  private overlays?: ComboController;
+  private spark?: typeof renderSparkline;
+  private look?: LookController;
+  private access?: AccessController;
+  private adapt?: AdaptController;
+  private requested = new Set<string>();
+
+  private lazy(
+    name: string,
+    wanted: unknown,
+    load: () => Promise<void>,
+    waits: Promise<unknown>[],
+  ): void {
+    if (!wanted || this.requested.has(name)) return;
+    this.requested.add(name);
+    waits.push(load().then(() => this.requestUpdate()));
+  }
+
   private loadFeatures(): void {
-    const waits = [this.featuresReady];
+    const waits: Promise<unknown>[] = [this.featuresReady];
+    this.lazy(
+      'plugins',
+      this.plugins?.length || barPlugins.size,
+      () =>
+        import('./bar-chart-plugins.js').then(({ PluginRunner }) => {
+          this.runner = new PluginRunner();
+        }),
+      waits,
+    );
+    this.lazy(
+      'combo',
+      this.combo,
+      () =>
+        import('./bar-chart-combo.js').then(({ ComboController }) => {
+          this.overlays = new ComboController();
+        }),
+      waits,
+    );
+    this.lazy(
+      'spark',
+      this.sparkline,
+      () =>
+        import('./bar-chart-sparkline.js').then(({ renderSparkline }) => {
+          this.spark = renderSparkline;
+        }),
+      waits,
+    );
+    this.lazy(
+      'look',
+      this.appearance,
+      () =>
+        import('./bar-chart-look.js').then(({ LookController }) => {
+          this.look = new LookController(this as never);
+          this.look.apply();
+        }),
+      waits,
+    );
+    this.lazy(
+      'access',
+      this.accessibility,
+      () =>
+        import('./bar-chart-access.js').then(({ AccessController }) => {
+          this.access = new AccessController(this as never);
+        }),
+      waits,
+    );
+    this.lazy(
+      'adapt',
+      this.responsive,
+      () =>
+        import('./bar-chart-adapt.js').then(({ AdaptController }) => {
+          this.adapt = new AdaptController(this as never);
+        }),
+      waits,
+    );
     if (
       !this.tools &&
       !this.loadingTools &&
@@ -1327,6 +1480,281 @@ export class WarBarChart extends WarElement {
       toggleAttribute: (name: string, force?: boolean) =>
         this.toggleAttribute(name, force),
     };
+  }
+
+  private scaleOf?: (value: number) => number;
+  private plotBox = { x: 0, y: 0, width: 0, height: 0 };
+
+  private runPlugins(): void {
+    if (!this.runner) return;
+    const options = this.pluginOptions ?? {};
+    const descriptions: string[] = [];
+    const plugins = [...barPlugins.values(), ...(this.plugins ?? [])].filter(
+      (plugin) => options[plugin.id] !== false,
+    );
+    this.runner.run(
+      plugins,
+      (plugin) => ({
+        chart: this,
+        options: { ...plugin.defaults, ...(options[plugin.id] || {}) },
+        plot: { ...this.plotBox },
+        bars: this.barList(),
+        scale: (value) => this.scaleOf?.(value) ?? 0,
+        announce: (text) => this.say(text),
+        addDescription: (text) => descriptions.push(text),
+      }),
+      this.renderRoot.querySelector('.plugin-layer'),
+      {
+        throw: this.pluginErrorPolicy === 'throw',
+        onError: (id, error) => this.emit('plugin-error', { id, error }),
+      },
+    );
+    const described = this.renderRoot.querySelector('.plugin-summary');
+    if (described) described.textContent = descriptions.join('. ');
+  }
+
+  getPluginHealth() {
+    return this.runner?.getHealth() ?? [];
+  }
+
+  private markTestIds(): void {
+    if (!this.testId) return;
+    const name = this.testIdAttribute || 'data-testid';
+    const mark = (selector: string, id: (node: Element) => string) => {
+      for (const node of this.renderRoot.querySelectorAll(selector))
+        node.setAttribute(name, `${this.testId}-${id(node)}`);
+    };
+    this.setAttribute(name, this.testId);
+    const bars = new Map(this.barList().map((bar) => [bar.id, bar]));
+    mark('path.bar', (node) => {
+      const bar = bars.get(node.getAttribute('data-id') ?? '');
+      return `bar-${bar?.series}-${bar?.category}`;
+    });
+    mark('svg[part=svg]', () => 'plot');
+    mark('.legend', () => 'legend');
+    mark('.tooltip', () => 'tooltip');
+    mark('table', () => 'table');
+  }
+
+  /** Data of one bar per category matching the test. */
+  getBars(test?: (bar: AccessBar) => boolean): AccessBar[] {
+    return test ? this.barList().filter(test) : this.barList();
+  }
+  getPlotArea() {
+    return { ...this.plotBox };
+  }
+  valueToPixel(value: number): number {
+    return this.scaleOf?.(value) ?? NaN;
+  }
+  pixelToValue(pixel: number): number {
+    const zero = this.valueToPixel(0);
+    return (pixel - zero) / (this.valueToPixel(1) - zero);
+  }
+
+  private keyed(key: string, change: (rows: unknown[], at: number) => void) {
+    const rows = [...(this.data as unknown[])];
+    const at = rows.findIndex(
+      (row) => `${readPath(row, this.categoryKey) as string}` === key,
+    );
+    if (at < 0) return false;
+    change(rows, at);
+    this.data = rows;
+    this.emit('data-change', { key });
+    return true;
+  }
+  /** Replaces the rows. */
+  setData(data: unknown[]): void {
+    this.data = data;
+    this.emit('data-change', {});
+  }
+  appendBars(items: unknown[]): void {
+    this.setData([...(this.data as unknown[]), ...items]);
+  }
+  /** Merges a patch into the row of a category. */
+  updateBar(category: string, patch: object): boolean {
+    return this.keyed(category, (rows, at) => {
+      rows[at] = { ...(rows[at] as object), ...patch };
+    });
+  }
+  removeBar(category: string): boolean {
+    return this.keyed(category, (rows, at) => rows.splice(at, 1));
+  }
+
+  private initialOptions = new Map<string, unknown>();
+
+  /** Assigns several properties; `replace` first restores the others. */
+  setOptions(
+    options: Record<string, unknown>,
+    { mode = 'merge' }: { mode?: 'merge' | 'replace' } = {},
+  ): void {
+    const known = WarBarChart.properties as Record<string, unknown>;
+    const self = this as unknown as Record<string, unknown>;
+    if (mode === 'replace')
+      for (const [key, value] of this.initialOptions)
+        if (!(key in options)) self[key] = value;
+    for (const [key, value] of Object.entries(options)) {
+      if (!Object.hasOwn(known, key)) {
+        console.warn(`war-bar-chart: unknown option "${key}"`);
+        continue;
+      }
+      if (!this.initialOptions.has(key))
+        this.initialOptions.set(key, self[key]);
+      self[key] = value;
+    }
+    this.emit('options-change', { keys: Object.keys(options), mode });
+  }
+
+  /** Current value of every option that is set. */
+  getOptions(): Record<string, unknown> {
+    const self = this as unknown as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(WarBarChart.properties)
+        .map((key) => [key, self[key]] as const)
+        .filter(([, value]) => value !== undefined),
+    );
+  }
+
+  /** Values of a new chart. */
+  static get defaults(): Record<string, unknown> {
+    return new WarBarChart().getOptions();
+  }
+
+  /** Problems with the given options, without applying them. */
+  static validate(
+    options: Record<string, unknown>,
+  ): { option: string; problem: string }[] {
+    const defaults = WarBarChart.defaults;
+    return Object.entries(options).flatMap(([option, value]) => {
+      if (!Object.hasOwn(WarBarChart.properties, option))
+        return [{ option, problem: 'unknown option' }];
+      const expected = typeof defaults[option];
+      return option === 'data' ||
+        defaults[option] === undefined ||
+        typeof value === expected
+        ? []
+        : [{ option, problem: `expected ${expected}, got ${typeof value}` }];
+    });
+  }
+
+  /** Options as JSON. Functions cannot be saved and are listed. */
+  toConfig(): { json: string; skipped: string[] } {
+    const skipped: string[] = [];
+    const json = JSON.stringify(
+      { configVersion: 1, options: this.getOptions(), state: this.getState() },
+      (key, value: unknown) => {
+        if (typeof value !== 'function') return value;
+        skipped.push(key);
+        return undefined;
+      },
+    );
+    return { json, skipped };
+  }
+  async fromConfig(json: string): Promise<void> {
+    const config = JSON.parse(json) as {
+      options: Record<string, unknown>;
+      state?: WarBarChartState;
+    };
+    this.setOptions(config.options);
+    await this.updateComplete;
+    if (config.state) await this.setState(config.state);
+  }
+
+  /** Subscribes to `war-<name>`; returns the unsubscribe function. */
+  on(name: string, handler: (event: CustomEvent) => void): () => void {
+    this.addEventListener(`war-${name}`, handler as EventListener);
+    return () => this.off(name, handler);
+  }
+  off(name: string, handler: (event: CustomEvent) => void): void {
+    this.removeEventListener(`war-${name}`, handler as EventListener);
+  }
+  once(name: string, handler: (event: CustomEvent) => void): void {
+    this.addEventListener(`war-${name}`, handler as EventListener, {
+      once: true,
+    });
+  }
+
+  private held = false;
+  /** Holds rendering; changes apply together on `resume`. */
+  suspendUpdates(): void {
+    this.held = true;
+  }
+  resumeUpdates(): void {
+    this.held = false;
+    this.requestUpdate();
+  }
+  protected override shouldUpdate(): boolean {
+    return !this.held;
+  }
+  /** Removes the chart from the page and releases its observers. */
+  destroy(): void {
+    this.emit('destroy', {});
+    this.remove();
+  }
+
+  /** The bars on screen, in drawing order. */
+  barList(): AccessBar[] {
+    return this.shapes.map((shape) => ({
+      id: shape.id,
+      category: this.rawCategory(shape.category),
+      series: this.seriesLabel(shape.series),
+      value: shape.value,
+      categoryIndex: shape.category,
+      seriesIndex: shape.series,
+    }));
+  }
+  /** Reads a message to screen readers. */
+  say(text: string): void {
+    this.notice = text;
+  }
+  /** Needs `accessibility`. */
+  audit() {
+    return this.access?.audit() ?? [];
+  }
+  focusMax(): boolean {
+    return this.access?.focusExtreme(true) ?? false;
+  }
+  focusMin(): boolean {
+    return this.access?.focusExtreme(false) ?? false;
+  }
+  /** Plays the series through `accessibility.sonification`. */
+  playSeries(): void {
+    this.access?.play();
+  }
+  pauseSeries(): void {
+    this.access?.pause();
+  }
+  stopSeries(): void {
+    this.access?.stop();
+  }
+  getLayoutState() {
+    return this.adapt && structuredClone(this.adapt.state);
+  }
+  getActiveBreakpoint(): string {
+    return this.adapt?.state.breakpoint ?? '';
+  }
+  suspendLayout(): void {
+    this.adapt?.suspend();
+  }
+  resumeLayout(): void {
+    this.adapt?.resume();
+  }
+  /** Measures the container again, for charts shown after being hidden. */
+  refreshLayout(): void {
+    this.measured = Math.round(this.getBoundingClientRect().width);
+    this.requestUpdate();
+  }
+  /** An image in another theme, leaving the chart on screen as it is. */
+  exportImage(
+    format: 'png' | 'svg',
+    options: { theme?: 'light' | 'dark' | 'high-contrast' } = {},
+  ): Promise<Blob> {
+    const own = this.dataset.warTheme;
+    if (options.theme) this.dataset.warTheme = options.theme;
+    // `toBlob` reads the markup and its computed paint before it first waits.
+    const blob = this.toBlob(format);
+    if (own) this.dataset.warTheme = own;
+    else delete this.dataset.warTheme;
+    return blob;
   }
 
   /** Changes state with a source of `api` and an optional correlation id. */
@@ -1775,6 +2203,7 @@ export class WarBarChart extends WarElement {
     super();
     this.notice = '';
     this.toolState = {};
+    this.unstyled = false;
     this.pseudoLocale = false;
     this.data = [];
     this.series = [];
@@ -1827,8 +2256,12 @@ export class WarBarChart extends WarElement {
     this.observer = new ResizeObserver(([entry]) => {
       const width = Math.round(entry?.contentRect.width ?? 0);
       if (width === this.measured) return;
-      this.measured = width;
-      this.emit('resize', { width });
+      const commit = () => {
+        this.measured = width;
+        this.emit('resize', { width });
+      };
+      if (this.adapt && this.measured) this.adapt.resize(width, commit);
+      else commit();
     });
     this.observer.observe(this);
   }
@@ -1839,6 +2272,9 @@ export class WarBarChart extends WarElement {
     leaveLinks(this);
     this.store?.stop();
     this.tools?.destroy();
+    this.look?.destroy();
+    this.access?.destroy();
+    this.adapt?.destroy();
     clearTimeout(this.timer);
     this.perf.stop();
     super.disconnectedCallback();
@@ -2202,7 +2638,7 @@ export class WarBarChart extends WarElement {
       nullPolicy: this.nullPolicy,
       invalidValueMode: this.invalidValueMode,
       sort: this.sort,
-      topN: this.topN,
+      topN: this.fitTopN() ?? this.topN,
       normalize: this.shareMode,
     });
   }
@@ -2213,6 +2649,7 @@ export class WarBarChart extends WarElement {
       this.startTable = this.showDataTable;
     }
     this.loadFeatures();
+    this.look?.apply();
     if (changed.has('stateOptions')) void this.store?.optionsChanged();
     this.perf.start();
     this.editor.seed();
@@ -2258,6 +2695,13 @@ export class WarBarChart extends WarElement {
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
     this.store?.check();
+    this.access?.rendered();
+    this.toggleAttribute('data-sparkline', Boolean(this.sparkline));
+    this.runPlugins();
+    this.markTestIds();
+    this.dataset.renderState = 'complete';
+    this.emit('render-complete', { bars: this.shapes.length });
+    this.adapt?.rendered();
     const bar = typeof this.toolbar === 'object' ? this.toolbar : undefined;
     if (this.toolbar && bar?.position === 'bottom')
       this.dataset.toolbar = 'bottom';
@@ -2411,6 +2855,8 @@ export class WarBarChart extends WarElement {
   private format(value: number): string {
     if (this.valueFormatter)
       return this.valueFormatter(value, { locale: this.tongue });
+    const named = barFormatters.get(this.numberFormat);
+    if (named) return named(value, { locale: this.tongue });
     const normalized = this.shareMode !== 'none';
     const options: Intl.NumberFormatOptions =
       (this.numberFormat === 'compact' || this.compact) && !normalized
@@ -2444,6 +2890,8 @@ export class WarBarChart extends WarElement {
   }
 
   private paletteColor(index: number): string {
+    const themed = this.look?.color(index);
+    if (themed) return themed;
     const colors = palettes[this.palette] ?? palettes.default;
     const own = colors[index % colors.length]!;
     const fallback = index ? own : `var(--war-barchart-bar-fill, ${own})`;
@@ -2508,6 +2956,10 @@ export class WarBarChart extends WarElement {
   }
 
   private onKeydown(event: KeyboardEvent, shape: BarShape): void {
+    if (this.access?.key(event, shape.id)) {
+      event.preventDefault();
+      return;
+    }
     const category = this.rawCategory(shape.category);
     if (this.editor.barKey(event, category, shape.series)) {
       event.preventDefault();
@@ -2602,6 +3054,15 @@ export class WarBarChart extends WarElement {
         r.value === null ? { ...r, text: options.nullText ?? r.text } : r,
       );
     let rows = this.tooltipMode === 'shared' ? everyRow : [row(shape.series)];
+    if (this.tooltipMode === 'shared' && this.combo && this.overlays) {
+      const at = this.rows[shape.category]!;
+      rows = [
+        ...rows,
+        ...this.overlays.rows(this.combo, at, rowTotal(at), (v) =>
+          this.format(v),
+        ),
+      ];
+    }
     const extra = options.maxRows ? rows.length - options.maxRows : 0;
     if (extra > 0) rows = rows.slice(0, options.maxRows);
     const own = row(shape.series);
@@ -2712,8 +3173,12 @@ export class WarBarChart extends WarElement {
     labelEnd: boolean,
   ) {
     const horizontal = this.direct === 'horizontal';
-    const category = this.categoryAxis?.title;
-    const value = this.valueAxis?.title;
+    const category = this.adapt?.hides('categoryTitle')
+      ? undefined
+      : this.categoryAxis?.title;
+    const value = this.adapt?.hides('valueTitle')
+      ? undefined
+      : this.valueAxis?.title;
     const side = horizontal ? category : value;
     const bottom = horizontal ? value : category;
     const sideX = (horizontal ? labelEnd : this.valueAxis?.position === 'end')
@@ -2931,6 +3396,7 @@ export class WarBarChart extends WarElement {
   }
 
   private renderGridLines(layer: 'below' | 'above') {
+    if (this.adapt?.hides('grid')) return nothing;
     const options = this.gridLines;
     if (!options || (options.layer ?? 'below') !== layer) return nothing;
     return renderGrid(this.notes.geometry, options);
@@ -2948,7 +3414,7 @@ export class WarBarChart extends WarElement {
     }
     return this.seriesList[shape.series]?.pattern
       ? `url(#${this.uid}-p${shape.series})`
-      : this.colorOf(shape);
+      : (this.look?.fill(shape, this.uid) ?? this.colorOf(shape));
   }
 
   private renderPatterns() {
@@ -2989,21 +3455,41 @@ export class WarBarChart extends WarElement {
         this.format(value)
       );
     };
+    const bars = this.seriesList.length;
+    const lines =
+      this.overlays && this.combo
+        ? this.combo.series.map((item, i) => ({
+            value: undefined,
+            active: false,
+            index: bars + i,
+            label: item.label,
+            color: this.overlays!.color(this.combo!, item),
+            group: item.legendGroup,
+            hidden: this.overlays!.hidden.has(item.label),
+          }))
+        : [];
     return renderLegend(
-      this.seriesList.map((item, index) => ({
-        value: aggregate(index),
-        active: options.linkPlotHover && hovered?.series === index,
-        index,
-        label: this.seriesLabel(index),
-        color: this.seriesColor(index),
-        group: item.legendGroup,
-        hidden: this.isHidden(index),
-      })),
+      [
+        ...this.seriesList.map((item, index) => ({
+          value: aggregate(index),
+          active: options.linkPlotHover && hovered?.series === index,
+          index,
+          label: this.seriesLabel(index),
+          color: this.seriesColor(index),
+          group: item.legendGroup,
+          hidden: this.isHidden(index),
+        })),
+        ...lines,
+      ],
       options,
       {
         page: this.legendPage,
         setPage: (page) => (this.legendPage = page),
-        select: (index) => this.selectLegend(index),
+        select: (index) => {
+          if (index < bars) return this.selectLegend(index);
+          this.overlays!.toggle(lines[index - bars]!.label);
+          this.requestUpdate();
+        },
         highlight: (index) => (this.highlighted = index),
       },
     );
@@ -3075,6 +3561,15 @@ export class WarBarChart extends WarElement {
       ${this.perf.pager(body.length)}`;
   }
 
+  private fitTopN() {
+    const options = this.responsive?.aggregate;
+    if (!options) return undefined;
+    const width = this.width || this.measured || 600;
+    const length = this.direct === 'horizontal' ? this.boxHeight : width;
+    const fit = Math.max(1, Math.floor((length - 48) / options.minBand) - 1);
+    return { count: fit, otherLabel: options.label ?? 'Other' };
+  }
+
   private get boxHeight(): number {
     if (this.hasAttribute('data-fullscreen'))
       return Math.max(200, window.innerHeight - 96);
@@ -3091,6 +3586,17 @@ export class WarBarChart extends WarElement {
   /** Rectangle of one bar, rounded on every corner or on its value end. */
   private barPath(shape: BarShape): string {
     const { x, y, width: w, height: h } = shape;
+    if (this.barShape)
+      return shapePath(this.barShape, {
+        x,
+        y,
+        width: w,
+        height: h,
+        value: shape.value,
+        horizontal: this.direct === 'horizontal',
+        category: this.rawCategory(shape.category),
+        series: shape.series,
+      });
     const r = Math.max(0, Math.min(this.cornerRadius, w / 2, h / 2));
     let [tl, tr, br, bl] = [r, r, r, r];
     if (this.cornerRadiusMode === 'end') {
@@ -3125,6 +3631,16 @@ export class WarBarChart extends WarElement {
   }
 
   override render() {
+    if (this.sparkline) {
+      if (!this.spark) return nothing;
+      return this.spark(
+        this.rows.map((row) => row.values[0] ?? null),
+        this.sparkline === true ? {} : this.sparkline,
+        this.width || 100,
+        this.height === 300 ? 24 : this.height,
+        this.label,
+      );
+    }
     const side = this.legend ? this.legendOptions.position : undefined;
     const beside = side === 'left' || side === 'right' ? 140 : 0;
     const bar = typeof this.toolbar === 'object' ? this.toolbar : undefined;
@@ -3134,8 +3650,9 @@ export class WarBarChart extends WarElement {
       (bar?.position === 'left' || bar?.position === 'right')
         ? 48
         : 0;
-    const width =
-      this.width || Math.max(80, (this.measured || 600) - beside - rail);
+    const measured =
+      this.measured || this.responsive?.initialSize?.width || 600;
+    const width = this.width || Math.max(80, measured - beside - rail);
     const height = this.boxHeight;
     const categoryAxis = responsiveAxis(this.categoryAxis ?? {}, width);
     let valueAxis = this.valueAxis ?? {};
@@ -3162,14 +3679,39 @@ export class WarBarChart extends WarElement {
     const top = this.live.domainMax(peak);
     if (top !== undefined) valueAxis = { max: top, ...valueAxis };
     if (this.editor.expand) valueAxis = { ...valueAxis, ...this.editor.expand };
+    if (this.adapt?.plan(width, height).fallback)
+      return html`${this.adapt.fallback(
+        this.rows.map((row, i) => ({
+          category: this.categoryText(i),
+          total: rowTotal(row),
+        })),
+        this.label,
+      )}`;
+    if (this.adapt?.hides('valueTitle'))
+      valueAxis = { ...valueAxis, title: undefined };
     const horizontal = this.direct === 'horizontal';
-    let categoryOptions = categoryAxis;
+    const combo = this.combo;
+    const sums = combo ? this.rows.map(rowTotal) : [];
+    let secondRoom = false;
+    if (combo && this.overlays) {
+      valueAxis = {
+        ...this.overlays.extent(combo, this.rows, sums, this.isStacked),
+        ...valueAxis,
+      };
+      secondRoom = this.overlays.hasSecondary(combo) && !horizontal;
+    }
+    let categoryOptions = this.adapt?.hides('categoryTitle')
+      ? { ...categoryAxis, title: undefined }
+      : categoryAxis;
     const rtl = this.mirrored;
     if (rtl && horizontal)
       valueAxis = { ...valueAxis, reverse: !valueAxis.reverse };
     else if (rtl) {
       valueAxis = { position: 'end', ...valueAxis };
-      categoryOptions = { ...categoryAxis, reverse: !categoryAxis.reverse };
+      categoryOptions = {
+        ...categoryOptions,
+        reverse: !categoryAxis.reverse,
+      };
     }
     const tickText = (value: number) =>
       `${valueAxis.prefix ?? ''}${this.valueTickFormatter?.(value) ?? this.format(value)}${valueAxis.suffix ?? ''}`;
@@ -3218,7 +3760,7 @@ export class WarBarChart extends WarElement {
         categoryRoom: plan.height,
         levelRoom,
         valueAxis,
-        padding: this.padding,
+        padding: secondRoom ? { right: 48 } : this.padding,
         gapRatio: this.categoryGapRatio,
         outerRatio: this.outerPaddingRatio,
         barPadding: this.barPadding,
@@ -3233,7 +3775,9 @@ export class WarBarChart extends WarElement {
         width,
         height,
         ratio: this.barRatio,
-        tickCount: this.tickCount,
+        tickCount: this.responsive?.autoTicks
+          ? Math.max(2, Math.floor((horizontal ? width : height) / 60))
+          : this.tickCount,
         labelLength: (ticks) =>
           Math.max(
             0,
@@ -3247,6 +3791,10 @@ export class WarBarChart extends WarElement {
       const height = plan.height;
       plan = planAxis(texts, categoryOptions, layout.band, horizontal);
       if (plan.height !== height) layout = compute();
+    }
+    for (const name of this.responsive?.pinnedLabels ?? []) {
+      const at = this.rows.findIndex((row) => row.category === name);
+      if (at >= 0) plan.hidden.delete(at);
     }
     this.labelLayout = {
       strategy: plan.strategy ?? '',
@@ -3268,6 +3816,8 @@ export class WarBarChart extends WarElement {
     );
     const values = this.shapes.map((shape) => shape.value);
     const { plot, ticks, scale, band, bandStart } = layout;
+    this.plotBox = plot;
+    this.scaleOf = scale;
     this.notes.geometry = {
       ...layout,
       horizontal,
@@ -3316,13 +3866,36 @@ export class WarBarChart extends WarElement {
         )
       : undefined;
 
+    const frame = combo && {
+      rows: this.rows,
+      totals: sums,
+      horizontal,
+      plot,
+      band,
+      bandStart,
+      scale,
+      ticks,
+      percent: this.layout === 'percent',
+      format: (value: number) => this.format(value),
+    };
+    const overlay = (layer: 'below' | 'above') =>
+      combo && this.overlays?.render(combo, frame!, layer);
+
     return html`${this.driller.render((key) => this.text(key))}
-      ${this.tools?.render(width + rail) ?? nothing} ${this.renderZoomButtons()}
-      ${this.renderExportTools()} ${this.live.controls()}
-      ${this.perf.controls()}
+      ${
+        this.adapt?.hides('toolbar')
+          ? nothing
+          : (this.tools?.render(width + rail) ?? nothing)
+      }
+      ${this.renderZoomButtons()} ${this.renderExportTools()}
+      ${this.live.controls()} ${this.perf.controls()}
       <svg
         part="svg"
-        role="group"
+        role=${
+          this.accessibility?.roleStructure === 'graphics'
+            ? 'graphics-document'
+            : 'group'
+        }
         aria-labelledby="${this.uid}-title"
         aria-describedby="${this.uid}-desc"
         style=${styleMap({
@@ -3335,7 +3908,9 @@ export class WarBarChart extends WarElement {
         width=${width}
         height=${height}
         viewBox="0 0 ${width} ${height}"
-        class=${this.zoomer.enabled ? 'zoomable' : ''}
+        class="${this.zoomer.enabled ? 'zoomable' : ''} ${
+          this.appearance?.classNames?.plot ?? ''
+        }"
         @animationstart=${this.motionStart}
         @animationend=${this.motionEnd}
         @animationcancel=${this.motionEnd}
@@ -3386,8 +3961,17 @@ export class WarBarChart extends WarElement {
       >
         <title id="${this.uid}-title">${this.label}</title>
         <desc id="${this.uid}-desc">${this.description} ${this.summary()}</desc>
-        ${this.renderPatterns()} ${this.renderPointer(hoveredShape, true)}
-        ${this.renderGridLines('below')} ${this.notes.under()}
+        ${this.renderPatterns()}
+        ${this.look?.defs(
+          this.uid,
+          this.seriesList.length,
+          (i) => this.seriesColor(i),
+          horizontal,
+          plot,
+        )}
+        ${this.renderPointer(hoveredShape, true)}
+        ${this.renderGridLines('below')} ${overlay('below')}
+        ${this.notes.under()}
         <g
           aria-hidden=${
             this.editing?.reorderable ||
@@ -3489,7 +4073,22 @@ export class WarBarChart extends WarElement {
               this.selectedKeys.includes(this.barEvent(shape).key)
                 ? 'selected'
                 : ''
-            }" part="bar" role="img" data-id=${shape.id}
+            } ${
+              this.look?.barClass(
+                shape,
+                this.selectedKeys.includes(this.barEvent(shape).key),
+                hoveredShape?.id === shape.id,
+              ) ?? ''
+            }" part="bar ${
+              this.selectedKeys.includes(this.barEvent(shape).key)
+                ? 'bar-selected'
+                : ''
+            } ${hoveredShape?.id === shape.id ? 'bar-hovered' : ''}"
+              role=${
+                this.accessibility?.roleStructure === 'graphics'
+                  ? 'graphics-symbol'
+                  : 'img'
+              } data-id=${shape.id}
               aria-label=${
                 this.barLabelFormatter?.(this.barEvent(shape)) ??
                 `${this.dataLabels?.template ? `${[this.labelText(shape, this.dataLabels, NaN)].flat().join(' ')}. ` : ''}${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}${
@@ -3637,7 +4236,12 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
-        ${this.renderValueLabels(plot, Boolean(valueAxis.reverse))}
+        ${overlay('above')}
+        ${
+          this.adapt?.hides('dataLabels')
+            ? nothing
+            : this.renderValueLabels(plot, Boolean(valueAxis.reverse))
+        }
         <g aria-hidden="true">${this.nullLabels(base, bandStart, band)}</g>
         ${this.renderGridLines('above')} ${this.notes.over()}
         ${this.renderPointer(hoveredShape, false)}
@@ -3659,6 +4263,7 @@ export class WarBarChart extends WarElement {
               })
             : nothing
         }
+        <g class="plugin-layer"></g>
         ${this.editor.overlay()} ${this.live.overlay()}
         ${
           this.zoomer.brush
@@ -3677,7 +4282,11 @@ export class WarBarChart extends WarElement {
         (key) => this.text(key),
       )}
       ${this.renderTooltip()} ${this.renderEncodingLegend()}
-      ${this.legend ? this.renderSeriesLegend() : nothing}
+      ${
+        this.legend && !this.adapt?.hides('legend')
+          ? this.renderSeriesLegend()
+          : nothing
+      }
       ${
         this.tableToggle
           ? html`<button
@@ -3692,7 +4301,16 @@ export class WarBarChart extends WarElement {
       }
       ${this.showDataTable ? this.renderTable() : nothing} ${this.notes.below()}
       ${this.editor.below()} ${this.tools?.overlay() ?? nothing}
+      ${this.access?.overlay() ?? nothing} ${this.adapt?.overlay() ?? nothing}
       <p class="sr">${this.summary()}</p>
+      <p class="sr plugin-summary"></p>
+      ${
+        combo && this.overlays
+          ? html`<p class="sr overlay-summary">
+              ${this.overlays.summary(combo, this.rows, sums, (v) => this.format(v))}
+            </p>`
+          : nothing
+      }
       <p class="sr axis-summary">${this.axisSummary()}</p>
       <p class="sr data-summary">
         ${this.perf.summary(this.rows.map(rowTotal))}
