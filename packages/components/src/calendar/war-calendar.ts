@@ -65,6 +65,7 @@ import {
 } from './views.js';
 
 export type { EventApi, EventInput, EventSourceInput };
+export { registerSourceAdapter, unregisterSourceAdapter } from './events.js';
 export type {
   RegionContent,
   RegionName,

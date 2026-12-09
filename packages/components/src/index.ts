@@ -55,6 +55,8 @@ export {
 } from './controllers/overlay/overlay-controller.js';
 export {
   WarCalendar,
+  registerSourceAdapter,
+  unregisterSourceAdapter,
   type RegionContent,
   type RegionName,
   type RegionRenderContext,
