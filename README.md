@@ -206,7 +206,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 107 | ██░░░░░░░░ 15.3% |
 | WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 80 | ███░░░░░░░ 27.4% |
 | WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 200 | ███░░░░░░░ 25.7% |
-| WarCalendar | Date & Time | [#240](https://github.com/jmmana/warui/issues/240) | 769 | 89 | █░░░░░░░░░ 11.6% |
+| WarCalendar | Date & Time | [#240](https://github.com/jmmana/warui/issues/240) | 769 | 104 | █░░░░░░░░░ 13.5% |
 | WarMonthYearPicker | Date & Time | [#1053](https://github.com/jmmana/warui/issues/1053) | 745 | 0 | ░░░░░░░░░░ 0.0% |
 | WarClock | Date & Time | [#1050](https://github.com/jmmana/warui/issues/1050) | 758 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCountdown | Date & Time | [#2549](https://github.com/jmmana/warui/issues/2549) | 108 | 108 | ██████████ 100.0% |
