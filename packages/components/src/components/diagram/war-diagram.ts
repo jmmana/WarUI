@@ -100,6 +100,8 @@ function badgeWidth(text: string): number {
   return 10 + text.length * 6;
 }
 
+type SelectionSource = 'user' | 'api' | 'keyboard';
+
 function badgeOffset(tags: readonly string[], index: number): number {
   return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
 }
@@ -113,7 +115,7 @@ function nodeLabel(node: DiagramNode): string {
  * Accessible SVG diagram surface backed by the framework-free DiagramModel.
  * @tag war-diagram
  * @fires {CustomEvent<{previous: DiagramViewportState, viewport: DiagramViewportState}>} war-viewport-change - The viewport changed.
- * @fires {CustomEvent<{ids: string[], connectorIds: string[]}>} war-selection-change - The selected nodes or connectors changed.
+ * @fires {CustomEvent<{ids: string[], connectorIds: string[], added: string[], removed: string[], current: string[], source: 'user' | 'api' | 'keyboard'}>} war-selection-change - The selection changed. Fires once per change with the ids added and removed; never when nothing changed.
  * @fires {CustomEvent<{id: string}>} war-connector-click - A connector was clicked or activated with the keyboard.
  * @fires {CustomEvent<{id: string | null}>} war-connector-hover - The pointer entered or left a connector.
  * @fires {CustomEvent<{connector: DiagramConnector}>} war-connector-add - A connector was added with addConnector().
@@ -141,6 +143,9 @@ export class WarDiagram extends WarElement {
     model: { attribute: false },
     viewport: { attribute: false, state: true },
     selectedIds: { attribute: false, state: true },
+    selectionMode: { attribute: 'selection-mode' },
+    clearOnBackgroundClick: { type: Boolean, attribute: 'clear-on-background-click' },
+    selectionAnnouncement: { state: true },
     minZoom: { type: Number, attribute: 'min-zoom' },
     maxZoom: { type: Number, attribute: 'max-zoom' },
     label: {},
@@ -710,6 +715,11 @@ export class WarDiagram extends WarElement {
   declare model: DiagramModel;
   declare viewport: DiagramViewportState;
   declare selectedIds: string[];
+  /** Which clicks may select: nothing, one element, or several (Shift toggles). API calls ignore it. */
+  declare selectionMode: 'none' | 'single' | 'multiple';
+  /** Clicking empty canvas clears the selection. */
+  declare clearOnBackgroundClick: boolean;
+  declare selectionAnnouncement: string;
   declare minZoom: number;
   declare maxZoom: number;
   declare label: string;
@@ -861,6 +871,9 @@ export class WarDiagram extends WarElement {
     this.model = createDiagramModel();
     this.viewport = createDiagramViewport(800, 480);
     this.selectedIds = [];
+    this.selectionMode = 'multiple';
+    this.clearOnBackgroundClick = true;
+    this.selectionAnnouncement = '';
     this.minZoom = 0.1;
     this.maxZoom = 4;
     this.label = 'Diagram';
@@ -1387,33 +1400,88 @@ export class WarDiagram extends WarElement {
   }
 
   /** Selects a connector; `add` keeps or toggles the current selection. */
-  selectConnector(id: string, options: { add?: boolean } = {}): void {
+  selectConnector(
+    id: string,
+    options: { add?: boolean; source?: SelectionSource } = {},
+  ): void {
     if (!this.getConnector(id)) return;
+    const source = options.source ?? 'api';
     if (options.add) {
-      this.selectedConnectorIds = this.selectedConnectorIds.includes(id)
-        ? this.selectedConnectorIds.filter((item) => item !== id)
-        : [...this.selectedConnectorIds, id];
-    } else {
-      this.selectedConnectorIds = [id];
-      this.selectedIds = [];
-    }
-    this.emitSelection();
+      this.commitSelection(
+        this.selectedIds,
+        this.selectedConnectorIds.includes(id)
+          ? this.selectedConnectorIds.filter((item) => item !== id)
+          : [...this.selectedConnectorIds, id],
+        source,
+      );
+    } else this.commitSelection([], [id], source);
   }
 
   /** Deselects every node and connector. */
-  clearSelection(): void {
-    if (this.selectedIds.length + this.selectedConnectorIds.length === 0)
-      return;
-    this.selectedIds = [];
-    this.selectedConnectorIds = [];
-    this.emitSelection();
+  clearSelection(source: SelectionSource = 'api'): void {
+    this.commitSelection([], [], source);
   }
 
-  private emitSelection(): void {
+  /** Every selected node and connector id. */
+  getSelection(): string[] {
+    return [...this.selectedIds, ...this.selectedConnectorIds];
+  }
+
+  /** Replaces the selection. Unknown ids are ignored; works in every selectionMode. */
+  select(ids: readonly string[], source: SelectionSource = 'api'): void {
+    const nodes = ids.filter((id) => this.model.getNode(id));
+    const connectors = ids.filter((id) => this.getConnector(id));
+    this.commitSelection(nodes, connectors, source);
+  }
+
+  /** Removes ids from the selection. */
+  deselect(ids: readonly string[], source: SelectionSource = 'api'): void {
+    const drop = new Set(ids);
+    this.commitSelection(
+      this.selectedIds.filter((id) => !drop.has(id)),
+      this.selectedConnectorIds.filter((id) => !drop.has(id)),
+      source,
+    );
+  }
+
+  /**
+   * Single place where the selection changes: computes what was added and
+   * removed, skips the event when nothing changed and announces the count.
+   */
+  private commitSelection(
+    nodeIds: readonly string[],
+    connectorIds: readonly string[],
+    source: SelectionSource,
+  ): boolean {
+    const before = new Set(this.getSelection());
+    const nodes = [...new Set(nodeIds)];
+    const connectors = [...new Set(connectorIds)];
+    const after = new Set([...nodes, ...connectors]);
+    const added = [...after].filter((id) => !before.has(id));
+    const removed = [...before].filter((id) => !after.has(id));
+    if (!added.length && !removed.length) return false;
+    this.selectedIds = nodes;
+    this.selectedConnectorIds = connectors;
+    this.selectionAnnouncement = after.size
+      ? `${after.size} selected`
+      : 'Selection cleared';
     this.emit('selection-change', {
-      ids: this.selectedIds,
-      connectorIds: this.selectedConnectorIds,
+      ids: nodes,
+      connectorIds: connectors,
+      added,
+      removed,
+      current: [...after],
+      source,
     });
+    return true;
+  }
+
+  /** Whether a click or tap may change the selection. */
+  private userMaySelect(id?: string): boolean {
+    if (this.selectionMode === 'none') return false;
+    if (!id) return true;
+    const node = this.model.getNode(id);
+    return node?.data?.selectable !== false;
   }
 
   private layoutConnector(
@@ -1555,7 +1623,11 @@ export class WarDiagram extends WarElement {
 
   private activateConnector(id: string, add: boolean): void {
     this.emit('connector-click', { id });
-    if (this.connectorsSelectable) this.selectConnector(id, { add });
+    if (this.connectorsSelectable && this.userMaySelect())
+      this.selectConnector(id, {
+        add: add && this.selectionMode === 'multiple',
+        source: 'user',
+      });
     if (this.getConnector(id)?.data?.er === true && !add) {
       const at = this.lastPointerModel ?? { x: 0, y: 0 };
       this.openEditor({ kind: 'edge', id, x: at.x, y: at.y });
@@ -1997,7 +2069,8 @@ export class WarDiagram extends WarElement {
       this.pointerSelectedAt = event.timeStamp;
       if (pressed.connectorId)
         this.activateConnector(pressed.connectorId, event.shiftKey);
-      else this.clearSelection();
+      else if (this.clearOnBackgroundClick && this.userMaySelect())
+        this.clearSelection('user');
     }
     if (this.pointer?.id !== event.pointerId) return;
     if (this.draggedNode && !this.draggedNode.moved) {
@@ -2190,9 +2263,12 @@ export class WarDiagram extends WarElement {
     for (const node of snapshot.nodes) this.model.addNode(node);
     for (const connector of snapshot.connectors)
       this.model.addConnector(connector);
-    this.selectedConnectorIds = [];
     this.editor = undefined;
-    this.selectedIds = this.selectedIds.filter((id) => this.model.getNode(id));
+    this.commitSelection(
+      this.selectedIds.filter((id) => this.model.getNode(id)),
+      [],
+      'api',
+    );
     this.requestUpdate();
   }
 
@@ -2324,7 +2400,7 @@ export class WarDiagram extends WarElement {
         columns: [{ id: 'id', name: 'id', type: 'INTEGER', pk: true }],
       }),
     );
-    this.selectedIds = [id];
+    this.commitSelection([id], [], 'api');
     this.requestUpdate();
     this.emit('table-add', { id });
     return id;
@@ -2439,10 +2515,9 @@ export class WarDiagram extends WarElement {
     if (!this.selectedIds.length) return;
     this.record();
     for (const id of this.selectedIds) this.model.removeNode(id);
-    this.selectedIds = [];
     this.editor = undefined;
+    this.commitSelection([], this.selectedConnectorIds, 'api');
     this.requestUpdate();
-    this.emit('selection-change', { ids: [] });
   }
 
   /** Two quick presses at the same spot open an editor (or add a table on the empty canvas). */
@@ -2603,7 +2678,7 @@ export class WarDiagram extends WarElement {
         <button
           type="button"
           @click=${() => {
-            this.selectedIds = [node.id];
+            this.commitSelection([node.id], [], 'user');
             this.removeSelection();
           }}
         >
@@ -2782,9 +2857,11 @@ export class WarDiagram extends WarElement {
 
   /** Selects every table. */
   selectAll(): void {
-    this.selectedIds = this.model.nodes.map((n) => n.id);
-    this.selectedConnectorIds = [];
-    this.emit('selection-change', { ids: this.selectedIds });
+    this.commitSelection(
+      this.model.nodes.map((n) => n.id),
+      [],
+      'api',
+    );
   }
 
   /** Copies the selected tables and the relationships between them. */
@@ -2838,9 +2915,8 @@ export class WarDiagram extends WarElement {
       })),
       connectors: clip.connectors,
     };
-    this.selectedIds = [...map.values()];
+    this.commitSelection([...map.values()], [], 'api');
     this.requestUpdate();
-    this.emit('selection-change', { ids: this.selectedIds });
     return this.selectedIds;
   }
 
@@ -3029,7 +3105,7 @@ export class WarDiagram extends WarElement {
         c.nullable ? 'NULL' : '',
       ].filter(Boolean);
     return svg`<g class="diagram-node er-node${this.connecting ? ' connecting' : ''}" data-node-id=${node.id}
-        role="button" tabindex="0"
+        role="button" tabindex="0" aria-selected=${selected ? 'true' : 'false'}
         aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}>
@@ -3059,14 +3135,17 @@ export class WarDiagram extends WarElement {
   }
 
   private selectNode(id: string, event: MouseEvent | KeyboardEvent): void {
-    const selected = event.shiftKey
-      ? this.selectedIds.includes(id)
-        ? this.selectedIds.filter((selectedId) => selectedId !== id)
-        : [...this.selectedIds, id]
-      : [id];
-    this.selectedIds = selected;
-    if (!event.shiftKey) this.selectedConnectorIds = [];
-    this.emitSelection();
+    if (!this.userMaySelect(id)) return;
+    const source = event.type === 'keydown' ? 'keyboard' : 'user';
+    if (event.shiftKey && this.selectionMode === 'multiple') {
+      this.commitSelection(
+        this.selectedIds.includes(id)
+          ? this.selectedIds.filter((selectedId) => selectedId !== id)
+          : [...this.selectedIds, id],
+        this.selectedConnectorIds,
+        source,
+      );
+    } else this.commitSelection([id], [], source);
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
@@ -3294,6 +3373,7 @@ export class WarDiagram extends WarElement {
         aria-label=${nodeLabel(node) || node.id}
         aria-roledescription=${`${geometry.shape} node`}
         aria-pressed=${selected ? 'true' : 'false'}
+        aria-selected=${selected ? 'true' : 'false'}
         aria-disabled=${node.disabled ? 'true' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}
@@ -3633,6 +3713,9 @@ export class WarDiagram extends WarElement {
               `
             : ''
         }
+        <span class="sr-only" role="status" aria-live="polite"
+          >${this.selectionAnnouncement}</span
+        >
         <span class="sr-only" aria-live="polite"
           >Visible area ${Math.round(visible.x)}, ${Math.round(visible.y)}</span
         >

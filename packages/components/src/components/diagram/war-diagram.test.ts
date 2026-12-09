@@ -1256,16 +1256,16 @@ test('DIAG-A03-F05 selects connectors by pointer, keyboard and API with a wide h
   element.clearSelection();
   expect(events).toEqual([
     ['war-connector-click', { id: 'one' }],
-    ['war-selection-change', { ids: [], connectorIds: ['one'] }],
+    ['war-selection-change', expect.objectContaining({ ids: [], connectorIds: ['one'] })],
     ['war-connector-click', { id: 'two' }],
-    ['war-selection-change', { ids: [], connectorIds: ['one', 'two'] }],
-    ['war-selection-change', { ids: [], connectorIds: [] }],
+    ['war-selection-change', expect.objectContaining({ ids: [], connectorIds: ['one', 'two'] })],
+    ['war-selection-change', expect.objectContaining({ ids: [], connectorIds: [] })],
     ['war-connector-click', { id: 'two' }],
-    ['war-selection-change', { ids: [], connectorIds: ['two'] }],
+    ['war-selection-change', expect.objectContaining({ ids: [], connectorIds: ['two'] })],
     ['war-connector-hover', { id: 'two' }],
     ['war-connector-hover', { id: null }],
-    ['war-selection-change', { ids: [], connectorIds: ['one'] }],
-    ['war-selection-change', { ids: [], connectorIds: [] }],
+    ['war-selection-change', expect.objectContaining({ ids: [], connectorIds: ['one'] })],
+    ['war-selection-change', expect.objectContaining({ ids: [], connectorIds: [] })],
   ]);
   element.connectorsSelectable = false;
   element.connectorHitWidth = 30;
