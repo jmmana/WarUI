@@ -7,6 +7,8 @@ export {
   type WarPaginationState,
   type WarPaginationRangeInfo,
   type WarPaginationBeforeChange,
+  type WarPaginationMessage,
+  type WarPaginationMessages,
   type WarPaginationVariant,
   type WarPaginationBreakpoint,
 } from './war-pagination.js';

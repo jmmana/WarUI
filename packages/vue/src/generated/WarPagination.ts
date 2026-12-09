@@ -6,6 +6,7 @@ import type {
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
   WarPaginationItem,
+  WarPaginationMessages,
   WarPaginationRangeInfo,
   WarPaginationSizeStrategy,
   WarPaginationSource,
@@ -118,6 +119,12 @@ type NativeElement = HTMLElement & {
   breakpointTarget?: 'container' | 'viewport';
   focusStrategy?: 'sequential' | 'roving';
   keyboardShortcuts?: boolean;
+  messages?: WarPaginationMessages | undefined;
+  numberingSystem?: string | undefined;
+  classNames?: Record<string, string> | undefined;
+  partStyles?: Record<string, string> | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  unstyled?: boolean;
 };
 
 export const WarPagination = defineComponent({
@@ -303,6 +310,20 @@ export const WarPagination = defineComponent({
       type: null as unknown as PropType<'sequential' | 'roving'>,
     },
     keyboardShortcuts: { type: Boolean, default: undefined },
+    messages: {
+      type: null as unknown as PropType<WarPaginationMessages | undefined>,
+    },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    classNames: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    partStyles: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    unstyled: { type: Boolean, default: undefined },
   },
   emits: {
     'page-change': (
@@ -353,6 +374,10 @@ export const WarPagination = defineComponent({
     refresh: (event: CustomEvent<WarPaginationState>) =>
       event instanceof CustomEvent,
     restored: (event: CustomEvent<{ page: number; pageSize: number }>) =>
+      event instanceof CustomEvent,
+    'locale-load': (event: CustomEvent<{ locale: string }>) =>
+      event instanceof CustomEvent,
+    'locale-error': (event: CustomEvent<{ locale: string; error: unknown }>) =>
       event instanceof CustomEvent,
     'page-corrected': (
       event: CustomEvent<{ requested: number; applied: number }>,
@@ -526,6 +551,13 @@ export const WarPagination = defineComponent({
           node.focusStrategy = props.focusStrategy;
         if (props.keyboardShortcuts !== undefined)
           node.keyboardShortcuts = props.keyboardShortcuts;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
+        if (props.partStyles !== undefined) node.partStyles = props.partStyles;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
       },
       { flush: 'post' },
     );
@@ -623,6 +655,14 @@ export const WarPagination = defineComponent({
             event: CustomEvent<{ page: number; pageSize: number }>,
           ) => {
             emit('restored', event);
+          },
+          'on:war-locale-load': (event: CustomEvent<{ locale: string }>) => {
+            emit('locale-load', event);
+          },
+          'on:war-locale-error': (
+            event: CustomEvent<{ locale: string; error: unknown }>,
+          ) => {
+            emit('locale-error', event);
           },
           'on:war-page-corrected': (
             event: CustomEvent<{ requested: number; applied: number }>,

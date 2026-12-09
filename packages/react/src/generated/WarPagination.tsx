@@ -7,6 +7,7 @@ import type {
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
   WarPaginationItem,
+  WarPaginationMessages,
   WarPaginationRangeInfo,
   WarPaginationSizeStrategy,
   WarPaginationSource,
@@ -120,6 +121,12 @@ type NativeElement = HTMLElement & {
   breakpointTarget?: 'container' | 'viewport';
   focusStrategy?: 'sequential' | 'roving';
   keyboardShortcuts?: boolean;
+  messages?: WarPaginationMessages | undefined;
+  numberingSystem?: string | undefined;
+  classNames?: Record<string, string> | undefined;
+  partStyles?: Record<string, string> | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  unstyled?: boolean;
 };
 
 export interface WarPaginationProps extends Omit<
@@ -219,6 +226,12 @@ export interface WarPaginationProps extends Omit<
   | 'breakpointTarget'
   | 'focusStrategy'
   | 'keyboardShortcuts'
+  | 'messages'
+  | 'numberingSystem'
+  | 'classNames'
+  | 'partStyles'
+  | 'density'
+  | 'unstyled'
   | 'onPageChange'
   | 'onPageSizeChange'
   | 'onChange'
@@ -238,6 +251,8 @@ export interface WarPaginationProps extends Omit<
   | 'onPrefetch'
   | 'onRefresh'
   | 'onRestored'
+  | 'onLocaleLoad'
+  | 'onLocaleError'
   | 'onPageCorrected'
   | 'onConfigWarning'
 > {
@@ -338,6 +353,12 @@ export interface WarPaginationProps extends Omit<
   breakpointTarget?: 'container' | 'viewport';
   focusStrategy?: 'sequential' | 'roving';
   keyboardShortcuts?: boolean;
+  messages?: WarPaginationMessages | undefined;
+  numberingSystem?: string | undefined;
+  classNames?: Record<string, string> | undefined;
+  partStyles?: Record<string, string> | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  unstyled?: boolean;
   onPageChange?: (
     event: CustomEvent<{
       page: number;
@@ -374,6 +395,10 @@ export interface WarPaginationProps extends Omit<
   onPrefetch?: (event: CustomEvent<{ page: number }>) => void;
   onRefresh?: (event: CustomEvent<WarPaginationState>) => void;
   onRestored?: (event: CustomEvent<{ page: number; pageSize: number }>) => void;
+  onLocaleLoad?: (event: CustomEvent<{ locale: string }>) => void;
+  onLocaleError?: (
+    event: CustomEvent<{ locale: string; error: unknown }>,
+  ) => void;
   onPageCorrected?: (
     event: CustomEvent<{ requested: number; applied: number }>,
   ) => void;
@@ -478,6 +503,12 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       breakpointTarget,
       focusStrategy,
       keyboardShortcuts,
+      messages,
+      numberingSystem,
+      classNames,
+      partStyles,
+      density,
+      unstyled,
       onPageChange,
       onPageSizeChange,
       onChange,
@@ -497,6 +528,8 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       onPrefetch,
       onRefresh,
       onRestored,
+      onLocaleLoad,
+      onLocaleError,
       onPageCorrected,
       onConfigWarning,
       ...attributes
@@ -625,6 +658,12 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       if (focusStrategy !== undefined) node.focusStrategy = focusStrategy;
       if (keyboardShortcuts !== undefined)
         node.keyboardShortcuts = keyboardShortcuts;
+      if (messages !== undefined) node.messages = messages;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (classNames !== undefined) node.classNames = classNames;
+      if (partStyles !== undefined) node.partStyles = partStyles;
+      if (density !== undefined) node.density = density;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       const handleonPageChange = (event: Event) => {
         onPageChange?.(
           event as CustomEvent<{
@@ -716,6 +755,16 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
         onRestored?.(event as CustomEvent<{ page: number; pageSize: number }>);
       };
       node.addEventListener('war-restored', handleonRestored);
+      const handleonLocaleLoad = (event: Event) => {
+        onLocaleLoad?.(event as CustomEvent<{ locale: string }>);
+      };
+      node.addEventListener('war-locale-load', handleonLocaleLoad);
+      const handleonLocaleError = (event: Event) => {
+        onLocaleError?.(
+          event as CustomEvent<{ locale: string; error: unknown }>,
+        );
+      };
+      node.addEventListener('war-locale-error', handleonLocaleError);
       const handleonPageCorrected = (event: Event) => {
         onPageCorrected?.(
           event as CustomEvent<{ requested: number; applied: number }>,
@@ -752,6 +801,8 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
         node.removeEventListener('war-prefetch', handleonPrefetch);
         node.removeEventListener('war-refresh', handleonRefresh);
         node.removeEventListener('war-restored', handleonRestored);
+        node.removeEventListener('war-locale-load', handleonLocaleLoad);
+        node.removeEventListener('war-locale-error', handleonLocaleError);
         node.removeEventListener('war-page-corrected', handleonPageCorrected);
         node.removeEventListener('war-config-warning', handleonConfigWarning);
       };
