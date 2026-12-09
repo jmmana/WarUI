@@ -36,6 +36,10 @@ const EVENTS = [
   'war-open',
   'war-close',
   'war-virtual-range',
+  'war-tag-remove',
+  'war-tag-click',
+  'war-clear',
+  'war-reorder',
 ];
 
 /** Builds the example factory of one listbox element (autocomplete, multi-select). */
