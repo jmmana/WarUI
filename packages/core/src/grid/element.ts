@@ -79,6 +79,7 @@ import {
   type WarGridColumnGroups,
 } from './element-column-groups.js';
 import { mountElementServerBlocks } from './element-server-blocks.js';
+import { wrapServerData } from './element-server-extras.js';
 import {
   createElementChanges,
   type ElementChanges,
@@ -1756,7 +1757,10 @@ function createClass(): CustomElementConstructor {
     private mountServer(grid: GridApi<Row>, view: GridView<Row>): void {
       let failure: unknown;
       let shown = this.pageAt;
-      const data = this.remoteData!;
+      const extras = wrapServerData(this.remoteData!, view.element, () =>
+        this.activeLocale(),
+      );
+      const data = extras.data;
       const blocks = data.mode === 'infinite' || data.mode === 'window';
       const options = {
         data,
@@ -1798,6 +1802,7 @@ function createClass(): CustomElementConstructor {
       const pager = blocks ? undefined : this.drawPager(view, server.query);
       this.releases.push(() => {
         server.destroy();
+        extras.destroy();
         pager?.drawn.destroy();
         pager?.host.remove();
         this.server = undefined;

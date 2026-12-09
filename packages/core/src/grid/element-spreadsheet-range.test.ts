@@ -65,7 +65,9 @@ describe('range from code and headers (GRID-A12-F04, F05)', () => {
     const grid = mount();
     const events: number[] = [];
     grid.addEventListener('war-range-change', (e) =>
-      events.push((e as CustomEvent).detail?.cells),
+      events.push(
+        (e as CustomEvent<{ cells: number } | undefined>).detail?.cells ?? 0,
+      ),
     );
     grid.rangeApi!.select({ top: 0, left: 1, bottom: 2, right: 2 });
     expect(grid.rangeApi!.get()).toEqual({
