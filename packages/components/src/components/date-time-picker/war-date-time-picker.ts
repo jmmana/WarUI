@@ -96,6 +96,15 @@ import {
   type WarDateTimePickerReversePolicy,
 } from './range-extras.js';
 import { extraPickerStyles } from './more-styles.js';
+import { ZoneController } from './zones-ui.js';
+import type {
+  OffsetLabelFormat,
+  WarDateTimePickerValueMode,
+  WarDateTimePickerZoneFallback,
+  WarDateTimePickerZoneProvider,
+  ZoneMessageKey,
+} from './zones.js';
+import { expressInstant } from './zones.js';
 export type {
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,
@@ -622,6 +631,31 @@ export class WarDateTimePicker extends WarElement {
     formatValue: { attribute: false },
     headerFormats: { attribute: false },
     zoneDisplay: { attribute: 'zone-display' },
+    displayTimeZone: { attribute: 'display-time-zone' },
+    valueTimeZone: { attribute: 'value-time-zone' },
+    valueMode: { attribute: 'value-mode' },
+    timeZoneFallback: { attribute: 'time-zone-fallback' },
+    showOffsetLabel: { type: Boolean, attribute: 'show-offset-label' },
+    offsetLabelFormat: { attribute: 'offset-label-format' },
+    showZoneSelector: { type: Boolean, attribute: 'show-zone-selector' },
+    zoneChoices: { attribute: false },
+    zoneSearch: { type: Boolean, attribute: 'zone-search' },
+    zoneGroupBy: { attribute: 'zone-group-by' },
+    zoneLabelFormatter: { attribute: false },
+    zoneChangePolicy: { attribute: 'zone-change-policy' },
+    gapPolicy: { attribute: 'gap-policy' },
+    overlapPolicy: { attribute: 'overlap-policy' },
+    preserveInboundFormat: {
+      type: Boolean,
+      attribute: 'preserve-inbound-format',
+    },
+    allowZoneInInput: { type: Boolean, attribute: 'allow-zone-in-input' },
+    abbreviationMap: { attribute: false },
+    timeZoneProvider: { attribute: false },
+    offsetLabelRounding: { attribute: 'offset-label-rounding' },
+    announceAdjustments: { type: Boolean, attribute: 'announce-adjustments' },
+    announcementVerbosity: { attribute: 'announcement-verbosity' },
+    zoneMessages: { attribute: false },
     parsePreview: { type: Boolean, attribute: 'parse-preview' },
     popupOffset: { type: Number, attribute: 'popup-offset' },
     keepOnOutside: { type: Boolean, attribute: 'keep-on-outside' },
@@ -1177,6 +1211,62 @@ export class WarDateTimePicker extends WarElement {
   declare formatValue: ((date: Date, text: string) => string) | undefined;
   declare headerFormats: WarDateTimePickerHeaderFormats | undefined;
   declare zoneDisplay: 'offset' | 'name' | undefined;
+  declare displayTimeZone: string | undefined;
+  declare valueTimeZone: string | undefined;
+  declare valueMode: WarDateTimePickerValueMode | undefined;
+  declare timeZoneFallback: WarDateTimePickerZoneFallback | undefined;
+  declare showOffsetLabel: boolean | undefined;
+  declare offsetLabelFormat: OffsetLabelFormat | undefined;
+  declare showZoneSelector: boolean | undefined;
+  declare zoneChoices: readonly string[] | undefined;
+  declare zoneSearch: boolean | undefined;
+  declare zoneGroupBy: 'region' | 'offset' | 'none' | undefined;
+  declare zoneLabelFormatter:
+    ((id: string, offset: string) => string) | undefined;
+  declare zoneChangePolicy: 'keep-instant' | 'keep-wall' | undefined;
+  declare gapPolicy: 'forward' | 'backward' | 'reject' | undefined;
+  declare overlapPolicy: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
+  declare preserveInboundFormat: boolean | undefined;
+  declare allowZoneInInput: boolean | undefined;
+  declare abbreviationMap: Readonly<Record<string, number>> | undefined;
+  declare timeZoneProvider: WarDateTimePickerZoneProvider | undefined;
+  declare offsetLabelRounding: 'round' | 'truncate' | 'seconds' | undefined;
+  declare announceAdjustments: boolean | undefined;
+  declare announcementVerbosity: 'terse' | 'verbose' | undefined;
+  declare zoneMessages: Partial<Record<ZoneMessageKey, string>> | undefined;
+  /** The IANA zone dates are shown in, after aliases and the fallback. */
+  get resolvedDisplayTimeZone(): string {
+    return this.zones.displayZone();
+  }
+  /** The offset (minutes) kept from the inbound value in `offset` mode. */
+  get preservedOffset(): number | null {
+    return this.zones.preservedOffset;
+  }
+  /** Commits a wall-clock time in the display zone under `gapPolicy` and `overlapPolicy`. */
+  pickWallTime(wall: number): void {
+    this.zones.pickWall(wall);
+  }
+  /** Answers the repeated-time prompt of `overlapPolicy="prompt"`. */
+  chooseOverlap(which: 'earlier' | 'later'): void {
+    this.zones.choose(which);
+  }
+  setZoneInstant(instant: number): void {
+    const current = this.value ?? this.model?.value;
+    this.value =
+      typeof current === 'string'
+        ? expressInstant(instant, { mode: 'utc' })
+        : new Date(instant);
+  }
+  announceZone(text: string): void {
+    this.live = text;
+    this.emit('announce', { message: text });
+  }
+  zoneInstant(): number | null {
+    return this.model?.ms ?? null;
+  }
+  protected readonly zones = new ZoneController(this, (name, detail) =>
+    this.emit(name, detail),
+  );
   declare parsePreview: boolean | undefined;
   declare popupOffset: number | undefined;
   declare keepOnOutside: boolean | undefined;
@@ -3053,6 +3143,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private config(): DateTimeConfig {
+    this.zones.capture(this.value);
     const plain = this.plainValues;
     const valueType: ValueType | 'auto' =
       plain && this.mode === 'date'
@@ -3069,7 +3160,11 @@ export class WarDateTimePicker extends WarElement {
       defaultValue: this.defaultValue,
       valueType: floating && valueType === 'auto' ? 'iso' : valueType,
       isoFormat: floating ? 'local' : this.isoFormat,
-      timeZone: floating ? 'UTC' : this.timeZone,
+      timeZone: floating
+        ? 'UTC'
+        : this.displayTimeZone === undefined
+          ? this.timeZone
+          : this.zones.displayZone(),
       required: this.required,
       normalizeOnReceive: this.normalizeOnReceive,
       preserveTimeOnDateChange: this.preserveTimeOnDateChange,
@@ -3144,6 +3239,7 @@ export class WarDateTimePicker extends WarElement {
             ? this.formatMs(this.model.displayMs)
             : undefined,
           validity: this.model?.validity,
+          ...this.zones.detail(this.model?.ms ?? null),
         });
       },
       onInvalid: (d) => this.emit('invalid', d),
@@ -4078,6 +4174,16 @@ export class WarDateTimePicker extends WarElement {
   parsedWith: string | undefined;
 
   private parseText(
+    text: string,
+  ): { wall: number } | { reason: InvalidReason } | 'empty' {
+    const typed = this.zones.convertTyped(text);
+    const parsed = this.parseTextBase(typed.text);
+    if (typed.shift && parsed !== 'empty' && 'wall' in parsed)
+      return { wall: typed.shift(parsed.wall) };
+    return parsed;
+  }
+
+  private parseTextBase(
     text: string,
   ): { wall: number } | { reason: InvalidReason } | 'empty' {
     let trimmed = fromDigits(text.trim(), this.numberingSystem);
@@ -6551,7 +6657,7 @@ export class WarDateTimePicker extends WarElement {
             </div>`
           : nothing
       }
-      ${error} ${live}`;
+      ${this.zones.render()} ${error} ${live}`;
     if (!popup)
       return html`<div
         part="inline"
