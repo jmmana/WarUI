@@ -324,9 +324,9 @@ describe('COPY-A08-F09 bidirectional data adapters', () => {
       },
     });
     expect(apiModel.value).toBe('curl https://example.com');
-    expect(apiResponseCopyAdapter.fromModel(apiModel).data?.attributes?.snippet).toBe(
-      'curl https://example.com',
-    );
+    expect(
+      apiResponseCopyAdapter.fromModel(apiModel).data?.attributes?.snippet,
+    ).toBe('curl https://example.com');
 
     const custom = createCopyAdapter<{ code: string }>({
       name: 'custom-code',
@@ -367,9 +367,7 @@ describe('COPY-A08-F10 portals and micro-frontends scoped registration', () => {
     expect(warnSpy).toHaveBeenCalled();
 
     expect(() => defineWarCopyButton('invalidtag')).toThrow(RangeError);
-    expect(registerCopyButton({ prefix: 'team-x' })).toBe(
-      'team-x-copy-button',
-    );
+    expect(registerCopyButton({ prefix: 'team-x' })).toBe('team-x-copy-button');
   });
 });
 
@@ -383,6 +381,7 @@ describe('COPY-A08-F11 lazy loading and bundlers', () => {
     expect(pkgJson.sideEffects).toEqual([
       './dist/index.js',
       './dist/components/**/war-*.js',
+      './dist/ssr.js',
     ]);
   });
 });

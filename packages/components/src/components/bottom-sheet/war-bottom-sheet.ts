@@ -2,6 +2,7 @@ import { Messages } from '@warlockcode/warui-core';
 import { html, nothing, type PropertyValues } from 'lit';
 import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
+import { onServer, releaseServerDialog } from '../../base/server-dialog.js';
 import { enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -2132,6 +2133,7 @@ export class WarBottomSheet extends WarElement {
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>('dialog');
     if (!dialog || !this.isConnected) return;
     const wanted = this.phase !== 'closed';
+    if (wanted) releaseServerDialog(dialog);
     if (wanted && !dialog.open) {
       // Only a modal, uncontained sheet may make the page inert.
       if (this.modal && !this.contained) dialog.showModal();
@@ -2388,6 +2390,9 @@ export class WarBottomSheet extends WarElement {
           : nothing
       }
       <dialog
+        ?open=${onServer() && this.open}
+        ?data-ssr=${onServer() && this.open}
+        ?data-visible=${onServer() && this.open}
         class="root ${this.hasAttribute('data-instant') ? 'instant' : ''}"
         role="dialog"
         aria-modal=${this.modal && !this.contained ? 'true' : 'false'}

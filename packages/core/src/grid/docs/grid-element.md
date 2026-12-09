@@ -83,10 +83,17 @@ Element, after `defineWarGrid()`:
 | `treeApi`, `detailApi`  |                  | The `createTreeGrid` kit and the `createDetailPanels` controller while set                                                                                                                                               |
 | `groupingApi`           |                  | The `createRowGrouping` kit while grouping is on: `expandAll`, `collapseAll`, `setGroupBy`, `setFilter`...                                                                                                               |
 | `validation`            |                  | `WarGridValidationOptions`: `rules`, `validators`, `warnings`, `rowValidators`, `gridValidators`, `trigger`, `invalidEdit`, `savePolicy`, `summary`. `validationApi`: `validate`, `save`, `setServerErrors`, `getIssues` |
-| `toolbar`               |                  | `WarGridToolbarOptions`: `search`, `density`, `columns` chooser, `items`                                                                                                                                                 |
+| `changes`               |                  | `WarGridChangesOptions`: pending changes, undo, validated paste, `sync` (rollback, retry, conflicts, log). `changesApi` while set                                                                                        |
+| `sideBar`               |                  | `true` or `WarGridSideBarOptions`: `position`, `panels` (`columns`, `filters`, your own), `defaultPanel`, `width`, `minWidth`, `maxWidth`, `resizable`, `hiddenByDefault`                                                |
+| `commands`              |                  | `WarGridCommand[]`: `id`, `label`, `category`, `shortcut`, `isEnabled`, `run`, `allowInEditor`                                                                                                                           |
+| `commandPalette`        |                  | `true` or `{ shortcut, maxResults, recentCount, global }`; `Mod+K` by default                                                                                                                                            |
+| `menuOptions`           |                  | `{ typeahead, loop, touch: { longPressMs, presentation, sheetBreakpoint } }` for every grid menu                                                                                                                         |
+| `persistence`           |                  | `{ key, storage, include }`: keeps the chrome state in `localStorage`, `sessionStorage` or your own storage                                                                                                              |
+| `toolbar`               |                  | `WarGridToolbarOptions`: `search`, `density`, `columns` chooser, `export`, `items`                                                                                                                                       |
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
 | `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
+| `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
 | `label`                 | `label`          | Accessible name of the grid                                                                                                                                                                                              |
@@ -100,19 +107,84 @@ pinning, visibility, group headers over `createColumnLayout`) and
 Tab/Enter over `createEditStore`, with `createInputEditor` and
 `createChoiceEditor`).
 
-Two bindings connect kits that own their rows or columns:
-`attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
-pinning, visibility, group headers over `createColumnLayout`) and
-`attachPopupEditing(element, { rows, fields })` (editors, validation messages,
-Tab/Enter over `createEditStore`, with `createInputEditor` and
-`createChoiceEditor`).
+With `validation.invalidEdit: 'block'` (default) a refused value is never
+written: the checks run before the write, and asynchronous ones hold it until
+they pass. Hiding a column calls `api.setColumnsHidden`, so the grid keeps its
+sorting, widths, filters, selection and scroll.
+
+`changes` compares the rows against a confirmed baseline, so a value typed back
+is clean again. A new `rowData` array is a new baseline. `sync.send(change,
+{ signal, attempt, version })` stores one row; reject with `{ status, message,
+server, errors }`. The log stays in memory and is never sent anywhere.
+
+Rows need a stable id (`getRowId` or an `id` field): without one a row is known
+by its position, which a deletion shifts. When `send` resolves with a row that
+has another id (a key assigned by the server), the row and its history follow
+it. Assigning a new `changes` object with the same shape, as a framework does on
+every render, keeps the pending changes and the history; only adding or removing
+`sync` starts again. With `sync.mode: 'auto'` a value is sent after its
+validators ran. `changes` cannot be combined with `grouping`, `treeData` or
+`detail`, which replace the rows of the grid: the element reports `war-error`.
+
+`validationFromJsonSchema(schema)` and `validationFromAnnotations(metadata)`
+return parts of `validation`; Angular validators come from
+`@warlockcode/warui-angular/validators`.
+
+| JSON Schema keyword                                                                        | Becomes                                   |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `type`, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `enum`, `format: email` | cell rules                                |
+| `required`                                                                                 | `required` rule                           |
+| `dependentRequired`                                                                        | row validator                             |
+| anything else                                                                              | listed in `unsupported` (`strict` throws) |
+
+The DataAnnotations contract is `{ version: 1, fields: { name: [{ type,
+errorMessage, ...parameters }] } }` with `Required`, `Range` (`minimum`,
+`maximum`), `StringLength` (`maximumLength`, `minimumLength`), `MinLength` and
+`MaxLength` (`length`), `RegularExpression` (`pattern`) and `EmailAddress`.
 
 Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
-`scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
+`scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`,
+`registerCommand(command)`, `unregisterCommand(id)`, `executeCommand(id, args?)`,
+`openCommandPalette()`, `openToolPanel(id)`, `closeToolPanel()`,
+`getOpenedToolPanel()`, `refreshToolPanel(id)`, `exportData(format, options?)`,
+`getChromeState()`, `applyChromeState(state)`.
+
+### Menus, sidebar, commands and export
+
+Every grid menu is an ARIA menu with one item in the tab order, arrows, Home,
+End, typeahead, Escape and Tab. `PopupMenuItem` takes `separator`, `shortcut`
+and `command`. A long press opens the menu on touch screens; under
+`sheetBreakpoint` it is a bottom sheet whose submenus open as their own view.
+In a popover a submenu is listed indented under its parent, not as a flyout.
+
+A command is written once (`commands` or `registerCommand`) and is used by its
+`shortcut`, by the palette, by a menu item (`{ id, label: '', command }`) and by
+a toolbar item (`{ id, command }`): they share its label and enabled state.
+`builtInCommandIds` lists the built-in ones (columns, sorting, filters,
+density, panels, export). Shortcuts do not fire in a cell editor unless
+`allowInEditor` is set.
+
+The `columns` panel hides, shows and reorders columns (reordering assigns
+`columns`, so it needs that property) and, while `grouping` is set, adds and
+removes row groups with buttons; it has no drag and drop and no column tree.
+The `filters` panel edits `filterModel`, the same model as the filter row; it
+does not host the typed filters of `filters`. There is no pivot panel.
+
+`exportData` and `toolbar.export` write CSV, TSV and JSON themselves and load
+the XLSX writer on demand. `onBeforeExport` cancels any format and replaces the
+rows of all but XLSX.
+
+`getChromeState()` returns `{ version: 1, density, sideBar: { open, width },
+recentCommands }`. A state of another version is ignored. With `persistence` it
+is written 300 ms after the last change and read once when the element
+connects. Nothing is sent over the network.
 
 Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-group-change`,
-`war-group-expand-change`, `war-tree-expand-change`, `war-validation-change`, `war-error`.
+`war-group-expand-change`, `war-tree-expand-change`, `war-validation-change`,
+`war-changes-change`, `war-save-error`, `war-menu-open`, `war-menu-focus`,
+`war-tool-panel-change`, `war-tool-panel-resize`, `war-command-execute`,
+`war-export`, `war-chrome-state-change`, `war-error`.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need

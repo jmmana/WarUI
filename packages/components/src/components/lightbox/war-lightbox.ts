@@ -646,7 +646,8 @@ export class WarLightbox extends WarElement {
     return this.view.zoom;
   }
 
-  private typeOf(item: WarLightboxItem): WarLightboxType {
+  /** The type the element detects for `item`, using its `typeRules`. Read-only. */
+  typeOf(item: WarLightboxItem): WarLightboxType {
     return detectType(item, this.typeRules ?? []);
   }
 

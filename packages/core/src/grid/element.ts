@@ -41,6 +41,24 @@ import {
   type WarGridValidation,
   type WarGridValidationOptions,
 } from './element-validation.js';
+import { warGridTexts, type WarGridTexts } from './element-texts.js';
+import {
+  createElementChanges,
+  type ElementChanges,
+  type WarGridChanges,
+  type WarGridChangesOptions,
+} from './element-changes.js';
+import {
+  createWorkspace,
+  type WarGridChromeState,
+  type WarGridCommand,
+  type WarGridCommandPaletteOptions,
+  type WarGridExportFormat,
+  type WarGridExportOptions,
+  type WarGridMenuOptions,
+  type WarGridPersistenceOptions,
+  type WarGridSideBarOptions,
+} from './element-workspace.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
 import {
@@ -216,10 +234,18 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   validation: WarGridValidationOptions<TRow> | undefined;
   /** Issues, `validate()`, `save()` and server errors while `validation` is set. */
   readonly validationApi: WarGridValidation<TRow> | undefined;
+  /** Pending changes, undo, paste, saving and conflicts. */
+  changes: WarGridChangesOptions | undefined;
+  /** The change set, history and save methods, while `changes` is set. */
+  readonly changesApi: WarGridChanges | undefined;
   /** Toolbar above the grid: search, density, column chooser, your buttons. */
   toolbar: WarGridToolbarOptions | undefined;
   /** Status bar under the grid: row count, selection and aggregates. */
   statusBar: boolean | WarGridStatusBarOptions | undefined;
+  /** Language of the built-in texts (`en`, `es`). Defaults to the closest `lang`. Attribute: `locale`. */
+  locale: string | undefined;
+  /** Overrides any built-in text: toolbar, menus, status bar, validation. */
+  localeText: Partial<WarGridTexts> | undefined;
   /** Menu on each column header (right click or Shift+F10). */
   headerMenu: WarGridHeaderMenu | undefined;
   /** Context menu of the cells. */
@@ -246,6 +272,35 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   readonly api: GridApi<TRow> | undefined;
   /** The renderer, while connected. */
   readonly view: GridView<TRow> | undefined;
+  /** Sidebar with tool panels: columns, filters and your own. */
+  sideBar: boolean | WarGridSideBarOptions | undefined;
+  /** Your commands: shown in the palette, usable from menus, the toolbar and shortcuts. */
+  commands: readonly WarGridCommand[] | undefined;
+  /** Palette that searches every command (`Mod+K`). */
+  commandPalette: boolean | WarGridCommandPaletteOptions | undefined;
+  /** Keyboard and touch behavior of the menus. */
+  menuOptions: WarGridMenuOptions | undefined;
+  /** Keeps density, sidebar and recent commands in a storage. */
+  persistence: WarGridPersistenceOptions | undefined;
+  registerCommand(command: WarGridCommand): void;
+  unregisterCommand(id: string): boolean;
+  /** Runs a command; false when it does not exist or is disabled. */
+  executeCommand(id: string, args?: unknown): boolean;
+  openCommandPalette(): void;
+  /** Opens a panel of the sidebar and moves focus into it. */
+  openToolPanel(id: string): boolean;
+  closeToolPanel(): void;
+  getOpenedToolPanel(): string | null;
+  /** Draws an open panel again. */
+  refreshToolPanel(id: string): void;
+  /** Writes the rows as a file or to the clipboard; false when cancelled. */
+  exportData(
+    format: WarGridExportFormat,
+    options?: WarGridExportOptions,
+  ): Promise<boolean>;
+  getChromeState(): WarGridChromeState;
+  /** Applies the keys a state has; the rest stays. */
+  applyChromeState(state: Partial<WarGridChromeState>): void;
   /** Re-reads the grid and redraws. State changes redraw on their own. */
   refresh(): void;
   startEditing(rowId: string, columnId: string): boolean;
@@ -268,6 +323,7 @@ function createClass(): CustomElementConstructor {
       'page-size',
       'filterable',
       'quick-filter',
+      'locale',
     ];
 
     private currentView: GridView<Row> | undefined;
@@ -311,6 +367,221 @@ function createClass(): CustomElementConstructor {
     private status: boolean | WarGridStatusBarOptions | undefined;
     private headMenu: WarGridHeaderMenu | undefined;
     private cellMenu: WarGridContextMenu | undefined;
+    private trackOpts: WarGridChangesOptions | undefined;
+    private tracking: ElementChanges | undefined;
+    private language: string | undefined;
+    private words: Partial<WarGridTexts> | undefined;
+    private side: boolean | WarGridSideBarOptions | undefined;
+    private cmds: readonly WarGridCommand[] | undefined;
+    private palette: boolean | WarGridCommandPaletteOptions | undefined;
+    private menus: WarGridMenuOptions | undefined;
+    private persist: WarGridPersistenceOptions | undefined;
+    private readonly space = createWorkspace(
+      this,
+      () => ({
+        sideBar: this.side,
+        commands: this.cmds,
+        commandPalette: this.palette,
+        menu: this.menus,
+        exporting:
+          typeof this.tools?.export === 'object'
+            ? this.tools.export
+            : this.tools?.export
+              ? {}
+              : undefined,
+        persistence: this.persist,
+      }),
+      () => this.texts(),
+      (name, detail) => this.emit(name, detail),
+    );
+
+    get sideBar(): boolean | WarGridSideBarOptions | undefined {
+      return this.side;
+    }
+    set sideBar(value: boolean | WarGridSideBarOptions | undefined | null) {
+      const next = value ?? undefined;
+      if (
+        typeof next === 'object' && typeof this.side === 'object'
+          ? sameShallow(this.side, next)
+          : this.side === next
+      )
+        return;
+      this.side = next;
+      this.remount();
+    }
+    get commands(): readonly WarGridCommand[] | undefined {
+      return this.cmds;
+    }
+    set commands(value: readonly WarGridCommand[] | undefined | null) {
+      // Read when a menu, the palette or a shortcut needs them.
+      this.cmds = value ?? undefined;
+    }
+    get commandPalette(): boolean | WarGridCommandPaletteOptions | undefined {
+      return this.palette;
+    }
+    set commandPalette(
+      value: boolean | WarGridCommandPaletteOptions | undefined | null,
+    ) {
+      this.palette = value ?? undefined;
+    }
+    get menuOptions(): WarGridMenuOptions | undefined {
+      return this.menus;
+    }
+    set menuOptions(value: WarGridMenuOptions | undefined | null) {
+      this.menus = value ?? undefined;
+    }
+    get persistence(): WarGridPersistenceOptions | undefined {
+      return this.persist;
+    }
+    set persistence(value: WarGridPersistenceOptions | undefined | null) {
+      this.persist = value ?? undefined;
+    }
+    registerCommand(command: WarGridCommand): void {
+      this.space.registerCommand(command);
+    }
+    unregisterCommand(id: string): boolean {
+      return this.space.unregisterCommand(id);
+    }
+    executeCommand(id: string, args?: unknown): boolean {
+      return this.space.executeCommand(id, args);
+    }
+    openCommandPalette(): void {
+      this.space.openCommandPalette();
+    }
+    openToolPanel(id: string): boolean {
+      return this.space.openToolPanel(id);
+    }
+    closeToolPanel(): void {
+      this.space.closeToolPanel();
+    }
+    getOpenedToolPanel(): string | null {
+      return this.space.getOpenedToolPanel();
+    }
+    refreshToolPanel(id: string): void {
+      this.space.refreshToolPanel(id);
+    }
+    exportData(
+      format: WarGridExportFormat,
+      options?: WarGridExportOptions,
+    ): Promise<boolean> {
+      return this.space.exportData(format, options);
+    }
+    getChromeState(): WarGridChromeState {
+      return this.space.getChromeState();
+    }
+    applyChromeState(state: Partial<WarGridChromeState>): void {
+      this.space.applyChromeState(state);
+    }
+
+    get changes(): WarGridChangesOptions | undefined {
+      return this.trackOpts;
+    }
+    set changes(value: WarGridChangesOptions | undefined | null) {
+      const next = value ?? undefined;
+      const before = this.trackOpts;
+      if (sameShallow(before, next)) return;
+      this.trackOpts = next;
+      // A new object with the same shape keeps the pending changes.
+      if (next && before && this.tracking?.update(next)) {
+        const chrome = (o: WarGridChangesOptions) =>
+          [
+            o.indicator !== false,
+            Boolean(o.controls),
+            Boolean(o.historyPanel),
+            Boolean(o.logPanel),
+            o.keyboard !== false,
+            Boolean(o.paste),
+          ].join();
+        if (chrome(next) !== chrome(before)) this.remount();
+        return;
+      }
+      this.tracking = next && this.createTracking(next);
+      this.tracking?.reset();
+      this.remount();
+    }
+    get changesApi(): WarGridChanges | undefined {
+      return this.tracking?.api;
+    }
+
+    private createTracking(options: WarGridChangesOptions): ElementChanges {
+      const live = () => {
+        const api = this.current;
+        return api && !api.isDisposed() ? api : undefined;
+      };
+      return createElementChanges(
+        options,
+        {
+          rows: () => live()?.getState().rows ?? [],
+          setRows: (rows) => {
+            live()?.setRows(rows);
+            live()?.flush();
+          },
+          idOf: (row, index) => this.idOf(row, index) ?? String(index),
+          columns: () => {
+            const editable = new Set(
+              this.definitions()
+                .filter((column) => column.editable)
+                .map((column) => column.id),
+            );
+            return (live()?.getColumns() ?? [])
+              .filter((column) => !column.hidden)
+              .map((column) => ({
+                id: column.id,
+                field: column.field ?? column.id,
+                header: column.header ?? column.id,
+                editable: editable.has(column.id),
+              }));
+          },
+          shownIds: () => {
+            const api = live();
+            if (!api) return [];
+            const rows = api.getState().rows;
+            return api
+              .getVisibleRows()
+              .map((row) => this.idOf(row, rows.indexOf(row)) ?? '');
+          },
+          activeCell: () => this.currentView?.getActiveCell(),
+          focus: (rowId, columnId) =>
+            void this.currentView?.focusRow(rowId, columnId),
+          checking: () => this.checking,
+          redraw: () => this.currentView?.refresh(),
+          changed: (changes, history) =>
+            this.emit('war-changes-change', { changes, history }),
+          saveFailed: (rowId, message) =>
+            this.emit('war-save-error', { rowId, message }),
+        },
+        () => this.texts(),
+      );
+    }
+
+    get locale(): string | undefined {
+      return this.language;
+    }
+    set locale(value: string | undefined | null) {
+      const next = value || undefined;
+      if (next === this.language) return;
+      this.language = next;
+      this.reflect('locale', next);
+      this.remount();
+    }
+    get localeText(): Partial<WarGridTexts> | undefined {
+      return this.words;
+    }
+    set localeText(value: Partial<WarGridTexts> | undefined | null) {
+      if (sameShallow(this.words, value ?? undefined)) return;
+      this.words = value ?? undefined;
+      this.remount();
+    }
+
+    private activeLocale(): string {
+      return (
+        this.language ?? this.closest('[lang]')?.getAttribute('lang') ?? 'en'
+      );
+    }
+
+    private texts(): WarGridTexts {
+      return { ...warGridTexts(this.activeLocale()).grid, ...this.words };
+    }
 
     get validation(): WarGridValidationOptions<Row> | undefined {
       return this.checks;
@@ -375,23 +646,19 @@ function createClass(): CustomElementConstructor {
             return id === undefined ? [] : [{ id, row }];
           });
         },
-        restore: (rowId, columnId, value) => {
-          const api = this.current;
-          const node = api?.getRowNode(rowId);
-          if (!api || !node) return;
-          const field =
-            api.getColumns().find((column) => column.id === columnId)?.field ??
-            columnId;
-          const rows = api.getState().rows.slice();
-          rows[node.index] = { ...node.data, [field]: value };
-          api.setRows(rows);
-        },
+        locale: () => this.activeLocale(),
+        header: (columnId) => this.columnOf(columnId)?.header ?? columnId,
+        field: (columnId) => this.columnOf(columnId)?.field ?? columnId,
         redraw: () => this.currentView?.refresh(),
         changed: (issues) => {
           this.drawChecks?.();
           this.emit('war-validation-change', { issues });
         },
       });
+    }
+
+    private columnOf(columnId: string): ColumnDef<Row> | undefined {
+      return this.current?.getColumns().find((item) => item.id === columnId);
     }
 
     private idOf(row: Row, index: number): string | undefined {
@@ -445,6 +712,9 @@ function createClass(): CustomElementConstructor {
           // Columns derived from the first row may change with the rows.
           if (this.cols || this.cfg?.columns) {
             this.current.setRows(this.rows());
+            // New rows from the application are the new confirmed state.
+            this.current.flush();
+            this.tracking?.reset();
             return;
           }
         } catch {
@@ -673,6 +943,11 @@ function createClass(): CustomElementConstructor {
           this.quick = value ?? '';
           this.applyFilter(true);
         }
+      } else if (name === 'locale') {
+        if ((value || undefined) !== this.language) {
+          this.language = value || undefined;
+          this.remount();
+        }
       } else if (name === 'selection-mode') {
         const before = this.selectionMode;
         this.mode = value ?? undefined;
@@ -709,6 +984,14 @@ function createClass(): CustomElementConstructor {
         'statusBar',
         'headerMenu',
         'contextMenu',
+        'locale',
+        'localeText',
+        'changes',
+        'sideBar',
+        'commands',
+        'commandPalette',
+        'menuOptions',
+        'persistence',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -785,7 +1068,9 @@ function createClass(): CustomElementConstructor {
     }
 
     private accessibleName(): string {
-      return this.name ?? this.getAttribute('aria-label') ?? 'Data grid';
+      return (
+        this.name ?? this.getAttribute('aria-label') ?? this.texts().gridLabel
+      );
     }
 
     private unwatch(): void {
@@ -952,7 +1237,7 @@ function createClass(): CustomElementConstructor {
       view.element.append(host);
       // The pager reports the row range; the footer keeps only its hints.
       view.element.classList.add('wg-paged');
-      const texts = { ...defaultGridViewTexts, ...this.hooks?.texts };
+      const texts = this.viewTexts();
       const drawn = mountGridPager(host, pager, {
         label: texts.pagerLabel,
         texts: {
@@ -976,6 +1261,14 @@ function createClass(): CustomElementConstructor {
         if (!grid.isDisposed()) pager.setPagination(false);
         pager.dispose();
       });
+    }
+
+    private viewTexts() {
+      return {
+        ...defaultGridViewTexts,
+        ...warGridTexts(this.activeLocale()).view,
+        ...this.hooks?.texts,
+      };
     }
 
     private teardown(): void {
@@ -1023,6 +1316,13 @@ function createClass(): CustomElementConstructor {
       this.treed = undefined;
       if (this.groupOpts && (this.treeOpts || this.detailOpts))
         throw new Error('grouping cannot be combined with treeData or detail');
+      if (
+        this.trackOpts &&
+        (this.groupOpts || this.treeOpts || this.detailOpts)
+      )
+        throw new Error(
+          'changes cannot be combined with grouping, treeData or detail',
+        );
       if (this.treeOpts || this.detailOpts) {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
@@ -1095,6 +1395,7 @@ function createClass(): CustomElementConstructor {
         }
         this.kept = undefined;
         this.mount();
+        this.tracking?.reset();
       } catch (error) {
         this.fail(error);
       }
@@ -1144,7 +1445,7 @@ function createClass(): CustomElementConstructor {
       for (const column of definitions)
         if (column.pinned) pinned[column.id] = column.pinned;
       const hasPinned = Object.keys(pinned).length > 0;
-      const texts = { ...defaultGridViewTexts, ...hooks.texts };
+      const texts = this.viewTexts();
       if (!this.showFilters) this.boxes.clear();
       const group = this.grouped;
       const tree = this.treed;
@@ -1168,25 +1469,41 @@ function createClass(): CustomElementConstructor {
             : hooks
       ) as WarGridViewOptions<Row>;
       const checking = this.checking;
+      const tracking = this.tracking;
+      const idOf = (row: Row) =>
+        this.idOf(row, grid.getState().rows.indexOf(row));
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
         ...(hasPinned && { pinned: () => pinned }),
         ...merged,
-        ...(checking && {
+        texts,
+        ...(checking?.blocks && {
+          interceptEdit: (change, apply) =>
+            checking.gate(
+              change.rowId,
+              change.columnId,
+              change.newValue,
+              apply,
+            ),
+        }),
+        ...((checking || tracking) && {
           cellClass: (row: Row, columnId: string, value: unknown) => {
-            const id = this.idOf(row, grid.getState().rows.indexOf(row));
-            if (id === undefined)
-              return merged.cellClass?.(row, columnId, value);
-            const issue = checking.issueOf(id, columnId);
+            const own = merged.cellClass?.(row, columnId, value);
+            const id = idOf(row);
+            if (id === undefined) return own;
+            const issue = checking?.issueOf(id, columnId);
             return [
-              merged.cellClass?.(row, columnId, value),
+              own,
+              tracking?.cellClass(id, columnId),
               issue &&
                 (issue.severity === 'error' ? 'is-invalid' : 'is-warning'),
-              checking.api.isPending(id, columnId) && 'is-pending',
+              checking?.api.isPending(id, columnId) && 'is-pending',
             ]
               .filter(Boolean)
               .join(' ');
           },
+        }),
+        ...(checking && {
           renderCell: (
             host: HTMLElement,
             row: Row,
@@ -1198,7 +1515,7 @@ function createClass(): CustomElementConstructor {
             const issue =
               id === undefined ? undefined : checking.issueOf(id, columnId);
             if (!issue) return false;
-            drawIssue(host, value, issue);
+            drawIssue(host, value, issue, this.texts());
             return true;
           },
         }),
@@ -1221,12 +1538,15 @@ function createClass(): CustomElementConstructor {
         onEdit: (edit) => {
           hooks.onEdit?.(edit);
           this.emit('war-cell-edit', edit);
-          void checking?.edited(
+          tracking?.edited(
             edit.rowId,
             edit.columnId,
-            edit.newValue,
             edit.oldValue,
+            edit.newValue,
           );
+          // With `changes` the check runs there, before an automatic save.
+          if (!tracking)
+            void checking?.edited(edit.rowId, edit.columnId, edit.newValue);
         },
         onActiveCellChange: (cell) => {
           hooks.onActiveCellChange?.(cell);
@@ -1252,16 +1572,21 @@ function createClass(): CustomElementConstructor {
       const element = this as unknown as WarGridElement<Row>;
       this.releases.push(
         mountChrome(element, {
+          texts: this.texts(),
           toolbar: this.tools,
           statusBar: this.status,
           headerMenu: this.headMenu,
           contextMenu: this.cellMenu,
+          workspace: this.space,
         }),
+        this.space.mount(view.element, view.gridElement),
       );
+      if (this.tracking)
+        this.releases.push(this.tracking.mount(view.element, view.gridElement));
       const checking = this.checking;
       if (!checking) return;
       if (this.checks?.summary) {
-        const summary = mountIssueSummary(element);
+        const summary = mountIssueSummary(element, this.texts());
         this.drawChecks = () => summary.draw(checking.api.getIssues());
         this.drawChecks();
         this.releases.push(() => {

@@ -3,6 +3,7 @@
  * `createValidationEngine`, warnings, pending state, a summary panel, a save
  * policy and server errors mapped to cells.
  */
+import type { WarGridTexts } from './element-texts.js';
 import { formatCellText } from './local-data.js';
 import {
   compileRule,
@@ -41,7 +42,7 @@ export interface WarGridValidationOptions<TRow extends object = Row> {
   ) => readonly Omit<WarGridValidationIssue, 'severity'>[])[];
   /** `edit` (default) checks an edited cell, `load` also checks every row on show, `manual` only on `validate()`. */
   readonly trigger?: 'edit' | 'load' | 'manual';
-  /** What an invalid edit does: `block` (default) restores the old value, `keep` leaves it marked. */
+  /** What an invalid edit does: `block` (default) never writes it, `keep` writes it and marks it. */
   readonly invalidEdit?: 'block' | 'keep';
   /** What `save()` does with errors: `block` (default), `warn` (asks `confirmSave`) or `allow`. */
   readonly savePolicy?: 'block' | 'warn' | 'allow';
@@ -78,8 +79,12 @@ export interface WarGridValidation<TRow extends object = Row> {
 
 export interface ValidationHost<TRow extends object> {
   rows(): readonly { readonly id: string; readonly row: TRow }[];
-  /** Restores a cell after a refused edit. */
-  restore(rowId: string, columnId: string, value: unknown): void;
+  /** Language of the built-in rule messages. */
+  locale(): string;
+  /** Header shown for a column, used as `{field}` in messages. */
+  header(columnId: string): string;
+  /** Row field a column writes. */
+  field(columnId: string): string;
   redraw(): void;
   changed(issues: readonly WarGridValidationIssue[]): void;
 }
@@ -95,15 +100,16 @@ export function createElementValidation<TRow extends object>(
     validators[columnId] = rules.map((rule) => {
       const check = compileRule(rule);
       return (value, { row, rowId }) => {
-        const error = check(value, { row, rowId, field: columnId });
+        const field = host.header(columnId);
+        const error = check(value, { row, rowId, field });
         return (
           error &&
-          resolveRuleMessage(error.key, error.params ?? {}, error.message, {
-            locale: 'en',
-            ...(rule.message !== undefined && {
-              column: { [error.key]: rule.message },
-            }),
-          })
+          resolveRuleMessage(
+            error.key,
+            { field, ...error.params },
+            error.message,
+            { locale: host.locale(), override: rule.message },
+          )
         );
       };
     });
@@ -163,12 +169,91 @@ export function createElementValidation<TRow extends object>(
     return getIssues();
   };
 
-  const edited = async (
+  // The newest edit of a cell owns the outcome of its checks.
+  const attempts = new Map<string, AbortController>();
+
+  const failed = (error: unknown) =>
+    error instanceof Error && error.message
+      ? `Validator failed: ${error.message}`
+      : 'Validator failed';
+
+  /**
+   * The first message of a new value, running the column and row validators in
+   * order. Synchronous validators answer at once.
+   */
+  const check = (
     rowId: string,
     columnId: string,
     value: unknown,
-    oldValue: unknown,
-  ) => {
+    next: TRow,
+    signal = new AbortController().signal,
+  ): string | undefined | Promise<string | undefined> => {
+    const row = host.rows().find((item) => item.id === rowId)?.row ?? next;
+    const checks = [
+      ...(validators[columnId] ?? []).map(
+        (validate) => () => validate(value, { rowId, columnId, row, signal }),
+      ),
+      ...(options.rowValidators ?? []).map(
+        (validate) => () => validate(next, { rowId, signal }),
+      ),
+    ];
+    const run = (
+      from: number,
+    ): string | undefined | Promise<string | undefined> => {
+      for (let index = from; index < checks.length; index++) {
+        let result: unknown;
+        try {
+          result = checks[index]!();
+        } catch (error) {
+          return failed(error);
+        }
+        if (result instanceof Promise)
+          return result.then(
+            (message: unknown) =>
+              message ? (message as string) : run(index + 1),
+            failed,
+          );
+        if (result) return result as string;
+      }
+      return undefined;
+    };
+    return run(0);
+  };
+
+  /**
+   * Runs the checks of a new value before it is written. `apply` is called only
+   * when they pass: at once for synchronous validators, later for async ones.
+   */
+  const gate = (
+    rowId: string,
+    columnId: string,
+    value: unknown,
+    apply: () => void,
+  ): void => {
+    const key = keyOf(rowId, columnId);
+    attempts.get(key)?.abort();
+    const attempt = new AbortController();
+    attempts.set(key, attempt);
+    const row = host.rows().find((item) => item.id === rowId)?.row;
+    if (!row) return apply();
+    const settle = (message: string | undefined) => {
+      if (attempt.signal.aborted) return;
+      pending.delete(key);
+      server.delete(key);
+      refused.delete(key);
+      if (!message) return apply();
+      refused.set(key, { rowId, columnId, message, severity: 'error' });
+      publish();
+    };
+    const next = { ...row, [host.field(columnId)]: value };
+    const result = check(rowId, columnId, value, next, attempt.signal);
+    if (!(result instanceof Promise)) return settle(result);
+    pending.add(key);
+    host.redraw();
+    void result.then(settle);
+  };
+
+  const edited = async (rowId: string, columnId: string, value: unknown) => {
     const key = keyOf(rowId, columnId);
     server.delete(key);
     refused.delete(key);
@@ -184,12 +269,6 @@ export function createElementValidation<TRow extends object>(
     // A newer edit of the same cell owns the outcome now.
     if (result.superseded) return;
     pending.delete(key);
-    if (!result.valid && (options.invalidEdit ?? 'block') === 'block') {
-      host.restore(rowId, columnId, oldValue);
-      await errors.validateCell(rowId, columnId, oldValue, row);
-      const message = result.errors[0]?.message ?? '';
-      refused.set(key, { rowId, columnId, message, severity: 'error' });
-    }
     checkGrid(host.rows());
     publish();
   };
@@ -249,6 +328,12 @@ export function createElementValidation<TRow extends object>(
 
   return {
     api,
+    /** True when an invalid value must not be written at all. */
+    blocks:
+      (options.invalidEdit ?? 'block') === 'block' &&
+      options.trigger !== 'manual',
+    gate,
+    check,
     edited,
     validate,
     issueOf(rowId: string, columnId: string) {
@@ -270,12 +355,13 @@ export function drawIssue(
   host: HTMLElement,
   value: unknown,
   issue: WarGridValidationIssue,
+  texts: Pick<WarGridTexts, 'validationError' | 'validationWarning'>,
 ): void {
   const text = host.ownerDocument.createElement('span');
   text.textContent = formatCellText(value);
   const note = host.ownerDocument.createElement('span');
   note.className = 'wg-sr-only';
-  note.textContent = ` ${issue.severity === 'error' ? 'Error' : 'Warning'}: ${issue.message}`;
+  note.textContent = ` ${issue.severity === 'error' ? texts.validationError : texts.validationWarning}: ${issue.message}`;
   host.title = issue.message;
   host.append(text, note);
 }

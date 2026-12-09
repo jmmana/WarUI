@@ -215,3 +215,34 @@ export const f11 = timeline({
   },
   sources: { html: `await import('${entry}');` },
 });
+
+export const f12 = timeline({
+  id: 'TIMEL-A10-F12',
+  title: 'Testing utilities',
+  expected:
+    'The driver sets data, selects and reads state through the public API and logs each action.',
+  setup(c) {
+    const out = c.panel('Helper log');
+    const lines: string[] = [];
+    const log = (line: string) => {
+      lines.push(line);
+      out.textContent = lines.join('\n');
+    };
+    c.button('Run helper', async () => {
+      const { createTimelineDriver } =
+        await import('@warlockcode/warui/testing');
+      const driver = createTimelineDriver(c.element);
+      await driver.setData(releases);
+      log(`setData -> ${driver.titles().length} events`);
+      await driver.next();
+      log(`next -> ${driver.describe()}`);
+    });
+  },
+  sources: {
+    html: `import { createTimelineDriver } from '@warlockcode/warui/testing';
+
+const timeline = createTimelineDriver(element);
+await timeline.setData(events);
+await timeline.next();`,
+  },
+});

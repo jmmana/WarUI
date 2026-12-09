@@ -5,6 +5,7 @@ import {
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
+import type { WarDateTimePickerCalendarContext } from './calendar-context.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import {
@@ -181,6 +182,17 @@ const list = (value: string | null): string[] | undefined =>
         .filter((s) => s !== '');
 
 let nextId = 0;
+export type WarDateTimePickerPlacement =
+  | 'top'
+  | 'top-start'
+  | 'top-end'
+  | 'bottom'
+  | 'bottom-start'
+  | 'bottom-end'
+  | 'left'
+  | 'right';
+export type WarDateTimePickerCollisionPadding =
+  number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
 export type DateTimeMode = PickerMode;
 export type PickerVariant = 'auto' | 'desktop' | 'mobile';
 export type DatetimeLayout = 'tabs' | 'side-by-side' | 'stacked';
@@ -262,6 +274,7 @@ function isoParts(text: string): ParsedParts | undefined {
  * @fires {CustomEvent<{value: string[], added: string[], removed: string[], source: string}>} war-dates-change - The multiple selection changed.
  * @fires {CustomEvent<{value: unknown, source: string, mode: string, setValue: (value: unknown) => void}>} war-before-selection-change - Cancelable; fired before a selection is applied.
  * @fires {CustomEvent<{max: number, day: string}>} war-max-selections-reached - A date was refused or replaced because of maxSelections.
+ * @fires {CustomEvent<{placement: string}>} war-placement-change - The popup took a side after collision handling.
  * @fires {CustomEvent<{selection: string, reason: string}>} war-selection-mode-change - Ctrl/Cmd-click upgraded single selection to multiple.
  * @fires {CustomEvent<{type: string}>} war-value-type-resolved - Auto type detection resolved.
  * @fires {CustomEvent<{pendingText: string, pendingValue: unknown, incoming: unknown, policy: string}>} war-external-update-conflict - The host set a value while the user was editing.
@@ -270,6 +283,10 @@ function isoParts(text: string): ParsedParts | undefined {
  * @csspart input - The text input.
  * @csspart clear - The clear button.
  * @csspart description - The helper text.
+ * @slot header - Content above the calendar header.
+ * @slot navigation - Replaces the previous, title and next controls.
+ * @slot footer - Content below the calendar.
+ * @fires {CustomEvent<{viewDate: string, view: string}>} war-calendar-update - The state of slotted header, navigation or footer content changed.
  */
 export class WarDateTimePicker extends WarElement {
   static readonly formAssociated = true;
@@ -336,6 +353,13 @@ export class WarDateTimePicker extends WarElement {
     display: { reflect: true },
     open: { type: Boolean, reflect: true },
     placement: {},
+    flip: { attribute: false },
+    fallbackPlacements: { attribute: false },
+    flipStrategy: { attribute: 'flip-strategy' },
+    shift: { attribute: false },
+    limitShift: { type: Boolean, attribute: 'limit-shift' },
+    collisionBoundary: { attribute: false },
+    collisionPadding: { attribute: false },
     closeOnSelect: { type: Boolean, attribute: 'close-on-select' },
     startView: { attribute: 'start-view' },
     minView: { attribute: 'min-view' },
@@ -976,6 +1000,14 @@ export class WarDateTimePicker extends WarElement {
   declare display: 'popup' | 'inline';
   declare open: boolean;
   declare placement: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  /** Popup collision handling; flip and shift are on unless set to `false`. */
+  declare flip: boolean | undefined;
+  declare fallbackPlacements: WarDateTimePickerPlacement[] | undefined;
+  declare flipStrategy: 'best-fit' | 'first-fit' | undefined;
+  declare shift: boolean | undefined;
+  declare limitShift: boolean | undefined;
+  declare collisionBoundary: Element | undefined;
+  declare collisionPadding: WarDateTimePickerCollisionPadding | undefined;
   declare closeOnSelect: boolean;
   declare startView:
     'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
@@ -3217,6 +3249,16 @@ export class WarDateTimePicker extends WarElement {
       mode: 'popover',
       placement: this.placement,
       offset: this.popupOffset ?? 4,
+      flip: this.flip,
+      fallbackPlacements: this.fallbackPlacements,
+      flipStrategy: this.flipStrategy,
+      shift: this.shift,
+      limitShift: this.limitShift,
+      boundary: this.collisionBoundary,
+      collisionPadding: this.collisionPadding,
+      onPlacement: (placement: string) => {
+        this.emit('placement-change', { placement });
+      },
       dismissPointer: !this.keepOnOutside && !this.modalPopup,
       dismissEscape: !this.keepOnEscape,
       dismissFocus: !!this.closeOnTabOut,
@@ -3395,7 +3437,7 @@ export class WarDateTimePicker extends WarElement {
     this.cursor = this.clampWall(this.cursor);
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues<this>): void {
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.toggleAttribute('data-validating', this.asyncCheck.pending);
     this.loadPack();
@@ -3406,7 +3448,22 @@ export class WarDateTimePicker extends WarElement {
     this.centerWheel();
     this.loadMonth();
     this.syncForm();
+    this.reportContext();
     this.syncPopupOptions();
+    if (
+      this.popup.isOpen &&
+      [
+        'placement',
+        'flip',
+        'fallbackPlacements',
+        'flipStrategy',
+        'shift',
+        'limitShift',
+        'collisionBoundary',
+        'collisionPadding',
+      ].some((name) => changed.has(name as never))
+    )
+      this.popup.update();
     this.syncOverlays();
     this.syncScrollPolicy();
     this.reportOpen();
@@ -5668,6 +5725,63 @@ export class WarDateTimePicker extends WarElement {
     </button>`;
   }
 
+  /** State and actions for content in the header, navigation and footer slots. */
+  getCalendarContext(): WarDateTimePickerCalendarContext {
+    const first = wallParts(this.firstMonth());
+    const open = (offset: number) => {
+      const p = wallParts(Date.UTC(first.year, first.month - 1 + offset, 1));
+      return !this.monthBlocked(p.year, p.month);
+    };
+    return {
+      viewDate: isoDay(Date.UTC(first.year, first.month - 1, 1)),
+      view: this.view,
+      value: this.getValue(),
+      canPrevious: open(-1),
+      canNext: open(this.panelCount),
+      previous: () => {
+        this.navigate('previous');
+      },
+      next: () => {
+        this.navigate('next');
+      },
+      goTo: (year, month) => this.goToMonth(year, month),
+      setValue: (day) => {
+        const wall = dayWall(day);
+        if (wall === undefined || this.locked) return false;
+        if (this.blocked(wall, wall + DAY_MS - 1)) return false;
+        if (dayProblem(wall, this.rules())) return false;
+        const p = wallParts(wall);
+        this.selectDate({ year: p.year, month: p.month, day: p.day });
+        this.cursor = wall;
+        return true;
+      },
+      clear: () => {
+        this.clearFromPanel();
+      },
+      close: () => {
+        this.hide();
+      },
+    };
+  }
+
+  private contextKey = '';
+
+  /** Tells slotted content that its context changed. */
+  private reportContext(): void {
+    if (
+      !this.querySelector(
+        ':scope > [slot="header"], :scope > [slot="navigation"], :scope > [slot="footer"]',
+      )
+    )
+      return;
+    const context = this.getCalendarContext();
+    const { viewDate, view, value, canPrevious, canNext } = context;
+    const key = [viewDate, view, String(value), canPrevious, canNext].join();
+    if (key === this.contextKey) return;
+    this.contextKey = key;
+    this.emit('calendar-update', context);
+  }
+
   private renderCalendar() {
     const views = resolveViews(this.mode, this.viewConfig());
     const ladder = viewLadder(this.mode);
@@ -5680,54 +5794,57 @@ export class WarDateTimePicker extends WarElement {
       decade: 'century',
     };
     return html`<div class="calendar" part="calendar">
-      <div class="header">
-        ${this.renderFastJump(-1)}
-        <button
-          type="button"
-          part="previous"
-          aria-label=${this.prevLabel ?? this.ariaLabels?.previous ?? this.ui('previous', `Previous ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
-          @click=${() => {
-            this.navigate('previous');
-          }}
-        >
-          ‹
-        </button>
-        ${
-          this.view === 'day' && (this.monthDropdown || this.yearDropdown)
-            ? html`<div class="dropdowns" part="dropdowns">
-                ${this.renderDropdowns()}
-              </div>`
-            : html`<button
-                type="button"
-                part="title"
-                class="title"
-                aria-live="polite"
-                ?disabled=${!canUp && !this.headerWheel}
-                @click=${() => {
-                  if (this.headerWheel) {
-                    this.wheelOpen = !this.wheelOpen;
-                    return;
-                  }
-                  const up = ladder[ladder.indexOf(this.view) + 1];
-                  this.emit('header-title-click', { view: this.view });
-                  if (up && canUp) this.changeView(up, 'drill-up');
-                }}
-              >
-                ${this.digits(this.headerText(this.firstMonth()))}
-              </button>`
-        }
-        <button
-          type="button"
-          part="next"
-          aria-label=${this.nextLabel ?? this.ariaLabels?.next ?? this.ui('next', `Next ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
-          @click=${() => {
-            this.navigate('next');
-          }}
-        >
-          ›
-        </button>
-        ${this.renderFastJump(1)}
-      </div>
+      <slot name="header"></slot>
+      <slot name="navigation"
+        ><div class="header">
+          ${this.renderFastJump(-1)}
+          <button
+            type="button"
+            part="previous"
+            aria-label=${this.prevLabel ?? this.ariaLabels?.previous ?? this.ui('previous', `Previous ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
+            @click=${() => {
+              this.navigate('previous');
+            }}
+          >
+            ‹
+          </button>
+          ${
+            this.view === 'day' && (this.monthDropdown || this.yearDropdown)
+              ? html`<div class="dropdowns" part="dropdowns">
+                  ${this.renderDropdowns()}
+                </div>`
+              : html`<button
+                  type="button"
+                  part="title"
+                  class="title"
+                  aria-live="polite"
+                  ?disabled=${!canUp && !this.headerWheel}
+                  @click=${() => {
+                    if (this.headerWheel) {
+                      this.wheelOpen = !this.wheelOpen;
+                      return;
+                    }
+                    const up = ladder[ladder.indexOf(this.view) + 1];
+                    this.emit('header-title-click', { view: this.view });
+                    if (up && canUp) this.changeView(up, 'drill-up');
+                  }}
+                >
+                  ${this.digits(this.headerText(this.firstMonth()))}
+                </button>`
+          }
+          <button
+            type="button"
+            part="next"
+            aria-label=${this.nextLabel ?? this.ariaLabels?.next ?? this.ui('next', `Next ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
+            @click=${() => {
+              this.navigate('next');
+            }}
+          >
+            ›
+          </button>
+          ${this.renderFastJump(1)}
+        </div></slot
+      >
       ${
         this.pickerStyle === 'wheel' || this.wheelOpen
           ? this.renderWheel()
@@ -5962,6 +6079,7 @@ export class WarDateTimePicker extends WarElement {
           : nothing
       }
       ${this.renderActions()}
+      <slot name="footer"></slot>
       ${
         this.commitMode === 'confirm'
           ? html`<div class="footer" part="footer">
