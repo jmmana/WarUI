@@ -64,6 +64,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public bool? Announce { get; set; }
     [Parameter] public JsonElement? Spreadsheet { get; set; }
     [Parameter] public JsonElement? ColumnGroups { get; set; }
+    [Parameter] public bool? EmptyRows { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortChange { get; set; }
@@ -183,6 +184,7 @@ public partial class WarGrid : IAsyncDisposable
             ["announce"] = Announce,
             ["spreadsheet"] = Spreadsheet,
             ["columnGroups"] = ColumnGroups,
+            ["emptyRows"] = EmptyRows,
         });
     }
 

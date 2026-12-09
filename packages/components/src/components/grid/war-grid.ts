@@ -126,6 +126,7 @@ const WarGridBase = getWarGridClass();
  * @attr {string} label - Accessible name of the grid.
  * @attr {string} locale - Language of the built-in texts (`en`, `es`); defaults to the closest `lang`.
  * @attr {string} theme - `light`, `dark`, `high-contrast` or `auto`; omit it to follow the page.
+ * @attr {boolean} empty-rows - Rules empty rows down to the bottom of a short grid.
  * @attr {string} density - `compact`, `standard` or `comfortable` rows; omit it to follow the page.
  * @attr {boolean} column-virtualization - Draws only the columns in view.
  * @attr {string} caption - Visible title above the grid.
@@ -267,6 +268,8 @@ export class WarGrid extends WarGridBase {
   declare spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /** Collapsible column groups, keyed by group path. */
   declare columnGroups: WarGridColumnGroups | undefined;
+  /** Rules empty rows down to the bottom of a short grid. */
+  declare emptyRows: boolean;
   /** The headless grid behind the element, while connected. */
   declare readonly api: WarGridApi | undefined;
   /** The renderer, while connected. */

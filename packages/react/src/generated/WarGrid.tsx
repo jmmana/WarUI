@@ -96,6 +96,7 @@ type NativeElement = HTMLElement & {
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
+  emptyRows?: boolean;
 };
 
 export interface WarGridProps extends Omit<
@@ -142,6 +143,7 @@ export interface WarGridProps extends Omit<
   | 'announce'
   | 'spreadsheet'
   | 'columnGroups'
+  | 'emptyRows'
   | 'onCellClick'
   | 'onSelectionChange'
   | 'onSortChange'
@@ -209,6 +211,7 @@ export interface WarGridProps extends Omit<
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
+  emptyRows?: boolean;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
   onSelectionChange?: (
     event: CustomEvent<WarGridSelectionChangeDetail>,
@@ -308,6 +311,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     announce,
     spreadsheet,
     columnGroups,
+    emptyRows,
     onCellClick,
     onSelectionChange,
     onSortChange,
@@ -385,6 +389,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (announce !== undefined) node.announce = announce;
     if (spreadsheet !== undefined) node.spreadsheet = spreadsheet;
     if (columnGroups !== undefined) node.columnGroups = columnGroups;
+    if (emptyRows !== undefined) node.emptyRows = emptyRows;
     const handleonCellClick = (event: Event) => {
       onCellClick?.(event as CustomEvent<WarGridCellClickDetail>);
     };

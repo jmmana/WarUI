@@ -94,6 +94,7 @@ type NativeElement = HTMLElement & {
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
+  emptyRows?: boolean;
 };
 
 export const WarGrid = defineComponent({
@@ -208,6 +209,7 @@ export const WarGrid = defineComponent({
     columnGroups: {
       type: null as unknown as PropType<WarGridColumnGroups | undefined>,
     },
+    emptyRows: { type: Boolean, default: undefined },
   },
   emits: {
     'cell-click': (event: CustomEvent<WarGridCellClickDetail>) =>
@@ -333,6 +335,7 @@ export const WarGrid = defineComponent({
           node.spreadsheet = props.spreadsheet;
         if (props.columnGroups !== undefined)
           node.columnGroups = props.columnGroups;
+        if (props.emptyRows !== undefined) node.emptyRows = props.emptyRows;
       },
       { flush: 'post' },
     );

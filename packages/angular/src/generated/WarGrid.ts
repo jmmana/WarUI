@@ -96,6 +96,7 @@ type NativeElement = HTMLElement & {
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
+  emptyRows?: boolean;
 };
 
 @Component({
@@ -185,6 +186,7 @@ export class WarGrid {
     boolean | WarGridSpreadsheetOptions | undefined
   >();
   readonly columnGroups = input<WarGridColumnGroups | undefined>();
+  readonly emptyRows = input<boolean>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -319,6 +321,8 @@ export class WarGrid {
       if (spreadsheet !== undefined) control.spreadsheet = spreadsheet;
       const columnGroups = this.columnGroups();
       if (columnGroups !== undefined) control.columnGroups = columnGroups;
+      const emptyRows = this.emptyRows();
+      if (emptyRows !== undefined) control.emptyRows = emptyRows;
     });
   }
 

@@ -138,8 +138,15 @@ export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   readonly groupShow?: 'open' | 'closed';
   /** Editor of an `editable` column: `text` (default), `number`, `date`, `select`, `checkbox` or `textarea`. */
   readonly editor?: GridViewEditor['type'];
-  /** Choices of a `select` editor. */
-  readonly editorOptions?: GridViewEditor['options'];
+  /** Choices of a `select` editor. A function reads them from the row. */
+  readonly editorOptions?:
+    GridViewEditor['options'] | ((row: TRow) => GridViewEditor['options']);
+  /**
+   * Class names of the header cell. A function is a rule over the shown rows,
+   * read again every time the header is drawn.
+   */
+  readonly headerClass?:
+    string | ((rows: readonly TRow[]) => string | undefined);
   /** Aggregate shown on group rows when `grouping` is set: `sum`, `avg`, `min`, `max`, `count`, `first`, `last`... */
   readonly aggregate?: AggregateSpec;
   /** Set false to keep the column out of grouping (no menu entry). */
@@ -302,6 +309,8 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   theme: string | undefined;
   /** Row density: `compact`, `standard` or `comfortable`; omit it to follow the page. Attribute: `density`. */
   density: WarGridDensity | undefined;
+  /** Rules empty rows down to the bottom of a short grid. Attribute: `empty-rows`. */
+  emptyRows: boolean;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   grouping: WarGridGroupingOptions<TRow> | undefined;
   /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
@@ -376,6 +385,7 @@ function createClass(): CustomElementConstructor {
       'row-height',
       'theme',
       'density',
+      'empty-rows',
       'selection-mode',
       'height',
       'label',
@@ -961,6 +971,12 @@ function createClass(): CustomElementConstructor {
       this.reflect('height', this.heightPx?.toString());
       this.look();
     }
+    get emptyRows(): boolean {
+      return this.hasAttribute('empty-rows');
+    }
+    set emptyRows(value: boolean | undefined | null) {
+      this.reflect('empty-rows', value ? '' : undefined);
+    }
     get density(): WarGridDensity | undefined {
       return this.densityName;
     }
@@ -1202,6 +1218,7 @@ function createClass(): CustomElementConstructor {
         'label',
         'theme',
         'density',
+        'emptyRows',
         'selectionMode',
         'pageSize',
         'pageIndex',
@@ -1803,12 +1820,24 @@ function createClass(): CustomElementConstructor {
         ...(definitions.some((column) => column.group) && {
           headerGroup: (id: string) => groups.header(id),
         }),
-        editorFor: (id: string) => {
+        editorFor: (id: string, row?: Row) => {
           const column = byId.get(id);
-          return column?.editor
-            ? { type: column.editor, options: column.editorOptions }
-            : undefined;
+          if (!column?.editor) return undefined;
+          const choices = column.editorOptions;
+          return {
+            type: column.editor,
+            options:
+              typeof choices === 'function' ? row && choices(row) : choices,
+          };
         },
+        ...(definitions.some((column) => column.headerClass) && {
+          headerClass: (id: string) => {
+            const rule = byId.get(id)?.headerClass;
+            return typeof rule === 'function'
+              ? rule(this.current?.getVisibleRows() ?? [])
+              : rule;
+          },
+        }),
         ...(hasPinned && { pinned: () => pinned }),
         ...(this.virtualColumns && {
           columnVirtualization: this.virtualColumns,
@@ -2216,6 +2245,7 @@ function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   delete copy['groupShow'];
   delete copy['editor'];
   delete copy['editorOptions'];
+  delete copy['headerClass'];
   return copy as unknown as ColumnDef<Row>;
 }
 
