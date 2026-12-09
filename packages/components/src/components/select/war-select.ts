@@ -45,6 +45,11 @@ export type {
  * @slot suffix - Content or actions after the trigger.
  * @slot header - Content above the list.
  * @slot footer - Content below the list.
+ * @fires {CustomEvent<{ values: unknown[], policy: string }>} war-selection-orphaned - New options no longer hold a chosen value.
+ * @fires {CustomEvent<{ added: unknown, removed: unknown, updated: unknown, moved: unknown }>} war-options-change - With `diff-mode`, what changed in the options.
+ * @fires {CustomEvent<{ previous: string, kind: string }>} war-source-change - Another kind of source was bound.
+ * @fires {CustomEvent<{ error: unknown }>} war-source-error - A source failed.
+ * @csspart orphan - Badge of a kept value that is no longer offered.
  * @fires {CustomEvent<{ state: object, source: string }>} war-state-restore - State was restored.
  * @fires {CustomEvent<{ state: object }>} war-persist - State was written to storage.
  * @fires {CustomEvent<{ reason: string, error: unknown }>} war-persist-error - Storage failed; the select keeps working.
@@ -304,6 +309,7 @@ export class WarSelect extends SelectPersist {
     } else if (this.open !== this.shown) this.apply(this.open);
     this.resolveMissing();
     this.settleSelection();
+    this.settleSource();
   }
 
   protected resolveMissing(): void {

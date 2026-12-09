@@ -10,10 +10,13 @@ import type {
   WarSelectComparator,
   WarSelectContext,
   WarSelectCounts,
+  WarSelectDataAdapter,
+  WarSelectDuplicatePolicy,
   WarSelectFilter,
   WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
+  WarSelectMapOrder,
   WarSelectMessageOverrides,
   WarSelectOptionAction,
   WarSelectOptionState,
@@ -21,12 +24,14 @@ import type {
   WarSelectPanelContext,
   WarSelectPersistTarget,
   WarSelectPredicate,
+  WarSelectReactivityAdapter,
   WarSelectRecentStorage,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
   WarSelectState,
   WarSelectStateKey,
   WarSelectTieBreaker,
@@ -128,6 +133,18 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -393,6 +410,18 @@ export interface WarSelectProps extends Omit<
   | 'actionShortcuts'
   | 'disableShortcuts'
   | 'actionItems'
+  | 'source'
+  | 'mapOrder'
+  | 'mapValueMode'
+  | 'valueCoercion'
+  | 'coerceValue'
+  | 'duplicatePolicy'
+  | 'orphanPolicy'
+  | 'orphanFallbackValue'
+  | 'optionsVersion'
+  | 'reactivityAdapter'
+  | 'dataAdapter'
+  | 'diffMode'
   | 'sortBy'
   | 'sortComparator'
   | 'sortNulls'
@@ -547,6 +576,10 @@ export interface WarSelectProps extends Omit<
   | 'mobileMode'
   | 'mobileBreakpoint'
   | 'pendingTimeout'
+  | 'onSelectionOrphaned'
+  | 'onOptionsChange'
+  | 'onSourceChange'
+  | 'onSourceError'
   | 'onStateRestore'
   | 'onPersist'
   | 'onPersistError'
@@ -688,6 +721,18 @@ export interface WarSelectProps extends Omit<
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -865,6 +910,21 @@ export interface WarSelectProps extends Omit<
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
   pendingTimeout?: number;
+  onSelectionOrphaned?: (
+    event: CustomEvent<{ values: unknown[]; policy: string }>,
+  ) => void;
+  onOptionsChange?: (
+    event: CustomEvent<{
+      added: unknown;
+      removed: unknown;
+      updated: unknown;
+      moved: unknown;
+    }>,
+  ) => void;
+  onSourceChange?: (
+    event: CustomEvent<{ previous: string; kind: string }>,
+  ) => void;
+  onSourceError?: (event: CustomEvent<{ error: unknown }>) => void;
   onStateRestore?: (
     event: CustomEvent<{ state: object; source: string }>,
   ) => void;
@@ -1042,6 +1102,18 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       actionShortcuts,
       disableShortcuts,
       actionItems,
+      source,
+      mapOrder,
+      mapValueMode,
+      valueCoercion,
+      coerceValue,
+      duplicatePolicy,
+      orphanPolicy,
+      orphanFallbackValue,
+      optionsVersion,
+      reactivityAdapter,
+      dataAdapter,
+      diffMode,
       sortBy,
       sortComparator,
       sortNulls,
@@ -1196,6 +1268,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       mobileMode,
       mobileBreakpoint,
       pendingTimeout,
+      onSelectionOrphaned,
+      onOptionsChange,
+      onSourceChange,
+      onSourceError,
       onStateRestore,
       onPersist,
       onPersistError,
@@ -1368,6 +1444,20 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (disableShortcuts !== undefined)
         node.disableShortcuts = disableShortcuts;
       if (actionItems !== undefined) node.actionItems = actionItems;
+      if (source !== undefined) node.source = source;
+      if (mapOrder !== undefined) node.mapOrder = mapOrder;
+      if (mapValueMode !== undefined) node.mapValueMode = mapValueMode;
+      if (valueCoercion !== undefined) node.valueCoercion = valueCoercion;
+      if (coerceValue !== undefined) node.coerceValue = coerceValue;
+      if (duplicatePolicy !== undefined) node.duplicatePolicy = duplicatePolicy;
+      if (orphanPolicy !== undefined) node.orphanPolicy = orphanPolicy;
+      if (orphanFallbackValue !== undefined)
+        node.orphanFallbackValue = orphanFallbackValue;
+      if (optionsVersion !== undefined) node.optionsVersion = optionsVersion;
+      if (reactivityAdapter !== undefined)
+        node.reactivityAdapter = reactivityAdapter;
+      if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
+      if (diffMode !== undefined) node.diffMode = diffMode;
       if (sortBy !== undefined) node.sortBy = sortBy;
       if (sortComparator !== undefined) node.sortComparator = sortComparator;
       if (sortNulls !== undefined) node.sortNulls = sortNulls;
@@ -1551,6 +1641,36 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (mobileBreakpoint !== undefined)
         node.mobileBreakpoint = mobileBreakpoint;
       if (pendingTimeout !== undefined) node.pendingTimeout = pendingTimeout;
+      const handleonSelectionOrphaned = (event: Event) => {
+        onSelectionOrphaned?.(
+          event as CustomEvent<{ values: unknown[]; policy: string }>,
+        );
+      };
+      node.addEventListener(
+        'war-selection-orphaned',
+        handleonSelectionOrphaned,
+      );
+      const handleonOptionsChange = (event: Event) => {
+        onOptionsChange?.(
+          event as CustomEvent<{
+            added: unknown;
+            removed: unknown;
+            updated: unknown;
+            moved: unknown;
+          }>,
+        );
+      };
+      node.addEventListener('war-options-change', handleonOptionsChange);
+      const handleonSourceChange = (event: Event) => {
+        onSourceChange?.(
+          event as CustomEvent<{ previous: string; kind: string }>,
+        );
+      };
+      node.addEventListener('war-source-change', handleonSourceChange);
+      const handleonSourceError = (event: Event) => {
+        onSourceError?.(event as CustomEvent<{ error: unknown }>);
+      };
+      node.addEventListener('war-source-error', handleonSourceError);
       const handleonStateRestore = (event: Event) => {
         onStateRestore?.(
           event as CustomEvent<{ state: object; source: string }>,
@@ -1830,6 +1950,13 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       };
       node.addEventListener('war-load-error', handleonLoadError);
       return () => {
+        node.removeEventListener(
+          'war-selection-orphaned',
+          handleonSelectionOrphaned,
+        );
+        node.removeEventListener('war-options-change', handleonOptionsChange);
+        node.removeEventListener('war-source-change', handleonSourceChange);
+        node.removeEventListener('war-source-error', handleonSourceError);
         node.removeEventListener('war-state-restore', handleonStateRestore);
         node.removeEventListener('war-persist', handleonPersist);
         node.removeEventListener('war-persist-error', handleonPersistError);
