@@ -212,17 +212,14 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
-<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
-=======
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
->>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -458,7 +455,6 @@ export class WarDropdown implements ControlValueAccessor {
   readonly pseudoLocale = input<boolean>();
   readonly writingMode = input<'horizontal' | 'vertical'>();
   readonly testId = input<string>();
-<<<<<<< HEAD
   readonly accentPalette = input<string>();
   readonly dataAdapter = input<
     WarPopoverAdapterName | WarPopoverAdapter | ''
@@ -466,11 +462,9 @@ export class WarDropdown implements ControlValueAccessor {
   readonly rawData = input<unknown>();
   readonly maxItems = input<number>();
   readonly lazyParts = input<boolean>();
-=======
   readonly boundary = input<string | Element | null>();
   readonly safeArea = input<boolean>();
   readonly safeAreaPadding = input<number>();
->>>>>>> origin/feat/context-menu-fin
   readonly clock = input<(() => number) | undefined>();
   readonly select = output<CustomEvent<{ id: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
@@ -828,7 +822,6 @@ export class WarDropdown implements ControlValueAccessor {
       if (writingMode !== undefined) control.writingMode = writingMode;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
-<<<<<<< HEAD
       const accentPalette = this.accentPalette();
       if (accentPalette !== undefined) control.accentPalette = accentPalette;
       const dataAdapter = this.dataAdapter();
@@ -839,7 +832,6 @@ export class WarDropdown implements ControlValueAccessor {
       if (maxItems !== undefined) control.maxItems = maxItems;
       const lazyParts = this.lazyParts();
       if (lazyParts !== undefined) control.lazyParts = lazyParts;
-=======
       const boundary = this.boundary();
       if (boundary !== undefined) control.boundary = boundary;
       const safeArea = this.safeArea();
@@ -847,7 +839,6 @@ export class WarDropdown implements ControlValueAccessor {
       const safeAreaPadding = this.safeAreaPadding();
       if (safeAreaPadding !== undefined)
         control.safeAreaPadding = safeAreaPadding;
->>>>>>> origin/feat/context-menu-fin
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
     });

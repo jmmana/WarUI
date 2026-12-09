@@ -278,17 +278,14 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
-<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
-=======
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
->>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -505,17 +502,14 @@ export interface WarDropdownButtonProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
-<<<<<<< HEAD
   | 'accentPalette'
   | 'dataAdapter'
   | 'rawData'
   | 'maxItems'
   | 'lazyParts'
-=======
   | 'boundary'
   | 'safeArea'
   | 'safeAreaPadding'
->>>>>>> origin/feat/context-menu-fin
   | 'clock'
   | 'onClick'
   | 'onToggle'
@@ -780,17 +774,14 @@ export interface WarDropdownButtonProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
-<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
-=======
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
->>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
   onClick?: (event: CustomEvent<WarSplitButtonClickDetail>) => void;
   onToggle?: (event: CustomEvent<WarSplitButtonToggleDetail>) => void;
@@ -1048,17 +1039,14 @@ export const WarDropdownButton = forwardRef<
     pseudoLocale,
     writingMode,
     testId,
-<<<<<<< HEAD
     accentPalette,
     dataAdapter,
     rawData,
     maxItems,
     lazyParts,
-=======
     boundary,
     safeArea,
     safeAreaPadding,
->>>>>>> origin/feat/context-menu-fin
     clock,
     onClick,
     onToggle,
@@ -1332,17 +1320,14 @@ export const WarDropdownButton = forwardRef<
     if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
     if (writingMode !== undefined) node.writingMode = writingMode;
     if (testId !== undefined) node.testId = testId;
-<<<<<<< HEAD
     if (accentPalette !== undefined) node.accentPalette = accentPalette;
     if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
     if (rawData !== undefined) node.rawData = rawData;
     if (maxItems !== undefined) node.maxItems = maxItems;
     if (lazyParts !== undefined) node.lazyParts = lazyParts;
-=======
     if (boundary !== undefined) node.boundary = boundary;
     if (safeArea !== undefined) node.safeArea = safeArea;
     if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;
->>>>>>> origin/feat/context-menu-fin
     if (clock !== undefined) node.clock = clock;
     const handleonClick = (event: Event) => {
       onClick?.(event as CustomEvent<WarSplitButtonClickDetail>);

@@ -275,17 +275,14 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
-<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
-=======
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
->>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -654,7 +651,6 @@ export const WarDropdownButton = defineComponent({
       type: null as unknown as PropType<'horizontal' | 'vertical'>,
     },
     testId: String,
-<<<<<<< HEAD
     accentPalette: String,
     dataAdapter: {
       type: null as unknown as PropType<
@@ -664,11 +660,9 @@ export const WarDropdownButton = defineComponent({
     rawData: { type: null as unknown as PropType<unknown> },
     maxItems: Number,
     lazyParts: { type: Boolean, default: undefined },
-=======
     boundary: { type: null as unknown as PropType<string | Element | null> },
     safeArea: { type: Boolean, default: undefined },
     safeAreaPadding: Number,
->>>>>>> origin/feat/context-menu-fin
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
   },
   emits: {
@@ -1029,7 +1023,6 @@ export const WarDropdownButton = defineComponent({
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
         if (props.testId !== undefined) node.testId = props.testId;
-<<<<<<< HEAD
         if (props.accentPalette !== undefined)
           node.accentPalette = props.accentPalette;
         if (props.dataAdapter !== undefined)
@@ -1037,12 +1030,10 @@ export const WarDropdownButton = defineComponent({
         if (props.rawData !== undefined) node.rawData = props.rawData;
         if (props.maxItems !== undefined) node.maxItems = props.maxItems;
         if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
-=======
         if (props.boundary !== undefined) node.boundary = props.boundary;
         if (props.safeArea !== undefined) node.safeArea = props.safeArea;
         if (props.safeAreaPadding !== undefined)
           node.safeAreaPadding = props.safeAreaPadding;
->>>>>>> origin/feat/context-menu-fin
         if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },

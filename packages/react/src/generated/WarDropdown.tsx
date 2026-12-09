@@ -210,17 +210,14 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
-<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
-=======
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
->>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -386,17 +383,14 @@ export interface WarDropdownProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
-<<<<<<< HEAD
   | 'accentPalette'
   | 'dataAdapter'
   | 'rawData'
   | 'maxItems'
   | 'lazyParts'
-=======
   | 'boundary'
   | 'safeArea'
   | 'safeAreaPadding'
->>>>>>> origin/feat/context-menu-fin
   | 'clock'
   | 'onSelect'
   | 'onChange'
@@ -594,17 +588,14 @@ export interface WarDropdownProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
-<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
-=======
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
->>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
   onSelect?: (event: CustomEvent<{ id: string }>) => void;
   onChange?: (event: CustomEvent<{ value: string }>) => void;
@@ -797,17 +788,14 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
       pseudoLocale,
       writingMode,
       testId,
-<<<<<<< HEAD
       accentPalette,
       dataAdapter,
       rawData,
       maxItems,
       lazyParts,
-=======
       boundary,
       safeArea,
       safeAreaPadding,
->>>>>>> origin/feat/context-menu-fin
       clock,
       onSelect,
       onChange,
@@ -1010,17 +998,14 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
-<<<<<<< HEAD
       if (accentPalette !== undefined) node.accentPalette = accentPalette;
       if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
       if (rawData !== undefined) node.rawData = rawData;
       if (maxItems !== undefined) node.maxItems = maxItems;
       if (lazyParts !== undefined) node.lazyParts = lazyParts;
-=======
       if (boundary !== undefined) node.boundary = boundary;
       if (safeArea !== undefined) node.safeArea = safeArea;
       if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;
->>>>>>> origin/feat/context-menu-fin
       if (clock !== undefined) node.clock = clock;
       const handleonSelect = (event: Event) => {
         onSelect?.(event as CustomEvent<{ id: string }>);
