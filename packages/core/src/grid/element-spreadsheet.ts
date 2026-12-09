@@ -39,6 +39,8 @@ export interface WarGridSpreadsheetOptions {
   /** Scrolls the grid while a drag is near its edge. `speed` is pixels per move. */
   readonly autoScroll?:
     boolean | { readonly edge?: number; readonly speed?: number };
+  /** Draws one outline around the range, with a thicker edge on its corner (class `wg-range-edge-*`). */
+  readonly marquee?: boolean;
   /** Marks the headers of the columns in the range (class `wg-range-head`). */
   readonly highlightHeaders?: boolean;
   /** Speaks the range after each change in a polite live region. */
@@ -196,6 +198,20 @@ export function mountElementSpreadsheet(
           col <= at.right;
         if (cell.classList.contains('wg-range') !== inside)
           cell.classList.toggle('wg-range', inside);
+        if (options.marquee) {
+          const edge = (name: string, on: boolean) =>
+            cell.classList.toggle(`wg-range-edge-${name}`, !!many && on);
+          const within =
+            !!at &&
+            row >= at.top &&
+            row <= at.bottom &&
+            col >= at.left &&
+            col <= at.right;
+          edge('top', within && row === at?.top);
+          edge('bottom', within && row === at?.bottom);
+          edge('start', within && col === at?.left);
+          edge('end', within && col === at?.right);
+        }
         const to = filling?.to;
         const preview =
           !!to &&

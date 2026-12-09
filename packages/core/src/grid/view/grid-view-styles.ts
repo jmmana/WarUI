@@ -141,6 +141,11 @@ select.wg-editor { cursor: pointer; }
 .wg-server-diagnostics dd { margin: 0; }
 .wg-retain .wg-server-overlay { background: transparent; inset-block-end: auto; pointer-events: none; place-items: start center; padding: 4px; }
 .wg-stale .wg-body { opacity: 0.6; }
+.wg-range-edge-top { --wg-et: inset 0 2px 0 var(--wg-accent); }
+.wg-range-edge-bottom { --wg-eb: inset 0 -2px 0 var(--wg-accent); }
+.wg-range-edge-start { --wg-es: inset 2px 0 0 var(--wg-accent); }
+.wg-range-edge-end { --wg-ee: inset -2px 0 0 var(--wg-accent); }
+.wg-cell[class*='wg-range-edge-'] { box-shadow: var(--wg-et, 0 0 transparent), var(--wg-eb, 0 0 transparent), var(--wg-es, 0 0 transparent), var(--wg-ee, 0 0 transparent); }
 .wg-range-summary { padding: 4px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); font-size: 12.5px; text-align: end; font-variant-numeric: tabular-nums; }
 .wg-range-summary[hidden] { display: none; }
 .wg-server-overlay[hidden] { display: none; }

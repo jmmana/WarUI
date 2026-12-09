@@ -2341,6 +2341,20 @@ function createClass(): CustomElementConstructor {
           grid: grid as unknown as GridApi<object>,
           locale: () => this.activeLocale(),
           rtl: () => getComputedStyle(view.gridElement).direction === 'rtl',
+          moveColumn: (from, to, message) => {
+            const ids = grid.getColumns().map((column) => column.id);
+            const all = [...(this.columns ?? [])];
+            const a = all.findIndex((column) => column.id === ids[from]);
+            const b = all.findIndex((column) => column.id === ids[to]);
+            const [moved] = all.splice(a, 1);
+            if (a < 0 || b < 0 || !moved) return;
+            all.splice(b, 0, moved);
+            this.columns = all;
+            queueMicrotask(() => {
+              this.accessApi?.announce(message);
+              this.accessApi?.focusCell(-1, to);
+            });
+          },
         });
         const access = this.accessApi;
         this.releases.push(() => {

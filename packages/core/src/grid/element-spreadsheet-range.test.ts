@@ -245,3 +245,19 @@ describe('range deletion (GRID-A12-F20)', () => {
     expect(values(grid, 'price')[3]).toBe(40);
   });
 });
+
+describe('range marquee (GRID-A12-F49)', () => {
+  it('marks the edges of the range, one outline around it', () => {
+    const grid = mount({ marquee: true });
+    grid.rangeApi!.select({ top: 0, left: 1, bottom: 1, right: 2 });
+    const edges = (row: number, col: number) =>
+      [...cell(grid, row, col).classList]
+        .filter((c) => c.startsWith('wg-range-edge-'))
+        .sort();
+    expect(edges(0, 1)).toEqual(['wg-range-edge-start', 'wg-range-edge-top']);
+    expect(edges(1, 2)).toEqual(['wg-range-edge-bottom', 'wg-range-edge-end']);
+    expect(edges(0, 0)).toEqual([]);
+    grid.rangeApi!.clear();
+    expect(edges(0, 1)).toEqual([]);
+  });
+});

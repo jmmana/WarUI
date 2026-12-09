@@ -220,3 +220,68 @@ describe('<war-grid access> shortcut help', () => {
     expect(grid.querySelector('[role=dialog]')).toBeNull();
   });
 });
+
+describe('<war-grid access> motion and moving columns', () => {
+  it('switches transitions off or on regardless of the system', () => {
+    const grid = mount((g) => (g.access = { reducedMotion: 'reduce' }));
+    expect(grid.getAttribute('data-war-motion')).toBe('reduced');
+    grid.access = { reducedMotion: 'full' };
+    expect(grid.getAttribute('data-war-motion')).toBe('full');
+    grid.access = { reducedMotion: 'auto' };
+    expect(grid.hasAttribute('data-war-motion')).toBe(false);
+  });
+
+  it('moves a column with Alt+Shift+Arrow, speaks it and keeps the focus', async () => {
+    const grid = mount((g) => (g.access = { moveColumns: true }));
+    grid.focusCell(-1, 0);
+    key(document.activeElement!, 'ArrowRight', {
+      altKey: true,
+      shiftKey: true,
+    });
+    await vi.waitFor(() =>
+      expect(
+        [...grid.querySelectorAll('.wg-hcell .wg-label')].map(
+          (l) => l.textContent,
+        ),
+      ).toEqual(['Age', 'Name']),
+    );
+    expect(grid.querySelector('.wg-live')!.textContent).toBe(
+      'Name moved to position 2 of 2',
+    );
+    await vi.waitFor(() =>
+      expect(grid.getFocusedCell()).toEqual({ row: -1, col: 1 }),
+    );
+    key(document.activeElement!, 'ArrowRight', {
+      altKey: true,
+      shiftKey: true,
+    });
+    expect(
+      [...grid.querySelectorAll('.wg-hcell .wg-label')].map(
+        (l) => l.textContent,
+      ),
+    ).toEqual(['Age', 'Name']);
+  });
+});
+
+describe('<war-grid access> cell edit mode', () => {
+  it('opens an editor on Enter and returns the focus to the cell on Escape', async () => {
+    const grid = mount((g) => {
+      g.columns = [
+        { id: 'name', field: 'name', header: 'Name', editable: true },
+      ];
+      g.access = {};
+    });
+    grid.focusCell(0, 0);
+    const cell = document.activeElement as HTMLElement;
+    key(cell, 'Enter');
+    const input = await vi.waitFor(() => {
+      const found = grid.querySelector<HTMLInputElement>('input');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(document.activeElement).toBe(input);
+    key(input, 'Escape');
+    await vi.waitFor(() => expect(grid.querySelector('input')).toBeNull());
+    expect(grid.getFocusedCell()).toEqual({ row: 0, col: 0 });
+  });
+});

@@ -31,6 +31,10 @@ export interface WarGridAccessOptions {
   readonly rowHeaderField?: string;
   /** `emulate` applies the forced-colors rules without the media query. */
   readonly forcedColors?: 'auto' | 'emulate';
+  /** `reduce` turns the transitions off, `full` keeps them; `auto` follows the system setting. */
+  readonly reducedMotion?: 'auto' | 'reduce' | 'full';
+  /** Alt+Shift+Arrow on a header moves its column, and the move is spoken. */
+  readonly moveColumns?: boolean;
   /** The high-contrast rules for `theme="high-contrast"`. Defaults to true. */
   readonly highContrast?: boolean;
   /** Minimum size of the cells and header buttons: WCAG 2.5.8 (24 px) or 44 px. */
@@ -47,6 +51,8 @@ export interface ElementAccessHost {
   readonly grid: GridApi<object>;
   readonly locale: () => string;
   readonly rtl: () => boolean;
+  /** Moves the visible column at `from` to the place of the one at `to`. */
+  readonly moveColumn?: (from: number, to: number, message: string) => void;
 }
 
 export interface ElementAccess {
@@ -64,6 +70,8 @@ const words = {
     selected: (n: number) =>
       n === 1 ? '1 row selected' : `${n} rows selected`,
     none: 'Selection cleared',
+    moved: (name: string, place: number, of: number) =>
+      `${name} moved to position ${place} of ${of}`,
     loading: 'Loading',
     loaded: 'Loaded',
     help: 'Keyboard shortcuts',
@@ -76,12 +84,15 @@ const words = {
       ['Enter / F2', 'Edit the cell, or sort from a header'],
       ['Space', 'Select the row, or sort from a header'],
       ['Shift+Arrow on a header', 'Resize the column'],
+      ['Alt+Shift+Arrow on a header', 'Move the column'],
     ],
   },
   es: {
     selected: (n: number) =>
       n === 1 ? '1 fila seleccionada' : `${n} filas seleccionadas`,
     none: 'Selección borrada',
+    moved: (name: string, place: number, of: number) =>
+      `${name} movida a la posición ${place} de ${of}`,
     loading: 'Cargando',
     loaded: 'Cargado',
     help: 'Atajos de teclado',
@@ -94,6 +105,7 @@ const words = {
       ['Intro / F2', 'Editar la celda u ordenar desde un encabezado'],
       ['Espacio', 'Seleccionar la fila u ordenar desde un encabezado'],
       ['Mayús+Flecha en un encabezado', 'Cambiar el ancho de la columna'],
+      ['Alt+Mayús+Flecha en un encabezado', 'Mover la columna'],
     ],
   },
 };
@@ -196,6 +208,50 @@ export function mountElementAccess(
         event.stopPropagation();
         event.preventDefault();
         focusCell(next.row, next.col);
+      },
+      true,
+    );
+  }
+
+  // Reduced motion (F19): the attribute switches the transitions of the styles off.
+  if (options.reducedMotion && options.reducedMotion !== 'auto') {
+    const value = options.reducedMotion === 'reduce' ? 'reduced' : 'full';
+    const before = element.getAttribute('data-war-motion');
+    element.setAttribute('data-war-motion', value);
+    releases.push(() =>
+      before === null
+        ? element.removeAttribute('data-war-motion')
+        : element.setAttribute('data-war-motion', before),
+    );
+  }
+
+  // Keyboard alternative to dragging a column (F20).
+  if (options.moveColumns && host.moveColumn) {
+    listen<KeyboardEvent>(
+      gridElement,
+      'keydown',
+      (event) => {
+        if (!event.altKey || !event.shiftKey) return;
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        const at = position(gridElement, event.target as Element);
+        if (!at || at.row !== -1) return;
+        const columns = grid.getColumns();
+        const to =
+          at.col + ((event.key === 'ArrowRight') !== host.rtl() ? 1 : -1);
+        event.preventDefault();
+        event.stopPropagation();
+        if (to < 0 || to >= columns.length) return;
+        const moved = columns[at.col];
+        // The grid is drawn again: the host speaks and focuses afterwards.
+        host.moveColumn!(
+          at.col,
+          to,
+          text().moved(
+            String(moved?.header ?? moved?.id),
+            to + 1,
+            columns.length,
+          ),
+        );
       },
       true,
     );
