@@ -6,6 +6,7 @@ import type { ColumnDef } from './create-grid.js';
 import type { WarGridElement } from './element.js';
 import type { WarGridTexts } from './element-texts.js';
 import type { WarGridValidationIssue } from './element-validation.js';
+import type { WarGridExportOptions, Workspace } from './element-workspace.js';
 import {
   openPopupMenu,
   type PopupMenu,
@@ -21,11 +22,17 @@ export interface WarGridToolbarOptions {
   readonly density?: boolean;
   /** A menu that shows and hides columns. */
   readonly columns?: boolean;
-  /** Your own buttons, after the built-in controls. */
+  /** A menu that exports the rows: `true`, or the formats and options. */
+  readonly export?: boolean | WarGridExportOptions;
+  /**
+   * Your own buttons, after the built-in controls. One that names a `command`
+   * takes its label, shortcut and enabled state.
+   */
   readonly items?: readonly {
     readonly id: string;
-    readonly label: string;
-    readonly run: (element: HTMLElement) => void;
+    readonly label?: string;
+    readonly run?: (element: HTMLElement) => void;
+    readonly command?: string;
   }[];
 }
 
@@ -65,6 +72,8 @@ export interface WarGridChromeOptions {
   readonly statusBar: boolean | WarGridStatusBarOptions | undefined;
   readonly headerMenu: WarGridHeaderMenu | undefined;
   readonly contextMenu: WarGridContextMenu | undefined;
+  /** Commands, menu options and exporting of the element. */
+  readonly workspace: Workspace;
 }
 
 /** Texts of the status bar, as `statusBar.texts` overrides them. */
@@ -103,17 +112,20 @@ export function mountChrome(
   let menu: PopupMenu | undefined;
   releases.push(() => menu?.close());
 
+  const space = options.workspace;
   const open = (
     anchor: HTMLElement,
     items: readonly PopupMenuItem[],
     label: string,
     position?: { x: number; y: number },
+    touch = false,
   ) => {
     menu?.close();
     if (items.length)
-      menu = openPopupMenu(anchor, items, {
+      menu = openPopupMenu(anchor, space.resolveItems(items), {
         label,
         ...(position && { position }),
+        ...space.menuOptions(touch),
       });
   };
   const visible = () =>
@@ -172,13 +184,47 @@ export function mountChrome(
       list.addEventListener('change', () => {
         element.setAttribute('data-war-density', list.value);
         element.refresh();
+        space.changed();
       });
       host.append(list);
     }
     if (bar.columns)
       button(words.columns, (self) => open(self, columnItems(), words.columns));
-    for (const item of bar.items ?? [])
-      button(item.label, () => item.run(element)).dataset['item'] = item.id;
+    if (bar.export) {
+      const show = (self: HTMLElement): void =>
+        open(
+          self,
+          space.exportItems(() => show(self)),
+          words.exportLabel,
+        );
+      button(words.exportLabel, show).setAttribute('aria-haspopup', 'menu');
+    }
+    for (const item of bar.items ?? []) {
+      const command = space
+        .getCommands()
+        .find((entry) => entry.id === item.command);
+      const node = button(item.label ?? command?.label ?? item.id, () => {
+        if (item.run) item.run(element);
+        else if (item.command) element.executeCommand(item.command);
+      });
+      node.dataset['item'] = item.id;
+      if (command) {
+        if (command.shortcut)
+          node.setAttribute('aria-keyshortcuts', command.shortcut);
+        const state = () =>
+          (node.disabled = !(command.isEnabled?.(element) ?? true));
+        state();
+        // The same enabled state as in menus and the palette.
+        const off = grid.subscribe((snapshot) => snapshot.version, state);
+        element.addEventListener('war-selection-change', state);
+        element.addEventListener('war-command-execute', state);
+        releases.push(() => {
+          off();
+          element.removeEventListener('war-selection-change', state);
+          element.removeEventListener('war-command-execute', state);
+        });
+      }
+    }
     view.element.prepend(host);
     releases.push(() => host.remove());
   }
@@ -315,41 +361,106 @@ export function mountChrome(
   /** Opens the menu of a header or cell; true when there was one. */
   const openFor = (
     target: EventTarget | null,
-    position?: { x: number; y: number },
+    position: { x: number; y: number } | undefined,
+    source: 'mouse' | 'keyboard' | 'touch',
   ): boolean => {
     if (!(target instanceof Element)) return false;
+    const touch = source === 'touch';
+    const report = (detail: object) =>
+      element.dispatchEvent(
+        new CustomEvent('war-menu-open', {
+          detail: { source, ...detail },
+          bubbles: true,
+          composed: true,
+        }),
+      );
     const header = target.closest<HTMLElement>('[role="columnheader"]');
     if (header && options.headerMenu) {
       const column = visible()[Number(header.dataset['col'])];
       if (!column) return false;
       const items = headerItems(column.id);
-      open(header, items, words.columnMenu(headerOf(column)), position);
+      open(header, items, words.columnMenu(headerOf(column)), position, touch);
+      if (items.length) report({ kind: 'header', columnId: column.id });
       return items.length > 0;
     }
     const cell = target.closest<HTMLElement>('[role="gridcell"]');
     if (!cell) return false;
     const items = cellItems(cell);
-    open(cell, items, words.cellMenu, position);
+    open(cell, items, words.cellMenu, position, touch);
+    if (items.length)
+      report({
+        kind: 'cell',
+        columnId: visible()[Number(cell.dataset['col'])]?.id,
+        rowId: cell.closest<HTMLElement>('[data-row-id]')?.dataset['rowId'],
+      });
     return items.length > 0;
   };
   if (options.headerMenu || options.contextMenu) {
     const onContext = (event: MouseEvent) => {
-      if (openFor(event.target, { x: event.clientX, y: event.clientY }))
+      // A long press already opened the menu.
+      if (pressed) {
+        pressed = false;
         event.preventDefault();
+        return;
+      }
+      if (
+        openFor(event.target, { x: event.clientX, y: event.clientY }, 'mouse')
+      )
+        event.preventDefault();
+    };
+    // Touch: a still finger for `longPressMs` opens the menu.
+    let pressed = false;
+    let press: ReturnType<typeof setTimeout> | undefined;
+    let origin = { x: 0, y: 0 };
+    const cancel = () => {
+      clearTimeout(press);
+      press = undefined;
+    };
+    const onDown = (event: PointerEvent) => {
+      cancel();
+      pressed = false;
+      if (event.pointerType !== 'touch') return;
+      origin = { x: event.clientX, y: event.clientY };
+      const target = event.target;
+      press = setTimeout(() => {
+        press = undefined;
+        if (!openFor(target, origin, 'touch')) return;
+        pressed = true;
+        doc.defaultView?.navigator.vibrate?.(10);
+      }, element.menuOptions?.touch?.longPressMs ?? 500);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (
+        press &&
+        Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10
+      )
+        cancel();
     };
     const onKey = (event: KeyboardEvent) => {
       const asked =
         event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
-      if (asked && openFor(event.target)) {
+      if (asked && openFor(event.target, undefined, 'keyboard')) {
         event.preventDefault();
         event.stopPropagation();
       }
     };
-    view.gridElement.addEventListener('contextmenu', onContext);
-    view.gridElement.addEventListener('keydown', onKey, true);
+    const area = view.gridElement;
+    area.addEventListener('contextmenu', onContext);
+    area.addEventListener('keydown', onKey, true);
+    area.addEventListener('pointerdown', onDown);
+    area.addEventListener('pointermove', onMove);
+    area.addEventListener('pointerup', cancel);
+    area.addEventListener('pointercancel', cancel);
+    area.addEventListener('scroll', cancel, true);
     releases.push(() => {
-      view.gridElement.removeEventListener('contextmenu', onContext);
-      view.gridElement.removeEventListener('keydown', onKey, true);
+      cancel();
+      area.removeEventListener('contextmenu', onContext);
+      area.removeEventListener('keydown', onKey, true);
+      area.removeEventListener('pointerdown', onDown);
+      area.removeEventListener('pointermove', onMove);
+      area.removeEventListener('pointerup', cancel);
+      area.removeEventListener('pointercancel', cancel);
+      area.removeEventListener('scroll', cancel, true);
     });
   }
 

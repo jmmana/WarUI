@@ -28,9 +28,13 @@ import type {
   WarSplitButtonAppearance,
   WarSplitButtonClickDetail,
   WarSplitButtonColor,
+  WarSplitButtonLoadingPlacement,
   WarSplitButtonMode,
   WarSplitButtonSize,
+  WarSplitButtonStorage,
   WarSplitButtonToggleDetail,
+  WarSplitButtonTrackDetail,
+  WarSplitButtonType,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -69,6 +73,21 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   rotateChevron?: boolean;
   submenuPlacement?: 'start' | 'end';
+  type?: WarSplitButtonType;
+  persistSelectionKey?: string;
+  storageType?: WarSplitButtonStorage;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  primaryShortcut?: string;
+  showShortcut?: boolean;
+  platformOverride?: 'mac' | 'other' | undefined;
+  visibleWhen?:
+    ((item: WarDropdownItem, context: unknown) => boolean) | undefined;
+  context?: unknown;
+  announceChanges?: boolean;
+  announceTemplate?: string;
+  loadingPlacement?: WarSplitButtonLoadingPlacement;
   items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
@@ -265,6 +284,20 @@ export interface WarSplitButtonProps extends Omit<
   | 'showDivider'
   | 'rotateChevron'
   | 'submenuPlacement'
+  | 'type'
+  | 'persistSelectionKey'
+  | 'storageType'
+  | 'actionCompleteHook'
+  | 'actionErrorHook'
+  | 'trackHook'
+  | 'primaryShortcut'
+  | 'showShortcut'
+  | 'platformOverride'
+  | 'visibleWhen'
+  | 'context'
+  | 'announceChanges'
+  | 'announceTemplate'
+  | 'loadingPlacement'
   | 'items'
   | 'placeholder'
   | 'selectable'
@@ -427,6 +460,8 @@ export interface WarSplitButtonProps extends Omit<
   | 'onOpen'
   | 'onClose'
   | 'onActionError'
+  | 'onActionComplete'
+  | 'onTrack'
   | 'onSelect'
   | 'onChange'
   | 'onBeforeChange'
@@ -475,6 +510,21 @@ export interface WarSplitButtonProps extends Omit<
   showDivider?: boolean;
   rotateChevron?: boolean;
   submenuPlacement?: 'start' | 'end';
+  type?: WarSplitButtonType;
+  persistSelectionKey?: string;
+  storageType?: WarSplitButtonStorage;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  primaryShortcut?: string;
+  showShortcut?: boolean;
+  platformOverride?: 'mac' | 'other' | undefined;
+  visibleWhen?:
+    ((item: WarDropdownItem, context: unknown) => boolean) | undefined;
+  context?: unknown;
+  announceChanges?: boolean;
+  announceTemplate?: string;
+  loadingPlacement?: WarSplitButtonLoadingPlacement;
   items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
@@ -648,6 +698,8 @@ export interface WarSplitButtonProps extends Omit<
   onOpen?: (event: CustomEvent<WarSplitButtonToggleDetail>) => void;
   onClose?: (event: CustomEvent<WarSplitButtonToggleDetail>) => void;
   onActionError?: (event: CustomEvent<{ id: string; error: string }>) => void;
+  onActionComplete?: (event: CustomEvent<{ id: string }>) => void;
+  onTrack?: (event: CustomEvent<WarSplitButtonTrackDetail>) => void;
   onSelect?: (event: CustomEvent<{ id: string }>) => void;
   onChange?: (event: CustomEvent<{ value: string }>) => void;
   onBeforeChange?: (
@@ -699,6 +751,20 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       showDivider,
       rotateChevron,
       submenuPlacement,
+      type,
+      persistSelectionKey,
+      storageType,
+      actionCompleteHook,
+      actionErrorHook,
+      trackHook,
+      primaryShortcut,
+      showShortcut,
+      platformOverride,
+      visibleWhen,
+      context,
+      announceChanges,
+      announceTemplate,
+      loadingPlacement,
       items,
       placeholder,
       selectable,
@@ -861,6 +927,8 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       onOpen,
       onClose,
       onActionError,
+      onActionComplete,
+      onTrack,
       onSelect,
       onChange,
       onBeforeChange,
@@ -918,6 +986,25 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       if (rotateChevron !== undefined) node.rotateChevron = rotateChevron;
       if (submenuPlacement !== undefined)
         node.submenuPlacement = submenuPlacement;
+      if (type !== undefined) node.type = type;
+      if (persistSelectionKey !== undefined)
+        node.persistSelectionKey = persistSelectionKey;
+      if (storageType !== undefined) node.storageType = storageType;
+      if (actionCompleteHook !== undefined)
+        node.actionCompleteHook = actionCompleteHook;
+      if (actionErrorHook !== undefined) node.actionErrorHook = actionErrorHook;
+      if (trackHook !== undefined) node.trackHook = trackHook;
+      if (primaryShortcut !== undefined) node.primaryShortcut = primaryShortcut;
+      if (showShortcut !== undefined) node.showShortcut = showShortcut;
+      if (platformOverride !== undefined)
+        node.platformOverride = platformOverride;
+      if (visibleWhen !== undefined) node.visibleWhen = visibleWhen;
+      if (context !== undefined) node.context = context;
+      if (announceChanges !== undefined) node.announceChanges = announceChanges;
+      if (announceTemplate !== undefined)
+        node.announceTemplate = announceTemplate;
+      if (loadingPlacement !== undefined)
+        node.loadingPlacement = loadingPlacement;
       if (items !== undefined) node.items = items;
       if (placeholder !== undefined) node.placeholder = placeholder;
       if (selectable !== undefined) node.selectable = selectable;
@@ -1101,6 +1188,14 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
         onActionError?.(event as CustomEvent<{ id: string; error: string }>);
       };
       node.addEventListener('war-action-error', handleonActionError);
+      const handleonActionComplete = (event: Event) => {
+        onActionComplete?.(event as CustomEvent<{ id: string }>);
+      };
+      node.addEventListener('war-action-complete', handleonActionComplete);
+      const handleonTrack = (event: Event) => {
+        onTrack?.(event as CustomEvent<WarSplitButtonTrackDetail>);
+      };
+      node.addEventListener('war-track', handleonTrack);
       const handleonSelect = (event: Event) => {
         onSelect?.(event as CustomEvent<{ id: string }>);
       };
@@ -1190,6 +1285,8 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
         node.removeEventListener('war-open', handleonOpen);
         node.removeEventListener('war-close', handleonClose);
         node.removeEventListener('war-action-error', handleonActionError);
+        node.removeEventListener('war-action-complete', handleonActionComplete);
+        node.removeEventListener('war-track', handleonTrack);
         node.removeEventListener('war-select', handleonSelect);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-before-change', handleonBeforeChange);

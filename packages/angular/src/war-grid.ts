@@ -82,6 +82,11 @@ export class WarGridComponent {
   readonly headerMenu = input<NativeGrid['headerMenu']>();
   readonly contextMenu = input<NativeGrid['contextMenu']>();
   readonly changes = input<NativeGrid['changes']>();
+  readonly sideBar = input<NativeGrid['sideBar']>();
+  readonly commands = input<NativeGrid['commands']>();
+  readonly commandPalette = input<NativeGrid['commandPalette']>();
+  readonly menuOptions = input<NativeGrid['menuOptions']>();
+  readonly persistence = input<NativeGrid['persistence']>();
   readonly locale = input<NativeGrid['locale']>();
   readonly localeText = input<NativeGrid['localeText']>();
 
@@ -95,6 +100,15 @@ export class WarGridComponent {
   readonly activeCellChange =
     output<CustomEvent<WarGridActiveCellChangeDetail>>();
   readonly validationChange = output<CustomEvent<{ issues: unknown[] }>>();
+  readonly changesChange = output<CustomEvent<{ changes: unknown[] }>>();
+  readonly saveError =
+    output<CustomEvent<{ rowId: string; message: string }>>();
+  readonly menuOpen = output<CustomEvent<{ source: string; kind: string }>>();
+  readonly toolPanelChange = output<CustomEvent<{ panel: string | null }>>();
+  readonly toolPanelResize = output<CustomEvent<{ width: number }>>();
+  readonly commandExecute = output<CustomEvent<{ id: string }>>();
+  readonly dataExport = output<CustomEvent<{ format: string; rows: number }>>();
+  readonly chromeStateChange = output<CustomEvent<{ state: object }>>();
   readonly gridError = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly gridRef = viewChild<ElementRef<NativeGrid>>('grid');
@@ -159,6 +173,11 @@ export class WarGridComponent {
     this.forward(this.headerMenu, (e, value) => (e.headerMenu = value));
     this.forward(this.contextMenu, (e, value) => (e.contextMenu = value));
     this.forward(this.changes, (e, value) => (e.changes = value));
+    this.forward(this.sideBar, (e, value) => (e.sideBar = value));
+    this.forward(this.commands, (e, value) => (e.commands = value));
+    this.forward(this.commandPalette, (e, value) => (e.commandPalette = value));
+    this.forward(this.menuOptions, (e, value) => (e.menuOptions = value));
+    this.forward(this.persistence, (e, value) => (e.persistence = value));
     this.forward(this.locale, (e, value) => (e.locale = value));
     this.forward(this.localeText, (e, value) => (e.localeText = value));
 
@@ -170,6 +189,14 @@ export class WarGridComponent {
     this.listen('war-cell-edit', this.cellEdit);
     this.listen('war-active-cell-change', this.activeCellChange);
     this.listen('war-validation-change', this.validationChange);
+    this.listen('war-changes-change', this.changesChange);
+    this.listen('war-save-error', this.saveError);
+    this.listen('war-menu-open', this.menuOpen);
+    this.listen('war-tool-panel-change', this.toolPanelChange);
+    this.listen('war-tool-panel-resize', this.toolPanelResize);
+    this.listen('war-command-execute', this.commandExecute);
+    this.listen('war-export', this.dataExport);
+    this.listen('war-chrome-state-change', this.chromeStateChange);
     this.listen('war-error', this.gridError);
 
     inject(DestroyRef).onDestroy(() => this.gridElement?.remove());

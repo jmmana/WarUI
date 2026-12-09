@@ -9,6 +9,9 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarGridSaveErrorDetail([property: JsonPropertyName("rowId")] string RowId, [property: JsonPropertyName("message")] string Message);
+public sealed record WarGridMenuFocusDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label);
+public sealed record WarGridToolPanelResizeDetail([property: JsonPropertyName("width")] double Width);
+public sealed record WarGridExportDetail([property: JsonPropertyName("format")] string Format, [property: JsonPropertyName("fileName")] string FileName, [property: JsonPropertyName("rows")] double Rows);
 
 public partial class WarGrid : IAsyncDisposable
 {
@@ -39,6 +42,11 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? Detail { get; set; }
     [Parameter] public JsonElement? Validation { get; set; }
     [Parameter] public JsonElement? Changes { get; set; }
+    [Parameter] public JsonElement? SideBar { get; set; }
+    [Parameter] public JsonElement? Commands { get; set; }
+    [Parameter] public JsonElement? CommandPalette { get; set; }
+    [Parameter] public JsonElement? MenuOptions { get; set; }
+    [Parameter] public JsonElement? Persistence { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public JsonElement? StatusBar { get; set; }
     [Parameter] public JsonElement? HeaderMenu { get; set; }
@@ -60,6 +68,13 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChangesChange { get; set; }
     [Parameter] public EventCallback<WarGridSaveErrorDetail> OnSaveError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMenuOpen { get; set; }
+    [Parameter] public EventCallback<WarGridMenuFocusDetail> OnMenuFocus { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToolPanelChange { get; set; }
+    [Parameter] public EventCallback<WarGridToolPanelResizeDetail> OnToolPanelResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCommandExecute { get; set; }
+    [Parameter] public EventCallback<WarGridExportDetail> OnExport { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChromeStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
 
 
@@ -93,6 +108,13 @@ public partial class WarGrid : IAsyncDisposable
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
                 ["war-changes-change"] = nameof(ReceiveOnChangesChange),
                 ["war-save-error"] = nameof(ReceiveOnSaveError),
+                ["war-menu-open"] = nameof(ReceiveOnMenuOpen),
+                ["war-menu-focus"] = nameof(ReceiveOnMenuFocus),
+                ["war-tool-panel-change"] = nameof(ReceiveOnToolPanelChange),
+                ["war-tool-panel-resize"] = nameof(ReceiveOnToolPanelResize),
+                ["war-command-execute"] = nameof(ReceiveOnCommandExecute),
+                ["war-export"] = nameof(ReceiveOnExport),
+                ["war-chrome-state-change"] = nameof(ReceiveOnChromeStateChange),
                 ["war-error"] = nameof(ReceiveOnError),
             });
         }
@@ -121,6 +143,11 @@ public partial class WarGrid : IAsyncDisposable
             ["detail"] = Detail,
             ["validation"] = Validation,
             ["changes"] = Changes,
+            ["sideBar"] = SideBar,
+            ["commands"] = Commands,
+            ["commandPalette"] = CommandPalette,
+            ["menuOptions"] = MenuOptions,
+            ["persistence"] = Persistence,
             ["toolbar"] = Toolbar,
             ["statusBar"] = StatusBar,
             ["headerMenu"] = HeaderMenu,
@@ -208,6 +235,48 @@ public partial class WarGrid : IAsyncDisposable
     public async Task ReceiveOnSaveError(WarGridSaveErrorDetail detail)
     {
         await OnSaveError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMenuOpen(JsonElement detail)
+    {
+        await OnMenuOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMenuFocus(WarGridMenuFocusDetail detail)
+    {
+        await OnMenuFocus.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToolPanelChange(JsonElement detail)
+    {
+        await OnToolPanelChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToolPanelResize(WarGridToolPanelResizeDetail detail)
+    {
+        await OnToolPanelResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCommandExecute(JsonElement detail)
+    {
+        await OnCommandExecute.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExport(WarGridExportDetail detail)
+    {
+        await OnExport.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChromeStateChange(JsonElement detail)
+    {
+        await OnChromeStateChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
