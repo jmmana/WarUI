@@ -104,6 +104,18 @@ describe('<war-lightbox>', () => {
     expect(slide.innerHTML).not.toMatch(/script|onerror|javascript:/);
   });
 
+  it('reports the detected type of each item, honouring typeRules', async () => {
+    const element = await mount();
+    element.typeRules = [{ pattern: '/embed/', type: 'iframe' }];
+    expect(element.items.map((item) => element.typeOf(item))).toEqual([
+      'image',
+      'image',
+      'image',
+    ]);
+    expect(element.typeOf({ src: '/manual.pdf' })).toBe('document');
+    expect(element.typeOf({ src: '/embed/room-42' })).toBe('iframe');
+  });
+
   it('reads links and exports a contact sheet', async () => {
     const element = await mount();
     const host = document.createElement('div');

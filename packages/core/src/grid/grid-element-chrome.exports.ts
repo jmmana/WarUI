@@ -5,6 +5,23 @@ export type {
   WarGridStatusTexts,
   WarGridToolbarOptions,
 } from './element-chrome.js';
+export {
+  builtInCommandIds,
+  formatShortcut,
+  commandScore,
+  matchesShortcut,
+  type WarGridChromeState,
+  type WarGridCommand,
+  type WarGridCommandPaletteOptions,
+  type WarGridExportData,
+  type WarGridExportFormat,
+  type WarGridExportOptions,
+  type WarGridExportScope,
+  type WarGridMenuOptions,
+  type WarGridPersistenceOptions,
+  type WarGridSideBarOptions,
+  type WarGridToolPanel,
+} from './element-workspace.js';
 export type {
   WarGridSaveResult,
   WarGridValidation,
