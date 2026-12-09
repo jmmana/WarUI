@@ -32,6 +32,15 @@ import {
 } from './options.js';
 import { normalizeBreakpoints, pickBreakpoint, type Breakpoint } from './breakpoints.js';
 import { parseLength } from './length.js';
+import {
+  addMonths,
+  effectiveHidden,
+  keyboardTarget,
+  parseDateInput,
+  resolveFirstDay,
+  resolveLocale,
+  resolveNow,
+} from './month.js';
 import { Disposer, Emitter, nextInstanceId } from './lifecycle.js';
 import { buildLayoutReport, type LayoutReport } from './layout-report.js';
 import { printSizing, resolveSizing } from './sizing.js';
@@ -50,6 +59,7 @@ import {
   buildView,
   isTimeGrid,
   isoDate,
+  monthRange,
   shiftDate,
   viewTitle,
 } from './views.js';
@@ -78,6 +88,15 @@ export interface WarCalendarEventMap {
   optionsresolved: { breakpoint: string | null; options: ResolvedWarCalendarOptions };
   scroll: { top: number; left: number; range: { start: string; end: string } | null };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
+  /** Fires once per change of the visible range; `end` is exclusive. */
+  datesset: { start: Date; end: Date; month: Date };
+  dateclick: {
+    date: Date;
+    iso: string;
+    adjacent: boolean;
+    originalEvent: MouseEvent | KeyboardEvent;
+  };
+  datefocus: { date: Date; iso: string };
   beforemount: Record<string, never>;
   mount: Record<string, never>;
   /** Return `false` from a handler to cancel the update. */
@@ -201,6 +220,10 @@ export class WarCalendar {
   private live: HTMLElement | undefined;
   private viewDate = new Date();
   private viewKey: string | undefined;
+  private datesKey: string | undefined;
+  private focusIso: string | null = null;
+  private lastFocusEmit: string | null = null;
+  private midnight: { cancel(): void } | undefined;
   private frame: { cancel(): void } | undefined;
   private sizeFrame: { cancel(): void } | undefined;
   private scrollFrame: { cancel(): void } | undefined;
@@ -458,6 +481,9 @@ export class WarCalendar {
   }
 
   private teardown(): void {
+    this.midnight?.cancel();
+    this.midnight = undefined;
+    this.datesKey = undefined;
     this.disposer.disposeAll();
     this.observeHandles = [];
     this.frame = undefined;
@@ -608,6 +634,74 @@ export class WarCalendar {
     if (!this.alive()) return;
     this.setOptions({ view }, { pinned: true });
     this.flush();
+  }
+
+  /** The date the displayed period is anchored on. */
+  getDate(): Date {
+    return new Date(this.viewDate);
+  }
+
+  /** Moves to today. */
+  today(): void {
+    this.goTo(resolveNow(this.resolved.now));
+  }
+
+  /** Accepts a Date, an ISO `YYYY-MM-DD` string or a timestamp; invalid input is ignored with a warning. */
+  gotoDate(input: Date | string | number): void {
+    const date = parseDateInput(input);
+    if (!date) {
+      this.warnOnce('WarCalendar: gotoDate received an invalid date; ignored.');
+      return;
+    }
+    this.goTo(date);
+  }
+
+  /** Moves by whole months (clamping the day), years or days. */
+  incrementDate(delta: {
+    years?: number;
+    months?: number;
+    days?: number;
+  }): void {
+    const d = this.viewDate;
+    const months = (delta.years ?? 0) * 12 + (delta.months ?? 0);
+    const moved = addMonths(d, months);
+    this.goTo(
+      new Date(
+        moved.getFullYear(),
+        moved.getMonth(),
+        moved.getDate() + (delta.days ?? 0),
+      ),
+    );
+  }
+
+  /** Visible range of the month grid; `end` is exclusive. */
+  getVisibleRange(): { start: Date; end: Date } {
+    const { start, end } = monthRange(
+      this.viewDate,
+      this.monthSettings(),
+      this.weeksFixed(),
+    );
+    return { start, end };
+  }
+
+  /** Moves keyboard focus to a date, navigating to its month when needed. */
+  focusDate(date: Date): void {
+    if (!this.alive()) return;
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    this.focusIso = isoDate(day);
+    if (
+      this.resolved.view === 'month' &&
+      isoDate(day).slice(0, 7) !== isoDate(this.viewDate).slice(0, 7)
+    ) {
+      this.viewDate = day;
+    }
+    const find = () =>
+      this.entries
+        .get('body')
+        ?.element?.querySelector<HTMLElement>(`[data-date="${this.focusIso}"]`);
+    if (!find()) this.refresh();
+    const cell = find();
+    if (cell) cell.focus();
   }
 
   goTo(date: Date): void {
@@ -1190,7 +1284,29 @@ export class WarCalendar {
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
     if (region === 'body') {
-      inputs.push(period, o.fixedWeeks, o.slotMinutes, o.slotHeight, o.density);
+      inputs.push(
+        period,
+        o.fixedWeeks,
+        o.slotMinutes,
+        o.slotHeight,
+        o.density,
+        o.weeksMode,
+        o.firstDay,
+        o.locale,
+        o.dayHeaderFormat,
+        o.showAdjacentDays,
+        o.adjacentDaysStyle,
+        o.weekendDays,
+        o.highlightPast,
+        o.now,
+        o.weekNumbers,
+        o.weekNumberRule,
+        o.weekNumberCalculation,
+        o.weekNumberFormat,
+        o.hiddenDays,
+        o.weekendsVisible,
+        this.focusIso,
+      );
     }
     return inputs;
   }
@@ -1283,6 +1399,42 @@ export class WarCalendar {
       this.emit('viewchange', { view: view, date: new Date(this.viewDate) });
     }
     this.viewKey = key;
+    this.emitDatesSet();
+    this.scheduleMidnight();
+  }
+
+  private emitDatesSet(): void {
+    if (this.resolved.view !== 'month') return;
+    const { start, end } = monthRange(
+      this.viewDate,
+      this.monthSettings(),
+      this.weeksFixed(),
+    );
+    const range = `${isoDate(start)}|${isoDate(end)}`;
+    if (range === this.datesKey) return;
+    this.datesKey = range;
+    this.emit('datesset', {
+      start,
+      end,
+      month: new Date(this.viewDate.getFullYear(), this.viewDate.getMonth(), 1),
+    });
+  }
+
+  /** Re-renders at the next local midnight so the today class moves without a reload. */
+  private scheduleMidnight(): void {
+    this.midnight?.cancel();
+    const now = resolveNow(this.resolved.now);
+    if (this.resolved.now !== null && typeof this.resolved.now !== 'function')
+      return;
+    const next = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+    ).getTime();
+    this.midnight = this.delay(Math.max(1000, next - now.getTime()), () => {
+      this.refresh();
+      this.scheduleMidnight();
+    });
   }
 
   private recoverFocus(announcement: string | undefined): void {
@@ -1438,12 +1590,15 @@ export class WarCalendar {
       element.append(live);
       this.live = live;
       element.addEventListener('scroll', this.onScroll);
+      element.addEventListener('click', this.onBodyClick);
+      element.addEventListener('keydown', this.onBodyKeydown);
+      element.addEventListener('focusin', this.onBodyFocus);
     }
     return element;
   }
 
   private title(): string {
-    return viewTitle(this.resolved.view, this.viewDate);
+    return viewTitle(this.resolved.view, this.viewDate, this.localeTag());
   }
 
   private defaultTitle(doc: Document): HTMLElement {
@@ -1454,19 +1609,124 @@ export class WarCalendar {
     return heading;
   }
 
+  private localeTag(): string | undefined {
+    return this.resolved.locale === null
+      ? undefined
+      : resolveLocale(this.resolved.locale);
+  }
+
+  private monthSettings(): import('./views.js').MonthContext {
+    const o = this.resolved;
+    const locale = resolveLocale(o.locale);
+    const firstDay = resolveFirstDay(o.firstDay, locale);
+    const rule = o.weekNumberRule;
+    return {
+      firstDay,
+      locale: this.localeTag(),
+      headerFormat: o.dayHeaderFormat,
+      showAdjacent: o.showAdjacentDays,
+      dimmed: o.adjacentDaysStyle === 'dimmed',
+      weekendDays: o.weekendDays,
+      highlightPast: o.highlightPast,
+      weekNumbers: o.weekNumbers
+        ? {
+            rule,
+            custom: o.weekNumberCalculation,
+            prefix: o.weekNumberFormat,
+            locale,
+            firstDay,
+          }
+        : null,
+      hidden: effectiveHidden(o.hiddenDays, o.weekendsVisible, o.weekendDays),
+      focusIso: this.focusIso,
+    };
+  }
+
+  private weeksFixed(): boolean {
+    const o = this.resolved;
+    return o.weeksMode === null ? o.fixedWeeks : o.weeksMode === 'fixed';
+  }
+
   private view(doc: Document): HTMLElement {
     const o = this.resolved;
     return buildView(doc, {
       view: o.view,
       date: this.viewDate,
-      today: new Date(),
-      fixedWeeks: o.fixedWeeks,
+      today: resolveNow(o.now),
+      fixedWeeks: this.weeksFixed(),
+      month: this.monthSettings(),
       slotMinutes: o.slotMinutes,
       slotHeight: this.geometry.slotHeight,
       title: this.title(),
       id: this.id,
     });
   }
+
+  private cellOf(event: Event): HTMLElement | null {
+    const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      'td[data-date]',
+    );
+    return cell && cell.closest('.war-calendar__grid') ? cell : null;
+  }
+
+  private readonly onBodyClick = (event: MouseEvent): void => {
+    const cell = this.cellOf(event);
+    const iso = cell?.dataset.date;
+    if (!cell || !iso) return;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    this.emit('dateclick', {
+      date: new Date(y, m - 1, d),
+      iso,
+      adjacent: cell.classList.contains('war-cal-day--other-month'),
+      originalEvent: event,
+    });
+  };
+
+  private readonly onBodyFocus = (event: FocusEvent): void => {
+    const cell = this.cellOf(event);
+    const iso = cell?.dataset.date;
+    if (!cell || !iso || iso === this.lastFocusEmit) return;
+    this.lastFocusEmit = iso;
+    const grid = cell.closest('table');
+    for (const other of grid?.querySelectorAll('td[tabindex="0"]') ?? [])
+      other.setAttribute('tabindex', '-1');
+    cell.setAttribute('tabindex', '0');
+    this.focusIso = iso;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    this.emit('datefocus', { date: new Date(y, m - 1, d), iso });
+  };
+
+  private readonly onBodyKeydown = (event: KeyboardEvent): void => {
+    if (!this.resolved.keyboardNavigation) return;
+    const cell = this.cellOf(event);
+    const iso = cell?.dataset.date;
+    if (!cell || !iso) return;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    const from = new Date(y, m - 1, d);
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.emit('dateclick', {
+        date: from,
+        iso,
+        adjacent: cell.classList.contains('war-cal-day--other-month'),
+        originalEvent: event,
+      });
+      return;
+    }
+    const settings = this.monthSettings();
+    const target = keyboardTarget(from, {
+      key: event.key,
+      ctrl: event.ctrlKey || event.metaKey,
+      shift: event.shiftKey,
+      rtl: this.direction() === 'rtl',
+      firstDay: settings.firstDay,
+      hidden: settings.hidden,
+      yearJump: this.resolved.yearJumpKeys,
+    });
+    if (!target) return;
+    event.preventDefault();
+    this.focusDate(target);
+  };
 
   private readonly onToolbarKeydown = (event: KeyboardEvent): void => {
     const toolbar = event.currentTarget as HTMLElement;
