@@ -28,9 +28,41 @@ export interface DiagramPort {
   data?: Record<string, DiagramJsonValue>;
 }
 
+/** A corner radius in model units, or a percentage of the shorter side. */
+export type DiagramCornerRadiusValue = number | string;
+
+/** One radius for every corner, or up to four clockwise from the top-left. */
+export type DiagramCornerRadius =
+  DiagramCornerRadiusValue | DiagramCornerRadiusValue[];
+
+/** Serializable appearance of one node. Unset values come from the theme. */
+export interface DiagramNodeStyle {
+  cornerRadius?: DiagramCornerRadius;
+}
+
+/** Outline of a `path` shape, drawn in its own view box. */
+export interface DiagramNodePath {
+  d: string;
+  /** Defaults to the bounding box of the path. */
+  viewBox?: DiagramRect;
+  /** Keeps the proportions of the view box and centres the outline. */
+  preserveAspectRatio?: boolean;
+}
+
 export interface DiagramNode extends DiagramRect {
   id: string;
   type: string;
+  /** Name of a registered shape. A missing or unknown name draws a rectangle. */
+  shape?: string | null;
+  /** Values of the shape's named numeric parameters. */
+  shapeParams?: Record<string, number>;
+  /** Outline of the `path` shape. */
+  path?: DiagramNodePath;
+  style?: DiagramNodeStyle;
+  minWidth?: number;
+  minHeight?: number;
+  maxWidth?: number;
+  maxHeight?: number;
   ports?: DiagramPort[];
   data?: Record<string, DiagramJsonValue>;
 }
@@ -78,13 +110,17 @@ function validateNode(node: DiagramNode): void {
   for (const key of ['x', 'y', 'width', 'height'] as const)
     assertFinite(node[key], `Node ${node.id} ${key}`);
   if (node.width < 0 || node.height < 0)
-    throw new DiagramModelError(`Node ${node.id} dimensions cannot be negative.`);
+    throw new DiagramModelError(
+      `Node ${node.id} dimensions cannot be negative.`,
+    );
   const portIds = new Set<string>();
   for (const port of node.ports ?? []) {
     if (!port.id.trim())
       throw new DiagramModelError(`Node ${node.id} has an empty port id.`);
     if (portIds.has(port.id))
-      throw new DiagramModelError(`Node ${node.id} has duplicate port ${port.id}.`);
+      throw new DiagramModelError(
+        `Node ${node.id} has duplicate port ${port.id}.`,
+      );
     assertFinite(port.x, `Port ${node.id}.${port.id} x`);
     assertFinite(port.y, `Port ${node.id}.${port.id} y`);
     if (
@@ -93,7 +129,9 @@ function validateNode(node: DiagramNode): void {
       port.direction !== 'output' &&
       port.direction !== 'bidirectional'
     ) {
-      throw new DiagramModelError(`Port ${node.id}.${port.id} has an invalid direction.`);
+      throw new DiagramModelError(
+        `Port ${node.id}.${port.id} has an invalid direction.`,
+      );
     }
     portIds.add(port.id);
   }
@@ -172,7 +210,8 @@ export class DiagramModel {
 
   private assertEndpoint(endpoint: DiagramEndpoint): void {
     const node = this.nodeMap.get(endpoint.nodeId);
-    if (!node) throw new DiagramModelError(`Unknown endpoint node ${endpoint.nodeId}.`);
+    if (!node)
+      throw new DiagramModelError(`Unknown endpoint node ${endpoint.nodeId}.`);
     if (
       endpoint.portId !== undefined &&
       !node.ports?.some((port) => port.id === endpoint.portId)

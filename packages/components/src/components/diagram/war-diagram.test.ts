@@ -583,3 +583,162 @@ test('DIAG-A01 selects a node on a pointer press without movement and drags only
   expect(element.model.getNode('one')).toMatchObject({ x: 70, y: 50 });
   expect(moves).toHaveLength(1);
 });
+
+const shapeOf = (element: WarDiagram, id: string) =>
+  element.shadowRoot!.querySelector(`[data-node-id="${id}"]`)!;
+
+test('DIAG-A02-F01 draws declared nodes with their shape and names it for assistive technology', async () => {
+  const element = await mount();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  element.nodes = [
+    { id: 'plain' },
+    { id: 'round', shape: 'Ellipse', x: 200, data: { label: 'Round' } },
+    { id: 'odd', shape: 'blob', x: 400 },
+    { id: 'odd-2', shape: 'blob', x: 600 },
+  ];
+  await element.updateComplete;
+  expect(element.nodes[0]).toEqual({
+    id: 'plain',
+    type: 'node',
+    x: 0,
+    y: 0,
+    width: 120,
+    height: 64,
+  });
+  expect(shapeOf(element, 'plain').getAttribute('data-shape')).toBe(
+    'rectangle',
+  );
+  expect(
+    shapeOf(element, 'plain').querySelector('path')!.getAttribute('d'),
+  ).toBe('M0 0L120 0L120 64L0 64L0 0Z');
+  const round = shapeOf(element, 'round');
+  expect(round.getAttribute('aria-roledescription')).toBe('ellipse node');
+  expect(round.getAttribute('aria-label')).toBe('Round');
+  expect(round.getAttribute('transform')).toBe('translate(200 0)');
+  expect(round.querySelector('path')!.getAttribute('d')).toContain('A60 32');
+  expect(shapeOf(element, 'odd').getAttribute('data-shape')).toBe('rectangle');
+  expect(
+    warn.mock.calls.filter(([message]) => String(message).includes('"blob"')),
+  ).toHaveLength(1);
+  expect(WarDiagram.shapes.list('basic')).toContain('diamond');
+  warn.mockRestore();
+});
+
+test('DIAG-A02-F01 fires war-shape-change with the old and new shape', async () => {
+  const element = await mount();
+  element.nodes = [{ id: 'a', data: { label: 'A' } }];
+  const changes: unknown[] = [];
+  element.addEventListener('war-shape-change', (event) =>
+    changes.push((event as CustomEvent).detail),
+  );
+  const updated = element.updateNode('a', { shape: 'diamond' });
+  element.updateNode('a', { shape: 'diamond' });
+  await element.updateComplete;
+  expect(changes).toEqual([{ id: 'a', previous: null, shape: 'diamond' }]);
+  expect(updated).toMatchObject({
+    x: 0,
+    width: 120,
+    data: { label: 'A' },
+    shape: 'diamond',
+  });
+  expect(shapeOf(element, 'a').getAttribute('data-shape')).toBe('diamond');
+  expect(element.updateNode('missing', { shape: 'diamond' })).toBeUndefined();
+});
+
+test('DIAG-A02-F02 clamps resizes to the node limits and fires war-node-resize', async () => {
+  const element = await mount();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  element.nodes = [
+    {
+      id: 'a',
+      width: 120,
+      height: 80,
+      minWidth: 60,
+      minHeight: 40,
+      maxWidth: 200,
+      maxHeight: 120,
+    },
+    { id: 'b', width: 10, minWidth: 90, maxWidth: 50 },
+  ];
+  expect(element.nodes[1]!.width).toBe(90);
+  expect(warn).toHaveBeenCalledTimes(1);
+  const resizes: unknown[] = [];
+  element.addEventListener('war-node-resize', (event) =>
+    resizes.push((event as CustomEvent).detail),
+  );
+  expect(element.updateNode('a', { width: 500, height: 100 })).toMatchObject({
+    width: 200,
+    height: 100,
+  });
+  element.updateNode('a', { width: 900 });
+  expect(resizes).toEqual([
+    {
+      id: 'a',
+      previous: { width: 120, height: 80 },
+      size: { width: 200, height: 100 },
+      clamped: true,
+    },
+  ]);
+  warn.mockRestore();
+});
+
+test('DIAG-A02-F08 draws flowchart symbols after loading their set on demand', async () => {
+  const element = await mount();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  element.nodes = [
+    { id: 'ask', shape: 'flow.decision' },
+    { id: 'store', shape: 'flow.database', x: 200 },
+  ];
+  await element.updateComplete;
+  await WarDiagram.shapes.load('flowchart');
+  await element.updateComplete;
+  expect(shapeOf(element, 'ask').getAttribute('data-shape')).toBe(
+    'flow.decision',
+  );
+  expect(shapeOf(element, 'ask').querySelector('path')!.getAttribute('d')).toBe(
+    'M60 0L120 32L60 64L0 32Z',
+  );
+  expect(
+    shapeOf(element, 'store').querySelector('.node-decoration'),
+  ).not.toBeNull();
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
+});
+
+test('DIAG-A02-F23 ends connectors on shape outlines and shows anchors on request', async () => {
+  const element = await mount();
+  // Connectors may arrive before the nodes they join.
+  element.connectors = [
+    { id: 'link', source: { nodeId: 'a' }, target: { nodeId: 'b' } },
+  ];
+  expect(element.connectors).toEqual([]);
+  element.nodes = [
+    { id: 'a', shape: 'diamond', x: 0, y: 0, width: 100, height: 100 },
+    { id: 'b', shape: 'ellipse', x: 300, y: 0, width: 100, height: 100 },
+  ];
+  element.showAnchors = true;
+  await element.updateComplete;
+  const line = element.shadowRoot!.querySelector('.connector')!;
+  expect(
+    ['x1', 'y1', 'x2', 'y2'].map((name) => Number(line.getAttribute(name))),
+  ).toEqual([100, 50, 300, 50]);
+  expect(element.shadowRoot!.querySelectorAll('[part="anchor"]')).toHaveLength(
+    8,
+  );
+  expect(
+    element
+      .getShapeAnchors('a')
+      .map((anchor) => [anchor.id, anchor.x, anchor.y]),
+  ).toEqual([
+    ['top', 50, 0],
+    ['right', 100, 50],
+    ['bottom', 50, 100],
+    ['left', 0, 50],
+  ]);
+  expect(element.intersectShapeOutline('a', { x: 100, y: 0 })).toEqual({
+    x: 75,
+    y: 25,
+  });
+  expect(element.intersectShapeOutline('missing', { x: 0, y: 0 })).toBeNull();
+  expect(WarDiagram.validatePath('M0 0L4 4Z')).toEqual({ valid: true });
+});

@@ -52,8 +52,14 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? MotionPolicy { get; set; }
     [Parameter] public double? MotionDuration { get; set; }
     [Parameter] public string? MotionEasing { get; set; }
+    [Parameter] public bool? ShowAnchors { get; set; }
+    [Parameter] public JsonElement? Nodes { get; set; }
+    [Parameter] public JsonElement? Connectors { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnShapeChange { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -88,6 +94,7 @@ public partial class WarDiagram : IAsyncDisposable
         ["motion-policy"] = MotionPolicy,
         ["motion-duration"] = MotionDuration,
         ["motion-easing"] = MotionEasing,
+        ["show-anchors"] = ShowAnchors,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -100,6 +107,9 @@ public partial class WarDiagram : IAsyncDisposable
             {
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-node-move"] = nameof(ReceiveOnNodeMove),
+                ["war-node-resize"] = nameof(ReceiveOnNodeResize),
+                ["war-shape-change"] = nameof(ReceiveOnShapeChange),
             });
         }
 
@@ -141,6 +151,9 @@ public partial class WarDiagram : IAsyncDisposable
             ["motionPolicy"] = MotionPolicy,
             ["motionDuration"] = MotionDuration,
             ["motionEasing"] = MotionEasing,
+            ["showAnchors"] = ShowAnchors,
+            ["nodes"] = Nodes,
+            ["connectors"] = Connectors,
         });
     }
 
@@ -154,6 +167,24 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnSelectionChange(JsonElement detail)
     {
         await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeMove(JsonElement detail)
+    {
+        await OnNodeMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeResize(JsonElement detail)
+    {
+        await OnNodeResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnShapeChange(JsonElement detail)
+    {
+        await OnShapeChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

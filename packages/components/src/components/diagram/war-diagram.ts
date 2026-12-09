@@ -1,4 +1,4 @@
-import { css, html, svg } from 'lit';
+import { css, html, nothing, svg } from 'lit';
 import {
   assertDiagramViewport,
   calculateDiagramEdgePan,
@@ -6,8 +6,15 @@ import {
   createDiagramViewportHistory,
   createDiagramModel,
   createDiagramViewport,
+  diagramShapes,
   ensureDiagramRectVisible,
   getDiagramContentBounds,
+  getDiagramNodeGeometry,
+  getDiagramShapeAnchors,
+  intersectDiagramShapeOutline,
+  normalizeDiagramNode,
+  resolveDiagramNodeSize,
+  validateDiagramPath,
   getDiagramVisibleNodes,
   diagramModelToScreen,
   diagramScreenToModel,
@@ -17,10 +24,15 @@ import {
   panDiagramViewport,
   resizeDiagramViewport,
   zoomDiagramViewportAt,
+  type DiagramConnector,
+  type DiagramLazyShapeSet,
   type DiagramModel,
   type DiagramNode,
+  type DiagramNodeInput,
   type DiagramPoint,
   type DiagramRect,
+  type DiagramShapeAnchor,
+  type DiagramShapeRegistry,
   type DiagramViewportState,
 } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
@@ -37,7 +49,11 @@ function nodeLabel(node: DiagramNode): string {
  * @fires {CustomEvent<{previous: DiagramViewportState, viewport: DiagramViewportState}>} war-viewport-change - The viewport changed.
  * @fires {CustomEvent<{ids: string[]}>} war-selection-change - The selected node IDs changed.
  * @csspart surface - The interactive diagram surface.
- * @csspart node - A rendered node.
+ * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
+ * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
+ * @fires {CustomEvent<{id: string, previous: string | null, shape: string | null}>} war-shape-change - A node changed shape.
+ * @csspart node - The outline of a rendered node.
+ * @csspart anchor - A connection point shown by `show-anchors`.
  */
 export class WarDiagram extends WarElement {
   static override properties = {
@@ -76,6 +92,7 @@ export class WarDiagram extends WarElement {
     motionPolicy: { attribute: 'motion-policy' },
     motionDuration: { type: Number, attribute: 'motion-duration' },
     motionEasing: { attribute: 'motion-easing' },
+    showAnchors: { type: Boolean, attribute: 'show-anchors' },
     animationEnabled: { state: true },
   };
 
@@ -223,6 +240,18 @@ export class WarDiagram extends WarElement {
         stroke: var(--war-color-focus-ring);
         stroke-width: 3;
       }
+      .node-decoration {
+        fill: none;
+        stroke: var(--war-color-primary);
+        stroke-width: 2;
+        pointer-events: none;
+      }
+      .anchor {
+        fill: var(--war-color-surface);
+        stroke: var(--war-color-focus-ring);
+        stroke-width: 1.5;
+        pointer-events: none;
+      }
       .node-label {
         fill: var(--war-color-on-surface);
         font: 14px var(--war-font-family);
@@ -281,7 +310,24 @@ export class WarDiagram extends WarElement {
   declare motionPolicy: 'system' | 'always' | 'never';
   declare motionDuration: number;
   declare motionEasing: string;
+  /** Draws the connection points of every node. */
+  declare showAnchors: boolean;
   declare private animationEnabled: boolean;
+
+  /**
+   * Shapes available to every diagram. Register custom shapes here and load
+   * the built-in `flowchart` and `geometric` sets ahead of time if needed.
+   */
+  static readonly shapes: DiagramShapeRegistry = diagramShapes;
+
+  /** Reports whether SVG path data can be used by the `path` shape. */
+  static validatePath(data: unknown): { valid: boolean; error?: string } {
+    return validateDiagramPath(data);
+  }
+
+  private declaredNodes: readonly DiagramNodeInput[] | undefined;
+  private declaredConnectors: readonly DiagramConnector[] | undefined;
+  private readonly requestedShapeSets = new Set<DiagramLazyShapeSet>();
 
   private pointer:
     { id: number; x: number; y: number; pointerType: string } | undefined;
@@ -343,6 +389,7 @@ export class WarDiagram extends WarElement {
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
     this.animationEnabled = false;
+    this.showAnchors = false;
   }
 
   override connectedCallback(): void {
@@ -547,8 +594,111 @@ export class WarDiagram extends WarElement {
     );
   }
 
-  addNode(node: DiagramNode): void {
-    this.model.addNode(node);
+  /**
+   * Nodes of the diagram. Assigning an array replaces the model; only `id` is
+   * required, the rest takes defaults.
+   */
+  get nodes(): DiagramNode[] {
+    return this.model.nodes;
+  }
+
+  set nodes(value: readonly DiagramNodeInput[]) {
+    this.declaredNodes = value ?? [];
+    this.rebuildModel();
+  }
+
+  /** Connectors of the diagram. Those naming a missing node are left out. */
+  get connectors(): DiagramConnector[] {
+    return this.model.connectors;
+  }
+
+  set connectors(value: readonly DiagramConnector[]) {
+    this.declaredConnectors = value ?? [];
+    this.rebuildModel();
+  }
+
+  private rebuildModel(): void {
+    const nodes = (this.declaredNodes ?? this.model.nodes).map((node) =>
+      this.completeNode(node),
+    );
+    const ids = new Set(nodes.map((node) => node.id));
+    this.model = createDiagramModel({
+      nodes,
+      connectors: (this.declaredConnectors ?? this.model.connectors).filter(
+        (connector) =>
+          ids.has(connector.source.nodeId) && ids.has(connector.target.nodeId),
+      ),
+    });
+  }
+
+  private completeNode(input: DiagramNodeInput): DiagramNode {
+    if (resolveDiagramNodeSize(input).conflict)
+      console.warn(
+        `Diagram node ${input.id} has a minimum size above its maximum; the minimum is used.`,
+      );
+    return normalizeDiagramNode(input);
+  }
+
+  /**
+   * Changes a node. Sizes are kept within the node's limits; a new size fires
+   * `war-node-resize` and a new shape fires `war-shape-change`.
+   */
+  updateNode(
+    id: string,
+    update: Partial<Omit<DiagramNode, 'id'>>,
+  ): DiagramNode | undefined {
+    const previous = this.model.getNode(id);
+    if (!previous) return undefined;
+    const merged = this.completeNode({ ...previous, ...update, id });
+    const clamped =
+      (update.width !== undefined && update.width !== merged.width) ||
+      (update.height !== undefined && update.height !== merged.height);
+    this.model.updateNode(id, {
+      ...update,
+      width: merged.width,
+      height: merged.height,
+    });
+    const node = this.model.getNode(id)!;
+    this.requestUpdate();
+    if (previous.width !== node.width || previous.height !== node.height)
+      this.emit('node-resize', {
+        id,
+        previous: { width: previous.width, height: previous.height },
+        size: { width: node.width, height: node.height },
+        clamped,
+      });
+    const before = previous.shape ?? null;
+    const after = node.shape ?? null;
+    if (before !== after)
+      this.emit('shape-change', { id, previous: before, shape: after });
+    return node;
+  }
+
+  /** Connection points of a node in model coordinates. */
+  getShapeAnchors(id: string): DiagramShapeAnchor[] {
+    const node = this.model.getNode(id);
+    return node ? getDiagramShapeAnchors(node, WarDiagram.shapes) : [];
+  }
+
+  /** Point where a line from the node's centre towards `toward` leaves its outline. */
+  intersectShapeOutline(id: string, toward: DiagramPoint): DiagramPoint | null {
+    const node = this.model.getNode(id);
+    return node
+      ? intersectDiagramShapeOutline(node, toward, WarDiagram.shapes)
+      : null;
+  }
+
+  private loadShapeSet(set: DiagramLazyShapeSet): void {
+    if (this.requestedShapeSets.has(set)) return;
+    this.requestedShapeSets.add(set);
+    void WarDiagram.shapes.load(set).then(
+      () => this.requestUpdate(),
+      () => this.requestedShapeSets.delete(set),
+    );
+  }
+
+  addNode(node: DiagramNodeInput): void {
+    this.model.addNode(this.completeNode(node));
     this.requestUpdate();
   }
 
@@ -956,6 +1106,40 @@ export class WarDiagram extends WarElement {
     this.selectNode(id, event);
   }
 
+  private renderNode(node: DiagramNode) {
+    const geometry = getDiagramNodeGeometry(node, WarDiagram.shapes);
+    if (geometry.pending) this.loadShapeSet(geometry.pending);
+    const region = geometry.textRegion;
+    const selected = this.selectedIds.includes(node.id);
+    return svg`
+      <g
+        class="diagram-node"
+        data-node-id=${node.id}
+        data-shape=${geometry.shape}
+        transform=${`translate(${node.x} ${node.y})`}
+        role="button"
+        tabindex="0"
+        aria-label=${nodeLabel(node) || node.id}
+        aria-roledescription=${`${geometry.shape} node`}
+        aria-pressed=${selected ? 'true' : 'false'}
+        @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
+        @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}
+      >
+        <path part="node" class=${`node${selected ? ' selected' : ''}`} d=${geometry.path}></path>
+        ${geometry.decoration ? svg`<path class="node-decoration" d=${geometry.decoration}></path>` : nothing}
+        <text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2}>${nodeLabel(node)}</text>
+        ${
+          this.showAnchors
+            ? geometry.anchors.map(
+                (anchor) =>
+                  svg`<circle part="anchor" class="anchor" data-anchor=${anchor.id} cx=${anchor.x} cy=${anchor.y} r="3.5"></circle>`,
+              )
+            : nothing
+        }
+      </g>
+    `;
+  }
+
   protected override render() {
     const nodes = this.model.nodes;
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
@@ -1118,38 +1302,26 @@ export class WarDiagram extends WarElement {
               const source = nodeById.get(connector.source.nodeId);
               const target = nodeById.get(connector.target.nodeId);
               if (!source || !target) return '';
-              const start = diagramModelToScreen(
-                { x: 0, y: 0, zoom: 1, width: 0, height: 0 },
-                {
-                  x: source.x + source.width / 2,
-                  y: source.y + source.height / 2,
-                },
+              const centre = (node: DiagramNode) => ({
+                x: node.x + node.width / 2,
+                y: node.y + node.height / 2,
+              });
+              const points = connector.points ?? [];
+              const start = intersectDiagramShapeOutline(
+                source,
+                points[0] ?? centre(target),
+                WarDiagram.shapes,
               );
-              const end = diagramModelToScreen(
-                { x: 0, y: 0, zoom: 1, width: 0, height: 0 },
-                {
-                  x: target.x + target.width / 2,
-                  y: target.y + target.height / 2,
-                },
+              const end = intersectDiagramShapeOutline(
+                target,
+                points.at(-1) ?? centre(source),
+                WarDiagram.shapes,
               );
+              if (points.length > 0)
+                return svg`<polyline class="connector" fill="none" points=${[start, ...points, end].map((point) => `${point.x},${point.y}`).join(' ')}></polyline>`;
               return svg`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
             })}
-            ${renderedNodes.map(
-              (node) => svg`
-              <g
-                class="diagram-node"
-                data-node-id=${node.id}
-                role="button"
-                tabindex="0"
-                aria-label=${nodeLabel(node)}
-                @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
-                @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}
-              >
-                <rect part="node" class=${`node${this.selectedIds.includes(node.id) ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="8"></rect>
-                <text class="node-label" x=${node.x + node.width / 2} y=${node.y + node.height / 2}>${nodeLabel(node)}</text>
-              </g>
-            `,
-            )}
+            ${renderedNodes.map((node) => this.renderNode(node))}
           </g>
         </svg>
         ${

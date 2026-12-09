@@ -11,6 +11,17 @@ The `@warlockcode/warui-core/diagram` model is framework-independent and has no 
 - Connector endpoints must resolve when the connector is added. Removing a node also removes attached connectors.
 - Geometry values must be finite; node dimensions cannot be negative. Zero-size nodes remain valid for import and layout workflows.
 
+## Shapes
+
+- A node names its outline with `shape`; `shapeParams`, `style.cornerRadius` and `path` refine it. All of it is plain JSON and round-trips through the model.
+- `DiagramShapeRegistry` maps names (case-insensitive) to `DiagramShapeDefinition` objects. A definition returns SVG path data for a `width` by `height` box and may add stroke-only decoration, a text region, anchors, an outline intersection, a parameter schema and catalogue metadata.
+- A missing shape draws `rectangle`. An unknown name also draws it and reports one warning per name through `onWarning`.
+- Only the basic set is in the base bundle. `flow.*` and `geo.*` definitions live in their own modules and load through `registry.load()`; `resolve()` reports them as `pending` until then, so renderers can request the set and draw a rectangle meanwhile.
+- `getDiagramNodeGeometry` is the single entry point for renderers: it resolves parameters and radii, and caches the result by shape, size and parameters. Geometry must therefore depend only on the context it receives.
+- Outline intersection is generic: `path.ts` parses path data into absolute move, line and cubic commands (arcs and quadratic curves are converted), flattens the first subpath and intersects a ray from the node centre. A definition can override it with `intersect`.
+- `path.ts` validates untrusted path data without touching the DOM and caps its length.
+- Size limits (`minWidth`, `maxWidth`, `minHeight`, `maxHeight`) are applied by `resolveDiagramNodeSize`; when a minimum exceeds its maximum the minimum wins. The model itself stores what it is given.
+
 ## Viewport
 
 - `DiagramViewportState` is `{ x, y, zoom, width, height }`; translation and dimensions use CSS pixels, zoom is screen pixels per model unit.

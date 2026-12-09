@@ -9,7 +9,9 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  DiagramConnector,
   DiagramModel,
+  DiagramNode,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 
@@ -51,6 +53,9 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  showAnchors?: boolean;
+  nodes?: DiagramNode[];
+  connectors?: DiagramConnector[];
 };
 
 @Component({
@@ -63,6 +68,9 @@ type NativeElement = HTMLElement & {
       #control
       (war-viewport-change)="handleonViewportChange($event)"
       (war-selection-change)="handleonSelectionChange($event)"
+      (war-node-move)="handleonNodeMove($event)"
+      (war-node-resize)="handleonNodeResize($event)"
+      (war-shape-change)="handleonShapeChange($event)"
     >
     </war-diagram>
   `,
@@ -106,6 +114,9 @@ export class WarDiagram {
   readonly motionPolicy = input<'system' | 'always' | 'never'>();
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
+  readonly showAnchors = input<boolean>();
+  readonly nodes = input<DiagramNode[]>();
+  readonly connectors = input<DiagramConnector[]>();
   readonly viewportChange = output<
     CustomEvent<{
       previous: DiagramViewportState;
@@ -113,6 +124,19 @@ export class WarDiagram {
     }>
   >();
   readonly selectionChange = output<CustomEvent<{ ids: string[] }>>();
+  readonly nodeMove = output<CustomEvent<{ id: string; node: DiagramNode }>>();
+  readonly nodeResize = output<
+    CustomEvent<{
+      id: string;
+      previous: { width: number; height: number };
+      size: { width: number; height: number };
+      clamped: boolean;
+    }>
+  >();
+  readonly shapeChange =
+    output<
+      CustomEvent<{ id: string; previous: string | null; shape: string | null }>
+    >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -199,6 +223,12 @@ export class WarDiagram {
       if (motionDuration !== undefined) control.motionDuration = motionDuration;
       const motionEasing = this.motionEasing();
       if (motionEasing !== undefined) control.motionEasing = motionEasing;
+      const showAnchors = this.showAnchors();
+      if (showAnchors !== undefined) control.showAnchors = showAnchors;
+      const nodes = this.nodes();
+      if (nodes !== undefined) control.nodes = nodes;
+      const connectors = this.connectors();
+      if (connectors !== undefined) control.connectors = connectors;
     });
   }
 
@@ -215,5 +245,32 @@ export class WarDiagram {
     const customEvent = event as CustomEvent<{ ids: string[] }>;
 
     this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonNodeMove(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; node: DiagramNode }>;
+
+    this.nodeMove.emit(customEvent);
+  }
+
+  protected handleonNodeResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      previous: { width: number; height: number };
+      size: { width: number; height: number };
+      clamped: boolean;
+    }>;
+
+    this.nodeResize.emit(customEvent);
+  }
+
+  protected handleonShapeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      previous: string | null;
+      shape: string | null;
+    }>;
+
+    this.shapeChange.emit(customEvent);
   }
 }
