@@ -61,6 +61,8 @@ export interface DiagramNode extends DiagramRect {
   classes?: string[];
   /** A disabled node takes the `disabled` state style. */
   disabled?: boolean;
+  /** Rotation in degrees (clockwise) about the node centre. */
+  rotation?: number;
   minWidth?: number;
   minHeight?: number;
   maxWidth?: number;

@@ -229,3 +229,5 @@ export {
   type DiagramLabelStyle,
   type DiagramNodeLabel,
 } from './labels.js';
+
+export * from './transform.js';
