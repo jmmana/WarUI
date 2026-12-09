@@ -5,7 +5,10 @@ import type {
   WarGridCellClickDetail,
   WarGridCellEditDetail,
   WarGridChangesOptions,
+  WarGridChromeState,
   WarGridColumn,
+  WarGridCommand,
+  WarGridCommandPaletteOptions,
   WarGridConfig,
   WarGridContextMenu,
   WarGridDetailOptions,
@@ -17,11 +20,16 @@ import type {
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
   WarGridHeaderMenu,
+  WarGridMenuOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
+  WarGridPersistenceOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
+  WarGridServerData,
+  WarGridServerState,
+  WarGridSideBarOptions,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
   WarGridTexts,
@@ -62,6 +70,13 @@ type NativeElement = HTMLElement & {
   detail?: WarGridDetailOptions | undefined;
   validation?: WarGridValidationOptions | undefined;
   changes?: WarGridChangesOptions | undefined;
+  sideBar?: boolean | WarGridSideBarOptions | undefined;
+  commands?: readonly WarGridCommand[] | undefined;
+  commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
+  menuOptions?: WarGridMenuOptions | undefined;
+  serverData?: WarGridServerData<Record<string, unknown>> | undefined;
+  refreshServerData?: () => Promise<void>;
+  persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
@@ -121,6 +136,33 @@ export const WarGrid = defineComponent({
     changes: {
       type: null as unknown as PropType<WarGridChangesOptions | undefined>,
     },
+    sideBar: {
+      type: null as unknown as PropType<
+        boolean | WarGridSideBarOptions | undefined
+      >,
+    },
+    commands: {
+      type: null as unknown as PropType<readonly WarGridCommand[] | undefined>,
+    },
+    commandPalette: {
+      type: null as unknown as PropType<
+        boolean | WarGridCommandPaletteOptions | undefined
+      >,
+    },
+    menuOptions: {
+      type: null as unknown as PropType<WarGridMenuOptions | undefined>,
+    },
+    serverData: {
+      type: null as unknown as PropType<
+        WarGridServerData<Record<string, unknown>> | undefined
+      >,
+    },
+    refreshServerData: {
+      type: null as unknown as PropType<() => Promise<void>>,
+    },
+    persistence: {
+      type: null as unknown as PropType<WarGridPersistenceOptions | undefined>,
+    },
     toolbar: {
       type: null as unknown as PropType<WarGridToolbarOptions | undefined>,
     },
@@ -172,6 +214,31 @@ export const WarGrid = defineComponent({
     ) => event instanceof CustomEvent,
     'save-error': (event: CustomEvent<{ rowId: string; message: string }>) =>
       event instanceof CustomEvent,
+    'menu-open': (
+      event: CustomEvent<{
+        source: string;
+        kind: string;
+        columnId?: string;
+        rowId?: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    'menu-focus': (event: CustomEvent<{ id: string; label: string }>) =>
+      event instanceof CustomEvent,
+    'tool-panel-change': (event: CustomEvent<{ panel: string | null }>) =>
+      event instanceof CustomEvent,
+    'tool-panel-resize': (event: CustomEvent<{ width: number }>) =>
+      event instanceof CustomEvent,
+    'command-execute': (
+      event: CustomEvent<{ id: string; args: unknown; source: string }>,
+    ) => event instanceof CustomEvent,
+    export: (
+      event: CustomEvent<{ format: string; fileName: string; rows: number }>,
+    ) => event instanceof CustomEvent,
+    'server-state-change': (event: CustomEvent<WarGridServerState>) =>
+      event instanceof CustomEvent,
+    'chrome-state-change': (
+      event: CustomEvent<{ state: WarGridChromeState }>,
+    ) => event instanceof CustomEvent,
     error: (event: CustomEvent<WarGridErrorDetail>) =>
       event instanceof CustomEvent,
   },
@@ -207,6 +274,17 @@ export const WarGrid = defineComponent({
         if (props.detail !== undefined) node.detail = props.detail;
         if (props.validation !== undefined) node.validation = props.validation;
         if (props.changes !== undefined) node.changes = props.changes;
+        if (props.sideBar !== undefined) node.sideBar = props.sideBar;
+        if (props.commands !== undefined) node.commands = props.commands;
+        if (props.commandPalette !== undefined)
+          node.commandPalette = props.commandPalette;
+        if (props.menuOptions !== undefined)
+          node.menuOptions = props.menuOptions;
+        if (props.serverData !== undefined) node.serverData = props.serverData;
+        if (props.refreshServerData !== undefined)
+          node.refreshServerData = props.refreshServerData;
+        if (props.persistence !== undefined)
+          node.persistence = props.persistence;
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
         if (props.statusBar !== undefined) node.statusBar = props.statusBar;
         if (props.headerMenu !== undefined) node.headerMenu = props.headerMenu;
@@ -286,6 +364,55 @@ export const WarGrid = defineComponent({
             event: CustomEvent<{ rowId: string; message: string }>,
           ) => {
             emit('save-error', event);
+          },
+          'on:war-menu-open': (
+            event: CustomEvent<{
+              source: string;
+              kind: string;
+              columnId?: string;
+              rowId?: string;
+            }>,
+          ) => {
+            emit('menu-open', event);
+          },
+          'on:war-menu-focus': (
+            event: CustomEvent<{ id: string; label: string }>,
+          ) => {
+            emit('menu-focus', event);
+          },
+          'on:war-tool-panel-change': (
+            event: CustomEvent<{ panel: string | null }>,
+          ) => {
+            emit('tool-panel-change', event);
+          },
+          'on:war-tool-panel-resize': (
+            event: CustomEvent<{ width: number }>,
+          ) => {
+            emit('tool-panel-resize', event);
+          },
+          'on:war-command-execute': (
+            event: CustomEvent<{ id: string; args: unknown; source: string }>,
+          ) => {
+            emit('command-execute', event);
+          },
+          'on:war-export': (
+            event: CustomEvent<{
+              format: string;
+              fileName: string;
+              rows: number;
+            }>,
+          ) => {
+            emit('export', event);
+          },
+          'on:war-server-state-change': (
+            event: CustomEvent<WarGridServerState>,
+          ) => {
+            emit('server-state-change', event);
+          },
+          'on:war-chrome-state-change': (
+            event: CustomEvent<{ state: WarGridChromeState }>,
+          ) => {
+            emit('chrome-state-change', event);
           },
           'on:war-error': (event: CustomEvent<WarGridErrorDetail>) => {
             emit('error', event);

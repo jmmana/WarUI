@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues } from 'lit';
+import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import '../modal/war-modal.js';
@@ -550,7 +551,19 @@ export class WarAlertDialog extends WarElement {
     else this.left();
   }
 
+  /** Development warnings; silent unless `setDevMode(true)` was called. */
+  private diagnose(): void {
+    const warn = (message: string) => devWarn('war-alert-dialog', message);
+    const named = this.heading || this.querySelector('[slot="title"]');
+    if (!named) warn('set heading so the dialog has an accessible name.');
+    if (/^(ok|yes)$/i.test(this.confirmLabel?.trim() ?? ''))
+      warn('name the action in confirm-label, for example "Delete project".');
+    if (this.intent === 'danger' && this.closeOnBackdrop)
+      warn('a danger dialog should not close on a backdrop click.');
+  }
+
   private async entered(): Promise<void> {
+    this.diagnose();
     this.waitingDelay = this.testMode ? 0 : this.confirmDelay;
     if (this.waitingDelay)
       this.later(

@@ -70,6 +70,7 @@ type NativeElement = HTMLElement & {
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -255,6 +256,9 @@ export const WarMaskedInput = defineComponent({
     escapeReverts: { type: Boolean, default: undefined },
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
     defaultValue: { type: null as unknown as PropType<string | undefined> },
+    hydrationPolicy: {
+      type: null as unknown as PropType<'adopt-dom' | 'prefer-state'>,
+    },
     autofocus: { type: Boolean, default: undefined },
     mask: String,
     unmask: { type: Boolean, default: undefined },
@@ -549,6 +553,8 @@ export const WarMaskedInput = defineComponent({
         if (props.clock !== undefined) node.clock = props.clock;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
+        if (props.hydrationPolicy !== undefined)
+          node.hydrationPolicy = props.hydrationPolicy;
         if (props.autofocus !== undefined) node.autofocus = props.autofocus;
         if (props.mask !== undefined) node.mask = props.mask;
         if (props.unmask !== undefined) node.unmask = props.unmask;

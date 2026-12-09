@@ -137,3 +137,130 @@ describe('war-drawer', () => {
     expect(drawer.querySelector(':scope > input')).toBeNull();
   });
 });
+
+describe('war-drawer resizing and scroll lock', () => {
+  it('moves between snap points, clamps and reports them', async () => {
+    const drawer = document.createElement('war-drawer');
+    drawer.snapPoints = '25%, 50%, 90%';
+    drawer.resizable = true;
+    const seen: number[] = [];
+    drawer.addEventListener('war-snap-change', (event) =>
+      seen.push((event as CustomEvent<{ index: number }>).detail.index),
+    );
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    drawer.snapTo(9);
+    drawer.snapTo(1);
+    expect(seen).toEqual([2, 1]);
+    drawer.remove();
+  });
+
+  it('holds the page scroll until the last locking drawer closes', async () => {
+    const make = () => {
+      const drawer = document.createElement('war-drawer');
+      drawer.scrollLock = true;
+      drawer.animation = 'none';
+      document.body.append(drawer);
+      return drawer;
+    };
+    const [a, b] = [make(), make()];
+    await a.show();
+    await b.show();
+    await a.hide();
+    await a.updateComplete;
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    await b.hide();
+    await b.updateComplete;
+    expect(document.documentElement.style.overflow).toBe('');
+    a.remove();
+    b.remove();
+  });
+
+  it('moves the previous sibling with content-behavior and restores it', async () => {
+    const page = document.createElement('div');
+    const drawer = document.createElement('war-drawer');
+    drawer.mode = 'persistent';
+    drawer.contentBehavior = 'shrink';
+    drawer.animation = 'none';
+    document.body.append(page, drawer);
+    await drawer.show();
+    await drawer.updateComplete;
+    expect(page.style.marginRight).not.toBe('');
+    drawer.remove();
+    expect(page.getAttribute('style') ?? '').toBe('');
+    page.remove();
+  });
+
+  it('picks the mode from modeMap and reports the change', async () => {
+    const drawer = document.createElement('war-drawer');
+    const seen: string[] = [];
+    drawer.addEventListener('war-mode-change', (event) =>
+      seen.push((event as CustomEvent<{ mode: string }>).detail.mode),
+    );
+    drawer.modeMap = { 0: 'persistent' };
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    expect(drawer.mode).toBe('persistent');
+    expect(seen).toEqual(['persistent']);
+    drawer.remove();
+  });
+
+  it('marks a drawer covered while a nested one is open', async () => {
+    const parent = await mount({ animation: 'none' });
+    const child = document.createElement('war-drawer');
+    child.animation = 'none';
+    parent.append(child);
+    await parent.show();
+    await child.show();
+    expect(parent.hasAttribute('data-covered')).toBe(true);
+    await child.hide();
+    expect(parent.hasAttribute('data-covered')).toBe(false);
+    parent.remove();
+  });
+});
+
+describe('war-drawer gestures and hotkey', () => {
+  async function swipe(attributes: Record<string, string>, by: number) {
+    const drawer = await mount({ animation: 'none', ...attributes });
+    await drawer.show();
+    const panel = drawer.shadowRoot!.querySelector<HTMLElement>('.panel')!;
+    Object.defineProperty(panel, 'offsetWidth', { value: 300 });
+    const fire = (type: string, x: number) =>
+      panel.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          clientX: x,
+          clientY: 10,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    fire('pointerdown', 10);
+    fire('pointermove', 10 + by);
+    fire('pointerup', 10 + by);
+    await drawer.updateComplete;
+    return drawer;
+  }
+
+  it('closes when dragged past the threshold toward its edge', async () => {
+    const drawer = await swipe({ 'swipe-to-close': '' }, 200);
+    expect((await drawer.closed()).reason).toBe('swipe');
+    drawer.remove();
+  });
+
+  it('stays open for a drag the other way', async () => {
+    const drawer = await swipe({ 'swipe-to-close': '' }, -200);
+    expect(drawer.open).toBe(true);
+    drawer.remove();
+  });
+
+  it('toggles with the hotkey', async () => {
+    const drawer = await mount({ animation: 'none', hotkey: 'alt+m' });
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'm', altKey: true }),
+    );
+    await drawer.updateComplete;
+    expect(drawer.open).toBe(true);
+    drawer.remove();
+  });
+});

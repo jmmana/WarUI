@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarDropdownButtonActionErrorDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("error")] string Error);
+public sealed record WarDropdownButtonActionCompleteDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDropdownButtonSelectDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDropdownButtonChangeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarDropdownButtonHighlightDetail([property: JsonPropertyName("id")] string Id);
@@ -66,6 +67,20 @@ public partial class WarDropdownButton : IAsyncDisposable
     [Parameter] public bool? ShowDivider { get; set; }
     [Parameter] public bool? RotateChevron { get; set; }
     [Parameter] public string? SubmenuPlacement { get; set; }
+    [Parameter] public JsonElement? Type { get; set; }
+    [Parameter] public string? PersistSelectionKey { get; set; }
+    [Parameter] public JsonElement? StorageType { get; set; }
+    [Parameter] public JsonElement? ActionCompleteHook { get; set; }
+    [Parameter] public JsonElement? ActionErrorHook { get; set; }
+    [Parameter] public JsonElement? TrackHook { get; set; }
+    [Parameter] public string? PrimaryShortcut { get; set; }
+    [Parameter] public bool? ShowShortcut { get; set; }
+    [Parameter] public string? PlatformOverride { get; set; }
+    [Parameter] public JsonElement? VisibleWhen { get; set; }
+    [Parameter] public JsonElement? Context { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public string? AnnounceTemplate { get; set; }
+    [Parameter] public JsonElement? LoadingPlacement { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public bool? Selectable { get; set; }
@@ -228,6 +243,8 @@ public partial class WarDropdownButton : IAsyncDisposable
     [Parameter] public EventCallback<WarDropdownButtonActionErrorDetail> OnActionError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
+    [Parameter] public EventCallback<WarDropdownButtonActionCompleteDetail> OnActionComplete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTrack { get; set; }
     [Parameter] public EventCallback<WarDropdownButtonSelectDetail> OnSelect { get; set; }
     [Parameter] public EventCallback<WarDropdownButtonChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeChange { get; set; }
@@ -258,7 +275,7 @@ public partial class WarDropdownButton : IAsyncDisposable
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -287,6 +304,12 @@ public partial class WarDropdownButton : IAsyncDisposable
         ["show-divider"] = ShowDivider,
         ["rotate-chevron"] = RotateChevron,
         ["submenu-placement"] = SubmenuPlacement,
+        ["persist-selection-key"] = PersistSelectionKey,
+        ["primary-shortcut"] = PrimaryShortcut,
+        ["show-shortcut"] = ShowShortcut,
+        ["platform-override"] = PlatformOverride,
+        ["announce-changes"] = AnnounceChanges,
+        ["announce-template"] = AnnounceTemplate,
         ["placeholder"] = Placeholder,
         ["selectable"] = Selectable,
         ["multiple"] = Multiple,
@@ -417,6 +440,8 @@ public partial class WarDropdownButton : IAsyncDisposable
                 ["war-action-error"] = nameof(ReceiveOnActionError),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-close"] = nameof(ReceiveOnClose),
+                ["war-action-complete"] = nameof(ReceiveOnActionComplete),
+                ["war-track"] = nameof(ReceiveOnTrack),
                 ["war-select"] = nameof(ReceiveOnSelect),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-before-change"] = nameof(ReceiveOnBeforeChange),
@@ -480,6 +505,20 @@ public partial class WarDropdownButton : IAsyncDisposable
             ["showDivider"] = ShowDivider,
             ["rotateChevron"] = RotateChevron,
             ["submenuPlacement"] = SubmenuPlacement,
+            ["type"] = Type,
+            ["persistSelectionKey"] = PersistSelectionKey,
+            ["storageType"] = StorageType,
+            ["actionCompleteHook"] = ActionCompleteHook,
+            ["actionErrorHook"] = ActionErrorHook,
+            ["trackHook"] = TrackHook,
+            ["primaryShortcut"] = PrimaryShortcut,
+            ["showShortcut"] = ShowShortcut,
+            ["platformOverride"] = PlatformOverride,
+            ["visibleWhen"] = VisibleWhen,
+            ["context"] = Context,
+            ["announceChanges"] = AnnounceChanges,
+            ["announceTemplate"] = AnnounceTemplate,
+            ["loadingPlacement"] = LoadingPlacement,
             ["items"] = Items,
             ["placeholder"] = Placeholder,
             ["selectable"] = Selectable,
@@ -671,6 +710,18 @@ public partial class WarDropdownButton : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnActionComplete(WarDropdownButtonActionCompleteDetail detail)
+    {
+        await OnActionComplete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTrack(JsonElement detail)
+    {
+        await OnTrack.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnSelect(WarDropdownButtonSelectDetail detail)
     {
         await OnSelect.InvokeAsync(detail);
@@ -679,10 +730,6 @@ public partial class WarDropdownButton : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(WarDropdownButtonChangeDetail detail)
     {
-        Value = detail.Value;
-        await ValueChanged.InvokeAsync(Value);
-        if (EditContext is not null && ValueExpression is not null)
-            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
         await OnChange.InvokeAsync(detail);
     }
 

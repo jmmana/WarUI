@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarToasterToastRemovedDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("reason")] string Reason);
+public sealed record WarToasterToastSwipeDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("phase")] string Phase, [property: JsonPropertyName("direction")] string Direction, [property: JsonPropertyName("distance")] double Distance);
 
 public partial class WarToaster : IAsyncDisposable
 {
@@ -29,7 +30,46 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public bool? NoPauseOnHover { get; set; }
     [Parameter] public bool? NoPauseOnFocus { get; set; }
     [Parameter] public bool? NoPauseOnPageHidden { get; set; }
+    [Parameter] public JsonElement? CloseButton { get; set; }
+    [Parameter] public JsonElement? ActionLayout { get; set; }
+    [Parameter] public JsonElement? ActionDismiss { get; set; }
+    [Parameter] public JsonElement? ActionDuration { get; set; }
+    [Parameter] public bool? DismissOnClick { get; set; }
+    [Parameter] public bool? ClickThrough { get; set; }
+    [Parameter] public JsonElement? Progress { get; set; }
+    [Parameter] public bool? PauseOnBlur { get; set; }
+    [Parameter] public JsonElement? PauseScope { get; set; }
+    [Parameter] public string? Hotkey { get; set; }
+    [Parameter] public JsonElement? StackOrder { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
+    [Parameter] public bool? Contained { get; set; }
+    [Parameter] public bool? TopLayer { get; set; }
+    [Parameter] public double? CounterMax { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public JsonElement? MaxDuration { get; set; }
+    [Parameter] public JsonElement? ReadingSpeed { get; set; }
+    [Parameter] public JsonElement? DurationScale { get; set; }
+    [Parameter] public JsonElement? TimerStart { get; set; }
+    [Parameter] public JsonElement? BypassPriority { get; set; }
+    [Parameter] public JsonElement? MaxQueued { get; set; }
+    [Parameter] public JsonElement? Transition { get; set; }
+    [Parameter] public JsonElement? ExitTransition { get; set; }
+    [Parameter] public JsonElement? EnterDuration { get; set; }
+    [Parameter] public JsonElement? ExitDuration { get; set; }
+    [Parameter] public JsonElement? Motion { get; set; }
+    [Parameter] public bool? Swipe { get; set; }
+    [Parameter] public string? SwipeDirections { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public double? SwipeVelocity { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public bool? SeverityLabel { get; set; }
+    [Parameter] public JsonElement? PolitenessMap { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public EventCallback<WarToasterToastRemovedDetail> OnToastRemoved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToastAction { get; set; }
+    [Parameter] public EventCallback<WarToasterToastSwipeDetail> OnToastSwipe { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -38,6 +78,20 @@ public partial class WarToaster : IAsyncDisposable
         ["no-pause-on-hover"] = NoPauseOnHover,
         ["no-pause-on-focus"] = NoPauseOnFocus,
         ["no-pause-on-page-hidden"] = NoPauseOnPageHidden,
+        ["dismiss-on-click"] = DismissOnClick,
+        ["click-through"] = ClickThrough,
+        ["pause-on-blur"] = PauseOnBlur,
+        ["hotkey"] = Hotkey,
+        ["collapsed"] = Collapsed,
+        ["contained"] = Contained,
+        ["top-layer"] = TopLayer,
+        ["counter-max"] = CounterMax,
+        ["swipe"] = Swipe,
+        ["swipe-directions"] = SwipeDirections,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["swipe-velocity"] = SwipeVelocity,
+        ["unstyled"] = Unstyled,
+        ["severity-label"] = SeverityLabel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -49,6 +103,8 @@ public partial class WarToaster : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-toast-removed"] = nameof(ReceiveOnToastRemoved),
+                ["war-toast-action"] = nameof(ReceiveOnToastAction),
+                ["war-toast-swipe"] = nameof(ReceiveOnToastSwipe),
             });
         }
 
@@ -66,6 +122,43 @@ public partial class WarToaster : IAsyncDisposable
             ["noPauseOnHover"] = NoPauseOnHover,
             ["noPauseOnFocus"] = NoPauseOnFocus,
             ["noPauseOnPageHidden"] = NoPauseOnPageHidden,
+            ["closeButton"] = CloseButton,
+            ["actionLayout"] = ActionLayout,
+            ["actionDismiss"] = ActionDismiss,
+            ["actionDuration"] = ActionDuration,
+            ["dismissOnClick"] = DismissOnClick,
+            ["clickThrough"] = ClickThrough,
+            ["progress"] = Progress,
+            ["pauseOnBlur"] = PauseOnBlur,
+            ["pauseScope"] = PauseScope,
+            ["hotkey"] = Hotkey,
+            ["stackOrder"] = StackOrder,
+            ["collapsed"] = Collapsed,
+            ["contained"] = Contained,
+            ["topLayer"] = TopLayer,
+            ["counterMax"] = CounterMax,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
+            ["readingSpeed"] = ReadingSpeed,
+            ["durationScale"] = DurationScale,
+            ["timerStart"] = TimerStart,
+            ["bypassPriority"] = BypassPriority,
+            ["maxQueued"] = MaxQueued,
+            ["transition"] = Transition,
+            ["exitTransition"] = ExitTransition,
+            ["enterDuration"] = EnterDuration,
+            ["exitDuration"] = ExitDuration,
+            ["motion"] = Motion,
+            ["swipe"] = Swipe,
+            ["swipeDirections"] = SwipeDirections,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["swipeVelocity"] = SwipeVelocity,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
+            ["severityLabel"] = SeverityLabel,
+            ["politenessMap"] = PolitenessMap,
+            ["classNames"] = ClassNames,
         });
     }
 
@@ -73,6 +166,18 @@ public partial class WarToaster : IAsyncDisposable
     public async Task ReceiveOnToastRemoved(WarToasterToastRemovedDetail detail)
     {
         await OnToastRemoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastAction(JsonElement detail)
+    {
+        await OnToastAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastSwipe(WarToasterToastSwipeDetail detail)
+    {
+        await OnToastSwipe.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

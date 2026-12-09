@@ -19,9 +19,11 @@ export interface ServerQueryOptions<TRow extends object> {
     readonly totalCount: number;
   }>;
   /** A filter model created with `manual: true`. */
-  readonly filters?: GridFilterController;
+  readonly filters?: Pick<GridFilterController, 'getModel' | 'subscribe'>;
   /** Defaults to 25. */
   readonly pageSize?: number;
+  /** Page requested first. Defaults to 0. */
+  readonly pageIndex?: number;
 }
 
 export interface ServerQueryState {
@@ -53,7 +55,7 @@ export function createServerQuery<TRow extends object>(
   let state: ServerQueryState = {
     loading: false,
     error: undefined,
-    pageIndex: 0,
+    pageIndex: options.pageIndex ?? 0,
     pageSize: options.pageSize ?? 25,
     totalCount: 0,
   };

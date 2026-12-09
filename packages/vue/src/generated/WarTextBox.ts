@@ -18,6 +18,7 @@ import {
 
 type NativeElement = HTMLElement & {
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -138,6 +139,9 @@ export const WarTextBox = defineComponent({
   inheritAttrs: false,
   props: {
     defaultValue: { type: null as unknown as PropType<string | undefined> },
+    hydrationPolicy: {
+      type: null as unknown as PropType<'adopt-dom' | 'prefer-state'>,
+    },
     autofocus: { type: Boolean, default: undefined },
     mask: String,
     unmask: { type: Boolean, default: undefined },
@@ -367,6 +371,8 @@ export const WarTextBox = defineComponent({
         if (!node) return;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
+        if (props.hydrationPolicy !== undefined)
+          node.hydrationPolicy = props.hydrationPolicy;
         if (props.autofocus !== undefined) node.autofocus = props.autofocus;
         if (props.mask !== undefined) node.mask = props.mask;
         if (props.unmask !== undefined) node.unmask = props.unmask;

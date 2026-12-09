@@ -23,6 +23,17 @@ export {
   type WarGridTexts,
   type WarGridChanges,
   type WarGridChangesOptions,
+  type WarGridChromeState,
+  type WarGridCommand,
+  type WarGridCommandPaletteOptions,
+  type WarGridExportFormat,
+  type WarGridExportOptions,
+  type WarGridMenuOptions,
+  type WarGridPersistenceOptions,
+  type WarGridServerData,
+  type WarGridServerState,
+  type WarGridSideBarOptions,
+  type WarGridToolPanel,
   type WarGridGroupChangeDetail,
   type WarGridGroupDisplayRow,
   type WarGridGroupExpandChangeDetail,
@@ -43,3 +54,7 @@ export {
   type WarGridSortChangeDetail,
   type WarGridViewOptions,
 } from './war-grid.js';
+export type {
+  WarGridServerRequest,
+  WarGridServerResult,
+} from '@warlockcode/warui-core';

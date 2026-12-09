@@ -20,6 +20,7 @@ import {
 
 type NativeElement = HTMLElement & {
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -138,6 +139,7 @@ type NativeElement = HTMLElement & {
 export interface WarTextBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'defaultValue'
+  | 'hydrationPolicy'
   | 'autofocus'
   | 'mask'
   | 'unmask'
@@ -266,6 +268,7 @@ export interface WarTextBoxProps extends Omit<
   | 'onValidationChange'
 > {
   defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
   mask?: string;
   unmask?: boolean;
@@ -400,6 +403,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
   function WarTextBox(
     {
       defaultValue,
+      hydrationPolicy,
       autofocus,
       mask,
       unmask,
@@ -537,6 +541,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       const node = element.current;
       if (!node) return;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (hydrationPolicy !== undefined) node.hydrationPolicy = hydrationPolicy;
       if (autofocus !== undefined) node.autofocus = autofocus;
       if (mask !== undefined) node.mask = mask;
       if (unmask !== undefined) node.unmask = unmask;

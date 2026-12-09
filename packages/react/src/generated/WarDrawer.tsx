@@ -3,12 +3,21 @@ import '@warlockcode/warui/components/drawer/war-drawer';
 import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
+  WarDrawerContentBehavior,
+  WarDrawerDragRegion,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeBasis,
+  WarDrawerModeDetail,
+  WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
+  WarDrawerResizeDetail,
   WarDrawerSizeDetail,
+  WarDrawerSizeMap,
+  WarDrawerSnapDetail,
   WarDrawerStateDetail,
+  WarDrawerSwipeDetail,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -41,6 +50,43 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   destroyOnClose?: boolean;
   hookTimeout?: number;
+  heading?: string;
+  description?: string;
+  loading?: boolean;
+  resizable?: boolean;
+  resizeLabel?: string;
+  persistKey?: string;
+  sizeMap?: WarDrawerSizeMap | undefined;
+  fullscreen?: boolean;
+  collapsed?: boolean;
+  railSize?: string;
+  snapPoints?: string;
+  snapIndex?: number;
+  scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
+  hash?: string;
+  testId?: string;
+  bodyScroll?: number;
 };
 
 export interface WarDrawerProps extends Omit<
@@ -66,6 +112,43 @@ export interface WarDrawerProps extends Omit<
   | 'keepMounted'
   | 'destroyOnClose'
   | 'hookTimeout'
+  | 'heading'
+  | 'description'
+  | 'loading'
+  | 'resizable'
+  | 'resizeLabel'
+  | 'persistKey'
+  | 'sizeMap'
+  | 'fullscreen'
+  | 'collapsed'
+  | 'railSize'
+  | 'snapPoints'
+  | 'snapIndex'
+  | 'scrollLock'
+  | 'contentBehavior'
+  | 'contentTarget'
+  | 'expandOnHover'
+  | 'modeMap'
+  | 'collapseThreshold'
+  | 'restoreScroll'
+  | 'stagger'
+  | 'swipeToClose'
+  | 'edgeSwipe'
+  | 'edgeSize'
+  | 'swipeThreshold'
+  | 'velocityThreshold'
+  | 'dragRegion'
+  | 'initialFocus'
+  | 'hotkey'
+  | 'announce'
+  | 'modeBasis'
+  | 'closeOnModeChange'
+  | 'closeOnNavigate'
+  | 'publishOffsets'
+  | 'unstyled'
+  | 'hash'
+  | 'testId'
+  | 'bodyScroll'
   | 'onContentReady'
   | 'onContentDestroyed'
   | 'onBeforeOpen'
@@ -76,6 +159,13 @@ export interface WarDrawerProps extends Omit<
   | 'onStateChange'
   | 'onBackdropClick'
   | 'onSizeChange'
+  | 'onResize'
+  | 'onSnapChange'
+  | 'onModeChange'
+  | 'onSwipeStart'
+  | 'onSwipeMove'
+  | 'onSwipeEnd'
+  | 'onSwipeCancel'
 > {
   open?: boolean;
   defaultOpen?: boolean;
@@ -98,6 +188,43 @@ export interface WarDrawerProps extends Omit<
   keepMounted?: boolean;
   destroyOnClose?: boolean;
   hookTimeout?: number;
+  heading?: string;
+  description?: string;
+  loading?: boolean;
+  resizable?: boolean;
+  resizeLabel?: string;
+  persistKey?: string;
+  sizeMap?: WarDrawerSizeMap | undefined;
+  fullscreen?: boolean;
+  collapsed?: boolean;
+  railSize?: string;
+  snapPoints?: string;
+  snapIndex?: number;
+  scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
+  hash?: string;
+  testId?: string;
+  bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -108,6 +235,13 @@ export interface WarDrawerProps extends Omit<
   onStateChange?: (event: CustomEvent<WarDrawerStateDetail>) => void;
   onBackdropClick?: (event: CustomEvent<WarDrawerBackdropDetail>) => void;
   onSizeChange?: (event: CustomEvent<WarDrawerSizeDetail>) => void;
+  onResize?: (event: CustomEvent<WarDrawerResizeDetail>) => void;
+  onSnapChange?: (event: CustomEvent<WarDrawerSnapDetail>) => void;
+  onModeChange?: (event: CustomEvent<WarDrawerModeDetail>) => void;
+  onSwipeStart?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  onSwipeMove?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  onSwipeEnd?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  onSwipeCancel?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
 }
 
 export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
@@ -134,6 +268,43 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       keepMounted,
       destroyOnClose,
       hookTimeout,
+      heading,
+      description,
+      loading,
+      resizable,
+      resizeLabel,
+      persistKey,
+      sizeMap,
+      fullscreen,
+      collapsed,
+      railSize,
+      snapPoints,
+      snapIndex,
+      scrollLock,
+      contentBehavior,
+      contentTarget,
+      expandOnHover,
+      modeMap,
+      collapseThreshold,
+      restoreScroll,
+      stagger,
+      swipeToClose,
+      edgeSwipe,
+      edgeSize,
+      swipeThreshold,
+      velocityThreshold,
+      dragRegion,
+      initialFocus,
+      hotkey,
+      announce,
+      modeBasis,
+      closeOnModeChange,
+      closeOnNavigate,
+      publishOffsets,
+      unstyled,
+      hash,
+      testId,
+      bodyScroll,
       onContentReady,
       onContentDestroyed,
       onBeforeOpen,
@@ -144,6 +315,13 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       onStateChange,
       onBackdropClick,
       onSizeChange,
+      onResize,
+      onSnapChange,
+      onModeChange,
+      onSwipeStart,
+      onSwipeMove,
+      onSwipeEnd,
+      onSwipeCancel,
       ...attributes
     },
     ref,
@@ -175,6 +353,46 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (destroyOnClose !== undefined) node.destroyOnClose = destroyOnClose;
       if (hookTimeout !== undefined) node.hookTimeout = hookTimeout;
+      if (heading !== undefined) node.heading = heading;
+      if (description !== undefined) node.description = description;
+      if (loading !== undefined) node.loading = loading;
+      if (resizable !== undefined) node.resizable = resizable;
+      if (resizeLabel !== undefined) node.resizeLabel = resizeLabel;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (sizeMap !== undefined) node.sizeMap = sizeMap;
+      if (fullscreen !== undefined) node.fullscreen = fullscreen;
+      if (collapsed !== undefined) node.collapsed = collapsed;
+      if (railSize !== undefined) node.railSize = railSize;
+      if (snapPoints !== undefined) node.snapPoints = snapPoints;
+      if (snapIndex !== undefined) node.snapIndex = snapIndex;
+      if (scrollLock !== undefined) node.scrollLock = scrollLock;
+      if (contentBehavior !== undefined) node.contentBehavior = contentBehavior;
+      if (contentTarget !== undefined) node.contentTarget = contentTarget;
+      if (expandOnHover !== undefined) node.expandOnHover = expandOnHover;
+      if (modeMap !== undefined) node.modeMap = modeMap;
+      if (collapseThreshold !== undefined)
+        node.collapseThreshold = collapseThreshold;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (swipeToClose !== undefined) node.swipeToClose = swipeToClose;
+      if (edgeSwipe !== undefined) node.edgeSwipe = edgeSwipe;
+      if (edgeSize !== undefined) node.edgeSize = edgeSize;
+      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
+      if (velocityThreshold !== undefined)
+        node.velocityThreshold = velocityThreshold;
+      if (dragRegion !== undefined) node.dragRegion = dragRegion;
+      if (initialFocus !== undefined) node.initialFocus = initialFocus;
+      if (hotkey !== undefined) node.hotkey = hotkey;
+      if (announce !== undefined) node.announce = announce;
+      if (modeBasis !== undefined) node.modeBasis = modeBasis;
+      if (closeOnModeChange !== undefined)
+        node.closeOnModeChange = closeOnModeChange;
+      if (closeOnNavigate !== undefined) node.closeOnNavigate = closeOnNavigate;
+      if (publishOffsets !== undefined) node.publishOffsets = publishOffsets;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (hash !== undefined) node.hash = hash;
+      if (testId !== undefined) node.testId = testId;
+      if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
         onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);
       };
@@ -215,6 +433,34 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         onSizeChange?.(event as CustomEvent<WarDrawerSizeDetail>);
       };
       node.addEventListener('war-size-change', handleonSizeChange);
+      const handleonResize = (event: Event) => {
+        onResize?.(event as CustomEvent<WarDrawerResizeDetail>);
+      };
+      node.addEventListener('war-resize', handleonResize);
+      const handleonSnapChange = (event: Event) => {
+        onSnapChange?.(event as CustomEvent<WarDrawerSnapDetail>);
+      };
+      node.addEventListener('war-snap-change', handleonSnapChange);
+      const handleonModeChange = (event: Event) => {
+        onModeChange?.(event as CustomEvent<WarDrawerModeDetail>);
+      };
+      node.addEventListener('war-mode-change', handleonModeChange);
+      const handleonSwipeStart = (event: Event) => {
+        onSwipeStart?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-start', handleonSwipeStart);
+      const handleonSwipeMove = (event: Event) => {
+        onSwipeMove?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-move', handleonSwipeMove);
+      const handleonSwipeEnd = (event: Event) => {
+        onSwipeEnd?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-end', handleonSwipeEnd);
+      const handleonSwipeCancel = (event: Event) => {
+        onSwipeCancel?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-cancel', handleonSwipeCancel);
       return () => {
         node.removeEventListener('war-content-ready', handleonContentReady);
         node.removeEventListener(
@@ -229,6 +475,13 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         node.removeEventListener('war-state-change', handleonStateChange);
         node.removeEventListener('war-backdrop-click', handleonBackdropClick);
         node.removeEventListener('war-size-change', handleonSizeChange);
+        node.removeEventListener('war-resize', handleonResize);
+        node.removeEventListener('war-snap-change', handleonSnapChange);
+        node.removeEventListener('war-mode-change', handleonModeChange);
+        node.removeEventListener('war-swipe-start', handleonSwipeStart);
+        node.removeEventListener('war-swipe-move', handleonSwipeMove);
+        node.removeEventListener('war-swipe-end', handleonSwipeEnd);
+        node.removeEventListener('war-swipe-cancel', handleonSwipeCancel);
       };
     });
 

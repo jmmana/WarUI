@@ -26,8 +26,8 @@ describe('Grid examples for app migration', () => {
 
   it.each([
     ['GRID-A02-F06', undefined, 'Save'],
-    ['GRID-A04-F09', 'Sort by name', '"direction":"asc"'],
-    ['GRID-A04-F10', undefined, '"quick":""'],
+    ['GRID-A04-F09', undefined, 'Rows 1–10 of 480'],
+    ['GRID-A04-F10', undefined, 'Rows 1–10 of 300'],
     ['GRID-A09-F14', 'Oldest first', '"columnId":"age"'],
     ['GRID-A10-F09', undefined, 'Show female'],
     ['GRID-A10-F16', undefined, '500 rows'],

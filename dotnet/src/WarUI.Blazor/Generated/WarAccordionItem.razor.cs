@@ -26,6 +26,7 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public bool? DefaultOpen { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Locked { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public double? HeadingLevel { get; set; }
     [Parameter] public string? SubtitlePosition { get; set; }
     [Parameter] public string? IconPosition { get; set; }
@@ -53,6 +54,7 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["default-open"] = DefaultOpen,
         ["disabled"] = Disabled,
         ["locked"] = Locked,
+        ["readonly"] = ReadOnly,
         ["heading-level"] = HeadingLevel,
         ["subtitle-position"] = SubtitlePosition,
         ["icon-position"] = IconPosition,
@@ -86,6 +88,7 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["defaultOpen"] = DefaultOpen,
             ["disabled"] = Disabled,
             ["locked"] = Locked,
+            ["readOnly"] = ReadOnly,
             ["headingLevel"] = HeadingLevel,
             ["subtitlePosition"] = SubtitlePosition,
             ["iconPosition"] = IconPosition,
