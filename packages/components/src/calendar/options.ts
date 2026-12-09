@@ -307,8 +307,8 @@ const CHECKS: Readonly<Record<string, Check>> = {
   printMode: oneOf('auto', 'manual'),
   printHideToolbar: bool,
   debugLayout: bool,
-  events: (v) => (Array.isArray(v) ? ok([...v]) : 'must be an array'),
-  eventSources: (v) => (Array.isArray(v) ? ok([...v]) : 'must be an array'),
+  events: (v) => (Array.isArray(v) ? ok((v as unknown[]).slice()) : 'must be an array'),
+  eventSources: (v) => (Array.isArray(v) ? ok((v as unknown[]).slice()) : 'must be an array'),
   defaultAllDay: (v) => (v === null || typeof v === 'boolean' ? ok(v) : 'must be a boolean or null'),
   defaultTimedEventDuration: (v) => {
     const ms = parseDuration(v);
