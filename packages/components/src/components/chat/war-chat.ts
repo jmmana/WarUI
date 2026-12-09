@@ -1,3 +1,4 @@
+import { eventIsInside } from './chat-dom.js';
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
@@ -710,6 +711,14 @@ export class WarChat extends WarElement {
     return true;
   }
 
+  /** Escape stops generation when the event came from inside this chat, at any shadow depth. */
+  #onDocKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!this.generating || !eventIsInside(event, this)) return;
+    event.preventDefault();
+    this.stop();
+  };
+
   #onKey = (event: KeyboardEvent) => {
     const els = this.#messageEls();
     const active = this.shadowRoot?.activeElement;
@@ -1060,6 +1069,9 @@ export class WarChat extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    const doc = this.ownerDocument;
+    doc.addEventListener('keydown', this.#onDocKey);
+    this.disposables.add(() => doc.removeEventListener('keydown', this.#onDocKey));
     const vv = this.ownerDocument.defaultView?.visualViewport;
     if (vv) {
       const sync = () => {

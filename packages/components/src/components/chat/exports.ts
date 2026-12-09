@@ -74,3 +74,14 @@ export {
   type MarkdownParseOptions as ChatMarkdownOptions,
 } from './markdown-core.js';
 export { warChatBundleBudgets } from './bundle-budgets.js';
+export {
+  WarChatQuickReplies,
+  type WarChatQuickReply,
+  type WarChatQuickReplyDetail,
+} from './war-chat-quick-replies.js';
+export {
+  WarChatConversations,
+  type WarChatConversation,
+} from './war-chat-conversations.js';
+export { warChatTestKit } from './chat-test-kit.js';
+export { deepActiveElement as chatDeepActiveElement } from './chat-dom.js';
