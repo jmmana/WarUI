@@ -67,6 +67,16 @@ export interface WarChatMessages {
   followUps: string;
   suggestions: string;
   today: string;
+  stepsLabel: string;
+  stepsCount: string;
+  stepsWarnings: string;
+  stepsErrors: string;
+  stepRunning: string;
+  stepDone: string;
+  stepWarning: string;
+  stepError: string;
+  codeShow: string;
+  codeHide: string;
 }
 
 const en: WarChatMessages = {
@@ -137,6 +147,16 @@ const en: WarChatMessages = {
   followUps: 'Follow-up questions',
   suggestions: 'Suggestions',
   today: 'Today',
+  stepsLabel: 'Steps',
+  stepsCount: '{count, plural, one {# step} other {# steps}}',
+  stepsWarnings: '{count, plural, one {# warning} other {# warnings}}',
+  stepsErrors: '{count, plural, one {# error} other {# errors}}',
+  stepRunning: 'Running',
+  stepDone: 'Done',
+  stepWarning: 'Warning',
+  stepError: 'Error',
+  codeShow: 'Show code',
+  codeHide: 'Hide code',
 };
 
 const es: WarChatMessages = {
@@ -208,6 +228,16 @@ const es: WarChatMessages = {
   followUps: 'Preguntas de seguimiento',
   suggestions: 'Sugerencias',
   today: 'Hoy',
+  stepsLabel: 'Pasos',
+  stepsCount: '{count, plural, one {# paso} other {# pasos}}',
+  stepsWarnings: '{count, plural, one {# advertencia} other {# advertencias}}',
+  stepsErrors: '{count, plural, one {# error} other {# errores}}',
+  stepRunning: 'En curso',
+  stepDone: 'Listo',
+  stepWarning: 'Advertencia',
+  stepError: 'Error',
+  codeShow: 'Mostrar código',
+  codeHide: 'Ocultar código',
 };
 
 export const warChatLocales: Record<string, WarChatMessages> = { en, es };

@@ -25,7 +25,24 @@ export type ChatPart =
     }
   | { type: 'source'; url: string; title?: string }
   | { type: 'file'; name: string; url?: string; mime?: string }
-  | { type: 'custom'; kind: string; data?: unknown };
+  | { type: 'custom'; kind: string; id?: string; data?: unknown }
+  | {
+      type: 'step';
+      id?: string;
+      label: string;
+      status: WarChatStepStatus;
+      detail?: string;
+      startedAt?: number;
+      endedAt?: number;
+    };
+
+export type WarChatStepStatus = 'running' | 'done' | 'warning' | 'error';
+export const stepStatuses: readonly WarChatStepStatus[] = [
+  'running',
+  'done',
+  'warning',
+  'error',
+];
 
 export interface ChatMessage {
   id: string;
@@ -36,6 +53,10 @@ export interface ChatMessage {
   author?: { name?: string; avatar?: string };
   /** Human-readable reason shown when `status` is `error`. */
   error?: string;
+  /** Machine-readable error code (from the `error` chunk). */
+  errorCode?: string;
+  /** When set, Retry is shown only if this is true (CHAT-A03-F06). Unset keeps the legacy always-retry behaviour. */
+  recoverable?: boolean;
   /** Why generation ended (`stop`, `length`, `content-filter`, ...); `length` shows the cut-off note and the Continue action. */
   finishReason?: string;
   /** Suggested next questions, shown under the last finished answer. */
@@ -45,6 +66,10 @@ export interface ChatMessage {
 
 export type ChatChunk =
   | { type: 'text-delta'; text: string }
+  /** Replaces the accumulated text (final answer after streamed deltas). */
+  | { type: 'text'; text: string; replace?: boolean }
+  /** Creates or replaces a `custom` part by `id`; rendered through `partRenderers[partType]`. */
+  | { type: 'data'; partType: string; id: string; data?: unknown }
   | { type: 'reasoning-delta'; text: string }
   | { type: 'reasoning-end' }
   | { type: 'tool-call'; id?: string; name: string; input?: unknown }
@@ -57,8 +82,20 @@ export type ChatChunk =
     }
   | { type: 'source'; url: string; title?: string }
   | { type: 'file'; name: string; url?: string; mime?: string }
-  | { type: 'activity'; label: string }
-  | { type: 'error'; message: string }
+  | {
+      type: 'activity';
+      label: string;
+      /** With an id, later chunks update the same step. */
+      id?: string;
+      status?: WarChatStepStatus;
+      detail?: string;
+    }
+  | {
+      type: 'error';
+      message: string;
+      code?: string;
+      recoverable?: boolean;
+    }
   | { type: 'finish'; status?: 'complete' | 'stopped' };
 
 export const chatStatuses: readonly ChatStatus[] = [
@@ -69,7 +106,15 @@ export const chatStatuses: readonly ChatStatus[] = [
   'error',
 ];
 const roles: readonly ChatRole[] = ['user', 'assistant', 'system'];
-const partTypes = ['text', 'reasoning', 'tool', 'source', 'file', 'custom'];
+const partTypes = [
+  'text',
+  'reasoning',
+  'tool',
+  'source',
+  'file',
+  'custom',
+  'step',
+];
 
 /** Whether a status is final (no more deltas are accepted). */
 export const isFinalStatus = (status: ChatStatus): boolean =>
@@ -128,6 +173,41 @@ function appendText(
   ];
 }
 
+type StepPart = Extract<ChatPart, { type: 'step' }>;
+
+export interface WarChatStepsSummary {
+  total: number;
+  running: number;
+  done: number;
+  warning: number;
+  error: number;
+  /** Milliseconds between the first start and the last end, or 0 while unknown. */
+  durationMs: number;
+}
+
+/** Counts steps per status and the total duration (CHAT-A07-F05). */
+export function summarizeSteps(
+  steps: readonly StepPart[],
+): WarChatStepsSummary {
+  const out: WarChatStepsSummary = {
+    total: steps.length,
+    running: 0,
+    done: 0,
+    warning: 0,
+    error: 0,
+    durationMs: 0,
+  };
+  let start = Infinity;
+  let end = 0;
+  for (const s of steps) {
+    out[s.status]++;
+    if (s.startedAt !== undefined) start = Math.min(start, s.startedAt);
+    if (s.endedAt !== undefined) end = Math.max(end, s.endedAt);
+  }
+  if (Number.isFinite(start) && end >= start) out.durationMs = end - start;
+  return out;
+}
+
 /** Pure reducer: applies one typed chunk to a message and returns a new message. */
 export function applyChunk(
   message: ChatMessage,
@@ -143,6 +223,36 @@ export function applyChunk(
       return chunk.text
         ? { ...live, parts: appendText(live.parts, 'text', chunk.text) }
         : live;
+    case 'text': {
+      if (!chunk.replace)
+        return chunk.text
+          ? { ...live, parts: appendText(live.parts, 'text', chunk.text) }
+          : live;
+      const at = live.parts.findIndex((p) => p.type === 'text');
+      const kept = live.parts.filter((p) => p.type !== 'text');
+      const part: ChatPart = { type: 'text', text: chunk.text };
+      if (at < 0) return { ...live, parts: [...live.parts, part] };
+      const parts: ChatPart[] = [...kept];
+      // Keep the position of the first text part.
+      parts.splice(Math.min(at, parts.length), 0, part);
+      return { ...live, parts };
+    }
+    case 'data': {
+      if (!chunk.id || !chunk.partType) return live;
+      const next: ChatPart = {
+        type: 'custom',
+        kind: chunk.partType,
+        id: chunk.id,
+        data: chunk.data,
+      };
+      const at = live.parts.findIndex(
+        (p) => p.type === 'custom' && p.id === chunk.id,
+      );
+      if (at < 0) return { ...live, parts: [...live.parts, next] };
+      const parts = [...live.parts];
+      parts[at] = next;
+      return { ...live, parts };
+    }
     case 'reasoning-delta':
       return {
         ...live,
@@ -202,10 +312,43 @@ export function applyChunk(
           { type: 'file', name: chunk.name, url: chunk.url, mime: chunk.mime },
         ],
       };
-    case 'activity':
-      return { ...live, meta: { ...live.meta, activity: chunk.label } };
+    case 'activity': {
+      const status: WarChatStepStatus = stepStatuses.includes(
+        chunk.status as WarChatStepStatus,
+      )
+        ? chunk.status!
+        : 'running';
+      const now = Date.now();
+      const at = chunk.id
+        ? live.parts.findIndex((p) => p.type === 'step' && p.id === chunk.id)
+        : -1;
+      const base = at >= 0 ? (live.parts[at] as StepPart) : undefined;
+      const step: StepPart = {
+        type: 'step',
+        id: chunk.id,
+        label: chunk.label || base?.label || '',
+        status,
+        detail: chunk.detail ?? base?.detail,
+        startedAt: base?.startedAt ?? now,
+        endedAt: status === 'running' ? undefined : now,
+      };
+      const meta = { ...live.meta, activity: chunk.label };
+      if (at < 0) return { ...live, meta, parts: [...live.parts, step] };
+      const parts = [...live.parts];
+      parts[at] = step;
+      return { ...live, meta, parts };
+    }
     case 'error':
-      return { ...live, status: 'error', error: chunk.message };
+      return {
+        ...live,
+        status: 'error',
+        error: chunk.message,
+        errorCode: chunk.code,
+        recoverable:
+          chunk.recoverable !== undefined || chunk.code !== undefined
+            ? chunk.recoverable === true
+            : undefined,
+      };
     case 'finish':
       return { ...live, status: chunk.status ?? 'complete' };
   }

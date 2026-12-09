@@ -18,7 +18,7 @@ export default chatExample(
     description:
       'Chunks can carry text, reasoning, tool calls and results, sources, files, activity, errors and finish.',
     expectedBehavior:
-      'The message gains a reasoning block, a tool chip, text and a source in order.',
+      'The message gains a reasoning block, a tool chip, text and a source in order; a data chunk adds a custom part by id and a text chunk with replace swaps the text. An error chunk carries code, message and recoverable.',
     controls: [],
     render(target, values) {
       const chat = makeChat(target);
@@ -34,6 +34,13 @@ export default chatExample(
             url: 'https://example.com',
             title: 'example.com',
           };
+          yield {
+            type: 'data',
+            partType: 'result',
+            id: 'r',
+            data: { rows: 3 },
+          };
+          yield { type: 'text', text: 'Found it, replaced.', replace: true };
           yield { type: 'finish' };
         }
         await chat.streamFrom(chunks());
