@@ -6,7 +6,7 @@ export default warCarouselExample(
   'centerMode keeps the active slide in the middle with its neighbours peeking in.',
   {
     attributes: [['center-mode', true]],
-    setup: async ({ s, log, button }) => {
+    setup: ({ s, log, button }) => {
       s.centerMode = true;
       s.slidesPerView = 1.6;
       s.gap = 12;

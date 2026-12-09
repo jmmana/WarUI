@@ -5,7 +5,7 @@ export default warCarouselExample(
   'Declarative container-based responsive breakpoints (breakpoints)',
   'Breakpoints follow the width of the carousel itself, not the window.',
   {
-    setup: async ({ s, log, button }) => {
+    setup: ({ s, log, button }) => {
       s.breakpoints = {
         '0': { slidesPerView: 1 },
         '420': { slidesPerView: 2, gap: 8 },

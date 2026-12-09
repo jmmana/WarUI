@@ -5,7 +5,7 @@ export default warCarouselExample(
   'Group-stepping pagination (slidesPerGroup) vs. single-step scrolling',
   'slidesPerGroup moves by a whole page of slides instead of one.',
   {
-    setup: async ({ s, log, button, el }) => {
+    setup: ({ s, log, button, el }) => {
       s.replaceChildren(
         ...Array.from({ length: 9 }, (_, i) =>
           el('div', String(i + 1), {

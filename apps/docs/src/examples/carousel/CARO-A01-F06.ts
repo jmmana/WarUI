@@ -5,7 +5,7 @@ export default warCarouselExample(
   'Multi-row grid matrix layout (rows & gridFill)',
   'Rows lays the slides out as a grid that scrolls sideways, filled by column or by row.',
   {
-    setup: async ({ s, log, button, el }) => {
+    setup: ({ s, log, button, el }) => {
       s.replaceChildren(
         ...Array.from({ length: 12 }, (_, i) =>
           el('div', String(i + 1), {

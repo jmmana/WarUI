@@ -5,7 +5,7 @@ export default warCarouselExample(
   'Scroll containment policy (containScroll: trimSnaps vs. keepSnaps)',
   'trimSnaps stops before empty space appears; keepSnaps keeps every group start.',
   {
-    setup: async ({ s, log, button }) => {
+    setup: ({ s, log, button }) => {
       s.slidesPerView = 3;
       s.slidesPerGroup = 2;
       for (const policy of ['trimSnaps', 'keepSnaps'] as const)

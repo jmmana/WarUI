@@ -6,7 +6,7 @@ export default warCarouselExample(
   'autoHeight resizes the carousel to the height of the active slide.',
   {
     attributes: [['auto-height', true]],
-    setup: async ({ s, log, button, el }) => {
+    setup: ({ s, log, button, el }) => {
       s.replaceChildren(
         ...[4, 9, 6, 12].map((rows, i) =>
           el('div', `Slide ${i + 1}\n${'line\n'.repeat(rows)}`, {

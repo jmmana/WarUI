@@ -5,7 +5,7 @@ export default warCarouselExample(
   'Horizontal and vertical axis orientation (orientation)',
   'The orientation attribute turns the track into a vertical one, with arrows and keys following.',
   {
-    setup: async ({ s, log, button }) => {
+    setup: ({ s, log, button }) => {
       s.slidesPerView = 1;
       button('Vertical', async () => {
         s.orientation = 'vertical';

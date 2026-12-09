@@ -5,7 +5,7 @@ export default warCarouselExample(
   'Track edge inset padding (paddingStart / paddingEnd) for full-bleed scroll tracks',
   'Padding at the track edges lets the first and last slide line up with the page grid.',
   {
-    setup: async ({ s, log, button }) => {
+    setup: ({ s, log, button }) => {
       s.slidesPerView = 2;
       s.paddingStart = 48;
       s.paddingEnd = 48;

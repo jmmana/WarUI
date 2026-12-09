@@ -5,7 +5,7 @@ export default warCarouselExample(
   'Slide snap alignment modes (start, center, end)',
   'align decides where the active slide rests inside the viewport.',
   {
-    setup: async ({ s, log, button }) => {
+    setup: ({ s, log, button }) => {
       s.slidesPerView = 2;
       s.gap = 8;
       for (const align of ['start', 'center', 'end'] as const)

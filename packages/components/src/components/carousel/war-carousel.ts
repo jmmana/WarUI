@@ -672,6 +672,7 @@ export class WarCarousel extends WarKitElement {
 
   private commit(index: number, cause: WarCarouselCause): void {
     const previous = this.activeIndex;
+    this.pauseMedia(previous);
     this.finishView(previous);
     this.lastCause = cause;
     this.activeIndex = index;
@@ -697,6 +698,15 @@ export class WarCarousel extends WarKitElement {
     this.syncOther(index, cause);
     this.viewSince = this.now();
     this.syncPlay();
+  }
+
+  /** Pauses video, audio and players left behind on a slide. */
+  private pauseMedia(index: number): void {
+    const slide = this.slides[index - (this.virtualize ? this.virtualFrom : 0)];
+    for (const media of slide?.querySelectorAll<
+      HTMLElement & { pause?: () => void }
+    >('video, audio, war-video-player') ?? [])
+      media.pause?.();
   }
 
   private finishView(index: number): void {
@@ -1799,7 +1809,10 @@ export class WarCarousel extends WarKitElement {
     this.setAttribute('data-war-index', String(this.activeIndex));
     this.setAttribute('data-war-count', String(this.slideTotal));
     this.toggleAttribute('data-war-kenburns', this.kenBurns);
-    this.toggleAttribute('data-war-ratio', Boolean(this.aspectRatio) && this.aspectRatio !== 'auto');
+    this.toggleAttribute(
+      'data-war-ratio',
+      Boolean(this.aspectRatio) && this.aspectRatio !== 'auto',
+    );
     this.setAttribute('data-war-captions', this.captions);
     this.toggleAttribute('data-war-playing', this.playing);
     if (!this.moving)

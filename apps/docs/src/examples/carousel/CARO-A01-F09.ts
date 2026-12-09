@@ -6,7 +6,7 @@ export default warCarouselExample(
   'edgeFade softens the edges that still have slides beyond them.',
   {
     attributes: [['edge-fade', true]],
-    setup: async ({ s, log, button }) => {
+    setup: ({ s, log, button }) => {
       s.slidesPerView = 2.5;
       s.edgeFade = true;
       button('Next', async () => {
