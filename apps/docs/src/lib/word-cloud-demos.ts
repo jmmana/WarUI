@@ -870,6 +870,90 @@ const demos: Record<string, ChartDemo> = {
     },
   },
 
+  'A02-F02': {
+    expected:
+      'Turned words are tested by their real outline, so they nest closer than with straight boxes.',
+    props: {
+      rotationMode: 'angled',
+      rotationProbability: 1,
+      angles: [-45, 45],
+    },
+    controls: [choice('mode', 'Collision', 'hull', ['hull', 'box'])],
+    from: (v) => ({ collisionMode: v.mode }),
+    setup: ({ element, panel }) =>
+      void watch(element, panel('getStats()'), () => stats(element)),
+  },
+  'A04-F07': {
+    expected:
+      'On paper the cloud prints in system colours without shadows, controls or animation; the panel counts the print rules in its stylesheet and the button opens the print dialog.',
+    props: { variant: 'elevated' },
+    setup: ({ element, button, panel }) => {
+      const out = panel('Print rules');
+      void element.updateComplete.then(() => {
+        const rules = (element.shadowRoot?.adoptedStyleSheets ?? []).flatMap(
+          (sheet: CSSStyleSheet) =>
+            [...sheet.cssRules].filter(
+              (r) => r instanceof CSSMediaRule && r.conditionText === 'print',
+            ),
+        );
+        out.textContent = `${rules.length} @media print block(s) in the shadow stylesheet`;
+      });
+      button('Print this page', () => window.print?.());
+    },
+  },
+  'A04-F12': {
+    expected:
+      'Your own markup goes above the cloud, between header and cloud, and below it.',
+    markup:
+      '<strong slot="header">Header</strong><button slot="toolbar" type="button">Toolbar action</button><small slot="footer">Footer: source, last 30 days</small>',
+  },
+  'A06-F11': {
+    expected:
+      'The legend moves to any side; the header and an empty state take your own content.',
+    props: { colorBy: 'category' },
+    controls: [
+      choice('legend', 'Legend position', 'bottom', [
+        'top',
+        'bottom',
+        'start',
+        'end',
+      ]),
+      check('empty', 'Empty data', false),
+    ],
+    from: (v) => ({ legend: v.legend, data: v.empty ? [] : words }),
+    markup:
+      '<strong slot="header">Topics</strong><p slot="empty">No words yet. Add some text.</p>',
+  },
+  'A06-F12': {
+    expected:
+      'The cloud keeps its look in the exported SVG and PNG, which come out as a file or as data.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('Export');
+      button('exportSvg()', () => {
+        const svg = element.exportSvg();
+        out.textContent = `${svg.length} characters, starts with ${svg.slice(0, 40)}`;
+      });
+      button(
+        'exportPng({ scale: 2 })',
+        () =>
+          void element
+            .exportPng({ scale: 2 })
+            .then((b: Blob) => (out.textContent = `PNG ${b.size} bytes`))
+            .catch((e: Error) => (out.textContent = String(e.message))),
+      );
+    },
+  },
+  'A08-F02': {
+    expected:
+      'The React wrapper takes the words as a prop and exposes the element through ref; the same cloud renders here.',
+    props: select,
+  },
+  'A08-F04': {
+    expected:
+      'The Vue wrapper binds words and options as props and re-renders when they change; the same cloud renders here.',
+    props: select,
+  },
+
   'A09-F04': {
     expected:
       'Two clouds with the same seed are identical; a different seed gives another picture.',

@@ -34,6 +34,7 @@ public partial class WarWordCloud : IAsyncDisposable
     [Parameter] public double? MinWeight { get; set; }
     [Parameter] public JsonElement? Spiral { get; set; }
     [Parameter] public double? Padding { get; set; }
+    [Parameter] public string? CollisionMode { get; set; }
     [Parameter] public JsonElement? RotationMode { get; set; }
     [Parameter] public JsonElement? Angles { get; set; }
     [Parameter] public double? RotationProbability { get; set; }
@@ -121,6 +122,7 @@ public partial class WarWordCloud : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnFrameChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -137,6 +139,7 @@ public partial class WarWordCloud : IAsyncDisposable
         ["max-words"] = MaxWords,
         ["min-weight"] = MinWeight,
         ["padding"] = Padding,
+        ["collision-mode"] = CollisionMode,
         ["rotation-probability"] = RotationProbability,
         ["center-x"] = CenterX,
         ["center-y"] = CenterY,
@@ -225,6 +228,7 @@ public partial class WarWordCloud : IAsyncDisposable
             ["minWeight"] = MinWeight,
             ["spiral"] = Spiral,
             ["padding"] = Padding,
+            ["collisionMode"] = CollisionMode,
             ["rotationMode"] = RotationMode,
             ["angles"] = Angles,
             ["rotationProbability"] = RotationProbability,

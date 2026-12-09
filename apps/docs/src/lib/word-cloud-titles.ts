@@ -148,4 +148,16 @@ export const titles: Record<string, string> = {
     'Shared Constructable Stylesheets (`adoptedStyleSheets`) across multi-chart dashboards',
   'A09-F09':
     'Deterministic testing hooks (`data-war-*` attributes & `WarUITestMode`)',
+  'A02-F02':
+    'Pixel-accurate collision detection & inter-word padding (`padding`)',
+  'A04-F07': 'Print & report stylesheet parity (`@media print`)',
+  'A04-F12':
+    'Declarative header, toolbar & footer slots (`slot="header"`, `slot="toolbar"`, `slot="footer"`)',
+  'A06-F11':
+    'Header, legend & empty-state customization slots (`slot="header"`, `slot="empty"`, `legendPosition`)',
+  'A06-F12':
+    'Shadow DOM style encapsulation & high-DPI SVG/PNG export parity (`exportSvg()`, `exportPng()`)',
+  'A08-F02': 'React 18 & React 19 wrapper (`@warui/react` `WarWordCloud`)',
+  'A08-F04':
+    'Vue 3 `v-model:selected` & Composition API composable (`@warui/vue`)',
 };
