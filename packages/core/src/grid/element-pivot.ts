@@ -140,7 +140,7 @@ export function createElementPivot<TColumn extends Source>(
     const order =
       typeof left === 'number' && typeof right === 'number'
         ? left - right
-        : String(left).localeCompare(String(right), undefined, {
+        : formatCellText(left).localeCompare(formatCellText(right), undefined, {
             numeric: true,
           });
     return sorting?.direction === 'desc' ? -order : order;
