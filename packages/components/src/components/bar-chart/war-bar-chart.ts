@@ -95,6 +95,14 @@ import type {
   WarBarChartTransaction,
 } from './bar-chart-perf-types.js';
 import { ZoomController } from './bar-chart-zoom.js';
+import type { StateController } from './bar-chart-state-control.js';
+import type { ToolbarController } from './bar-chart-toolbar.js';
+import type {
+  WarBarChartContextMenu,
+  WarBarChartMenuTarget,
+  WarBarChartToolbar,
+  WarBarChartToolState,
+} from './bar-chart-toolbar-types.js';
 import { DrillController } from './bar-chart-drill.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
 import type {
@@ -104,6 +112,7 @@ import type {
   WarBarChartExport,
   WarBarChartMessages,
   WarBarChartState,
+  WarBarChartStateOptions,
   WarBarChartDrilldown,
   WarBarChartViewport,
   WarBarChartZoom,
@@ -188,6 +197,14 @@ const json = {
  * @fires war-highlight-change - Detail has `keys` and `source`.
  * @fires war-legend-click - A legend entry was activated; cancel to keep visibility.
  * @fires war-cross-filter - Detail has `field` and `values`, or is null when cleared.
+ * @fires war-state-change - With `stateOptions`; detail is a `WarBarChartStateChange`.
+ * @fires war-toolbar-action - A toolbar, menu or shortcut action ran.
+ * @fires war-before-toolbar-action - Cancel, or `waitUntil` a promise, to gate it.
+ * @slot toolbar-start - Controls before the built-in tools.
+ * @slot toolbar-end - Controls after the built-in tools.
+ * @csspart toolbar - The built-in toolbar.
+ * @csspart tool - One toolbar button.
+ * @csspart context-menu - The context menu.
  * @fires war-resize - The measured width changed; detail has `width`.
  * @cssprop --war-barchart-bar-fill - Fill of the first series.
  * @cssprop --war-barchart-bar-fill-negative - Fill of negative bars.
@@ -226,6 +243,11 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    toolbar: { attribute: false },
+    contextMenu: { attribute: false },
+    toolState: { attribute: false },
+    interactionMode: { attribute: false },
+    stateOptions: { attribute: false },
     performance: { attribute: false },
     pipeline: { attribute: false },
     streaming: { attribute: false },
@@ -1226,13 +1248,241 @@ export class WarBarChart extends WarElement {
       drill: this.getDrillPath(),
       hidden: [...this.hiddenSeries],
       selected: [...this.selectedKeys],
+      orientation: this.orientation,
+      table: this.showDataTable,
     };
   }
+  /** Applies the given slices; the others stay as they are. */
   async setState(state: WarBarChartState): Promise<void> {
+    if (state.orientation) this.orientation = state.orientation;
+    if (state.table !== undefined) this.showDataTable = state.table;
     if (state.drill) await this.setDrillPath(state.drill);
     if (state.hidden) this.hiddenSeries = [...state.hidden];
     if (state.selected) this.selectedKeys = [...state.selected];
     if (state.viewport) this.viewport = { ...state.viewport };
+  }
+
+  /** Built-in toolbar; `true` shows the default tools. Loaded on demand. */
+  declare toolbar: boolean | WarBarChartToolbar | undefined;
+  /** Context menu; `true` shows the default items. Loaded on demand. */
+  declare contextMenu: boolean | WarBarChartContextMenu | undefined;
+  /** Disabled, hidden and badge of each tool. */
+  declare toolState: Record<string, WarBarChartToolState>;
+  /** Drag behaviour chosen with the zoom-area or pan tool. */
+  declare interactionMode: 'zoomSelect' | 'pan' | undefined;
+  /** History, persistence, URL sync and controlled state. Loaded on demand. */
+  declare stateOptions: WarBarChartStateOptions | undefined;
+
+  private tools?: ToolbarController;
+  private store?: StateController;
+  private startOrientation?: 'vertical' | 'horizontal';
+  private startTable = false;
+  private toolsReported = '';
+  /** Resolves when the lazy toolbar and state parts are ready. */
+  featuresReady: Promise<void> = Promise.resolve();
+  private loadingTools = false;
+  private loadingState = false;
+
+  private loadFeatures(): void {
+    const waits = [this.featuresReady];
+    if (
+      !this.tools &&
+      !this.loadingTools &&
+      (this.toolbar || this.contextMenu)
+    ) {
+      this.loadingTools = true;
+      waits.push(
+        import('./bar-chart-toolbar.js').then(({ ToolbarController }) => {
+          this.tools = new ToolbarController(this as never);
+          this.requestUpdate();
+        }),
+      );
+    }
+    if (!this.store && !this.loadingState && this.stateOptions) {
+      this.loadingState = true;
+      waits.push(
+        import('./bar-chart-state-control.js').then(({ StateController }) => {
+          this.store = new StateController(this.stateHost());
+          return this.store.start();
+        }),
+      );
+    }
+    if (waits.length > 1)
+      this.featuresReady = Promise.all(waits).then(() => undefined);
+  }
+
+  private stateHost() {
+    const chart = () => this;
+    return {
+      get stateOptions() {
+        return chart().stateOptions;
+      },
+      get updateComplete() {
+        return chart().updateComplete;
+      },
+      getState: () => this.getState(),
+      setState: (state: WarBarChartState) => this.setState(state),
+      emit: (name: string, detail: unknown) => this.emit(name, detail),
+      say: (text: string) => (this.notice = text),
+      toggleAttribute: (name: string, force?: boolean) =>
+        this.toggleAttribute(name, force),
+    };
+  }
+
+  /** Changes state with a source of `api` and an optional correlation id. */
+  async updateState(
+    state: WarBarChartState,
+    options?: { correlationId?: string },
+  ): Promise<void> {
+    await this.featuresReady;
+    await (this.store?.set(state, options) ?? this.setState(state));
+  }
+  /** Returns the given slices, or all of them, to their starting values. */
+  async resetState(slices?: (keyof WarBarChartState)[]): Promise<void> {
+    await this.featuresReady;
+    await this.store?.reset(slices);
+  }
+  async undoState(): Promise<boolean> {
+    await this.featuresReady;
+    return this.store?.undo() ?? false;
+  }
+  async redoState(): Promise<boolean> {
+    await this.featuresReady;
+    return this.store?.redo() ?? false;
+  }
+  /** Recorded state changes; needs `stateOptions`. */
+  getEventLog() {
+    return this.store?.eventLog() ?? { start: {}, changes: [] };
+  }
+  async replayEvents(
+    log: ReturnType<WarBarChart['getEventLog']>,
+    options?: {
+      speed?: number;
+      stopAt?: number;
+      onProgress?: (step: number, total: number) => void;
+    },
+  ): Promise<void> {
+    await this.featuresReady;
+    await this.store?.replay(log, options);
+  }
+  /** Removes the state saved under `persistKey`. */
+  async clearPersistedState(): Promise<void> {
+    await this.featuresReady;
+    await this.store?.clearPersisted();
+  }
+
+  /** Orientation on screen, after breakpoints. */
+  get plotDirection(): 'vertical' | 'horizontal' {
+    return this.direct;
+  }
+  get zoomInfo() {
+    const total = this.allRows.length;
+    const view = this.zoomer.enabled
+      ? this.zoomer.view
+      : { start: 0, end: total };
+    return { view, total, min: this.zoomOptions?.minSpan ?? 1 };
+  }
+  setOrientation(value: 'vertical' | 'horizontal'): void {
+    const from = this.orientation;
+    if (from === value) return;
+    this.orientation = value;
+    this.emit('orientation-change', { from, to: value });
+  }
+  toggleDataTable(force = !this.showDataTable): void {
+    if (force === this.showDataTable) return;
+    this.showDataTable = force;
+    this.emit('data-table-toggle', { visible: force });
+  }
+  setInteractionMode(mode: 'zoomSelect' | 'pan' | undefined): void {
+    if (mode === this.interactionMode) return;
+    this.interactionMode = mode;
+    this.emit('interaction-mode-change', { mode });
+  }
+  private changedAspects(scope = ['zoom']): string[] {
+    const changed: Record<string, boolean> = {
+      zoom: this.zoomer.enabled && this.zoomer.changed,
+      orientation: this.orientation !== this.startOrientation,
+      table: this.showDataTable !== this.startTable,
+      series: this.hiddenSeries.length > 0,
+      selection: this.selectedKeys.length > 0,
+    };
+    return scope.filter((aspect) => changed[aspect]);
+  }
+  /** True when `resetView` with this scope would change something. */
+  viewChanged(scope?: string[]): boolean {
+    return this.changedAspects(scope).length > 0;
+  }
+  /** Restores the aspects in scope: zoom, orientation, table, series, selection. */
+  resetView(scope?: string[]): string[] {
+    const aspects = this.changedAspects(scope);
+    if (aspects.includes('zoom')) this.resetZoom();
+    if (aspects.includes('orientation'))
+      this.setOrientation(this.startOrientation!);
+    if (aspects.includes('table')) this.toggleDataTable(this.startTable);
+    if (aspects.includes('series')) this.showAllSeries();
+    if (aspects.includes('selection')) this.clearSelection();
+    this.emit('view-reset', { aspects });
+    return aspects;
+  }
+  async toggleFullscreen(): Promise<boolean> {
+    const options = typeof this.toolbar === 'object' ? this.toolbar : {};
+    const active =
+      document.fullscreenElement === this ||
+      this.hasAttribute('data-fullscreen');
+    if (active) {
+      if (document.fullscreenElement === this) await document.exitFullscreen();
+      this.removeAttribute('data-fullscreen');
+    } else {
+      try {
+        await this.requestFullscreen();
+        this.setAttribute('data-fullscreen', 'native');
+        this.addEventListener(
+          'fullscreenchange',
+          () => {
+            if (document.fullscreenElement === this) return;
+            this.removeAttribute('data-fullscreen');
+            this.requestUpdate();
+            this.emit('fullscreen-change', { active: false });
+          },
+          { once: true },
+        );
+      } catch {
+        if (options.fullscreen?.fallback === 'none') return false;
+        this.setAttribute('data-fullscreen', 'overlay');
+      }
+    }
+    this.requestUpdate();
+    this.emit('fullscreen-change', { active: !active });
+    return !active;
+  }
+  setToolState(id: string, state: WarBarChartToolState): void {
+    this.toolState = {
+      ...this.toolState,
+      [id]: { ...this.toolState[id], ...state },
+    };
+  }
+  getToolState(id: string): WarBarChartToolState {
+    return { ...this.toolState[id] };
+  }
+  /** Disabled and pressed tools, for a toolbar of your own. */
+  getToolbarState() {
+    return this.tools?.state() ?? {};
+  }
+  /** Runs a tool as the toolbar would, with its cancellable events. */
+  async runTool(id: string): Promise<boolean> {
+    await this.featuresReady;
+    return this.tools?.run(id) ?? false;
+  }
+  describeBar(id: string): WarBarChartMenuTarget | undefined {
+    const shape = this.shapes.find((s) => s.id === id);
+    return (
+      shape && {
+        type: 'bar',
+        category: this.rawCategory(shape.category),
+        series: this.seriesLabel(shape.series),
+        value: shape.value,
+      }
+    );
   }
 
   private renderExportTools() {
@@ -1399,7 +1649,21 @@ export class WarBarChart extends WarElement {
   /** `zoom`, or a scrolling window when bands would get too narrow. */
   private get zoomOptions(): WarBarChartZoom | undefined {
     const narrowest = this.categoryAxis?.minBandWidth;
-    if (this.zoom || !narrowest) return this.zoom;
+    const mode = this.interactionMode;
+    const items =
+      typeof this.toolbar === 'object' ? this.toolbar.items : undefined;
+    const tooled =
+      this.toolbar &&
+      (items ?? ['zoomIn']).some((item) =>
+        /^(zoom|pan)/.test(typeof item === 'string' ? item : item.id),
+      );
+    if (this.zoom || tooled || mode)
+      return {
+        enabled: true,
+        ...this.zoom,
+        ...(mode && { drag: mode === 'pan' ? 'pan' : 'brush' }),
+      };
+    if (!narrowest) return this.zoom;
     const length =
       this.direct === 'horizontal'
         ? this.boxHeight - 40
@@ -1510,6 +1774,7 @@ export class WarBarChart extends WarElement {
   constructor() {
     super();
     this.notice = '';
+    this.toolState = {};
     this.pseudoLocale = false;
     this.data = [];
     this.series = [];
@@ -1572,6 +1837,8 @@ export class WarBarChart extends WarElement {
     this.observer?.disconnect();
     this.live.detach();
     leaveLinks(this);
+    this.store?.stop();
+    this.tools?.destroy();
     clearTimeout(this.timer);
     this.perf.stop();
     super.disconnectedCallback();
@@ -1941,6 +2208,12 @@ export class WarBarChart extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (!this.hasUpdated) {
+      this.startOrientation = this.orientation;
+      this.startTable = this.showDataTable;
+    }
+    this.loadFeatures();
+    if (changed.has('stateOptions')) void this.store?.optionsChanged();
     this.perf.start();
     this.editor.seed();
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
@@ -1984,6 +2257,18 @@ export class WarBarChart extends WarElement {
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
+    this.store?.check();
+    const bar = typeof this.toolbar === 'object' ? this.toolbar : undefined;
+    if (this.toolbar && bar?.position === 'bottom')
+      this.dataset.toolbar = 'bottom';
+    else delete this.dataset.toolbar;
+    if (this.tools) {
+      const state = JSON.stringify(this.tools.state());
+      if (state !== this.toolsReported) {
+        this.toolsReported = state;
+        this.emit('toolbar-state-change', JSON.parse(state));
+      }
+    }
     this.live.sync();
     this.live.slide();
     this.perf.finish();
@@ -2791,6 +3076,8 @@ export class WarBarChart extends WarElement {
   }
 
   private get boxHeight(): number {
+    if (this.hasAttribute('data-fullscreen'))
+      return Math.max(200, window.innerHeight - 96);
     if (!this.aspectRatio) return this.height || 300;
     const wanted = (this.width || this.measured || 600) / this.aspectRatio;
     return Math.round(
@@ -2840,7 +3127,15 @@ export class WarBarChart extends WarElement {
   override render() {
     const side = this.legend ? this.legendOptions.position : undefined;
     const beside = side === 'left' || side === 'right' ? 140 : 0;
-    const width = this.width || Math.max(80, (this.measured || 600) - beside);
+    const bar = typeof this.toolbar === 'object' ? this.toolbar : undefined;
+    const rail =
+      this.toolbar &&
+      !bar?.overlay &&
+      (bar?.position === 'left' || bar?.position === 'right')
+        ? 48
+        : 0;
+    const width =
+      this.width || Math.max(80, (this.measured || 600) - beside - rail);
     const height = this.boxHeight;
     const categoryAxis = responsiveAxis(this.categoryAxis ?? {}, width);
     let valueAxis = this.valueAxis ?? {};
@@ -3022,8 +3317,9 @@ export class WarBarChart extends WarElement {
       : undefined;
 
     return html`${this.driller.render((key) => this.text(key))}
-      ${this.renderZoomButtons()} ${this.renderExportTools()}
-      ${this.live.controls()} ${this.perf.controls()}
+      ${this.tools?.render(width + rail) ?? nothing} ${this.renderZoomButtons()}
+      ${this.renderExportTools()} ${this.live.controls()}
+      ${this.perf.controls()}
       <svg
         part="svg"
         role="group"
@@ -3395,7 +3691,7 @@ export class WarBarChart extends WarElement {
           : nothing
       }
       ${this.showDataTable ? this.renderTable() : nothing} ${this.notes.below()}
-      ${this.editor.below()}
+      ${this.editor.below()} ${this.tools?.overlay() ?? nothing}
       <p class="sr">${this.summary()}</p>
       <p class="sr axis-summary">${this.axisSummary()}</p>
       <p class="sr data-summary">
