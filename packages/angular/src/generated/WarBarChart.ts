@@ -41,9 +41,11 @@ import type {
   WarBarChartPadding,
   WarBarChartPerformance,
   WarBarChartPlayback,
+  WarBarChartPlugin,
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartResponsive,
+  WarBarChartShape,
   WarBarChartSort,
   WarBarChartSparkline,
   WarBarChartStackLabels,
@@ -217,6 +219,13 @@ type NativeElement = HTMLElement & {
   unstyled?: boolean;
   combo?: WarBarChartCombo | undefined;
   sparkline?: boolean | WarBarChartSparkline | undefined;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -256,6 +265,8 @@ type NativeElement = HTMLElement & {
       (war-theme-change)="handleonThemeChange($event)"
       (war-breakpoint-change)="handleonBreakpointChange($event)"
       (war-layout-change)="handleonLayoutChange($event)"
+      (war-render-complete)="handleonRenderComplete($event)"
+      (war-plugin-error)="handleonPluginError($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
@@ -457,6 +468,15 @@ export class WarBarChart {
   readonly unstyled = input<boolean>();
   readonly combo = input<WarBarChartCombo | undefined>();
   readonly sparkline = input<boolean | WarBarChartSparkline | undefined>();
+  readonly plugins = input<WarBarChartPlugin[] | undefined>();
+  readonly pluginOptions = input<
+    Record<string, Record<string, unknown> | false> | undefined
+  >();
+  readonly pluginErrorPolicy = input<'isolate' | 'throw' | undefined>();
+  readonly barShape = input<string | WarBarChartShape | undefined>();
+  readonly testId = input<string | undefined>();
+  readonly testIdAttribute = input<string | undefined>();
+  readonly idSeed = input<string | undefined>();
   readonly zoom = input<WarBarChartZoom | undefined>();
   readonly viewport = input<WarBarChartViewport | undefined>();
   readonly drilldown = input<WarBarChartDrilldown | undefined>();
@@ -486,6 +506,8 @@ export class WarBarChart {
   readonly themeChange = output<CustomEvent<unknown>>();
   readonly breakpointChange = output<CustomEvent<unknown>>();
   readonly layoutChange = output<CustomEvent<unknown>>();
+  readonly renderComplete = output<CustomEvent<unknown>>();
+  readonly pluginError = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
@@ -766,6 +788,22 @@ export class WarBarChart {
       if (combo !== undefined) control.combo = combo;
       const sparkline = this.sparkline();
       if (sparkline !== undefined) control.sparkline = sparkline;
+      const plugins = this.plugins();
+      if (plugins !== undefined) control.plugins = plugins;
+      const pluginOptions = this.pluginOptions();
+      if (pluginOptions !== undefined) control.pluginOptions = pluginOptions;
+      const pluginErrorPolicy = this.pluginErrorPolicy();
+      if (pluginErrorPolicy !== undefined)
+        control.pluginErrorPolicy = pluginErrorPolicy;
+      const barShape = this.barShape();
+      if (barShape !== undefined) control.barShape = barShape;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testIdAttribute = this.testIdAttribute();
+      if (testIdAttribute !== undefined)
+        control.testIdAttribute = testIdAttribute;
+      const idSeed = this.idSeed();
+      if (idSeed !== undefined) control.idSeed = idSeed;
       const zoom = this.zoom();
       if (zoom !== undefined) control.zoom = zoom;
       const viewport = this.viewport();
@@ -925,6 +963,18 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.layoutChange.emit(customEvent);
+  }
+
+  protected handleonRenderComplete(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.renderComplete.emit(customEvent);
+  }
+
+  protected handleonPluginError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.pluginError.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

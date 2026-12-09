@@ -138,6 +138,13 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public JsonElement? Combo { get; set; }
     [Parameter] public JsonElement? Sparkline { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
+    [Parameter] public JsonElement? PluginOptions { get; set; }
+    [Parameter] public string? PluginErrorPolicy { get; set; }
+    [Parameter] public JsonElement? BarShape { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? TestIdAttribute { get; set; }
+    [Parameter] public string? IdSeed { get; set; }
     [Parameter] public JsonElement? Zoom { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? Drilldown { get; set; }
@@ -167,6 +174,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBreakpointChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRenderComplete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPluginError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
@@ -224,6 +233,10 @@ public partial class WarBarChart : IAsyncDisposable
         ["pseudo-locale"] = PseudoLocale,
         ["locale-sort"] = LocaleSort,
         ["unstyled"] = Unstyled,
+        ["plugin-error-policy"] = PluginErrorPolicy,
+        ["test-id"] = TestId,
+        ["test-id-attribute"] = TestIdAttribute,
+        ["id-seed"] = IdSeed,
         ["notice"] = Notice,
     };
 
@@ -260,6 +273,8 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-theme-change"] = nameof(ReceiveOnThemeChange),
                 ["war-breakpoint-change"] = nameof(ReceiveOnBreakpointChange),
                 ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
+                ["war-render-complete"] = nameof(ReceiveOnRenderComplete),
+                ["war-plugin-error"] = nameof(ReceiveOnPluginError),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
@@ -401,6 +416,13 @@ public partial class WarBarChart : IAsyncDisposable
             ["unstyled"] = Unstyled,
             ["combo"] = Combo,
             ["sparkline"] = Sparkline,
+            ["plugins"] = Plugins,
+            ["pluginOptions"] = PluginOptions,
+            ["pluginErrorPolicy"] = PluginErrorPolicy,
+            ["barShape"] = BarShape,
+            ["testId"] = TestId,
+            ["testIdAttribute"] = TestIdAttribute,
+            ["idSeed"] = IdSeed,
             ["zoom"] = Zoom,
             ["viewport"] = Viewport,
             ["drilldown"] = Drilldown,
@@ -556,6 +578,18 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnLayoutChange(JsonElement detail)
     {
         await OnLayoutChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRenderComplete(JsonElement detail)
+    {
+        await OnRenderComplete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPluginError(JsonElement detail)
+    {
+        await OnPluginError.InvokeAsync(detail);
     }
 
     [JSInvokable]

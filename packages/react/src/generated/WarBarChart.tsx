@@ -33,9 +33,11 @@ import type {
   WarBarChartPadding,
   WarBarChartPerformance,
   WarBarChartPlayback,
+  WarBarChartPlugin,
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartResponsive,
+  WarBarChartShape,
   WarBarChartSort,
   WarBarChartSparkline,
   WarBarChartStackLabels,
@@ -217,6 +219,13 @@ type NativeElement = HTMLElement & {
   unstyled?: boolean;
   combo?: WarBarChartCombo | undefined;
   sparkline?: boolean | WarBarChartSparkline | undefined;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -346,6 +355,13 @@ export interface WarBarChartProps extends Omit<
   | 'unstyled'
   | 'combo'
   | 'sparkline'
+  | 'plugins'
+  | 'pluginOptions'
+  | 'pluginErrorPolicy'
+  | 'barShape'
+  | 'testId'
+  | 'testIdAttribute'
+  | 'idSeed'
   | 'zoom'
   | 'viewport'
   | 'drilldown'
@@ -375,6 +391,8 @@ export interface WarBarChartProps extends Omit<
   | 'onThemeChange'
   | 'onBreakpointChange'
   | 'onLayoutChange'
+  | 'onRenderComplete'
+  | 'onPluginError'
   | 'onResize'
   | 'onDataWarning'
   | 'onAnimationStart'
@@ -545,6 +563,13 @@ export interface WarBarChartProps extends Omit<
   unstyled?: boolean;
   combo?: WarBarChartCombo | undefined;
   sparkline?: boolean | WarBarChartSparkline | undefined;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -574,6 +599,8 @@ export interface WarBarChartProps extends Omit<
   onThemeChange?: (event: CustomEvent<unknown>) => void;
   onBreakpointChange?: (event: CustomEvent<unknown>) => void;
   onLayoutChange?: (event: CustomEvent<unknown>) => void;
+  onRenderComplete?: (event: CustomEvent<unknown>) => void;
+  onPluginError?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onDataWarning?: (event: CustomEvent<unknown>) => void;
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
@@ -714,6 +741,13 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       unstyled,
       combo,
       sparkline,
+      plugins,
+      pluginOptions,
+      pluginErrorPolicy,
+      barShape,
+      testId,
+      testIdAttribute,
+      idSeed,
       zoom,
       viewport,
       drilldown,
@@ -743,6 +777,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       onThemeChange,
       onBreakpointChange,
       onLayoutChange,
+      onRenderComplete,
+      onPluginError,
       onResize,
       onDataWarning,
       onAnimationStart,
@@ -901,6 +937,14 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (combo !== undefined) node.combo = combo;
       if (sparkline !== undefined) node.sparkline = sparkline;
+      if (plugins !== undefined) node.plugins = plugins;
+      if (pluginOptions !== undefined) node.pluginOptions = pluginOptions;
+      if (pluginErrorPolicy !== undefined)
+        node.pluginErrorPolicy = pluginErrorPolicy;
+      if (barShape !== undefined) node.barShape = barShape;
+      if (testId !== undefined) node.testId = testId;
+      if (testIdAttribute !== undefined) node.testIdAttribute = testIdAttribute;
+      if (idSeed !== undefined) node.idSeed = idSeed;
       if (zoom !== undefined) node.zoom = zoom;
       if (viewport !== undefined) node.viewport = viewport;
       if (drilldown !== undefined) node.drilldown = drilldown;
@@ -1008,6 +1052,14 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         onLayoutChange?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-layout-change', handleonLayoutChange);
+      const handleonRenderComplete = (event: Event) => {
+        onRenderComplete?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-render-complete', handleonRenderComplete);
+      const handleonPluginError = (event: Event) => {
+        onPluginError?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-plugin-error', handleonPluginError);
       const handleonResize = (event: Event) => {
         onResize?.(event as CustomEvent<unknown>);
       };
@@ -1105,6 +1157,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
           handleonBreakpointChange,
         );
         node.removeEventListener('war-layout-change', handleonLayoutChange);
+        node.removeEventListener('war-render-complete', handleonRenderComplete);
+        node.removeEventListener('war-plugin-error', handleonPluginError);
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-data-warning', handleonDataWarning);
         node.removeEventListener('war-animation-start', handleonAnimationStart);

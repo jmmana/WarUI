@@ -32,9 +32,11 @@ import type {
   WarBarChartPadding,
   WarBarChartPerformance,
   WarBarChartPlayback,
+  WarBarChartPlugin,
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartResponsive,
+  WarBarChartShape,
   WarBarChartSort,
   WarBarChartSparkline,
   WarBarChartStackLabels,
@@ -215,6 +217,13 @@ type NativeElement = HTMLElement & {
   unstyled?: boolean;
   combo?: WarBarChartCombo | undefined;
   sparkline?: boolean | WarBarChartSparkline | undefined;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -555,6 +564,23 @@ export const WarBarChart = defineComponent({
         boolean | WarBarChartSparkline | undefined
       >,
     },
+    plugins: {
+      type: null as unknown as PropType<WarBarChartPlugin[] | undefined>,
+    },
+    pluginOptions: {
+      type: null as unknown as PropType<
+        Record<string, Record<string, unknown> | false> | undefined
+      >,
+    },
+    pluginErrorPolicy: {
+      type: null as unknown as PropType<'isolate' | 'throw' | undefined>,
+    },
+    barShape: {
+      type: null as unknown as PropType<string | WarBarChartShape | undefined>,
+    },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    testIdAttribute: { type: null as unknown as PropType<string | undefined> },
+    idSeed: { type: null as unknown as PropType<string | undefined> },
     zoom: { type: null as unknown as PropType<WarBarChartZoom | undefined> },
     viewport: {
       type: null as unknown as PropType<WarBarChartViewport | undefined>,
@@ -613,6 +639,10 @@ export const WarBarChart = defineComponent({
     'breakpoint-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'layout-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'render-complete': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'plugin-error': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
@@ -826,6 +856,16 @@ export const WarBarChart = defineComponent({
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.combo !== undefined) node.combo = props.combo;
         if (props.sparkline !== undefined) node.sparkline = props.sparkline;
+        if (props.plugins !== undefined) node.plugins = props.plugins;
+        if (props.pluginOptions !== undefined)
+          node.pluginOptions = props.pluginOptions;
+        if (props.pluginErrorPolicy !== undefined)
+          node.pluginErrorPolicy = props.pluginErrorPolicy;
+        if (props.barShape !== undefined) node.barShape = props.barShape;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.testIdAttribute !== undefined)
+          node.testIdAttribute = props.testIdAttribute;
+        if (props.idSeed !== undefined) node.idSeed = props.idSeed;
         if (props.zoom !== undefined) node.zoom = props.zoom;
         if (props.viewport !== undefined) node.viewport = props.viewport;
         if (props.drilldown !== undefined) node.drilldown = props.drilldown;
@@ -914,6 +954,12 @@ export const WarBarChart = defineComponent({
           },
           'on:war-layout-change': (event: CustomEvent<unknown>) => {
             emit('layout-change', event);
+          },
+          'on:war-render-complete': (event: CustomEvent<unknown>) => {
+            emit('render-complete', event);
+          },
+          'on:war-plugin-error': (event: CustomEvent<unknown>) => {
+            emit('plugin-error', event);
           },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);

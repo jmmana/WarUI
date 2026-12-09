@@ -55,3 +55,27 @@ export type {
   WarBarChartOverlay,
 } from './bar-chart-combo.js';
 export type { WarBarChartSparkline } from './bar-chart-sparkline.js';
+export {
+  registerBarFormatter,
+  registerBarPlugin,
+  registerBarShape,
+  unregisterBarPlugin,
+} from './bar-chart-registry.js';
+export type {
+  WarBarChartPlugin,
+  WarBarChartPluginContext,
+  WarBarChartShape,
+  WarBarChartShapeContext,
+} from './bar-chart-registry.js';
+export type { WarBarChartPluginHealth } from './bar-chart-plugins.js';
+export {
+  exportRepro,
+  generateBarData,
+  getAllBars,
+  getBar,
+  getLegendItem,
+  hoverBar,
+  readTooltip,
+  serializeBarChart,
+  whenRendered,
+} from './bar-chart-testing.js';
