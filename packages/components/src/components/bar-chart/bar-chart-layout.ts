@@ -1,4 +1,5 @@
 /** Pure geometry of `war-bar-chart`: scales, ticks and bar rectangles. */
+import { customScale } from './bar-chart-scales.js';
 import type {
   WarBarChartCategoryAxis,
   WarBarChartPadding,
@@ -66,6 +67,13 @@ export function valueTicks(
       (_, i) => 10 ** (first + i),
     );
     return { low: ticks[0]!, high: ticks.at(-1)!, ticks };
+  }
+  const custom = customScale(axis.type)?.({ min, max });
+  if (custom) {
+    const [from, to] = custom.nice?.(min, max) ?? [min, max];
+    const low = axis.min ?? (axis.nice === false ? min : from);
+    const high = axis.max ?? (axis.nice === false ? max : to);
+    return { low, high, ticks: custom.ticks(low, high, count) };
   }
   const span = max - min || 1;
   const extra = span * (axis.padding ?? 0);
@@ -312,7 +320,9 @@ export function barLayout(input: {
     width: Math.max(0, width - left - endRoom - (pad.right ?? 0)),
     height: Math.max(0, height - top - bottomRoom - (pad.bottom ?? 0)),
   };
-  const unit = (v: number) => (log ? Math.log10(Math.max(v, low)) : v);
+  const custom = customScale(valueAxis.type)?.({ min: low, max: high });
+  const unit = (v: number) =>
+    custom ? custom.map(v) : log ? Math.log10(Math.max(v, low)) : v;
   const scale = (value: number) => {
     let share = (unit(value) - unit(low)) / (unit(high) - unit(low));
     if (valueAxis.reverse) share = 1 - share;

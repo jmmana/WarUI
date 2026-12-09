@@ -101,7 +101,8 @@ export interface WarBarChartCategoryEvent {
 }
 
 export interface WarBarChartValueAxis {
-  type?: 'linear' | 'log';
+  /** `linear`, `log` or a name given to `WarBarChart.registerScale`. */
+  type?: 'linear' | 'log' | (string & {});
   min?: number;
   max?: number;
   /** Extend the domain to round numbers. Default true. */

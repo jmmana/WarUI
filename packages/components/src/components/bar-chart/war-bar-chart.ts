@@ -56,6 +56,7 @@ import {
 } from './bar-chart-axis.js';
 import { renderGrid, type Geometry } from './bar-chart-annotations.js';
 import { AnnotationController } from './bar-chart-annotation-control.js';
+import { registerScale, symlogScale } from './bar-chart-scales.js';
 import {
   applyLimits,
   cleanOptions,
@@ -925,6 +926,9 @@ export class WarBarChart extends WarElement {
   setAnnotationState(state: Partial<WarBarChartAnnotationState>): void {
     this.notes.restore(state);
   }
+
+  /** Adds a value scale usable as `valueAxis.type`. */
+  static registerScale = registerScale;
 
   /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
   declare data: unknown;
@@ -4439,3 +4443,5 @@ declare global {
     'war-bar-chart': WarBarChart;
   }
 }
+
+registerScale('symlog', symlogScale);

@@ -28,3 +28,15 @@ describe('safety', () => {
     ]);
   });
 });
+
+describe('custom scales', () => {
+  it('registers and maps a symlog scale', async () => {
+    const { customScale, symlogScale } = await import('./bar-chart-scales.js');
+    expect(customScale('nope')).toBeUndefined();
+    const s = symlogScale({ min: -9, max: 99 });
+    expect(s.map(0)).toBe(0);
+    expect(s.map(9)).toBeCloseTo(1);
+    expect(s.invert(s.map(-99))).toBeCloseTo(-99);
+    expect(s.ticks(-9, 99, 5)).toEqual([-1, 0, 1, 10]);
+  });
+});
