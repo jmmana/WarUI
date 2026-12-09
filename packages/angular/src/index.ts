@@ -21,6 +21,7 @@ export { WarCollapse } from './generated/WarCollapse.js';
 export { WarAccordionItem } from './generated/WarAccordionItem.js';
 export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
+export { WarPieChart } from './generated/WarPieChart.js';
 export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
