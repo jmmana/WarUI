@@ -522,6 +522,7 @@ function createClass(): CustomElementConstructor {
     private captionText: string | undefined;
     private descriptionText: string | undefined;
     private speaks = false;
+    private idField = false;
     private virtualColumns: boolean | { overscan?: number } = false;
     private readonly folded = new Set<string>();
     /** Columns this element hid for a group, and the grid they belong to. */
@@ -1052,6 +1053,7 @@ function createClass(): CustomElementConstructor {
         try {
           // Columns derived from the first row may change with the rows.
           if (this.cols || this.cfg?.columns) {
+            this.readIdField(this.rows());
             this.current.setRows(this.rows());
             // New rows from the application are the new confirmed state.
             this.current.flush();
@@ -1764,6 +1766,41 @@ function createClass(): CustomElementConstructor {
       return this.data ?? this.cfg?.rowData ?? [];
     }
 
+    /**
+     * Without a `getRowId`, rows are known by their `id` field when every row
+     * has a distinct one, and by position otherwise. Checked for each new set
+     * of rows, so rows that arrive after the grid was built are covered.
+     */
+    private defaultRowId():
+      ((row: Row, index: number) => string | number) | undefined {
+      if (this.extra?.getRowId || this.remoteData) return undefined;
+      const rows = this.rows();
+      this.readIdField(rows);
+      // Rows without ids keep the position ids and the warning of createGrid.
+      if (rows.length && !this.idField) return undefined;
+      return (row, index) => {
+        const id = row['id'];
+        return this.idField &&
+          (typeof id === 'string' || typeof id === 'number')
+          ? id
+          : index;
+      };
+    }
+
+    private readIdField(rows: readonly Row[]): void {
+      const seen = new Set<string>();
+      this.idField = rows.length > 0;
+      for (const row of rows) {
+        const id = row['id'];
+        const known = typeof id === 'string' || typeof id === 'number';
+        if (!known || seen.has(String(id))) {
+          this.idField = false;
+          return;
+        }
+        seen.add(String(id));
+      }
+    }
+
     /** Columns with their `format` turned into a formatter. */
     private definitions(): readonly WarGridColumn<Row>[] {
       const found =
@@ -1844,7 +1881,7 @@ function createClass(): CustomElementConstructor {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
           columns: definitions,
-          getRowId: this.cfg?.getRowId,
+          getRowId: this.extra?.getRowId ?? this.cfg?.getRowId,
           tree: this.treeOpts,
           detail: this.detailOpts,
           doc: this.ownerDocument,
@@ -1852,7 +1889,7 @@ function createClass(): CustomElementConstructor {
         return this.treed.grid as unknown as GridApi<Row>;
       }
       if (this.groupOpts) {
-        const getRowId = this.cfg?.getRowId;
+        const getRowId = this.extra?.getRowId ?? this.cfg?.getRowId;
         this.grouped = createGroupedGrid<Row>({
           rows: this.rows(),
           columns: definitions,
@@ -1872,7 +1909,7 @@ function createClass(): CustomElementConstructor {
         const first = checked.errors[0];
         if (first) throw new Error(`${first.code}: ${first.message}`);
       }
-      const getRowId = this.cfg?.getRowId;
+      const getRowId = this.cfg?.getRowId ?? this.defaultRowId();
       // Getters run inside createGrid, before there is a grid to ask.
       // eslint-disable-next-line prefer-const
       let made: GridApi<Row> | undefined;

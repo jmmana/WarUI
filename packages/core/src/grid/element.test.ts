@@ -425,3 +425,43 @@ it('types the detail of its own events and still takes any other listener', () =
   el.api!.setSort([{ columnId: 'total', direction: 'asc' }]);
   expect(seen).toEqual(['war-export']);
 });
+
+it('knows rows by their id field when every row has a distinct one', () => {
+  const el = document.createElement(tag) as El;
+  el.columns = [{ id: 'name', field: 'name' }];
+  el.selectionMode = 'multiple';
+  // Rows often arrive after the grid is on the page.
+  document.body.append(el);
+  el.rowData = [
+    { id: 'q7', name: 'b' },
+    { id: 'q9', name: 'a' },
+  ];
+  expect(el.api!.getRowNode('q9')?.data).toMatchObject({ name: 'a' });
+  el.api!.setSelection(['q9']);
+  // A refreshed list in another order keeps the selection on the same row.
+  el.rowData = [
+    { id: 'q9', name: 'a' },
+    { id: 'q8', name: 'c' },
+    { id: 'q7', name: 'b' },
+  ];
+  expect(el.api!.getSelection()).toMatchObject({ ids: ['q9'] });
+  expect(el.api!.getRowNode('q8')?.data).toMatchObject({ name: 'c' });
+});
+
+it('falls back to positions when ids are missing or repeated, and getRowId wins', () => {
+  const el = document.createElement(tag) as El;
+  el.columns = [{ id: 'name', field: 'name' }];
+  el.rowData = [
+    { id: 1, name: 'b' },
+    { id: 1, name: 'a' },
+  ];
+  document.body.append(el);
+  expect(el.querySelectorAll('[role=gridcell]')).toHaveLength(2);
+  expect(el.api!.getRowNode('1')?.data).toMatchObject({ name: 'a' });
+  const own = document.createElement(tag) as El;
+  own.columns = [{ id: 'name', field: 'name' }];
+  own.gridOptions = { getRowId: (row) => `n-${String(row['name'])}` };
+  own.rowData = [{ id: 1, name: 'b' }];
+  document.body.append(own);
+  expect(own.api!.getRowNode('n-b')?.data).toMatchObject({ id: 1 });
+});
