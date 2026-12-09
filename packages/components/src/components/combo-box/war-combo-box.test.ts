@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import './war-combo-box.js';
-import type { WarComboBox } from './war-combo-box.js';
+import { WarComboBox } from './war-combo-box.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -58,4 +58,25 @@ it('reports the filtered count', async () => {
   );
   await type(box, 'ca');
   expect(detail).toEqual({ query: 'ca', count: 1 });
+});
+
+it('COMB-A10-F15 adds classNames to parts and keeps defaults', async () => {
+  const box = await mount((b) => {
+    b.classNames = {
+      input: 'my-input',
+      option: (state) => (state.selected ? 'picked' : 'row'),
+      nope: 'x',
+    };
+  });
+  const input = part<HTMLInputElement>(box, 'input');
+  expect(input.classList.contains('my-input')).toBe(true);
+  box.classNames = { input: 'other' };
+  await box.updateComplete;
+  expect(input.classList.contains('my-input')).toBe(false);
+  expect(input.classList.contains('other')).toBe(true);
+});
+
+it('COMB-A10-F20 keeps default styles in the war-components layer', () => {
+  const styles = WarComboBox.styles as { cssText: string };
+  expect(styles.cssText.startsWith('@layer war-components {')).toBe(true);
 });
