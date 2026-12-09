@@ -113,6 +113,12 @@ export interface GridViewOptions<TRow extends object> {
   readonly footer?: boolean | 'range';
   /** Nonce for the injected stylesheet, for a strict Content Security Policy. */
   readonly styleNonce?: string;
+  /**
+   * Draws only the columns in view, plus `overscan` (default 2) on each side,
+   * the pinned ones and the active one. Header bands keep every header cell,
+   * and `cellSpan` draws every column.
+   */
+  readonly columnVirtualization?: boolean | { readonly overscan?: number };
   /** Height of the scrolling area in CSS pixels. Defaults to 400. */
   readonly height?: number;
   /** Row selection on click and Space. Defaults to 'multiple'. */
@@ -458,6 +464,57 @@ export function mountGridView<TRow extends object>(
   const totalWidth = () =>
     columns.reduce((sum, column) => sum + widthOf(column), 0);
 
+  const virtual =
+    options.cellSpan === undefined && Boolean(options.columnVirtualization);
+  const overscanColumns =
+    typeof options.columnVirtualization === 'object'
+      ? (options.columnVirtualization.overscan ?? 2)
+      : 2;
+  /** Indices of the columns to draw, in order. */
+  let drawn: number[] = [];
+  const columnWindow = (): number[] => {
+    if (!virtual) return columns.map((_, index) => index);
+    const from = Math.abs(gridEl.scrollLeft);
+    // Not laid out yet: assume the width of the window.
+    const to = from + (gridEl.clientWidth || win.innerWidth);
+    let first = -1;
+    let last = -1;
+    let at = 0;
+    columns.forEach((column, index) => {
+      const end = at + widthOf(column);
+      if (end > from && at < to) {
+        if (first < 0) first = index;
+        last = index;
+      }
+      at = end;
+    });
+    if (first < 0) first = last = columns.length - 1;
+    const keep = new Set<number>();
+    const lead = Math.max(0, first - overscanColumns);
+    const tail = Math.min(columns.length - 1, last + overscanColumns);
+    for (let index = lead; index <= tail; index++) keep.add(index);
+    const map = options.pinned?.();
+    columns.forEach((column, index) => {
+      if (map?.[column.id]) keep.add(index);
+    });
+    keep.add(active.col);
+    // A focused header control must survive the scroll.
+    const focused = doc.activeElement?.closest<HTMLElement>('[data-col]');
+    if (focused && head.contains(focused))
+      keep.add(Number(focused.dataset.col));
+    return [...keep]
+      .filter((index) => index >= 0 && index < columns.length)
+      .sort((a, b) => a - b);
+  };
+
+  /** Pushes a cell past the columns that are not drawn before it. */
+  const offsetCell = (el: HTMLElement, list: readonly number[], at: number) => {
+    let gap = 0;
+    for (let i = at === 0 ? 0 : list[at - 1]! + 1; i < list[at]!; i++)
+      gap += widthOf(columns[i]!);
+    el.style.marginInlineStart = gap ? `${gap}px` : '';
+  };
+
   const pinCell = (el: HTMLElement, index: number) => {
     const map = options.pinned?.();
     const side = map?.[columns[index]?.id ?? ''];
@@ -638,8 +695,11 @@ export function mountGridView<TRow extends object>(
       groups[left]![level] !== undefined &&
       groups[left]![level]?.key === groups[right]![level]?.key &&
       side(left) === side(right);
+    // Group bands are measured over neighbouring headers: keep them all.
+    const shown = levels ? columns.map((_, index) => index) : drawn;
     head.replaceChildren(
-      ...columns.map((column, index) => {
+      ...shown.map((index, position) => {
+        const column = columns[index]!;
         const cell = doc.createElement('div');
         cell.className = 'wg-hcell';
         if (index === columns.length - 1) cell.style.flexGrow = '1';
@@ -647,6 +707,7 @@ export function mountGridView<TRow extends object>(
         cell.setAttribute('aria-colindex', String(index + 1));
         cell.dataset.col = String(index);
         cell.style.inlineSize = `${widthOf(column)}px`;
+        offsetCell(cell, shown, position);
         cell.tabIndex = active.row === -1 && active.col === index ? 0 : -1;
         const label = doc.createElement('span');
         label.className = 'wg-label';
@@ -881,25 +942,27 @@ export function mountGridView<TRow extends object>(
     if (mode !== 'none' || options.isRowSelected)
       line.setAttribute('aria-selected', String(isSelected(index)));
     else line.removeAttribute('aria-selected');
-    while (line.children.length > columns.length)
-      line.lastElementChild?.remove();
-    while (line.children.length < columns.length) {
-      const cell = doc.createElement('div');
-      cell.setAttribute('role', 'gridcell');
-      line.append(cell);
+    // Reuse cells by column, so a focused one is never moved.
+    const kept = new Map<number, Element>();
+    const wanted = new Set(drawn);
+    for (const cell of [...line.children]) {
+      const col = Number((cell as HTMLElement).dataset.col);
+      if (wanted.has(col)) kept.set(col, cell);
+      else cell.remove();
     }
-    columns.forEach((column, col) =>
-      fillCell(
-        line.children[col] as HTMLElement,
-        row,
-        index,
-        column,
-        col,
-        allowed,
-      ),
-    );
+    drawn.forEach((col, position) => {
+      let cell = kept.get(col) as HTMLElement | undefined;
+      if (!cell) {
+        cell = doc.createElement('div');
+        cell.setAttribute('role', 'gridcell');
+        line.insertBefore(cell, line.children[position] ?? null);
+      }
+      fillCell(cell, row, index, columns[col]!, col, allowed);
+      offsetCell(cell, drawn, position);
+    });
   };
 
+  let rebuilding = false;
   let winStart = -1;
   let winEnd = -1;
   const rendered = new Map<number, HTMLElement>();
@@ -939,11 +1002,14 @@ export function mountGridView<TRow extends object>(
         const line = doc.createElement('div');
         line.className = 'wg-row wg-pinned-row';
         line.setAttribute('role', 'row');
-        columns.forEach((column) => {
+        drawn.forEach((col, position) => {
+          const column = columns[col]!;
           const cell = doc.createElement('div');
           cell.className = 'wg-cell';
           cell.setAttribute('role', 'gridcell');
+          if (virtual) cell.setAttribute('aria-colindex', String(col + 1));
           cell.style.inlineSize = `${widthOf(column)}px`;
+          offsetCell(cell, drawn, position);
           const raw = column.valueGetter
             ? column.valueGetter(row)
             : (row as Record<string, unknown>)[column.field ?? column.id];
@@ -972,7 +1038,12 @@ export function mountGridView<TRow extends object>(
         if (anchor) start = Math.min(start, anchor.row);
       });
     }
-    if (!force && start === winStart && end === winEnd) return;
+    const next = columnWindow();
+    const sideways = next.join() !== drawn.join();
+    if (!force && !sideways && start === winStart && end === winEnd) return;
+    drawn = next;
+    // `render` has just built the header; a scroll or a move has not.
+    if (virtual && sideways && !rebuilding) renderHead();
     winStart = start;
     winEnd = end;
     const hadFocus = gridEl.contains(doc.activeElement) && !editor;
@@ -1023,10 +1094,13 @@ export function mountGridView<TRow extends object>(
     read();
     gridEl.setAttribute('aria-rowcount', String(rows.length + 1));
     gridEl.setAttribute('aria-colcount', String(columns.length));
+    drawn = columnWindow();
     renderHead();
     measure();
     measureRows();
+    rebuilding = true;
     renderRows(true);
+    rebuilding = false;
     showOverlay();
     if (inExtras?.isConnected) {
       if (doc.activeElement !== inExtras)
@@ -1516,6 +1590,12 @@ export function mountGridView<TRow extends object>(
     render();
   };
 
+  const resized =
+    virtual && win.ResizeObserver
+      ? new win.ResizeObserver(() => renderRows(false))
+      : undefined;
+  resized?.observe(gridEl);
+
   connect(initial);
 
   return {
@@ -1581,6 +1661,7 @@ export function mountGridView<TRow extends object>(
       releases = [];
       editing?.dispose();
       observer.disconnect();
+      resized?.disconnect();
       if (frameRequest) win.cancelAnimationFrame(frameRequest);
       frame.remove();
     },

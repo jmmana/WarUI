@@ -123,6 +123,12 @@ average (`war-range-change`). Only `editable` columns are written; each write is
 validated and reported like an inline edit, and with `changes` it joins the
 pending changes and undo. It is off with `grouping` and `treeData`.
 
+`columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
+draws only the columns in view, two more on each side, the pinned ones and the
+active one; `aria-colcount` and `aria-colindex` still describe all of them.
+Columns need no measuring: widths come from `columns[].width` (140 px by
+default). With column groups the header keeps every cell.
+
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
 pinning, visibility, group headers over `createColumnLayout`) and

@@ -320,6 +320,8 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   menuOptions: WarGridMenuOptions | undefined;
   /** Keeps density, sidebar and recent commands in a storage. */
   persistence: WarGridPersistenceOptions | undefined;
+  /** Draws only the columns in view (GRID-A06). Attribute: `column-virtualization`. */
+  columnVirtualization: boolean | { overscan?: number };
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /** Collapsible column groups, keyed by group path (`'2027/Q1'`). */
@@ -365,6 +367,7 @@ function createClass(): CustomElementConstructor {
       'aria-label',
       'page-size',
       'filterable',
+      'column-virtualization',
       'quick-filter',
       'locale',
     ];
@@ -382,6 +385,7 @@ function createClass(): CustomElementConstructor {
     private hooks: WarGridViewOptions<Row> | undefined;
     private groupSettings: WarGridColumnGroups | undefined;
     private sheet: boolean | WarGridSpreadsheetOptions | undefined;
+    private virtualColumns: boolean | { overscan?: number } = false;
     private readonly folded = new Set<string>();
     /** Columns this element hid for a group, and the grid they belong to. */
     private foldHidden = new Set<string>();
@@ -490,6 +494,18 @@ function createClass(): CustomElementConstructor {
       const next = value ?? undefined;
       if (JSON.stringify(next) === JSON.stringify(this.sheet)) return;
       this.sheet = next;
+      this.remount();
+    }
+    get columnVirtualization(): boolean | { overscan?: number } {
+      return this.virtualColumns;
+    }
+    set columnVirtualization(
+      value: boolean | { overscan?: number } | undefined | null,
+    ) {
+      const next = value ?? false;
+      if (JSON.stringify(next) === JSON.stringify(this.virtualColumns)) return;
+      this.virtualColumns = next;
+      this.reflect('column-virtualization', next ? '' : undefined);
       this.remount();
     }
     get columnGroups(): WarGridColumnGroups | undefined {
@@ -1064,6 +1080,11 @@ function createClass(): CustomElementConstructor {
           this.showFilters = value !== null;
           this.remount();
         }
+      } else if (name === 'column-virtualization') {
+        if ((value !== null) !== Boolean(this.virtualColumns)) {
+          this.virtualColumns = value !== null;
+          this.remount();
+        }
       } else if (name === 'quick-filter') {
         if ((value ?? '') !== this.quick) {
           this.quick = value ?? '';
@@ -1121,6 +1142,7 @@ function createClass(): CustomElementConstructor {
         'persistence',
         'columnGroups',
         'spreadsheet',
+        'columnVirtualization',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1682,6 +1704,9 @@ function createClass(): CustomElementConstructor {
             : undefined;
         },
         ...(hasPinned && { pinned: () => pinned }),
+        ...(this.virtualColumns && {
+          columnVirtualization: this.virtualColumns,
+        }),
         ...merged,
         texts,
         ...(checking?.blocks && {
