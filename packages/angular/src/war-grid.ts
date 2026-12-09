@@ -87,6 +87,7 @@ export class WarGridComponent {
   readonly grouping = input<NativeGrid['grouping']>();
   readonly treeData = input<NativeGrid['treeData']>();
   readonly detail = input<NativeGrid['detail']>();
+  readonly formulas = input<NativeGrid['formulas']>();
   readonly spreadsheet = input<NativeGrid['spreadsheet']>();
   readonly syncGroup = input<string>();
   readonly syncOptions = input<NativeGrid['syncOptions']>();
@@ -205,6 +206,7 @@ export class WarGridComponent {
     this.forward(this.grouping, (e, value) => (e.grouping = value));
     this.forward(this.treeData, (e, value) => (e.treeData = value));
     this.forward(this.detail, (e, value) => (e.detail = value));
+    this.forward(this.formulas, (e, value) => (e.formulas = value));
     this.forward(this.spreadsheet, (e, value) => (e.spreadsheet = value));
     this.forward(this.syncGroup, (e, value) => (e.syncGroup = value));
     this.forward(this.syncOptions, (e, value) => (e.syncOptions = value));

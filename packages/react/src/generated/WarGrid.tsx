@@ -18,6 +18,7 @@ import type {
   WarGridFilterChangeDetail,
   WarGridFilterModel,
   WarGridFilterOptions,
+  WarGridFormulaOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupSyncOptions,
@@ -95,6 +96,7 @@ type NativeElement = HTMLElement & {
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  formulas?: boolean | WarGridFormulaOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   syncGroup?: string | undefined;
   syncOptions?: WarGridGroupSyncOptions | undefined;
@@ -144,6 +146,7 @@ export interface WarGridProps extends Omit<
   | 'caption'
   | 'description'
   | 'announce'
+  | 'formulas'
   | 'spreadsheet'
   | 'syncGroup'
   | 'syncOptions'
@@ -215,6 +218,7 @@ export interface WarGridProps extends Omit<
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  formulas?: boolean | WarGridFormulaOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   syncGroup?: string | undefined;
   syncOptions?: WarGridGroupSyncOptions | undefined;
@@ -318,6 +322,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     caption,
     description,
     announce,
+    formulas,
     spreadsheet,
     syncGroup,
     syncOptions,
@@ -399,6 +404,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (caption !== undefined) node.caption = caption;
     if (description !== undefined) node.description = description;
     if (announce !== undefined) node.announce = announce;
+    if (formulas !== undefined) node.formulas = formulas;
     if (spreadsheet !== undefined) node.spreadsheet = spreadsheet;
     if (syncGroup !== undefined) node.syncGroup = syncGroup;
     if (syncOptions !== undefined) node.syncOptions = syncOptions;

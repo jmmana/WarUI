@@ -17,6 +17,7 @@ import type {
   WarGridFilterChangeDetail,
   WarGridFilterModel,
   WarGridFilterOptions,
+  WarGridFormulaOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupSyncOptions,
@@ -93,6 +94,7 @@ type NativeElement = HTMLElement & {
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  formulas?: boolean | WarGridFormulaOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   syncGroup?: string | undefined;
   syncOptions?: WarGridGroupSyncOptions | undefined;
@@ -204,6 +206,11 @@ export const WarGrid = defineComponent({
     caption: { type: null as unknown as PropType<string | undefined> },
     description: { type: null as unknown as PropType<string | undefined> },
     announce: { type: Boolean, default: undefined },
+    formulas: {
+      type: null as unknown as PropType<
+        boolean | WarGridFormulaOptions | undefined
+      >,
+    },
     spreadsheet: {
       type: null as unknown as PropType<
         boolean | WarGridSpreadsheetOptions | undefined
@@ -340,6 +347,7 @@ export const WarGrid = defineComponent({
         if (props.description !== undefined)
           node.description = props.description;
         if (props.announce !== undefined) node.announce = props.announce;
+        if (props.formulas !== undefined) node.formulas = props.formulas;
         if (props.spreadsheet !== undefined)
           node.spreadsheet = props.spreadsheet;
         if (props.syncGroup !== undefined) node.syncGroup = props.syncGroup;
