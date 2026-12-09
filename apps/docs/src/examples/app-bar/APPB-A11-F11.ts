@@ -9,7 +9,7 @@ export default warAppBarExample(
       ['position', 'bottom'],
       ['hide-on-keyboard', true],
     ],
-    setup: ({ bar, log, button }) => {
+    setup: ({ bar, log, button, doc }) => {
       bar.items = [
         { id: 'home', label: 'Home' },
         { id: 'search', label: 'Search' },
