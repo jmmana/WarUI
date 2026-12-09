@@ -69,6 +69,11 @@ type NativeElement = HTMLElement & {
   undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -375,6 +380,16 @@ export const WarSelect = defineComponent({
     undoTimeout: { type: null as unknown as PropType<number | undefined> },
     hasMore: { type: Boolean, default: undefined },
     scrollEndThreshold: Number,
+    tree: { type: null as unknown as PropType<boolean | undefined> },
+    cascade: { type: null as unknown as PropType<boolean | undefined> },
+    expandedValues: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    childLoader: {
+      type: null as unknown as PropType<
+        ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined
+      >,
+    },
     closedArrowBehavior: {
       type: null as unknown as PropType<'open' | 'step' | 'none'>,
     },
@@ -906,6 +921,11 @@ export const WarSelect = defineComponent({
     pendingTimeout: Number,
   },
   emits: {
+    'tree-toggle': (
+      event: CustomEvent<{ value: unknown; expanded: boolean }>,
+    ) => event instanceof CustomEvent,
+    'tree-error': (event: CustomEvent<{ value: unknown; error: unknown }>) =>
+      event instanceof CustomEvent,
     'selection-orphaned': (
       event: CustomEvent<{ values: unknown[]; policy: string }>,
     ) => event instanceof CustomEvent,
@@ -1086,6 +1106,12 @@ export const WarSelect = defineComponent({
         if (props.hasMore !== undefined) node.hasMore = props.hasMore;
         if (props.scrollEndThreshold !== undefined)
           node.scrollEndThreshold = props.scrollEndThreshold;
+        if (props.tree !== undefined) node.tree = props.tree;
+        if (props.cascade !== undefined) node.cascade = props.cascade;
+        if (props.expandedValues !== undefined)
+          node.expandedValues = props.expandedValues;
+        if (props.childLoader !== undefined)
+          node.childLoader = props.childLoader;
         if (props.closedArrowBehavior !== undefined)
           node.closedArrowBehavior = props.closedArrowBehavior;
         if (props.enterBehavior !== undefined)
@@ -1475,6 +1501,16 @@ export const WarSelect = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-tree-toggle': (
+            event: CustomEvent<{ value: unknown; expanded: boolean }>,
+          ) => {
+            emit('tree-toggle', event);
+          },
+          'on:war-tree-error': (
+            event: CustomEvent<{ value: unknown; error: unknown }>,
+          ) => {
+            emit('tree-error', event);
+          },
           'on:war-selection-orphaned': (
             event: CustomEvent<{ values: unknown[]; policy: string }>,
           ) => {

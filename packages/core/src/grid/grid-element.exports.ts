@@ -50,4 +50,8 @@ export type {
   WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
 export type { WarGridFormulaOptions } from './element-formulas.js';
+export type {
+  WarGridPivotOptions,
+  WarGridPivotValue,
+} from './element-pivot.js';
 export type { WarGridGroupSyncOptions } from './element-sync.js';

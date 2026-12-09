@@ -58,6 +58,10 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? UndoTimeout { get; set; }
     [Parameter] public bool? HasMore { get; set; }
     [Parameter] public double? ScrollEndThreshold { get; set; }
+    [Parameter] public JsonElement? Tree { get; set; }
+    [Parameter] public JsonElement? Cascade { get; set; }
+    [Parameter] public JsonElement? ExpandedValues { get; set; }
+    [Parameter] public JsonElement? ChildLoader { get; set; }
     [Parameter] public string? ClosedArrowBehavior { get; set; }
     [Parameter] public string? EnterBehavior { get; set; }
     [Parameter] public bool? CloseOnSelect { get; set; }
@@ -285,6 +289,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
     [Parameter] public double? PendingTimeout { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTreeToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTreeError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionOrphaned { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOptionsChange { get; set; }
     [Parameter] public EventCallback<WarSelectSourceChangeDetail> OnSourceChange { get; set; }
@@ -519,6 +525,8 @@ public partial class WarSelect : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-tree-toggle"] = nameof(ReceiveOnTreeToggle),
+                ["war-tree-error"] = nameof(ReceiveOnTreeError),
                 ["war-selection-orphaned"] = nameof(ReceiveOnSelectionOrphaned),
                 ["war-options-change"] = nameof(ReceiveOnOptionsChange),
                 ["war-source-change"] = nameof(ReceiveOnSourceChange),
@@ -606,6 +614,10 @@ public partial class WarSelect : IAsyncDisposable
             ["undoTimeout"] = UndoTimeout,
             ["hasMore"] = HasMore,
             ["scrollEndThreshold"] = ScrollEndThreshold,
+            ["tree"] = Tree,
+            ["cascade"] = Cascade,
+            ["expandedValues"] = ExpandedValues,
+            ["childLoader"] = ChildLoader,
             ["closedArrowBehavior"] = ClosedArrowBehavior,
             ["enterBehavior"] = EnterBehavior,
             ["closeOnSelect"] = CloseOnSelect,
@@ -834,6 +846,18 @@ public partial class WarSelect : IAsyncDisposable
             ["mobileBreakpoint"] = MobileBreakpoint,
             ["pendingTimeout"] = PendingTimeout,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTreeToggle(JsonElement detail)
+    {
+        await OnTreeToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTreeError(JsonElement detail)
+    {
+        await OnTreeError.InvokeAsync(detail);
     }
 
     [JSInvokable]
