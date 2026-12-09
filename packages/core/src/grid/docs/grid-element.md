@@ -147,6 +147,17 @@ Filling or pasting does not shift references, and validation sees the formula
 text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
 external `grid`.
 
+`pivot` (`{ rows, columns, values: [{ columnId, aggregate }], expandedDepth,
+grandTotal, blankLabel, grandTotalLabel }`, GRID-A18) summarizes `rowData`: the
+`rows` fields become levels that open and close (button, Enter, Left and
+Right), each distinct value of the `columns` fields becomes a column under its
+headers, and every cell aggregates the `values`. `format` and `valueFormatter`
+of the value column apply. The code is a separate chunk loaded only when the
+property is set. A new `rowData` array rebuilds the summary; mutating rows does
+not. Summary cells are read-only and unsorted, filters act on the summary rows,
+and a column can appear once in `values`. Not combined with `grouping`,
+`treeData`, `detail`, `serverData`, `changes`, `formulas` or an external `grid`.
+
 `columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
 draws only the columns in view, two more on each side, the pinned ones and the
 active one; `aria-colcount` and `aria-colindex` still describe all of them.
@@ -242,7 +253,7 @@ The `columns` panel hides, shows and reorders columns (reordering assigns
 `columns`, so it needs that property) and, while `grouping` is set, adds and
 removes row groups with buttons; it has no drag and drop and no column tree.
 The `filters` panel edits `filterModel`, the same model as the filter row; it
-does not host the typed filters of `filters`. There is no pivot panel.
+does not host the typed filters of `filters`. There is no pivot panel; set `pivot`.
 
 `exportData` and `toolbar.export` write CSV, TSV and JSON themselves and load
 the XLSX writer on demand. `onBeforeExport` cancels any format and replaces the

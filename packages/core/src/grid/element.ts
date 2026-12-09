@@ -14,6 +14,7 @@ import {
   type WarGridGroupExpandChangeDetail,
   type WarGridGrouping,
   type WarGridGroupingOptions,
+  defaultGroupingTexts,
 } from './element-grouping.js';
 import {
   attachTreeKeys,
@@ -61,6 +62,7 @@ import type {
   ElementFormulas,
   WarGridFormulaOptions,
 } from './element-formulas.js';
+import type { ElementPivot, WarGridPivotOptions } from './element-pivot.js';
 import { mountElementA11y } from './element-a11y.js';
 import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
 import {
@@ -362,6 +364,11 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
    */
   formulas: boolean | WarGridFormulaOptions | undefined;
   /**
+   * Summarizes the rows over row and column fields (GRID-A18). The code is
+   * loaded on demand.
+   */
+  pivot: WarGridPivotOptions | undefined;
+  /**
    * Grids with the same name mirror selection, sorting, filters and scrolling.
    * Attribute: `sync-group`.
    */
@@ -437,6 +444,8 @@ function createClass(): CustomElementConstructor {
     private syncWhat: WarGridGroupSyncOptions | undefined;
     private formulaOpts: boolean | WarGridFormulaOptions | undefined;
     private calc: ElementFormulas | undefined;
+    private pivotOpts: WarGridPivotOptions | undefined;
+    private pivoted: ElementPivot | undefined;
     private sheet: boolean | WarGridSpreadsheetOptions | undefined;
     private captionText: string | undefined;
     private descriptionText: string | undefined;
@@ -561,6 +570,15 @@ function createClass(): CustomElementConstructor {
       const next = value || undefined;
       if (JSON.stringify(next) === JSON.stringify(this.formulaOpts)) return;
       this.formulaOpts = next;
+      this.rebuild();
+    }
+    get pivot(): WarGridPivotOptions | undefined {
+      return this.pivotOpts;
+    }
+    set pivot(value: WarGridPivotOptions | undefined | null) {
+      const next = value ?? undefined;
+      if (JSON.stringify(next) === JSON.stringify(this.pivotOpts)) return;
+      this.pivotOpts = next;
       this.rebuild();
     }
     get spreadsheet(): boolean | WarGridSpreadsheetOptions | undefined {
@@ -893,6 +911,7 @@ function createClass(): CustomElementConstructor {
     private idOf(row: Row, index: number): string | undefined {
       const api = this.current;
       if (!api) return undefined;
+      if (this.pivoted) return String(row['id']);
       const own = this.extra?.getRowId ?? this.cfg?.getRowId;
       if (typeof own === 'function') return String(own(row, index));
       const id = row['id'];
@@ -951,6 +970,11 @@ function createClass(): CustomElementConstructor {
       if (this.data === (value ?? undefined)) return;
       this.data = value ?? undefined;
       if (this.server) return;
+      // New values may add or remove pivot columns.
+      if (this.pivotOpts) {
+        this.rebuild();
+        return;
+      }
       // New rows keep the grid, and with it sorting, widths and history.
       if (this.current && this.owned && !this.current.isDisposed()) {
         try {
@@ -1291,6 +1315,7 @@ function createClass(): CustomElementConstructor {
         'persistence',
         'columnGroups',
         'formulas',
+        'pivot',
         'spreadsheet',
         'syncGroup',
         'syncOptions',
@@ -1664,7 +1689,9 @@ function createClass(): CustomElementConstructor {
 
     /** Columns with their `format` turned into a formatter. */
     private definitions(): readonly WarGridColumn<Row>[] {
-      const found = this.rawDefinitions();
+      const found =
+        (this.pivoted?.columns as readonly WarGridColumn<Row>[] | undefined) ??
+        this.rawDefinitions();
       if (!found.some((column) => column.format)) return found;
       return found.map((column) =>
         column.format && !column.valueFormatter
@@ -1699,6 +1726,8 @@ function createClass(): CustomElementConstructor {
     }
 
     private create(): GridApi<Row> {
+      this.pivoted?.dispose();
+      this.pivoted = undefined;
       let definitions = this.definitions();
       this.calc = undefined;
       this.grouped = undefined;
@@ -1719,6 +1748,21 @@ function createClass(): CustomElementConstructor {
         throw new Error(
           'formulas cannot be combined with grouping, treeData, detail or serverData',
         );
+      if (this.pivotOpts) {
+        if (
+          this.groupOpts ||
+          this.treeOpts ||
+          this.detailOpts ||
+          this.remoteData ||
+          this.trackOpts ||
+          this.formulaOpts
+        )
+          throw new Error(
+            'pivot cannot be combined with grouping, treeData, detail, serverData, changes or formulas',
+          );
+        if (pivotModule) return this.createPivot(this.pivotOpts);
+        this.loadPivot();
+      }
       if (this.treeOpts || this.detailOpts) {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
@@ -1776,6 +1820,39 @@ function createClass(): CustomElementConstructor {
         columns: definitions.map(coreColumn),
       } as GridOptions<Row>);
       return made;
+    }
+
+    private createPivot(options: WarGridPivotOptions): GridApi<Row> {
+      this.pivoted = pivotModule!.createElementPivot(
+        options,
+        this.rawDefinitions(),
+        this.rows(),
+      );
+      return createGrid<Row>({
+        batching: 'sync',
+        ...this.extra,
+        getRowId: (row) => row['id'] as string,
+        rows: this.pivoted.rows(),
+        columns: this.definitions().map(coreColumn),
+      } as GridOptions<Row>);
+    }
+
+    /** The flat rows show until the pivot code has arrived. */
+    private loadPivot(): void {
+      void import('./element-pivot.js').then(
+        (loaded) => {
+          pivotModule = loaded;
+          if (this.pivotOpts && !this.pivoted) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
+    }
+
+    /** Opens or closes a pivot row group and redraws the rows. */
+    private togglePivot(id: string, open?: boolean): void {
+      if (!this.pivoted?.toggle(id, open)) return;
+      this.current?.setRows(this.pivoted.rows());
+      this.current?.flush();
     }
 
     /** Cells show their text until the formula engine has arrived. */
@@ -1890,23 +1967,30 @@ function createClass(): CustomElementConstructor {
       const group = this.grouped;
       const tree = this.treed;
       const merged = (
-        tree
-          ? treeHooks(
+        this.pivoted
+          ? pivotModule!.pivotHooks(
               this.ownerDocument,
-              tree,
-              this.treeOpts,
-              definitions as ColumnDef<Row>[],
-              hooks as never,
-              this.treeOpts !== undefined,
+              hooks,
+              (id) => this.togglePivot(id),
+              defaultGroupingTexts,
             )
-          : group && this.groupOpts
-            ? groupingHooks(
+          : tree
+            ? treeHooks(
                 this.ownerDocument,
-                group.kit,
-                this.groupOpts,
+                tree,
+                this.treeOpts,
+                definitions as ColumnDef<Row>[],
                 hooks as never,
+                this.treeOpts !== undefined,
               )
-            : hooks
+            : group && this.groupOpts
+              ? groupingHooks(
+                  this.ownerDocument,
+                  group.kit,
+                  this.groupOpts,
+                  hooks as never,
+                )
+              : hooks
       ) as WarGridViewOptions<Row>;
       const checking = this.checking;
       const tracking = this.tracking;
@@ -2035,6 +2119,14 @@ function createClass(): CustomElementConstructor {
       });
       this.currentView = view;
       if (group) this.bindGroups(group, view);
+      if (this.pivoted)
+        this.releases.push(
+          pivotModule!.attachPivotKeys(
+            view.gridElement,
+            () => view.getActiveCell(),
+            (id, open) => this.togglePivot(id, open),
+          ),
+        );
       if (tree) this.bindTree(tree, view);
       const onClick = (event: Event) => this.onClick(event);
       view.gridElement.addEventListener('click', onClick);
@@ -2060,7 +2152,7 @@ function createClass(): CustomElementConstructor {
             named: !!(this.name ?? this.getAttribute('aria-label')),
           }),
         );
-      if (this.sheet && !group && !tree) this.mountSheet(view);
+      if (this.sheet && !group && !tree && !this.pivoted) this.mountSheet(view);
     }
 
     private mountSheet(view: GridView<Row>): void {
@@ -2374,6 +2466,7 @@ function positive(value: number | undefined | null): number | undefined {
  * Registers the `<war-grid>` custom element. Registering twice is safe and
  * returns the tag name. Returns the tag without registering when no registry exists.
  */
+let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 
 export function defineWarGrid(options: DefineWarGridOptions = {}): string {

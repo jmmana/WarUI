@@ -29,6 +29,7 @@ import type {
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
   WarGridPersistenceOptions,
+  WarGridPivotOptions,
   WarGridRangeDetail,
   WarGridRow,
   WarGridSelectionChangeDetail,
@@ -97,6 +98,7 @@ type NativeElement = HTMLElement & {
   description?: string | undefined;
   announce?: boolean;
   formulas?: boolean | WarGridFormulaOptions | undefined;
+  pivot?: WarGridPivotOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   syncGroup?: string | undefined;
   syncOptions?: WarGridGroupSyncOptions | undefined;
@@ -147,6 +149,7 @@ export interface WarGridProps extends Omit<
   | 'description'
   | 'announce'
   | 'formulas'
+  | 'pivot'
   | 'spreadsheet'
   | 'syncGroup'
   | 'syncOptions'
@@ -219,6 +222,7 @@ export interface WarGridProps extends Omit<
   description?: string | undefined;
   announce?: boolean;
   formulas?: boolean | WarGridFormulaOptions | undefined;
+  pivot?: WarGridPivotOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
   syncGroup?: string | undefined;
   syncOptions?: WarGridGroupSyncOptions | undefined;
@@ -323,6 +327,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     description,
     announce,
     formulas,
+    pivot,
     spreadsheet,
     syncGroup,
     syncOptions,
@@ -405,6 +410,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (description !== undefined) node.description = description;
     if (announce !== undefined) node.announce = announce;
     if (formulas !== undefined) node.formulas = formulas;
+    if (pivot !== undefined) node.pivot = pivot;
     if (spreadsheet !== undefined) node.spreadsheet = spreadsheet;
     if (syncGroup !== undefined) node.syncGroup = syncGroup;
     if (syncOptions !== undefined) node.syncOptions = syncOptions;
