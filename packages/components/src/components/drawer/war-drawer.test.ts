@@ -137,3 +137,42 @@ describe('war-drawer', () => {
     expect(drawer.querySelector(':scope > input')).toBeNull();
   });
 });
+
+describe('war-drawer resizing and scroll lock', () => {
+  it('moves between snap points, clamps and reports them', async () => {
+    const drawer = document.createElement('war-drawer');
+    drawer.snapPoints = '25%, 50%, 90%';
+    drawer.resizable = true;
+    const seen: number[] = [];
+    drawer.addEventListener('war-snap-change', (event) =>
+      seen.push((event as CustomEvent<{ index: number }>).detail.index),
+    );
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    drawer.snapTo(9);
+    drawer.snapTo(1);
+    expect(seen).toEqual([2, 1]);
+    drawer.remove();
+  });
+
+  it('holds the page scroll until the last locking drawer closes', async () => {
+    const make = () => {
+      const drawer = document.createElement('war-drawer');
+      drawer.scrollLock = true;
+      drawer.animation = 'none';
+      document.body.append(drawer);
+      return drawer;
+    };
+    const [a, b] = [make(), make()];
+    await a.show();
+    await b.show();
+    await a.hide();
+    await a.updateComplete;
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    await b.hide();
+    await b.updateComplete;
+    expect(document.documentElement.style.overflow).toBe('');
+    a.remove();
+    b.remove();
+  });
+});

@@ -47,6 +47,36 @@ export interface WarDrawerBackdropDetail {
 export interface WarDrawerSizeDetail {
   size: number;
 }
+export interface WarDrawerResizeDetail {
+  /** CSS length now applied, for example `360px`. */
+  size: string;
+}
+export interface WarDrawerSnapDetail {
+  index: number;
+  size: string;
+}
+/** Sizes by minimum viewport width in pixels, for example `{0:'100%',640:'24rem'}`. */
+export type WarDrawerSizeMap = Record<number, string>;
+
+/** Drawers that currently hold the page scroll, and how to give it back. */
+const scrollLocks = new Set<WarDrawer>();
+let unlockPage: (() => void) | undefined;
+
+function holdScroll(drawer: WarDrawer, hold: boolean): void {
+  if (hold) scrollLocks.add(drawer);
+  else scrollLocks.delete(drawer);
+  if (scrollLocks.size && !unlockPage) {
+    const page = document.documentElement;
+    const { overflow, paddingRight } = page.style;
+    const bar = window.innerWidth - page.clientWidth;
+    page.style.overflow = 'hidden';
+    if (bar > 0) page.style.paddingRight = `${bar}px`;
+    unlockPage = () => Object.assign(page.style, { overflow, paddingRight });
+  } else if (!scrollLocks.size && unlockPage) {
+    unlockPage();
+    unlockPage = undefined;
+  }
+}
 
 const PLACEMENTS = ['left', 'right', 'top', 'bottom', 'start', 'end'] as const;
 const MODES = ['temporary', 'persistent', 'permanent'] as const;
@@ -70,6 +100,7 @@ const outcome = (
  * @tag war-drawer
  * @slot - Body content.
  * @slot header - Title area, next to the close button.
+ * @slot header-actions - Controls before the close button.
  * @slot footer - Actions pinned to the bottom.
  *
  * A direct child `<template>` is lazy content: it is mounted on the first open.
@@ -83,6 +114,14 @@ const outcome = (
  * @fires {CustomEvent<WarDrawerStateDetail>} war-state-change - `state` changed.
  * @fires {CustomEvent<WarDrawerBackdropDetail>} war-backdrop-click - The backdrop was clicked.
  * @fires {CustomEvent<WarDrawerSizeDetail>} war-size-change - The resolved size in pixels changed.
+ * @fires {CustomEvent<WarDrawerResizeDetail>} war-resize - The user resized the drawer with the handle.
+ * @fires {CustomEvent<WarDrawerSnapDetail>} war-snap-change - The drawer moved to another snap point.
+ * @csspart handle - The resize separator.
+ * @csspart heading - The title set with `heading`.
+ * @csspart description - The text set with `description`.
+ * @csspart loading - The busy overlay.
+ * @cssprop --war-drawer-backdrop - Backdrop color.
+ * @cssprop --war-drawer-backdrop-blur - Blur behind the backdrop.
  */
 export class WarDrawer extends WarElement {
   static override styles = [WarElement.styles, drawerStyles];
@@ -109,6 +148,19 @@ export class WarDrawer extends WarElement {
     keepMounted: { type: Boolean, attribute: 'keep-mounted' },
     destroyOnClose: { type: Boolean, attribute: 'destroy-on-close' },
     hookTimeout: { type: Number, attribute: 'hook-timeout' },
+    heading: {},
+    description: {},
+    loading: { type: Boolean, reflect: true },
+    resizable: { type: Boolean, reflect: true },
+    resizeLabel: { attribute: 'resize-label' },
+    persistKey: { attribute: 'persist-key' },
+    sizeMap: { attribute: false },
+    fullscreen: { type: Boolean, reflect: true },
+    collapsed: { type: Boolean, reflect: true },
+    railSize: { attribute: 'rail-size' },
+    snapPoints: { attribute: 'snap-points' },
+    snapIndex: { type: Number, attribute: 'snap-index' },
+    scrollLock: { type: Boolean, attribute: 'scroll-lock' },
   };
 
   declare open: boolean;
@@ -134,6 +186,28 @@ export class WarDrawer extends WarElement {
   /** Remove template content after closing; wins over `keepMounted`. */
   declare destroyOnClose: boolean;
   declare hookTimeout: number;
+  declare heading: string;
+  declare description: string;
+  declare loading: boolean;
+  /** Adds a separator that resizes the drawer by pointer or keyboard. */
+  declare resizable: boolean;
+  declare resizeLabel: string;
+  /** Remember the resized size in `localStorage` under this key. */
+  declare persistKey: string;
+  declare sizeMap: WarDrawerSizeMap | undefined;
+  declare fullscreen: boolean;
+  /** Shrink to `railSize`. */
+  declare collapsed: boolean;
+  declare railSize: string;
+  /** Comma separated CSS sizes, smallest first, for example `25%,50%,90%`. */
+  declare snapPoints: string;
+  declare snapIndex: number;
+  /** Stop the page behind from scrolling while open. */
+  declare scrollLock: boolean;
+
+  /** Size chosen with the handle; replaces `size` until it is reset. */
+  private resized = '';
+  private drag: { pointer: number; start: number; size: number } | null = null;
 
   private readonly i18n = new LocalizeController(this);
   /** Committed open state; `open` is the requested one. */
@@ -185,6 +259,182 @@ export class WarDrawer extends WarElement {
     this.keepMounted = false;
     this.destroyOnClose = false;
     this.hookTimeout = 0;
+    this.heading = '';
+    this.description = '';
+    this.loading = false;
+    this.resizable = false;
+    this.resizeLabel = '';
+    this.persistKey = '';
+    this.fullscreen = false;
+    this.collapsed = false;
+    this.railSize = '3.5rem';
+    this.snapPoints = '';
+    this.snapIndex = 0;
+    this.scrollLock = false;
+  }
+
+  private get snaps(): string[] {
+    return this.snapPoints
+      .split(',')
+      .map((point) => point.trim())
+      .filter(Boolean);
+  }
+
+  /** Move to a snap point; out of range values are clamped. */
+  snapTo(index: number): void {
+    const snaps = this.snaps;
+    if (!snaps.length) return;
+    const next = Math.max(0, Math.min(snaps.length - 1, index));
+    this.resized = '';
+    const moved = next !== this.snapIndex;
+    this.snapIndex = next;
+    this.requestUpdate();
+    if (moved)
+      this.emit<WarDrawerSnapDetail>('snap-change', {
+        index: next,
+        size: snaps[next]!,
+      });
+  }
+
+  /** Forget the size chosen with the handle. */
+  resetSize(): void {
+    this.resized = '';
+    this.store(null);
+    this.requestUpdate();
+  }
+
+  private store(value: string | null): void {
+    if (!this.persistKey) return;
+    try {
+      const key = `war-drawer:${this.persistKey}`;
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+      // Storage can be blocked; resizing still works for this visit.
+    }
+  }
+
+  private get vertical(): boolean {
+    return ['top', 'bottom'].includes(this.resolvedPlacement);
+  }
+
+  private panelElement(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('.panel');
+  }
+
+  private pixels(): number {
+    const panel = this.panelElement();
+    if (!panel) return 0;
+    return this.vertical ? panel.offsetHeight : panel.offsetWidth;
+  }
+
+  /** Space the drawer can grow into. */
+  private room(): number {
+    const root = this.renderRoot.querySelector<HTMLElement>('.root');
+    const host =
+      this.mode === 'permanent' ? this.parentElement : (root ?? undefined);
+    const size = this.vertical ? host?.clientHeight : host?.clientWidth;
+    return size || (this.vertical ? window.innerHeight : window.innerWidth);
+  }
+
+  private resizeTo(px: number): void {
+    this.resized = `${Math.round(Math.max(48, Math.min(this.room(), px)))}px`;
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      this.emit<WarDrawerResizeDetail>('resize', { size: this.resized });
+      this.requestUpdate();
+    });
+  }
+
+  /** +1 when moving the pointer right or down makes the drawer bigger. */
+  private get growth(): number {
+    return ['left', 'top'].includes(this.resolvedPlacement) ? 1 : -1;
+  }
+
+  private readonly onHandleDown = (event: PointerEvent): void => {
+    event.preventDefault();
+    const handle = event.currentTarget as HTMLElement;
+    handle.setPointerCapture?.(event.pointerId);
+    handle.focus();
+    this.drag = {
+      pointer: this.vertical ? event.clientY : event.clientX,
+      start: this.pixels(),
+      size: this.pixels(),
+    };
+  };
+
+  private readonly onHandleMove = (event: PointerEvent): void => {
+    if (!this.drag) return;
+    const at = this.vertical ? event.clientY : event.clientX;
+    this.drag.size = this.drag.start + (at - this.drag.pointer) * this.growth;
+    this.resizeTo(this.drag.size);
+  };
+
+  private readonly onHandleUp = (): void => {
+    const drag = this.drag;
+    this.drag = null;
+    if (!drag || drag.size === drag.start) return;
+    if (this.snaps.length) this.snapTo(this.nearestSnap(drag.size));
+    else this.store(this.resized);
+  };
+
+  private nearestSnap(px: number): number {
+    const room = this.room();
+    const root = parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
+    const sizes = this.snaps.map((snap) => {
+      const value = parseFloat(snap);
+      if (snap.endsWith('px')) return value;
+      if (snap.endsWith('rem')) return value * (root || 16);
+      return (value / 100) * room;
+    });
+    return sizes.reduce(
+      (best, size, i) =>
+        Math.abs(size - px) < Math.abs(sizes[best]! - px) ? i : best,
+      0,
+    );
+  }
+
+  private readonly onHandleKey = (event: KeyboardEvent): void => {
+    const [less, more] = this.vertical
+      ? ['ArrowUp', 'ArrowDown']
+      : ['ArrowLeft', 'ArrowRight'];
+    const sign =
+      event.key === more ? this.growth : event.key === less ? -this.growth : 0;
+    const edge = event.key === 'Home' ? -1 : event.key === 'End' ? 1 : 0;
+    if (!sign && !edge && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (this.snaps.length) {
+      if (edge) this.snapTo(edge < 0 ? 0 : this.snaps.length - 1);
+      else if (sign) this.snapTo(this.snapIndex + sign);
+      else this.snapTo((this.snapIndex + 1) % this.snaps.length);
+      return;
+    }
+    if (event.key === 'Enter') return this.resetSize();
+    if (edge) this.resizeTo(edge < 0 ? 48 : this.room());
+    else this.resizeTo(this.pixels() + sign * (event.shiftKey ? 64 : 16));
+    this.store(this.resized);
+  };
+
+  private readonly onViewport = (): void => {
+    if (this.sizeMap) this.requestUpdate();
+  };
+
+  private requestedSize(): string {
+    if (this.fullscreen) return '100%';
+    if (this.collapsed) return this.railSize;
+    if (this.resized) return this.resized;
+    const snap = this.snaps[this.snapIndex];
+    if (snap) return snap;
+    if (this.sizeMap) {
+      const match = Object.keys(this.sizeMap)
+        .map(Number)
+        .filter((width) => width <= window.innerWidth)
+        .sort((a, b) => b - a)[0];
+      if (match !== undefined) return this.sizeMap[match]!;
+    }
+    return this.size;
   }
 
   private content: Node[] = [];
@@ -252,6 +502,11 @@ export class WarDrawer extends WarElement {
     for (let node = this.parentElement; node; node = node.parentElement)
       observer.observe(node, { attributeFilter: ['dir'] });
     this.disposables.add(() => observer.disconnect());
+    window.addEventListener('resize', this.onViewport);
+    this.disposables.add(() => {
+      window.removeEventListener('resize', this.onViewport);
+      holdScroll(this, false);
+    });
     if (this.mounted) this.requestUpdate();
   }
 
@@ -278,6 +533,17 @@ export class WarDrawer extends WarElement {
 
   protected override firstUpdated(): void {
     this.mounted = true;
+    if (this.persistKey) {
+      try {
+        const saved = localStorage.getItem(`war-drawer:${this.persistKey}`);
+        if (saved && /^\d+px$/.test(saved)) {
+          this.resized = saved;
+          this.requestUpdate();
+        }
+      } catch {
+        // Blocked storage: start at the default size.
+      }
+    }
     if ((this.defaultOpen || this.open) && this.mode !== 'permanent')
       void this.request(true, 'initial', 'prop');
   }
@@ -295,6 +561,7 @@ export class WarDrawer extends WarElement {
       else void this.request(this.open, 'programmatic', 'prop');
     }
     this.syncDialog();
+    holdScroll(this, this.scrollLock && this.phase !== 'closed');
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     if (panel && typeof ResizeObserver === 'function' && !this.sizeObserver) {
       this.sizeObserver = new ResizeObserver(() => this.reportSize());
@@ -531,14 +798,47 @@ export class WarDrawer extends WarElement {
   };
 
   private panelStyle(): string {
-    const vertical = ['top', 'bottom'].includes(this.resolvedPlacement);
+    const vertical = this.vertical;
     const fallback = vertical ? '16rem' : '20rem';
-    const size = this.size || fallback;
-    const clamped = `clamp(${this.minSize || '0px'}, ${size}, ${this.maxSize || '100%'})`;
+    const size = this.requestedSize() || fallback;
+    const clamped =
+      size === 'auto'
+        ? 'fit-content'
+        : this.fullscreen || this.collapsed
+          ? size
+          : `clamp(${this.minSize || '0px'}, ${size}, ${this.maxSize || '100%'})`;
     if (this.mode === 'permanent')
       return `${vertical ? 'block-size' : 'inline-size'}:${clamped}`;
-    const capped = `min(${clamped}, calc(100% - ${this.viewportGutter || '0px'}))`;
-    return `${vertical ? 'height' : 'width'}:${capped}`;
+    const gutter = this.fullscreen ? '0px' : this.viewportGutter || '0px';
+    const limit = `calc(100% - ${gutter})`;
+    const property = vertical ? 'height' : 'width';
+    return size === 'auto'
+      ? `${property}:fit-content;max-${property}:min(${this.maxSize || '100%'}, ${limit})`
+      : `${property}:min(${clamped}, ${limit})`;
+  }
+
+  private renderHandle() {
+    if (!this.resizable || this.fullscreen || this.collapsed) return nothing;
+    const snaps = this.snaps;
+    const now = snaps.length ? this.snapIndex : this.pixels();
+    return html`<div
+      part="handle"
+      class="handle"
+      role="separator"
+      tabindex="0"
+      aria-orientation=${this.vertical ? 'horizontal' : 'vertical'}
+      aria-label=${this.resizeLabel || this.i18n.message('drawerResize')}
+      aria-valuemin=${snaps.length ? 0 : 48}
+      aria-valuemax=${snaps.length ? snaps.length - 1 : this.room()}
+      aria-valuenow=${now}
+      aria-valuetext=${snaps.length ? snaps[this.snapIndex]! : `${now}px`}
+      @pointerdown=${this.onHandleDown}
+      @pointermove=${this.onHandleMove}
+      @pointerup=${this.onHandleUp}
+      @pointercancel=${this.onHandleUp}
+      @keydown=${this.onHandleKey}
+      @dblclick=${() => this.resetSize()}
+    ></div>`;
   }
 
   override render() {
@@ -559,11 +859,28 @@ export class WarDrawer extends WarElement {
       part="panel"
       style=${this.panelStyle()}
       role=${modal ? nothing : role}
-      aria-label=${modal ? nothing : label}
+      aria-label=${modal || this.heading ? nothing : label}
+      aria-labelledby=${!modal && this.heading ? 'heading' : nothing}
+      aria-busy=${this.loading ? 'true' : nothing}
       data-placement=${this.resolvedPlacement}
     >
       <header part="header">
+        ${
+          this.heading || this.description
+            ? html`<div class="titles">
+                <h2 part="heading" id="heading" dir="auto">${this.heading}</h2>
+                ${
+                  this.description
+                    ? html`<p part="description" id="description" dir="auto">
+                        ${this.description}
+                      </p>`
+                    : nothing
+                }
+              </div>`
+            : nothing
+        }
         <slot name="header"></slot>
+        <span class="actions"><slot name="header-actions"></slot></span>
         ${
           this.noCloseButton || permanent
             ? nothing
@@ -581,9 +898,18 @@ export class WarDrawer extends WarElement {
         }
       </header>
       <div class="body" part="body"><slot></slot></div>
+      ${
+        this.loading
+          ? html`<div part="loading" class="loading" role="status">
+              <span class="spinner" aria-hidden="true"></span>
+              ${this.i18n.message('drawerLoading')}
+            </div>`
+          : nothing
+      }
       <footer part="footer" class=${this.footerFilled ? 'filled' : ''}>
         <slot name="footer" @slotchange=${this.onFooterSlot}></slot>
       </footer>
+      ${this.renderHandle()}
     </div>`;
     const scrim =
       modal && this.backdrop !== 'none'
@@ -597,7 +923,9 @@ export class WarDrawer extends WarElement {
     if (modal)
       return html`<dialog
         class=${classes}
-        aria-label=${label}
+        aria-label=${this.heading ? nothing : label}
+        aria-labelledby=${this.heading ? 'heading' : nothing}
+        aria-describedby=${this.description ? 'description' : nothing}
         aria-modal=${this.contained ? nothing : 'true'}
         @keydown=${this.onKeydown}
         @cancel=${this.onCancel}

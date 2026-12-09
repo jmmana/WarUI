@@ -15,7 +15,10 @@ import type {
   WarDrawerMode,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
+  WarDrawerResizeDetail,
   WarDrawerSizeDetail,
+  WarDrawerSizeMap,
+  WarDrawerSnapDetail,
   WarDrawerStateDetail,
 } from '@warlockcode/warui';
 
@@ -41,6 +44,19 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   destroyOnClose?: boolean;
   hookTimeout?: number;
+  heading?: string;
+  description?: string;
+  loading?: boolean;
+  resizable?: boolean;
+  resizeLabel?: string;
+  persistKey?: string;
+  sizeMap?: WarDrawerSizeMap | undefined;
+  fullscreen?: boolean;
+  collapsed?: boolean;
+  railSize?: string;
+  snapPoints?: string;
+  snapIndex?: number;
+  scrollLock?: boolean;
 };
 
 @Component({
@@ -61,9 +77,12 @@ type NativeElement = HTMLElement & {
       (war-state-change)="handleonStateChange($event)"
       (war-backdrop-click)="handleonBackdropClick($event)"
       (war-size-change)="handleonSizeChange($event)"
+      (war-resize)="handleonResize($event)"
+      (war-snap-change)="handleonSnapChange($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='header-actions']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
     </war-drawer>
   `,
@@ -90,6 +109,19 @@ export class WarDrawer {
   readonly keepMounted = input<boolean>();
   readonly destroyOnClose = input<boolean>();
   readonly hookTimeout = input<number>();
+  readonly heading = input<string>();
+  readonly description = input<string>();
+  readonly loading = input<boolean>();
+  readonly resizable = input<boolean>();
+  readonly resizeLabel = input<string>();
+  readonly persistKey = input<string>();
+  readonly sizeMap = input<WarDrawerSizeMap | undefined>();
+  readonly fullscreen = input<boolean>();
+  readonly collapsed = input<boolean>();
+  readonly railSize = input<string>();
+  readonly snapPoints = input<string>();
+  readonly snapIndex = input<number>();
+  readonly scrollLock = input<boolean>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly contentDestroyed = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly beforeOpen = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -100,6 +132,8 @@ export class WarDrawer {
   readonly stateChange = output<CustomEvent<WarDrawerStateDetail>>();
   readonly backdropClick = output<CustomEvent<WarDrawerBackdropDetail>>();
   readonly sizeChange = output<CustomEvent<WarDrawerSizeDetail>>();
+  readonly resize = output<CustomEvent<WarDrawerResizeDetail>>();
+  readonly snapChange = output<CustomEvent<WarDrawerSnapDetail>>();
   readonly openChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -151,6 +185,32 @@ export class WarDrawer {
       if (destroyOnClose !== undefined) control.destroyOnClose = destroyOnClose;
       const hookTimeout = this.hookTimeout();
       if (hookTimeout !== undefined) control.hookTimeout = hookTimeout;
+      const heading = this.heading();
+      if (heading !== undefined) control.heading = heading;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const resizable = this.resizable();
+      if (resizable !== undefined) control.resizable = resizable;
+      const resizeLabel = this.resizeLabel();
+      if (resizeLabel !== undefined) control.resizeLabel = resizeLabel;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const sizeMap = this.sizeMap();
+      if (sizeMap !== undefined) control.sizeMap = sizeMap;
+      const fullscreen = this.fullscreen();
+      if (fullscreen !== undefined) control.fullscreen = fullscreen;
+      const collapsed = this.collapsed();
+      if (collapsed !== undefined) control.collapsed = collapsed;
+      const railSize = this.railSize();
+      if (railSize !== undefined) control.railSize = railSize;
+      const snapPoints = this.snapPoints();
+      if (snapPoints !== undefined) control.snapPoints = snapPoints;
+      const snapIndex = this.snapIndex();
+      if (snapIndex !== undefined) control.snapIndex = snapIndex;
+      const scrollLock = this.scrollLock();
+      if (scrollLock !== undefined) control.scrollLock = scrollLock;
     });
   }
 
@@ -216,5 +276,17 @@ export class WarDrawer {
     const customEvent = event as CustomEvent<WarDrawerSizeDetail>;
 
     this.sizeChange.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerResizeDetail>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonSnapChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerSnapDetail>;
+
+    this.snapChange.emit(customEvent);
   }
 }
