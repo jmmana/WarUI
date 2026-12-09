@@ -136,6 +136,14 @@ import {
   type WarDateTimePickerYearRange,
 } from './header-dropdowns.js';
 import {
+  cellContentStyles,
+  cellMarks,
+  type WarDateTimePickerBadge,
+  type WarDateTimePickerCellContext,
+  type WarDateTimePickerIndicator,
+  type WarDateTimePickerIndicatorCategory,
+} from './cell-content.js';
+import {
   resolvePreset,
   sameRange,
   toPresets,
@@ -283,6 +291,9 @@ function isoParts(text: string): ParsedParts | undefined {
  * @csspart input - The text input.
  * @csspart clear - The clear button.
  * @csspart description - The helper text.
+ * @csspart badge - The count badge of a day.
+ * @csspart indicators - The dots of a day.
+ * @csspart indicator - One dot.
  * @slot header - Content above the calendar header.
  * @slot navigation - Replaces the previous, title and next controls.
  * @slot footer - Content below the calendar.
@@ -535,6 +546,15 @@ export class WarDateTimePicker extends WarElement {
     classNames: { attribute: false },
     slotStyles: { attribute: false },
     dayStyle: { attribute: false },
+    renderDayCell: { attribute: false },
+    getCellDescription: { attribute: false },
+    dayBadges: { attribute: false },
+    badgeMax: { type: Number, attribute: 'badge-max' },
+    hideZeroBadges: { type: Boolean, attribute: 'hide-zero-badges' },
+    dayIndicators: { attribute: false },
+    indicatorCategories: { attribute: false },
+    maxIndicators: { type: Number, attribute: 'max-indicators' },
+    indicatorPosition: { attribute: 'indicator-position' },
     swipeNavigation: { type: Boolean, attribute: 'swipe-navigation' },
     swipeDismiss: { type: Boolean, attribute: 'swipe-dismiss' },
     dragSelect: { type: Boolean, attribute: 'drag-select' },
@@ -918,6 +938,7 @@ export class WarDateTimePicker extends WarElement {
     `,
     extraStyles,
     extraPickerStyles,
+    cellContentStyles,
     themeStyles,
   ];
 
@@ -1506,6 +1527,22 @@ export class WarDateTimePicker extends WarElement {
   declare classNames: Record<string, string> | undefined;
   /** Inline CSS declarations by part. */
   declare slotStyles: Record<string, string> | undefined;
+  /**
+   * Replaces the content of a day cell; return text, a node or a Lit template.
+   * Without it, a child with `slot="day-yyyy-MM-dd"` replaces that day.
+   */
+  declare renderDayCell:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  /** Extra accessible description of a day, such as its price. */
+  declare getCellDescription:
+    ((context: WarDateTimePickerCellContext) => string) | undefined;
+  declare dayBadges: WarDateTimePickerBadge[] | undefined;
+  declare badgeMax: number | undefined;
+  declare hideZeroBadges: boolean | undefined;
+  declare dayIndicators: WarDateTimePickerIndicator[] | undefined;
+  declare indicatorCategories: WarDateTimePickerIndicatorCategory[] | undefined;
+  declare maxIndicators: number | undefined;
+  declare indicatorPosition: 'bottom' | 'top' | 'corner' | undefined;
   declare dayStyle:
     ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
   declare swipeNavigation: boolean | undefined;
@@ -5345,10 +5382,42 @@ export class WarDateTimePicker extends WarElement {
       view === 'day' &&
       this.highlightWeekends &&
       this.weekendDays().includes(new Date(wall).getUTCDay());
+    const marks =
+      view === 'day'
+        ? cellMarks(isoDay(wall), {
+            badges: this.dayBadges,
+            badgeMax: this.badgeMax,
+            hideZeroBadges: this.hideZeroBadges,
+            indicators: this.dayIndicators,
+            categories: this.indicatorCategories,
+            maxIndicators: this.maxIndicators,
+            position: this.indicatorPosition,
+          })
+        : undefined;
+    const context: WarDateTimePickerCellContext | undefined =
+      view === 'day' && (this.renderDayCell || this.getCellDescription)
+        ? {
+            date: new Date(wall),
+            iso: isoDay(wall),
+            label: this.digits(label),
+            isToday: today,
+            isSelected: selected,
+            isDisabled: disabled || !!reason,
+            isAdjacent: outside,
+          }
+        : undefined;
+    const described = [
+      context ? (this.getCellDescription?.(context) ?? '') : '',
+      ...(marks?.words ?? []),
+    ]
+      .filter(Boolean)
+      .join(', ');
     return html`<button
+      aria-description=${ifDefined(described || undefined)}
       part=${['day', custom?.part].filter(Boolean).join(' ')}
       style=${ifDefined(custom?.style)}
       ?data-weekend=${weekend}
+      ?data-badged=${view === 'day' && !!this.dayBadges?.length}
       @pointerdown=${() => {
         this.dragStart(view, wall);
       }}
@@ -5394,7 +5463,7 @@ export class WarDateTimePicker extends WarElement {
         this.pickCell(view, wall, event);
       }}
     >
-      ${this.digits(label)}${
+      ${this.cellBody(label, context, view === 'day' ? isoDay(wall) : undefined)}${marks?.content}${
         view === 'day' && this.secondaryCalendar
           ? html`<span class="second" aria-hidden="true"
               >${otherCalendarDay(wall, this.secondaryCalendar, this.textLocale)}</span
@@ -5402,6 +5471,34 @@ export class WarDateTimePicker extends WarElement {
           : nothing
       }
     </button>`;
+  }
+
+  private cellBody(
+    label: string,
+    context: WarDateTimePickerCellContext | undefined,
+    iso: string | undefined,
+  ): unknown {
+    const text = this.digits(label);
+    if (context && this.renderDayCell) {
+      try {
+        return this.renderDayCell(context);
+      } catch (error) {
+        this.warnOnce(
+          'renderDayCell',
+          `war-date-time-picker: renderDayCell threw: ${String(error)}`,
+        );
+        return text;
+      }
+    }
+    // A light-DOM child with slot="day-yyyy-MM-dd" replaces that day's number.
+    return iso && this.querySelector(`:scope > [slot="day-${iso}"]`)
+      ? html`<slot name=${`day-${iso}`}>${text}</slot>`
+      : text;
+  }
+
+  /** Redraws the cells after data used by `renderDayCell` changed. */
+  refreshCells(): void {
+    this.requestUpdate();
   }
 
   private showReason(message: string | undefined): void {
