@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { Example } from './examples.js';
 import { pieExamples } from './pie-chart-demos.js';
+import { funnelExamples } from './funnel-chart-demos.js';
 import { sunburstExamples } from './sunburst-demos.js';
 import { treemapExamples } from './treemap-demos.js';
 
@@ -31,6 +32,7 @@ describe.each([
   ['pie', pieExamples],
   ['sunburst', sunburstExamples],
   ['treemap', treemapExamples],
+  ['funnel', funnelExamples],
 ])('shared chart examples on the %s chart', (_name, examples) => {
   beforeEach(() => {
     pieExamples_ = examples;

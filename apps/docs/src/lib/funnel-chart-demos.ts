@@ -288,6 +288,36 @@ const demos: Record<string, ChartDemo> = {
     ],
     from: (v) => ({ labelTemplate: v.template }),
   },
+  'A03-F03': {
+    expected:
+      'Long stage names are fitted by the chosen strategy: shrunk, truncated, moved outside on a leader line, or hidden with the full name in the tooltip.',
+    props: {
+      data: stages(
+        [900, 640, 380, 150],
+        [
+          { label: 'Visitors who opened the pricing page' },
+          { label: 'Visitors who started a free trial' },
+          { label: 'Trial users who invited a colleague' },
+          { label: 'Paying customers after thirty days' },
+        ],
+      ),
+      width: 260,
+      leaderLines: true,
+      table: 'visible',
+    },
+    controls: [
+      choice('strategy', 'Strategy', 'shrink truncate', [
+        'shrink',
+        'truncate',
+        'outside',
+        'tooltip',
+        'shrink truncate',
+        'shrink outside',
+      ]),
+      check('leader', 'Leader lines', true),
+    ],
+    from: (v) => ({ labelOverflow: v.strategy, leaderLines: v.leader }),
+  },
   'A03-F04': {
     expected: 'Share of the first stage and conversion from the previous one.',
     props: {

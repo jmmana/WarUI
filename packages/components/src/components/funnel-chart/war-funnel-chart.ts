@@ -1,4 +1,9 @@
-import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
+import {
+  nothing,
+  svg,
+  type PropertyDeclarations,
+  type SVGTemplateResult,
+} from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import {
   field,
@@ -12,7 +17,9 @@ import type {
   WarChartTableData,
 } from '../chart-kit/chart-types.js';
 import {
+  fitLabel,
   funnelMetrics,
+  type FunnelOverflow,
   type WarFunnelChartStageMetric,
 } from './funnel-metrics.js';
 
@@ -75,6 +82,8 @@ export class WarFunnelChart extends WarChartElement {
     labels: { type: String },
     labelTemplate: { type: String, attribute: 'label-template' },
     labelStages: { attribute: false },
+    labelOverflow: { type: String, attribute: 'label-overflow' },
+    leaderLines: { type: Boolean, attribute: 'leader-lines' },
     annotations: { attribute: false },
     bottleneck: { type: Number },
     percentInput: { type: Boolean, attribute: 'percent-input' },
@@ -112,6 +121,13 @@ export class WarFunnelChart extends WarChartElement {
   declare labelTemplate: string;
   /** Keys of the only stages that get a label. */
   declare labelStages: string[] | undefined;
+  /**
+   * What happens to a label that does not fit its stage: `shrink`, `truncate`,
+   * `outside` or `tooltip`, several separated by spaces and tried in order.
+   */
+  declare labelOverflow: string;
+  /** Joins labels moved outside to their stage with a line. */
+  declare leaderLines: boolean;
   declare annotations: { key: string; text: string }[] | undefined;
   /** Flags stages whose step conversion is below this percentage. */
   declare bottleneck: number;
@@ -150,6 +166,8 @@ export class WarFunnelChart extends WarChartElement {
     this.dropoff = false;
     this.labels = 'inside';
     this.labelTemplate = '{name}: {value}';
+    this.labelOverflow = '';
+    this.leaderLines = true;
     this.bottleneck = 0;
     this.percentInput = false;
     this.percentPrecision = 1;
@@ -235,6 +253,42 @@ export class WarFunnelChart extends WarChartElement {
 
   private percent(value: number): string {
     return this.formatPercent(value, this.percentPrecision);
+  }
+
+  /** The label of a stage, fitted into its width by `labelOverflow`. */
+  private stageLabel(
+    mark: WarChartMark,
+    slow: boolean,
+    rect: { x: number; width: number },
+    lx: number,
+    ly: number,
+    ty: number,
+    start: boolean,
+    box: ChartBox,
+  ) {
+    const full = `${slow ? '⚠ ' : ''}${this.labelOf(mark)}`;
+    const strategies = this.labelOverflow
+      .split(/\s+/)
+      .filter((s): s is FunnelOverflow =>
+        ['shrink', 'truncate', 'outside', 'tooltip'].includes(s),
+      );
+    const fit =
+      this.labelOverflow && !start
+        ? fitLabel(full, rect.width - 8, strategies)
+        : fitLabel(full, Infinity, []);
+    if (fit.hidden) return svg`<title>${full}</title>`;
+    const rtl = this.direction === 'rtl';
+    const outside = fit.outside && !this.horizontal;
+    const x = outside ? (rtl ? 4 : box.width - 4) : lx;
+    const y = outside ? ty : ly;
+    return svg`${
+      outside && this.leaderLines
+        ? svg`<path part="leader" aria-hidden="true" d="M${rtl ? rect.x : rect.x + rect.width} ${ty}L${rtl ? x + 4 : x - 4} ${ty}" fill="none" stroke="var(--war-color-on-surface)" stroke-width="1" opacity="0.6"></path>`
+        : nothing
+    }<text part="stage-label" aria-hidden="true" x=${x} y=${y} dominant-baseline="middle"
+      text-anchor=${outside ? (rtl ? 'start' : 'end') : start ? 'start' : 'middle'}
+      font-size=${fit.scale === 1 ? nothing : `${fit.scale}em`}
+      paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${fit.text}${fit.by === 'truncate' ? svg`<title>${full}</title>` : nothing}</text>`;
   }
 
   /** The label of a stage, from `labelTemplate`. */
@@ -406,12 +460,12 @@ export class WarFunnelChart extends WarChartElement {
         const part = (value / whole) * top;
         const at = offset;
         offset += part;
-        return svg`<path part="segment" d="M${point(place, at)}L${point(place, at + part)}L${point(place + len, at + part)}L${point(place + len, at)}Z" style="fill:${seriesColor(i)};stroke:var(--war-color-surface)"><title>${name}: ${this.formatValue(value)}</title></path>`;
+        return svg`<path part="segment" d="M${point(place, at)}L${point(place, at + part)}L${point(place + len, at + part)}L${point(place + len, at)}Z" fill="${seriesColor(i)}" stroke="var(--war-color-surface)"><title>${name}: ${this.formatValue(value)}</title></path>`;
       });
       if (this.dropoff && index && metric.lost) {
         const before = widths[index - 1]!;
         out.push(
-          svg`<path part="dropoff" aria-hidden="true" d=${shape(place, place + len, before, before)} style="fill:var(--war-color-danger);fill-opacity:0.12;stroke:var(--war-color-danger);stroke-dasharray:3 3"></path>`,
+          svg`<path part="dropoff" aria-hidden="true" d=${shape(place, place + len, before, before)} fill="var(--war-color-danger)" fill-opacity="0.12" stroke="var(--war-color-danger)" stroke-dasharray="3 3"></path>`,
         );
       }
       const mid = place + len / 2;
@@ -433,13 +487,21 @@ export class WarFunnelChart extends WarChartElement {
         this.mark(
           mark,
           index,
-          svg`<path class="shape" d=${d} style="fill:${this.fill(mark, index)};${slow ? 'stroke:var(--war-color-danger);stroke-width:4px' : ''}"></path>
+          svg`<path class="shape" d=${d} fill=${this.fill(mark, index)} stroke=${slow ? 'var(--war-color-danger)' : nothing} stroke-width=${slow ? '4px' : nothing}></path>
             ${parts}
             ${icon ? svg`<image href=${icon} x=${rect.x + 4} y=${rect.y + rect.height / 2 - 8} width="16" height="16"></image>` : ''}
             ${
               labelled
-                ? svg`<text part="stage-label" aria-hidden="true" x=${lx} y=${ly} dominant-baseline="middle" text-anchor=${beside && !flat ? 'start' : 'middle'}
-                    style="paint-order:stroke;stroke:var(--war-color-surface);stroke-width:3px">${slow ? '⚠ ' : ''}${this.labelOf(mark)}</text>`
+                ? this.stageLabel(
+                    mark,
+                    slow,
+                    rect,
+                    lx,
+                    ly,
+                    ty,
+                    beside && !flat,
+                    box,
+                  )
                 : ''
             }`,
         ),
@@ -449,11 +511,11 @@ export class WarFunnelChart extends WarChartElement {
         const w = Math.max(this.minSize, (before / max) * (crossSize - 8));
         if (this.compare === 'overlay')
           out.push(
-            svg`<path part="ghost" aria-hidden="true" d=${shape(place, place + len, w, w)} style="fill:none;stroke:var(--war-color-on-surface);stroke-dasharray:5 3"></path>`,
+            svg`<path part="ghost" aria-hidden="true" d=${shape(place, place + len, w, w)} fill="none" stroke="var(--war-color-on-surface)" stroke-dasharray="5 3"></path>`,
           );
         else if (!flat)
           out.push(
-            svg`<g part="ghost" aria-hidden="true"><rect x=${room * 0.76 - w / 2} y=${place} width=${w} height=${len} style="fill:${mark.color};opacity:0.45"></rect>
+            svg`<g part="ghost" aria-hidden="true"><rect x=${room * 0.76 - w / 2} y=${place} width=${w} height=${len} fill="${mark.color}" opacity="0.45"></rect>
               <text x=${room * 0.76} y=${mid} text-anchor="middle" dominant-baseline="middle">${this.formatValue(before)}</text></g>`,
           );
       }
@@ -461,7 +523,7 @@ export class WarFunnelChart extends WarChartElement {
       if (target !== null && !flat) {
         const w = (target / max) * (crossSize - 8);
         out.push(
-          svg`<path part="target" aria-hidden="true" d="M${centre - w / 2} ${place + 2}v${len - 4}M${centre + w / 2} ${place + 2}v${len - 4}" style="stroke:var(--war-color-on-surface);stroke-width:3"></path>`,
+          svg`<path part="target" aria-hidden="true" d="M${centre - w / 2} ${place + 2}v${len - 4}M${centre + w / 2} ${place + 2}v${len - 4}" stroke="var(--war-color-on-surface)" stroke-width="3"></path>`,
         );
       }
       if (this.connectors && index < count - 1) {
@@ -475,7 +537,7 @@ export class WarFunnelChart extends WarChartElement {
       for (const note of this.annotations ?? []) {
         if (note.key !== mark.key) continue;
         out.push(
-          svg`<text part="annotation" x=${flat ? tx : box.width - 4} y=${flat ? 12 : ty} text-anchor=${flat ? 'middle' : rtl ? 'start' : 'end'} dominant-baseline="middle" style="font-style:italic">${note.text}</text>`,
+          svg`<text part="annotation" x=${flat ? tx : box.width - 4} y=${flat ? 12 : ty} text-anchor=${flat ? 'middle' : rtl ? 'start' : 'end'} dominant-baseline="middle" font-style="italic">${note.text}</text>`,
         );
       }
     });
