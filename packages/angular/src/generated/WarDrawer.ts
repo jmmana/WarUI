@@ -84,6 +84,8 @@ type NativeElement = HTMLElement & {
   closeOnNavigate?: boolean;
   publishOffsets?: boolean;
   unstyled?: boolean;
+  hash?: string;
+  testId?: string;
   bodyScroll?: number;
 };
 
@@ -176,6 +178,8 @@ export class WarDrawer {
   readonly closeOnNavigate = input<boolean>();
   readonly publishOffsets = input<boolean>();
   readonly unstyled = input<boolean>();
+  readonly hash = input<string>();
+  readonly testId = input<string>();
   readonly bodyScroll = input<number>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly contentDestroyed = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -318,6 +322,10 @@ export class WarDrawer {
       if (publishOffsets !== undefined) control.publishOffsets = publishOffsets;
       const unstyled = this.unstyled();
       if (unstyled !== undefined) control.unstyled = unstyled;
+      const hash = this.hash();
+      if (hash !== undefined) control.hash = hash;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
       const bodyScroll = this.bodyScroll();
       if (bodyScroll !== undefined) control.bodyScroll = bodyScroll;
     });

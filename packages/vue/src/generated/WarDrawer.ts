@@ -82,6 +82,8 @@ type NativeElement = HTMLElement & {
   closeOnNavigate?: boolean;
   publishOffsets?: boolean;
   unstyled?: boolean;
+  hash?: string;
+  testId?: string;
   bodyScroll?: number;
 };
 
@@ -152,6 +154,8 @@ export const WarDrawer = defineComponent({
     closeOnNavigate: { type: Boolean, default: undefined },
     publishOffsets: { type: Boolean, default: undefined },
     unstyled: { type: Boolean, default: undefined },
+    hash: String,
+    testId: String,
     bodyScroll: Number,
   },
   emits: {
@@ -275,6 +279,8 @@ export const WarDrawer = defineComponent({
         if (props.publishOffsets !== undefined)
           node.publishOffsets = props.publishOffsets;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.hash !== undefined) node.hash = props.hash;
+        if (props.testId !== undefined) node.testId = props.testId;
         if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
       },
       { flush: 'post' },

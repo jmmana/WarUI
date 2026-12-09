@@ -72,6 +72,8 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public bool? CloseOnNavigate { get; set; }
     [Parameter] public bool? PublishOffsets { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? Hash { get; set; }
+    [Parameter] public string? TestId { get; set; }
     [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentDestroyed { get; set; }
@@ -144,6 +146,8 @@ public partial class WarDrawer : IAsyncDisposable
         ["close-on-navigate"] = CloseOnNavigate,
         ["publish-offsets"] = PublishOffsets,
         ["unstyled"] = Unstyled,
+        ["hash"] = Hash,
+        ["test-id"] = TestId,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -232,6 +236,8 @@ public partial class WarDrawer : IAsyncDisposable
             ["closeOnNavigate"] = CloseOnNavigate,
             ["publishOffsets"] = PublishOffsets,
             ["unstyled"] = Unstyled,
+            ["hash"] = Hash,
+            ["testId"] = TestId,
             ["bodyScroll"] = BodyScroll,
         });
     }
