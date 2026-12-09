@@ -59,6 +59,15 @@ type NativeElement = HTMLElement & {
   highlightedIds?: string[];
   renderShadows?: boolean;
   highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -122,6 +131,17 @@ export const WarDiagram = defineComponent({
     highlightedIds: { type: null as unknown as PropType<string[]> },
     renderShadows: { type: Boolean, default: undefined },
     highContrast: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
+    connectorDefaults: {
+      type: null as unknown as PropType<
+        Partial<Omit<DiagramConnector, 'id' | 'source' | 'target'>>
+      >,
+    },
+    selectedConnectorIds: { type: null as unknown as PropType<string[]> },
+    connectorHitWidth: Number,
+    connectorsSelectable: { type: Boolean, default: undefined },
+    parallelSpacing: Number,
+    decoratorScaleWithStroke: { type: Boolean, default: undefined },
+    dashScaleWithStroke: { type: Boolean, default: undefined },
     nodes: { type: null as unknown as PropType<DiagramNode[]> },
     connectors: { type: null as unknown as PropType<DiagramConnector[]> },
   },
@@ -132,7 +152,16 @@ export const WarDiagram = defineComponent({
         viewport: DiagramViewportState;
       }>,
     ) => event instanceof CustomEvent,
-    'selection-change': (event: CustomEvent<{ ids: string[] }>) =>
+    'selection-change': (
+      event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+    ) => event instanceof CustomEvent,
+    'connector-click': (event: CustomEvent<{ id: string }>) =>
+      event instanceof CustomEvent,
+    'connector-hover': (event: CustomEvent<{ id: string | null }>) =>
+      event instanceof CustomEvent,
+    'connector-add': (event: CustomEvent<{ connector: DiagramConnector }>) =>
+      event instanceof CustomEvent,
+    'connector-remove': (event: CustomEvent<{ id: string }>) =>
       event instanceof CustomEvent,
     'node-move': (event: CustomEvent<{ id: string; node: DiagramNode }>) =>
       event instanceof CustomEvent,
@@ -232,6 +261,20 @@ export const WarDiagram = defineComponent({
           node.renderShadows = props.renderShadows;
         if (props.highContrast !== undefined)
           node.highContrast = props.highContrast;
+        if (props.connectorDefaults !== undefined)
+          node.connectorDefaults = props.connectorDefaults;
+        if (props.selectedConnectorIds !== undefined)
+          node.selectedConnectorIds = props.selectedConnectorIds;
+        if (props.connectorHitWidth !== undefined)
+          node.connectorHitWidth = props.connectorHitWidth;
+        if (props.connectorsSelectable !== undefined)
+          node.connectorsSelectable = props.connectorsSelectable;
+        if (props.parallelSpacing !== undefined)
+          node.parallelSpacing = props.parallelSpacing;
+        if (props.decoratorScaleWithStroke !== undefined)
+          node.decoratorScaleWithStroke = props.decoratorScaleWithStroke;
+        if (props.dashScaleWithStroke !== undefined)
+          node.dashScaleWithStroke = props.dashScaleWithStroke;
         if (props.nodes !== undefined) node.nodes = props.nodes;
         if (props.connectors !== undefined) node.connectors = props.connectors;
       },
@@ -253,9 +296,25 @@ export const WarDiagram = defineComponent({
             emit('viewport-change', event);
           },
           'on:war-selection-change': (
-            event: CustomEvent<{ ids: string[] }>,
+            event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
           ) => {
             emit('selection-change', event);
+          },
+          'on:war-connector-click': (event: CustomEvent<{ id: string }>) => {
+            emit('connector-click', event);
+          },
+          'on:war-connector-hover': (
+            event: CustomEvent<{ id: string | null }>,
+          ) => {
+            emit('connector-hover', event);
+          },
+          'on:war-connector-add': (
+            event: CustomEvent<{ connector: DiagramConnector }>,
+          ) => {
+            emit('connector-add', event);
+          },
+          'on:war-connector-remove': (event: CustomEvent<{ id: string }>) => {
+            emit('connector-remove', event);
           },
           'on:war-node-move': (
             event: CustomEvent<{ id: string; node: DiagramNode }>,

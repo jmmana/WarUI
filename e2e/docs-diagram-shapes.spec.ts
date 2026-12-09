@@ -86,21 +86,20 @@ test('WarDiagram shape picker changes the selected node and edges follow outline
   /** Distance from each edge start to the hub outline, in model units. */
   const gaps = () =>
     diagram(page).evaluate((element) => {
+      type Point = { x: number; y: number };
       const host = element as HTMLElement & {
-        intersectShapeOutline(
-          id: string,
-          toward: { x: number; y: number },
-        ): { x: number; y: number };
+        connectors: { id: string }[];
+        getConnectorRoute(id: string): { points: Point[] };
+        intersectShapeOutline(id: string, toward: Point): Point;
       };
-      return [...host.shadowRoot!.querySelectorAll('.connector')].map(
-        (line) => {
-          const value = (name: string) => Number(line.getAttribute(name));
-          const start = { x: value('x1'), y: value('y1') };
-          const end = { x: value('x2'), y: value('y2') };
-          const onOutline = host.intersectShapeOutline('hub', end);
-          return Math.hypot(start.x - onOutline.x, start.y - onOutline.y);
-        },
-      );
+      return host.connectors.map(({ id }) => {
+        const { points } = host.getConnectorRoute(id);
+        const onOutline = host.intersectShapeOutline('hub', points.at(-1)!);
+        return Math.hypot(
+          points[0]!.x - onOutline.x,
+          points[0]!.y - onOutline.y,
+        );
+      });
     });
   expect(Math.max(...(await gaps()))).toBeLessThan(0.01);
   const box = (await hub.boundingBox())!;

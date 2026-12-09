@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarDiagramConnectorClickDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarDiagramConnectorRemoveDetail([property: JsonPropertyName("id")] string Id);
 
 public partial class WarDiagram : IAsyncDisposable
 {
@@ -58,10 +60,21 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public JsonElement? HighlightedIds { get; set; }
     [Parameter] public bool? RenderShadows { get; set; }
     [Parameter] public string? HighContrast { get; set; }
+    [Parameter] public JsonElement? ConnectorDefaults { get; set; }
+    [Parameter] public JsonElement? SelectedConnectorIds { get; set; }
+    [Parameter] public double? ConnectorHitWidth { get; set; }
+    [Parameter] public bool? ConnectorsSelectable { get; set; }
+    [Parameter] public double? ParallelSpacing { get; set; }
+    [Parameter] public bool? DecoratorScaleWithStroke { get; set; }
+    [Parameter] public bool? DashScaleWithStroke { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
     [Parameter] public JsonElement? Connectors { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<WarDiagramConnectorClickDetail> OnConnectorClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConnectorHover { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConnectorAdd { get; set; }
+    [Parameter] public EventCallback<WarDiagramConnectorRemoveDetail> OnConnectorRemove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShapeChange { get; set; }
@@ -103,6 +116,11 @@ public partial class WarDiagram : IAsyncDisposable
         ["show-anchors"] = ShowAnchors,
         ["render-shadows"] = RenderShadows,
         ["high-contrast"] = HighContrast,
+        ["connector-hit-width"] = ConnectorHitWidth,
+        ["connectors-selectable"] = ConnectorsSelectable,
+        ["parallel-spacing"] = ParallelSpacing,
+        ["decorator-scale-with-stroke"] = DecoratorScaleWithStroke,
+        ["dash-scale-with-stroke"] = DashScaleWithStroke,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -115,6 +133,10 @@ public partial class WarDiagram : IAsyncDisposable
             {
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-connector-click"] = nameof(ReceiveOnConnectorClick),
+                ["war-connector-hover"] = nameof(ReceiveOnConnectorHover),
+                ["war-connector-add"] = nameof(ReceiveOnConnectorAdd),
+                ["war-connector-remove"] = nameof(ReceiveOnConnectorRemove),
                 ["war-node-move"] = nameof(ReceiveOnNodeMove),
                 ["war-node-resize"] = nameof(ReceiveOnNodeResize),
                 ["war-shape-change"] = nameof(ReceiveOnShapeChange),
@@ -166,6 +188,13 @@ public partial class WarDiagram : IAsyncDisposable
             ["highlightedIds"] = HighlightedIds,
             ["renderShadows"] = RenderShadows,
             ["highContrast"] = HighContrast,
+            ["connectorDefaults"] = ConnectorDefaults,
+            ["selectedConnectorIds"] = SelectedConnectorIds,
+            ["connectorHitWidth"] = ConnectorHitWidth,
+            ["connectorsSelectable"] = ConnectorsSelectable,
+            ["parallelSpacing"] = ParallelSpacing,
+            ["decoratorScaleWithStroke"] = DecoratorScaleWithStroke,
+            ["dashScaleWithStroke"] = DashScaleWithStroke,
             ["nodes"] = Nodes,
             ["connectors"] = Connectors,
         });
@@ -181,6 +210,30 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnSelectionChange(JsonElement detail)
     {
         await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorClick(WarDiagramConnectorClickDetail detail)
+    {
+        await OnConnectorClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorHover(JsonElement detail)
+    {
+        await OnConnectorHover.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorAdd(JsonElement detail)
+    {
+        await OnConnectorAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorRemove(WarDiagramConnectorRemoveDetail detail)
+    {
+        await OnConnectorRemove.InvokeAsync(detail);
     }
 
     [JSInvokable]

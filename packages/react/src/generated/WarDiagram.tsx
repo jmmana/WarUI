@@ -61,6 +61,15 @@ type NativeElement = HTMLElement & {
   highlightedIds?: string[];
   renderShadows?: boolean;
   highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -108,10 +117,21 @@ export interface WarDiagramProps extends Omit<
   | 'highlightedIds'
   | 'renderShadows'
   | 'highContrast'
+  | 'connectorDefaults'
+  | 'selectedConnectorIds'
+  | 'connectorHitWidth'
+  | 'connectorsSelectable'
+  | 'parallelSpacing'
+  | 'decoratorScaleWithStroke'
+  | 'dashScaleWithStroke'
   | 'nodes'
   | 'connectors'
   | 'onViewportChange'
   | 'onSelectionChange'
+  | 'onConnectorClick'
+  | 'onConnectorHover'
+  | 'onConnectorAdd'
+  | 'onConnectorRemove'
   | 'onNodeMove'
   | 'onNodeResize'
   | 'onShapeChange'
@@ -160,6 +180,15 @@ export interface WarDiagramProps extends Omit<
   highlightedIds?: string[];
   renderShadows?: boolean;
   highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
   onViewportChange?: (
@@ -168,7 +197,15 @@ export interface WarDiagramProps extends Omit<
       viewport: DiagramViewportState;
     }>,
   ) => void;
-  onSelectionChange?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onSelectionChange?: (
+    event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+  ) => void;
+  onConnectorClick?: (event: CustomEvent<{ id: string }>) => void;
+  onConnectorHover?: (event: CustomEvent<{ id: string | null }>) => void;
+  onConnectorAdd?: (
+    event: CustomEvent<{ connector: DiagramConnector }>,
+  ) => void;
+  onConnectorRemove?: (event: CustomEvent<{ id: string }>) => void;
   onNodeMove?: (event: CustomEvent<{ id: string; node: DiagramNode }>) => void;
   onNodeResize?: (
     event: CustomEvent<{
@@ -234,10 +271,21 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       highlightedIds,
       renderShadows,
       highContrast,
+      connectorDefaults,
+      selectedConnectorIds,
+      connectorHitWidth,
+      connectorsSelectable,
+      parallelSpacing,
+      decoratorScaleWithStroke,
+      dashScaleWithStroke,
       nodes,
       connectors,
       onViewportChange,
       onSelectionChange,
+      onConnectorClick,
+      onConnectorHover,
+      onConnectorAdd,
+      onConnectorRemove,
       onNodeMove,
       onNodeResize,
       onShapeChange,
@@ -299,6 +347,19 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (highlightedIds !== undefined) node.highlightedIds = highlightedIds;
       if (renderShadows !== undefined) node.renderShadows = renderShadows;
       if (highContrast !== undefined) node.highContrast = highContrast;
+      if (connectorDefaults !== undefined)
+        node.connectorDefaults = connectorDefaults;
+      if (selectedConnectorIds !== undefined)
+        node.selectedConnectorIds = selectedConnectorIds;
+      if (connectorHitWidth !== undefined)
+        node.connectorHitWidth = connectorHitWidth;
+      if (connectorsSelectable !== undefined)
+        node.connectorsSelectable = connectorsSelectable;
+      if (parallelSpacing !== undefined) node.parallelSpacing = parallelSpacing;
+      if (decoratorScaleWithStroke !== undefined)
+        node.decoratorScaleWithStroke = decoratorScaleWithStroke;
+      if (dashScaleWithStroke !== undefined)
+        node.dashScaleWithStroke = dashScaleWithStroke;
       if (nodes !== undefined) node.nodes = nodes;
       if (connectors !== undefined) node.connectors = connectors;
       const handleonViewportChange = (event: Event) => {
@@ -311,9 +372,27 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       };
       node.addEventListener('war-viewport-change', handleonViewportChange);
       const handleonSelectionChange = (event: Event) => {
-        onSelectionChange?.(event as CustomEvent<{ ids: string[] }>);
+        onSelectionChange?.(
+          event as CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+        );
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);
+      const handleonConnectorClick = (event: Event) => {
+        onConnectorClick?.(event as CustomEvent<{ id: string }>);
+      };
+      node.addEventListener('war-connector-click', handleonConnectorClick);
+      const handleonConnectorHover = (event: Event) => {
+        onConnectorHover?.(event as CustomEvent<{ id: string | null }>);
+      };
+      node.addEventListener('war-connector-hover', handleonConnectorHover);
+      const handleonConnectorAdd = (event: Event) => {
+        onConnectorAdd?.(event as CustomEvent<{ connector: DiagramConnector }>);
+      };
+      node.addEventListener('war-connector-add', handleonConnectorAdd);
+      const handleonConnectorRemove = (event: Event) => {
+        onConnectorRemove?.(event as CustomEvent<{ id: string }>);
+      };
+      node.addEventListener('war-connector-remove', handleonConnectorRemove);
       const handleonNodeMove = (event: Event) => {
         onNodeMove?.(event as CustomEvent<{ id: string; node: DiagramNode }>);
       };
@@ -350,6 +429,13 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.removeEventListener(
           'war-selection-change',
           handleonSelectionChange,
+        );
+        node.removeEventListener('war-connector-click', handleonConnectorClick);
+        node.removeEventListener('war-connector-hover', handleonConnectorHover);
+        node.removeEventListener('war-connector-add', handleonConnectorAdd);
+        node.removeEventListener(
+          'war-connector-remove',
+          handleonConnectorRemove,
         );
         node.removeEventListener('war-node-move', handleonNodeMove);
         node.removeEventListener('war-node-resize', handleonNodeResize);

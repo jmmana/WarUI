@@ -22,6 +22,19 @@ The `@warlockcode/warui-core/diagram` model is framework-independent and has no 
 - `path.ts` validates untrusted path data without touching the DOM and caps its length.
 - Size limits (`minWidth`, `maxWidth`, `minHeight`, `maxHeight`) are applied by `resolveDiagramNodeSize`; when a minimum exceeds its maximum the minimum wins. The model itself stores what it is given.
 
+## Styles
+
+- `style.ts` resolves the node style cascade (theme, shape defaults, named classes, node style, then state styles) and reports the layer each value came from.
+- Paint values come from documents and are treated as untrusted: `sanitizeDiagramPaint` rejects anything that could load a resource or leave its declaration.
+
+## Connector routes
+
+- `routeDiagramConnector` turns a connector and its two nodes into a `DiagramRoute`: points, path data and the position and direction of both ends. It is pure and knows nothing about rendering.
+- A fixed end uses its port position and the side nearest to it; a floating end uses the outline intersection (straight and polyline routes) or the anchor of the side facing the other node (orthogonal and bezier routes).
+- Orthogonal routing joins the two sides with at most four bends and does not avoid obstacles; obstacle avoidance is a separate, later router that can replace `routeDiagramOrthogonal`.
+- Connectors that share both nodes are spread by `groupDiagramParallelConnectors`: straight ones become arcs whose middles are exactly `parallelSpacing` apart; self-loops grow with their index.
+- End decorators are described by `getDiagramDecorator` with their tip at the origin; the drawn line is shortened by the decorator inset, while the reported route ends stay on the node outline.
+
 ## Viewport
 
 - `DiagramViewportState` is `{ x, y, zoom, width, height }`; translation and dimensions use CSS pixels, zoom is screen pixels per model unit.
