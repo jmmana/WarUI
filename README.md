@@ -165,7 +165,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarVirtualScroller | Data & Grids | [#1574](https://github.com/jmmana/warui/issues/1574) | 288 | 0 | ░░░░░░░░░░ 0.0% |
 | WarQueryBuilder | Data & Grids | [#15](https://github.com/jmmana/warui/issues/15) | 754 | 0 | ░░░░░░░░░░ 0.0% |
 | WarDataPager | Data & Grids | [#2559](https://github.com/jmmana/warui/issues/2559) | 108 | 108 | ██████████ 100.0% |
-| WarButton | Buttons & Triggers | [#63](https://github.com/jmmana/warui/issues/63) | 290 | 258 | █████████░ 89.0% |
+| WarButton | Buttons & Triggers | [#63](https://github.com/jmmana/warui/issues/63) | 290 | 253 | █████████░ 87.2% |
 | WarIconButton | Buttons & Triggers | [#2619](https://github.com/jmmana/warui/issues/2619) | 108 | 108 | ██████████ 100.0% |
 | WarToggleButton | Buttons & Triggers | [#2025](https://github.com/jmmana/warui/issues/2025) | 108 | 108 | ██████████ 100.0% |
 | WarButtonGroup | Buttons & Triggers | [#2499](https://github.com/jmmana/warui/issues/2499) | 108 | 108 | ██████████ 100.0% |
