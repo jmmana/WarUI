@@ -96,7 +96,20 @@ jobs:
       - name: Pack Blazor with bundled Web Components
         run: |
           pnpm run generate:blazor-assets
-          grep -q 'war-grid' dotnet/src/WarUI.Blazor/wwwroot/warui.mjs || { echo 'wwwroot/warui.mjs lacks war-grid: run pnpm run generate:blazor-assets'; exit 1; }
+          # war-grid may live in a chunk: follow the static imports of warui.mjs.
+          node -e '
+            const fs = require("node:fs");
+            const dir = "dotnet/src/WarUI.Blazor/wwwroot/";
+            const files = new Set(["warui.mjs"]);
+            let found = false;
+            for (const file of files) {
+              const code = fs.readFileSync(dir + file, "utf8");
+              found ||= code.includes("war-grid");
+              for (const [, next] of code.matchAll(/(?:from|import)\s*["\x27\x60]\.\/([\w.-]+\.mjs)/g))
+                files.add(next);
+            }
+            if (!found) throw new Error("wwwroot/warui.mjs and its imports lack war-grid: run pnpm run generate:blazor-assets");
+          '
           dotnet pack dotnet/src/WarUI.Blazor/WarUI.Blazor.csproj --configuration Release \
             "-p:Version=${WARUI_PACKAGE_VERSION:-0.0.0}" --output "$RUNNER_TEMP/warui-nuget"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
