@@ -48,6 +48,53 @@ type NativeElement = HTMLElement & {
   observeResize?: boolean;
   breakpointSource?: 'container' | 'viewport';
   announceChanges?: boolean;
+  removalStrategy?: 'instant' | 'fade' | 'collapse';
+  virtual?: boolean;
+  overscan?: number;
+  estimateSize?: number;
+  renderBudget?: number;
+  columnsPortrait?: number;
+  columnsLandscape?: number;
+  collapseBelow?: number;
+  overflowMode?: 'hide' | 'show';
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+  printColumns?: number;
+  printTokens?: Record<string, string> | null;
+  dataSaver?: 'auto' | 'on' | 'off';
+  preferReducedData?: boolean;
+  useVisualViewport?: boolean;
+  snapToPixels?: boolean;
+  noJsFallback?: boolean;
+  ssrColumns?: number;
+  preset?: string;
+  spring?: boolean;
+  stiffness?: number;
+  damping?: number;
+  mass?: number;
+  motionFromTokens?: boolean;
+  performanceBudget?: number;
+  scrollAnimation?: 'none' | 'reveal' | 'rise';
+  animationGroup?: string;
+  syncWith?: WarMasonry | null;
+  viewTransition?: boolean;
+  viewTransitionName?: string;
+  sharedElement?: boolean;
+  followPointer?: boolean;
+  dragElasticity?: number;
+  skipLink?: boolean;
+  skipLinkLabel?: string;
+  tokenMap?: Record<string, string> | null;
+  reserveFormatSpace?: boolean;
+  sampleValue?: string;
+  logicalIcons?: boolean;
+  itemDir?: 'inherit' | 'auto';
+  detectLanguage?: boolean;
+  itemLang?: string;
+  deferDuringComposition?: boolean;
+  culturalPacking?: boolean;
+  packPreference?: 'auto' | 'ltr' | 'rtl';
+  scheduler?: 'frame' | 'idle' | 'microtask';
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -86,7 +133,6 @@ type NativeElement = HTMLElement & {
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
-  renderBudget?: number;
   testid?: string | null;
   clock?: (() => number) | null;
 };
@@ -130,6 +176,53 @@ export interface WarMasonryProps extends Omit<
   | 'observeResize'
   | 'breakpointSource'
   | 'announceChanges'
+  | 'removalStrategy'
+  | 'virtual'
+  | 'overscan'
+  | 'estimateSize'
+  | 'renderBudget'
+  | 'columnsPortrait'
+  | 'columnsLandscape'
+  | 'collapseBelow'
+  | 'overflowMode'
+  | 'safeArea'
+  | 'safeAreaPadding'
+  | 'printColumns'
+  | 'printTokens'
+  | 'dataSaver'
+  | 'preferReducedData'
+  | 'useVisualViewport'
+  | 'snapToPixels'
+  | 'noJsFallback'
+  | 'ssrColumns'
+  | 'preset'
+  | 'spring'
+  | 'stiffness'
+  | 'damping'
+  | 'mass'
+  | 'motionFromTokens'
+  | 'performanceBudget'
+  | 'scrollAnimation'
+  | 'animationGroup'
+  | 'syncWith'
+  | 'viewTransition'
+  | 'viewTransitionName'
+  | 'sharedElement'
+  | 'followPointer'
+  | 'dragElasticity'
+  | 'skipLink'
+  | 'skipLinkLabel'
+  | 'tokenMap'
+  | 'reserveFormatSpace'
+  | 'sampleValue'
+  | 'logicalIcons'
+  | 'itemDir'
+  | 'detectLanguage'
+  | 'itemLang'
+  | 'deferDuringComposition'
+  | 'culturalPacking'
+  | 'packPreference'
+  | 'scheduler'
   | 'layoutCount'
   | 'label'
   | 'locale'
@@ -168,7 +261,6 @@ export interface WarMasonryProps extends Omit<
   | 'error'
   | 'emptyContent'
   | 'loadFeature'
-  | 'renderBudget'
   | 'testid'
   | 'clock'
   | 'onLayout'
@@ -218,6 +310,53 @@ export interface WarMasonryProps extends Omit<
   observeResize?: boolean;
   breakpointSource?: 'container' | 'viewport';
   announceChanges?: boolean;
+  removalStrategy?: 'instant' | 'fade' | 'collapse';
+  virtual?: boolean;
+  overscan?: number;
+  estimateSize?: number;
+  renderBudget?: number;
+  columnsPortrait?: number;
+  columnsLandscape?: number;
+  collapseBelow?: number;
+  overflowMode?: 'hide' | 'show';
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+  printColumns?: number;
+  printTokens?: Record<string, string> | null;
+  dataSaver?: 'auto' | 'on' | 'off';
+  preferReducedData?: boolean;
+  useVisualViewport?: boolean;
+  snapToPixels?: boolean;
+  noJsFallback?: boolean;
+  ssrColumns?: number;
+  preset?: string;
+  spring?: boolean;
+  stiffness?: number;
+  damping?: number;
+  mass?: number;
+  motionFromTokens?: boolean;
+  performanceBudget?: number;
+  scrollAnimation?: 'none' | 'reveal' | 'rise';
+  animationGroup?: string;
+  syncWith?: WarMasonry | null;
+  viewTransition?: boolean;
+  viewTransitionName?: string;
+  sharedElement?: boolean;
+  followPointer?: boolean;
+  dragElasticity?: number;
+  skipLink?: boolean;
+  skipLinkLabel?: string;
+  tokenMap?: Record<string, string> | null;
+  reserveFormatSpace?: boolean;
+  sampleValue?: string;
+  logicalIcons?: boolean;
+  itemDir?: 'inherit' | 'auto';
+  detectLanguage?: boolean;
+  itemLang?: string;
+  deferDuringComposition?: boolean;
+  culturalPacking?: boolean;
+  packPreference?: 'auto' | 'ltr' | 'rtl';
+  scheduler?: 'frame' | 'idle' | 'microtask';
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -256,7 +395,6 @@ export interface WarMasonryProps extends Omit<
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
-  renderBudget?: number;
   testid?: string | null;
   clock?: (() => number) | null;
   onLayout?: (event: CustomEvent<unknown>) => void;
@@ -310,6 +448,53 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       observeResize,
       breakpointSource,
       announceChanges,
+      removalStrategy,
+      virtual,
+      overscan,
+      estimateSize,
+      renderBudget,
+      columnsPortrait,
+      columnsLandscape,
+      collapseBelow,
+      overflowMode,
+      safeArea,
+      safeAreaPadding,
+      printColumns,
+      printTokens,
+      dataSaver,
+      preferReducedData,
+      useVisualViewport,
+      snapToPixels,
+      noJsFallback,
+      ssrColumns,
+      preset,
+      spring,
+      stiffness,
+      damping,
+      mass,
+      motionFromTokens,
+      performanceBudget,
+      scrollAnimation,
+      animationGroup,
+      syncWith,
+      viewTransition,
+      viewTransitionName,
+      sharedElement,
+      followPointer,
+      dragElasticity,
+      skipLink,
+      skipLinkLabel,
+      tokenMap,
+      reserveFormatSpace,
+      sampleValue,
+      logicalIcons,
+      itemDir,
+      detectLanguage,
+      itemLang,
+      deferDuringComposition,
+      culturalPacking,
+      packPreference,
+      scheduler,
       layoutCount,
       label,
       locale,
@@ -348,7 +533,6 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       error,
       emptyContent,
       loadFeature,
-      renderBudget,
       testid,
       clock,
       onLayout,
@@ -412,6 +596,61 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       if (breakpointSource !== undefined)
         node.breakpointSource = breakpointSource;
       if (announceChanges !== undefined) node.announceChanges = announceChanges;
+      if (removalStrategy !== undefined) node.removalStrategy = removalStrategy;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (overscan !== undefined) node.overscan = overscan;
+      if (estimateSize !== undefined) node.estimateSize = estimateSize;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (columnsPortrait !== undefined) node.columnsPortrait = columnsPortrait;
+      if (columnsLandscape !== undefined)
+        node.columnsLandscape = columnsLandscape;
+      if (collapseBelow !== undefined) node.collapseBelow = collapseBelow;
+      if (overflowMode !== undefined) node.overflowMode = overflowMode;
+      if (safeArea !== undefined) node.safeArea = safeArea;
+      if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;
+      if (printColumns !== undefined) node.printColumns = printColumns;
+      if (printTokens !== undefined) node.printTokens = printTokens;
+      if (dataSaver !== undefined) node.dataSaver = dataSaver;
+      if (preferReducedData !== undefined)
+        node.preferReducedData = preferReducedData;
+      if (useVisualViewport !== undefined)
+        node.useVisualViewport = useVisualViewport;
+      if (snapToPixels !== undefined) node.snapToPixels = snapToPixels;
+      if (noJsFallback !== undefined) node.noJsFallback = noJsFallback;
+      if (ssrColumns !== undefined) node.ssrColumns = ssrColumns;
+      if (preset !== undefined) node.preset = preset;
+      if (spring !== undefined) node.spring = spring;
+      if (stiffness !== undefined) node.stiffness = stiffness;
+      if (damping !== undefined) node.damping = damping;
+      if (mass !== undefined) node.mass = mass;
+      if (motionFromTokens !== undefined)
+        node.motionFromTokens = motionFromTokens;
+      if (performanceBudget !== undefined)
+        node.performanceBudget = performanceBudget;
+      if (scrollAnimation !== undefined) node.scrollAnimation = scrollAnimation;
+      if (animationGroup !== undefined) node.animationGroup = animationGroup;
+      if (syncWith !== undefined) node.syncWith = syncWith;
+      if (viewTransition !== undefined) node.viewTransition = viewTransition;
+      if (viewTransitionName !== undefined)
+        node.viewTransitionName = viewTransitionName;
+      if (sharedElement !== undefined) node.sharedElement = sharedElement;
+      if (followPointer !== undefined) node.followPointer = followPointer;
+      if (dragElasticity !== undefined) node.dragElasticity = dragElasticity;
+      if (skipLink !== undefined) node.skipLink = skipLink;
+      if (skipLinkLabel !== undefined) node.skipLinkLabel = skipLinkLabel;
+      if (tokenMap !== undefined) node.tokenMap = tokenMap;
+      if (reserveFormatSpace !== undefined)
+        node.reserveFormatSpace = reserveFormatSpace;
+      if (sampleValue !== undefined) node.sampleValue = sampleValue;
+      if (logicalIcons !== undefined) node.logicalIcons = logicalIcons;
+      if (itemDir !== undefined) node.itemDir = itemDir;
+      if (detectLanguage !== undefined) node.detectLanguage = detectLanguage;
+      if (itemLang !== undefined) node.itemLang = itemLang;
+      if (deferDuringComposition !== undefined)
+        node.deferDuringComposition = deferDuringComposition;
+      if (culturalPacking !== undefined) node.culturalPacking = culturalPacking;
+      if (packPreference !== undefined) node.packPreference = packPreference;
+      if (scheduler !== undefined) node.scheduler = scheduler;
       if (layoutCount !== undefined) node.layoutCount = layoutCount;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
@@ -450,7 +689,6 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       if (error !== undefined) node.error = error;
       if (emptyContent !== undefined) node.emptyContent = emptyContent;
       if (loadFeature !== undefined) node.loadFeature = loadFeature;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
       if (testid !== undefined) node.testid = testid;
       if (clock !== undefined) node.clock = clock;
       const handleonLayout = (event: Event) => {

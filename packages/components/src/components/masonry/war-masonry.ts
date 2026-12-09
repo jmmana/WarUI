@@ -8,6 +8,16 @@ import {
   type WarMasonryPackItem,
 } from './masonry-model.js';
 import { masonryStyles } from './masonry-styles.js';
+import {
+  detectScriptLanguage,
+  getMasonryPreset,
+  isRtlLanguage,
+  migrateMasonryTokens,
+  springEasing,
+  type WarMasonryTokenMigration,
+} from './masonry-extras.js';
+
+const groups = new Map<string, Set<WarMasonry>>();
 
 export interface WarMasonryItemData {
   id: string | number;
@@ -123,6 +133,56 @@ export class WarMasonry extends WarKitElement {
     visibilityThreshold: { type: Number, attribute: 'visibility-threshold' },
     observeResize: { type: Boolean, attribute: 'observe-resize' },
     breakpointSource: { attribute: 'breakpoint-source' },
+    removalStrategy: { attribute: 'removal-strategy' },
+    virtual: { type: Boolean },
+    overscan: { type: Number },
+    estimateSize: { type: Number, attribute: 'estimate-size' },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    columnsPortrait: { type: Number, attribute: 'columns-portrait' },
+    columnsLandscape: { type: Number, attribute: 'columns-landscape' },
+    collapseBelow: { type: Number, attribute: 'collapse-below' },
+    overflowMode: { attribute: 'overflow-mode' },
+    safeArea: { type: Boolean, attribute: 'safe-area', reflect: true },
+    safeAreaPadding: { type: Number, attribute: 'safe-area-padding' },
+    printColumns: { type: Number, attribute: 'print-columns' },
+    printTokens: { attribute: false },
+    dataSaver: { attribute: 'data-saver' },
+    preferReducedData: { type: Boolean, attribute: 'prefer-reduced-data' },
+    useVisualViewport: { type: Boolean, attribute: 'use-visual-viewport' },
+    snapToPixels: { type: Boolean, attribute: 'snap-to-pixels' },
+    noJsFallback: { type: Boolean, attribute: 'no-js-fallback', reflect: true },
+    ssrColumns: { type: Number, attribute: 'ssr-columns', reflect: true },
+    preset: { attribute: 'preset' },
+    spring: { type: Boolean },
+    stiffness: { type: Number },
+    damping: { type: Number },
+    mass: { type: Number },
+    motionFromTokens: { type: Boolean, attribute: 'motion-from-tokens' },
+    performanceBudget: { type: Number, attribute: 'performance-budget' },
+    scrollAnimation: { attribute: 'scroll-animation', reflect: true },
+    animationGroup: { attribute: 'animation-group' },
+    syncWith: { attribute: false },
+    viewTransition: { type: Boolean, attribute: 'view-transition' },
+    viewTransitionName: { attribute: 'view-transition-name' },
+    sharedElement: { type: Boolean, attribute: 'shared-element' },
+    followPointer: { type: Boolean, attribute: 'follow-pointer' },
+    dragElasticity: { type: Number, attribute: 'drag-elasticity' },
+    skipLink: { type: Boolean, attribute: 'skip-link' },
+    skipLinkLabel: { attribute: 'skip-link-label' },
+    tokenMap: { attribute: false },
+    reserveFormatSpace: { type: Boolean, attribute: 'reserve-format-space' },
+    sampleValue: { attribute: 'sample-value' },
+    logicalIcons: { type: Boolean, attribute: 'logical-icons', reflect: true },
+    itemDir: { attribute: 'item-dir' },
+    detectLanguage: { type: Boolean, attribute: 'detect-language' },
+    itemLang: { attribute: 'item-lang' },
+    deferDuringComposition: {
+      type: Boolean,
+      attribute: 'defer-during-composition',
+    },
+    culturalPacking: { type: Boolean, attribute: 'cultural-packing' },
+    packPreference: { attribute: 'pack-preference' },
+    scheduler: {},
     announceChanges: { type: Boolean, attribute: 'announce-changes' },
   };
 
@@ -164,6 +224,65 @@ export class WarMasonry extends WarKitElement {
   declare observeResize: boolean;
   declare breakpointSource: 'container' | 'viewport';
   declare announceChanges: boolean;
+  declare removalStrategy: 'instant' | 'fade' | 'collapse';
+  declare virtual: boolean;
+  declare overscan: number;
+  declare estimateSize: number;
+  declare renderBudget: number;
+  declare columnsPortrait: number;
+  declare columnsLandscape: number;
+  declare collapseBelow: number;
+  declare overflowMode: 'hide' | 'show';
+  declare safeArea: boolean;
+  declare safeAreaPadding: number;
+  declare printColumns: number;
+  declare printTokens: Record<string, string> | null;
+  declare dataSaver: 'auto' | 'on' | 'off';
+  declare preferReducedData: boolean;
+  declare useVisualViewport: boolean;
+  declare snapToPixels: boolean;
+  declare noJsFallback: boolean;
+  declare ssrColumns: number;
+  declare preset: string;
+  declare spring: boolean;
+  declare stiffness: number;
+  declare damping: number;
+  declare mass: number;
+  declare motionFromTokens: boolean;
+  declare performanceBudget: number;
+  declare scrollAnimation: 'none' | 'reveal' | 'rise';
+  declare animationGroup: string;
+  declare syncWith: WarMasonry | null;
+  declare viewTransition: boolean;
+  declare viewTransitionName: string;
+  declare sharedElement: boolean;
+  declare followPointer: boolean;
+  declare dragElasticity: number;
+  declare skipLink: boolean;
+  declare skipLinkLabel: string;
+  declare tokenMap: Record<string, string> | null;
+  declare reserveFormatSpace: boolean;
+  declare sampleValue: string;
+  declare logicalIcons: boolean;
+  declare itemDir: 'inherit' | 'auto';
+  declare detectLanguage: boolean;
+  declare itemLang: string;
+  declare deferDuringComposition: boolean;
+  declare culturalPacking: boolean;
+  declare packPreference: 'auto' | 'ltr' | 'rtl';
+  declare scheduler: 'frame' | 'idle' | 'microtask';
+
+  private lastWidth = 0;
+  private lastSequence: HTMLElement[] = [];
+  private printing = false;
+  private degraded = false;
+  private composing = false;
+  private deferred = false;
+  private syncing = false;
+  private idleId = 0;
+  private scrollFrame = 0;
+  private windowRange = { start: 0, end: 0, realised: 0 };
+  private printSaved = new Map<string, string>();
 
   /** How many times the layout was computed. */
   layoutCount = 0;
@@ -225,6 +344,53 @@ export class WarMasonry extends WarKitElement {
     this.observeResize = true;
     this.breakpointSource = 'container';
     this.announceChanges = false;
+    this.removalStrategy = 'instant';
+    this.virtual = false;
+    this.overscan = 300;
+    this.estimateSize = 120;
+    this.renderBudget = 0;
+    this.columnsPortrait = 0;
+    this.columnsLandscape = 0;
+    this.collapseBelow = 0;
+    this.overflowMode = 'hide';
+    this.safeArea = false;
+    this.safeAreaPadding = 0;
+    this.printColumns = 0;
+    this.printTokens = null;
+    this.dataSaver = 'auto';
+    this.preferReducedData = true;
+    this.useVisualViewport = false;
+    this.snapToPixels = false;
+    this.noJsFallback = false;
+    this.ssrColumns = 0;
+    this.preset = '';
+    this.spring = false;
+    this.stiffness = 170;
+    this.damping = 20;
+    this.mass = 1;
+    this.motionFromTokens = false;
+    this.performanceBudget = 0;
+    this.scrollAnimation = 'none';
+    this.animationGroup = '';
+    this.syncWith = null;
+    this.viewTransition = false;
+    this.viewTransitionName = 'masonry';
+    this.sharedElement = false;
+    this.followPointer = true;
+    this.dragElasticity = 1;
+    this.skipLink = false;
+    this.skipLinkLabel = 'Skip masonry';
+    this.tokenMap = null;
+    this.reserveFormatSpace = false;
+    this.sampleValue = '';
+    this.logicalIcons = false;
+    this.itemDir = 'inherit';
+    this.detectLanguage = false;
+    this.itemLang = 'lang';
+    this.deferDuringComposition = false;
+    this.culturalPacking = false;
+    this.packPreference = 'auto';
+    this.scheduler = 'frame';
   }
 
   // ----------------------------------------------------------- lifecycle
@@ -234,6 +400,17 @@ export class WarMasonry extends WarKitElement {
     this.addEventListener('keydown', this.onKey);
     this.addEventListener('pointerdown', this.onPointerDown);
     this.addEventListener('focusin', this.onFocusIn);
+    this.addEventListener('compositionstart', this.onCompose);
+    this.addEventListener('compositionend', this.onCompose);
+    globalThis.addEventListener?.('beforeprint', this.onPrint);
+    globalThis.addEventListener?.('afterprint', this.onPrint);
+    globalThis.addEventListener?.('resize', this.onWindow);
+    globalThis.visualViewport?.addEventListener('resize', this.onWindow);
+    globalThis.addEventListener?.('scroll', this.onScroll, {
+      capture: true,
+      passive: true,
+    });
+    if (this.animationGroup) this.join();
     if (typeof ResizeObserver !== 'undefined') {
       this.sizes = new ResizeObserver((entries) => {
         let changed = false;
@@ -303,6 +480,16 @@ export class WarMasonry extends WarKitElement {
     this.removeEventListener('keydown', this.onKey);
     this.removeEventListener('pointerdown', this.onPointerDown);
     this.removeEventListener('focusin', this.onFocusIn);
+    this.removeEventListener('compositionstart', this.onCompose);
+    this.removeEventListener('compositionend', this.onCompose);
+    globalThis.removeEventListener?.('beforeprint', this.onPrint);
+    globalThis.removeEventListener?.('afterprint', this.onPrint);
+    globalThis.removeEventListener?.('resize', this.onWindow);
+    globalThis.visualViewport?.removeEventListener('resize', this.onWindow);
+    globalThis.removeEventListener?.('scroll', this.onScroll, {
+      capture: true,
+    });
+    this.leave();
     this.sizes?.disconnect();
     this.mutations?.disconnect();
     this.visibility?.disconnect();
@@ -342,6 +529,25 @@ export class WarMasonry extends WarKitElement {
         'breakpointSource',
         'loading',
         'error',
+        'columnsPortrait',
+        'columnsLandscape',
+        'collapseBelow',
+        'overflowMode',
+        'virtual',
+        'overscan',
+        'printColumns',
+        'dataSaver',
+        'useVisualViewport',
+        'snapToPixels',
+        'writingMode',
+        'itemDir',
+        'detectLanguage',
+        'packPreference',
+        'culturalPacking',
+        'viewTransition',
+        'reserveFormatSpace',
+        'sampleValue',
+        'ssrColumns',
       ].includes(String(name)),
     );
     if (changed.has('items')) {
@@ -349,7 +555,293 @@ export class WarMasonry extends WarKitElement {
       if (this.announceChanges)
         this.speak(this.text('kitItems', { count: this.items.length }));
     }
+    if (changed.has('performanceBudget')) this.degraded = false;
+    if (changed.has('animationGroup')) {
+      this.leave();
+      this.join();
+    }
+    if (changed.has('safeAreaPadding'))
+      this.style.setProperty(
+        '--war-masonry-safe-extra',
+        `${this.safeAreaPadding}px`,
+      );
+    if (changed.has('ssrColumns') && this.ssrColumns > 0)
+      this.style.setProperty(
+        '--war-masonry-ssr-columns',
+        String(this.ssrColumns),
+      );
+    if (changed.has('tokenMap')) this.applyTokenMap();
     if (own) this.schedule();
+  }
+
+  // ------------------------------------------------- environment handlers
+
+  private readonly onCompose = (event: Event): void => {
+    this.composing = event.type === 'compositionstart';
+    if (!this.composing && this.deferred) {
+      this.deferred = false;
+      this.schedule();
+    }
+  };
+
+  private readonly onPrint = (event: Event): void => {
+    const on = event.type === 'beforeprint';
+    this.printing = on;
+    if (this.printTokens)
+      for (const [name, value] of Object.entries(this.printTokens)) {
+        const key = name.startsWith('--') ? name : `--war-masonry-${name}`;
+        if (on) {
+          this.printSaved.set(key, this.style.getPropertyValue(key));
+          this.style.setProperty(key, value);
+        } else {
+          const before = this.printSaved.get(key) ?? '';
+          if (before) this.style.setProperty(key, before);
+          else this.style.removeProperty(key);
+        }
+      }
+    if (!on) this.printSaved.clear();
+    this.layout();
+  };
+
+  private readonly onWindow = (): void => {
+    if (
+      this.breakpointSource === 'viewport' ||
+      this.useVisualViewport ||
+      this.snapToPixels
+    )
+      this.schedule();
+  };
+
+  private readonly onScroll = (): void => {
+    if (!this.virtual || this.scrollFrame) return;
+    if (typeof requestAnimationFrame === 'undefined') return;
+    this.scrollFrame = requestAnimationFrame(() => {
+      this.scrollFrame = 0;
+      this.applyWindow(this.lastSequence);
+    });
+  };
+
+  private join(): void {
+    if (!this.animationGroup) return;
+    const set = groups.get(this.animationGroup) ?? new Set<WarMasonry>();
+    set.add(this);
+    groups.set(this.animationGroup, set);
+  }
+
+  private leave(): void {
+    for (const [name, set] of groups) {
+      set.delete(this);
+      if (!set.size) groups.delete(name);
+    }
+  }
+
+  private peers(): WarMasonry[] {
+    const out = [...(groups.get(this.animationGroup) ?? [])];
+    if (this.syncWith) out.push(this.syncWith);
+    return out.filter((peer) => peer !== this);
+  }
+
+  private applyTokenMap(): void {
+    for (const [component, semantic] of Object.entries(this.tokenMap ?? {})) {
+      const name = component.startsWith('--')
+        ? component
+        : `--war-masonry-${component}`;
+      const source = semantic.startsWith('--') ? semantic : `--${semantic}`;
+      this.style.setProperty(name, `var(${source})`);
+    }
+  }
+
+  /** Renames tokens of an older version, applies them and reports the result. */
+  migrateTokens(old: Record<string, string>): WarMasonryTokenMigration {
+    const result = migrateMasonryTokens(old);
+    this.applyBrandTokens(result.tokens);
+    return result;
+  }
+
+  /** Formats a number for the locale of the masonry. */
+  formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
+    return new Intl.NumberFormat(this.language, {
+      numberingSystem: this.numberingSystem || undefined,
+      ...options,
+    }).format(value);
+  }
+
+  /** Formats a date with the locale, time zone and calendar of the masonry. */
+  formatDate(value: Date, options?: Intl.DateTimeFormatOptions): string {
+    return new Intl.DateTimeFormat(this.language, {
+      calendar: this.calendar || undefined,
+      timeZone: this.timeZone || undefined,
+      numberingSystem: this.numberingSystem || undefined,
+      dateStyle: 'medium',
+      ...options,
+    }).format(value);
+  }
+
+  /** Whether the connection or the user asks for less data. */
+  get dataSaving(): boolean {
+    if (this.dataSaver === 'on') return true;
+    if (this.dataSaver === 'off') return false;
+    const connection = (
+      globalThis.navigator as
+        (Navigator & { connection?: { saveData?: boolean } }) | undefined
+    )?.connection;
+    if (connection?.saveData) return true;
+    return (
+      this.preferReducedData &&
+      (globalThis.matchMedia?.('(prefers-reduced-data: reduce)').matches ??
+        false)
+    );
+  }
+
+  /** Device pixels per CSS pixel. */
+  get devicePixelRatio(): number {
+    return globalThis.devicePixelRatio || 1;
+  }
+
+  /** The range of the page that is realised when `virtual` is on. */
+  get renderWindow(): { start: number; end: number; realised: number } {
+    return { ...this.windowRange };
+  }
+
+  private activeColumns(): number {
+    if (this.printing && this.printColumns > 0) return this.printColumns;
+    const portrait = globalThis.matchMedia?.('(orientation: portrait)').matches;
+    const chosen = portrait ? this.columnsPortrait : this.columnsLandscape;
+    return chosen > 0 ? chosen : this.columns;
+  }
+
+  private packRtl(): boolean {
+    if (this.packPreference === 'rtl') return true;
+    if (this.packPreference === 'ltr') return false;
+    if (this.culturalPacking && isRtlLanguage(this.language)) return true;
+    return this.direction === 'rtl';
+  }
+
+  private applyWindow(sequence: HTMLElement[]): void {
+    const container = this.renderRoot.querySelector<HTMLElement>('.container');
+    if (!container || !this.virtual) return;
+    const top = -container.getBoundingClientRect().top;
+    const start = top - this.overscan;
+    const end = top + (globalThis.innerHeight || 0) + this.overscan;
+    let fresh = 0;
+    let realised = 0;
+    for (const element of sequence) {
+      const g = this.geometry.get(element);
+      if (!g) continue;
+      const inside = g.y + g.height >= start && g.y <= end;
+      const hidden = element.hasAttribute('data-unrealised');
+      if (inside && hidden) {
+        if (this.renderBudget > 0 && fresh >= this.renderBudget) {
+          this.onScroll();
+          continue;
+        }
+        fresh++;
+        element.removeAttribute('data-unrealised');
+        this.send('item-realised', { key: g.key });
+      } else if (!inside && !hidden) {
+        element.style.blockSize = `${Math.max(1, g.height)}px`;
+        element.setAttribute('data-unrealised', '');
+        this.send('item-unrealised', { key: g.key });
+      }
+      if (!element.hasAttribute('data-unrealised')) realised++;
+    }
+    this.windowRange = { start, end, realised };
+  }
+
+  private motionSpec(): {
+    duration: number;
+    easing: string;
+    stagger: number;
+    enter: 'none' | 'fade' | 'scale';
+  } {
+    let duration = this.animationDuration;
+    let easing = this.animationEasing;
+    let stagger = this.stagger;
+    let enter = this.enterAnimation;
+    if (this.motionFromTokens) {
+      const style = getComputedStyle(this);
+      const raw = style.getPropertyValue('--war-masonry-duration').trim();
+      const ms = raw.endsWith('ms')
+        ? parseFloat(raw)
+        : raw.endsWith('s')
+          ? parseFloat(raw) * 1000
+          : NaN;
+      if (Number.isFinite(ms)) duration = ms;
+      easing = style.getPropertyValue('--war-masonry-easing').trim() || easing;
+    }
+    const preset = this.preset ? getMasonryPreset(this.preset) : undefined;
+    if (preset) {
+      duration = preset.duration;
+      easing = preset.easing;
+      stagger = preset.stagger ?? stagger;
+      enter = preset.enterAnimation ?? enter;
+    }
+    if (this.spring) {
+      const spring = springEasing({
+        stiffness: this.stiffness,
+        damping: this.damping,
+        mass: this.mass,
+      });
+      duration = spring.duration;
+      easing = spring.easing;
+    }
+    return { duration, easing, stagger, enter };
+  }
+
+  /** Plays the exit animation of an item; resolves when it ends. */
+  animateRemoval(key: string | number): Promise<void> {
+    const element = this.elementOf(key);
+    const at = element ? this.positions.get(element) : undefined;
+    const target = element;
+    if (
+      !element ||
+      !at ||
+      typeof target?.animate !== 'function' ||
+      this.reduced ||
+      this.dataSaving
+    )
+      return Promise.resolve();
+    const place = `translate(${at.x}px, ${at.y}px)`;
+    const { duration, easing } = this.motionSpec();
+    const gone = this.removalStrategy === 'collapse' ? 'scale(0.8)' : '';
+    const animation = target.animate(
+      [
+        { opacity: 1, transform: place },
+        { opacity: 0, transform: `${place} ${gone}` },
+      ],
+      { duration, easing, fill: 'forwards' },
+    );
+    return animation.finished.then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  /** Moves an item from the place of another element into its own place. */
+  morphTo(key: string | number, from: HTMLElement): Animation | undefined {
+    const element = this.elementOf(key);
+    const at = element && this.positions.get(element);
+    if (
+      !element ||
+      !at ||
+      typeof element.animate !== 'function' ||
+      this.reduced
+    )
+      return undefined;
+    const a = element.getBoundingClientRect();
+    const b = from.getBoundingClientRect();
+    const place = `translate(${at.x}px, ${at.y}px)`;
+    const { duration, easing } = this.motionSpec();
+    this.send('morph', { key: String(key) });
+    return element.animate(
+      [
+        {
+          transform: `translate(${at.x + b.left - a.left}px, ${at.y + b.top - a.top}px) scale(${a.width ? b.width / a.width : 1}, ${a.height ? b.height / a.height : 1})`,
+        },
+        { transform: place },
+      ],
+      { duration, easing },
+    );
   }
 
   // ----------------------------------------------------------- elements
@@ -399,6 +891,22 @@ export class WarMasonry extends WarKitElement {
     }
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.go();
+  }
+
+  /** Runs the layout, inside a view transition when asked for. */
+  private go(): void {
+    const doc = this.ownerDocument as Document & {
+      startViewTransition?: (update: () => void) => unknown;
+    };
+    if (
+      this.viewTransition &&
+      !this.reduced &&
+      typeof doc.startViewTransition === 'function'
+    ) {
+      doc.startViewTransition(() => this.run());
+      return;
+    }
     this.run();
   }
 
@@ -426,10 +934,40 @@ export class WarMasonry extends WarKitElement {
 
   private schedule(): void {
     if (this.frame || !this.isConnected) return;
-    if (typeof requestAnimationFrame === 'undefined') return;
+    if (
+      typeof requestAnimationFrame === 'undefined' &&
+      this.scheduler === 'frame'
+    )
+      return;
+    if (this.scheduler === 'microtask') {
+      this.frame = -1;
+      queueMicrotask(() => {
+        if (this.frame === -1) {
+          this.frame = 0;
+          this.go();
+        }
+      });
+      return;
+    }
+    if (
+      this.scheduler === 'idle' &&
+      typeof requestIdleCallback === 'function'
+    ) {
+      this.frame = -1;
+      requestIdleCallback(
+        () => {
+          if (this.frame === -1) {
+            this.frame = 0;
+            this.go();
+          }
+        },
+        { timeout: 200 },
+      );
+      return;
+    }
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
-      this.run();
+      this.go();
     });
   }
 
@@ -482,6 +1020,20 @@ export class WarMasonry extends WarKitElement {
   private sequence(): HTMLElement[] {
     const all = this.everyItem();
     let list = all.filter((element, index) => this.passes(element, index));
+    if (
+      this.collapseBelow > 0 &&
+      this.overflowMode === 'hide' &&
+      this.lastWidth > 0 &&
+      this.lastWidth < this.collapseBelow
+    )
+      list = list.filter(
+        (element) =>
+          Number(
+            this.payload.get(element)?.priority ??
+              element.dataset.priority ??
+              1,
+          ) <= 1,
+      );
     for (const element of all) element.hidden = !list.includes(element);
     // Explicit `order` places items first, like CSS order.
     const orderOf = (element: HTMLElement) =>
@@ -509,13 +1061,26 @@ export class WarMasonry extends WarKitElement {
     if (!this.isConnected) return;
     const container = this.renderRoot.querySelector<HTMLElement>('.container');
     if (!container) return;
+    if (this.composing && this.deferDuringComposition) {
+      this.deferred = true;
+      return;
+    }
+    const started = globalThis.performance?.now() ?? 0;
     this.layoutCount++;
-    const horizontal = this.orientation === 'horizontal';
-    const rtl = this.direction === 'rtl';
+    const horizontal =
+      this.orientation === 'horizontal' ||
+      this.writingMode.startsWith('vertical');
+    const rtl = this.packRtl();
+    this.toggleAttribute('data-rtl', rtl);
+    container.style.writingMode =
+      this.writingMode === 'horizontal-tb' ? '' : this.writingMode;
     const width =
       this.breakpointSource === 'viewport'
-        ? (globalThis.innerWidth ?? 0)
+        ? this.useVisualViewport
+          ? (globalThis.visualViewport?.width ?? globalThis.innerWidth ?? 0)
+          : (globalThis.innerWidth ?? 0)
         : container.clientWidth;
+    this.lastWidth = width;
     const gaps = this.effectiveGap(width);
     const sequence = this.sequence();
     const total = sequence.length;
@@ -551,13 +1116,14 @@ export class WarMasonry extends WarKitElement {
       trackSize = rowSize;
     } else {
       tracks = resolveTracks(width, {
-        columns: this.columns,
+        columns: this.activeColumns(),
         breakpoints: this.breakpoints,
         minWidth: this.minColumnWidth,
         maxWidth: this.maxColumnWidth,
         maxTracks: this.maxColumns,
         gap: gaps.column,
       });
+      if (width === 0 && this.ssrColumns > 0) tracks = this.ssrColumns;
       trackSize = Math.max(0, (width - gaps.column * (tracks - 1)) / tracks);
     }
     void maxSpan;
@@ -580,9 +1146,49 @@ export class WarMasonry extends WarKitElement {
       } else {
         element.style.inlineSize = `${along}px`;
         element.style.maxInlineSize = '';
-        element.style.blockSize = fixed ? `${fixed}px` : '';
+        const known = this.heights.get(element) ?? 0;
+        element.style.blockSize = fixed
+          ? `${fixed}px`
+          : this.virtual && element.hasAttribute('data-unrealised')
+            ? `${known > 0 ? known : this.estimateSize}px`
+            : '';
       }
       element.style.aspectRatio = ratio > 0 ? String(ratio) : '';
+      if (this.itemDir === 'auto') element.setAttribute('dir', 'auto');
+      if (this.detectLanguage || this.itemLang) {
+        const own = this.payload.get(element)?.[this.itemLang];
+        const text = element.textContent ?? '';
+        const lang =
+          typeof own === 'string'
+            ? own
+            : this.detectLanguage
+              ? detectScriptLanguage(text)
+              : undefined;
+        if (
+          lang &&
+          (!element.hasAttribute('lang') ||
+            element.hasAttribute('data-lang-auto'))
+        ) {
+          element.setAttribute('lang', lang);
+          element.setAttribute('data-lang-auto', '');
+        }
+      }
+      if (this.reserveFormatSpace && this.sampleValue)
+        for (const slot of element.querySelectorAll<HTMLElement>(
+          '[data-format]',
+        ))
+          slot.style.minInlineSize = `${this.sampleValue.length}ch`;
+      if (this.viewTransition || this.sharedElement) {
+        const id = element.dataset.transitionId;
+        const name =
+          this.sharedElement && id
+            ? id
+            : `${this.viewTransitionName}-${this.keyOf(element)}`;
+        element.style.setProperty(
+          'view-transition-name',
+          name.replace(/[^a-zA-Z0-9_-]/g, '-'),
+        );
+      }
     });
     const sizes = sequence.map((element) =>
       horizontal ? element.offsetWidth : element.offsetHeight,
@@ -622,12 +1228,22 @@ export class WarMasonry extends WarKitElement {
         (place.span - 1) * (horizontal ? gaps.row : gaps.column);
       let x = horizontal ? place.offset : across;
       const y = horizontal ? across : place.offset;
+      void y;
       const w = horizontal ? place.size : sizeAcross;
       const h = horizontal ? sizeAcross : place.size;
       if (rtl) x = (horizontal ? packed.length : width) - x - w;
-      const to = { x, y };
+      if (this.snapToPixels) {
+        const ratio = this.devicePixelRatio;
+        x = Math.round(x * ratio) / ratio;
+      }
+      const to = {
+        x,
+        y: this.snapToPixels
+          ? Math.round(y * this.devicePixelRatio) / this.devicePixelRatio
+          : y,
+      };
       const from = this.positions.get(element);
-      element.style.transform = `translate(${x}px, ${y}px)`;
+      element.style.transform = `translate(${to.x}px, ${to.y}px)`;
       this.positions.set(element, to);
       this.heights.set(element, place.size);
       this.geometry.set(element, {
@@ -652,13 +1268,31 @@ export class WarMasonry extends WarKitElement {
       container.style.inlineSize = '';
       this.style.overflowX = '';
     }
-    this.play(moves);
+    this.lastSequence = sequence;
+    this.applyWindow(sequence);
+    this.toggleAttribute('data-ready', true);
+    if (!this.viewTransition) this.play(moves);
     this.watch();
     for (const element of this.everyItem())
       if (!this.sizes || this.heights.has(element)) {
         this.sizes?.observe(element);
         this.visibility?.observe(element);
       }
+    const spent = (globalThis.performance?.now() ?? 0) - started;
+    if (this.performanceBudget > 0 && spent > this.performanceBudget) {
+      this.degraded = true;
+      this.send('budget-exceeded', {
+        duration: spent,
+        budget: this.performanceBudget,
+      });
+    }
+    if (this.animationGroup || this.syncWith)
+      for (const peer of this.peers())
+        if (!peer.syncing && !this.syncing) {
+          peer.syncing = true;
+          peer.layout();
+          peer.syncing = false;
+        }
     this.send('layout', {
       columns: tracks,
       lengths: this.lengths,
@@ -674,7 +1308,15 @@ export class WarMasonry extends WarKitElement {
       to: { x: number; y: number };
     }[],
   ): void {
-    if (!this.animated || this.reduced || this.animationDuration <= 0) return;
+    const motion = this.motionSpec();
+    if (
+      !this.animated ||
+      this.reduced ||
+      this.dataSaving ||
+      this.degraded ||
+      motion.duration <= 0
+    )
+      return;
     const order = moves.length;
     const animations: Animation[] = [];
     moves.forEach(({ element, from, to }, index) => {
@@ -687,21 +1329,21 @@ export class WarMasonry extends WarKitElement {
             ? Math.abs(index - (order - 1) / 2)
             : index;
       const options: KeyframeAnimationOptions = {
-        duration: this.animationDuration,
-        easing: this.animationEasing,
-        delay: rank * this.stagger,
+        duration: motion.duration,
+        easing: motion.easing,
+        delay: rank * motion.stagger,
         fill: 'backwards',
       };
       const place = (point: { x: number; y: number }) =>
         `translate(${point.x}px, ${point.y}px)`;
       if (!from) {
-        if (this.enterAnimation === 'none') return;
+        if (motion.enter === 'none') return;
         animations.push(
           target.animate(
             [
               {
                 opacity: 0,
-                transform: `${place(to)} ${this.enterAnimation === 'scale' ? 'scale(0.85)' : ''}`,
+                transform: `${place(to)} ${motion.enter === 'scale' ? 'scale(0.85)' : ''}`,
               },
               { opacity: 1, transform: place(to) },
             ],
@@ -808,6 +1450,29 @@ export class WarMasonry extends WarKitElement {
   }
 
   removeItem(key: string | number): void {
+    const element = this.elementOf(key);
+    if (!element) return;
+    if (
+      this.removalStrategy !== 'instant' &&
+      this.animated &&
+      !this.reduced &&
+      !this.dataSaving
+    ) {
+      if (
+        !this.send(
+          'item-remove',
+          { key: String(key), strategy: this.removalStrategy },
+          true,
+        )
+      )
+        return;
+      void this.animateRemoval(key).then(() => this.finishRemoval(key));
+      return;
+    }
+    this.finishRemoval(key);
+  }
+
+  private finishRemoval(key: string | number): void {
     const element = this.elementOf(key);
     if (!element) return;
     const keep = element.contains(this.ownerDocument.activeElement)
@@ -1027,12 +1692,13 @@ export class WarMasonry extends WarKitElement {
     const base = this.positions.get(element) ?? { x: 0, y: 0 };
     let moved = false;
     const move = (e: PointerEvent) => {
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
+      const dx = (e.clientX - start.x) * this.dragElasticity;
+      const dy = (e.clientY - start.y) * this.dragElasticity;
       if (!moved && Math.hypot(dx, dy) < 5) return;
       moved = true;
       element.setAttribute('data-grabbed', '');
-      element.style.transform = `translate(${base.x + dx}px, ${base.y + dy}px)`;
+      if (this.followPointer)
+        element.style.transform = `translate(${base.x + dx}px, ${base.y + dy}px)`;
     };
     const up = (e: PointerEvent) => {
       this.ownerDocument.removeEventListener('pointermove', move);
@@ -1167,7 +1833,20 @@ export class WarMasonry extends WarKitElement {
     const status =
       this.error || this.loading || empty ? this.renderStatus(empty) : null;
     return this.kit(
-      html`<div
+      html`${
+          this.skipLink
+            ? html`<a
+                class="skip"
+                href="#after"
+                @click=${(event: Event) => {
+                  event.preventDefault();
+                  this.renderRoot.querySelector<HTMLElement>('#after')?.focus();
+                }}
+                >${this.skipLinkLabel}</a
+              >`
+            : nothing
+        }
+        <div
           class="container"
           part="container"
           role="list"
@@ -1194,6 +1873,7 @@ export class WarMasonry extends WarKitElement {
               </p>`
             : nothing
         }
+        ${this.skipLink ? html`<span id="after" tabindex="-1"></span>` : nothing}
         ${this.renderExtras()}`,
     );
   }
