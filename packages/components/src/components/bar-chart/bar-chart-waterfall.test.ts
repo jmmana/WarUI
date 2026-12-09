@@ -43,3 +43,27 @@ describe('waterfall layout', () => {
     expect(waterfallConnectors(shapes, false)).toHaveLength(4);
   });
 });
+
+describe('diverging stacks', () => {
+  it('splits the neutral segment across the centre', () => {
+    const { shapes, scale } = barLayout({
+      data: [{ a: 20, n: 30, b: 50 }],
+      keys: ['a', 'n', 'b'],
+      stacks: ['', '', ''],
+      horizontal: true,
+      width: 400,
+      height: 100,
+      ratio: 0.8,
+      tickCount: 5,
+      labelLength: () => 2,
+      diverge: {
+        sides: ['negative', 'neutral', 'positive'],
+        neutralSplit: true,
+      },
+    });
+    const left = (i: number) => shapes[i]!.x;
+    expect(left(1)).toBeCloseTo(scale(-15));
+    expect(left(2)).toBeCloseTo(scale(15));
+    expect(left(0)).toBeCloseTo(scale(-35));
+  });
+});

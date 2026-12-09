@@ -127,6 +127,11 @@ export function barLayout(input: {
   minLength?: number;
   collapse?: boolean;
   /** Floats each bar from the running total of the first series. */
+  /** Centres stacks: `negative` series extend one way, `positive` the other. */
+  diverge?: {
+    sides: ('negative' | 'neutral' | 'positive' | undefined)[];
+    neutralSplit: boolean;
+  };
   waterfall?: (datum: unknown) => 'delta' | 'subtotal' | 'total';
 }) {
   const { data, keys, stacks, horizontal, width, height } = input;
@@ -180,10 +185,37 @@ export function barLayout(input: {
         (a, b) => sign * (read(datum, keys[a]!) - read(datum, keys[b]!)),
       );
     }
+    const side = input.diverge;
+    const neutral = side
+      ? order.reduce(
+          (sum, i) =>
+            side.sides[i] === 'neutral'
+              ? sum + (read(datum, keys[i]!) || 0)
+              : sum,
+          0,
+        )
+      : 0;
+    // Neutral responses straddle the centre, or sit to its right.
+    const reach = { negative: 0, positive: 0, neutral: 0 };
+    if (side?.neutralSplit) {
+      reach.negative = -neutral / 2;
+      reach.positive = neutral / 2;
+      reach.neutral = -neutral / 2;
+    } else reach.positive = neutral;
     for (const series of order) {
       const value = read(datum, keys[series]!);
       if (!Number.isFinite(value)) continue;
       const slot = slotOf[series]!;
+      if (side) {
+        const role = side.sides[series] ?? 'positive';
+        const from = reach[role];
+        const to = role === 'negative' ? from - Math.abs(value) : from + Math.abs(value);
+        reach[role] = to;
+        values.push(from, to);
+        spans.push({ id: `${category}-${series}`, category, series, datum, value });
+        ranges.push([from, to]);
+        continue;
+      }
       const stacked = stacks[series] !== undefined;
       const lowKey = input.lowKeys?.[series];
       let from = base;

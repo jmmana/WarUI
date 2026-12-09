@@ -375,6 +375,8 @@ export class WarBarChart extends WarElement {
     baselineLine: { attribute: false },
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
     waterfall: { attribute: false },
+    stackOffset: { attribute: 'stack-offset' },
+    neutralSplit: { type: Boolean, attribute: 'neutral-split' },
     stackLabels: { attribute: false },
     stackOrder: { attribute: 'stack-order' },
     collapseEmptySlots: { type: Boolean, attribute: 'collapse-empty-slots' },
@@ -924,6 +926,8 @@ export class WarBarChart extends WarElement {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -977,6 +981,10 @@ export class WarBarChart extends WarElement {
     | 'percent'
     | 'overlapped'
     | 'waterfall';
+  /** `centered` diverges `series.divergeSide` stacks around zero. */
+  declare stackOffset: 'none' | 'centered';
+  /** Splits the neutral segment of a centred stack across the centre. */
+  declare neutralSplit: boolean;
   /** Colours, totals and connectors of `layout='waterfall'`. */
   declare waterfall: WarBarChartWaterfall | undefined;
   /** Width divided by height; overrides `height`. */
@@ -2238,6 +2246,8 @@ export class WarBarChart extends WarElement {
     this.baseline = 0;
     this.stackTotals = false;
     this.waterfall = undefined;
+    this.stackOffset = 'none';
+    this.neutralSplit = true;
     this.stackOrder = 'none';
     this.collapseEmptySlots = false;
     this.nullPolicy = 'gap';
@@ -3770,6 +3780,13 @@ export class WarBarChart extends WarElement {
                 readPath((row as WarBarChartRow).datum, s.lowKey!),
         ),
         stackOrder: this.stackOrder,
+        diverge:
+          this.stackOffset === 'centered' && this.isStacked
+            ? {
+                sides: visible.map((s) => s.divergeSide),
+                neutralSplit: this.neutralSplit,
+              }
+            : undefined,
         waterfall:
           this.layout === 'waterfall'
             ? (datum) => waterfallRole(datum, this.waterfall ?? {})
