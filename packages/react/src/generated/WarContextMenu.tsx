@@ -55,6 +55,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -236,6 +240,10 @@ export interface WarContextMenuProps extends Omit<
   | 'values'
   | 'defaultValue'
   | 'closeOnSelect'
+  | 'menuBar'
+  | 'brand'
+  | 'lazyPanel'
+  | 'hoverSwitch'
   | 'minSelected'
   | 'maxSelected'
   | 'limitMessage'
@@ -430,6 +438,10 @@ export interface WarContextMenuProps extends Omit<
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -640,6 +652,10 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       values,
       defaultValue,
       closeOnSelect,
+      menuBar,
+      brand,
+      lazyPanel,
+      hoverSwitch,
       minSelected,
       maxSelected,
       limitMessage,
@@ -844,6 +860,10 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       if (values !== undefined) node.values = values;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+      if (menuBar !== undefined) node.menuBar = menuBar;
+      if (brand !== undefined) node.brand = brand;
+      if (lazyPanel !== undefined) node.lazyPanel = lazyPanel;
+      if (hoverSwitch !== undefined) node.hoverSwitch = hoverSwitch;
       if (minSelected !== undefined) node.minSelected = minSelected;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;
       if (limitMessage !== undefined) node.limitMessage = limitMessage;
