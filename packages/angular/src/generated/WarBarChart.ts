@@ -35,6 +35,7 @@ import type {
   WarBarChartHover,
   WarBarChartInteraction,
   WarBarChartLegend,
+  WarBarChartLimits,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
   WarBarChartMessages,
@@ -60,6 +61,7 @@ import type {
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
   WarBarChartViewport,
+  WarBarChartWaterfall,
   WarBarChartZoom,
 } from '@warlockcode/warui';
 
@@ -90,6 +92,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -121,7 +125,12 @@ type NativeElement = HTMLElement & {
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
-  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  limits?: WarBarChartLimits | undefined;
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  stackOffset?: 'none' | 'centered';
+  neutralSplit?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -268,6 +277,8 @@ type NativeElement = HTMLElement & {
       (war-render-complete)="handleonRenderComplete($event)"
       (war-plugin-error)="handleonPluginError($event)"
       (war-resize)="handleonResize($event)"
+      (war-limit-exceeded)="handleonLimitExceeded($event)"
+      (war-options-ignored)="handleonOptionsIgnored($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
       (war-animation-end)="handleonAnimationEnd($event)"
@@ -317,6 +328,8 @@ export class WarBarChart {
       stack?: string;
       /** Field of the start value, which makes floating range bars. */
       lowKey?: WarBarChartAccessor;
+      /** Side of the centre of a `stackOffset='centered'` stack. */
+      divergeSide?: 'negative' | 'neutral' | 'positive';
       /** Texture that tells the series apart without color. */
       pattern?: 'diagonal' | 'dots' | 'horizontal';
       /** False starts the series hidden. */
@@ -356,7 +369,14 @@ export class WarBarChart {
     'none' | 'percentOfTotal' | 'percentOfCategory'
   >();
   readonly showDataTable = input<boolean>();
-  readonly layout = input<'grouped' | 'stacked' | 'percent' | 'overlapped'>();
+  readonly layout = input<
+    'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall'
+  >();
+  readonly limits = input<WarBarChartLimits | undefined>();
+  readonly fillMissing = input<'gap' | 'zero' | 'collapse'>();
+  readonly stackOffset = input<'none' | 'centered'>();
+  readonly neutralSplit = input<boolean>();
+  readonly waterfall = input<WarBarChartWaterfall | undefined>();
   readonly aspectRatio = input<number | undefined>();
   readonly minHeight = input<number | undefined>();
   readonly maxHeight = input<number | undefined>();
@@ -509,6 +529,8 @@ export class WarBarChart {
   readonly renderComplete = output<CustomEvent<unknown>>();
   readonly pluginError = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
+  readonly limitExceeded = output<CustomEvent<unknown>>();
+  readonly optionsIgnored = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
   readonly animationEnd = output<CustomEvent<unknown>>();
@@ -601,6 +623,16 @@ export class WarBarChart {
       if (showDataTable !== undefined) control.showDataTable = showDataTable;
       const layout = this.layout();
       if (layout !== undefined) control.layout = layout;
+      const limits = this.limits();
+      if (limits !== undefined) control.limits = limits;
+      const fillMissing = this.fillMissing();
+      if (fillMissing !== undefined) control.fillMissing = fillMissing;
+      const stackOffset = this.stackOffset();
+      if (stackOffset !== undefined) control.stackOffset = stackOffset;
+      const neutralSplit = this.neutralSplit();
+      if (neutralSplit !== undefined) control.neutralSplit = neutralSplit;
+      const waterfall = this.waterfall();
+      if (waterfall !== undefined) control.waterfall = waterfall;
       const aspectRatio = this.aspectRatio();
       if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
       const minHeight = this.minHeight();
@@ -981,6 +1013,18 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.resize.emit(customEvent);
+  }
+
+  protected handleonLimitExceeded(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.limitExceeded.emit(customEvent);
+  }
+
+  protected handleonOptionsIgnored(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.optionsIgnored.emit(customEvent);
   }
 
   protected handleonDataWarning(event: Event): void {
