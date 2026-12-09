@@ -52,6 +52,8 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? MotionPolicy { get; set; }
     [Parameter] public double? MotionDuration { get; set; }
     [Parameter] public string? MotionEasing { get; set; }
+    [Parameter] public bool? Motion { get; set; }
+    [Parameter] public bool? AnimatedEdges { get; set; }
     [Parameter] public string? RelationshipRouting { get; set; }
     [Parameter] public bool? AllowSelfReference { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
@@ -90,6 +92,8 @@ public partial class WarDiagram : IAsyncDisposable
         ["motion-policy"] = MotionPolicy,
         ["motion-duration"] = MotionDuration,
         ["motion-easing"] = MotionEasing,
+        ["motion"] = Motion,
+        ["animated-edges"] = AnimatedEdges,
         ["relationship-routing"] = RelationshipRouting,
         ["allow-self-reference"] = AllowSelfReference,
     };
@@ -145,6 +149,8 @@ public partial class WarDiagram : IAsyncDisposable
             ["motionPolicy"] = MotionPolicy,
             ["motionDuration"] = MotionDuration,
             ["motionEasing"] = MotionEasing,
+            ["motion"] = Motion,
+            ["animatedEdges"] = AnimatedEdges,
             ["relationshipRouting"] = RelationshipRouting,
             ["allowSelfReference"] = AllowSelfReference,
         });

@@ -685,3 +685,28 @@ test('ER editing API changes relationships and columns with undo and redo', asyn
   ]);
   expect(element.removeRelationship('missing')).toBe(false);
 });
+
+test('ER connection effect plays only when motion is allowed', async () => {
+  const element = await mount();
+  element.motionPolicy = 'always';
+  const a = element.addTable({ x: 0, y: 0 });
+  const b = element.addTable({ x: 400, y: 0 });
+  element.connectPorts(
+    { nodeId: a, portId: 'id:r' },
+    { nodeId: b, portId: 'id:l' },
+  );
+  await element.updateComplete;
+  expect(element.shadowRoot?.querySelectorAll('.er-ripple')).toHaveLength(6);
+  expect(element.shadowRoot?.querySelector('.er-edge.drawing')).not.toBeNull();
+  const quiet = await mount();
+  quiet.motion = false;
+  quiet.motionPolicy = 'always';
+  const c = quiet.addTable({ x: 0, y: 0 });
+  const d = quiet.addTable({ x: 400, y: 0 });
+  quiet.connectPorts(
+    { nodeId: c, portId: 'id:r' },
+    { nodeId: d, portId: 'id:l' },
+  );
+  await quiet.updateComplete;
+  expect(quiet.shadowRoot?.querySelectorAll('.er-ripple')).toHaveLength(0);
+});

@@ -114,6 +114,14 @@ export class WarDiagram extends WarElement {
     relationshipRouting: { attribute: 'relationship-routing' },
     allowSelfReference: { type: Boolean, attribute: 'allow-self-reference' },
     connectPreview: { state: true },
+    motion: {
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value !== 'false' && value !== 'off' && value !== '0',
+      },
+    },
+    animatedEdges: { type: Boolean, attribute: 'animated-edges' },
+    effect: { state: true },
     selectedEdgeId: { state: true },
     editor: { state: true },
     animationEnabled: { state: true },
@@ -330,6 +338,61 @@ export class WarDiagram extends WarElement {
         stroke: var(--war-color-on-surface);
         stroke-width: 2;
       }
+      .er-edge.drawing {
+        stroke-dasharray: 1;
+        animation: er-draw 0.9s ease-out both;
+      }
+      .er-edge.flow {
+        stroke-dasharray: 8 6;
+        animation: er-flow 0.8s linear infinite;
+      }
+      .er-ripple {
+        fill: none;
+        stroke: var(--war-color-primary);
+        stroke-width: 2;
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: er-ripple 1s ease-out both;
+      }
+      .er-dot {
+        fill: var(--war-color-primary);
+        stroke: var(--war-color-surface);
+        stroke-width: 1.5;
+      }
+      @keyframes er-draw {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes er-flow {
+        to {
+          stroke-dashoffset: -14;
+        }
+      }
+      @keyframes er-ripple {
+        0% {
+          opacity: 0.9;
+          transform: scale(0.4);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(5);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .er-ripple,
+        .er-edge.drawing,
+        .er-edge.flow {
+          animation: none;
+        }
+        .er-effect {
+          display: none;
+        }
+      }
       .er-edge.selected {
         stroke: var(--war-color-focus-ring);
         stroke-width: 3;
@@ -475,6 +538,11 @@ export class WarDiagram extends WarElement {
   declare motionPolicy: 'system' | 'always' | 'never';
   declare motionDuration: number;
   declare motionEasing: string;
+  declare motion: boolean;
+  declare animatedEdges: boolean;
+  declare private effect:
+    { id: string; a: DiagramPoint; b: DiagramPoint } | undefined;
+  private effectTimer: ReturnType<typeof setTimeout> | undefined;
   declare relationshipRouting: 'orthogonal' | 'curved' | 'straight';
   declare allowSelfReference: boolean;
   declare private connectPreview:
@@ -560,6 +628,8 @@ export class WarDiagram extends WarElement {
     this.motionPolicy = 'system';
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
+    this.motion = true;
+    this.animatedEdges = false;
     this.relationshipRouting = 'orthogonal';
     this.allowSelfReference = false;
     this.animationEnabled = false;
@@ -1456,6 +1526,7 @@ export class WarDiagram extends WarElement {
     }
     this.record();
     this.replaceConnector({ ...connector, source, target });
+    this.playConnectEffect({ ...connector, source, target });
     this.emit('relationship-change', {
       id: connector.id,
       connector: this.model.connectors.find((c) => c.id === connector.id),
@@ -1880,6 +1951,7 @@ export class WarDiagram extends WarElement {
     this.record();
     this.model.addConnector(connector);
     this.requestUpdate();
+    this.playConnectEffect(connector);
     this.emit('relationship-create', { id, connector });
     return id;
   }
@@ -1910,10 +1982,65 @@ export class WarDiagram extends WarElement {
     const label = connector.data?.label;
     const isSelected = this.selectedEdgeId === connector.id;
     return svg`<g class="er-relationship" data-connector-id=${connector.id}>
-      <path class=${`er-edge${isSelected ? ' selected' : ''}${connector.data?.identifying === false ? ' non-identifying' : ''}`} d=${route.d}></path>
+      <path pathLength="1" class=${`er-edge${this.effect?.id === connector.id ? ' drawing' : ''}${this.animatedEdges && this.motionAllowed() ? ' flow' : ''}${isSelected ? ' selected' : ''}${connector.data?.identifying === false ? ' non-identifying' : ''}`} d=${route.d}></path>
       <path class="er-edge-hit" d=${route.d}></path>
       ${marker('source')}${marker('target')}
       ${typeof label === 'string' && label ? svg`<text class="er-label" x=${route.mid.x} y=${route.mid.y - 6}>${label}</text>` : ''}
+    </g>`;
+  }
+
+  /** True when connection effects may play: `motion` is on and the user does not prefer reduced motion. */
+  private motionAllowed(): boolean {
+    if (!this.motion || this.motionPolicy === 'never') return false;
+    if (this.motionPolicy === 'always') return true;
+    return !(
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false
+    );
+  }
+
+  private playConnectEffect(connector: DiagramConnector): void {
+    if (!this.motionAllowed()) return;
+    const source = this.model.getNode(connector.source.nodeId);
+    const target = this.model.getNode(connector.target.nodeId);
+    if (!source || !target) return;
+    clearTimeout(this.effectTimer);
+    this.effect = {
+      id: connector.id,
+      a: erPortPoint(source, connector.source.portId),
+      b: erPortPoint(target, connector.target.portId),
+    };
+    this.effectTimer = setTimeout(() => {
+      this.effect = undefined;
+    }, 1600);
+  }
+
+  private renderEffect() {
+    const fx = this.effect;
+    if (!fx) return '';
+    const ripple = (c: DiagramPoint, key: string) =>
+      [0, 1, 2].map(
+        (i) =>
+          svg`<circle class="er-ripple" cx=${c.x} cy=${c.y} r="6" style=${`animation-delay:${i * 180}ms`} data-fx=${key}></circle>`,
+      );
+    const connector = this.model.connectors.find((c) => c.id === fx.id);
+    const nodeById = new Map(this.model.nodes.map((n) => [n.id, n]));
+    const src = connector && nodeById.get(connector.source.nodeId);
+    const tgt = connector && nodeById.get(connector.target.nodeId);
+    const route =
+      connector && src && tgt
+        ? routeErRelationship(
+            erPortPoint(src, connector.source.portId),
+            erPortSide(connector.source.portId),
+            erPortPoint(tgt, connector.target.portId),
+            erPortSide(connector.target.portId),
+            this.relationshipRouting,
+          )
+        : undefined;
+    return svg`<g class="er-effect" pointer-events="none">
+      ${ripple(fx.a, 'source')}${ripple(fx.b, 'target')}
+      ${route ? svg`<circle class="er-dot" r="4"><animateMotion dur="0.9s" begin="0s" fill="freeze" path=${route.d}></animateMotion></circle>` : ''}
     </g>`;
   }
 
@@ -2220,7 +2347,7 @@ export class WarDiagram extends WarElement {
               </g>
             `,
             )}
-            ${this.renderEdgeHandles(nodeById)}
+            ${this.renderEdgeHandles(nodeById)} ${this.renderEffect()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>
         </svg>

@@ -51,6 +51,8 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  motion?: boolean;
+  animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
 };
@@ -108,6 +110,8 @@ export class WarDiagram {
   readonly motionPolicy = input<'system' | 'always' | 'never'>();
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
+  readonly motion = input<boolean>();
+  readonly animatedEdges = input<boolean>();
   readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
   readonly allowSelfReference = input<boolean>();
   readonly viewportChange = output<
@@ -203,6 +207,10 @@ export class WarDiagram {
       if (motionDuration !== undefined) control.motionDuration = motionDuration;
       const motionEasing = this.motionEasing();
       if (motionEasing !== undefined) control.motionEasing = motionEasing;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const animatedEdges = this.animatedEdges();
+      if (animatedEdges !== undefined) control.animatedEdges = animatedEdges;
       const relationshipRouting = this.relationshipRouting();
       if (relationshipRouting !== undefined)
         control.relationshipRouting = relationshipRouting;
