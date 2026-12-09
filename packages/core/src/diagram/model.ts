@@ -1,3 +1,4 @@
+import type { DiagramNodeLabel } from './labels.js';
 import type { DiagramNodeStyle } from './style.js';
 
 /** JSON-compatible value stored by a diagram. */
@@ -65,6 +66,8 @@ export interface DiagramNode extends DiagramRect {
   maxWidth?: number;
   maxHeight?: number;
   ports?: DiagramPort[];
+  /** Texts of the node; see `diagramNodeLabels`. */
+  labels?: DiagramNodeLabel[];
   data?: Record<string, DiagramJsonValue>;
 }
 

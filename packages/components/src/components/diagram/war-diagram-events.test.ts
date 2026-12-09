@@ -332,3 +332,57 @@ test('DIAG-A20-F03 an item removed while hovered emits leave', async () => {
   await element.updateComplete;
   expect(leave).toHaveLength(1);
 });
+
+// ---- DIAG-A05-F03 multiple labels per node ----
+import { diagramLabelAccessibility, diagramNodeLabels, getDiagramLabel, placeDiagramLabel } from '@warlockcode/warui-core';
+
+test('DIAG-A05-F03 a node supports at least 10 labels addressable by stable id', async () => {
+  const element = await mount();
+  const labels = Array.from({ length: 12 }, (_, i) => ({ id: `l${i}`, text: `T${i}`, anchor: 'center' as const }));
+  element.model.updateNode('a', { labels });
+  element.requestUpdate();
+  await element.updateComplete;
+  expect(element.shadowRoot!.querySelectorAll('[data-node-id="a"] .node-label-extra')).toHaveLength(12);
+  expect(getDiagramLabel({ labels }, 'l7')?.text).toBe('T7');
+});
+
+test('DIAG-A05-F03 anchors are resolved against the node bounds and follow a resize', () => {
+  const small = placeDiagramLabel({ x: 10, y: 20, width: 100, height: 40 }, { anchor: 'top-right' });
+  const big = placeDiagramLabel({ x: 10, y: 20, width: 200, height: 40 }, { anchor: 'top-right' });
+  expect(big.x - small.x).toBe(100);
+  expect(placeDiagramLabel({ x: 0, y: 0, width: 100, height: 40 }, { anchor: 'outside-below', offset: { y: 4 } }).y).toBe(50);
+});
+
+test('DIAG-A05-F03 visible=false removes the label from rendering and from the accessible description', async () => {
+  const element = await mount();
+  element.model.updateNode('a', { labels: [
+    { id: 't', text: 'Server', primary: true },
+    { id: 'ip', text: '10.0.0.1', anchor: 'bottom' },
+    { id: 'down', text: 'DOWN', anchor: 'top-right', visible: false },
+  ] });
+  element.requestUpdate();
+  await element.updateComplete;
+  const group = element.shadowRoot!.querySelector('[data-node-id="a"]')!;
+  expect(group.querySelector('[data-label-id="down"]')).toBeNull();
+  expect(group.getAttribute('aria-label')).toBe('Server');
+  expect(group.getAttribute('aria-description')).toBe('10.0.0.1');
+});
+
+test('DIAG-A05-F03 singular data.label stays the shorthand for labels[0] and duplicate ids keep the first', () => {
+  expect(diagramNodeLabels({ data: { label: 'X' } })).toEqual([{ id: 'label', text: 'X', primary: true }]);
+  expect(diagramNodeLabels({ labels: [{ id: 'a', text: '1' }, { id: 'a', text: '2' }] })).toHaveLength(1);
+  expect(diagramLabelAccessibility({ data: { label: 'X' } }).name).toBe('X');
+});
+
+test('DIAG-A05-F03 an ER table shows a has-notes badge and moves it with the table', async () => {
+  const element = await mountEr();
+  element.model.updateNode('orders', { labels: [{ id: 'notes', text: 'notes', anchor: 'outside-top-right', style: { background: '#fde68a', color: '#78350f' } }] });
+  element.requestUpdate();
+  await element.updateComplete;
+  const badge = () => element.shadowRoot!.querySelector('[data-label-id="notes"] rect')!;
+  const before = Number(badge().getAttribute('x'));
+  element.model.updateNode('orders', { x: 140 });
+  element.requestUpdate();
+  await element.updateComplete;
+  expect(Number(badge().getAttribute('x')) - before).toBe(100);
+});

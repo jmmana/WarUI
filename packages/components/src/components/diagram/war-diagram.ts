@@ -1,6 +1,10 @@
 import { css, html, nothing, svg, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
+  diagramLabelAccessibility,
+  diagramNodeLabels,
+  estimateDiagramLabelWidth,
+  placeDiagramLabel,
   assertDiagramViewport,
   calculateDiagramEdgePan,
   constrainDiagramViewport,
@@ -3307,6 +3311,28 @@ export class WarDiagram extends WarElement {
     return svg`<circle class="er-handle" data-end="source" cx=${a.x} cy=${a.y} r="7"></circle><circle class="er-handle" data-end="target" cx=${b.x} cy=${b.y} r="7"></circle>`;
   }
 
+  /** Extra labels of a node, such as a "has notes" badge; positions follow the node bounds. */
+  private renderNodeLabels(node: DiagramNode, relative: boolean) {
+    const labels = node.labels?.length
+      ? diagramNodeLabels(node).filter((l) => l.visible !== false)
+      : [];
+    if (!labels.length) return nothing;
+    return svg`<g class="node-labels" aria-hidden="true" transform=${relative ? `translate(${-node.x} ${-node.y})` : nothing}>
+      ${labels.map((label) => {
+        const at = placeDiagramLabel(node, label);
+        const size = label.style?.fontSize ?? 11;
+        const width = estimateDiagramLabelWidth(label);
+        const left =
+          at.textAnchor === 'start' ? at.x - 5 : at.textAnchor === 'end' ? at.x + 5 - width : at.x - width / 2;
+        const top = at.baseline === 'hanging' ? at.y - 3 : at.baseline === 'middle' ? at.y - size / 2 - 3 : at.y - size - 3;
+        return svg`<g class="node-label-extra" data-label-id=${label.id}>
+          ${label.style?.background ? svg`<rect x=${left} y=${top} width=${width} height=${size + 6} rx="4" fill=${label.style.background}></rect>` : nothing}
+          <text x=${at.textAnchor === 'start' ? at.x : at.textAnchor === 'end' ? at.x : at.x} y=${label.style?.background ? top + (size + 6) / 2 : at.y} text-anchor=${at.textAnchor} dominant-baseline=${label.style?.background ? 'middle' : at.baseline} font-size=${size} font-weight=${label.style?.fontWeight ?? nothing} fill=${label.style?.color ?? 'currentColor'}>${label.text}</text>
+        </g>`;
+      })}
+    </g>`;
+  }
+
   private renderErTable(node: DiagramNode) {
     const columns = erColumnsOfNode(node);
     const selected = this.selectedIds.includes(node.id);
@@ -3319,7 +3345,8 @@ export class WarDiagram extends WarElement {
       ].filter(Boolean);
     return svg`<g class="diagram-node er-node${this.connecting ? ' connecting' : ''}" data-node-id=${node.id}
         role="option" tabindex="0" aria-selected=${selected ? 'true' : 'false'}
-        aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
+        aria-label=${`Table ${diagramLabelAccessibility(node).name ?? nodeLabel(node)}, ${columns.length} columns`}
+        aria-description=${diagramLabelAccessibility(node).description ?? nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}>
       <rect part="node" class=${`er-table${selected ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="6"></rect>
@@ -3338,6 +3365,7 @@ export class WarDiagram extends WarElement {
         </g>`;
       })}
       <rect class="er-resize" x=${node.x + node.width - 4} y=${node.y + ER_HEADER_HEIGHT} width="8" height=${Math.max(0, node.height - ER_HEADER_HEIGHT)}></rect>
+      ${this.renderNodeLabels(node, false)}
       ${(node.ports ?? []).map((p) => svg`<circle class="er-port" data-port-id=${p.id} cx=${node.x + p.x} cy=${node.y + p.y} r="5" role="presentation"></circle>`)}
     </g>`;
   }
@@ -3584,8 +3612,9 @@ export class WarDiagram extends WarElement {
         style=${styleMap(paint.group)}
         role="option"
         tabindex="0"
-        aria-label=${nodeLabel(node) || node.id}
+        aria-label=${(node.labels?.length ? diagramLabelAccessibility(node).name : undefined) ?? (nodeLabel(node) || node.id)}
         aria-roledescription=${`${geometry.shape} node`}
+        aria-description=${diagramLabelAccessibility(node).description ?? nothing}
         aria-selected=${selected ? 'true' : 'false'}
         aria-disabled=${node.disabled ? 'true' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
@@ -3599,6 +3628,7 @@ export class WarDiagram extends WarElement {
         ${split ? svg`<path class=${`node-stroke${classes}`} d=${geometry.path} style=${styleMap(paint.stroke)}></path>` : nothing}
         ${geometry.decoration ? svg`<path class="node-decoration" d=${geometry.decoration} style=${styleMap(Object.fromEntries(Object.entries(paint.stroke).filter(([name]) => name !== 'clip-path' && name !== 'mask' && name !== 'stroke-width')))}></path>` : nothing}
         <text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2} style=${styleMap(paint.label ? { fill: paint.label } : {})}>${nodeLabel(node)}</text>
+        ${this.renderNodeLabels(node, true)}
         ${
           this.showAnchors
             ? geometry.anchors.map(

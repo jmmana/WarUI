@@ -158,3 +158,15 @@ export {
   type ErColumn,
   type ErTable,
 } from './er.js';
+
+export {
+  diagramLabelAccessibility,
+  diagramNodeLabels,
+  estimateDiagramLabelWidth,
+  getDiagramLabel,
+  placeDiagramLabel,
+  type DiagramLabelAnchor,
+  type DiagramLabelPlacement,
+  type DiagramLabelStyle,
+  type DiagramNodeLabel,
+} from './labels.js';
