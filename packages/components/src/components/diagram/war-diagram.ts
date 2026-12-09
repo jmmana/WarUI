@@ -294,7 +294,10 @@ export class WarDiagram extends WarElement {
   private touchVelocity: DiagramPoint = { x: 0, y: 0 };
   private lastPointerMoveAt = 0;
   private inertiaFrame: number | undefined;
-  private draggedNode: { id: string; offset: DiagramPoint } | undefined;
+  private draggedNode:
+    | { id: string; offset: DiagramPoint; start: DiagramPoint; moved: boolean }
+    | undefined;
+  private pointerSelectedAt = -Infinity;
   private minimapPointer = false;
   private animationTimer: ReturnType<typeof setTimeout> | undefined;
   private resizeObserver: ResizeObserver | undefined;
@@ -638,6 +641,8 @@ export class WarDiagram extends WarElement {
       this.draggedNode = {
         id: node.id,
         offset: { x: point.x - node.x, y: point.y - node.y },
+        start: { x: event.clientX, y: event.clientY },
+        moved: false,
       };
       this.pointer = {
         id: event.pointerId,
@@ -724,6 +729,16 @@ export class WarDiagram extends WarElement {
     }
     if (!this.pointer || this.pointer.id !== event.pointerId) return;
     if (this.draggedNode) {
+      // A press that barely moves is a click, not a drag.
+      if (
+        !this.draggedNode.moved &&
+        Math.hypot(
+          event.clientX - this.draggedNode.start.x,
+          event.clientY - this.draggedNode.start.y,
+        ) < 4
+      )
+        return;
+      this.draggedNode.moved = true;
       if (this.autoPanEnabled) {
         const surface = event.currentTarget as SVGSVGElement;
         const rect = surface.getBoundingClientRect();
@@ -789,7 +804,14 @@ export class WarDiagram extends WarElement {
       return;
     }
     if (this.pointer?.id !== event.pointerId) return;
-    if (this.draggedNode) {
+    if (this.draggedNode && !this.draggedNode.moved) {
+      // The surface captures the pointer, so browsers send the click to the
+      // surface and not to the node: select here instead.
+      if (event.type === 'pointerup') {
+        this.pointerSelectedAt = event.timeStamp;
+        this.selectNode(this.draggedNode.id, event);
+      }
+    } else if (this.draggedNode) {
       const node = this.model.getNode(this.draggedNode.id);
       if (node && this.canvasMode === 'bounded' && this.clampNodesToCanvas) {
         const bounds = this.getPageBounds();
@@ -910,6 +932,12 @@ export class WarDiagram extends WarElement {
       },
       { recordHistory: begin },
     );
+  }
+
+  /** Clicks without a pointer press, such as those of assistive technology. */
+  private onNodeClick(id: string, event: MouseEvent): void {
+    if (Math.abs(event.timeStamp - this.pointerSelectedAt) < 500) return;
+    this.selectNode(id, event);
   }
 
   private selectNode(id: string, event: MouseEvent | KeyboardEvent): void {
@@ -1114,7 +1142,7 @@ export class WarDiagram extends WarElement {
                 role="button"
                 tabindex="0"
                 aria-label=${nodeLabel(node)}
-                @click=${(event: MouseEvent) => this.selectNode(node.id, event)}
+                @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
                 @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}
               >
                 <rect part="node" class=${`node${this.selectedIds.includes(node.id) ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="8"></rect>

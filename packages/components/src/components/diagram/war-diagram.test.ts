@@ -537,3 +537,49 @@ test('DIAG-A01 sizes the viewport from the drawn surface without moving the firs
     vi.unstubAllGlobals();
   }
 });
+
+test('DIAG-A01 selects a node on a pointer press without movement and drags only past a threshold', async () => {
+  const element = await mount();
+  element.model = createDiagramModel({
+    nodes: [{ id: 'one', type: 'task', x: 40, y: 30, width: 80, height: 40 }],
+    connectors: [],
+  });
+  await element.updateComplete;
+  const moves: unknown[] = [];
+  element.addEventListener('war-node-move', (event) => moves.push(event));
+  const node = element.shadowRoot!.querySelector('.diagram-node')!;
+  const surface = element.shadowRoot!.querySelector('svg[part="surface"]')!;
+  const pointer = (
+    type: string,
+    target: Element,
+    clientX: number,
+    clientY: number,
+  ) =>
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        composed: true,
+        pointerId: 1,
+        button: 0,
+        clientX,
+        clientY,
+      }),
+    );
+  // Browsers deliver the click to the capturing surface, so the press itself must select.
+  pointer('pointerdown', node, 60, 50);
+  pointer('pointermove', surface, 62, 51);
+  pointer('pointerup', surface, 62, 51);
+  expect(element.selectedIds).toEqual(['one']);
+  expect(element.model.getNode('one')).toMatchObject({ x: 40, y: 30 });
+  expect(moves).toHaveLength(0);
+  // The click that follows the same press must not toggle the selection again.
+  node.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, shiftKey: true }),
+  );
+  expect(element.selectedIds).toEqual(['one']);
+  pointer('pointerdown', node, 60, 50);
+  pointer('pointermove', surface, 90, 70);
+  pointer('pointerup', surface, 90, 70);
+  expect(element.model.getNode('one')).toMatchObject({ x: 70, y: 50 });
+  expect(moves).toHaveLength(1);
+});
