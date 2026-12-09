@@ -10,10 +10,13 @@ import {
 } from '@angular/core';
 import type {
   DiagramConnector,
+  DiagramEdgeFields,
   DiagramModel,
   DiagramNode,
+  DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
+  DiagramReconcileMode,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 
@@ -75,6 +78,10 @@ type NativeElement = HTMLElement & {
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -159,6 +166,10 @@ export class WarDiagram {
   readonly animatedEdges = input<boolean>();
   readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
   readonly allowSelfReference = input<boolean>();
+  readonly nodeFields = input<DiagramNodeFields>();
+  readonly edgeFields = input<DiagramEdgeFields>();
+  readonly reconcile = input<DiagramReconcileMode>();
+  readonly preserveLayoutOnUpdate = input<boolean>();
   readonly nodes = input<DiagramNode[]>();
   readonly connectors = input<DiagramConnector[]>();
   readonly viewportChange = output<
@@ -320,6 +331,15 @@ export class WarDiagram {
       const allowSelfReference = this.allowSelfReference();
       if (allowSelfReference !== undefined)
         control.allowSelfReference = allowSelfReference;
+      const nodeFields = this.nodeFields();
+      if (nodeFields !== undefined) control.nodeFields = nodeFields;
+      const edgeFields = this.edgeFields();
+      if (edgeFields !== undefined) control.edgeFields = edgeFields;
+      const reconcile = this.reconcile();
+      if (reconcile !== undefined) control.reconcile = reconcile;
+      const preserveLayoutOnUpdate = this.preserveLayoutOnUpdate();
+      if (preserveLayoutOnUpdate !== undefined)
+        control.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
       const nodes = this.nodes();
       if (nodes !== undefined) control.nodes = nodes;
       const connectors = this.connectors();

@@ -72,6 +72,10 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? AnimatedEdges { get; set; }
     [Parameter] public string? RelationshipRouting { get; set; }
     [Parameter] public bool? AllowSelfReference { get; set; }
+    [Parameter] public JsonElement? NodeFields { get; set; }
+    [Parameter] public JsonElement? EdgeFields { get; set; }
+    [Parameter] public JsonElement? Reconcile { get; set; }
+    [Parameter] public bool? PreserveLayoutOnUpdate { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
     [Parameter] public JsonElement? Connectors { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
@@ -131,6 +135,7 @@ public partial class WarDiagram : IAsyncDisposable
         ["animated-edges"] = AnimatedEdges,
         ["relationship-routing"] = RelationshipRouting,
         ["allow-self-reference"] = AllowSelfReference,
+        ["preserve-layout"] = PreserveLayoutOnUpdate,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -210,6 +215,10 @@ public partial class WarDiagram : IAsyncDisposable
             ["animatedEdges"] = AnimatedEdges,
             ["relationshipRouting"] = RelationshipRouting,
             ["allowSelfReference"] = AllowSelfReference,
+            ["nodeFields"] = NodeFields,
+            ["edgeFields"] = EdgeFields,
+            ["reconcile"] = Reconcile,
+            ["preserveLayoutOnUpdate"] = PreserveLayoutOnUpdate,
             ["nodes"] = Nodes,
             ["connectors"] = Connectors,
         });

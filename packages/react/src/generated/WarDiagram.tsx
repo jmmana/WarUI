@@ -2,10 +2,13 @@
 import '@warlockcode/warui/components/diagram/war-diagram';
 import type {
   DiagramConnector,
+  DiagramEdgeFields,
   DiagramModel,
   DiagramNode,
+  DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
+  DiagramReconcileMode,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 import {
@@ -75,6 +78,10 @@ type NativeElement = HTMLElement & {
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -134,6 +141,10 @@ export interface WarDiagramProps extends Omit<
   | 'animatedEdges'
   | 'relationshipRouting'
   | 'allowSelfReference'
+  | 'nodeFields'
+  | 'edgeFields'
+  | 'reconcile'
+  | 'preserveLayoutOnUpdate'
   | 'nodes'
   | 'connectors'
   | 'onViewportChange'
@@ -204,6 +215,10 @@ export interface WarDiagramProps extends Omit<
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
   onViewportChange?: (
@@ -298,6 +313,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       animatedEdges,
       relationshipRouting,
       allowSelfReference,
+      nodeFields,
+      edgeFields,
+      reconcile,
+      preserveLayoutOnUpdate,
       nodes,
       connectors,
       onViewportChange,
@@ -387,6 +406,11 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.relationshipRouting = relationshipRouting;
       if (allowSelfReference !== undefined)
         node.allowSelfReference = allowSelfReference;
+      if (nodeFields !== undefined) node.nodeFields = nodeFields;
+      if (edgeFields !== undefined) node.edgeFields = edgeFields;
+      if (reconcile !== undefined) node.reconcile = reconcile;
+      if (preserveLayoutOnUpdate !== undefined)
+        node.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
       if (nodes !== undefined) node.nodes = nodes;
       if (connectors !== undefined) node.connectors = connectors;
       const handleonViewportChange = (event: Event) => {
