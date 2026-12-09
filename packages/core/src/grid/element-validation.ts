@@ -170,7 +170,55 @@ export function createElementValidation<TRow extends object>(
   };
 
   // The newest edit of a cell owns the outcome of its checks.
-  const attempts = new Map<string, number>();
+  const attempts = new Map<string, AbortController>();
+
+  const failed = (error: unknown) =>
+    error instanceof Error && error.message
+      ? `Validator failed: ${error.message}`
+      : 'Validator failed';
+
+  /**
+   * The first message of a new value, running the column and row validators in
+   * order. Synchronous validators answer at once.
+   */
+  const check = (
+    rowId: string,
+    columnId: string,
+    value: unknown,
+    next: TRow,
+    signal = new AbortController().signal,
+  ): string | undefined | Promise<string | undefined> => {
+    const row = host.rows().find((item) => item.id === rowId)?.row ?? next;
+    const checks = [
+      ...(validators[columnId] ?? []).map(
+        (validate) => () => validate(value, { rowId, columnId, row, signal }),
+      ),
+      ...(options.rowValidators ?? []).map(
+        (validate) => () => validate(next, { rowId, signal }),
+      ),
+    ];
+    const run = (
+      from: number,
+    ): string | undefined | Promise<string | undefined> => {
+      for (let index = from; index < checks.length; index++) {
+        let result: unknown;
+        try {
+          result = checks[index]!();
+        } catch (error) {
+          return failed(error);
+        }
+        if (result instanceof Promise)
+          return result.then(
+            (message: unknown) =>
+              message ? (message as string) : run(index + 1),
+            failed,
+          );
+        if (result) return result as string;
+      }
+      return undefined;
+    };
+    return run(0);
+  };
 
   /**
    * Runs the checks of a new value before it is written. `apply` is called only
@@ -183,22 +231,13 @@ export function createElementValidation<TRow extends object>(
     apply: () => void,
   ): void => {
     const key = keyOf(rowId, columnId);
-    const attempt = (attempts.get(key) ?? 0) + 1;
+    attempts.get(key)?.abort();
+    const attempt = new AbortController();
     attempts.set(key, attempt);
     const row = host.rows().find((item) => item.id === rowId)?.row;
     if (!row) return apply();
-    const signal = new AbortController().signal;
-    const next = { ...row, [host.field(columnId)]: value };
-    const checks = [
-      ...(validators[columnId] ?? []).map(
-        (check) => () => check(value, { rowId, columnId, row, signal }),
-      ),
-      ...(options.rowValidators ?? []).map(
-        (check) => () => check(next, { rowId, signal }),
-      ),
-    ];
     const settle = (message: string | undefined) => {
-      if (attempts.get(key) !== attempt) return;
+      if (attempt.signal.aborted) return;
       pending.delete(key);
       server.delete(key);
       refused.delete(key);
@@ -206,33 +245,12 @@ export function createElementValidation<TRow extends object>(
       refused.set(key, { rowId, columnId, message, severity: 'error' });
       publish();
     };
-    const failed = (error: unknown) =>
-      error instanceof Error && error.message
-        ? `Validator failed: ${error.message}`
-        : 'Validator failed';
-    const run = (from: number): void => {
-      for (let index = from; index < checks.length; index++) {
-        let result: unknown;
-        try {
-          result = checks[index]!();
-        } catch (error) {
-          return settle(failed(error));
-        }
-        if (result instanceof Promise) {
-          pending.add(key);
-          host.redraw();
-          void result.then(
-            (message: unknown) =>
-              message ? settle(message as string) : run(index + 1),
-            (error: unknown) => settle(failed(error)),
-          );
-          return;
-        }
-        if (result) return settle(result as string);
-      }
-      settle(undefined);
-    };
-    run(0);
+    const next = { ...row, [host.field(columnId)]: value };
+    const result = check(rowId, columnId, value, next, attempt.signal);
+    if (!(result instanceof Promise)) return settle(result);
+    pending.add(key);
+    host.redraw();
+    void result.then(settle);
   };
 
   const edited = async (rowId: string, columnId: string, value: unknown) => {
@@ -315,6 +333,7 @@ export function createElementValidation<TRow extends object>(
       (options.invalidEdit ?? 'block') === 'block' &&
       options.trigger !== 'manual',
     gate,
+    check,
     edited,
     validate,
     issueOf(rowId: string, columnId: string) {

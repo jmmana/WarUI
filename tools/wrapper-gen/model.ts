@@ -22,10 +22,12 @@ const openModel: TwoWayModel = { property: 'open', event: 'war-open-change' };
 
 export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-alert-dialog': openModel,
+  'war-anchor': { property: 'value', event: 'war-value-change' },
   'war-bottom-sheet': openModel,
   'war-context-menu': openModel,
   'war-drawer': openModel,
   'war-dropdown': openModel,
+  'war-dropdown-button': openModel,
   'war-modal': openModel,
   'war-popover': openModel,
   'war-split-button': openModel,
@@ -58,6 +60,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarAppBar: ['WarMenuBar'],
   WarSpeedDial: ['WarFab'],
   WarSplitButton: ['WarDropdown', 'WarPopover'],
+  WarDropdownButton: ['WarSplitButton', 'WarDropdown', 'WarPopover'],
 };
 
 /** Imports public component event/property types in generated wrappers. */

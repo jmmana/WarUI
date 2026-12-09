@@ -323,6 +323,11 @@ export class WarSplitButton extends WarDropdown {
     return id ? findItem(this.source, id) : undefined;
   }
 
+  /** Text shown on the button. */
+  protected get primaryText(): string {
+    return this.selectedItem?.label ?? this.label;
+  }
+
   override async show(reason: WarPopoverReason = 'api'): Promise<boolean> {
     if (this.menuDisabled || this.menuLoading || this.mode === 'button-only') {
       this.fire('blocked', { reason: 'disabled' });
@@ -444,9 +449,7 @@ export class WarSplitButton extends WarDropdown {
     const solo = this.mode === 'dropdown-only';
     const item = this.selectedItem;
     const text =
-      this.busy && this.loadingLabel
-        ? this.loadingLabel
-        : (item?.label ?? this.label);
+      this.busy && this.loadingLabel ? this.loadingLabel : this.primaryText;
     const icon = item?.icon ?? this.primaryIcon;
     const content = html`<slot name="prefix"></slot>
       ${icon ? html`<span aria-hidden="true">${icon}</span>` : nothing}
