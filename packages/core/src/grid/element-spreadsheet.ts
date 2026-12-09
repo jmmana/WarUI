@@ -59,6 +59,14 @@ export interface SpreadsheetHost {
   readonly columnIds: () => readonly string[];
   readonly value: (rowId: string, columnId: string) => unknown;
   readonly editable: (columnId: string) => boolean;
+  /** The formula text of a cell, when it holds one. Set with `formulas`. */
+  readonly formula?: (rowId: string, columnId: string) => string | undefined;
+  /** The formula as it reads once moved from one cell to another. */
+  readonly shift?: (
+    text: string,
+    from: { rowId: string; columnId: string },
+    to: { rowId: string; columnId: string },
+  ) => string;
   /** Writes a block of typed texts; `anchor` is its top left cell. */
   readonly write: (
     cells: readonly SpreadsheetWrite[],
@@ -290,6 +298,23 @@ export function mountElementSpreadsheet(
               .slice(from.left, from.right + 1)
               .map((columnId) => host.value(rowId, columnId)),
           );
+    const formulaLines = host.formula
+      ? vertical
+        ? columns
+            .slice(from.left, from.right + 1)
+            .map((columnId) =>
+              rows
+                .slice(from.top, from.bottom + 1)
+                .map((rowId) => host.formula!(rowId, columnId)),
+            )
+        : rows
+            .slice(from.top, from.bottom + 1)
+            .map((rowId) =>
+              columns
+                .slice(from.left, from.right + 1)
+                .map((columnId) => host.formula!(rowId, columnId)),
+            )
+      : undefined;
     anchor = { row: to.top, col: to.left };
     focus = { row: to.bottom, col: to.right };
     write((r, c) => {
@@ -299,7 +324,26 @@ export function mountElementSpreadsheet(
       const first = vertical ? from.top : from.left;
       const last = vertical ? from.bottom : from.right;
       if (position >= first && position <= last) return undefined;
-      const source = lines[vertical ? col - from.left : row - from.top]!;
+      const line = vertical ? col - from.left : row - from.top;
+      const source = lines[line]!;
+      // A line with formulas repeats, and its references move with the cell.
+      if (host.shift && formulaLines?.[line]?.some((text) => text)) {
+        const length = source.length;
+        const index =
+          position > last
+            ? (position - last - 1) % length
+            : length - 1 - ((first - position - 1) % length);
+        const text = formulaLines[line]?.[index];
+        if (text === undefined) return serializeRawValue(source[index]);
+        const origin = first + index;
+        return host.shift(
+          text,
+          vertical
+            ? { rowId: rows[origin]!, columnId: columns[col]! }
+            : { rowId: rows[row]!, columnId: columns[origin]! },
+          { rowId: rows[row]!, columnId: columns[col]! },
+        );
+      }
       const next =
         position > last
           ? continued(source, position - last)
@@ -433,12 +477,38 @@ export function mountElementSpreadsheet(
       const source = texts()!;
       if (letter === 'd' && current.rowIds.length > 1) {
         event.preventDefault();
-        write((r, c) => (r ? source[0]![c] : undefined));
+        write((r, c) => {
+          if (!r) return undefined;
+          const top = {
+            rowId: current.rowIds[0]!,
+            columnId: current.columnIds[c]!,
+          };
+          const text = host.formula?.(top.rowId, top.columnId);
+          return text !== undefined && host.shift
+            ? host.shift(text, top, {
+                rowId: current.rowIds[r]!,
+                columnId: top.columnId,
+              })
+            : source[0]![c];
+        });
         return;
       }
       if (letter === 'r' && current.columnIds.length > 1) {
         event.preventDefault();
-        write((r, c) => (c ? source[r]![0] : undefined));
+        write((r, c) => {
+          if (!c) return undefined;
+          const left = {
+            rowId: current.rowIds[r]!,
+            columnId: current.columnIds[0]!,
+          };
+          const text = host.formula?.(left.rowId, left.columnId);
+          return text !== undefined && host.shift
+            ? host.shift(text, left, {
+                rowId: left.rowId,
+                columnId: current.columnIds[c]!,
+              })
+            : source[r]![0];
+        });
         return;
       }
     }
@@ -456,9 +526,28 @@ export function mountElementSpreadsheet(
   };
 
   /** The range as tab-separated text, with formula-like strings quoted. */
+  let copied:
+    | {
+        text: string;
+        rowIds: readonly string[];
+        columnIds: readonly string[];
+        formulas: (string | undefined)[][];
+      }
+    | undefined;
   const clipboardText = () => {
     const current = range();
-    return current?.rowIds
+    if (current && host.formula) {
+      // Remembered so that pasting this very text moves its formulas.
+      copied = {
+        text: '',
+        rowIds: current.rowIds,
+        columnIds: current.columnIds,
+        formulas: current.rowIds.map((rowId) =>
+          current.columnIds.map((columnId) => host.formula!(rowId, columnId)),
+        ),
+      };
+    }
+    const text = current?.rowIds
       .map((rowId) =>
         current.columnIds
           .map((columnId) => {
@@ -475,6 +564,8 @@ export function mountElementSpreadsheet(
           .join('\t'),
       )
       .join('\n');
+    if (copied && text !== undefined) copied.text = text;
+    return text;
   };
   const copy = (event: ClipboardEvent) => {
     const text = clipboardText();
@@ -510,7 +601,28 @@ export function mountElementSpreadsheet(
         ),
       };
     }
-    write((r, c) => (single ? block[0]![0] : block[r]?.[c]));
+    const memory =
+      copied &&
+      host.shift &&
+      event.clipboardData?.getData('text/plain') === copied.text
+        ? copied
+        : undefined;
+    const pasted = (r: number, c: number) => {
+      const text = single ? block[0]![0] : block[r]?.[c];
+      const at = range();
+      const sr = single ? 0 : r;
+      const sc = single ? 0 : c;
+      const source = memory?.formulas[sr]?.[sc];
+      const to = { rowId: at?.rowIds[r], columnId: at?.columnIds[c] };
+      return memory && source !== undefined && to.rowId && to.columnId
+        ? host.shift!(
+            source,
+            { rowId: memory.rowIds[sr]!, columnId: memory.columnIds[sc]! },
+            { rowId: to.rowId, columnId: to.columnId },
+          )
+        : text;
+    };
+    write(pasted);
   };
 
   const observer = new (doc.defaultView ?? window).MutationObserver(paint);

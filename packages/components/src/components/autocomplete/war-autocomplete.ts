@@ -37,6 +37,8 @@ let nextId = 0;
  * @attr {boolean} required - The control needs a value to be valid.
  * @attr {boolean} clearable - Show a clear button when there is a value.
  * @attr {boolean} allow-custom - Accept text that is not an option.
+ * @attr {string} escape-behavior - What Escape does once the list is closed: close-only, revert (restore the committed text) or clear.
+ * @attr {string} blur-behavior - What leaving the field does with uncommitted text: revert, keep, commit (needs allow-custom) or clear.
  * @attr {string} text-field - Field of an option object used as its label.
  * @attr {string} value-field - Field of an option object used as its value.
  * @attr {string} description-field - Field used as secondary text.
@@ -88,6 +90,8 @@ export class WarAutocomplete extends WarElement {
     required: { type: Boolean, reflect: true },
     clearable: { type: Boolean, reflect: true },
     allowCustom: { type: Boolean, attribute: 'allow-custom', reflect: true },
+    escapeBehavior: { attribute: 'escape-behavior' },
+    blurBehavior: { attribute: 'blur-behavior' },
     textField: { attribute: 'text-field' },
     valueField: { attribute: 'value-field' },
     descriptionField: { attribute: 'description-field' },
@@ -234,6 +238,10 @@ export class WarAutocomplete extends WarElement {
   declare ignoreDiacritics: boolean;
   declare autoHighlight: boolean;
   declare noResultsText: string;
+  declare escapeBehavior: 'close-only' | 'revert' | 'clear';
+  declare blurBehavior: 'revert' | 'keep' | 'commit' | 'clear';
+  /** The value the field had when it was first connected; a form reset returns to it. */
+  private initialValue: string | undefined;
   /** Function that loads options for the typed text. When set, `options` is ignored. */
   declare dataSource:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
@@ -289,6 +297,8 @@ export class WarAutocomplete extends WarElement {
     this.clearable = false;
     this.allowCustom = false;
     this.minLength = 0;
+    this.escapeBehavior = 'close-only';
+    this.blurBehavior = 'revert';
     this.match = 'substring';
     this.ignoreDiacritics = false;
     this.autoHighlight = false;
@@ -360,6 +370,7 @@ export class WarAutocomplete extends WarElement {
   formResetCallback(): void {
     this.model.reset();
     this.typed = false;
+    if (this.initialValue) this.value = this.initialValue;
   }
 
   formDisabledCallback(disabled: boolean): void {
@@ -380,6 +391,8 @@ export class WarAutocomplete extends WarElement {
         this.optionModel.find(value)?.label ??
         (typeof value === 'string' ? value : String(value)),
       allowCustomValue: this.allowCustom,
+      escapeBehavior: this.escapeBehavior,
+      blurBehavior: this.blurBehavior,
       clearable: this.clearable,
       readOnly: this.readonly,
       disabled: this.disabled,
@@ -413,6 +426,7 @@ export class WarAutocomplete extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.initialValue ??= this.value;
     if (this.dataSource && !this.source) this.setupSource();
   }
 
@@ -587,6 +601,19 @@ export class WarAutocomplete extends WarElement {
   /** Content below the field row. */
   protected renderAfter(): unknown {
     return nothing;
+  }
+
+  protected get clearLabel(): string {
+    return 'Clear';
+  }
+
+  protected renderClearIcon(): unknown {
+    return '×';
+  }
+
+  /** Whether the option rows are in the DOM. */
+  protected get listMounted(): boolean {
+    return true;
   }
 
   protected get showClear(): boolean {
@@ -869,7 +896,7 @@ export class WarAutocomplete extends WarElement {
     </div>`;
   }
 
-  protected renderLabel(option: OptionItem<unknown>) {
+  protected renderLabel(option: OptionItem<unknown>): unknown {
     const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
     if (!ranges || ranges.length === 0) return option.label;
     const parts: unknown[] = [];
@@ -952,7 +979,7 @@ export class WarAutocomplete extends WarElement {
     const listId = `${this.uid}-list`;
     const active = this.tracker.active;
     const showClear = this.showClear;
-    const results = this.results;
+    const results = this.listMounted ? this.results : [];
     return html`
       <div part="base" @focusout=${this.onFocusout}>
         ${this.renderPrefix()}
@@ -985,14 +1012,14 @@ export class WarAutocomplete extends WarElement {
             ? html`<button
                 part="clear"
                 type="button"
-                aria-label="Clear"
+                aria-label=${this.clearLabel}
                 tabindex="-1"
                 @click=${() => {
                   this.clear();
                   this.input?.focus();
                 }}
               >
-                ×
+                ${this.renderClearIcon()}
               </button>`
             : nothing
         }
