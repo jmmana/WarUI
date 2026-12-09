@@ -260,7 +260,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 631 | ████████░░ 82.9% |
 | WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 132 | ██████████ 100.0% |
 | WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 122 | █████████░ 92.4% |
-| WarRadarChart | Charts & Data Viz | [#2221](https://github.com/jmmana/warui/issues/2221) | 132 | 121 | █████████░ 91.7% |
+| WarRadarChart | Charts & Data Viz | [#2221](https://github.com/jmmana/warui/issues/2221) | 132 | 132 | ██████████ 100.0% |
 | WarHeatmap | Charts & Data Viz | [#75](https://github.com/jmmana/warui/issues/75) | 132 | 116 | █████████░ 87.9% |
 | WarTreemap | Charts & Data Viz | [#2452](https://github.com/jmmana/warui/issues/2452) | 132 | 132 | ██████████ 100.0% |
 | WarSunburst | Charts & Data Viz | [#2361](https://github.com/jmmana/warui/issues/2361) | 132 | 132 | ██████████ 100.0% |
