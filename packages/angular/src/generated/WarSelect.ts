@@ -20,10 +20,13 @@ import type {
   WarSelectComparator,
   WarSelectContext,
   WarSelectCounts,
+  WarSelectDataAdapter,
+  WarSelectDuplicatePolicy,
   WarSelectFilter,
   WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
+  WarSelectMapOrder,
   WarSelectMessageOverrides,
   WarSelectOptionAction,
   WarSelectOptionState,
@@ -31,12 +34,14 @@ import type {
   WarSelectPanelContext,
   WarSelectPersistTarget,
   WarSelectPredicate,
+  WarSelectReactivityAdapter,
   WarSelectRecentStorage,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
   WarSelectState,
   WarSelectStateKey,
   WarSelectTieBreaker,
@@ -69,6 +74,11 @@ type NativeElement = HTMLElement & {
   undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -131,6 +141,18 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -263,6 +285,7 @@ type NativeElement = HTMLElement & {
   selectionBehavior?: 'toggle' | 'replace';
   optionLocked?: string | ((option: unknown, index: number) => unknown);
   maxTags?: number;
+  overflowPopover?: boolean;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
   tagOrder?:
@@ -324,6 +347,12 @@ type NativeElement = HTMLElement & {
   template: `
     <war-select
       #control
+      (war-tree-toggle)="handleonTreeToggle($event)"
+      (war-tree-error)="handleonTreeError($event)"
+      (war-selection-orphaned)="handleonSelectionOrphaned($event)"
+      (war-options-change)="handleonOptionsChange($event)"
+      (war-source-change)="handleonSourceChange($event)"
+      (war-source-error)="handleonSourceError($event)"
       (war-state-restore)="handleonStateRestore($event)"
       (war-persist)="handleonPersist($event)"
       (war-persist-error)="handleonPersistError($event)"
@@ -413,6 +442,12 @@ export class WarSelect implements ControlValueAccessor {
   readonly undoTimeout = input<number | undefined>();
   readonly hasMore = input<boolean>();
   readonly scrollEndThreshold = input<number>();
+  readonly tree = input<boolean | undefined>();
+  readonly cascade = input<boolean | undefined>();
+  readonly expandedValues = input<readonly unknown[] | undefined>();
+  readonly childLoader = input<
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined
+  >();
   readonly closedArrowBehavior = input<'open' | 'step' | 'none'>();
   readonly enterBehavior = input<'toggle' | 'toggle-close' | 'close'>();
   readonly closeOnSelect = input<boolean>();
@@ -487,6 +522,18 @@ export class WarSelect implements ControlValueAccessor {
     input<Partial<Record<WarSelectActionName, string>>>();
   readonly disableShortcuts = input<boolean>();
   readonly actionItems = input<readonly WarSelectActionItem[]>();
+  readonly source = input<WarSelectSource | undefined>();
+  readonly mapOrder = input<WarSelectMapOrder | undefined>();
+  readonly mapValueMode = input<'key' | 'entry' | undefined>();
+  readonly valueCoercion = input<'strict' | 'loose' | 'custom' | undefined>();
+  readonly coerceValue = input<((value: unknown) => unknown) | undefined>();
+  readonly duplicatePolicy = input<WarSelectDuplicatePolicy | undefined>();
+  readonly orphanPolicy = input<'keep' | 'clear' | 'fallback' | undefined>();
+  readonly orphanFallbackValue = input<unknown>();
+  readonly optionsVersion = input<number | undefined>();
+  readonly reactivityAdapter = input<WarSelectReactivityAdapter | undefined>();
+  readonly dataAdapter = input<WarSelectDataAdapter | undefined>();
+  readonly diffMode = input<'off' | 'counts' | 'full' | undefined>();
   readonly sortBy = input<WarSelectAccessor | undefined>();
   readonly sortComparator = input<WarSelectComparator | undefined>();
   readonly sortNulls = input<'first' | 'last'>();
@@ -650,6 +697,7 @@ export class WarSelect implements ControlValueAccessor {
     string | ((option: unknown, index: number) => unknown)
   >();
   readonly maxTags = input<number>();
+  readonly overflowPopover = input<boolean>();
   readonly tagDisplay = input<'chips' | 'summary'>();
   readonly summaryThreshold = input<number>();
   readonly tagOrder = input<
@@ -707,6 +755,23 @@ export class WarSelect implements ControlValueAccessor {
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
   readonly pendingTimeout = input<number>();
+  readonly treeToggle =
+    output<CustomEvent<{ value: unknown; expanded: boolean }>>();
+  readonly treeError =
+    output<CustomEvent<{ value: unknown; error: unknown }>>();
+  readonly selectionOrphaned =
+    output<CustomEvent<{ values: unknown[]; policy: string }>>();
+  readonly optionsChange = output<
+    CustomEvent<{
+      added: unknown;
+      removed: unknown;
+      updated: unknown;
+      moved: unknown;
+    }>
+  >();
+  readonly sourceChange =
+    output<CustomEvent<{ previous: string; kind: string }>>();
+  readonly sourceError = output<CustomEvent<{ error: unknown }>>();
   readonly stateRestore =
     output<CustomEvent<{ state: object; source: string }>>();
   readonly persist = output<CustomEvent<{ state: object }>>();
@@ -839,6 +904,14 @@ export class WarSelect implements ControlValueAccessor {
       const scrollEndThreshold = this.scrollEndThreshold();
       if (scrollEndThreshold !== undefined)
         control.scrollEndThreshold = scrollEndThreshold;
+      const tree = this.tree();
+      if (tree !== undefined) control.tree = tree;
+      const cascade = this.cascade();
+      if (cascade !== undefined) control.cascade = cascade;
+      const expandedValues = this.expandedValues();
+      if (expandedValues !== undefined) control.expandedValues = expandedValues;
+      const childLoader = this.childLoader();
+      if (childLoader !== undefined) control.childLoader = childLoader;
       const closedArrowBehavior = this.closedArrowBehavior();
       if (closedArrowBehavior !== undefined)
         control.closedArrowBehavior = closedArrowBehavior;
@@ -987,6 +1060,33 @@ export class WarSelect implements ControlValueAccessor {
         control.disableShortcuts = disableShortcuts;
       const actionItems = this.actionItems();
       if (actionItems !== undefined) control.actionItems = actionItems;
+      const source = this.source();
+      if (source !== undefined) control.source = source;
+      const mapOrder = this.mapOrder();
+      if (mapOrder !== undefined) control.mapOrder = mapOrder;
+      const mapValueMode = this.mapValueMode();
+      if (mapValueMode !== undefined) control.mapValueMode = mapValueMode;
+      const valueCoercion = this.valueCoercion();
+      if (valueCoercion !== undefined) control.valueCoercion = valueCoercion;
+      const coerceValue = this.coerceValue();
+      if (coerceValue !== undefined) control.coerceValue = coerceValue;
+      const duplicatePolicy = this.duplicatePolicy();
+      if (duplicatePolicy !== undefined)
+        control.duplicatePolicy = duplicatePolicy;
+      const orphanPolicy = this.orphanPolicy();
+      if (orphanPolicy !== undefined) control.orphanPolicy = orphanPolicy;
+      const orphanFallbackValue = this.orphanFallbackValue();
+      if (orphanFallbackValue !== undefined)
+        control.orphanFallbackValue = orphanFallbackValue;
+      const optionsVersion = this.optionsVersion();
+      if (optionsVersion !== undefined) control.optionsVersion = optionsVersion;
+      const reactivityAdapter = this.reactivityAdapter();
+      if (reactivityAdapter !== undefined)
+        control.reactivityAdapter = reactivityAdapter;
+      const dataAdapter = this.dataAdapter();
+      if (dataAdapter !== undefined) control.dataAdapter = dataAdapter;
+      const diffMode = this.diffMode();
+      if (diffMode !== undefined) control.diffMode = diffMode;
       const sortBy = this.sortBy();
       if (sortBy !== undefined) control.sortBy = sortBy;
       const sortComparator = this.sortComparator();
@@ -1257,6 +1357,9 @@ export class WarSelect implements ControlValueAccessor {
       if (optionLocked !== undefined) control.optionLocked = optionLocked;
       const maxTags = this.maxTags();
       if (maxTags !== undefined) control.maxTags = maxTags;
+      const overflowPopover = this.overflowPopover();
+      if (overflowPopover !== undefined)
+        control.overflowPopover = overflowPopover;
       const tagDisplay = this.tagDisplay();
       if (tagDisplay !== undefined) control.tagDisplay = tagDisplay;
       const summaryThreshold = this.summaryThreshold();
@@ -1354,6 +1457,59 @@ export class WarSelect implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonTreeToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      expanded: boolean;
+    }>;
+
+    this.treeToggle.emit(customEvent);
+  }
+
+  protected handleonTreeError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      error: unknown;
+    }>;
+
+    this.treeError.emit(customEvent);
+  }
+
+  protected handleonSelectionOrphaned(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      values: unknown[];
+      policy: string;
+    }>;
+
+    this.selectionOrphaned.emit(customEvent);
+  }
+
+  protected handleonOptionsChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      added: unknown;
+      removed: unknown;
+      updated: unknown;
+      moved: unknown;
+    }>;
+
+    this.optionsChange.emit(customEvent);
+  }
+
+  protected handleonSourceChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      previous: string;
+      kind: string;
+    }>;
+
+    this.sourceChange.emit(customEvent);
+  }
+
+  protected handleonSourceError(event: Event): void {
+    const customEvent = event as CustomEvent<{ error: unknown }>;
+
+    this.sourceError.emit(customEvent);
+  }
+
   protected handleonStateRestore(event: Event): void {
     const customEvent = event as CustomEvent<{ state: object; source: string }>;
 

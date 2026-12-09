@@ -1,0 +1,4 @@
+import { rangeDemos2 } from '../../lib/daterange-demos-2.js';
+import { featureExample } from '../../lib/datetime-feature.js';
+
+export default featureExample('DATE-A05-F13', rangeDemos2['DATE-A05-F13']!);
