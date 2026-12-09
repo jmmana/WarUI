@@ -5,10 +5,10 @@ import { filterItems, type SearchSettings } from './select-search.js';
 
 import { CREATE, type WarSelectCloseDetail } from './select-types.js';
 import { weighted } from './select-rank.js';
-import { SelectOrder } from './select-order.js';
+import { SelectSource } from './select-source.js';
 
 /** Internal layer of `war-select`. */
-export abstract class SelectQuery extends SelectOrder {
+export abstract class SelectQuery extends SelectSource {
   abstract hide(reason?: WarSelectCloseDetail['reason']): void;
   abstract show(): void;
   protected readonly requests = new SelectRequests({
@@ -195,14 +195,14 @@ export abstract class SelectQuery extends SelectOrder {
       (this.optionsFrom
         ? this.children_
         : this.loader
-          ? (this.loaded ?? this.options)
-          : this.options) ?? [];
+          ? (this.loaded ?? this.sourceList)
+          : this.sourceList) ?? [];
     const all = this.flatten(
       this.created.length ? [...source, ...this.created] : source,
     );
     const keep = this.view[this.active];
     this.items = this.applyAvailability(
-      this.sorted(all, collectItems(all, this)),
+      this.sorted(all, this.unique(collectItems(all, this))),
     );
     if (this.multiple) {
       // A lookup table keeps thousands of chosen values fast.

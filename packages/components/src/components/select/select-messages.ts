@@ -66,6 +66,9 @@ export interface WarSelectMessages {
   treeExpanded: string;
   treeCollapsed: string;
   treeLeaf: string;
+  undo: string;
+  recentSearches: string;
+  clearSearches: string;
 }
 
 /** A text, plural forms keyed by `Intl.PluralRules`, or a function. */
@@ -145,6 +148,9 @@ export const defaultMessages: WarSelectMessages = {
   treeExpanded: 'level {count}, expanded',
   treeCollapsed: 'level {count}, collapsed',
   treeLeaf: 'level {count}',
+  undo: 'Undo',
+  recentSearches: 'Recent searches',
+  clearSearches: 'Clear recent searches',
 };
 
 export function format(

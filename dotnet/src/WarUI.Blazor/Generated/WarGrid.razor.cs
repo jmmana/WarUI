@@ -63,9 +63,13 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public string? Description { get; set; }
     [Parameter] public bool? Announce { get; set; }
     [Parameter] public JsonElement? Spreadsheet { get; set; }
+    [Parameter] public string? SyncGroup { get; set; }
+    [Parameter] public JsonElement? SyncOptions { get; set; }
     [Parameter] public JsonElement? ColumnGroups { get; set; }
+    [Parameter] public bool? EmptyRows { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeCellEdit { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFilterChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
@@ -113,6 +117,7 @@ public partial class WarGrid : IAsyncDisposable
             {
                 ["war-cell-click"] = nameof(ReceiveOnCellClick),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-before-cell-edit"] = nameof(ReceiveOnBeforeCellEdit),
                 ["war-sort-change"] = nameof(ReceiveOnSortChange),
                 ["war-filter-change"] = nameof(ReceiveOnFilterChange),
                 ["war-page-change"] = nameof(ReceiveOnPageChange),
@@ -182,7 +187,10 @@ public partial class WarGrid : IAsyncDisposable
             ["description"] = Description,
             ["announce"] = Announce,
             ["spreadsheet"] = Spreadsheet,
+            ["syncGroup"] = SyncGroup,
+            ["syncOptions"] = SyncOptions,
             ["columnGroups"] = ColumnGroups,
+            ["emptyRows"] = EmptyRows,
         });
     }
 
@@ -196,6 +204,12 @@ public partial class WarGrid : IAsyncDisposable
     public async Task ReceiveOnSelectionChange(JsonElement detail)
     {
         await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeCellEdit(JsonElement detail)
+    {
+        await OnBeforeCellEdit.InvokeAsync(detail);
     }
 
     [JSInvokable]

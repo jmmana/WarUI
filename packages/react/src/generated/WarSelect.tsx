@@ -10,22 +10,30 @@ import type {
   WarSelectComparator,
   WarSelectContext,
   WarSelectCounts,
+  WarSelectDataAdapter,
+  WarSelectDuplicatePolicy,
   WarSelectFilter,
   WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
+  WarSelectMapOrder,
   WarSelectMessageOverrides,
   WarSelectOptionAction,
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPersistTarget,
   WarSelectPredicate,
+  WarSelectReactivityAdapter,
   WarSelectRecentStorage,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
+  WarSelectState,
+  WarSelectStateKey,
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -39,6 +47,28 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  initialState?: WarSelectState | undefined;
+  persistKey?: string | undefined;
+  persistNamespace?: string | undefined;
+  persistAdapter?: WarSelectPersistTarget | undefined;
+  persistKeys?: readonly WarSelectStateKey[] | undefined;
+  persistDebounce?: number | undefined;
+  persistTtl?: number | undefined;
+  persistExclude?: ((value: unknown) => boolean) | undefined;
+  persistConsent?: boolean | undefined;
+  stateVersion?: number | undefined;
+  migrate?:
+    ((state: WarSelectState, from: number) => WarSelectState) | undefined;
+  syncTabs?: boolean | undefined;
+  urlParam?: string | undefined;
+  urlEncoding?: 'repeat' | 'comma' | undefined;
+  historyMode?: 'replace' | 'push' | undefined;
+  resetTarget?: 'default' | 'persisted' | undefined;
+  clearOnReset?: boolean | undefined;
+  recentSearches?: readonly string[] | undefined;
+  recentSearchesMax?: number | undefined;
+  undoDepth?: number | undefined;
+  undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
   tree?: boolean | undefined;
@@ -108,6 +138,18 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -289,6 +331,27 @@ type NativeElement = HTMLElement & {
 
 export interface WarSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'initialState'
+  | 'persistKey'
+  | 'persistNamespace'
+  | 'persistAdapter'
+  | 'persistKeys'
+  | 'persistDebounce'
+  | 'persistTtl'
+  | 'persistExclude'
+  | 'persistConsent'
+  | 'stateVersion'
+  | 'migrate'
+  | 'syncTabs'
+  | 'urlParam'
+  | 'urlEncoding'
+  | 'historyMode'
+  | 'resetTarget'
+  | 'clearOnReset'
+  | 'recentSearches'
+  | 'recentSearchesMax'
+  | 'undoDepth'
+  | 'undoTimeout'
   | 'hasMore'
   | 'scrollEndThreshold'
   | 'tree'
@@ -356,6 +419,18 @@ export interface WarSelectProps extends Omit<
   | 'actionShortcuts'
   | 'disableShortcuts'
   | 'actionItems'
+  | 'source'
+  | 'mapOrder'
+  | 'mapValueMode'
+  | 'valueCoercion'
+  | 'coerceValue'
+  | 'duplicatePolicy'
+  | 'orphanPolicy'
+  | 'orphanFallbackValue'
+  | 'optionsVersion'
+  | 'reactivityAdapter'
+  | 'dataAdapter'
+  | 'diffMode'
   | 'sortBy'
   | 'sortComparator'
   | 'sortNulls'
@@ -512,6 +587,18 @@ export interface WarSelectProps extends Omit<
   | 'pendingTimeout'
   | 'onTreeToggle'
   | 'onTreeError'
+  | 'onSelectionOrphaned'
+  | 'onOptionsChange'
+  | 'onSourceChange'
+  | 'onSourceError'
+  | 'onStateRestore'
+  | 'onPersist'
+  | 'onPersistError'
+  | 'onRecentSearchSelect'
+  | 'onRecentSearchesChange'
+  | 'onHistoryChange'
+  | 'onRemovalUndone'
+  | 'onUndoExpired'
   | 'onBeforeSelectAll'
   | 'onSelectAll'
   | 'onBeforeClearAll'
@@ -559,6 +646,28 @@ export interface WarSelectProps extends Omit<
   | 'onLoad'
   | 'onLoadError'
 > {
+  initialState?: WarSelectState | undefined;
+  persistKey?: string | undefined;
+  persistNamespace?: string | undefined;
+  persistAdapter?: WarSelectPersistTarget | undefined;
+  persistKeys?: readonly WarSelectStateKey[] | undefined;
+  persistDebounce?: number | undefined;
+  persistTtl?: number | undefined;
+  persistExclude?: ((value: unknown) => boolean) | undefined;
+  persistConsent?: boolean | undefined;
+  stateVersion?: number | undefined;
+  migrate?:
+    ((state: WarSelectState, from: number) => WarSelectState) | undefined;
+  syncTabs?: boolean | undefined;
+  urlParam?: string | undefined;
+  urlEncoding?: 'repeat' | 'comma' | undefined;
+  historyMode?: 'replace' | 'push' | undefined;
+  resetTarget?: 'default' | 'persisted' | undefined;
+  clearOnReset?: boolean | undefined;
+  recentSearches?: readonly string[] | undefined;
+  recentSearchesMax?: number | undefined;
+  undoDepth?: number | undefined;
+  undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
   tree?: boolean | undefined;
@@ -628,6 +737,18 @@ export interface WarSelectProps extends Omit<
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -811,6 +932,35 @@ export interface WarSelectProps extends Omit<
   onTreeError?: (
     event: CustomEvent<{ value: unknown; error: unknown }>,
   ) => void;
+  onSelectionOrphaned?: (
+    event: CustomEvent<{ values: unknown[]; policy: string }>,
+  ) => void;
+  onOptionsChange?: (
+    event: CustomEvent<{
+      added: unknown;
+      removed: unknown;
+      updated: unknown;
+      moved: unknown;
+    }>,
+  ) => void;
+  onSourceChange?: (
+    event: CustomEvent<{ previous: string; kind: string }>,
+  ) => void;
+  onSourceError?: (event: CustomEvent<{ error: unknown }>) => void;
+  onStateRestore?: (
+    event: CustomEvent<{ state: object; source: string }>,
+  ) => void;
+  onPersist?: (event: CustomEvent<{ state: object }>) => void;
+  onPersistError?: (
+    event: CustomEvent<{ reason: string; error: unknown }>,
+  ) => void;
+  onRecentSearchSelect?: (event: CustomEvent<{ term: string }>) => void;
+  onRecentSearchesChange?: (event: CustomEvent<{ terms: string[] }>) => void;
+  onHistoryChange?: (
+    event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>,
+  ) => void;
+  onRemovalUndone?: (event: CustomEvent<{ value: unknown }>) => void;
+  onUndoExpired?: (event: CustomEvent<void>) => void;
   onBeforeSelectAll?: (event: CustomEvent<{ values: unknown[] }>) => void;
   onSelectAll?: (
     event: CustomEvent<{ values: unknown[]; selected: boolean }>,
@@ -890,6 +1040,27 @@ export interface WarSelectProps extends Omit<
 export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
   function WarSelect(
     {
+      initialState,
+      persistKey,
+      persistNamespace,
+      persistAdapter,
+      persistKeys,
+      persistDebounce,
+      persistTtl,
+      persistExclude,
+      persistConsent,
+      stateVersion,
+      migrate,
+      syncTabs,
+      urlParam,
+      urlEncoding,
+      historyMode,
+      resetTarget,
+      clearOnReset,
+      recentSearches,
+      recentSearchesMax,
+      undoDepth,
+      undoTimeout,
       hasMore,
       scrollEndThreshold,
       tree,
@@ -957,6 +1128,18 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       actionShortcuts,
       disableShortcuts,
       actionItems,
+      source,
+      mapOrder,
+      mapValueMode,
+      valueCoercion,
+      coerceValue,
+      duplicatePolicy,
+      orphanPolicy,
+      orphanFallbackValue,
+      optionsVersion,
+      reactivityAdapter,
+      dataAdapter,
+      diffMode,
       sortBy,
       sortComparator,
       sortNulls,
@@ -1113,6 +1296,18 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       pendingTimeout,
       onTreeToggle,
       onTreeError,
+      onSelectionOrphaned,
+      onOptionsChange,
+      onSourceChange,
+      onSourceError,
+      onStateRestore,
+      onPersist,
+      onPersistError,
+      onRecentSearchSelect,
+      onRecentSearchesChange,
+      onHistoryChange,
+      onRemovalUndone,
+      onUndoExpired,
       onBeforeSelectAll,
       onSelectAll,
       onBeforeClearAll,
@@ -1169,6 +1364,29 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (initialState !== undefined) node.initialState = initialState;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistNamespace !== undefined)
+        node.persistNamespace = persistNamespace;
+      if (persistAdapter !== undefined) node.persistAdapter = persistAdapter;
+      if (persistKeys !== undefined) node.persistKeys = persistKeys;
+      if (persistDebounce !== undefined) node.persistDebounce = persistDebounce;
+      if (persistTtl !== undefined) node.persistTtl = persistTtl;
+      if (persistExclude !== undefined) node.persistExclude = persistExclude;
+      if (persistConsent !== undefined) node.persistConsent = persistConsent;
+      if (stateVersion !== undefined) node.stateVersion = stateVersion;
+      if (migrate !== undefined) node.migrate = migrate;
+      if (syncTabs !== undefined) node.syncTabs = syncTabs;
+      if (urlParam !== undefined) node.urlParam = urlParam;
+      if (urlEncoding !== undefined) node.urlEncoding = urlEncoding;
+      if (historyMode !== undefined) node.historyMode = historyMode;
+      if (resetTarget !== undefined) node.resetTarget = resetTarget;
+      if (clearOnReset !== undefined) node.clearOnReset = clearOnReset;
+      if (recentSearches !== undefined) node.recentSearches = recentSearches;
+      if (recentSearchesMax !== undefined)
+        node.recentSearchesMax = recentSearchesMax;
+      if (undoDepth !== undefined) node.undoDepth = undoDepth;
+      if (undoTimeout !== undefined) node.undoTimeout = undoTimeout;
       if (hasMore !== undefined) node.hasMore = hasMore;
       if (scrollEndThreshold !== undefined)
         node.scrollEndThreshold = scrollEndThreshold;
@@ -1258,6 +1476,20 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (disableShortcuts !== undefined)
         node.disableShortcuts = disableShortcuts;
       if (actionItems !== undefined) node.actionItems = actionItems;
+      if (source !== undefined) node.source = source;
+      if (mapOrder !== undefined) node.mapOrder = mapOrder;
+      if (mapValueMode !== undefined) node.mapValueMode = mapValueMode;
+      if (valueCoercion !== undefined) node.valueCoercion = valueCoercion;
+      if (coerceValue !== undefined) node.coerceValue = coerceValue;
+      if (duplicatePolicy !== undefined) node.duplicatePolicy = duplicatePolicy;
+      if (orphanPolicy !== undefined) node.orphanPolicy = orphanPolicy;
+      if (orphanFallbackValue !== undefined)
+        node.orphanFallbackValue = orphanFallbackValue;
+      if (optionsVersion !== undefined) node.optionsVersion = optionsVersion;
+      if (reactivityAdapter !== undefined)
+        node.reactivityAdapter = reactivityAdapter;
+      if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
+      if (diffMode !== undefined) node.diffMode = diffMode;
       if (sortBy !== undefined) node.sortBy = sortBy;
       if (sortComparator !== undefined) node.sortComparator = sortComparator;
       if (sortNulls !== undefined) node.sortNulls = sortNulls;
@@ -1451,6 +1683,80 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         onTreeError?.(event as CustomEvent<{ value: unknown; error: unknown }>);
       };
       node.addEventListener('war-tree-error', handleonTreeError);
+      const handleonSelectionOrphaned = (event: Event) => {
+        onSelectionOrphaned?.(
+          event as CustomEvent<{ values: unknown[]; policy: string }>,
+        );
+      };
+      node.addEventListener(
+        'war-selection-orphaned',
+        handleonSelectionOrphaned,
+      );
+      const handleonOptionsChange = (event: Event) => {
+        onOptionsChange?.(
+          event as CustomEvent<{
+            added: unknown;
+            removed: unknown;
+            updated: unknown;
+            moved: unknown;
+          }>,
+        );
+      };
+      node.addEventListener('war-options-change', handleonOptionsChange);
+      const handleonSourceChange = (event: Event) => {
+        onSourceChange?.(
+          event as CustomEvent<{ previous: string; kind: string }>,
+        );
+      };
+      node.addEventListener('war-source-change', handleonSourceChange);
+      const handleonSourceError = (event: Event) => {
+        onSourceError?.(event as CustomEvent<{ error: unknown }>);
+      };
+      node.addEventListener('war-source-error', handleonSourceError);
+      const handleonStateRestore = (event: Event) => {
+        onStateRestore?.(
+          event as CustomEvent<{ state: object; source: string }>,
+        );
+      };
+      node.addEventListener('war-state-restore', handleonStateRestore);
+      const handleonPersist = (event: Event) => {
+        onPersist?.(event as CustomEvent<{ state: object }>);
+      };
+      node.addEventListener('war-persist', handleonPersist);
+      const handleonPersistError = (event: Event) => {
+        onPersistError?.(
+          event as CustomEvent<{ reason: string; error: unknown }>,
+        );
+      };
+      node.addEventListener('war-persist-error', handleonPersistError);
+      const handleonRecentSearchSelect = (event: Event) => {
+        onRecentSearchSelect?.(event as CustomEvent<{ term: string }>);
+      };
+      node.addEventListener(
+        'war-recent-search-select',
+        handleonRecentSearchSelect,
+      );
+      const handleonRecentSearchesChange = (event: Event) => {
+        onRecentSearchesChange?.(event as CustomEvent<{ terms: string[] }>);
+      };
+      node.addEventListener(
+        'war-recent-searches-change',
+        handleonRecentSearchesChange,
+      );
+      const handleonHistoryChange = (event: Event) => {
+        onHistoryChange?.(
+          event as CustomEvent<{ canUndo: boolean; canRedo: boolean }>,
+        );
+      };
+      node.addEventListener('war-history-change', handleonHistoryChange);
+      const handleonRemovalUndone = (event: Event) => {
+        onRemovalUndone?.(event as CustomEvent<{ value: unknown }>);
+      };
+      node.addEventListener('war-removal-undone', handleonRemovalUndone);
+      const handleonUndoExpired = (event: Event) => {
+        onUndoExpired?.(event as CustomEvent<void>);
+      };
+      node.addEventListener('war-undo-expired', handleonUndoExpired);
       const handleonBeforeSelectAll = (event: Event) => {
         onBeforeSelectAll?.(event as CustomEvent<{ values: unknown[] }>);
       };
@@ -1688,6 +1994,27 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       return () => {
         node.removeEventListener('war-tree-toggle', handleonTreeToggle);
         node.removeEventListener('war-tree-error', handleonTreeError);
+        node.removeEventListener(
+          'war-selection-orphaned',
+          handleonSelectionOrphaned,
+        );
+        node.removeEventListener('war-options-change', handleonOptionsChange);
+        node.removeEventListener('war-source-change', handleonSourceChange);
+        node.removeEventListener('war-source-error', handleonSourceError);
+        node.removeEventListener('war-state-restore', handleonStateRestore);
+        node.removeEventListener('war-persist', handleonPersist);
+        node.removeEventListener('war-persist-error', handleonPersistError);
+        node.removeEventListener(
+          'war-recent-search-select',
+          handleonRecentSearchSelect,
+        );
+        node.removeEventListener(
+          'war-recent-searches-change',
+          handleonRecentSearchesChange,
+        );
+        node.removeEventListener('war-history-change', handleonHistoryChange);
+        node.removeEventListener('war-removal-undone', handleonRemovalUndone);
+        node.removeEventListener('war-undo-expired', handleonUndoExpired);
         node.removeEventListener(
           'war-before-select-all',
           handleonBeforeSelectAll,

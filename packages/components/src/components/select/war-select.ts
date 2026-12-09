@@ -16,7 +16,7 @@ import {
   type WarSelectOptionState,
   type WarSelectValidator,
 } from './select-types.js';
-import { SelectApi } from './select-api.js';
+import { SelectPersist } from './select-persist.js';
 
 export type {
   WarSelectAccessor,
@@ -48,6 +48,20 @@ export type {
  * @fires {CustomEvent<{ value: unknown, expanded: boolean }>} war-tree-toggle - A tree node was opened or closed.
  * @fires {CustomEvent<{ value: unknown, error: unknown }>} war-tree-error - Children of a node could not be loaded.
  * @csspart tree-toggle - Expand button of a tree node.
+ * @fires {CustomEvent<{ values: unknown[], policy: string }>} war-selection-orphaned - New options no longer hold a chosen value.
+ * @fires {CustomEvent<{ added: unknown, removed: unknown, updated: unknown, moved: unknown }>} war-options-change - With `diff-mode`, what changed in the options.
+ * @fires {CustomEvent<{ previous: string, kind: string }>} war-source-change - Another kind of source was bound.
+ * @fires {CustomEvent<{ error: unknown }>} war-source-error - A source failed.
+ * @csspart orphan - Badge of a kept value that is no longer offered.
+ * @fires {CustomEvent<{ state: object, source: string }>} war-state-restore - State was restored.
+ * @fires {CustomEvent<{ state: object }>} war-persist - State was written to storage.
+ * @fires {CustomEvent<{ reason: string, error: unknown }>} war-persist-error - Storage failed; the select keeps working.
+ * @fires {CustomEvent<{ term: string }>} war-recent-search-select - A recent search was run again.
+ * @fires {CustomEvent<{ terms: string[] }>} war-recent-searches-change - The recent searches changed.
+ * @fires {CustomEvent<{ canUndo: boolean, canRedo: boolean }>} war-history-change - The undo history changed.
+ * @fires {CustomEvent<{ value: unknown }>} war-removal-undone - A removal was undone.
+ * @fires {CustomEvent<void>} war-undo-expired - The undo prompt timed out.
+ * @csspart undo - Undo prompt after a removal.
  * @fires {CustomEvent<{ values: unknown[] }>} war-before-select-all - Cancelable, before select-all.
  * @fires {CustomEvent<{ values: unknown[], selected: boolean }>} war-select-all - Select-all ran.
  * @fires {CustomEvent<{ values: unknown[] }>} war-before-clear-all - Cancelable, before clear-all.
@@ -137,7 +151,7 @@ export type {
  * @csspart hint - Helper text.
  * @csspart error - Error message.
  */
-export class WarSelect extends SelectApi {
+export class WarSelect extends SelectPersist {
   /** Applies a pending multiple selection and closes. */
   done(): void {
     const draft = this.draft;
@@ -249,11 +263,12 @@ export class WarSelect extends SelectApi {
   }
 
   formResetCallback(): void {
-    const next = this.initial;
+    const next = this.resetValue;
     if (!this.isSame(next, this.getValue()))
       this.commit(next, 'reset', 'programmatic');
     this.reveal = false;
     this.touchedState = false;
+    this.afterReset();
   }
 
   formDisabledCallback(disabled: boolean): void {
@@ -297,6 +312,7 @@ export class WarSelect extends SelectApi {
     } else if (this.open !== this.shown) this.apply(this.open);
     this.resolveMissing();
     this.settleSelection();
+    this.settleSource();
   }
 
   protected resolveMissing(): void {

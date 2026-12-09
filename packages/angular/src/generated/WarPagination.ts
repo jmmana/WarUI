@@ -15,6 +15,7 @@ import type {
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
   WarPaginationItem,
+  WarPaginationMessages,
   WarPaginationRangeInfo,
   WarPaginationSizeStrategy,
   WarPaginationSource,
@@ -120,6 +121,15 @@ type NativeElement = HTMLElement & {
   breakpointTarget?: 'container' | 'viewport';
   focusStrategy?: 'sequential' | 'roving';
   keyboardShortcuts?: boolean;
+  messages?: WarPaginationMessages | undefined;
+  numberingSystem?: string | undefined;
+  classNames?: Record<string, string> | undefined;
+  partStyles?: Record<string, string> | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  unstyled?: boolean;
+  testId?: string | undefined;
+  retries?: number;
+  retryDelay?: number;
 };
 
 @Component({
@@ -149,6 +159,9 @@ type NativeElement = HTMLElement & {
       (war-prefetch)="handleonPrefetch($event)"
       (war-refresh)="handleonRefresh($event)"
       (war-restored)="handleonRestored($event)"
+      (war-retry)="handleonRetry($event)"
+      (war-locale-load)="handleonLocaleLoad($event)"
+      (war-locale-error)="handleonLocaleError($event)"
       (war-page-corrected)="handleonPageCorrected($event)"
       (war-config-warning)="handleonConfigWarning($event)"
     >
@@ -274,6 +287,15 @@ export class WarPagination {
   readonly breakpointTarget = input<'container' | 'viewport'>();
   readonly focusStrategy = input<'sequential' | 'roving'>();
   readonly keyboardShortcuts = input<boolean>();
+  readonly messages = input<WarPaginationMessages | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly classNames = input<Record<string, string> | undefined>();
+  readonly partStyles = input<Record<string, string> | undefined>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly unstyled = input<boolean>();
+  readonly testId = input<string | undefined>();
+  readonly retries = input<number>();
+  readonly retryDelay = input<number>();
   readonly pageChange = output<
     CustomEvent<{
       page: number;
@@ -308,6 +330,11 @@ export class WarPagination {
   readonly prefetchEvent = output<CustomEvent<{ page: number }>>();
   readonly refresh = output<CustomEvent<WarPaginationState>>();
   readonly restored = output<CustomEvent<{ page: number; pageSize: number }>>();
+  readonly retry =
+    output<CustomEvent<{ page: number; attempt: number; delay: number }>>();
+  readonly localeLoad = output<CustomEvent<{ locale: string }>>();
+  readonly localeError =
+    output<CustomEvent<{ locale: string; error: unknown }>>();
   readonly pageCorrected =
     output<CustomEvent<{ requested: number; applied: number }>>();
   readonly configWarning = output<CustomEvent<{ message: string }>>();
@@ -534,6 +561,25 @@ export class WarPagination {
       const keyboardShortcuts = this.keyboardShortcuts();
       if (keyboardShortcuts !== undefined)
         control.keyboardShortcuts = keyboardShortcuts;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
+      const partStyles = this.partStyles();
+      if (partStyles !== undefined) control.partStyles = partStyles;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const retries = this.retries();
+      if (retries !== undefined) control.retries = retries;
+      const retryDelay = this.retryDelay();
+      if (retryDelay !== undefined) control.retryDelay = retryDelay;
     });
   }
 
@@ -675,6 +721,31 @@ export class WarPagination {
     }>;
 
     this.restored.emit(customEvent);
+  }
+
+  protected handleonRetry(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      attempt: number;
+      delay: number;
+    }>;
+
+    this.retry.emit(customEvent);
+  }
+
+  protected handleonLocaleLoad(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localeLoad.emit(customEvent);
+  }
+
+  protected handleonLocaleError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      error: unknown;
+    }>;
+
+    this.localeError.emit(customEvent);
   }
 
   protected handleonPageCorrected(event: Event): void {

@@ -19,6 +19,7 @@ import type {
   WarGridFilterOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
+  WarGridGroupSyncOptions,
   WarGridGroupingOptions,
   WarGridHeaderMenu,
   WarGridMenuOptions,
@@ -93,7 +94,10 @@ type NativeElement = HTMLElement & {
   description?: string | undefined;
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  syncGroup?: string | undefined;
+  syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
+  emptyRows?: boolean;
 };
 
 export const WarGrid = defineComponent({
@@ -205,14 +209,21 @@ export const WarGrid = defineComponent({
         boolean | WarGridSpreadsheetOptions | undefined
       >,
     },
+    syncGroup: { type: null as unknown as PropType<string | undefined> },
+    syncOptions: {
+      type: null as unknown as PropType<WarGridGroupSyncOptions | undefined>,
+    },
     columnGroups: {
       type: null as unknown as PropType<WarGridColumnGroups | undefined>,
     },
+    emptyRows: { type: Boolean, default: undefined },
   },
   emits: {
     'cell-click': (event: CustomEvent<WarGridCellClickDetail>) =>
       event instanceof CustomEvent,
     'selection-change': (event: CustomEvent<WarGridSelectionChangeDetail>) =>
+      event instanceof CustomEvent,
+    'before-cell-edit': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'sort-change': (event: CustomEvent<WarGridSortChangeDetail>) =>
       event instanceof CustomEvent,
@@ -331,8 +342,12 @@ export const WarGrid = defineComponent({
         if (props.announce !== undefined) node.announce = props.announce;
         if (props.spreadsheet !== undefined)
           node.spreadsheet = props.spreadsheet;
+        if (props.syncGroup !== undefined) node.syncGroup = props.syncGroup;
+        if (props.syncOptions !== undefined)
+          node.syncOptions = props.syncOptions;
         if (props.columnGroups !== undefined)
           node.columnGroups = props.columnGroups;
+        if (props.emptyRows !== undefined) node.emptyRows = props.emptyRows;
       },
       { flush: 'post' },
     );
@@ -350,6 +365,9 @@ export const WarGrid = defineComponent({
             event: CustomEvent<WarGridSelectionChangeDetail>,
           ) => {
             emit('selection-change', event);
+          },
+          'on:war-before-cell-edit': (event: CustomEvent<unknown>) => {
+            emit('before-cell-edit', event);
           },
           'on:war-sort-change': (
             event: CustomEvent<WarGridSortChangeDetail>,

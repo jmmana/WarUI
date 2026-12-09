@@ -5,6 +5,8 @@
  */
 import { parseClipboardTsv } from './clipboard-paste.js';
 import { quoteTsv, serializeRawValue } from './clipboard-copy.js';
+import { detectSeries } from './series-detection.js';
+import { protectSpreadsheetValue } from './spreadsheet-formulas.js';
 
 export interface WarGridSpreadsheetOptions {
   /** Pasting writes into editable columns. Defaults to true. */
@@ -15,6 +17,21 @@ export interface WarGridSpreadsheetOptions {
   readonly clear?: boolean;
   /** Count, sum and average over the grid. Defaults to true. */
   readonly summary?: boolean;
+  /** What the summary shows. Defaults to count, sum and average. */
+  readonly aggregates?: readonly (
+    'count' | 'sum' | 'average' | 'min' | 'max'
+  )[];
+  /** Ctrl/Cmd+X copies the range and clears its editable cells. Defaults to true. */
+  readonly cut?: boolean;
+  /** Ctrl/Cmd+A selects every cell. Defaults to true. */
+  readonly selectAll?: boolean;
+  /**
+   * A handle on the range corner: drag it to copy or continue a series, double
+   * click it to fill down beside the neighbouring data. Defaults to true.
+   */
+  readonly fillHandle?: boolean;
+  /** Copied text that looks like a formula gets a leading quote. Defaults to true. */
+  readonly formulaGuard?: boolean;
 }
 
 export interface WarGridRangeDetail {
@@ -24,6 +41,8 @@ export interface WarGridRangeDetail {
   /** Of the numeric cells in the range. */
   readonly sum: number | undefined;
   readonly average: number | undefined;
+  readonly min: number | undefined;
+  readonly max: number | undefined;
 }
 
 export interface SpreadsheetWrite {
@@ -55,6 +74,30 @@ interface Point {
   readonly col: number;
 }
 
+interface Box {
+  readonly top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+/** The box stretched towards a point, along the axis it is furthest away on. */
+function stretch(at: Box, to: Point): Box {
+  const down = Math.max(to.row - at.bottom, 0);
+  const up = Math.max(at.top - to.row, 0);
+  const right = Math.max(to.col - at.right, 0);
+  const left = Math.max(at.left - to.col, 0);
+  return Math.max(down, up) >= Math.max(right, left)
+    ? { ...at, top: at.top - up, bottom: at.bottom + down }
+    : { ...at, left: at.left - left, right: at.right + right };
+}
+
+/** The value `step` cells past the end of `source`: a series, or a repeat. */
+function continued(source: readonly unknown[], step: number): unknown {
+  const series = detectSeries(source);
+  return series ? series.at(step) : source[(step - 1) % source.length];
+}
+
 export function mountElementSpreadsheet(
   options: WarGridSpreadsheetOptions,
   host: SpreadsheetHost,
@@ -70,6 +113,12 @@ export function mountElementSpreadsheet(
   summary.setAttribute('role', 'status');
   summary.hidden = true;
   frame.append(summary);
+
+  const handle = doc.createElement('span');
+  handle.className = 'wg-fill-handle';
+  handle.setAttribute('aria-hidden', 'true');
+  /** While the handle is dragged: the box it started on and its target. */
+  let filling: { from: Box; to: Box } | undefined;
 
   const box = () => {
     if (!anchor || !focus) return undefined;
@@ -103,8 +152,32 @@ export function mountElementSpreadsheet(
           col <= at.right;
         if (cell.classList.contains('wg-range') !== inside)
           cell.classList.toggle('wg-range', inside);
+        const to = filling?.to;
+        const preview =
+          !!to &&
+          !inside &&
+          row >= to.top &&
+          row <= to.bottom &&
+          col >= to.left &&
+          col <= to.right;
+        if (cell.classList.contains('wg-fill-preview') !== preview)
+          cell.classList.toggle('wg-fill-preview', preview);
+        const corner =
+          options.fillHandle !== false &&
+          at?.bottom === row &&
+          at.right === col &&
+          host
+            .columnIds()
+            .slice(at.left, at.right + 1)
+            .some(host.editable);
+        if (corner && handle.parentElement !== cell) {
+          cell.append(handle);
+        } else if (!corner && handle.parentElement === cell) handle.remove();
+        if (cell.classList.contains('wg-fill-corner') !== corner)
+          cell.classList.toggle('wg-fill-corner', corner);
       }
     }
+    if (!at) handle.remove();
   };
   const report = () => {
     paint();
@@ -119,12 +192,16 @@ export function mountElementSpreadsheet(
     }
     let sum = 0;
     let count = 0;
+    let min = Infinity;
+    let max = -Infinity;
     for (const rowId of current.rowIds)
       for (const columnId of current.columnIds) {
         const value = host.value(rowId, columnId);
         if (typeof value === 'number' && Number.isFinite(value)) {
           sum += value;
           count++;
+          min = Math.min(min, value);
+          max = Math.max(max, value);
         }
       }
     const detail: WarGridRangeDetail = {
@@ -132,6 +209,8 @@ export function mountElementSpreadsheet(
       cells,
       sum: count ? sum : undefined,
       average: count ? sum / count : undefined,
+      min: count ? min : undefined,
+      max: count ? max : undefined,
     };
     summary.hidden = options.summary === false;
     summary.textContent = host.summaryText(detail);
@@ -159,6 +238,15 @@ export function mountElementSpreadsheet(
 
   const down = (event: PointerEvent) => {
     if (event.button !== 0 || inEditor(event.target)) return;
+    if (event.target === handle) {
+      const from = box()!;
+      filling = { from, to: from };
+      event.preventDefault();
+      event.stopPropagation();
+      // Touch keeps the pointer on its target, which would hide `pointerover`.
+      handle.releasePointerCapture?.(event.pointerId);
+      return;
+    }
     const point = pointOf(event.target);
     if (!point) return;
     // Shift+click would otherwise select page text.
@@ -169,16 +257,87 @@ export function mountElementSpreadsheet(
     report();
   };
   const over = (event: PointerEvent) => {
-    if (!dragging) return;
     const point = pointOf(event.target);
+    if (filling && point) {
+      filling.to = stretch(filling.from, point);
+      paint();
+      return;
+    }
+    if (!dragging) return;
     if (!point || (point.row === focus?.row && point.col === focus?.col))
       return;
     doc.getSelection()?.removeAllRanges();
     focus = point;
     report();
   };
+  /** Selects the target box and writes the cells outside the source box. */
+  const fill = (from: Box, to: Box) => {
+    const rows = host.rowIds();
+    const columns = host.columnIds();
+    const vertical = to.top !== from.top || to.bottom !== from.bottom;
+    const lines = vertical
+      ? columns
+          .slice(from.left, from.right + 1)
+          .map((columnId) =>
+            rows
+              .slice(from.top, from.bottom + 1)
+              .map((rowId) => host.value(rowId, columnId)),
+          )
+      : rows
+          .slice(from.top, from.bottom + 1)
+          .map((rowId) =>
+            columns
+              .slice(from.left, from.right + 1)
+              .map((columnId) => host.value(rowId, columnId)),
+          );
+    anchor = { row: to.top, col: to.left };
+    focus = { row: to.bottom, col: to.right };
+    write((r, c) => {
+      const row = to.top + r;
+      const col = to.left + c;
+      const position = vertical ? row : col;
+      const first = vertical ? from.top : from.left;
+      const last = vertical ? from.bottom : from.right;
+      if (position >= first && position <= last) return undefined;
+      const source = lines[vertical ? col - from.left : row - from.top]!;
+      const next =
+        position > last
+          ? continued(source, position - last)
+          : continued([...source].reverse(), first - position);
+      return serializeRawValue(next);
+    });
+  };
+  const doubleClick = (event: Event) => {
+    if (event.target !== handle) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const at = box()!;
+    const rows = host.rowIds();
+    const columns = host.columnIds();
+    const beside = columns[at.left - 1] ?? columns[at.right + 1];
+    let bottom = at.bottom;
+    while (
+      beside !== undefined &&
+      bottom + 1 < rows.length &&
+      serializeRawValue(host.value(rows[bottom + 1]!, beside)) !== ''
+    )
+      bottom++;
+    if (bottom > at.bottom) fill(at, { ...at, bottom });
+  };
   const up = () => {
     dragging = false;
+    const done = filling;
+    if (!done) return;
+    filling = undefined;
+    const { from, to } = done;
+    if (
+      to.top !== from.top ||
+      to.bottom !== from.bottom ||
+      to.left !== from.left ||
+      to.right !== from.right
+    )
+      fill(from, to);
+    else paint();
   };
 
   const activePoint = (): Point | undefined => pointOf(doc.activeElement);
@@ -218,18 +377,51 @@ export function mountElementSpreadsheet(
     if (inEditor(event.target)) return;
     const arrow = /^Arrow(Up|Down|Left|Right)$/.exec(event.key)?.[1];
     const ctrl = event.ctrlKey || event.metaKey;
-    if (arrow && event.shiftKey && !ctrl && !event.altKey) {
+    if (
+      options.selectAll !== false &&
+      ctrl &&
+      event.key.toLowerCase() === 'a' &&
+      host.rowIds().length
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      anchor = { row: 0, col: 0 };
+      focus = {
+        row: host.rowIds().length - 1,
+        col: host.columnIds().length - 1,
+      };
+      report();
+      return;
+    }
+    if (arrow && event.shiftKey && !event.altKey) {
       const from = focus ?? activePoint();
       if (!from) return;
       anchor ??= from;
       const rtl = getComputedStyle(grid).direction === 'rtl' ? -1 : 1;
-      const row = from.row + (arrow === 'Down' ? 1 : arrow === 'Up' ? -1 : 0);
-      const col =
-        from.col + rtl * (arrow === 'Right' ? 1 : arrow === 'Left' ? -1 : 0);
-      focus = {
-        row: Math.min(Math.max(row, 0), host.rowIds().length - 1),
-        col: Math.min(Math.max(col, 0), host.columnIds().length - 1),
-      };
+      const rows = host.rowIds();
+      const columns = host.columnIds();
+      const dy = arrow === 'Down' ? 1 : arrow === 'Up' ? -1 : 0;
+      const dx = rtl * (arrow === 'Right' ? 1 : arrow === 'Left' ? -1 : 0);
+      const inside = (p: Point) =>
+        p.row >= 0 &&
+        p.row < rows.length &&
+        p.col >= 0 &&
+        p.col < columns.length;
+      const filled = (p: Point) =>
+        serializeRawValue(host.value(rows[p.row]!, columns[p.col]!)) !== '';
+      const step = (p: Point) => ({ row: p.row + dy, col: p.col + dx });
+      let next = step(from);
+      if (!inside(next)) next = from;
+      // With Ctrl/Cmd, as far as the data goes: the end of this block, or the
+      // start of the next one.
+      else if (ctrl) {
+        const block = filled(from) && filled(next);
+        while (inside(step(next))) {
+          if (block ? !filled(step(next)) : filled(next)) break;
+          next = step(next);
+        }
+      }
+      focus = next;
       event.preventDefault();
       event.stopPropagation();
       report();
@@ -263,14 +455,38 @@ export function mountElementSpreadsheet(
     if (arrow || event.key === 'Escape') clearRange();
   };
 
+  /** The range as tab-separated text, with formula-like strings quoted. */
+  const clipboardText = () => {
+    const current = range();
+    return current?.rowIds
+      .map((rowId) =>
+        current.columnIds
+          .map((columnId) => {
+            const value = host.value(rowId, columnId);
+            const text = serializeRawValue(value);
+            return quoteTsv(
+              typeof value === 'string' && options.formulaGuard !== false
+                ? String(
+                    protectSpreadsheetValue(text, { formulaGuard: 'prefix' }),
+                  )
+                : text,
+            );
+          })
+          .join('\t'),
+      )
+      .join('\n');
+  };
   const copy = (event: ClipboardEvent) => {
-    const lines = texts();
-    if (!lines || inEditor(event.target)) return;
+    const text = clipboardText();
+    if (text === undefined || inEditor(event.target)) return;
     event.preventDefault();
-    event.clipboardData?.setData(
-      'text/plain',
-      lines.map((line) => line.map(quoteTsv).join('\t')).join('\n'),
-    );
+    event.clipboardData?.setData('text/plain', text);
+  };
+  const cut = (event: ClipboardEvent) => {
+    if (options.cut === false || !range() || inEditor(event.target)) return;
+    copy(event);
+    event.stopPropagation();
+    write(() => '');
   };
   const paste = (event: ClipboardEvent) => {
     if (options.paste === false || inEditor(event.target)) return;
@@ -310,6 +526,8 @@ export function mountElementSpreadsheet(
   // On the frame in the capture phase: before the grid's own keys and paste.
   frame.addEventListener('keydown', keys, true);
   frame.addEventListener('copy', copy, true);
+  frame.addEventListener('cut', cut, true);
+  frame.addEventListener('dblclick', doubleClick, true);
   frame.addEventListener('paste', paste, true);
   return () => {
     observer.disconnect();
@@ -318,7 +536,10 @@ export function mountElementSpreadsheet(
     doc.removeEventListener('pointerup', up);
     frame.removeEventListener('keydown', keys, true);
     frame.removeEventListener('copy', copy, true);
+    frame.removeEventListener('cut', cut, true);
+    frame.removeEventListener('dblclick', doubleClick, true);
     frame.removeEventListener('paste', paste, true);
     summary.remove();
+    handle.remove();
   };
 }

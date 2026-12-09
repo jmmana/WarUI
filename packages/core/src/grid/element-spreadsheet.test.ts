@@ -9,7 +9,7 @@ interface Row extends Record<string, unknown> {
   price: number;
 }
 
-const mount = (spreadsheet: boolean | { paste?: boolean } = true) => {
+const mount = (spreadsheet: WarGridElement<Row>['spreadsheet'] = true) => {
   defineWarGrid();
   const grid = document.createElement('war-grid') as WarGridElement<Row>;
   grid.columns = [
@@ -105,5 +105,65 @@ describe('spreadsheet on <war-grid> (GRID-A12)', () => {
     select(grid, [0, 1], [1, 1]);
     clipboard(grid, 'paste', '9');
     expect(column(grid, 'qty')).toEqual([1, 2, 3]);
+  });
+});
+
+describe('spreadsheet fill handle, cut and selection (GRID-A12)', () => {
+  const handle = (grid: WarGridElement<Row>) =>
+    grid.querySelector<HTMLElement>('.wg-fill-handle')!;
+  const drag = (grid: WarGridElement<Row>, row: number, col: number) => {
+    handle(grid).dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 0 }),
+    );
+    cell(grid, row, col).dispatchEvent(
+      new PointerEvent('pointerover', { bubbles: true }),
+    );
+    document.dispatchEvent(new PointerEvent('pointerup'));
+  };
+
+  it('continues a series with the handle and repeats a single value', () => {
+    const grid = mount();
+    select(grid, [0, 1], [1, 1]);
+    drag(grid, 2, 1);
+    expect(column(grid, 'qty')).toEqual([1, 2, 3]);
+    select(grid, [0, 2], [0, 2]);
+    drag(grid, 2, 2);
+    expect(column(grid, 'price')).toEqual([10, 10, 10]);
+  });
+
+  it('fills down on double click beside the data', () => {
+    const grid = mount();
+    select(grid, [0, 2], [0, 2]);
+    handle(grid).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(column(grid, 'price')).toEqual([10, 10, 10]);
+  });
+
+  it('has no handle over read-only columns or when off', () => {
+    const grid = mount();
+    select(grid, [0, 0], [1, 0]);
+    expect(handle(grid)).toBeNull();
+    const off = mount({ fillHandle: false });
+    select(off, [0, 1], [1, 1]);
+    expect(handle(off)).toBeNull();
+  });
+
+  it('cuts, selects all and shows min and max', () => {
+    const grid = mount({ aggregates: ['min', 'max'] });
+    key(grid, { key: 'a', ctrlKey: true });
+    expect(grid.querySelectorAll('.wg-range')).toHaveLength(9);
+    expect(grid.querySelector('.wg-range-summary')?.textContent).toBe(
+      'Min: 1 · Max: 30',
+    );
+    select(grid, [0, 1], [2, 1]);
+    expect(clipboard(grid, 'cut')).toBe('1\n2\n3');
+    expect(column(grid, 'qty')).not.toEqual([1, 2, 3]);
+  });
+
+  it('jumps to the edge of the data and guards formulas', () => {
+    const grid = mount();
+    grid.rowData = [{ id: 1, name: '=SUM(A1)', qty: 1, price: 2 }];
+    select(grid, [0, 0], [0, 0]);
+    key(grid, { key: 'ArrowRight', shiftKey: true, ctrlKey: true });
+    expect(clipboard(grid, 'copy')).toBe("'=SUM(A1)\t1\t2");
   });
 });

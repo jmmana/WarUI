@@ -1,8 +1,11 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import { normalizeDigits } from '@warlockcode/warui-core';
+import { paginationMessages as en } from './pagination-messages.js';
 import { paginationRange, type WarPaginationItem } from './pagination-items.js';
 import { paginationStyles } from './pagination-styles.js';
 import {
@@ -59,6 +62,14 @@ export interface WarPaginationBreakpoint {
 }
 
 type ControlType = 'first' | 'previous' | 'next' | 'last';
+
+/** A message: a template, or one template per plural category. */
+export type WarPaginationMessage =
+  string | Partial<Record<Intl.LDMLPluralRule, string>>;
+export type WarPaginationMessages = Record<string, WarPaginationMessage>;
+
+const catalogues = new Map<string, WarPaginationMessages>();
+const loaders = new Map<string, () => Promise<WarPaginationMessages>>();
 
 const list = {
   fromAttribute: (value: string | null) =>
@@ -117,6 +128,9 @@ const NAMES = {
  * @slot end-ellipsis - Content of the trailing truncation mark.
  * @csspart summary - The "Page X of Y" text of the compact variant.
  * @csspart more - The load-more button.
+ * @fires {CustomEvent<{ page: number; attempt: number; delay: number }>} war-retry - A failed load is retried.
+ * @fires {CustomEvent<{ locale: string }>} war-locale-load - Lazy messages arrived.
+ * @fires {CustomEvent<{ locale: string; error: unknown }>} war-locale-error - Lazy messages failed to load.
  * @slot size-selector - Replaces the page size selector.
  * @slot jumper - Replaces the quick jumper.
  * @csspart root - The row holding summary, selector, pager and jumper.
@@ -233,6 +247,15 @@ export class WarPagination extends WarElement {
     breakpointTarget: { attribute: 'breakpoint-target' },
     focusStrategy: { attribute: 'focus-strategy' },
     keyboardShortcuts: { type: Boolean, attribute: 'keyboard-shortcuts' },
+    messages: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    classNames: { attribute: false },
+    partStyles: { attribute: false },
+    density: { reflect: true },
+    unstyled: { type: Boolean, reflect: true },
+    testId: { attribute: 'test-id' },
+    retries: { type: Number },
+    retryDelay: { type: Number, attribute: 'retry-delay' },
     error: { state: true },
     width: { state: true },
     jumpValue: { state: true },
@@ -367,6 +390,22 @@ export class WarPagination extends WarElement {
   declare focusStrategy: 'sequential' | 'roving';
   /** Arrows, Home, End, PageUp and PageDown change focus or page. */
   declare keyboardShortcuts: boolean;
+  /** Per-instance message overrides, keyed like the built-in catalogue. */
+  declare messages: WarPaginationMessages | undefined;
+  /** Unicode numbering system such as `arab`, `deva` or `thai`. */
+  declare numberingSystem: string | undefined;
+  /** Extra classes per slot: `item`, `current`, `ellipsis`, a control type. */
+  declare classNames: Record<string, string> | undefined;
+  /** Inline style per slot, with the same keys as `classNames`. */
+  declare partStyles: Record<string, string> | undefined;
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  /** Removes the built-in look of the controls. */
+  declare unstyled: boolean;
+  /** Prefix of the `data-testid` set on each control. */
+  declare testId: string | undefined;
+  /** Automatic retries of a failed load, doubling `retryDelay` each time. */
+  declare retries: number;
+  declare retryDelay: number;
   declare protected width: number;
   declare protected error: unknown;
   declare protected jumpValue: string;
@@ -463,6 +502,10 @@ export class WarPagination extends WarElement {
     this.pageParam = 'page';
     this.pageSizeParam = 'pageSize';
     this.urlHistory = 'replace';
+    this.density = 'comfortable';
+    this.unstyled = false;
+    this.retries = 0;
+    this.retryDelay = 500;
     this.variant = 'numeric';
     this.size = 'md';
     this.shape = 'rounded';
@@ -484,6 +527,79 @@ export class WarPagination extends WarElement {
     this.announcement = '';
     this.narrow = false;
     this.pending = false;
+  }
+
+  /** Adds or extends the messages of a language for every instance. */
+  static registerLocale(tag: string, messages: WarPaginationMessages): void {
+    const key = tag.toLowerCase();
+    catalogues.set(key, { ...catalogues.get(key), ...messages });
+  }
+
+  /** Loads the messages of a language the first time it is used. */
+  static registerLocaleLoader(
+    tag: string,
+    loader: () => Promise<WarPaginationMessages>,
+  ): void {
+    loaders.set(tag.toLowerCase(), loader);
+  }
+
+  /** Built-in message keys that a catalogue does not translate. */
+  static validateCatalogue(messages: WarPaginationMessages): string[] {
+    return Object.keys(en).filter((key) => !(key in messages));
+  }
+
+  getDirection(): 'ltr' | 'rtl' {
+    return this.localize.direction;
+  }
+
+  /** Instance, then full tag, then language, then built-in message. */
+  getMessage(
+    key: string,
+    values: Record<string, string | number> = {},
+  ): string {
+    return this.text(key, values);
+  }
+
+  private text(
+    key: string,
+    values: Record<string, string | number> = {},
+  ): string {
+    const tag = (this.lang || this.localize.locale).toLowerCase();
+    const language = tag.split('-')[0]!;
+    const message =
+      this.messages?.[key] ??
+      catalogues.get(tag)?.[key] ??
+      catalogues.get(language)?.[key];
+    if (message === undefined) return this.localize.message(key, values);
+    const template =
+      typeof message === 'string'
+        ? message
+        : (message[
+            new Intl.PluralRules(tag).select(Number(values.count ?? 0))
+          ] ??
+          message.other ??
+          '');
+    return template.replace(/\{(\w+)\}/g, (token, name: string) =>
+      String(values[name] ?? token),
+    );
+  }
+
+  private loadLocale(): void {
+    const tag = (this.lang || this.localize.locale).toLowerCase();
+    const loader = loaders.get(tag);
+    if (!loader) return;
+    loaders.delete(tag);
+    void loader().then(
+      (messages) => {
+        WarPagination.registerLocale(tag, messages);
+        this.requestUpdate();
+        this.emit('locale-load', { locale: tag });
+      },
+      (error: unknown) => {
+        loaders.set(tag, loader);
+        this.emit('locale-error', { locale: tag, error });
+      },
+    );
   }
 
   override connectedCallback(): void {
@@ -806,7 +922,19 @@ export class WarPagination extends WarElement {
     this.loading = true;
     this.emit('load', { page, pageSize: this.rowsPerPage });
     try {
-      const response = await this.fetchPage(page, abort.signal);
+      let response: WarPaginationResponse;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          response = await this.fetchPage(page, abort.signal);
+          break;
+        } catch (error) {
+          if (attempt >= this.retries || id !== this.requestId) throw error;
+          const delay = this.retryDelay * 2 ** attempt;
+          this.emit('retry', { page, attempt: attempt + 1, delay });
+          await new Promise((done) => setTimeout(done, delay));
+          if (id !== this.requestId) return;
+        }
+      }
       if (id !== this.requestId) {
         this.emit('stale-response', { page });
         return;
@@ -959,6 +1087,7 @@ export class WarPagination extends WarElement {
     }
     this.announce();
     this.watchSentinel();
+    this.loadLocale();
     if (this.refocus) {
       // Keep keyboard focus when the activated control moved or disabled.
       const root = this.shadowRoot!;
@@ -987,11 +1116,16 @@ export class WarPagination extends WarElement {
       if (text) return text;
       devWarn('war-pagination', `No element with id "${this.labelledby}".`);
     }
-    return this.label || this.localize.message('paginationLabel');
+    return this.label || this.text('paginationLabel');
   }
 
   private pageText(page: number): string {
-    return this.formatPage?.(page) ?? String(page);
+    if (this.formatPage) return this.formatPage(page);
+    if (!this.numberingSystem) return String(page);
+    return new Intl.NumberFormat(this.localize.locale, {
+      numberingSystem: this.numberingSystem,
+      useGrouping: false,
+    }).format(page);
   }
 
   private isOff(item: WarPaginationItem): boolean {
@@ -1006,7 +1140,7 @@ export class WarPagination extends WarElement {
   private renderEllipsis(item: WarPaginationItem) {
     const from = item.fromPage ?? 1;
     const to = item.toPage ?? from;
-    const label = this.localize.message('paginationOmitted', { from, to });
+    const label = this.text('paginationOmitted', { from, to });
     const mark = html`<slot name=${item.type}>…</slot>`;
     if (this.ellipsisAction === 'menu') {
       const pages = Array.from(
@@ -1058,6 +1192,26 @@ export class WarPagination extends WarElement {
     </li>`;
   }
 
+  private slots(item: WarPaginationItem, current: boolean): string[] {
+    return ['item', item.type, ...(current ? ['current'] : [])];
+  }
+
+  private slotClass(item: WarPaginationItem, current: boolean) {
+    const names = this.slots(item, current)
+      .map((slot) => this.classNames?.[slot])
+      .filter(Boolean)
+      .join(' ');
+    return names || nothing;
+  }
+
+  private slotStyle(item: WarPaginationItem, current: boolean) {
+    const style = this.slots(item, current)
+      .map((slot) => this.partStyles?.[slot])
+      .filter(Boolean)
+      .join(';');
+    return style || nothing;
+  }
+
   private renderContent(item: WarPaginationItem, current: boolean) {
     if (this.renderItemContent) return this.renderItemContent(item, current);
     if (item.type === 'page')
@@ -1068,7 +1222,7 @@ export class WarPagination extends WarElement {
     const icon = html`<span class="glyph" aria-hidden="true"
       ><slot name="${type}-icon">${GLYPHS[type]}</slot></span
     >`;
-    const text = this.localize.message(SHORT[type]);
+    const text = this.text(SHORT[type]);
     if (this.edgeContent === 'text') return text;
     if (this.edgeContent === 'both')
       return type === 'next' || type === 'last'
@@ -1089,7 +1243,7 @@ export class WarPagination extends WarElement {
     const label =
       item.type === 'page'
         ? (this.getItemLabel?.(target, current) ??
-          this.localize.message(
+          this.text(
             this.variant === 'dots'
               ? 'paginationDot'
               : target === count && !this.unknownTotal
@@ -1097,7 +1251,7 @@ export class WarPagination extends WarElement {
                 : 'paginationPage',
             { page: target, count },
           ))
-        : this.localize.message(NAMES[item.type as ControlType]);
+        : this.text(NAMES[item.type as ControlType]);
     const roving = this.focusStrategy === 'roving';
     const tab = roving ? (current ? '0' : '-1') : nothing;
     const name = item.type === 'page' ? `page-${target}` : item.type;
@@ -1106,8 +1260,12 @@ export class WarPagination extends WarElement {
       return html`<li>
         <a
           part="item"
+          data-part=${`item-${item.type}`}
+          data-testid=${this.testId ? `${this.testId}-${name}` : nothing}
           data-type=${item.type}
           data-key=${name}
+          class=${this.slotClass(item, current)}
+          style=${this.slotStyle(item, current)}
           href=${off ? nothing : this.getPageHref(target)}
           role=${off ? 'link' : nothing}
           aria-disabled=${off ? 'true' : nothing}
@@ -1127,8 +1285,12 @@ export class WarPagination extends WarElement {
       <button
         type="button"
         part="item"
+        data-part=${`item-${item.type}`}
+        data-testid=${this.testId ? `${this.testId}-${name}` : nothing}
         data-type=${item.type}
         data-key=${name}
+        class=${this.slotClass(item, current)}
+        style=${this.slotStyle(item, current)}
         aria-label=${label}
         aria-current=${current ? this.currentValue : nothing}
         tabindex=${tab}
@@ -1202,9 +1364,7 @@ export class WarPagination extends WarElement {
         ?disabled=${done || this.disabled || this.loading}
         @click=${() => this.loadMore()}
       >
-        ${this.localize.message(
-          this.loading ? 'paginationLoading' : 'paginationLoadMore',
-        )}
+        ${this.text(this.loading ? 'paginationLoading' : 'paginationLoadMore')}
       </button>`;
   }
 
@@ -1213,6 +1373,7 @@ export class WarPagination extends WarElement {
       this.numberNotation === 'compact' &&
       Math.abs(value) >= this.compactThreshold;
     return new Intl.NumberFormat(this.localize.locale, {
+      numberingSystem: this.numberingSystem,
       ...this.numberFormatOptions,
       ...(compact ? { notation: 'compact' } : {}),
     }).format(value);
@@ -1222,18 +1383,18 @@ export class WarPagination extends WarElement {
     const one =
       new Intl.PluralRules(this.localize.locale).select(count ?? 2) === 'one';
     return one
-      ? (this.itemLabel ?? this.localize.message('paginationItem'))
+      ? (this.itemLabel ?? this.text('paginationItem'))
       : (this.itemLabelPlural ??
           (this.itemLabel
             ? `${this.itemLabel}s`
-            : this.localize.message('paginationItems')));
+            : this.text('paginationItems')));
   }
 
   /** The summary text for the current state. */
   get infoText(): string {
     const info = this.getRangeInfo();
-    const message = (key: string, values?: Record<string, string>) =>
-      this.localize.message(key, values);
+    const message = (key: string, values?: Record<string, string | number>) =>
+      this.text(key, values);
     if (this.loading) return message('paginationLoading');
     if (this.infoFormatter) return this.infoFormatter(info);
     const total = info.totalItems;
@@ -1268,7 +1429,11 @@ export class WarPagination extends WarElement {
     if (this.unknownTotal) text = message('paginationRangeUnknown', { range });
     else if (this.infoPreset === 'page' || total === undefined) text = pageOf();
     else if (this.infoPreset === 'total')
-      text = message('paginationTotal', { total: values.total!, noun });
+      text = message('paginationTotal', {
+        total: values.total!,
+        noun,
+        count: total ?? 0,
+      });
     else if (this.narrow) text = `${values.page} / ${values.pageCount}`;
     else if (total === 1) text = message('paginationRangeSingle', { noun });
     else
@@ -1349,9 +1514,7 @@ export class WarPagination extends WarElement {
         ><span
           part="size"
           role="group"
-          aria-label=${
-            this.pageSizeLabel ?? this.localize.message('paginationPageSize')
-          }
+          aria-label=${this.pageSizeLabel ?? this.text('paginationPageSize')}
           >${options.map(
             (size) =>
               html`<button
@@ -1374,10 +1537,7 @@ export class WarPagination extends WarElement {
       >`;
     return html`<slot name="size-selector"
       ><label part="size"
-        ><span
-          >${
-            this.pageSizeLabel ?? this.localize.message('paginationPageSize')
-          }</span
+        ><span>${this.pageSizeLabel ?? this.text('paginationPageSize')}</span
         ><select
           ?disabled=${this.disabled || this.loading}
           @change=${(event: Event) => {
@@ -1404,10 +1564,7 @@ export class WarPagination extends WarElement {
           ${
             all
               ? html`<option value="all" .selected=${this.allSelected}>
-                  ${
-                    this.allOptionLabel ??
-                    this.localize.message('paginationAll')
-                  }
+                  ${this.allOptionLabel ?? this.text('paginationAll')}
                 </option>`
               : nothing
           }
@@ -1420,16 +1577,16 @@ export class WarPagination extends WarElement {
   jump(value: string = this.jumpValue): boolean {
     const text = value.trim();
     if (!text) return false;
-    const requested = Number(text);
+    const requested = Number(normalizeDigits(text));
     const count = this.unknownTotal ? Infinity : this.pageCount;
     let error = '';
     if (!Number.isInteger(requested))
-      error = this.localize.message('paginationJumpInvalid');
+      error = this.text('paginationJumpInvalid');
     else if (
       this.jumperOutOfRange === 'reject' &&
       (requested < 1 || requested > count)
     )
-      error = this.localize.message('paginationJumpRange', {
+      error = this.text('paginationJumpRange', {
         min: 1,
         max: count,
       });
@@ -1462,10 +1619,7 @@ export class WarPagination extends WarElement {
         }}
       >
         <label
-          ><span
-            >${
-              this.jumperLabel ?? this.localize.message('paginationJump')
-            }</span
+          ><span>${this.jumperLabel ?? this.text('paginationJump')}</span
           ><input
             type=${stepper ? 'number' : 'text'}
             min="1"
@@ -1483,7 +1637,7 @@ export class WarPagination extends WarElement {
             @input=${(event: Event) => {
               const input = event.target as HTMLInputElement;
               if (this.jumperInputMode === 'numeric' && !stepper)
-                input.value = input.value.replace(/\D/g, '');
+                input.value = input.value.replace(/\P{Nd}/gu, '');
               this.jumpValue = input.value;
               this.jumpError = '';
             }}
@@ -1499,7 +1653,7 @@ export class WarPagination extends WarElement {
         ${
           showButton
             ? html`<button type="submit" ?disabled=${off}>
-                ${this.localize.message('paginationGo')}
+                ${this.text('paginationGo')}
               </button>`
             : nothing
         }
@@ -1528,15 +1682,18 @@ export class WarPagination extends WarElement {
     const list = more
       ? this.renderMore(variant)
       : html`<ul @keydown=${(event: KeyboardEvent) => this.onKeydown(event)}>
-          ${items.map((item) =>
-            item.type === 'summary'
-              ? html`<li part="summary">
-                  ${this.localize.message('paginationPageOf', {
-                    page: this.pageText(this.clampPage(this.page)),
-                    count: this.pageText(this.pageCount),
-                  })}
-                </li>`
-              : this.renderItem(item),
+          ${repeat(
+            items,
+            (item) => `${item.type}-${item.page ?? ''}`,
+            (item) =>
+              item.type === 'summary'
+                ? html`<li part="summary">
+                    ${this.text('paginationPageOf', {
+                      page: this.pageText(this.clampPage(this.page)),
+                      count: this.pageText(this.pageCount),
+                    })}
+                  </li>`
+                : this.renderItem(item),
           )}
         </ul>`;
     const busy = this.loading || this.pending ? 'true' : nothing;
@@ -1547,9 +1704,9 @@ export class WarPagination extends WarElement {
       : html`<div part="nav" aria-busy=${busy}>${list}</div>`;
     const error = this.error
       ? html`<span part="error" role="alert"
-          >${this.localize.message('paginationLoadError')}
+          >${this.text('paginationLoadError')}
           <button type="button" @click=${() => void this.retry()}>
-            ${this.localize.message('paginationRetry')}
+            ${this.text('paginationRetry')}
           </button></span
         >`
       : nothing;
