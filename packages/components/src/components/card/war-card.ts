@@ -52,10 +52,7 @@ import {
   slottedIn,
   touchTarget,
 } from './card-a11y.js';
-import {
-  CardValidation,
-  uniqueMessages,
-} from './card-integration.js';
+import { CardValidation, uniqueMessages } from './card-integration.js';
 import type { WarCardEventMap } from './card-events.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { CardActions, actionStyles } from './card-actions.js';
@@ -103,7 +100,6 @@ export type {
   CardActionItem,
   CardActionResult,
 } from './card-actions.js';
-
 
 /** Result of `getAccessibilitySnapshot()`; plain data that survives `JSON.stringify`. */
 export interface CardAccessibilitySnapshot {
@@ -189,6 +185,8 @@ function trackList(
  * @attr {string} media-position - Media placement: `top` (default), `start`, `end` or `bottom`.
  * @attr {string} media-ratio - Aspect ratio of the media such as `16/9`.
  * @attr {boolean} media-decorative - Hides the media from assistive technology.
+ * @attr {boolean} label-visible - Renders `label` as visible text inside the card (`::part(label)`), so a native `<label for>` has something to show.
+ * @attr {boolean} flush - Removes the region padding and the border so the consumer lays out the content (`::part(body)` and `::part(content)` stay styleable).
  * @attr {string} media-label - Accessible name of informative media.
  * @attr {string} badge - Text of the badge overlay.
  * @attr {string} badge-label - Accessible name of the overlay group.
@@ -368,7 +366,8 @@ function trackList(
  * @csspart title - Title heading.
  * @csspart subtitle - Subtitle.
  * @csspart meta - Meta text.
- * @csspart body - Body region.
+ * @csspart label - Visible label rendered by `label-visible`.
+ * @csspart body - Body region; default slot content and `body` text render inside it, so style it for custom layouts, e.g. `war-card::part(body) { display: flex; gap: 1ch }`.
  * @csspart footer - Footer region.
  * @csspart actions - Actions region.
  * @csspart toggle - Expand control.
@@ -448,6 +447,12 @@ function trackList(
  * @cssprop --war-card-drop-color - Colour of the drop indicator.
  */
 export class WarCard extends WarElement {
+  /** Makes the host labellable so a native `<label for>` can target it. */
+  static formAssociated = true;
+  readonly internals =
+    typeof this.attachInternals === 'function'
+      ? this.attachInternals()
+      : undefined;
   static override properties = {
     heading: { type: String },
     subtitle: { type: String },
@@ -457,6 +462,8 @@ export class WarCard extends WarElement {
     footer: { type: String },
     headingLevel: { type: Number, attribute: 'heading-level' },
     label: { type: String },
+    labelVisible: { type: Boolean, attribute: 'label-visible', reflect: true },
+    flush: { type: Boolean, reflect: true },
     mediaPosition: { attribute: 'media-position', reflect: true },
     mediaRatio: { attribute: 'media-ratio' },
     mediaDecorative: { type: Boolean, attribute: 'media-decorative' },
@@ -538,7 +545,11 @@ export class WarCard extends WarElement {
     },
     validationFor: { attribute: 'validation-for' },
     validationErrors: { attribute: false },
-    hideWhenValid: { type: Boolean, attribute: 'hide-when-valid', reflect: true },
+    hideWhenValid: {
+      type: Boolean,
+      attribute: 'hide-when-valid',
+      reflect: true,
+    },
     validationNative: { state: true },
     focusOnExpand: { type: Boolean, attribute: 'focus-on-expand' },
     restoreFocus: {
@@ -701,6 +712,13 @@ export class WarCard extends WarElement {
           box-shadow: 0 0 0 3px transparent;
         }
       }
+      :host([flush]) article {
+        border-width: 0;
+      }
+      [part='label'] {
+        padding: var(--war-card-pad);
+        font-weight: var(--war-font-weight-medium, 600);
+      }
       :host {
         display: block;
         --war-card-pad: var(--war-card-padding, var(--war-space-md));
@@ -708,6 +726,10 @@ export class WarCard extends WarElement {
         max-width: var(--war-card-max-width, none);
         min-height: var(--war-card-min-height, 0);
         max-height: var(--war-card-max-height, none);
+      }
+      :host([flush]) .region,
+      :host([flush]) [part='label'] {
+        padding: 0;
       }
       article {
         display: flex;
@@ -743,7 +765,10 @@ export class WarCard extends WarElement {
       }
       :host([data-war-theme='high-contrast']) article {
         border: var(--war-card-hc-border-width, 2px) solid
-          var(--war-card-hc-border-color, var(--war-color-on-surface, CanvasText));
+          var(
+            --war-card-hc-border-color,
+            var(--war-color-on-surface, CanvasText)
+          );
         box-shadow: none !important;
       }
       :host([data-war-theme='high-contrast']:focus-visible),
@@ -1085,6 +1110,8 @@ export class WarCard extends WarElement {
   declare footer: string;
   declare headingLevel: number;
   declare label: string;
+  declare labelVisible: boolean;
+  declare flush: boolean;
   declare mediaPosition: 'top' | 'start' | 'end' | 'bottom';
   declare mediaRatio: string;
   declare mediaDecorative: boolean;
@@ -1486,7 +1513,9 @@ export class WarCard extends WarElement {
 
   constructor() {
     super();
-    this.uid = WarCard.testMode ? nextDeterministicId() : `war-card-${++counter}`;
+    this.uid = WarCard.testMode
+      ? nextDeterministicId()
+      : `war-card-${++counter}`;
     this.heading = '';
     this.subtitle = '';
     this.meta = '';
@@ -1495,6 +1524,8 @@ export class WarCard extends WarElement {
     this.footer = '';
     this.headingLevel = 3;
     this.label = '';
+    this.labelVisible = false;
+    this.flush = false;
     this.mediaPosition = 'top';
     this.mediaRatio = '';
     this.mediaDecorative = false;
@@ -1905,7 +1936,8 @@ export class WarCard extends WarElement {
       | ((error: unknown, info: { source: string; count: number }) => void)
       | undefined,
   ) {
-    if (WarCard.singleListener) WarCard.errorListeners.delete(WarCard.singleListener);
+    if (WarCard.singleListener)
+      WarCard.errorListeners.delete(WarCard.singleListener);
     WarCard.singleListener = listener;
     if (listener) WarCard.errorListeners.add(listener);
   }
@@ -1916,7 +1948,8 @@ export class WarCard extends WarElement {
     return cardScheduler.limit;
   }
   static set maxConcurrentExpand(value: number) {
-    cardScheduler.limit = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    cardScheduler.limit =
+      Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
   }
   /** Cards waiting for an expand slot, in order. */
   static get expandQueue(): readonly WarCard[] {
@@ -1970,7 +2003,11 @@ export class WarCard extends WarElement {
   static find(id: string, root: ParentNode = document): WarCard | undefined {
     const all = WarCard.findAll(id, root);
     if (all.length > 1)
-      devWarn('war-card', `test id "${id}" is used by ${all.length} cards.`, WarCard.development || isDevMode());
+      devWarn(
+        'war-card',
+        `test id "${id}" is used by ${all.length} cards.`,
+        WarCard.development || isDevMode(),
+      );
     return all[0];
   }
 
@@ -2001,7 +2038,14 @@ export class WarCard extends WarElement {
   private requeueExpand = false;
   private readonly logged = new Set<string>();
   private work:
-    | { type: 'expand' | 'collapse'; start: number; queuedMs: number; rendered?: number; animStart?: number; height: number }
+    | {
+        type: 'expand' | 'collapse';
+        start: number;
+        queuedMs: number;
+        rendered?: number;
+        animStart?: number;
+        height: number;
+      }
     | undefined;
   private queuedMs = 0;
   private faultCount = 0;
@@ -2049,9 +2093,10 @@ export class WarCard extends WarElement {
   /** What the card holds right now: timers, observers, listeners, scheduled work and cached geometry. `0` everywhere after it left the document. */
   get resources(): CardResourceReport {
     return {
-      timers: [this.announceTimer, this.flashTimer, this.pressTimer].filter(
-        (timer) => timer !== undefined,
-      ).length + (this.releaseCancel ? 1 : 0),
+      timers:
+        [this.announceTimer, this.flashTimer, this.pressTimer].filter(
+          (timer) => timer !== undefined,
+        ).length + (this.releaseCancel ? 1 : 0),
       observers: [
         this.observer,
         this.resizer,
@@ -2059,8 +2104,7 @@ export class WarCard extends WarElement {
         this.viewObserver,
       ].filter(Boolean).length,
       listeners: this.bound.size,
-      scheduled:
-        (cardScheduler.has(this) ? 1 : 0) + (this.animation ? 1 : 0),
+      scheduled: (cardScheduler.has(this) ? 1 : 0) + (this.animation ? 1 : 0),
       cached:
         (this.lastWidth > 0 ? 1 : 0) +
         (this.sizeNow ? 1 : 0) +
@@ -2207,7 +2251,10 @@ export class WarCard extends WarElement {
       cardScheduler.settle(this);
       return;
     }
-    this.queuedMs = since !== undefined && this.metricsOn ? Math.max(0, this.time() - since) : 0;
+    this.queuedMs =
+      since !== undefined && this.metricsOn
+        ? Math.max(0, this.time() - since)
+        : 0;
     this.holding = cardScheduler.limit > 0 && next;
     this.expanded = next;
     this.emit('expand-change', { expanded: next });
@@ -2243,7 +2290,10 @@ export class WarCard extends WarElement {
   }
 
   /** Outcome of the last `applyBrandTokens()` and of the current `tokenMap`. */
-  get tokenReport(): { brand: CardTokenReport | undefined; map: CardTokenReport | undefined } {
+  get tokenReport(): {
+    brand: CardTokenReport | undefined;
+    map: CardTokenReport | undefined;
+  } {
     return { brand: this.brandResult, map: this.mapResult };
   }
 
@@ -2291,7 +2341,10 @@ export class WarCard extends WarElement {
   private prepare(changed: Map<PropertyKey, unknown>): void {
     if (!this.hasUpdated) this.adoptInitialExpanded();
     else if (changed.has('expanded') && typeof this.expanded !== 'boolean')
-      this.expanded = this.expanded === undefined || this.expanded === null ? false : !!this.expanded;
+      this.expanded =
+        this.expanded === undefined || this.expanded === null
+          ? false
+          : !!this.expanded;
     if (changed.has('validationErrors')) this.syncValidationMessages();
     if (changed.has('theme')) this.syncTheme();
     if (changed.has('tokenMap')) {
@@ -2495,7 +2548,11 @@ export class WarCard extends WarElement {
   ): void {
     const interrupted = this.animation !== undefined;
     this.cancelAnimation();
-    const from = expanding ? (interrupted ? measured.current : 0) : measured.current;
+    const from = expanding
+      ? interrupted
+        ? measured.current
+        : 0
+      : measured.current;
     const to = expanding ? measured.full : 0;
     if (this.work) this.work.height = measured.full;
     const finish = (): void => {
@@ -2607,7 +2664,8 @@ export class WarCard extends WarElement {
   /** Watches the viewport while lazy content waits (or may be released again). */
   private syncView(): void {
     const watch =
-      this.lazyContent && (this.contentPhase === 'deferred' || this.releaseContent);
+      this.lazyContent &&
+      (this.contentPhase === 'deferred' || this.releaseContent);
     if (!watch) {
       this.viewObserver?.disconnect();
       this.viewObserver = undefined;
@@ -2636,7 +2694,12 @@ export class WarCard extends WarElement {
     );
     if (
       observer &&
-      tryObserve('intersectionObserver', observer, () => observer.observe(this), this.loud)
+      tryObserve(
+        'intersectionObserver',
+        observer,
+        () => observer.observe(this),
+        this.loud,
+      )
     ) {
       this.viewObserver = observer;
       return;
@@ -2681,7 +2744,10 @@ export class WarCard extends WarElement {
     }
     if (target.hasAttribute('data-lazy-state')) {
       target.setAttribute('data-lazy-state', 'failed');
-      this.report('media', new Error(`Media failed to load: ${target.localName}`));
+      this.report(
+        'media',
+        new Error(`Media failed to load: ${target.localName}`),
+      );
     }
   };
 
@@ -2701,7 +2767,11 @@ export class WarCard extends WarElement {
       try {
         handler(error, info);
       } catch (thrown) {
-        devWarn('war-card', `error handler threw: ${String(thrown)}`, this.loud);
+        devWarn(
+          'war-card',
+          `error handler threw: ${String(thrown)}`,
+          this.loud,
+        );
       }
     }
     if (handlers.length === 0) {
@@ -2771,11 +2841,17 @@ export class WarCard extends WarElement {
     }
     const recoverable = this.fault?.recoverable === true;
     return html`<div part="fallback" role="alert">
-      <span>${text}</span>${recoverable
-        ? html`<button type="button" part="retry" @click=${() => this.retry()}>
-            ${this.i18n.message('cardContentRetry')}
-          </button>`
-        : nothing}
+      <span>${text}</span>${
+        recoverable
+          ? html`<button
+              type="button"
+              part="retry"
+              @click=${() => this.retry()}
+            >
+              ${this.i18n.message('cardContentRetry')}
+            </button>`
+          : nothing
+      }
     </div>`;
   }
 
@@ -2989,11 +3065,15 @@ export class WarCard extends WarElement {
     this.setHostAttr('aria-checked', own ? a.checked : undefined);
     this.setHostAttr('aria-haspopup', own ? a.popup : undefined);
     const named = !!role && role !== 'presentation' && role !== 'none';
-    this.setHostAttr('aria-disabled', named && this.disabled ? 'true' : undefined);
+    this.setHostAttr(
+      'aria-disabled',
+      named && this.disabled ? 'true' : undefined,
+    );
     this.setHostAttr(
       'aria-description',
       named && this.reorderable
-        ? this.reorderInstructions || this.i18n.message('cardReorderInstructions')
+        ? this.reorderInstructions ||
+            this.i18n.message('cardReorderInstructions')
         : undefined,
     );
     const ref = this.getAttribute('aria-labelledby');
@@ -3003,10 +3083,17 @@ export class WarCard extends WarElement {
           .some((id) => (this.getRootNode() as Document).getElementById?.(id))
       : false;
     const nameless = named && !a.name && !refFound && !this.hasOwnLabel();
-    this.setHostAttr('aria-label', named && a.name && !refFound ? a.name : undefined);
+    this.setHostAttr(
+      'aria-label',
+      named && a.name && !refFound ? a.name : undefined,
+    );
     const enabled = WarCard.development || isDevMode();
     if (named && ref && !refFound && enabled)
-      devWarn('war-card', `aria-labelledby points to a missing id: ${ref}.`, enabled);
+      devWarn(
+        'war-card',
+        `aria-labelledby points to a missing id: ${ref}.`,
+        enabled,
+      );
     if (nameless && !this.warnedName)
       devWarn(
         'war-card',
@@ -3046,7 +3133,8 @@ export class WarCard extends WarElement {
 
   /** After a collapse: focus that sat in the hidden body goes to the expand control, else to the card. */
   private rescueFocus(): void {
-    const toggle = this.shadowRoot?.querySelector<HTMLElement>('[part~="toggle"]');
+    const toggle =
+      this.shadowRoot?.querySelector<HTMLElement>('[part~="toggle"]');
     this.composition.defer(() => {
       if (this.restoreFocus && toggle) toggle.focus();
       else if (this.hasAttribute('tabindex')) this.focus();
@@ -3107,9 +3195,15 @@ export class WarCard extends WarElement {
   private announceChange(changed: Map<PropertyKey, unknown>): void {
     if (!this.announceChanges || !this.initialized) return;
     const title = this.displayName();
-    if (changed.get('expanded') !== undefined && changed.has('expanded') && this.collapsible)
+    if (
+      changed.get('expanded') !== undefined &&
+      changed.has('expanded') &&
+      this.collapsible
+    )
       this.announce(
-        this.i18n.message(this.expanded ? 'cardExpanded' : 'cardCollapsed', { title }),
+        this.i18n.message(this.expanded ? 'cardExpanded' : 'cardCollapsed', {
+          title,
+        }),
       );
     if (changed.get('selected') !== undefined && changed.has('selected')) {
       const byUser = this.selectedByUser;
@@ -3118,7 +3212,10 @@ export class WarCard extends WarElement {
       const group = groupOf(this).filter((peer) => peer.selectable);
       this.announce(
         this.name || !this.selectable
-          ? this.i18n.message(this.selected ? 'cardSelectedState' : 'cardUnselectedState', { title })
+          ? this.i18n.message(
+              this.selected ? 'cardSelectedState' : 'cardUnselectedState',
+              { title },
+            )
           : this.i18n.message('cardSelectedCount', {
               count: group.filter((peer) => peer.selected).length,
               total: group.length,
@@ -3131,13 +3228,18 @@ export class WarCard extends WarElement {
   private tagActions(): void {
     const strip = WarCard.stripTestIds;
     const id = strip ? null : this.getAttribute('data-testid');
-    for (const node of this.shadowRoot?.querySelectorAll<HTMLElement>('[data-action]') ?? [])
-      if (id) node.setAttribute('data-testid', `${id}-${node.dataset['action']}`);
+    for (const node of this.shadowRoot?.querySelectorAll<HTMLElement>(
+      '[data-action]',
+    ) ?? [])
+      if (id)
+        node.setAttribute('data-testid', `${id}-${node.dataset['action']}`);
       else node.removeAttribute('data-testid');
     for (const part of CARD_TEST_PARTS) {
       const node = this.testPart(part);
       if (!node) continue;
-      const value = strip ? undefined : this.testIds?.[part] || (id ? `${id}-${part}` : undefined);
+      const value = strip
+        ? undefined
+        : this.testIds?.[part] || (id ? `${id}-${part}` : undefined);
       if (value) node.setAttribute('data-testid', value);
       else node.removeAttribute('data-testid');
     }
@@ -3150,9 +3252,13 @@ export class WarCard extends WarElement {
     const slots = [...(this.shadowRoot?.querySelectorAll('slot') ?? [])].filter(
       (slot) => !slot.closest('[hidden],[inert]'),
     );
-    for (const slot of slots) roots.push(...slot.assignedElements({ flatten: true }));
+    for (const slot of slots)
+      roots.push(...slot.assignedElements({ flatten: true }));
     const base = this.shadowRoot?.querySelector('[part~="base"]');
-    const children = [...(base ? focusablesIn([base]) : []), ...focusablesIn(roots)];
+    const children = [
+      ...(base ? focusablesIn([base]) : []),
+      ...focusablesIn(roots),
+    ];
     return {
       testId: this.getAttribute('data-testid'),
       role,
@@ -3163,9 +3269,7 @@ export class WarCard extends WarElement {
       expanded: this.collapsible ? this.expanded : null,
       busy: this.working,
       focusable:
-        this.hasAttribute('tabindex') &&
-        this.tabIndex >= 0 &&
-        !this.disabled,
+        this.hasAttribute('tabindex') && this.tabIndex >= 0 && !this.disabled,
       tabIndex: this.hasAttribute('tabindex') ? this.tabIndex : null,
       focusableChildren: [...new Set(children)].map((node) => ({
         tag: node.localName,
@@ -3272,16 +3376,20 @@ export class WarCard extends WarElement {
     const published = date ? this.formatDate(date) : '';
     if (!amount && !published) return nothing;
     return html`<div part="formatted">
-      ${amount
-        ? html`<data part="amount" value=${String(Number(this.amount))}
-            >${amount}</data
-          >`
-        : nothing}
-      ${published && date
-        ? html`<time part="date" datetime=${date.toISOString()}
-            >${published}</time
-          >`
-        : nothing}
+      ${
+        amount
+          ? html`<data part="amount" value=${String(Number(this.amount))}
+              >${amount}</data
+            >`
+          : nothing
+      }
+      ${
+        published && date
+          ? html`<time part="date" datetime=${date.toISOString()}
+              >${published}</time
+            >`
+          : nothing
+      }
     </div>`;
   }
   /** Right-to-left layout: an explicit `dir`/`lang` of the card first, then the inherited direction. */
@@ -3297,10 +3405,7 @@ export class WarCard extends WarElement {
       left:
         x === undefined
           ? 16
-          : Math.max(
-              0,
-              this.rtl() ? rect.right - x : x - rect.left,
-            ),
+          : Math.max(0, this.rtl() ? rect.right - x : x - rect.left),
       top: y === undefined ? 16 : Math.max(0, y - rect.top),
     };
     this.outside = (event: Event): void => {
@@ -3448,7 +3553,8 @@ export class WarCard extends WarElement {
       typeof MutationObserver === 'function',
       () =>
         new MutationObserver((records) => {
-          if (records.some((record) => record.type === 'childList')) this.scan();
+          if (records.some((record) => record.type === 'childList'))
+            this.scan();
           // The card's own writes (its auto role and label) are not news.
           if (
             records.some(
@@ -3644,7 +3750,12 @@ export class WarCard extends WarElement {
     );
     if (
       observer &&
-      tryObserve('resizeObserver', observer, () => observer.observe(this), this.loud)
+      tryObserve(
+        'resizeObserver',
+        observer,
+        () => observer.observe(this),
+        this.loud,
+      )
     ) {
       this.resizer = observer;
       return;
@@ -3785,7 +3896,12 @@ export class WarCard extends WarElement {
     );
     if (
       observer &&
-      tryObserve('intersectionObserver', observer, () => observer.observe(target), this.loud)
+      tryObserve(
+        'intersectionObserver',
+        observer,
+        () => observer.observe(target),
+        this.loud,
+      )
     )
       this.lazyObserver = observer;
     else this.mediaReady = true;
@@ -3821,7 +3937,8 @@ export class WarCard extends WarElement {
   private measure(): void {
     const root = this.shadowRoot;
     // A collapsed body is not laid out: measuring it would only read zeros.
-    if (!root || !this.isConnected || (this.collapsible && !this.expanded)) return;
+    if (!root || !this.isConnected || (this.collapsible && !this.expanded))
+      return;
     const overflows = (element: Element): boolean =>
       element.clientHeight === 0 ||
       element.scrollHeight > element.clientHeight + 1;
@@ -4095,13 +4212,16 @@ export class WarCard extends WarElement {
                 ? 'button'
                 : undefined;
     const hasContext = this.hasContext();
-    const authoredRole = this.autoAttrs.has('role') ? null : this.getAttribute('role');
+    const authoredRole = this.autoAttrs.has('role')
+      ? null
+      : this.getAttribute('role');
     const slottedHeader = has('header')
       ? this.querySelector<HTMLElement>(':scope > [slot="header"]')
       : null;
     this.hostA11y = {
       role: role ?? (hasActions && this.actionable ? 'group' : undefined),
-      pressed: role === 'button' && selection ? String(this.selected) : undefined,
+      pressed:
+        role === 'button' && selection ? String(this.selected) : undefined,
       checked:
         role === 'checkbox'
           ? String(this.checked)
@@ -4506,8 +4626,12 @@ export class WarCard extends WarElement {
           )
         : nothing;
 
+    const visibleLabel =
+      this.labelVisible && this.label
+        ? html`<div part="label" id=${`${this.uid}-label`}>${this.label}</div>`
+        : nothing;
     const content = html`<div class="content" part="content">
-      ${header}${this.renderFormatted()}${isEmpty ? nothing : body}
+      ${visibleLabel}${header}${this.renderFormatted()}${isEmpty ? nothing : body}
       <div role="status">${emptyState}</div>
       ${this.renderValidation()}${footer}${actions}
     </div>`;

@@ -39,6 +39,8 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public string? Footer { get; set; }
     [Parameter] public double? HeadingLevel { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public bool? LabelVisible { get; set; }
+    [Parameter] public bool? Flush { get; set; }
     [Parameter] public string? MediaPosition { get; set; }
     [Parameter] public string? MediaRatio { get; set; }
     [Parameter] public bool? MediaDecorative { get; set; }
@@ -186,6 +188,7 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public bool? Deterministic { get; set; }
     [Parameter] public string? TestId { get; set; }
     [Parameter] public JsonElement? TestIds { get; set; }
+    [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<WarCardExpandChangeDetail> OnExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActivate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDoubleActivate { get; set; }
@@ -226,6 +229,9 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public RenderFragment? SkeletonContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? ContextMenuContent { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -237,6 +243,8 @@ public partial class WarCard : IAsyncDisposable
         ["footer"] = Footer,
         ["heading-level"] = HeadingLevel,
         ["label"] = Label,
+        ["label-visible"] = LabelVisible,
+        ["flush"] = Flush,
         ["media-position"] = MediaPosition,
         ["media-ratio"] = MediaRatio,
         ["media-decorative"] = MediaDecorative,
@@ -412,6 +420,8 @@ public partial class WarCard : IAsyncDisposable
             ["footer"] = Footer,
             ["headingLevel"] = HeadingLevel,
             ["label"] = Label,
+            ["labelVisible"] = LabelVisible,
+            ["flush"] = Flush,
             ["mediaPosition"] = MediaPosition,
             ["mediaRatio"] = MediaRatio,
             ["mediaDecorative"] = MediaDecorative,
@@ -559,6 +569,7 @@ public partial class WarCard : IAsyncDisposable
             ["deterministic"] = Deterministic,
             ["testId"] = TestId,
             ["testIds"] = TestIds,
+            ["value"] = Value,
         });
     }
 
