@@ -35,5 +35,6 @@ describe('server rendering without a DOM', () => {
     expect(carousel).toContain('3 of 6');
     expect(carousel).toContain('alt="Product 1"');
     expect(await html('carousel-active')).toContain('active-index="2"');
+    expect(await html('split-button')).toContain('Publish');
   });
 });
