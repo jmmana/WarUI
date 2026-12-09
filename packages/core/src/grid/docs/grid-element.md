@@ -93,6 +93,7 @@ Element, after `defineWarGrid()`:
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
 | `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
+| `emptyRows`             | `empty-rows`     | Rules empty rows down to the bottom of a short grid                                                                                                                                                                      |
 | `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
@@ -244,6 +245,14 @@ Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-changes-change`, `war-save-error`, `war-menu-open`, `war-menu-focus`,
 `war-tool-panel-change`, `war-tool-panel-resize`, `war-command-execute`,
 `war-export`, `war-chrome-state-change`, `war-error`.
+`war-before-cell-edit` (`rowId`, `columnId`, `oldValue`, `newValue`) fires
+before an inline edit or spreadsheet write; `preventDefault()` keeps the old
+value.
+
+`syncGroup` (attribute `sync-group`) links grids of the same document or shadow
+root: they mirror selection (by row id), sorting (by column id), filters and
+scroll. `syncOptions` (`selection`, `sort`, `filter`, `scroll`) switches any of
+them off.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need
@@ -312,6 +321,10 @@ external `grid`, `grouping` or `treeData`. Scrolling through unloaded windows is
 not on the element yet: use `createGrid` with `rowModel: 'remote'`.
 
 ## Typed editors and column groups
+
+`columns[].editorOptions` may be a function of the row, for cascading choices.
+`columns[].headerClass` is a class name or a rule over the shown rows. The
+export option `loadRows` fetches every row of a server-backed grid.
 
 An `editable` column picks its input with `editor`: `text` (default), `number`,
 `date` (values are `YYYY-MM-DD` text), `select` (with `editorOptions`),
