@@ -169,8 +169,7 @@ export function barLayout(input: {
         series: 0,
         datum,
         value: role === 'delta' ? value : to,
-        kind:
-          role === 'delta' ? (value < 0 ? 'decrease' : 'increase') : role,
+        kind: role === 'delta' ? (value < 0 ? 'decrease' : 'increase') : role,
       });
       ranges.push([from, to]);
       return;
@@ -209,10 +208,17 @@ export function barLayout(input: {
       if (side) {
         const role = side.sides[series] ?? 'positive';
         const from = reach[role];
-        const to = role === 'negative' ? from - Math.abs(value) : from + Math.abs(value);
+        const to =
+          role === 'negative' ? from - Math.abs(value) : from + Math.abs(value);
         reach[role] = to;
         values.push(from, to);
-        spans.push({ id: `${category}-${series}`, category, series, datum, value });
+        spans.push({
+          id: `${category}-${series}`,
+          category,
+          series,
+          datum,
+          value,
+        });
         ranges.push([from, to]);
         continue;
       }

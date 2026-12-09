@@ -3,7 +3,8 @@ import { barChartExample } from '../../lib/bar-chart-example.js';
 export default barChartExample({
   featureId: 'BARC-A02-F12',
   title: 'Waterfall subtotals, totals and connectors',
-  description: 'Subtotal and total bars start at zero and connectors link bars.',
+  description:
+    'Subtotal and total bars start at zero and connectors link bars.',
   expectedBehavior: 'Gross profit and net income reach the baseline.',
   code: "  data: pnl, layout: 'waterfall', waterfall: { connectors: true, connectorDash: '4 3' },  // rows may set isSubtotal / isTotal",
   props: {

@@ -57,6 +57,12 @@ import {
 import { renderGrid, type Geometry } from './bar-chart-annotations.js';
 import { AnnotationController } from './bar-chart-annotation-control.js';
 import {
+  applyLimits,
+  cleanOptions,
+  type LimitHit,
+  type WarBarChartLimits,
+} from './bar-chart-safety.js';
+import {
   waterfallColor,
   waterfallConnectors,
   waterfallRole,
@@ -248,6 +254,8 @@ const json = {
  * @cssprop --war-barchart-bar-fill - Fill of the first series.
  * @cssprop --war-barchart-bar-fill-negative - Fill of negative bars.
  * @cssprop --war-barchart-background - Background of the chart.
+ * @fires war-limit-exceeded - Input was cut by `limits`; detail has `limits`.
+ * @fires war-options-ignored - Unsafe or unknown option keys; detail has `keys`.
  * @fires war-data-warning - Values that are not numbers; detail has `warnings`.
  * @attr {string} layout - `grouped`, `stacked`, `percent` or `overlapped`.
  * @attr {number} corner-radius - Radius of the bar corners.
@@ -375,6 +383,7 @@ export class WarBarChart extends WarElement {
     baselineLine: { attribute: false },
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
     waterfall: { attribute: false },
+    limits: { attribute: false },
     stackOffset: { attribute: 'stack-offset' },
     fillMissing: { attribute: 'fill-missing' },
     neutralSplit: { type: Boolean, attribute: 'neutral-split' },
@@ -977,11 +986,9 @@ export class WarBarChart extends WarElement {
   declare showDataTable: boolean;
   /** How the series share a category. */
   declare layout:
-    | 'grouped'
-    | 'stacked'
-    | 'percent'
-    | 'overlapped'
-    | 'waterfall';
+    'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  /** Caps on points, series and label length against hostile input. */
+  declare limits: WarBarChartLimits | undefined;
   /** What a missing series value becomes: a gap, a zero, or no slot. */
   declare fillMissing: 'gap' | 'zero' | 'collapse';
   /** `centered` diverges `series.divergeSide` stacks around zero. */
@@ -1152,6 +1159,9 @@ export class WarBarChart extends WarElement {
   private items: WarBarChart['series'] = [];
   private warnings: unknown[] = [];
   private warned = '';
+  private inputRows = 0;
+  private limitHits: LimitHit[] = [];
+  private limited = '';
   private observer: ResizeObserver | undefined;
 
   /** Motion options; `false` disables every animation. */
@@ -1614,18 +1624,22 @@ export class WarBarChart extends WarElement {
   ): void {
     const known = WarBarChart.properties as Record<string, unknown>;
     const self = this as unknown as Record<string, unknown>;
+    const ignored: string[] = [];
+    options = cleanOptions(options, ignored);
     if (mode === 'replace')
       for (const [key, value] of this.initialOptions)
         if (!(key in options)) self[key] = value;
     for (const [key, value] of Object.entries(options)) {
       if (!Object.hasOwn(known, key)) {
         console.warn(`war-bar-chart: unknown option "${key}"`);
+        ignored.push(key);
         continue;
       }
       if (!this.initialOptions.has(key))
         this.initialOptions.set(key, self[key]);
       self[key] = value;
     }
+    if (ignored.length) this.emit('options-ignored', { keys: ignored });
     this.emit('options-change', { keys: Object.keys(options), mode });
   }
 
@@ -2250,6 +2264,7 @@ export class WarBarChart extends WarElement {
     this.stackTotals = false;
     this.waterfall = undefined;
     this.stackOffset = 'none';
+    this.limits = undefined;
     this.fillMissing = 'gap';
     this.neutralSplit = true;
     this.stackOrder = 'none';
@@ -2653,8 +2668,14 @@ export class WarBarChart extends WarElement {
   }
 
   private process() {
+    let data = this.perf.prepare(this.driller.data);
+    const cap = this.limits?.maxDataPoints;
+    this.inputRows = Array.isArray(data) ? data.length : 0;
+    // Hostile input is cut before the pipeline reads it.
+    if (cap !== undefined && Array.isArray(data) && data.length > cap)
+      data = data.slice(0, Math.max(0, cap));
     return processData({
-      data: this.perf.prepare(this.driller.data),
+      data,
       categoryKey: this.level?.categoryKey ?? this.categoryKey,
       valueKey: this.level?.valueKey ?? this.valueKey,
       series: this.series ?? [],
@@ -2684,7 +2705,23 @@ export class WarBarChart extends WarElement {
     this.editor.seed();
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
     if (changed.has('data') && this.driller.depth) this.driller.refresh();
-    const { rows, series, warnings } = this.process();
+    const processed = this.process();
+    const { warnings } = processed;
+    let { rows, series } = processed;
+    this.limitHits = [];
+    if (this.limits) {
+      const limited = applyLimits(rows, series.length, this.limits);
+      rows = limited.rows;
+      series = series.slice(0, limited.series);
+      this.limitHits = limited.hits;
+      const cap = this.limits.maxDataPoints;
+      if (cap !== undefined && this.inputRows > cap)
+        this.limitHits.unshift({
+          limit: 'maxDataPoints',
+          max: cap,
+          actual: this.inputRows,
+        });
+    }
     if (this.localeSort) {
       const collator = new Intl.Collator(this.tongue || undefined, {
         numeric: true,
@@ -2767,6 +2804,12 @@ export class WarBarChart extends WarElement {
     if (position) this.dataset.legend = position;
     else delete this.dataset.legend;
     paintContrast(this.renderRoot, this.dataLabels?.minContrastRatio);
+    const hit = JSON.stringify(this.limitHits);
+    if (hit !== this.limited) {
+      this.limited = hit;
+      if (this.limitHits.length)
+        this.emit('limit-exceeded', { limits: this.limitHits });
+    }
     const warned = JSON.stringify(this.warnings);
     if (warned !== this.warned) {
       this.warned = warned;
@@ -3118,14 +3161,17 @@ export class WarBarChart extends WarElement {
         rows,
       });
     else if (options.template)
-      body = fillTemplate(options.template, {
-        category: this.heading(shape.category),
-        series: own.label,
-        value: own.text,
-        rows: rows
-          .map((r) => `${r.label}: ${r.text}`.replace(/[<&]/g, ''))
-          .join('<br>'),
-      });
+      body = fillTemplate(
+        options.template.slice(0, this.limits?.maxTemplateLength ?? Infinity),
+        {
+          category: this.heading(shape.category),
+          series: own.label,
+          value: own.text,
+          rows: rows
+            .map((r) => `${r.label}: ${r.text}`.replace(/[<&]/g, ''))
+            .join('<br>'),
+        },
+      );
     else
       body = renderTooltipBody(
         this.heading(shape.category),
