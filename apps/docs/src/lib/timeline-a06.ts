@@ -168,3 +168,34 @@ export const f12 = timeline({
     );
   },
 });
+
+export const f01 = timeline({
+  id: 'TIMEL-A06-F01',
+  title: 'Image and PDF export',
+  expected:
+    'exportImage() gives an SVG to download; Print saves it as PDF from the browser dialog.',
+  setup(c) {
+    const out = c.panel('Image');
+    const doc = out.ownerDocument;
+    const url = () =>
+      `data:image/svg+xml,${encodeURIComponent(c.element.exportImage(640))}`;
+    c.button('Export image', () => {
+      const image = doc.createElement('img');
+      image.src = url();
+      image.alt = c.element.describe();
+      image.style.maxWidth = '100%';
+      const link = doc.createElement('a');
+      link.href = url();
+      link.download = 'timeline.svg';
+      link.textContent = 'Download SVG';
+      out.replaceChildren(image, link);
+    });
+    c.button('Print or save as PDF', () => {
+      const frame = doc.createElement('iframe');
+      frame.title = 'Timeline to print';
+      frame.srcdoc = c.element.exportImage(640);
+      frame.addEventListener('load', () => frame.contentWindow?.print());
+      out.replaceChildren(frame);
+    });
+  },
+});
