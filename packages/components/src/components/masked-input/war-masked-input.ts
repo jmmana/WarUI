@@ -1,3 +1,4 @@
+import { palettes } from '@warlockcode/warui-themes';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -126,6 +127,12 @@ export class WarMaskedInput extends WarTextBox {
     lockedUntil: { type: Number, attribute: 'locked-until' },
     suggestFix: { attribute: false },
     preview: {},
+    palette: { reflect: true },
+    calendar: {},
+    timeZone: { attribute: 'time-zone' },
+    remainingMessages: { attribute: false },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    labelWritingMode: { attribute: 'label-writing-mode', reflect: true },
     layout: { reflect: true },
     align: { reflect: true },
     tabularNums: { type: Boolean, attribute: 'tabular-nums', reflect: true },
@@ -169,6 +176,29 @@ export class WarMaskedInput extends WarTextBox {
       }
       [part='input'] {
         caret-color: var(--war-masked-input-caret-color, auto);
+      }
+      :host([palette]) .cell {
+        border-block-end-width: 4px;
+      }
+      :host([palette]) .cell[data-group='0'] {
+        border-block-end-color: var(--war-palette-1);
+      }
+      :host([palette]) .cell[data-group='1'] {
+        border-block-end-color: var(--war-palette-2);
+      }
+      :host([palette]) .cell[data-group='2'] {
+        border-block-end-color: var(--war-palette-3);
+      }
+      :host([palette]) .cell[data-group='3'] {
+        border-block-end-color: var(--war-palette-4);
+      }
+      :host([label-writing-mode='vertical-rl']) :is([part='label'], .extra) {
+        writing-mode: vertical-rl;
+        line-height: 1.8;
+      }
+      :host([label-writing-mode='vertical-lr']) :is([part='label'], .extra) {
+        writing-mode: vertical-lr;
+        line-height: 1.8;
       }
       [part='input']::selection {
         background: var(--war-masked-input-selection-background, Highlight);
@@ -331,6 +361,18 @@ export class WarMaskedInput extends WarTextBox {
   declare escapeReverts: boolean;
   /** Source of the current time, replaceable in tests. */
   declare clock: (() => number) | undefined;
+  /** Colours the boxes of each group with a colour-blind safe palette. */
+  declare palette: '' | 'categorical' | 'sequential' | 'diverging';
+  /** Calendar used by the `{date}` token of `preview`, such as `islamic`. */
+  declare calendar: string;
+  declare timeZone: string;
+  /** Plural forms of the characters left, e.g. `{ one: '{count} left' }`. */
+  declare remainingMessages:
+    Partial<Record<Intl.LDMLPluralRule, string>> | undefined;
+  /** Lengthens and brackets own texts, to find clipping before translating. */
+  declare pseudoLocale: boolean;
+  /** Writing mode of the label and the hint texts. */
+  declare labelWritingMode: '' | 'vertical-rl' | 'vertical-lr';
   declare private spoken: string;
   declare private seconds: number;
 
@@ -372,6 +414,11 @@ export class WarMaskedInput extends WarTextBox {
     this.revealTimeout = 0;
     this.copyPolicy = '';
     this.preview = '';
+    this.palette = '';
+    this.calendar = '';
+    this.timeZone = '';
+    this.pseudoLocale = false;
+    this.labelWritingMode = '';
     this.layout = '';
     this.align = '';
     this.tabularNums = false;
@@ -391,6 +438,62 @@ export class WarMaskedInput extends WarTextBox {
       this.committedText = this.value;
     });
     this.addEventListener('focusout', () => this.stats.blur++);
+  }
+
+  /** Name, value, position and state of every editable position. */
+  segments(): {
+    position: number;
+    setSize: number;
+    name: string;
+    value: string;
+    state: 'filled' | 'current' | 'empty';
+  }[] {
+    const chars = Array.from(this.value);
+    const editable = this.slotsFor()
+      .map((slot, at) => ({ slot, at }))
+      .filter(({ slot }) => slot.token);
+    const current = editable.find(({ at }) => at >= chars.length)?.at;
+    return editable.map(({ slot, at }, index) => ({
+      position: index + 1,
+      setSize: editable.length,
+      name: slot.token!.label ?? 'character',
+      value: chars[at] ?? '',
+      state:
+        at < chars.length ? 'filled' : at === current ? 'current' : 'empty',
+    }));
+  }
+
+  private pseudo(text: string): string {
+    if (!this.pseudoLocale) return text;
+    const accented = text.replace(/[aeiou]/g, (c) =>
+      ({ a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' })[c]!.repeat(2),
+    );
+    return `[${accented}]`;
+  }
+
+  private formattedDate(): string {
+    const typed: unknown = this.typedValue;
+    if (!(typed instanceof Date) || Number.isNaN(typed.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat(this.i18n.locale, {
+        dateStyle: 'full',
+        calendar: this.calendar || undefined,
+        timeZone: this.timeZone || undefined,
+      } as Intl.DateTimeFormatOptions).format(typed);
+    } catch {
+      return '';
+    }
+  }
+
+  private renderRemaining() {
+    const forms = this.remainingMessages;
+    if (!forms) return nothing;
+    const count = this.segments().filter((s) => s.state !== 'filled').length;
+    const rule = new Intl.PluralRules(this.i18n.locale).select(count);
+    const text = forms[rule] ?? forms.other ?? '';
+    return html`<div class="extra" part="remaining">
+      ${this.pseudo(text.replace('{count}', String(count)))}
+    </div>`;
   }
 
   override connectedCallback(): void {
@@ -1110,6 +1213,16 @@ export class WarMaskedInput extends WarTextBox {
         `${this.describeMask()}. Example ${this.exampleValue()}`,
       );
     if (this.ghost || this.layout) this.place(input);
+    if (this.palette)
+      palettes[
+        this.palette === 'categorical'
+          ? 'okabe-ito'
+          : this.palette === 'diverging'
+            ? 'orange-blue'
+            : 'blues'
+      ].colors.forEach((color, index) =>
+        this.style.setProperty(`--war-palette-${index + 1}`, color),
+      );
   }
 
   private place(input: HTMLInputElement): void {
@@ -1134,6 +1247,10 @@ export class WarMaskedInput extends WarTextBox {
         (slot, i) =>
           html`<span
             class="cell"
+            data-group=${
+              slots.slice(0, i).filter((s) => s.literal !== undefined).length %
+              4
+            }
             ?data-literal=${slot.literal !== undefined}
             ?data-active=${i === chars.length}
             >${this.secret && chars[i] && slot.token ? '•' : (chars[i] ?? slot.literal ?? '')}</span
@@ -1164,22 +1281,32 @@ export class WarMaskedInput extends WarTextBox {
           : nothing
       }
       ${this.layout ? this.renderBoxes() : nothing}
+      ${this.value ? nothing : html`<slot name="empty"></slot>`}
+      ${this.renderRemaining()}
       ${
         this.describe
           ? html`<div class="extra" part="format-hint">
-              ${this.describeMask()}. Example: ${this.exampleValue()}
+              <slot name="tooltip"
+                >${this.pseudo(
+                  `${this.describeMask()}. Example: ${this.exampleValue()}`,
+                )}</slot
+              >
             </div>`
           : nothing
       }
       ${
         this.preview && this.value
           ? html`<output class="extra" part="preview"
-              >${this.preview.replace(/\{(value|raw|typed)\}/g, (_, key) =>
-                key === 'value'
-                  ? this.value
-                  : key === 'raw'
-                    ? this.rawValue
-                    : this.serialise(this.typedValue),
+              >${this.preview.replace(
+                /\{(value|raw|typed|date)\}/g,
+                (_, key) =>
+                  key === 'date'
+                    ? this.formattedDate()
+                    : key === 'value'
+                      ? this.value
+                      : key === 'raw'
+                        ? this.rawValue
+                        : this.serialise(this.typedValue),
               )}</output
             >`
           : nothing

@@ -74,6 +74,12 @@ type NativeElement = HTMLElement & {
   debug?: boolean;
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  calendar?: string;
+  timeZone?: string;
+  remainingMessages?: Partial<Record<Intl.LDMLPluralRule, string>> | undefined;
+  pseudoLocale?: boolean;
+  labelWritingMode?: '' | 'vertical-rl' | 'vertical-lr';
   defaultValue?: string | undefined;
   hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
@@ -281,6 +287,14 @@ export class WarMaskedInput implements ControlValueAccessor {
   readonly debug = input<boolean>();
   readonly escapeReverts = input<boolean>();
   readonly clock = input<(() => number) | undefined>();
+  readonly palette = input<'' | 'categorical' | 'sequential' | 'diverging'>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly remainingMessages = input<
+    Partial<Record<Intl.LDMLPluralRule, string>> | undefined
+  >();
+  readonly pseudoLocale = input<boolean>();
+  readonly labelWritingMode = input<'' | 'vertical-rl' | 'vertical-lr'>();
   readonly defaultValue = input<string | undefined>();
   readonly hydrationPolicy = input<'adopt-dom' | 'prefer-state'>();
   readonly autofocus = input<boolean>();
@@ -526,6 +540,20 @@ export class WarMaskedInput implements ControlValueAccessor {
       if (escapeReverts !== undefined) control.escapeReverts = escapeReverts;
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const remainingMessages = this.remainingMessages();
+      if (remainingMessages !== undefined)
+        control.remainingMessages = remainingMessages;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const labelWritingMode = this.labelWritingMode();
+      if (labelWritingMode !== undefined)
+        control.labelWritingMode = labelWritingMode;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const hydrationPolicy = this.hydrationPolicy();
