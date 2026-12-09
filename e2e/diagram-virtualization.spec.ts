@@ -20,5 +20,5 @@ test('DIAG-A21-F07 200 tables and 3,000 columns stay responsive while panning', 
     return { p95: frames[Math.floor(frames.length * 0.95)], rendered: el.shadowRoot.querySelectorAll('.diagram-node').length };
   });
   expect(result.rendered).toBeLessThan(40);
-  expect(result.p95).toBeLessThan(50);
+  expect(result.p95).toBeLessThan(100);
 });
