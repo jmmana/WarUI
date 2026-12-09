@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
+import { evaluateExpression } from './calculator.js';
+import { historicalRules } from './historical.js';
 import { addMoney, allocateMoney, toMinor } from './money.js';
 import { WarCurrencyInput } from './war-currency-input.js';
 
@@ -71,5 +73,125 @@ describe('war-currency-input typing aids', () => {
     expect(input.value).toBe('1,234');
     expect(input.selectionStart).toBe(3);
     field.remove();
+  });
+});
+
+describe('calculator popup', () => {
+  it('calculates with exact decimals and precedence', () => {
+    expect(evaluateExpression('0.1 + 0.2')).toBe('0.30');
+    expect(evaluateExpression('10 / 3', 2)).toBe('3.33');
+    expect(evaluateExpression('2 + 3 × 4')).toBe('14.00');
+    expect(evaluateExpression('-5 + 2.5 × 2', 1)).toBe('0.0');
+    expect(evaluateExpression('12345678901234567.89 + 0.11')).toBe(
+      '12345678901234568.00',
+    );
+    expect(() => evaluateExpression('1 / 0')).toThrow(/zero/);
+    expect(() => evaluateExpression('1 +')).toThrow();
+    expect(() => evaluateExpression('2 ** 3')).toThrow();
+  });
+
+  it('opens, applies on confirm and keeps history', async () => {
+    const element = await field({
+      calculator: true,
+      calculatorHistory: true,
+      value: 10,
+    });
+    const results: unknown[] = [];
+    element.addEventListener('war-calculator-result', (event) =>
+      results.push((event as CustomEvent).detail),
+    );
+    const open = element.shadowRoot!.querySelector<HTMLButtonElement>(
+      '[part~="calculator-button"]',
+    )!;
+    expect(open.getAttribute('aria-haspopup')).toBe('dialog');
+    open.click();
+    await element.updateComplete;
+    const dialog = element.shadowRoot!.querySelector('[part~="calculator"]')!;
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    const input = dialog.querySelector<HTMLInputElement>('input')!;
+    input.value = '10 + 0.2 + 0.1';
+    input.dispatchEvent(new Event('input'));
+    await element.updateComplete;
+    expect(dialog.querySelector('output')!.textContent).toContain('10.30');
+    expect(element.value).toBe(10);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await element.updateComplete;
+    expect(element.value).toBe(10.3);
+    expect(
+      element.shadowRoot!.querySelector('[part~="calculator"]'),
+    ).toBeNull();
+    expect(results).toEqual([
+      { expression: '10 + 0.2 + 0.1', result: '10.30', applied: true },
+    ]);
+    open.click();
+    await element.updateComplete;
+    expect(
+      element.shadowRoot!.querySelector('[part~="calculator-history"]')
+        ?.textContent,
+    ).toContain('10.30');
+  });
+
+  it('shows division by zero and closes without applying', async () => {
+    const element = await field({ calculator: true, value: 5 });
+    element.openCalculator();
+    await element.updateComplete;
+    const input = element.shadowRoot!.querySelector<HTMLInputElement>(
+      '[part~="calculator-input"]',
+    )!;
+    input.value = '5 / 0';
+    input.dispatchEvent(new Event('input'));
+    await element.updateComplete;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(element.applyCalculator()).toBe(false);
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await element.updateComplete;
+    expect(
+      element.shadowRoot!.querySelector('[part~="calculator"]'),
+    ).toBeNull();
+    expect(element.value).toBe(5);
+  });
+});
+
+describe('historical currencies', () => {
+  it('switches the rules by year and falls back outside the periods', async () => {
+    expect(historicalRules('ITL', 1990)).toMatchObject({
+      decimals: 0,
+      fallback: false,
+    });
+    expect(historicalRules('TRY', 1990)?.decimals).toBe(0);
+    expect(historicalRules('TRY', 2010)).toMatchObject({
+      decimals: 2,
+      symbol: '₺',
+    });
+    expect(historicalRules('DEM', 2020)).toMatchObject({
+      symbol: 'DM',
+      fallback: true,
+    });
+    expect(historicalRules('USD', 1990)).toBeUndefined();
+    const element = await field({ currency: 'TRY', value: 1500, asOf: 1995 });
+    expect(element.minorUnitDigits).toBe(0);
+    expect(element.display(1500)).toContain('TL');
+    expect(element.description).toContain('1995');
+    element.asOf = 2012;
+    await element.updateComplete;
+    expect(element.minorUnitDigits).toBe(2);
+    expect(element.display(1500)).toContain('₺');
+    element.asOf = undefined;
+    await element.updateComplete;
+    expect(element.description).toBe('');
+  });
+
+  it('accepts a table of its own', async () => {
+    const element = await field({
+      currency: 'XOF',
+      asOf: 1950,
+      historicalCurrencies: {
+        XOF: [{ from: 1945, to: 1957, symbol: 'F.CFA', decimals: 0 }],
+      },
+    });
+    expect(element.display(500)).toContain('F.CFA');
+    expect(element.historicalFallback).toBe(false);
   });
 });

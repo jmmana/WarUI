@@ -16,3 +16,16 @@ export {
   type WarCurrencyInputMoney,
   type WarCurrencyInputRounding,
 } from './money.js';
+export {
+  evaluateExpression,
+  CalculatorError,
+  type CalculatorOperator,
+} from './calculator.js';
+export {
+  historicalCurrencies,
+  historicalRules,
+  historicalDefinitions,
+  type WarCurrencyInputHistory,
+  type WarCurrencyInputPeriod,
+  type WarCurrencyInputHistoricalRules,
+} from './historical.js';
