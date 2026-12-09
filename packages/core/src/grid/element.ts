@@ -51,6 +51,7 @@ import {
 } from './element-server.js';
 import {
   mountElementSpreadsheet,
+  type WarGridRangeApi,
   type WarGridRangeDetail,
   type WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
@@ -382,6 +383,8 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   getFocusedCell(): { row: number; col: number } | undefined;
   /** Opens the keyboard shortcut list (needs `access.shortcutHelp`). */
   showShortcuts(): void;
+  /** The cell range from code (GRID-A12-F05). */
+  readonly rangeApi: WarGridRangeApi | undefined;
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /**
@@ -544,6 +547,7 @@ function createClass(): CustomElementConstructor {
     private speaks = false;
     private accessOptions: WarGridAccessOptions | undefined;
     private accessApi: ElementAccess | undefined;
+    private rangeHandle: WarGridRangeApi | undefined;
     private idField = false;
     private virtualColumns: boolean | { overscan?: number } = false;
     private readonly folded = new Set<string>();
@@ -714,6 +718,10 @@ function createClass(): CustomElementConstructor {
       if (sameShallow(this.accessOptions, value ?? undefined)) return;
       this.accessOptions = value ?? undefined;
       this.remount();
+    }
+    /** The cell range from code; set while `spreadsheet` is on. */
+    get rangeApi(): WarGridRangeApi | undefined {
+      return this.rangeHandle;
     }
     /** Speaks a message through the live region set up by `access`. */
     announceMessage(message: string): void {
@@ -2404,6 +2412,13 @@ function createClass(): CustomElementConstructor {
               this.writeCell(cell.rowId, cell.columnId, cell.text);
           },
           changed: (range) => this.emit('war-range-change', range),
+          expose: (api) => {
+            this.rangeHandle = api;
+          },
+          columnLabel: (id) =>
+            String(
+              this.definitions().find((item) => item.id === id)?.header ?? id,
+            ),
           summaryText: (range) => {
             const texts = this.texts();
             const number = new Intl.NumberFormat(this.activeLocale(), {
