@@ -10,6 +10,7 @@ export default warStepperExample(
         { id: 'a', label: 'Required' },
         { id: 'b', label: 'Optional', optional: true },
         { id: 'c', label: 'Only for teams', when: (v) => v.plan === 'team' },
+        { id: 'd', label: 'Last' },
       ];
       button('Next then skip', async () => {
         await s.next();
@@ -21,6 +22,6 @@ export default warStepperExample(
         log(`finished: ${await s.finish()}`);
       });
     },
-    code: "s.steps = [{ id: 'a', label: 'Required' }, { id: 'b', label: 'Optional', optional: true }, { id: 'c', label: 'Only for teams', when: (v) => v.plan === 'team' }];\nbutton('Next then skip', async () => { await s.next(); log(`skip: ${await s.skip()}`); log(s.getState().statuses); });\nbutton('Finish', async () => { await s.goTo(s.getState().count - 1); log(`finished: ${await s.finish()}`); });",
+    code: "s.steps = [{ id: 'a', label: 'Required' }, { id: 'b', label: 'Optional', optional: true }, { id: 'c', label: 'Only for teams', when: (v) => v.plan === 'team' }, { id: 'd', label: 'Last' }];\nbutton('Next then skip', async () => { await s.next(); log(`skip: ${await s.skip()}`); log(s.getState().statuses); });\nbutton('Finish', async () => { await s.goTo(s.getState().count - 1); log(`finished: ${await s.finish()}`); });",
   },
 );

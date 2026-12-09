@@ -54,6 +54,7 @@ export const stepperStyles = css`
   }
   .header {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 0.5rem;
     padding: 0.25rem;
@@ -158,7 +159,6 @@ export const stepperStyles = css`
   .texts {
     display: flex;
     flex-direction: column;
-    min-inline-size: 0;
     overflow-wrap: break-word;
     max-inline-size: var(--war-stepper-label-width, 14rem);
   }

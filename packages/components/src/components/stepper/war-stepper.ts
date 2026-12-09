@@ -391,7 +391,10 @@ export class WarStepper extends WarKitElement {
       .slice(0, index)
       .every(
         (step) =>
-          step.optional || step.completed || this.completedIds.has(step.id),
+          step.optional ||
+          step.disabled ||
+          step.completed ||
+          this.completedIds.has(step.id),
       );
   }
 
@@ -542,6 +545,7 @@ export class WarStepper extends WarKitElement {
     target: number | string,
     cause: WarStepperCause = 'api',
     force = false,
+    adjacent = false,
   ): Promise<boolean> {
     const to = this.indexOf(target);
     const next = this.items[to];
@@ -553,7 +557,8 @@ export class WarStepper extends WarKitElement {
       return false;
     }
     if (to === this.activeStep && !this.done) return false;
-    if (!force && !this.canGoTo(to)) return false;
+    // The following step is always reachable by finishing this one.
+    if (!force && !adjacent && !this.canGoTo(to)) return false;
     const from = this.activeStep;
     const current = this.current;
     const token = ++this.token;
@@ -686,7 +691,9 @@ export class WarStepper extends WarKitElement {
   async next(cause: WarStepperCause = 'next'): Promise<boolean> {
     let to = this.activeStep + 1;
     while (this.items[to]?.disabled) to++;
-    return to < this.items.length ? this.goTo(to, cause) : this.finish();
+    return to < this.items.length
+      ? this.goTo(to, cause, false, true)
+      : this.finish();
   }
 
   /** Goes to the step visited before, else the previous one. */
@@ -1067,7 +1074,12 @@ export class WarStepper extends WarKitElement {
     super.updated(changed);
     if (!this.ready && this.items.length) {
       this.ready = true;
-      void this.restoreSaved().then(() => this.readUrl());
+      void this.restoreSaved().then(() => {
+        this.readUrl();
+        // Gives the first history entry a step to come back to.
+        if (this.isConnected && this.route && !this.route.read())
+          this.writeUrl('replace');
+      });
       this.routed = this.route?.subscribe?.(this.readUrl);
     }
     this.fillFields();
@@ -1231,7 +1243,7 @@ export class WarStepper extends WarKitElement {
     const forward = this.direction === 'rtl' ? dx > 0 : dx < 0;
     const target = this.activeStep + (forward ? 1 : -1);
     // Resist where there is nowhere to go.
-    if (!this.canGoTo(target)) dx *= 0.2;
+    if (!(forward ? this.items[target] : this.canGoTo(target))) dx *= 0.2;
     this.style.setProperty('--_over', `${dx}px`);
   }
 

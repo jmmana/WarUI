@@ -8,7 +8,7 @@ export default warStepperExample(
     setup: ({ s, log, button }) => {
       const read = () =>
         log(
-          `header height ${Math.round(s.shadowRoot!.querySelector('[data-header]')!.getBoundingClientRect().height)}px`,
+          `Next button ${Math.round(s.shadowRoot!.querySelector('.actions button')!.getBoundingClientRect().height)}px high`,
         );
       button('Read', read);
       button('Large', async () => {
@@ -17,6 +17,6 @@ export default warStepperExample(
         read();
       });
     },
-    code: "const read = () => log(`header height ${Math.round(s.shadowRoot!.querySelector('[data-header]')!.getBoundingClientRect().height)}px`);\nbutton('Read', read);\nbutton('Large', async () => { s.touchTargets = 'large'; await s.updateComplete; read(); });",
+    code: "const read = () => log(`Next button ${Math.round(s.shadowRoot!.querySelector('.actions button')!.getBoundingClientRect().height)}px high`);\nbutton('Read', read);\nbutton('Large', async () => { s.touchTargets = 'large'; await s.updateComplete; read(); });",
   },
 );

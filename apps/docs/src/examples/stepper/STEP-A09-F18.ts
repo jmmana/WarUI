@@ -11,9 +11,9 @@ export default warStepperExample(
         s.locale = 'es';
         s.style.inlineSize = '320px';
         await new Promise((done) => setTimeout(done, 300));
-        log(s.shadowRoot!.querySelector('.mobile')!.textContent!.trim());
+        log(s.shadowRoot!.querySelector('.mobile')?.textContent?.trim());
       });
     },
-    code: "button('Narrow in Spanish', async () => { s.locale = 'es'; s.style.inlineSize = '320px'; await new Promise((done) => setTimeout(done, 300)); log(s.shadowRoot!.querySelector('.mobile')!.textContent!.trim()); });",
+    code: "button('Narrow in Spanish', async () => { s.locale = 'es'; s.style.inlineSize = '320px'; await new Promise((done) => setTimeout(done, 300)); log(s.shadowRoot!.querySelector('.mobile')?.textContent?.trim()); });",
   },
 );

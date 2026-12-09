@@ -12,14 +12,15 @@ export default warStepperExample(
           `@layer base, brand; @layer brand { .l-${stage.className}::part(indicator) { border-color: crimson; } }`,
         ),
       );
-      button('Apply layer', () => {
+      button('Apply layer', async () => {
         s.classList.add(`l-${stage.className}`);
+        await new Promise((done) => setTimeout(done, 500));
         log(
           getComputedStyle(s.shadowRoot!.querySelector('.marker')!)
             .borderTopColor,
         );
       });
     },
-    code: "stage.append(el('style', `@layer base, brand; @layer brand { .l-${stage.className}::part(indicator) { border-color: crimson; } }`));\nbutton('Apply layer', () => { s.classList.add(`l-${stage.className}`); log(getComputedStyle(s.shadowRoot!.querySelector('.marker')!).borderTopColor); });",
+    code: "stage.append(el('style', `@layer base, brand; @layer brand { .l-${stage.className}::part(indicator) { border-color: crimson; } }`));\nbutton('Apply layer', async () => { s.classList.add(`l-${stage.className}`); await new Promise((done) => setTimeout(done, 500)); log(getComputedStyle(s.shadowRoot!.querySelector('.marker')!).borderTopColor); });",
   },
 );

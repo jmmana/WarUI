@@ -11,13 +11,14 @@ export default warStepperExample(
       dialog.append(inner);
       stage.append(dialog);
       inner.on('complete', () => dialog.close());
-      button('Open the wizard', () => dialog.showModal?.());
-      button('Next inside', async () => {
-        await inner.next();
-        log(inner.getState().id);
+      const close = el('button', 'Close', { type: 'button' });
+      close.addEventListener('click', () => dialog.close());
+      dialog.append(close);
+      button('Open the wizard', () => {
+        dialog.showModal?.();
+        log('Use Next inside the dialog.');
       });
-      button('Close', () => dialog.close?.());
     },
-    code: "const dialog = el('dialog') as HTMLDialogElement;\nconst inner = make();\ndialog.append(inner);\nstage.append(dialog);\ninner.on('complete', () => dialog.close());\nbutton('Open the wizard', () => dialog.showModal?.());\nbutton('Next inside', async () => { await inner.next(); log(inner.getState().id); });\nbutton('Close', () => dialog.close?.());",
+    code: "const dialog = el('dialog') as HTMLDialogElement;\nconst inner = make();\ndialog.append(inner);\nstage.append(dialog);\ninner.on('complete', () => dialog.close());\nconst close = el('button', 'Close', { type: 'button' });\nclose.addEventListener('click', () => dialog.close());\ndialog.append(close);\nbutton('Open the wizard', () => { dialog.showModal?.(); log('Use Next inside the dialog.'); });",
   },
 );

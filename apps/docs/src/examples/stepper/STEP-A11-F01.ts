@@ -6,16 +6,16 @@ export default warStepperExample(
   'url-sync="query" keeps ?step= current.',
   {
     setup: ({ log, button, make }) => {
-      const other = make({ 'url-sync': 'query' });
       const home = location.href;
-      button('Restore the page URL', () =>
-        history.replaceState(null, '', home),
-      );
+      const other = make({ 'url-sync': 'query' });
       button('Next', async () => {
         await other.next();
         log(location.pathname + location.search + location.hash);
       });
+      button('Restore the page URL', () =>
+        history.replaceState(null, '', home),
+      );
     },
-    code: "const other = make({ 'url-sync': 'query' });\nconst home = location.href;\nbutton('Restore the page URL', () => history.replaceState(null, '', home));\nbutton('Next', async () => { await other.next(); log(location.pathname + location.search + location.hash); });",
+    code: "const home = location.href;\nconst other = make({ 'url-sync': 'query' });\nbutton('Next', async () => { await other.next(); log(location.pathname + location.search + location.hash); });\nbutton('Restore the page URL', () => history.replaceState(null, '', home));",
   },
 );
