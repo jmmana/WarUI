@@ -185,6 +185,42 @@ describe('export (GRID-A22-F09)', () => {
     }
   });
 
+  it('quotes text a spreadsheet would run as a formula, and leaves numbers alone', async () => {
+    const element = mount({
+      rowData: [
+        {
+          id: 1,
+          name: '=HYPERLINK("http://x","y")',
+          status: '@SUM(1)',
+          qty: -2,
+        },
+        { id: 2, name: 'Bo', status: '-Won', qty: 4 },
+      ],
+    });
+    const original = URL.createObjectURL.bind(URL);
+    const blobs: Blob[] = [];
+    URL.createObjectURL = (blob: Blob) => (blobs.push(blob), 'blob:x');
+    try {
+      await element.exportData('csv', { includeHeaders: false });
+      expect(await blobs[0]!.text()).toBe(
+        '"\'=HYPERLINK(""http://x"",""y"")",\'@SUM(1),-2\r\nBo,\'-Won,4',
+      );
+      await element.exportData('tsv', {
+        includeHeaders: false,
+        formulaGuard: false,
+        columns: ['status', 'qty'],
+      });
+      expect(await blobs[1]!.text()).toBe('@SUM(1)\t-2\r\n-Won\t4');
+      await element.exportData('json', { columns: ['status'] });
+      expect(JSON.parse(await blobs[2]!.text())).toEqual([
+        { status: '@SUM(1)' },
+        { status: '-Won' },
+      ]);
+    } finally {
+      URL.createObjectURL = original;
+    }
+  });
+
   it('offers the selected scope only with a selection', () => {
     const element = mount({
       toolbar: { export: { formats: ['csv', 'json'] } },
