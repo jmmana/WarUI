@@ -5,6 +5,7 @@ import {
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
+import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { ref } from 'lit/directives/ref.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -13,6 +14,13 @@ import {
   WarContextMenu,
   type WarContextMenuItem,
 } from '../context-menu/war-context-menu.js';
+import {
+  createMenuBarTheme,
+  menuBarPaletteTokens,
+  parseMenuBarBrand,
+  resolveMenuBarPalette,
+  type MenuBarPaletteReport,
+} from './menu-bar-theme.js';
 import { matchesShortcut, shortcutLabel } from '../dropdown/dropdown-model.js';
 import {
   popoverFormatters,
@@ -109,6 +117,13 @@ export class WarMenuBar extends WarElement {
     numberingSystem: { attribute: 'numbering-system' },
     testId: { attribute: 'test-id' },
     clock: { attribute: false },
+    brand: {},
+    palette: {},
+    inputMode: { attribute: 'input-mode' },
+    gestures: { type: Boolean },
+    swipeThreshold: { type: Number, attribute: 'swipe-threshold' },
+    lazyMenus: { attribute: 'lazy-menus', converter: asBoolean },
+    armed: { state: true },
     focused: { state: true },
     opened: { state: true },
     hiddenCount: { state: true },
@@ -315,6 +330,19 @@ export class WarMenuBar extends WarElement {
   declare pseudoLocale: boolean;
   declare numberingSystem: string;
   declare testId: string;
+  /** Brand colour (`#hex`) or JSON `{color, radius, font, scheme}`: builds a full theme with contrast checks. */
+  declare brand: string;
+  /** Palette name or comma separated `#hex` colours for the accent and highlight. */
+  declare palette: string;
+  /** `auto` follows the pointer type of each interaction; `touch` or `pointer` force it. */
+  declare inputMode: 'auto' | 'touch' | 'pointer';
+  /** Swipes: along the bar's start edge goes back a level, across an open menu closes it. */
+  declare gestures: boolean;
+  /** Distance in pixels a swipe needs. */
+  declare swipeThreshold: number;
+  /** Create each top-level menu the first time it is used. */
+  declare lazyMenus: boolean;
+  declare private armed: readonly string[];
   declare clock: (() => number) | undefined;
 
   declare private focused: string;
@@ -370,6 +398,13 @@ export class WarMenuBar extends WarElement {
       pseudoLocale: false,
       numberingSystem: '',
       testId: '',
+      brand: '',
+      palette: '',
+      inputMode: 'auto',
+      gestures: false,
+      swipeThreshold: 48,
+      lazyMenus: true,
+      armed: [],
       focused: '',
       opened: '',
       hiddenCount: 0,
@@ -416,6 +451,17 @@ export class WarMenuBar extends WarElement {
         this.hideOnScroll && !this.opened && y > this.lastScroll && y > 40;
       this.lastScroll = y;
     };
+    const down = (event: PointerEvent) => this.swipeStart(event);
+    const up = (event: PointerEvent) => this.swipeEnd(event);
+    const cancel = () => (this.swipe = undefined);
+    this.addEventListener('pointerdown', down, true);
+    this.addEventListener('pointerup', up, true);
+    this.addEventListener('pointercancel', cancel, true);
+    this.addEventListener(
+      'pointerover',
+      (event) => this.noteInput(event),
+      true,
+    );
     doc.addEventListener('keydown', this.onGlobalKey);
     view.addEventListener('resize', resize);
     view.addEventListener('scroll', scroll, { passive: true });
@@ -425,12 +471,159 @@ export class WarMenuBar extends WarElement {
         : new ResizeObserver(resize);
     observer?.observe(this);
     this.disposables.add(() => {
+      this.removeEventListener('pointerdown', down, true);
+      this.removeEventListener('pointerup', up, true);
+      this.removeEventListener('pointercancel', cancel, true);
       doc.removeEventListener('keydown', this.onGlobalKey);
       view.removeEventListener('resize', resize);
       view.removeEventListener('scroll', scroll);
       observer?.disconnect();
       clearTimeout(this.hoverTimer);
     });
+  }
+
+  #themeTokens: string[] = [];
+  #themeKey = '';
+  #brandResult?: { ok: boolean; contrast: ContrastCheck[]; error?: string };
+  #paletteReport?: MenuBarPaletteReport;
+  private lastPointer: 'touch' | 'pointer' = 'pointer';
+  private swipe?: { x: number; y: number; edge: boolean; id: number };
+
+  /** Contrast report of the current `brand`, or the reason it is invalid. */
+  get brandReport():
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
+    this.#applyTheme();
+    return this.#brandResult;
+  }
+
+  /** How readable the palette accent is on the page. */
+  get paletteReport(): MenuBarPaletteReport | undefined {
+    this.#applyTheme();
+    return this.#paletteReport;
+  }
+
+  /** Brand tokens as a stylesheet block to paste. */
+  get brandTokensCss(): string {
+    const brand = parseMenuBarBrand(this.brand);
+    return brand ? createMenuBarTheme(brand).css(':root') : '';
+  }
+
+  #applyTheme(): void {
+    const key = `${this.brand}|${this.palette}`;
+    if (key === this.#themeKey) return;
+    this.#themeKey = key;
+    for (const name of this.#themeTokens) this.style.removeProperty(name);
+    this.#themeTokens = [];
+    this.#brandResult = undefined;
+    this.#paletteReport = undefined;
+    const write = (tokens: Record<string, string>) => {
+      for (const [name, value] of Object.entries(tokens)) {
+        this.style.setProperty(name, value);
+        this.#themeTokens.push(name);
+      }
+    };
+    const palette = resolveMenuBarPalette(this.palette);
+    if (palette) {
+      const out = menuBarPaletteTokens(palette);
+      write(out.tokens);
+      this.#paletteReport = out.report;
+    }
+    if (!this.brand) return;
+    try {
+      const brand = parseMenuBarBrand(this.brand);
+      if (!brand) throw new TypeError('Invalid brand');
+      const theme = createMenuBarTheme(brand);
+      write(theme.tokens);
+      this.#brandResult = { ok: theme.ok, contrast: theme.contrast };
+    } catch (error) {
+      this.#brandResult = {
+        ok: false,
+        contrast: [],
+        error: (error as Error).message,
+      };
+    }
+  }
+
+  /** The input type in use: the override, or what the last interaction came from. */
+  getInputMode(): 'touch' | 'pointer' {
+    return this.inputMode === 'auto' ? this.lastPointer : this.inputMode;
+  }
+
+  private noteInput(event: PointerEvent): void {
+    if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+      if (event.pointerType === 'touch' && this.lastPointer !== 'touch') {
+        this.lastPointer = 'touch';
+        this.fire('input-change', { mode: 'touch' });
+      }
+    } else if (this.lastPointer !== 'pointer') {
+      this.lastPointer = 'pointer';
+      this.fire('input-change', { mode: 'pointer' });
+    }
+  }
+
+  private swipeStart(event: PointerEvent): void {
+    this.noteInput(event);
+    if (!this.gestures || event.pointerType !== 'touch') return;
+    const box = this.getBoundingClientRect();
+    const rtl = this.direction === 'rtl';
+    const fromStart = rtl
+      ? box.right - event.clientX
+      : event.clientX - box.left;
+    this.swipe = {
+      x: event.clientX,
+      y: event.clientY,
+      edge: fromStart <= 24,
+      id: event.pointerId,
+    };
+  }
+
+  private swipeEnd(event: PointerEvent): void {
+    const start = this.swipe;
+    this.swipe = undefined;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    // Mostly horizontal only, so vertical scrolling is never taken over.
+    if (Math.abs(dx) < this.swipeThreshold || Math.abs(dx) < Math.abs(dy) * 2)
+      return;
+    const rtl = this.direction === 'rtl';
+    const towardStart = rtl ? dx > 0 : dx < 0;
+    const menu = this.menuOf(this.opened);
+    if (start.edge && !towardStart) {
+      if (menu?.goBack()) this.fire('gesture', { gesture: 'back' });
+      return;
+    }
+    if (menu && towardStart) {
+      void menu.hide('swipe');
+      this.fire('gesture', { gesture: 'close' });
+    }
+  }
+
+  /** A readable nested list of the items, for servers and pages without scripts. */
+  staticFallback(): string {
+    const escape = (text: string) =>
+      text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const list = (items: readonly WarMenuBarItem[]): string =>
+      `<ul>${items
+        .filter((item) => item.type !== 'separator' && item.label)
+        .map((item) => {
+          const label = escape(item.label);
+          const body = item.href
+            ? `<a href="${escape(item.href)}">${label}</a>`
+            : label;
+          return `<li>${body}${item.children?.length ? list(item.children) : ''}</li>`;
+        })
+        .join('')}</ul>`;
+    return `<nav aria-label="${escape(this.label || 'Menu')}">${list(this.permitted())}</nav>`;
+  }
+
+  /** Creates a top-level menu now (lazy menus are created on first use). */
+  async arm(id: string, open = false): Promise<void> {
+    if (!this.armed.includes(id)) {
+      this.armed = [...this.armed, id];
+      await this.updateComplete;
+    }
+    if (open) await this.openMenu(id);
   }
 
   /** Items the current roles may see. */
@@ -712,6 +905,7 @@ export class WarMenuBar extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     this.renders++;
+    this.#applyTheme();
     if (changed.has('items')) {
       this.widths.clear();
       this.hiddenCount = 0;
@@ -757,6 +951,8 @@ export class WarMenuBar extends WarElement {
 
   /** Opens the top-level menu with this id. */
   async openMenu(id: string): Promise<boolean> {
+    if (this.lazyMenus && !this.armed.includes(id))
+      this.armed = [...this.armed, id];
     await this.updateComplete;
     const menu = this.menuOf(id);
     if (!menu || this.disabled) return false;
@@ -959,6 +1155,41 @@ export class WarMenuBar extends WarElement {
             ${this.caption(item)}
           </button>`;
     }
+    if (this.lazyMenus && !this.armed.includes(item.id)) {
+      const arm = (open: boolean) => () =>
+        void this.arm(item.id, open).then(() => {
+          if (open)
+            this.triggers()
+              .find((t) => t.dataset.top === item.id)
+              ?.focus();
+        });
+      return html`<button
+        type="button"
+        part="item"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        data-top=${item.id}
+        data-label=${item.label}
+        data-lazy
+        tabindex=${tab}
+        ?disabled=${disabled}
+        aria-current=${current}
+        title=${item.tooltip ?? nothing}
+        @focus=${onFocus}
+        @pointerenter=${() => void this.arm(item.id)}
+        @click=${arm(true)}
+        @keydown=${(event: KeyboardEvent) => {
+          if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+            event.preventDefault();
+            event.stopPropagation();
+            arm(true)();
+          }
+        }}
+      >
+        ${this.caption(item)}
+      </button>`;
+    }
     const options = {
       trigger: 'click',
       placement:
@@ -994,7 +1225,8 @@ export class WarMenuBar extends WarElement {
       @war-select=${(event: CustomEvent<{ item: WarMenuBarItem }>) =>
         this.completed(event.detail.item)}
       @pointerenter=${(event: PointerEvent) => {
-        if (event.pointerType === 'touch') return;
+        this.noteInput(event);
+        if (this.getInputMode() === 'touch') return;
         clearTimeout(this.hoverTimer);
         // Once one menu is open, moving to a neighbour switches at once.
         if (this.opened && this.opened !== item.id) void this.openMenu(item.id);
