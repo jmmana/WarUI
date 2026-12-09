@@ -1974,13 +1974,23 @@ function createClass(): CustomElementConstructor {
             const number = new Intl.NumberFormat(this.activeLocale(), {
               maximumFractionDigits: 2,
             });
-            return [
-              `${texts.rangeCells}: ${range.cells}`,
-              range.sum !== undefined &&
-                `${texts.rangeSum}: ${number.format(range.sum)}`,
-              range.average !== undefined &&
-                `${texts.rangeAverage}: ${number.format(range.average)}`,
-            ]
+            const shown = own.aggregates ?? ['count', 'sum', 'average'];
+            const labels = {
+              sum: texts.rangeSum,
+              average: texts.rangeAverage,
+              min: texts.rangeMin,
+              max: texts.rangeMax,
+            };
+            return shown
+              .map((name) => {
+                if (name === 'count')
+                  return `${texts.rangeCells}: ${range.cells}`;
+                const value = range[name];
+                return (
+                  value !== undefined &&
+                  `${labels[name]}: ${number.format(value)}`
+                );
+              })
               .filter(Boolean)
               .join(' · ');
           },

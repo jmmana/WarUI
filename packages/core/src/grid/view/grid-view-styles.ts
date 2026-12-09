@@ -128,6 +128,9 @@ select.wg-editor { cursor: pointer; }
 .wg-block-status { position: absolute; inset-block-end: 40px; inset-inline: 0; margin-inline: auto; inline-size: max-content; display: flex; gap: 8px; align-items: center; padding: 4px 12px; border: 1px solid var(--wg-line); border-radius: 999px; background: var(--wg-bg); color: var(--wg-fg); font-size: 12.5px; z-index: 4; }
 .wg-block-status[hidden] { display: none; }
 .wg-cell.wg-range { background-image: linear-gradient(color-mix(in srgb, var(--wg-accent) 18%, transparent), color-mix(in srgb, var(--wg-accent) 18%, transparent)); }
+.wg-cell.wg-fill-corner:not(.pinned) { position: relative; }
+.wg-fill-handle { position: absolute; inset-block-end: 0; inset-inline-end: 0; inline-size: var(--war-grid-fill-handle-size, 8px); block-size: var(--war-grid-fill-handle-size, 8px); background: var(--wg-accent); cursor: crosshair; touch-action: none; z-index: 1; }
+.wg-cell.wg-fill-preview { box-shadow: inset 0 0 0 1px var(--wg-accent); }
 .wg-range-summary { padding: 4px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); font-size: 12.5px; text-align: end; font-variant-numeric: tabular-nums; }
 .wg-range-summary[hidden] { display: none; }
 .wg-server-overlay[hidden] { display: none; }
