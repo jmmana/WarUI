@@ -9,8 +9,14 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarPaginationBeforeChange,
   WarPaginationClampPolicy,
+  WarPaginationDataSource,
   WarPaginationDisabledStrategy,
+  WarPaginationRangeInfo,
+  WarPaginationSizeStrategy,
+  WarPaginationSource,
+  WarPaginationState,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -34,6 +40,62 @@ type NativeElement = HTMLElement & {
   currentValue?: string;
   disabled?: boolean;
   disabledStrategy?: WarPaginationDisabledStrategy;
+  showInfo?: boolean;
+  infoPreset?: 'range' | 'page' | 'total';
+  infoTemplate?: string | undefined;
+  infoPlacement?: 'start' | 'end' | 'above' | 'below';
+  infoFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
+  itemLabel?: string | undefined;
+  itemLabelPlural?: string | undefined;
+  numberFormatOptions?: Intl.NumberFormatOptions | undefined;
+  rangeSeparator?: string;
+  numberNotation?: 'standard' | 'compact';
+  compactThreshold?: number;
+  totalMode?: 'exact' | 'approximate' | 'lower-bound';
+  hasMore?: boolean | undefined;
+  unfilteredTotalItems?: number | undefined;
+  selectedCount?: number;
+  condenseBelow?: number;
+  announceRangeChanges?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  announceDebounce?: number;
+  announceFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
+  showPageSizeSelector?: boolean;
+  pageSizeOptions?: number[];
+  maxPageSize?: number | undefined;
+  showAllOption?: boolean;
+  allOptionMaxItems?: number | undefined;
+  allSelected?: boolean;
+  pageSizeLabel?: string | undefined;
+  allOptionLabel?: string | undefined;
+  formatPageSizeOption?: ((size: number) => string) | undefined;
+  pageSizeStrategy?: WarPaginationSizeStrategy;
+  resolveAnchor?:
+    ((state: WarPaginationState) => number | undefined) | undefined;
+  showQuickJumper?: boolean;
+  jumperLabel?: string | undefined;
+  jumperSubmitOn?: 'enter' | 'blur' | 'both';
+  jumperOutOfRange?: 'clamp' | 'reject';
+  jumperInputMode?: 'free' | 'numeric';
+  jumperVariant?: 'input' | 'stepper';
+  jumperButton?: 'always' | 'when-dirty' | 'never';
+  jumperErrorDisplay?: 'inline' | 'tooltip' | 'none';
+  validateJump?: ((page: number) => string | undefined) | undefined;
+  hideOnSinglePage?: boolean;
+  layout?: string;
+  loading?: boolean;
+  guardTimeout?: number;
+  debounce?: number;
+  onTotalChange?: 'clamp' | 'reset';
+  dataSource?: WarPaginationDataSource | undefined;
+  errorPolicy?: 'stay' | 'revert';
+  cache?: boolean;
+  prefetch?: number;
+  urlSync?: boolean;
+  pageParam?: string;
+  pageSizeParam?: string;
+  urlHistory?: 'push' | 'replace';
+  persistKey?: string | undefined;
 };
 
 @Component({
@@ -45,9 +107,30 @@ type NativeElement = HTMLElement & {
     <war-pagination
       #control
       (war-page-change)="handleonPageChange($event)"
+      (war-page-size-change)="handleonPageSizeChange($event)"
+      (war-change)="handleonChange($event)"
+      (war-before-change)="handleonBeforeChange($event)"
+      (war-change-cancelled)="handleonChangeCancelled($event)"
+      (war-guard-start)="handleonGuardStart($event)"
+      (war-guard-end)="handleonGuardEnd($event)"
+      (war-range-change)="handleonRangeChange($event)"
+      (war-announce)="handleonAnnounce($event)"
+      (war-jump)="handleonJump($event)"
+      (war-jump-error)="handleonJumpError($event)"
+      (war-load)="handleonLoad($event)"
+      (war-loaded)="handleonLoaded($event)"
+      (war-load-error)="handleonLoadError($event)"
+      (war-stale-response)="handleonStaleResponse($event)"
+      (war-cache-hit)="handleonCacheHit($event)"
+      (war-prefetch)="handleonPrefetch($event)"
+      (war-refresh)="handleonRefresh($event)"
+      (war-restored)="handleonRestored($event)"
       (war-page-corrected)="handleonPageCorrected($event)"
       (war-config-warning)="handleonConfigWarning($event)"
     >
+      <ng-content select="[slot='info']"></ng-content>
+      <ng-content select="[slot='size-selector']"></ng-content>
+      <ng-content select="[slot='jumper']"></ng-content>
     </war-pagination>
   `,
 })
@@ -72,8 +155,105 @@ export class WarPagination {
   readonly currentValue = input<string>();
   readonly disabled = input<boolean>();
   readonly disabledStrategy = input<WarPaginationDisabledStrategy>();
-  readonly pageChange =
-    output<CustomEvent<{ page: number; previousPage: number }>>();
+  readonly showInfo = input<boolean>();
+  readonly infoPreset = input<'range' | 'page' | 'total'>();
+  readonly infoTemplate = input<string | undefined>();
+  readonly infoPlacement = input<'start' | 'end' | 'above' | 'below'>();
+  readonly infoFormatter = input<
+    ((info: WarPaginationRangeInfo) => string) | undefined
+  >();
+  readonly itemLabel = input<string | undefined>();
+  readonly itemLabelPlural = input<string | undefined>();
+  readonly numberFormatOptions = input<Intl.NumberFormatOptions | undefined>();
+  readonly rangeSeparator = input<string>();
+  readonly numberNotation = input<'standard' | 'compact'>();
+  readonly compactThreshold = input<number>();
+  readonly totalMode = input<'exact' | 'approximate' | 'lower-bound'>();
+  readonly hasMore = input<boolean | undefined>();
+  readonly unfilteredTotalItems = input<number | undefined>();
+  readonly selectedCount = input<number>();
+  readonly condenseBelow = input<number>();
+  readonly announceRangeChanges = input<boolean>();
+  readonly announcePoliteness = input<'polite' | 'assertive'>();
+  readonly announceDebounce = input<number>();
+  readonly announceFormatter = input<
+    ((info: WarPaginationRangeInfo) => string) | undefined
+  >();
+  readonly showPageSizeSelector = input<boolean>();
+  readonly pageSizeOptions = input<number[]>();
+  readonly maxPageSize = input<number | undefined>();
+  readonly showAllOption = input<boolean>();
+  readonly allOptionMaxItems = input<number | undefined>();
+  readonly allSelected = input<boolean>();
+  readonly pageSizeLabel = input<string | undefined>();
+  readonly allOptionLabel = input<string | undefined>();
+  readonly formatPageSizeOption = input<
+    ((size: number) => string) | undefined
+  >();
+  readonly pageSizeStrategy = input<WarPaginationSizeStrategy>();
+  readonly resolveAnchor = input<
+    ((state: WarPaginationState) => number | undefined) | undefined
+  >();
+  readonly showQuickJumper = input<boolean>();
+  readonly jumperLabel = input<string | undefined>();
+  readonly jumperSubmitOn = input<'enter' | 'blur' | 'both'>();
+  readonly jumperOutOfRange = input<'clamp' | 'reject'>();
+  readonly jumperInputMode = input<'free' | 'numeric'>();
+  readonly jumperVariant = input<'input' | 'stepper'>();
+  readonly jumperButton = input<'always' | 'when-dirty' | 'never'>();
+  readonly jumperErrorDisplay = input<'inline' | 'tooltip' | 'none'>();
+  readonly validateJump = input<
+    ((page: number) => string | undefined) | undefined
+  >();
+  readonly hideOnSinglePage = input<boolean>();
+  readonly layout = input<string>();
+  readonly loading = input<boolean>();
+  readonly guardTimeout = input<number>();
+  readonly debounce = input<number>();
+  readonly onTotalChange = input<'clamp' | 'reset'>();
+  readonly dataSource = input<WarPaginationDataSource | undefined>();
+  readonly errorPolicy = input<'stay' | 'revert'>();
+  readonly cache = input<boolean>();
+  readonly prefetch = input<number>();
+  readonly urlSync = input<boolean>();
+  readonly pageParam = input<string>();
+  readonly pageSizeParam = input<string>();
+  readonly urlHistory = input<'push' | 'replace'>();
+  readonly persistKey = input<string | undefined>();
+  readonly pageChange = output<
+    CustomEvent<{
+      page: number;
+      previousPage: number;
+      source: WarPaginationSource;
+    }>
+  >();
+  readonly pageSizeChange = output<
+    CustomEvent<{
+      pageSize: number;
+      previousPageSize: number;
+      page: number;
+      all: boolean;
+    }>
+  >();
+  readonly change =
+    output<CustomEvent<WarPaginationState & { reasons: string[] }>>();
+  readonly beforeChange = output<CustomEvent<WarPaginationBeforeChange>>();
+  readonly changeCancelled = output<CustomEvent<{ page: number }>>();
+  readonly guardStart = output<CustomEvent<{ page: number }>>();
+  readonly guardEnd = output<CustomEvent<{ page: number; allowed: boolean }>>();
+  readonly rangeChange = output<CustomEvent<WarPaginationRangeInfo>>();
+  readonly announce = output<CustomEvent<{ message: string }>>();
+  readonly jump = output<CustomEvent<{ requested: number; page: number }>>();
+  readonly jumpError =
+    output<CustomEvent<{ value: string; message: string }>>();
+  readonly load = output<CustomEvent<{ page: number; pageSize: number }>>();
+  readonly loaded = output<CustomEvent<{ page: number }>>();
+  readonly loadError = output<CustomEvent<{ page: number; error: unknown }>>();
+  readonly staleResponse = output<CustomEvent<{ page: number }>>();
+  readonly cacheHit = output<CustomEvent<{ page: number }>>();
+  readonly prefetchEvent = output<CustomEvent<{ page: number }>>();
+  readonly refresh = output<CustomEvent<WarPaginationState>>();
+  readonly restored = output<CustomEvent<{ page: number; pageSize: number }>>();
   readonly pageCorrected =
     output<CustomEvent<{ requested: number; applied: number }>>();
   readonly configWarning = output<CustomEvent<{ message: string }>>();
@@ -126,6 +306,134 @@ export class WarPagination {
       const disabledStrategy = this.disabledStrategy();
       if (disabledStrategy !== undefined)
         control.disabledStrategy = disabledStrategy;
+      const showInfo = this.showInfo();
+      if (showInfo !== undefined) control.showInfo = showInfo;
+      const infoPreset = this.infoPreset();
+      if (infoPreset !== undefined) control.infoPreset = infoPreset;
+      const infoTemplate = this.infoTemplate();
+      if (infoTemplate !== undefined) control.infoTemplate = infoTemplate;
+      const infoPlacement = this.infoPlacement();
+      if (infoPlacement !== undefined) control.infoPlacement = infoPlacement;
+      const infoFormatter = this.infoFormatter();
+      if (infoFormatter !== undefined) control.infoFormatter = infoFormatter;
+      const itemLabel = this.itemLabel();
+      if (itemLabel !== undefined) control.itemLabel = itemLabel;
+      const itemLabelPlural = this.itemLabelPlural();
+      if (itemLabelPlural !== undefined)
+        control.itemLabelPlural = itemLabelPlural;
+      const numberFormatOptions = this.numberFormatOptions();
+      if (numberFormatOptions !== undefined)
+        control.numberFormatOptions = numberFormatOptions;
+      const rangeSeparator = this.rangeSeparator();
+      if (rangeSeparator !== undefined) control.rangeSeparator = rangeSeparator;
+      const numberNotation = this.numberNotation();
+      if (numberNotation !== undefined) control.numberNotation = numberNotation;
+      const compactThreshold = this.compactThreshold();
+      if (compactThreshold !== undefined)
+        control.compactThreshold = compactThreshold;
+      const totalMode = this.totalMode();
+      if (totalMode !== undefined) control.totalMode = totalMode;
+      const hasMore = this.hasMore();
+      if (hasMore !== undefined) control.hasMore = hasMore;
+      const unfilteredTotalItems = this.unfilteredTotalItems();
+      if (unfilteredTotalItems !== undefined)
+        control.unfilteredTotalItems = unfilteredTotalItems;
+      const selectedCount = this.selectedCount();
+      if (selectedCount !== undefined) control.selectedCount = selectedCount;
+      const condenseBelow = this.condenseBelow();
+      if (condenseBelow !== undefined) control.condenseBelow = condenseBelow;
+      const announceRangeChanges = this.announceRangeChanges();
+      if (announceRangeChanges !== undefined)
+        control.announceRangeChanges = announceRangeChanges;
+      const announcePoliteness = this.announcePoliteness();
+      if (announcePoliteness !== undefined)
+        control.announcePoliteness = announcePoliteness;
+      const announceDebounce = this.announceDebounce();
+      if (announceDebounce !== undefined)
+        control.announceDebounce = announceDebounce;
+      const announceFormatter = this.announceFormatter();
+      if (announceFormatter !== undefined)
+        control.announceFormatter = announceFormatter;
+      const showPageSizeSelector = this.showPageSizeSelector();
+      if (showPageSizeSelector !== undefined)
+        control.showPageSizeSelector = showPageSizeSelector;
+      const pageSizeOptions = this.pageSizeOptions();
+      if (pageSizeOptions !== undefined)
+        control.pageSizeOptions = pageSizeOptions;
+      const maxPageSize = this.maxPageSize();
+      if (maxPageSize !== undefined) control.maxPageSize = maxPageSize;
+      const showAllOption = this.showAllOption();
+      if (showAllOption !== undefined) control.showAllOption = showAllOption;
+      const allOptionMaxItems = this.allOptionMaxItems();
+      if (allOptionMaxItems !== undefined)
+        control.allOptionMaxItems = allOptionMaxItems;
+      const allSelected = this.allSelected();
+      if (allSelected !== undefined) control.allSelected = allSelected;
+      const pageSizeLabel = this.pageSizeLabel();
+      if (pageSizeLabel !== undefined) control.pageSizeLabel = pageSizeLabel;
+      const allOptionLabel = this.allOptionLabel();
+      if (allOptionLabel !== undefined) control.allOptionLabel = allOptionLabel;
+      const formatPageSizeOption = this.formatPageSizeOption();
+      if (formatPageSizeOption !== undefined)
+        control.formatPageSizeOption = formatPageSizeOption;
+      const pageSizeStrategy = this.pageSizeStrategy();
+      if (pageSizeStrategy !== undefined)
+        control.pageSizeStrategy = pageSizeStrategy;
+      const resolveAnchor = this.resolveAnchor();
+      if (resolveAnchor !== undefined) control.resolveAnchor = resolveAnchor;
+      const showQuickJumper = this.showQuickJumper();
+      if (showQuickJumper !== undefined)
+        control.showQuickJumper = showQuickJumper;
+      const jumperLabel = this.jumperLabel();
+      if (jumperLabel !== undefined) control.jumperLabel = jumperLabel;
+      const jumperSubmitOn = this.jumperSubmitOn();
+      if (jumperSubmitOn !== undefined) control.jumperSubmitOn = jumperSubmitOn;
+      const jumperOutOfRange = this.jumperOutOfRange();
+      if (jumperOutOfRange !== undefined)
+        control.jumperOutOfRange = jumperOutOfRange;
+      const jumperInputMode = this.jumperInputMode();
+      if (jumperInputMode !== undefined)
+        control.jumperInputMode = jumperInputMode;
+      const jumperVariant = this.jumperVariant();
+      if (jumperVariant !== undefined) control.jumperVariant = jumperVariant;
+      const jumperButton = this.jumperButton();
+      if (jumperButton !== undefined) control.jumperButton = jumperButton;
+      const jumperErrorDisplay = this.jumperErrorDisplay();
+      if (jumperErrorDisplay !== undefined)
+        control.jumperErrorDisplay = jumperErrorDisplay;
+      const validateJump = this.validateJump();
+      if (validateJump !== undefined) control.validateJump = validateJump;
+      const hideOnSinglePage = this.hideOnSinglePage();
+      if (hideOnSinglePage !== undefined)
+        control.hideOnSinglePage = hideOnSinglePage;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const guardTimeout = this.guardTimeout();
+      if (guardTimeout !== undefined) control.guardTimeout = guardTimeout;
+      const debounce = this.debounce();
+      if (debounce !== undefined) control.debounce = debounce;
+      const onTotalChange = this.onTotalChange();
+      if (onTotalChange !== undefined) control.onTotalChange = onTotalChange;
+      const dataSource = this.dataSource();
+      if (dataSource !== undefined) control.dataSource = dataSource;
+      const errorPolicy = this.errorPolicy();
+      if (errorPolicy !== undefined) control.errorPolicy = errorPolicy;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const prefetch = this.prefetch();
+      if (prefetch !== undefined) control.prefetch = prefetch;
+      const urlSync = this.urlSync();
+      if (urlSync !== undefined) control.urlSync = urlSync;
+      const pageParam = this.pageParam();
+      if (pageParam !== undefined) control.pageParam = pageParam;
+      const pageSizeParam = this.pageSizeParam();
+      if (pageSizeParam !== undefined) control.pageSizeParam = pageSizeParam;
+      const urlHistory = this.urlHistory();
+      if (urlHistory !== undefined) control.urlHistory = urlHistory;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
     });
   }
 
@@ -133,9 +441,140 @@ export class WarPagination {
     const customEvent = event as CustomEvent<{
       page: number;
       previousPage: number;
+      source: WarPaginationSource;
     }>;
 
     this.pageChange.emit(customEvent);
+  }
+
+  protected handleonPageSizeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      pageSize: number;
+      previousPageSize: number;
+      page: number;
+      all: boolean;
+    }>;
+
+    this.pageSizeChange.emit(customEvent);
+  }
+
+  protected handleonChange(event: Event): void {
+    const customEvent = event as CustomEvent<
+      WarPaginationState & { reasons: string[] }
+    >;
+
+    this.change.emit(customEvent);
+  }
+
+  protected handleonBeforeChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarPaginationBeforeChange>;
+
+    this.beforeChange.emit(customEvent);
+  }
+
+  protected handleonChangeCancelled(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.changeCancelled.emit(customEvent);
+  }
+
+  protected handleonGuardStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.guardStart.emit(customEvent);
+  }
+
+  protected handleonGuardEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      allowed: boolean;
+    }>;
+
+    this.guardEnd.emit(customEvent);
+  }
+
+  protected handleonRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarPaginationRangeInfo>;
+
+    this.rangeChange.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announce.emit(customEvent);
+  }
+
+  protected handleonJump(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      requested: number;
+      page: number;
+    }>;
+
+    this.jump.emit(customEvent);
+  }
+
+  protected handleonJumpError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: string;
+      message: string;
+    }>;
+
+    this.jumpError.emit(customEvent);
+  }
+
+  protected handleonLoad(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+    }>;
+
+    this.load.emit(customEvent);
+  }
+
+  protected handleonLoaded(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.loaded.emit(customEvent);
+  }
+
+  protected handleonLoadError(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number; error: unknown }>;
+
+    this.loadError.emit(customEvent);
+  }
+
+  protected handleonStaleResponse(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.staleResponse.emit(customEvent);
+  }
+
+  protected handleonCacheHit(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.cacheHit.emit(customEvent);
+  }
+
+  protected handleonPrefetch(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.prefetchEvent.emit(customEvent);
+  }
+
+  protected handleonRefresh(event: Event): void {
+    const customEvent = event as CustomEvent<WarPaginationState>;
+
+    this.refresh.emit(customEvent);
+  }
+
+  protected handleonRestored(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+    }>;
+
+    this.restored.emit(customEvent);
   }
 
   protected handleonPageCorrected(event: Event): void {
