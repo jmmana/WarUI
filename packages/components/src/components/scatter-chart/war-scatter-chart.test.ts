@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cluster, correlation, fit, hull, scale } from './scatter-math.js';
+import {
+  cluster,
+  correlation,
+  fit,
+  hull,
+  scale,
+  withBreaks,
+} from './scatter-math.js';
 import { WarScatterChart } from './war-scatter-chart.js';
 
 const data = [
@@ -87,5 +94,66 @@ describe('war-scatter-chart', () => {
   it('exports the shown points', async () => {
     const chart = await mount();
     expect(chart.toCSV()).toContain('a,1,2');
+  });
+});
+
+describe('axis breaks', () => {
+  it('skips a range and maps it back', () => {
+    const cut = withBreaks(
+      'linear',
+      [0, 100],
+      [0, 100],
+      [{ axis: 'y', from: 20, to: 80 }],
+    );
+    expect(cut.to(10)).toBe(25);
+    expect(cut.to(50)).toBe(50);
+    expect(cut.to(90)).toBe(75);
+    expect(cut.from(75)).toBeCloseTo(90);
+    expect(cut.from(25)).toBeCloseTo(10);
+  });
+  it('supports several breaks and leaves other kinds alone', () => {
+    const two = withBreaks(
+      'linear',
+      [0, 100],
+      [0, 100],
+      [
+        { axis: 'x', from: 10, to: 20 },
+        { axis: 'x', from: 50, to: 60 },
+      ],
+    );
+    expect(two.to(100)).toBe(100);
+    expect(two.to(30)).toBeCloseTo(((30 - 10) / 80) * 100);
+    expect(
+      withBreaks('log', [1, 100], [0, 200], [{ axis: 'x', from: 2, to: 5 }]).to(
+        10,
+      ),
+    ).toBe(100);
+  });
+  it('draws an announced mark and hides ticks inside the cut', async () => {
+    const element = await mount({
+      data: [...data, { label: 'far', x: 2, y: 500 }],
+      axisBreaks: [{ axis: 'y', from: 20, to: 480 }],
+    });
+    const mark = element.shadowRoot!.querySelector('[part="axis-break"]')!;
+    expect(mark.getAttribute('role')).toBe('img');
+    expect(mark.getAttribute('aria-label')).toContain('20');
+    const ticks = [
+      ...element.shadowRoot!.querySelectorAll('[part="axis"] text'),
+    ]
+      .map((n) => n.textContent)
+      .filter((t) => /^\d+$/.test(t!));
+    expect(ticks.some((t) => Number(t) > 20 && Number(t) < 480)).toBe(false);
+  });
+  it('reverses an axis', async () => {
+    const element = await mount({ invertY: true });
+    const [a, b] = ['a', 'c'].map((k) =>
+      Number(
+        element
+          .shadowRoot!.querySelector(`.mark[data-key="${k}"] .shape`)!
+          .getAttribute('d')!
+          .split(/[ MLCZA]/)[1],
+      ),
+    );
+    expect(a).toBeLessThan(b!);
   });
 });

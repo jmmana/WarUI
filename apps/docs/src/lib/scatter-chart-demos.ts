@@ -977,6 +977,23 @@ const demos: Record<string, ChartDemo> = {
       button('Reset', () => element.resetView());
     },
   },
+  'A02-F10': {
+    expected:
+      'A far outlier no longer crushes the cloud: the cut is marked on the axis, and reversing flips the scale.',
+    props: {
+      data: [...data, { label: 'Far', x: 6.5, y: 400, size: 20 }],
+      yTitle: 'Score',
+      table: 'visible',
+    },
+    controls: [
+      check('cut', 'Cut the empty range (80 to 380)', true),
+      check('reverse', 'Reverse the y axis'),
+    ],
+    from: (v) => ({
+      axisBreaks: v.cut ? [{ axis: 'y', from: 80, to: 380 }] : [],
+      invertY: v.reverse,
+    }),
+  },
 };
 
 export const scatterExamples = chartExamples(

@@ -26,6 +26,8 @@ import {
   inside,
   mean,
   scale,
+  withBreaks,
+  type WarScatterBreak,
   type WarScatterScale,
   type WarScatterTrend,
   type XY,
@@ -138,6 +140,8 @@ export class WarScatterChart extends WarChartElement {
     view: { attribute: false },
     invertX: { type: Boolean, attribute: 'invert-x' },
     invertY: { type: Boolean, attribute: 'invert-y' },
+    axisBreaks: { attribute: false },
+    breakLabel: { type: String, attribute: 'break-label' },
     xTitle: { type: String, attribute: 'x-title' },
     yTitle: { type: String, attribute: 'y-title' },
     y2Title: { type: String, attribute: 'y2-title' },
@@ -187,6 +191,10 @@ export class WarScatterChart extends WarChartElement {
   declare view: WarScatterView | undefined;
   declare invertX: boolean;
   declare invertY: boolean;
+  /** Ranges skipped on an axis; a mark is drawn at each cut. */
+  declare axisBreaks: WarScatterBreak[];
+  /** Announcement of a cut; `{axis}`, `{from}` and `{to}` are replaced. */
+  declare breakLabel: string;
   declare xTitle: string;
   declare yTitle: string;
   declare y2Title: string;
@@ -259,6 +267,8 @@ export class WarScatterChart extends WarChartElement {
     this.yType = 'linear';
     this.invertX = false;
     this.invertY = false;
+    this.axisBreaks = [];
+    this.breakLabel = 'Scale cut on the {axis} axis: {from} to {to} is skipped';
     this.xTitle = '';
     this.yTitle = '';
     this.y2Title = '';
@@ -614,8 +624,14 @@ export class WarScatterChart extends WarChartElement {
     const out: SVGTemplateResult[] = [];
     const line = (x1: number, y1: number, x2: number, y2_: number) =>
       svg`<line class="grid-line" x1=${x1} y1=${y1} x2=${x2} y2=${y2_}></line>`;
-    const xs = this.ticks(this.xType, f.xDomain, box.width < 360 ? 4 : 6);
-    const ys = this.ticks(this.yType, f.yDomain, 5);
+    const cut = (axis: 'x' | 'y', t: number) =>
+      this.axisBreaks.some((b) => b.axis === axis && t > b.from && t < b.to);
+    const xs = this.ticks(
+      this.xType,
+      f.xDomain,
+      box.width < 360 ? 4 : 6,
+    ).filter((t) => !cut('x', t));
+    const ys = this.ticks(this.yType, f.yDomain, 5).filter((t) => !cut('y', t));
     if (this.bands)
       ys.forEach((tick, i) => {
         if (i % 2 || ys[i + 1] === undefined) return;
@@ -645,6 +661,21 @@ export class WarScatterChart extends WarChartElement {
             )
           : ''
       }
+      ${this.axisBreaks.map((b) => {
+        const vertical = b.axis === 'x';
+        const at = (vertical ? f.x : f.y).to(b.from);
+        const note = this.breakLabel
+          .replace('{axis}', b.axis)
+          .replace('{from}', this.formatValue(b.from))
+          .replace('{to}', this.formatValue(b.to));
+        return svg`<g part="axis-break" role="img" aria-label=${note}>
+          <title>${note}</title>
+          ${
+            vertical
+              ? svg`<path d="M${at - 4} ${f.bottom - 5}l8 -4M${at - 4} ${f.bottom + 1}l8 -4" style="stroke:var(--war-color-on-surface);fill:none"></path>`
+              : svg`<path d="M${f.left - 5} ${at + 4}l8 -4M${f.left - 1} ${at + 4}l8 -4" style="stroke:var(--war-color-on-surface);fill:none"></path>`
+          }</g>`;
+      })}
       <text x=${(f.left + f.right) / 2} y=${box.height - 3} text-anchor="middle">${this.xTitle}</text>
       <text transform="translate(11 ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${this.yTitle}</text>
       <text transform="translate(${box.width - 4} ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${y2 ? this.y2Title : ''}</text>
@@ -804,15 +835,17 @@ export class WarScatterChart extends WarChartElement {
       bottom,
       xDomain,
       yDomain,
-      x: scale(
+      x: withBreaks(
         this.xType,
         xDomain,
         this.invertX ? [right, left] : [left, right],
+        this.axisBreaks.filter((b) => b.axis === 'x'),
       ),
-      y: scale(
+      y: withBreaks(
         this.yType,
         yDomain,
         this.invertY ? [top, bottom] : [bottom, top],
+        this.axisBreaks.filter((b) => b.axis === 'y'),
       ),
     };
     this.frameBox = f;
