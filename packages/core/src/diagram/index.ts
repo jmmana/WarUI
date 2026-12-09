@@ -158,3 +158,10 @@ export {
   type ErColumn,
   type ErTable,
 } from './er.js';
+export {
+  DIAGRAM_SEARCH_MAX_QUERY,
+  findDiagramElements,
+  matchesDiagramText,
+  stepDiagramMatch,
+  type DiagramSearchOptions,
+} from './search.js';

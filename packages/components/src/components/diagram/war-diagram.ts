@@ -47,6 +47,8 @@ import {
   routeDiagramConnector,
   validateDiagramPath,
   getDiagramVisibleNodes,
+  findDiagramElements,
+  stepDiagramMatch,
   diagramModelToScreen,
   diagramScreenToModel,
   fitDiagramViewportToRect,
@@ -206,6 +208,19 @@ export class WarDiagram extends WarElement {
     effect: { state: true },
     editor: { state: true },
     animationEnabled: { state: true },
+    searchEnabled: { type: Boolean, attribute: 'search' },
+    searchCaseSensitive: { type: Boolean, attribute: 'search-case-sensitive' },
+    searchWholeWord: { type: Boolean, attribute: 'search-whole-word' },
+    searchIncludeEdges: { type: Boolean, attribute: 'search-include-edges' },
+    searchDimNonMatches: { type: Boolean, attribute: 'search-dim' },
+    searchDimOpacity: { type: Number, attribute: 'search-dim-opacity' },
+    searchWrapAround: { type: Boolean, attribute: 'search-wrap' },
+    searchAutoFocusMatch: { type: Boolean, attribute: 'search-auto-focus' },
+    findOpen: { state: true },
+    findQuery: { state: true },
+    findIds: { state: true },
+    findIndex: { state: true },
+    findAnnouncement: { state: true },
   };
 
   static override styles = [
@@ -331,6 +346,42 @@ export class WarDiagram extends WarElement {
         fill-opacity: 0.35;
         stroke: var(--war-color-focus-ring);
         stroke-width: 1.5;
+      }
+      .find-bar {
+        position: absolute;
+        inset-block-start: 8px;
+        inset-inline-end: 8px;
+        z-index: 3;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 6px 8px;
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-small);
+        font: 13px var(--war-font-family);
+      }
+      .find-ring {
+        fill: none;
+        stroke: var(--war-diagram-find, var(--war-color-primary));
+        stroke-width: 2;
+        stroke-dasharray: 6 3;
+        pointer-events: none;
+      }
+      .find-ring.active {
+        stroke: var(--war-diagram-find-active, var(--war-color-focus-ring));
+        stroke-width: 5;
+        stroke-dasharray: none;
+      }
+      .finding-dim .find-other {
+        opacity: var(--war-diagram-find-dim, 0.25);
+      }
+      @media (forced-colors: active) {
+        .find-ring,
+        .find-ring.active {
+          stroke: Highlight;
+        }
       }
       .viewport-group {
         transform-box: view-box;
@@ -788,6 +839,21 @@ export class WarDiagram extends WarElement {
   declare private connectPreview:
     { from: DiagramPoint; to: DiagramPoint; valid: boolean } | undefined;
   declare private animationEnabled: boolean;
+  /** Turns on the find bar (Ctrl/Cmd+F while the diagram has focus). */
+  declare searchEnabled: boolean;
+  declare searchCaseSensitive: boolean;
+  declare searchWholeWord: boolean;
+  declare searchIncludeEdges: boolean;
+  declare searchDimNonMatches: boolean;
+  declare searchDimOpacity: number;
+  declare searchWrapAround: boolean;
+  declare searchAutoFocusMatch: boolean;
+  declare private findOpen: boolean;
+  declare private findQuery: string;
+  declare private findIds: string[];
+  declare private findIndex: number;
+  private findTimer: ReturnType<typeof setTimeout> | undefined;
+  private findReturnFocus: HTMLElement | null = null;
   /** The selected relationship, when the selected connector is one. */
   private get selectedEdgeId(): string | undefined {
     const id = this.selectedConnectorIds[0];
@@ -899,6 +965,19 @@ export class WarDiagram extends WarElement {
     this.relationshipRouting = 'orthogonal';
     this.allowSelfReference = false;
     this.animationEnabled = false;
+    this.searchEnabled = false;
+    this.searchCaseSensitive = false;
+    this.searchWholeWord = false;
+    this.searchIncludeEdges = false;
+    this.searchDimNonMatches = true;
+    this.searchDimOpacity = 0.25;
+    this.searchWrapAround = true;
+    this.searchAutoFocusMatch = true;
+    this.findOpen = false;
+    this.findQuery = '';
+    this.findIds = [];
+    this.findIndex = -1;
+    this.findAnnouncement = '';
     this.showAnchors = false;
     this.styleClasses = {};
     this.shapeDefaults = {};
@@ -1004,6 +1083,180 @@ export class WarDiagram extends WarElement {
     const bounds = surface.getBoundingClientRect();
     const screen = diagramModelToScreen(this.viewport, point);
     return { x: screen.x + bounds.left, y: screen.y + bounds.top };
+  }
+
+  /** Opens the find bar and remembers where focus was. */
+  openFind(): void {
+    if (!this.searchEnabled) return;
+    const active = this.shadowRoot?.activeElement;
+    this.findReturnFocus = active instanceof HTMLElement ? active : null;
+    this.findOpen = true;
+    void this.updateComplete.then(() =>
+      this.shadowRoot?.querySelector<HTMLInputElement>('.find-input')?.focus(),
+    );
+  }
+
+  /** Closes the find bar, keeps the highlights and restores focus. */
+  closeFind(): void {
+    if (!this.findOpen) return;
+    this.findOpen = false;
+    const target = this.findReturnFocus;
+    this.findReturnFocus = null;
+    void this.updateComplete.then(() => {
+      const active = this.findIndex >= 0 ? this.findIds[this.findIndex] : undefined;
+      const match =
+        this.searchAutoFocusMatch && active
+          ? this.shadowRoot?.querySelector<HTMLElement>(
+              `[data-node-id="${CSS.escape(active)}"],[data-connector-id="${CSS.escape(active)}"]`,
+            )
+          : null;
+      (match ?? target ?? this.shadowRoot?.querySelector<HTMLElement>('svg[part="surface"]'))?.focus();
+    });
+  }
+
+  /** Ids of the elements whose label matches, in reading order. */
+  find(query: string): string[] {
+    this.findQuery = query.slice(0, 500);
+    this.findIds = findDiagramElements(
+      this.model.nodes,
+      this.model.connectors,
+      this.findQuery,
+      {
+        caseSensitive: this.searchCaseSensitive,
+        wholeWord: this.searchWholeWord,
+        includeEdges: this.searchIncludeEdges,
+      },
+    );
+    this.findIndex = this.findIds.length ? 0 : -1;
+    this.emit('search-results', {
+      query: this.findQuery,
+      ids: this.findIds,
+      total: this.findIds.length,
+    });
+    if (this.findIndex >= 0) this.activateMatch();
+    return this.findIds;
+  }
+
+  findNext(): boolean {
+    return this.stepMatch(1);
+  }
+
+  findPrevious(): boolean {
+    return this.stepMatch(-1);
+  }
+
+  /** Removes the search highlights without touching the model. */
+  clearHighlights(): void {
+    this.findQuery = '';
+    this.findIds = [];
+    this.findIndex = -1;
+    this.findAnnouncement = '';
+  }
+
+  declare private findAnnouncement: string;
+
+  private stepMatch(direction: 1 | -1): boolean {
+    const next = stepDiagramMatch(
+      this.findIndex,
+      this.findIds.length,
+      direction,
+      this.searchWrapAround,
+    );
+    if (next === undefined) return false;
+    this.findIndex = next;
+    this.activateMatch();
+    return true;
+  }
+
+  private activateMatch(): void {
+    const id = this.findIds[this.findIndex];
+    if (!id) return;
+    const node = this.model.getNode(id);
+    const connector = node ? undefined : this.getConnector(id);
+    const target = node ?? (connector ? this.model.getNode(connector.source.nodeId) : undefined);
+    if (target) this.ensureVisible(target.id, 24);
+    const label = node ? nodeLabel(node) : id;
+    this.findAnnouncement = `Match ${this.findIndex + 1} of ${this.findIds.length}: ${label}`;
+    this.emit('active-match-change', {
+      index: this.findIndex,
+      id,
+      total: this.findIds.length,
+    });
+  }
+
+  private onFindInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    clearTimeout(this.findTimer);
+    this.findTimer = setTimeout(() => this.find(value), 150);
+  }
+
+  private onFindKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      clearTimeout(this.findTimer);
+      this.closeFind();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      clearTimeout(this.findTimer);
+      const input = event.target as HTMLInputElement;
+      if (input.value !== this.findQuery) this.find(input.value);
+      else this.stepMatch(event.shiftKey ? -1 : 1);
+    }
+  }
+
+  private onFrameKeyDown = (event: KeyboardEvent): void => {
+    if (!this.searchEnabled) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+      event.preventDefault();
+      this.openFind();
+    } else if (event.key === 'F3') {
+      event.preventDefault();
+      this.stepMatch(event.shiftKey ? -1 : 1);
+    }
+  };
+
+  private findClass(id: string): string {
+    if (!this.findIds.length) return '';
+    return this.findIds.includes(id) ? ' find-match' : ' find-other';
+  }
+
+  private findLinkClass(c: DiagramConnector): string {
+    if (!this.findIds.length) return '';
+    const ids = this.findIds;
+    if (ids.includes(c.id)) return ' find-match';
+    return ids.includes(c.source.nodeId) && ids.includes(c.target.nodeId)
+      ? ' find-link'
+      : ' find-other';
+  }
+
+  private renderFindBar() {
+    if (!this.searchEnabled || !this.findOpen) return nothing;
+    const total = this.findIds.length;
+    const wrap = this.searchWrapAround;
+    return html`<div class="find-bar" role="search">
+      <label class="find-label">Find
+        <input class="find-input" type="search" .value=${this.findQuery}
+          @input=${(e: Event) => this.onFindInput(e)} @keydown=${(e: KeyboardEvent) => this.onFindKeyDown(e)} />
+      </label>
+      <span class="find-count" aria-live="polite">${total ? `${this.findIndex + 1} of ${total}` : this.findQuery ? '0 of 0' : ''}</span>
+      <button type="button" class="find-prev" aria-label="Previous match"
+        ?disabled=${!total || (!wrap && this.findIndex <= 0)} @click=${() => this.findPrevious()}>&uarr;</button>
+      <button type="button" class="find-next" aria-label="Next match"
+        ?disabled=${!total || (!wrap && this.findIndex >= total - 1)} @click=${() => this.findNext()}>&darr;</button>
+      <button type="button" class="find-close" aria-label="Close find bar" @click=${() => this.closeFind()}>&times;</button>
+    </div>`;
+  }
+
+  private findOverlay(nodeById: Map<string, DiagramNode>) {
+    if (!this.findIds.length) return nothing;
+    const active = this.findIds[this.findIndex];
+    return this.findIds.map((id) => {
+      const n = nodeById.get(id);
+      if (!n) return nothing;
+      return svg`<rect class=${`find-ring${id === active ? ' active' : ''}`} x=${n.x - 3} y=${n.y - 3} width=${n.width + 6} height=${n.height + 6} aria-hidden="true"></rect>`;
+    });
   }
 
   ensureVisible(id: string, margin = 16): boolean {
@@ -1524,7 +1777,7 @@ export class WarDiagram extends WarElement {
     const selectable = this.connectorsSelectable;
     return svg`
       <g
-        class=${`diagram-connector${this.effect?.id === connector.id ? ' drawing' : ''}${this.animatedEdges && connector.data?.er === true && this.motionAllowed() ? ' flow' : ''}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
+        class=${`diagram-connector${this.effect?.id === connector.id ? ' drawing' : ''}${this.animatedEdges && connector.data?.er === true && this.motionAllowed() ? ' flow' : ''}${this.findLinkClass(connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
         data-connector-id=${connector.id}
         data-route=${route.type}
         style=${styleMap(group)}
@@ -3028,7 +3281,7 @@ export class WarDiagram extends WarElement {
         c.unique ? 'UQ' : '',
         c.nullable ? 'NULL' : '',
       ].filter(Boolean);
-    return svg`<g class="diagram-node er-node${this.connecting ? ' connecting' : ''}" data-node-id=${node.id}
+    return svg`<g class=${`diagram-node er-node${this.connecting ? ' connecting' : ''}${this.findClass(node.id)}`} data-node-id=${node.id}
         role="button" tabindex="0"
         aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
@@ -3284,7 +3537,7 @@ export class WarDiagram extends WarElement {
     const classes = `${selected ? ' selected' : ''}${paint.patterned ? ' patterned' : ''}`;
     return svg`
       <g
-        class="diagram-node"
+        class=${`diagram-node${this.findClass(node.id)}`}
         data-node-id=${node.id}
         data-shape=${geometry.shape}
         transform=${`translate(${node.x} ${node.y})`}
@@ -3374,9 +3627,12 @@ export class WarDiagram extends WarElement {
     );
     return html`
       <section
-        class=${`frame${this.highContrastActive ? ' high-contrast' : ''}`}
+        class=${`frame${this.highContrastActive ? ' high-contrast' : ''}${this.findIds.length && this.searchDimNonMatches ? ' finding-dim' : ''}`}
+        style=${`--war-diagram-find-dim:${this.searchDimOpacity}`}
         aria-label=${this.label}
+        @keydown=${this.onFrameKeyDown}
       >
+        ${this.renderFindBar()}
         <div
           class="toolbar"
           role="toolbar"
@@ -3556,7 +3812,7 @@ export class WarDiagram extends WarElement {
             }
             ${connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-            ${drawnNodes} ${this.renderEdgeHandles(nodeById)}
+            ${drawnNodes} ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
             ${this.renderEffect()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>
@@ -3633,6 +3889,7 @@ export class WarDiagram extends WarElement {
               `
             : ''
         }
+        <span class="sr-only" aria-live="polite">${this.findAnnouncement}</span>
         <span class="sr-only" aria-live="polite"
           >Visible area ${Math.round(visible.x)}, ${Math.round(visible.y)}</span
         >
