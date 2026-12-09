@@ -27,7 +27,7 @@ type NativeElement = HTMLElement & {
   packSeed?: number;
   items?: WarMasonryItemData[];
   itemKey?: string;
-  renderItem?: ((item: WarMasonryItemData) => TemplateResult | string) | null;
+  renderItem?: ((item: WarMasonryItemData) => unknown) | null;
   itemRole?: string;
   animated?: boolean;
   animationDuration?: number;
@@ -117,7 +117,7 @@ export const WarMasonry = defineComponent({
     itemKey: String,
     renderItem: {
       type: null as unknown as PropType<
-        ((item: WarMasonryItemData) => TemplateResult | string) | null
+        ((item: WarMasonryItemData) => unknown) | null
       >,
     },
     itemRole: String,

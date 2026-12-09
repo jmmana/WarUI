@@ -23,7 +23,7 @@ export const masonryStyles = css`
   .item {
     position: absolute;
     inset-block-start: 0;
-    inset-inline-start: 0;
+    left: 0; /* positions are physical; RTL is mirrored in the layout */
     box-sizing: border-box;
     margin: 0;
     background: var(--war-masonry-item-bg);

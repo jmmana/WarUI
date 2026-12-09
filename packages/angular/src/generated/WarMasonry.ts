@@ -29,7 +29,7 @@ type NativeElement = HTMLElement & {
   packSeed?: number;
   items?: WarMasonryItemData[];
   itemKey?: string;
-  renderItem?: ((item: WarMasonryItemData) => TemplateResult | string) | null;
+  renderItem?: ((item: WarMasonryItemData) => unknown) | null;
   itemRole?: string;
   animated?: boolean;
   animationDuration?: number;
@@ -133,9 +133,7 @@ export class WarMasonry {
   readonly packSeed = input<number>();
   readonly items = input<WarMasonryItemData[]>();
   readonly itemKey = input<string>();
-  readonly renderItem = input<
-    ((item: WarMasonryItemData) => TemplateResult | string) | null
-  >();
+  readonly renderItem = input<((item: WarMasonryItemData) => unknown) | null>();
   readonly itemRole = input<string>();
   readonly animated = input<boolean>();
   readonly animationDuration = input<number>();

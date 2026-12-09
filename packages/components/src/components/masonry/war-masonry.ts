@@ -144,8 +144,7 @@ export class WarMasonry extends WarKitElement {
   declare packSeed: number;
   declare items: WarMasonryItemData[];
   declare itemKey: string;
-  declare renderItem:
-    ((item: WarMasonryItemData) => TemplateResult | string) | null;
+  declare renderItem: ((item: WarMasonryItemData) => unknown) | null;
   declare itemRole: string;
   declare animated: boolean;
   declare animationDuration: number;
@@ -451,7 +450,10 @@ export class WarMasonry extends WarKitElement {
       if (by === 'height')
         return String(this.heights.get(element) ?? 0).padStart(8, '0');
       const data = this.payload.get(element);
-      return String(data?.[by] ?? element.dataset[by] ?? '');
+      const value = data?.[by];
+      return typeof value === 'string' || typeof value === 'number'
+        ? String(value)
+        : (element.dataset[by] ?? '');
     };
     const result = collator.compare(read(a), read(b));
     return this.sortDirection === 'desc' ? -result : result;

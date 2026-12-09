@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-masonry.js';
 import { pack, resolveTracks, seeded } from './masonry-model.js';
-import type { WarMasonry } from './war-masonry.js';
 
 const base = {
   tracks: 2,
@@ -78,7 +77,7 @@ describe('masonry model', () => {
 
 describe('war-masonry', () => {
   it('lays out children and data items with accessible positions', async () => {
-    const element = document.createElement('war-masonry') as WarMasonry;
+    const element = document.createElement('war-masonry');
     for (let i = 0; i < 3; i++) element.append(document.createElement('div'));
     element.items = [{ id: 'a', title: 'A' }];
     document.body.append(element);
@@ -99,7 +98,7 @@ describe('war-masonry', () => {
   });
 
   it('reorders children and restores a snapshot', async () => {
-    const element = document.createElement('war-masonry') as WarMasonry;
+    const element = document.createElement('war-masonry');
     for (const key of ['a', 'b', 'c']) {
       const child = document.createElement('div');
       child.dataset.key = key;

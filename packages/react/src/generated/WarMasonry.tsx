@@ -29,7 +29,7 @@ type NativeElement = HTMLElement & {
   packSeed?: number;
   items?: WarMasonryItemData[];
   itemKey?: string;
-  renderItem?: ((item: WarMasonryItemData) => TemplateResult | string) | null;
+  renderItem?: ((item: WarMasonryItemData) => unknown) | null;
   itemRole?: string;
   animated?: boolean;
   animationDuration?: number;
@@ -199,7 +199,7 @@ export interface WarMasonryProps extends Omit<
   packSeed?: number;
   items?: WarMasonryItemData[];
   itemKey?: string;
-  renderItem?: ((item: WarMasonryItemData) => TemplateResult | string) | null;
+  renderItem?: ((item: WarMasonryItemData) => unknown) | null;
   itemRole?: string;
   animated?: boolean;
   animationDuration?: number;
