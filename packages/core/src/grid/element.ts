@@ -117,6 +117,8 @@ export type WarGridPaginationOptions = Partial<
 export type WarGridFilterOptions<TRow extends object = Row> =
   FilterStoreOptions<TRow>;
 
+export type WarGridDensity = 'compact' | 'standard' | 'comfortable';
+
 export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
 
 /** A column of `<war-grid>`: a core column plus what the element draws for it. */
@@ -296,8 +298,10 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   filterModel: WarGridFilterModel;
   /** Keeps the rows where any cell contains this text. Attribute: `quick-filter`. */
   quickFilter: string;
-  /** `light`, `dark` or `high-contrast`; omit it to follow the page. Attribute: `theme`. */
+  /** `light`, `dark`, `high-contrast` or `auto`; omit it to follow the page. Attribute: `theme`. */
   theme: string | undefined;
+  /** Row density: `compact`, `standard` or `comfortable`; omit it to follow the page. Attribute: `density`. */
+  density: WarGridDensity | undefined;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   grouping: WarGridGroupingOptions<TRow> | undefined;
   /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
@@ -371,6 +375,7 @@ function createClass(): CustomElementConstructor {
     static observedAttributes = [
       'row-height',
       'theme',
+      'density',
       'selection-mode',
       'height',
       'label',
@@ -410,6 +415,7 @@ function createClass(): CustomElementConstructor {
     private rowPx: number | undefined;
     private heightPx: number | undefined;
     private themeName: string | undefined;
+    private densityName: WarGridDensity | undefined;
     private mode: string | undefined;
     private name: string | undefined;
     private reflecting = false;
@@ -955,6 +961,18 @@ function createClass(): CustomElementConstructor {
       this.reflect('height', this.heightPx?.toString());
       this.look();
     }
+    get density(): WarGridDensity | undefined {
+      return this.densityName;
+    }
+    set density(value: WarGridDensity | undefined | null) {
+      const next = value || undefined;
+      if (next === this.densityName) return;
+      this.densityName = next;
+      this.reflect('density', next);
+      // Only an unset after a set removes the attribute the toolbar also uses.
+      if (!next) delete this.dataset['warDensity'];
+      this.look(true);
+    }
     get theme(): string | undefined {
       return this.themeName;
     }
@@ -1106,6 +1124,8 @@ function createClass(): CustomElementConstructor {
       } else if (name === 'height') {
         this.heightPx = positive(value === null || value === '' ? NaN : +value);
         this.look();
+      } else if (name === 'density') {
+        this.density = (value as WarGridDensity | null) ?? undefined;
       } else if (name === 'theme') {
         this.themeName = value || undefined;
         this.look();
@@ -1181,6 +1201,7 @@ function createClass(): CustomElementConstructor {
         'height',
         'label',
         'theme',
+        'density',
         'selectionMode',
         'pageSize',
         'pageIndex',
@@ -1274,6 +1295,7 @@ function createClass(): CustomElementConstructor {
       if (this.rowPx === undefined)
         this.style.removeProperty('--war-grid-row-height');
       else this.style.setProperty('--war-grid-row-height', `${this.rowPx}px`);
+      if (this.densityName) this.dataset['warDensity'] = this.densityName;
       if (this.themeName) this.dataset['warTheme'] = this.themeName;
       else delete this.dataset['warTheme'];
       const view = this.currentView;

@@ -57,6 +57,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? LocaleText { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortChange { get; set; }
@@ -88,6 +89,7 @@ public partial class WarGrid : IAsyncDisposable
         ["locale"] = Locale,
         ["label"] = Label,
         ["theme"] = Theme,
+        ["density"] = Density,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -162,6 +164,7 @@ public partial class WarGrid : IAsyncDisposable
             ["localeText"] = LocaleText,
             ["label"] = Label,
             ["theme"] = Theme,
+            ["density"] = Density,
         });
     }
 

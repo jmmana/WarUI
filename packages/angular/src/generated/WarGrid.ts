@@ -87,6 +87,7 @@ type NativeElement = HTMLElement & {
   localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
+  density?: 'compact' | 'standard' | 'comfortable' | undefined;
 };
 
 @Component({
@@ -164,6 +165,9 @@ export class WarGrid {
   readonly localeText = input<Partial<WarGridTexts> | undefined>();
   readonly label = input<string | undefined>();
   readonly theme = input<string | undefined>();
+  readonly density = input<
+    'compact' | 'standard' | 'comfortable' | undefined
+  >();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -283,6 +287,8 @@ export class WarGrid {
       if (label !== undefined) control.label = label;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
     });
   }
 
