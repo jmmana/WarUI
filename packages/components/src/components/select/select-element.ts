@@ -175,8 +175,8 @@ export abstract class SelectElement extends WarElement {
     selectStyles,
     selectMultiStyles,
     selectActionStyles,
-    selectDisplayStyles,
     selectStateStyles,
+    selectDisplayStyles,
   ];
 
   /** Strings, numbers, option objects, or `{ label, options }` groups. */
