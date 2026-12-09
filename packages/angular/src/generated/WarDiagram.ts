@@ -21,6 +21,10 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  selectionMode?: 'none' | 'single' | 'multiple';
+  clearOnBackgroundClick?: boolean;
+  selectionAnnouncement?: string;
+  pointerBubbling?: boolean;
   minZoom?: number;
   maxZoom?: number;
   label?: string;
@@ -105,6 +109,10 @@ export class WarDiagram {
   readonly model = input<DiagramModel>();
   readonly viewport = input<DiagramViewportState>();
   readonly selectedIds = input<string[]>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly clearOnBackgroundClick = input<boolean>();
+  readonly selectionAnnouncement = input<string>();
+  readonly pointerBubbling = input<boolean>();
   readonly minZoom = input<number>();
   readonly maxZoom = input<number>();
   readonly label = input<string>();
@@ -167,8 +175,16 @@ export class WarDiagram {
       viewport: DiagramViewportState;
     }>
   >();
-  readonly selectionChange =
-    output<CustomEvent<{ ids: string[]; connectorIds: string[] }>>();
+  readonly selectionChange = output<
+    CustomEvent<{
+      ids: string[];
+      connectorIds: string[];
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api' | 'keyboard';
+    }>
+  >();
   readonly connectorClick = output<CustomEvent<{ id: string }>>();
   readonly connectorHover = output<CustomEvent<{ id: string | null }>>();
   readonly connectorAdd =
@@ -202,6 +218,17 @@ export class WarDiagram {
       if (viewport !== undefined) control.viewport = viewport;
       const selectedIds = this.selectedIds();
       if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const clearOnBackgroundClick = this.clearOnBackgroundClick();
+      if (clearOnBackgroundClick !== undefined)
+        control.clearOnBackgroundClick = clearOnBackgroundClick;
+      const selectionAnnouncement = this.selectionAnnouncement();
+      if (selectionAnnouncement !== undefined)
+        control.selectionAnnouncement = selectionAnnouncement;
+      const pointerBubbling = this.pointerBubbling();
+      if (pointerBubbling !== undefined)
+        control.pointerBubbling = pointerBubbling;
       const minZoom = this.minZoom();
       if (minZoom !== undefined) control.minZoom = minZoom;
       const maxZoom = this.maxZoom();
@@ -340,6 +367,10 @@ export class WarDiagram {
     const customEvent = event as CustomEvent<{
       ids: string[];
       connectorIds: string[];
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api' | 'keyboard';
     }>;
 
     this.selectionChange.emit(customEvent);

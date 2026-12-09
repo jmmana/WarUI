@@ -21,6 +21,10 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  selectionMode?: 'none' | 'single' | 'multiple';
+  clearOnBackgroundClick?: boolean;
+  selectionAnnouncement?: string;
+  pointerBubbling?: boolean;
   minZoom?: number;
   maxZoom?: number;
   label?: string;
@@ -84,6 +88,10 @@ export interface WarDiagramProps extends Omit<
   | 'model'
   | 'viewport'
   | 'selectedIds'
+  | 'selectionMode'
+  | 'clearOnBackgroundClick'
+  | 'selectionAnnouncement'
+  | 'pointerBubbling'
   | 'minZoom'
   | 'maxZoom'
   | 'label'
@@ -150,6 +158,10 @@ export interface WarDiagramProps extends Omit<
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  selectionMode?: 'none' | 'single' | 'multiple';
+  clearOnBackgroundClick?: boolean;
+  selectionAnnouncement?: string;
+  pointerBubbling?: boolean;
   minZoom?: number;
   maxZoom?: number;
   label?: string;
@@ -213,7 +225,14 @@ export interface WarDiagramProps extends Omit<
     }>,
   ) => void;
   onSelectionChange?: (
-    event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+    event: CustomEvent<{
+      ids: string[];
+      connectorIds: string[];
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api' | 'keyboard';
+    }>,
   ) => void;
   onConnectorClick?: (event: CustomEvent<{ id: string }>) => void;
   onConnectorHover?: (event: CustomEvent<{ id: string | null }>) => void;
@@ -248,6 +267,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       model,
       viewport,
       selectedIds,
+      selectionMode,
+      clearOnBackgroundClick,
+      selectionAnnouncement,
+      pointerBubbling,
       minZoom,
       maxZoom,
       label,
@@ -323,6 +346,12 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (model !== undefined) node.model = model;
       if (viewport !== undefined) node.viewport = viewport;
       if (selectedIds !== undefined) node.selectedIds = selectedIds;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (clearOnBackgroundClick !== undefined)
+        node.clearOnBackgroundClick = clearOnBackgroundClick;
+      if (selectionAnnouncement !== undefined)
+        node.selectionAnnouncement = selectionAnnouncement;
+      if (pointerBubbling !== undefined) node.pointerBubbling = pointerBubbling;
       if (minZoom !== undefined) node.minZoom = minZoom;
       if (maxZoom !== undefined) node.maxZoom = maxZoom;
       if (label !== undefined) node.label = label;
@@ -400,7 +429,14 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       node.addEventListener('war-viewport-change', handleonViewportChange);
       const handleonSelectionChange = (event: Event) => {
         onSelectionChange?.(
-          event as CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+          event as CustomEvent<{
+            ids: string[];
+            connectorIds: string[];
+            added: string[];
+            removed: string[];
+            current: string[];
+            source: 'user' | 'api' | 'keyboard';
+          }>,
         );
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);

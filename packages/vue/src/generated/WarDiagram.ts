@@ -19,6 +19,10 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  selectionMode?: 'none' | 'single' | 'multiple';
+  clearOnBackgroundClick?: boolean;
+  selectionAnnouncement?: string;
+  pointerBubbling?: boolean;
   minZoom?: number;
   maxZoom?: number;
   label?: string;
@@ -84,6 +88,12 @@ export const WarDiagram = defineComponent({
     model: { type: null as unknown as PropType<DiagramModel> },
     viewport: { type: null as unknown as PropType<DiagramViewportState> },
     selectedIds: { type: null as unknown as PropType<string[]> },
+    selectionMode: {
+      type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
+    },
+    clearOnBackgroundClick: { type: Boolean, default: undefined },
+    selectionAnnouncement: String,
+    pointerBubbling: { type: Boolean, default: undefined },
     minZoom: Number,
     maxZoom: Number,
     label: String,
@@ -165,7 +175,14 @@ export const WarDiagram = defineComponent({
       }>,
     ) => event instanceof CustomEvent,
     'selection-change': (
-      event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+      event: CustomEvent<{
+        ids: string[];
+        connectorIds: string[];
+        added: string[];
+        removed: string[];
+        current: string[];
+        source: 'user' | 'api' | 'keyboard';
+      }>,
     ) => event instanceof CustomEvent,
     'connector-click': (event: CustomEvent<{ id: string }>) =>
       event instanceof CustomEvent,
@@ -206,6 +223,14 @@ export const WarDiagram = defineComponent({
         if (props.viewport !== undefined) node.viewport = props.viewport;
         if (props.selectedIds !== undefined)
           node.selectedIds = props.selectedIds;
+        if (props.selectionMode !== undefined)
+          node.selectionMode = props.selectionMode;
+        if (props.clearOnBackgroundClick !== undefined)
+          node.clearOnBackgroundClick = props.clearOnBackgroundClick;
+        if (props.selectionAnnouncement !== undefined)
+          node.selectionAnnouncement = props.selectionAnnouncement;
+        if (props.pointerBubbling !== undefined)
+          node.pointerBubbling = props.pointerBubbling;
         if (props.minZoom !== undefined) node.minZoom = props.minZoom;
         if (props.maxZoom !== undefined) node.maxZoom = props.maxZoom;
         if (props.label !== undefined) node.label = props.label;
@@ -316,7 +341,14 @@ export const WarDiagram = defineComponent({
             emit('viewport-change', event);
           },
           'on:war-selection-change': (
-            event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+            event: CustomEvent<{
+              ids: string[];
+              connectorIds: string[];
+              added: string[];
+              removed: string[];
+              current: string[];
+              source: 'user' | 'api' | 'keyboard';
+            }>,
           ) => {
             emit('selection-change', event);
           },

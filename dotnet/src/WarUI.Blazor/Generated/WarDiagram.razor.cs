@@ -22,6 +22,10 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public bool? ClearOnBackgroundClick { get; set; }
+    [Parameter] public string? SelectionAnnouncement { get; set; }
+    [Parameter] public bool? PointerBubbling { get; set; }
     [Parameter] public double? MinZoom { get; set; }
     [Parameter] public double? MaxZoom { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -88,6 +92,10 @@ public partial class WarDiagram : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["selection-mode"] = SelectionMode,
+        ["clear-on-background-click"] = ClearOnBackgroundClick,
+        ["selectionAnnouncement"] = SelectionAnnouncement,
+        ["pointer-bubbling"] = PointerBubbling,
         ["min-zoom"] = MinZoom,
         ["max-zoom"] = MaxZoom,
         ["label"] = Label,
@@ -160,6 +168,10 @@ public partial class WarDiagram : IAsyncDisposable
             ["model"] = Model,
             ["viewport"] = Viewport,
             ["selectedIds"] = SelectedIds,
+            ["selectionMode"] = SelectionMode,
+            ["clearOnBackgroundClick"] = ClearOnBackgroundClick,
+            ["selectionAnnouncement"] = SelectionAnnouncement,
+            ["pointerBubbling"] = PointerBubbling,
             ["minZoom"] = MinZoom,
             ["maxZoom"] = MaxZoom,
             ["label"] = Label,
