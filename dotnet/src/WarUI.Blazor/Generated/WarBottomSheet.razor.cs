@@ -137,7 +137,7 @@ public partial class WarBottomSheet : IAsyncDisposable
     [Parameter] public RenderFragment? PeekContent { get; set; }
     [Parameter] public RenderFragment? AsideContent { get; set; }
     [Parameter] public RenderFragment? SurfaceContent { get; set; }
-    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {

@@ -1,4 +1,9 @@
-import { backToTopDemo, backToTopExample, backToTopSource, actionButton } from '../../lib/back-to-top-example.js';
+import {
+  backToTopDemo,
+  backToTopExample,
+  backToTopSource,
+  actionButton,
+} from '../../lib/back-to-top-example.js';
 
 export default backToTopExample(
   {
@@ -8,10 +13,19 @@ export default backToTopExample(
     expectedBehavior: 'Request a text summary of the current position.',
     controls: [],
     render(target) {
-      const { root, button, status } = backToTopDemo(target.ownerDocument, [['threshold', '40']]);
-      root.append(actionButton(target.ownerDocument, 'Describe position', () => { status.textContent = button.describe(); }));
+      const { root, button, status } = backToTopDemo(target.ownerDocument, [
+        ['threshold', '40'],
+      ]);
+      root.append(
+        actionButton(target.ownerDocument, 'Describe position', () => {
+          status.textContent = button.describe();
+        }),
+      );
       target.append(root);
     },
   },
-  (frame) => backToTopSource(frame, '', [['text-alternative', 'Current reading position']]),
+  (frame) =>
+    backToTopSource(frame, '', [
+      ['text-alternative', 'Current reading position'],
+    ]),
 );

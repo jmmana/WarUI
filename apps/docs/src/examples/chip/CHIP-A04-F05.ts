@@ -27,8 +27,12 @@ export default groupExample(
       const group = chipGroup(doc, '', [
         ['label', 'Availability'],
         ['selection-mode', 'multiple'],
-        ...(disableEmpty ? ([['disable-empty', true]] as [string, true][]) : []),
-      ]) as HTMLElement & { setCount?: (value: string, count: number) => boolean };
+        ...(disableEmpty
+          ? ([['disable-empty', true]] as [string, true][])
+          : []),
+      ]) as HTMLElement & {
+        setCount?: (value: string, count: number) => boolean;
+      };
       for (const [label, count] of FACETS) {
         group.append(
           chip(doc, '', [

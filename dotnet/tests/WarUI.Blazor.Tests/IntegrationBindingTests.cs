@@ -1,0 +1,132 @@
+using System.Text.Json;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using WarUI.Blazor.Generated;
+using Xunit;
+
+namespace WarUI.Blazor.Tests;
+
+public sealed class IntegrationBindingTests
+{
+    private static BunitContext Create()
+    {
+        var context = new BunitContext();
+        var module = context.JSInterop.SetupModule("./_content/WarUI.Blazor/warui-interop.js");
+        module.SetupVoid("attach", _ => true).SetVoidResult();
+        module.SetupVoid("setProperties", _ => true).SetVoidResult();
+        module.SetupVoid("detach", _ => true).SetVoidResult();
+        return context;
+    }
+
+    private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
+
+    private static RenderFragment Text(string text) => builder => builder.AddContent(0, text);
+
+    [Fact]
+    public async Task BindsTheListBoxAndRangeSliderAsJson()
+    {
+        await using var context = Create();
+        JsonElement? fruit = null;
+        JsonElement? range = null;
+        var list = context.Render<WarListBox>(p => p
+            .Bind(c => c.Value, fruit, next => fruit = next)
+            .Add(c => c.EmptySlotContent, Text("No fruit")));
+        var slider = context.Render<WarRangeSlider>(p => p
+            .Bind(c => c.Value, range, next => range = next));
+
+        await list.InvokeAsync(() => list.Instance.ReceiveOnChange(Json(new { value = "pear" })));
+        await slider.InvokeAsync(() => slider.Instance.ReceiveOnChange(Json(new { value = new[] { 21, 60 } })));
+
+        Assert.Equal("pear", fruit?.GetString());
+        Assert.Equal("[21,60]", range?.GetRawText());
+        Assert.Contains("No fruit", list.Markup);
+    }
+
+    [Fact]
+    public async Task BindsTheInputGroupText()
+    {
+        await using var context = Create();
+        string? value = null;
+        var cut = context.Render<WarInputGroup>(p => p
+            .Bind(c => c.Value, value, next => value = next)
+            .Add(c => c.StartContent, Text("https://")));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(Json(new { value = "warui.dev" })));
+
+        Assert.Equal("warui.dev", value);
+        Assert.Contains("slot=\"start\"", cut.Markup);
+    }
+
+    [Fact]
+    public async Task BindsTheUploaderIdsAndRendersItsTemplate()
+    {
+        await using var context = Create();
+        JsonElement? files = null;
+        var cut = context.Render<WarFileUploader>(p => p
+            .Bind(c => c.Value, files, next => files = next)
+            .AddChildContent("<span slot=\"item-a.txt\">Mine</span>"));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(Json(new { value = new[] { "srv-1" } })));
+
+        Assert.Equal("[\"srv-1\"]", files?.GetRawText());
+        Assert.Contains("item-a.txt", cut.Markup);
+    }
+
+    [Fact]
+    public async Task BindsTheLightboxAndTourOpenState()
+    {
+        await using var context = Create();
+        bool? viewing = true;
+        bool? touring = true;
+        var lightbox = context.Render<WarLightbox>(p => p
+            .Bind(c => c.Opened, viewing, next => viewing = next));
+        var tour = context.Render<WarTour>(p => p
+            .Bind(c => c.Opened, touring, next => touring = next)
+            .Add(c => c.FooterContent, Text("Footer")));
+
+        await lightbox.InvokeAsync(() => lightbox.Instance.ReceiveModelOpened(Json(new { open = false })));
+        await tour.InvokeAsync(() => tour.Instance.ReceiveModelOpened(Json(new { open = false })));
+
+        Assert.False(viewing);
+        Assert.False(touring);
+        Assert.Contains("Footer", tour.Markup);
+    }
+
+    [Fact]
+    public async Task BindsTheOpenStateOfTheMenusAndTheDial()
+    {
+        await using var context = Create();
+        bool? dropdown = false;
+        bool? split = false;
+        bool? dial = false;
+        var first = context.Render<WarDropdownButton>(p => p
+            .Bind(c => c.Open, dropdown, next => dropdown = next));
+        var second = context.Render<WarSplitButton>(p => p
+            .Bind(c => c.Open, split, next => split = next));
+        var third = context.Render<WarSpeedDial>(p => p
+            .Bind(c => c.Open, dial, next => dial = next));
+
+        await first.InvokeAsync(() => first.Instance.ReceiveModelOpen(Json(new { open = true })));
+        await second.InvokeAsync(() => second.Instance.ReceiveModelOpen(Json(new { open = true })));
+        await third.InvokeAsync(() => third.Instance.ReceiveModelOpen(Json(new { open = true })));
+
+        Assert.True(dropdown);
+        Assert.True(split);
+        Assert.True(dial);
+    }
+
+    [Fact]
+    public async Task BindsTheAnchorSection()
+    {
+        await using var context = Create();
+        string? section = "intro";
+        var cut = context.Render<WarAnchor>(p => p
+            .Bind(c => c.Value, section, next => section = next)
+            .Add(c => c.HeaderContent, Text("Contents")));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveModelValue(Json("usage")));
+
+        Assert.Equal("usage", section);
+        Assert.Contains("Contents", cut.Markup);
+    }
+}

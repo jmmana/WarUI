@@ -110,7 +110,7 @@ public partial class WarAlertDialog : IAsyncDisposable
     [Parameter] public RenderFragment? HeroContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public RenderFragment? FooterStartContent { get; set; }
-    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {

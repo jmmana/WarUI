@@ -384,7 +384,7 @@ export const WarFileUploader = defineComponent({
     },
     announce: { type: Boolean, default: undefined },
     announceLevel: { type: null as unknown as PropType<'all' | 'errors'> },
-    value: { type: null as unknown as PropType<string[]> },
+    modelValue: { type: null as unknown as PropType<string[]> },
   },
   emits: {
     'files-add': (event: CustomEvent<{ files: File[]; items: object[] }>) =>
@@ -396,6 +396,9 @@ export const WarFileUploader = defineComponent({
     'file-retry': (event: CustomEvent<{ id: string }>) =>
       event instanceof CustomEvent,
     'files-clear': (event: CustomEvent<void>) => event instanceof CustomEvent,
+    change: (event: CustomEvent<{ value: string[] }>) =>
+      event instanceof CustomEvent,
+    'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -549,7 +552,7 @@ export const WarFileUploader = defineComponent({
         if (props.announce !== undefined) node.announce = props.announce;
         if (props.announceLevel !== undefined)
           node.announceLevel = props.announceLevel;
-        if (props.value !== undefined) node.value = props.value;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
       },
       { flush: 'post' },
     );
@@ -578,6 +581,11 @@ export const WarFileUploader = defineComponent({
           },
           'on:war-files-clear': (event: CustomEvent<void>) => {
             emit('files-clear', event);
+          },
+          'on:war-change': (event: CustomEvent<{ value: string[] }>) => {
+            emit('change', event);
+            const value = control.value?.value;
+            if (value !== undefined) emit('update:modelValue', value);
           },
         },
         [...(slots.default?.() ?? [])],

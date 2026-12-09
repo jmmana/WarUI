@@ -1,4 +1,9 @@
-import { backToTopDemo, backToTopExample, backToTopSource, choice } from '../../lib/back-to-top-example.js';
+import {
+  backToTopDemo,
+  backToTopExample,
+  backToTopSource,
+  choice,
+} from '../../lib/back-to-top-example.js';
 
 export default backToTopExample(
   {
@@ -6,9 +11,14 @@ export default backToTopExample(
     title: 'Disabled and loading',
     description: 'Communicate unavailable and busy states.',
     expectedBehavior: 'Switch between enabled, disabled and loading states.',
-    controls: [choice('state', 'State', 'enabled', ['enabled', 'disabled', 'loading'])],
+    controls: [
+      choice('state', 'State', 'enabled', ['enabled', 'disabled', 'loading']),
+    ],
     render(target, { state }) {
-      const { root, button } = backToTopDemo(target.ownerDocument, [['threshold', '40'], ...(state === 'enabled' ? [] : [[state, 'true'] as const])]);
+      const { root, button } = backToTopDemo(target.ownerDocument, [
+        ['threshold', '40'],
+        ...(state === 'enabled' ? [] : [[state, 'true'] as const]),
+      ]);
       button.showLabel = true;
       target.append(root);
     },
