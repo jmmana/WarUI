@@ -1,4 +1,4 @@
-import { css, html, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -134,6 +134,19 @@ const PALETTES: Record<'light' | 'dark', readonly (readonly [string, string])[]>
 };
 const palette = (name: 'light' | 'dark') =>
   PALETTES[name].map(([n, v]) => `--war-color-${n}:${v};`).join('');
+
+const CHANGE_EVENTS = new Set([
+  'node-add',
+  'node-move',
+  'node-resize',
+  'shape-change',
+  'connector-add',
+  'connector-remove',
+  'table-add',
+  'relationship-create',
+  'relationship-change',
+  'relationship-remove',
+]);
 
 let warnedTheme = false;
 
@@ -1015,6 +1028,18 @@ export class WarDiagram extends WarElement {
 
   constructor() {
     super();
+    // Properties assigned before the element was defined sit on the instance
+    // and would hide the class accessors: capture them and assign them again
+    // once the instance is initialised (end of the constructor).
+    const early = ['nodes', 'connectors', 'edges', 'options'].filter((key) =>
+      Object.prototype.hasOwnProperty.call(this, key),
+    );
+    const earlyValues = early.map((key) => {
+      const value = (this as unknown as Record<string, unknown>)[key];
+      delete (this as unknown as Record<string, unknown>)[key];
+      return value;
+    });
+    this.pendingUpgrade = early.map((key, i) => [key, earlyValues[i]] as const);
     this.model = createDiagramModel();
     this.viewport = createDiagramViewport(800, 480);
     this.selectedIds = [];
@@ -1097,7 +1122,94 @@ export class WarDiagram extends WarElement {
     this.dashScaleWithStroke = true;
   }
 
+  /** The layout asked for through the `layout` attribute. */
+  layoutMode: 'manual' | 'hierarchical' = 'manual';
+
+  private pendingUpgrade: readonly (readonly [string, unknown])[] = [];
+
+  /** Keeps focus inside the diagram when the host itself is focused. */
+  static override shadowRootOptions: ShadowRootInit = {
+    ...LitElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
+
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'nodes', 'edges', 'readonly', 'layout', 'aria-label', 'aria-labelledby'];
+  }
+
+  override attributeChangedCallback(
+    name: string,
+    old: string | null,
+    value: string | null,
+  ): void {
+    if (name === 'aria-label' || name === 'aria-labelledby') {
+      this.requestUpdate();
+    } else if (name === 'readonly') {
+      // HTML presence semantics: any value, even an empty one, means true.
+      (this as unknown as { readOnly: boolean }).readOnly = value !== null;
+    } else if (name === 'layout') {
+      // `manual` (default) keeps positions; `hierarchical` lays out once the
+      // diagram has been drawn. Anything else is ignored with a warning.
+      if (value === null || value === 'manual') this.layoutMode = 'manual';
+      else if (value === 'hierarchical') {
+        this.layoutMode = 'hierarchical';
+        void this.updateComplete.then(() => this.autoLayout());
+      } else console.warn(`war-diagram: unknown layout "${value}", using manual.`);
+    } else if (name === 'nodes' || name === 'edges') {
+      if (value === null) return;
+      try {
+        const parsed: unknown = JSON.parse(value);
+        if (!Array.isArray(parsed)) throw new TypeError('expected an array');
+        if (name === 'nodes') this.nodes = parsed as DiagramNodeInput[];
+        else this.edges = parsed as DiagramConnector[];
+      } catch (error) {
+        console.warn(`war-diagram: the "${name}" attribute is not a JSON array.`, error);
+      }
+    } else super.attributeChangedCallback(name, old, value);
+  }
+
+  /** Edges of the diagram: an alias of `connectors`. */
+  get edges(): DiagramConnector[] {
+    return this.connectors;
+  }
+
+  set edges(value: readonly DiagramConnector[]) {
+    this.connectors = value;
+  }
+
+  private appliedOptions: Record<string, unknown> | undefined;
+
+  /**
+   * Configuration in one object. Every key names a public property; unknown
+   * keys are ignored with a console warning.
+   */
+  get options(): Record<string, unknown> | undefined {
+    return this.appliedOptions;
+  }
+
+  set options(value: Record<string, unknown> | undefined) {
+    this.appliedOptions = value;
+    const known = new Set(
+      Object.entries(WarDiagram.properties)
+        .filter(([, def]) => !(def as { state?: boolean }).state)
+        .map(([key]) => key),
+    );
+    for (const [key, v] of Object.entries(value ?? {})) {
+      if (known.has(key) || key === 'nodes' || key === 'edges' || key === 'connectors')
+        (this as unknown as Record<string, unknown>)[key] = v;
+      else console.warn(`war-diagram: unknown option "${key}".`);
+    }
+  }
+
+  /** Fits the whole diagram in view. */
+  fitView(): void {
+    this.fitToContent();
+  }
+
   override connectedCallback(): void {
+    for (const [key, value] of this.pendingUpgrade)
+      (this as unknown as Record<string, unknown>)[key] = value;
+    this.pendingUpgrade = [];
     super.connectedCallback();
     // A custom element constructor must not add attributes (createElement
     // throws otherwise), so the default tab stop is set here and never
@@ -1501,6 +1613,17 @@ export class WarDiagram extends WarElement {
       this.visibleFrame = undefined;
       if (this.pendingVisible) this.emit('visible-change', this.pendingVisible);
     });
+  }
+
+  /** Every model mutation also fires `war-change` with the original event name. */
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const result = super.emit(name, detail, options);
+    if (CHANGE_EVENTS.has(name)) super.emit('change', { type: name, detail });
+    return result;
   }
 
   /** Opens the find bar and remembers where focus was. */
@@ -2085,6 +2208,13 @@ export class WarDiagram extends WarElement {
       ids: this.selectedIds,
       connectorIds: this.selectedConnectorIds,
     });
+    const last = this.selectedIds.at(-1);
+    if (last)
+      this.emit('node-select', {
+        id: last,
+        ids: this.selectedIds,
+        node: this.model.getNode(last),
+      });
   }
 
   private layoutConnector(
@@ -2250,6 +2380,7 @@ export class WarDiagram extends WarElement {
   addNode(node: DiagramNodeInput): void {
     this.model.addNode(this.completeNode(node));
     this.requestUpdate();
+    this.emit('node-add', { id: node.id });
   }
 
   private getPageBounds(): DiagramRect {
@@ -4361,4 +4492,7 @@ export class WarDiagram extends WarElement {
   }
 }
 
-defineWarElement('diagram', WarDiagram);
+// Defining the element twice is not an error: a second copy of the module
+// (another bundle, a hot reload) leaves the first definition in place.
+if (!globalThis.customElements?.get('war-diagram'))
+  defineWarElement('diagram', WarDiagram);
