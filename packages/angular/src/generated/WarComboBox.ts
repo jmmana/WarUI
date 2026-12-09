@@ -11,9 +11,11 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
   WarComboBoxPredicate,
+  WarComboBoxRow,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -69,6 +71,44 @@ type NativeElement = HTMLElement & {
   serializeMode?: 'multiple' | 'delimited' | 'json';
   strict?: boolean;
   loading?: boolean;
+  popupOpen?: boolean | undefined;
+  placement?: 'bottom' | 'top';
+  align?: 'start' | 'end';
+  offset?: number;
+  noFlip?: boolean;
+  noShift?: boolean;
+  boundary?: Element | undefined;
+  closeWhenHidden?: boolean;
+  popupWidth?: string;
+  popupMaxHeight?: number;
+  strategy?: 'inline' | 'fixed' | 'top-layer';
+  animated?: boolean;
+  mobileMode?: 'popup' | 'fullscreen' | 'sheet';
+  mobileBreakpoint?: number;
+  itemTemplate?: ((item: unknown, row: WarComboBoxRow) => unknown) | undefined;
+  groupTemplate?: ((group: string, count: number) => unknown) | undefined;
+  headerTemplate?: ((count: number) => unknown) | undefined;
+  footerTemplate?: ((count: number) => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  valueTemplate?: ((item: unknown) => unknown) | undefined;
+  columns?: readonly WarComboBoxColumn[] | undefined;
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  badgeField?: string | undefined;
+  separatorField?: string | undefined;
+  readonlyField?: string | undefined;
+  stickyGroups?: boolean;
+  collapsibleGroups?: boolean;
+  selectableGroups?: boolean;
+  sourceOptions?: Partial<AsyncSourceOptions<unknown>> | undefined;
+  sourceParams?: unknown;
+  prepareRequest?: ((context: { query: string }) => object) | undefined;
+  infiniteScroll?: boolean;
+  loadMoreText?: string;
+  resolveLabels?:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  keyBindings?:
+    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -123,9 +163,19 @@ type NativeElement = HTMLElement & {
       (war-limit)="handleonLimit($event)"
       (war-reject)="handleonReject($event)"
       (war-state-change)="handleonStateChange($event)"
+      (war-before-open)="handleonBeforeOpen($event)"
+      (war-before-close)="handleonBeforeClose($event)"
+      (war-open-request)="handleonOpenRequest($event)"
+      (war-filtering)="handleonFiltering($event)"
+      (war-selecting)="handleonSelecting($event)"
+      (war-created)="handleonCreated($event)"
+      (war-removed)="handleonRemoved($event)"
       (war-virtual-range)="handleonVirtualRange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
       <ng-content select="[slot='prefix']"></ng-content>
       <ng-content select="[slot='suffix']"></ng-content>
     </war-combo-box>
@@ -192,6 +242,54 @@ export class WarComboBox implements ControlValueAccessor {
   readonly serializeMode = input<'multiple' | 'delimited' | 'json'>();
   readonly strict = input<boolean>();
   readonly loading = input<boolean>();
+  readonly popupOpen = input<boolean | undefined>();
+  readonly placement = input<'bottom' | 'top'>();
+  readonly align = input<'start' | 'end'>();
+  readonly offset = input<number>();
+  readonly noFlip = input<boolean>();
+  readonly noShift = input<boolean>();
+  readonly boundary = input<Element | undefined>();
+  readonly closeWhenHidden = input<boolean>();
+  readonly popupWidth = input<string>();
+  readonly popupMaxHeight = input<number>();
+  readonly strategy = input<'inline' | 'fixed' | 'top-layer'>();
+  readonly animated = input<boolean>();
+  readonly mobileMode = input<'popup' | 'fullscreen' | 'sheet'>();
+  readonly mobileBreakpoint = input<number>();
+  readonly itemTemplate = input<
+    ((item: unknown, row: WarComboBoxRow) => unknown) | undefined
+  >();
+  readonly groupTemplate = input<
+    ((group: string, count: number) => unknown) | undefined
+  >();
+  readonly headerTemplate = input<((count: number) => unknown) | undefined>();
+  readonly footerTemplate = input<((count: number) => unknown) | undefined>();
+  readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
+  readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
+  readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly iconField = input<string | undefined>();
+  readonly avatarField = input<string | undefined>();
+  readonly badgeField = input<string | undefined>();
+  readonly separatorField = input<string | undefined>();
+  readonly readonlyField = input<string | undefined>();
+  readonly stickyGroups = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly selectableGroups = input<boolean>();
+  readonly sourceOptions = input<
+    Partial<AsyncSourceOptions<unknown>> | undefined
+  >();
+  readonly sourceParams = input<unknown>();
+  readonly prepareRequest = input<
+    ((context: { query: string }) => object) | undefined
+  >();
+  readonly infiniteScroll = input<boolean>();
+  readonly loadMoreText = input<string>();
+  readonly resolveLabels = input<
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined
+  >();
+  readonly keyBindings = input<
+    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined
+  >();
   readonly options = input<readonly unknown[]>();
   readonly value = input<string>();
   readonly placeholder = input<string>();
@@ -235,6 +333,13 @@ export class WarComboBox implements ControlValueAccessor {
   readonly reject = output<CustomEvent<{ text: string; message: string }>>();
   readonly stateChange =
     output<CustomEvent<{ dirty: boolean; touched: boolean }>>();
+  readonly beforeOpen = output<CustomEvent<void>>();
+  readonly beforeClose = output<CustomEvent<void>>();
+  readonly openRequest = output<CustomEvent<{ open: boolean }>>();
+  readonly filtering = output<CustomEvent<{ query: string }>>();
+  readonly selecting = output<CustomEvent<{ value: unknown }>>();
+  readonly created = output<CustomEvent<{ value: unknown }>>();
+  readonly removed = output<CustomEvent<{ value: unknown }>>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
 
@@ -347,6 +452,82 @@ export class WarComboBox implements ControlValueAccessor {
       if (strict !== undefined) control.strict = strict;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
+      const popupOpen = this.popupOpen();
+      if (popupOpen !== undefined) control.popupOpen = popupOpen;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const noFlip = this.noFlip();
+      if (noFlip !== undefined) control.noFlip = noFlip;
+      const noShift = this.noShift();
+      if (noShift !== undefined) control.noShift = noShift;
+      const boundary = this.boundary();
+      if (boundary !== undefined) control.boundary = boundary;
+      const closeWhenHidden = this.closeWhenHidden();
+      if (closeWhenHidden !== undefined)
+        control.closeWhenHidden = closeWhenHidden;
+      const popupWidth = this.popupWidth();
+      if (popupWidth !== undefined) control.popupWidth = popupWidth;
+      const popupMaxHeight = this.popupMaxHeight();
+      if (popupMaxHeight !== undefined) control.popupMaxHeight = popupMaxHeight;
+      const strategy = this.strategy();
+      if (strategy !== undefined) control.strategy = strategy;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const mobileMode = this.mobileMode();
+      if (mobileMode !== undefined) control.mobileMode = mobileMode;
+      const mobileBreakpoint = this.mobileBreakpoint();
+      if (mobileBreakpoint !== undefined)
+        control.mobileBreakpoint = mobileBreakpoint;
+      const itemTemplate = this.itemTemplate();
+      if (itemTemplate !== undefined) control.itemTemplate = itemTemplate;
+      const groupTemplate = this.groupTemplate();
+      if (groupTemplate !== undefined) control.groupTemplate = groupTemplate;
+      const headerTemplate = this.headerTemplate();
+      if (headerTemplate !== undefined) control.headerTemplate = headerTemplate;
+      const footerTemplate = this.footerTemplate();
+      if (footerTemplate !== undefined) control.footerTemplate = footerTemplate;
+      const emptyTemplate = this.emptyTemplate();
+      if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
+      const valueTemplate = this.valueTemplate();
+      if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
+      const columns = this.columns();
+      if (columns !== undefined) control.columns = columns;
+      const iconField = this.iconField();
+      if (iconField !== undefined) control.iconField = iconField;
+      const avatarField = this.avatarField();
+      if (avatarField !== undefined) control.avatarField = avatarField;
+      const badgeField = this.badgeField();
+      if (badgeField !== undefined) control.badgeField = badgeField;
+      const separatorField = this.separatorField();
+      if (separatorField !== undefined) control.separatorField = separatorField;
+      const readonlyField = this.readonlyField();
+      if (readonlyField !== undefined) control.readonlyField = readonlyField;
+      const stickyGroups = this.stickyGroups();
+      if (stickyGroups !== undefined) control.stickyGroups = stickyGroups;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const selectableGroups = this.selectableGroups();
+      if (selectableGroups !== undefined)
+        control.selectableGroups = selectableGroups;
+      const sourceOptions = this.sourceOptions();
+      if (sourceOptions !== undefined) control.sourceOptions = sourceOptions;
+      const sourceParams = this.sourceParams();
+      if (sourceParams !== undefined) control.sourceParams = sourceParams;
+      const prepareRequest = this.prepareRequest();
+      if (prepareRequest !== undefined) control.prepareRequest = prepareRequest;
+      const infiniteScroll = this.infiniteScroll();
+      if (infiniteScroll !== undefined) control.infiniteScroll = infiniteScroll;
+      const loadMoreText = this.loadMoreText();
+      if (loadMoreText !== undefined) control.loadMoreText = loadMoreText;
+      const resolveLabels = this.resolveLabels();
+      if (resolveLabels !== undefined) control.resolveLabels = resolveLabels;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const value = this.value() ?? this.formValue();
@@ -483,6 +664,48 @@ export class WarComboBox implements ControlValueAccessor {
     }>;
 
     this.stateChange.emit(customEvent);
+  }
+
+  protected handleonBeforeOpen(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.beforeOpen.emit(customEvent);
+  }
+
+  protected handleonBeforeClose(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.beforeClose.emit(customEvent);
+  }
+
+  protected handleonOpenRequest(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean }>;
+
+    this.openRequest.emit(customEvent);
+  }
+
+  protected handleonFiltering(event: Event): void {
+    const customEvent = event as CustomEvent<{ query: string }>;
+
+    this.filtering.emit(customEvent);
+  }
+
+  protected handleonSelecting(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.selecting.emit(customEvent);
+  }
+
+  protected handleonCreated(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.created.emit(customEvent);
+  }
+
+  protected handleonRemoved(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.removed.emit(customEvent);
   }
 
   protected handleonVirtualRange(event: Event): void {
