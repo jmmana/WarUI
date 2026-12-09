@@ -37,6 +37,7 @@ export { WarWindow } from './generated/WarWindow.js';
 export { WarWindowTaskbar } from './generated/WarWindowTaskbar.js';
 export { WarInputGroup } from './generated/WarInputGroup.js';
 export { WarListBox } from './generated/WarListBox.js';
+export { WarRadarChart } from './generated/WarRadarChart.js';
 export { WarRangeSlider } from './generated/WarRangeSlider.js';
 export { WarLightbox } from './generated/WarLightbox.js';
 export { WarDropdownButton } from './generated/WarDropdownButton.js';
