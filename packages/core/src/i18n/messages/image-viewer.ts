@@ -6,6 +6,8 @@ const images = (one: string, other: string) => ({
 
 export const en = {
   viewerLabel: 'Image viewer',
+  viewerProgress: 'Checked {done} of {total} images',
+  viewerTileLevel: 'Zoom {zoom}x, detail level {level}',
   viewerImages: images('# image', '# images'),
   viewerPosition: '{index} of {count}: {name}',
   viewerPrevious: 'Previous image',
@@ -45,6 +47,8 @@ export const en = {
 
 export const es = {
   viewerLabel: 'Visor de imágenes',
+  viewerProgress: 'Revisadas {done} de {total} imágenes',
+  viewerTileLevel: 'Zoom {zoom}x, nivel de detalle {level}',
   viewerImages: images('# imagen', '# imágenes'),
   viewerPosition: '{index} de {count}: {name}',
   viewerPrevious: 'Imagen anterior',
