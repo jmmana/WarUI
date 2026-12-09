@@ -375,6 +375,13 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   announce: boolean;
   /** Keyboard model, announcer, forced colors, target size and shortcut help (GRID-A23). */
   access: WarGridAccessOptions | undefined;
+  /** Speaks a message through the live region set up by `access`. */
+  announceMessage(message: string): void;
+  /** Moves the focus to a cell; row -1 is the header row. Returns false when it is not drawn. */
+  focusCell(row: number, col: number): boolean;
+  getFocusedCell(): { row: number; col: number } | undefined;
+  /** Opens the keyboard shortcut list (needs `access.shortcutHelp`). */
+  showShortcuts(): void;
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /**

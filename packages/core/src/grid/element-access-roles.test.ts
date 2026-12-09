@@ -4,7 +4,6 @@ import { defineWarGrid, type WarGridElement } from './element.js';
 
 const tag = defineWarGrid();
 afterEach(() => document.body.replaceChildren());
-const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
 const people = Array.from({ length: 300 }, (_, i) => ({
   id: i + 1,
   region: ['North', 'South'][i % 2]!,
@@ -34,7 +33,7 @@ describe('aria indexes under virtualization (A23-F06, F07)', () => {
     expect(attr(root, 'aria-rowcount')).toBe(String(people.length + 1));
     const lines = [...grid.querySelectorAll('.wg-body [role=row]')];
     expect(lines.length).toBeLessThan(people.length);
-    lines.forEach((line, i) =>
+    lines.forEach((line) =>
       expect(attr(line, 'aria-rowindex')).toBe(
         String(Number(line.getAttribute('data-row')) + 2),
       ),
@@ -76,7 +75,7 @@ describe('announcements of the sort and filter (A23-F09)', () => {
 });
 
 describe('treegrid and grouping roles (A23-F14, F15)', () => {
-  it('exposes level, set size, position and expanded state', async () => {
+  it('exposes level, set size, position and expanded state', () => {
     const grid = document.createElement(tag) as WarGridElement;
     grid.columns = [{ id: 'name', header: 'Name' }];
     grid.rowData = [
@@ -135,7 +134,7 @@ describe('column group headers (A23-F16)', () => {
 });
 
 describe('keyboard column resizing (A23-F22)', () => {
-  it('Shift+Arrow on a header changes its width without a pointer', async () => {
+  it('Shift+Arrow on a header changes its width without a pointer', () => {
     const grid = make();
     const header = grid.querySelector<HTMLElement>('.wg-hcell')!;
     const before = header.style.inlineSize;
@@ -147,7 +146,7 @@ describe('keyboard column resizing (A23-F22)', () => {
         bubbles: true,
       }),
     );
-    await vi.waitFor(() =>
+    return vi.waitFor(() =>
       expect(
         Number.parseFloat(
           grid.querySelector<HTMLElement>('.wg-hcell')!.style.inlineSize,

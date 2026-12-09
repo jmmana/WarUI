@@ -21,7 +21,7 @@ function mount(setup: (grid: WarGridElement<Row>) => void = () => {}) {
     { id: 2, name: 'Ana', age: 9 },
     { id: 3, name: 'Cy', age: 7 },
   ];
-  grid.getRowId = (row) => String(row.id);
+  grid.gridOptions = { getRowId: (row) => String(row['id']) };
   setup(grid);
   document.body.append(grid);
   return grid;
