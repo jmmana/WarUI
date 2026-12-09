@@ -311,6 +311,10 @@ export const WarDiagram = defineComponent({
         viewport: DiagramViewportState;
       }>,
     ) => event instanceof CustomEvent,
+    'layout-start': (event: CustomEvent<{ type: string; count: number }>) =>
+      event instanceof CustomEvent,
+    'layout-cancel': (event: CustomEvent<{ type: string; count: number }>) =>
+      event instanceof CustomEvent,
     'selection-change': (
       event: CustomEvent<{
         ids: string[];
@@ -569,6 +573,16 @@ export const WarDiagram = defineComponent({
             }>,
           ) => {
             emit('viewport-change', event);
+          },
+          'on:war-layout-start': (
+            event: CustomEvent<{ type: string; count: number }>,
+          ) => {
+            emit('layout-start', event);
+          },
+          'on:war-layout-cancel': (
+            event: CustomEvent<{ type: string; count: number }>,
+          ) => {
+            emit('layout-cancel', event);
           },
           'on:war-selection-change': (
             event: CustomEvent<{
