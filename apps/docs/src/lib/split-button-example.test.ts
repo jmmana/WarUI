@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
@@ -10,20 +10,26 @@ const modules = import.meta.glob<{ default: Example }>(
   { eager: true },
 );
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
 
 it('renders every WarSplitButton example with the real element', async () => {
   window.print = () => {};
   window.confirm = () => true;
   const all = Object.values(modules);
   expect(all.length).toBeGreaterThan(0);
+  // Demo actions take up to 1.5 s. Left pending, they dispatch events after
+  // the environment is torn down and fail the run with an unhandled rejection.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   for (const { default: example } of all) {
     const target = document.body.appendChild(document.createElement('div'));
     await example.render(target, { theme: 'dark' });
     const split = target.querySelector('war-split-button, [data-demo]');
     expect(split, example.featureId).toBeTruthy();
     for (const button of target.querySelectorAll('button')) button.click();
-    await new Promise((done) => setTimeout(done, 5));
+    await vi.advanceTimersByTimeAsync(2000);
     target.remove();
   }
 });
