@@ -35,7 +35,7 @@ const mount = (props: Record<string, unknown>) => {
   return host;
 };
 
-test('LINE-A26-F02 passes every option as a property of the same name', async () => {
+test('LINE-A26-F02 passes every option as a property of the same name', () => {
   const host = mount({
     data,
     categoryKey: 'month',
