@@ -1057,7 +1057,7 @@ test('DIAG-A01 the zoom preset list shows the current preset or Custom', async (
     element.shadowRoot!.querySelector<HTMLSelectElement>(
       'select[aria-label="Zoom preset"]',
     )!;
-  const chosen = () => preset().selectedOptions[0]!.textContent!.trim();
+  const chosen = () => preset().selectedOptions[0]!.textContent.trim();
   expect(chosen()).toBe('100%');
   element.zoomAt(1.3);
   await element.updateComplete;
