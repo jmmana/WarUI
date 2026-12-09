@@ -1,4 +1,6 @@
 export const VERSION = '0.0.0';
+export { WarAutocomplete } from './generated/WarAutocomplete.js';
+export { WarMultiSelect } from './generated/WarMultiSelect.js';
 export { WarButton } from './generated/WarButton.js';
 export { WarCarousel } from './generated/WarCarousel.js';
 export { WarCheckbox } from './generated/WarCheckbox.js';
