@@ -47,3 +47,35 @@ describe('event mapping (CAND-A10-F07)', () => {
     expect(alias).toBe(0);
   });
 });
+
+describe('templates and slots (CAND-A10-F10)', () => {
+  it('builds the tooltip with tooltipTemplate', async () => {
+    const chart = await mount({
+      tooltipTemplate: (candle) =>
+        `Close ${(candle as { close: number }).close}`,
+    });
+    const key =
+      chart.shadowRoot!.querySelector<SVGElement>('.mark')!.dataset['key']!;
+    chart.showTooltip(key, true);
+    await chart.updateComplete;
+    expect(
+      chart.shadowRoot!.querySelector('[part="tooltip"]')!.textContent,
+    ).toMatch(/Close \d+/);
+  });
+
+  it('builds the OHLC line with legendTemplate', async () => {
+    const chart = await mount({
+      legendTemplate: (c, change) => `C=${c.close} ${change.toFixed(1)}`,
+    });
+    expect(
+      chart.shadowRoot!.querySelector('[part="ohlc"]')!.textContent,
+    ).toMatch(/^C=\d+ /);
+  });
+
+  it('offers a toolbar slot', async () => {
+    const chart = await mount();
+    expect(
+      chart.shadowRoot!.querySelector('slot[name="toolbar"]'),
+    ).not.toBeNull();
+  });
+});

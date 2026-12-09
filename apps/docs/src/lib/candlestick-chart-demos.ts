@@ -1133,6 +1133,17 @@ const demos: Record<string, ChartDemo> = {
       out.textContent = `events: ${(element.constructor as { events: readonly string[] }).events.length} names`;
     },
   },
+  'A10-F10': {
+    expected:
+      'tooltipTemplate and legendTemplate build the tooltip and the OHLC line; the toolbar slot holds your own controls.',
+    props: {
+      legendTemplate: (c: { close: number; volume: number }, change: number) =>
+        `Close ${c.close} (${change.toFixed(1)}%), volume ${c.volume}`,
+      tooltipTemplate: (c: { close: number; time: string }) =>
+        `${c.time.slice(0, 10)}: closed at ${c.close}`,
+    },
+    markup: '<button slot="toolbar" type="button">My toolbar button</button>',
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

@@ -137,6 +137,7 @@ const groups = new Map<string, Set<WarCandlestickChart>>();
  * @fires {CustomEvent} war-theme-change - The theme changed.
  * @slot header - Content above the chart.
  * @slot footer - Content below the chart.
+ * @slot toolbar - Extra controls above the chart.
  * @csspart mark - One candle.
  * @csspart axis - Price and time labels.
  * @csspart ranges - The range buttons.
@@ -228,6 +229,8 @@ export class WarCandlestickChart extends WarChartElement {
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
     eventMap: { attribute: false },
+    tooltipTemplate: { attribute: false },
+    legendTemplate: { attribute: false },
     tabularNumbers: { type: Boolean, attribute: 'tabular-numbers' },
     cursor: { state: true },
     pending: { state: true },
@@ -317,6 +320,23 @@ export class WarCandlestickChart extends WarChartElement {
    * also raises `rangechange`, the style some frameworks bind to.
    */
   declare eventMap: Record<string, string> | undefined;
+  /** Builds the tooltip of a candle; may return text or a Lit template. */
+  declare tooltipTemplate:
+    ((candle: unknown, key: string) => unknown) | undefined;
+  /** Builds the text of the OHLC line; `change` is the percent move. */
+  declare legendTemplate:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
   declare private cursor: { x: number; y: number } | null;
   declare private pending: { time: number; price: number }[];
   declare private picked: string;
@@ -1125,6 +1145,7 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   protected override tooltipContent(mark: WarChartMark): unknown {
+    if (this.tooltipTemplate) return this.tooltipTemplate(mark.raw, mark.key);
     return this.tooltipFormat ? this.tooltipFormat(mark) : this.describe(mark);
   }
 
@@ -1778,10 +1799,15 @@ export class WarCandlestickChart extends WarChartElement {
       const c = w.find((x) => new Date(x.t).toISOString() === key) ?? w.at(-1)!;
       const prev = this.series[this.series.indexOf(c) - 1];
       const change = prev ? ((c.c - prev.c) / prev.c) * 100 : 0;
-      out.push(
-        svg`<text part="ohlc" aria-hidden="true" x=${x0 + 6} y=${main.top + 14} style="font-size:0.8em;${num}">
+      if (this.legendTemplate)
+        out.push(
+          svg`<text part="ohlc" aria-hidden="true" x=${x0 + 6} y=${main.top + 14} style="font-size:0.8em;${num}">${this.legendTemplate({ open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v, time: new Date(c.t).toISOString() }, change)}</text>`,
+        );
+      else
+        out.push(
+          svg`<text part="ohlc" aria-hidden="true" x=${x0 + 6} y=${main.top + 14} style="font-size:0.8em;${num}">
           <tspan style="font-weight:700"><tspan>${this.symbol}</tspan></tspan> O ${this.formatValue(c.o)} H ${this.formatValue(c.h)} L ${this.formatValue(c.l)} C ${this.formatValue(c.c)} <tspan style="fill:${change >= 0 ? this.up : this.down}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</tspan></text>`,
-      );
+        );
     }
 
     // Navigator.
@@ -1873,13 +1899,14 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   override render() {
-    return html`${this.renderRanges()}${super.render()}${
-      this.summary
-        ? html`<p part="summary" style="font-size:0.85em">
-            ${this.getSummary()}
-          </p>`
-        : nothing
-    }`;
+    return html`${this.renderRanges()}<slot name="toolbar"></slot
+      >${super.render()}${
+        this.summary
+          ? html`<p part="summary" style="font-size:0.85em">
+              ${this.getSummary()}
+            </p>`
+          : nothing
+      }`;
   }
 }
 
