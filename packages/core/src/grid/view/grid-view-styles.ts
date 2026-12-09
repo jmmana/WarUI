@@ -215,7 +215,9 @@ select.wg-editor { cursor: pointer; }
 .wg-pager button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .wg-pager button:focus-visible, .wg-extras :focus-visible { outline: var(--war-grid-focus-width, 2px) solid var(--wg-focus); outline-offset: 1px; }
 .wg-pager [role='status'] { margin-inline-start: auto; color: var(--wg-muted); }
-@media (prefers-reduced-motion: no-preference) { .wg-row { transition: background-color 80ms linear; } }
+@media (prefers-reduced-motion: no-preference) { .wg-row { transition: background-color var(--war-motion-duration-fast, 80ms) var(--war-motion-easing-standard, linear); } }
+[data-war-motion='full'] .wg-row { transition: background-color var(--war-motion-duration-fast, 80ms) var(--war-motion-easing-standard, linear); }
+[data-war-motion='reduced'] .wg-row { transition: none; }
 @media (forced-colors: active) {
   .wg-row[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .wg-cell:focus-visible, .wg-hcell:focus-visible { outline-color: CanvasText; }
