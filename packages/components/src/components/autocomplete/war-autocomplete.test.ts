@@ -474,3 +474,38 @@ describe('war-autocomplete virtual scroll', () => {
     expect(input(el).value).toBe('Item 099999');
   });
 });
+
+describe('war-autocomplete escape, blur and reset hooks', () => {
+  it('reverts the text on the second Escape with escape-behavior="revert"', async () => {
+    const el = await create((e) => {
+      e.value = 'Brazil';
+      e.escapeBehavior = 'revert';
+    });
+    await type(el, 'xx');
+    await press(el, 'Escape');
+    await press(el, 'Escape');
+    expect(input(el).value).toBe('Brazil');
+  });
+
+  it('keeps typed text on blur with blur-behavior="keep"', async () => {
+    const el = await create((e) => {
+      e.value = 'Brazil';
+      e.blurBehavior = 'keep';
+    });
+    await type(el, 'Bra');
+    input(el).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await el.updateComplete;
+    expect(input(el).value).toBe('Bra');
+    expect(el.value).toBe('Brazil');
+  });
+
+  it('returns to the initial value on a form reset', async () => {
+    const el = await create((e) => (e.value = 'Brazil'));
+    el.value = 'Chile';
+    await el.updateComplete;
+    el.formResetCallback();
+    await el.updateComplete;
+    expect(el.value).toBe('Brazil');
+    expect(input(el).value).toBe('Brazil');
+  });
+});

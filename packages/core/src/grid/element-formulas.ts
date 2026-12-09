@@ -129,7 +129,14 @@ export function createElementFormulas<
     },
   };
 
-  return { columns, editing, accepts: (id: string) => allowed.has(id) };
+  const positions = new Map(definitions.map((column, i) => [column.id, i]));
+  return {
+    columns,
+    editing,
+    accepts: (id: string) => allowed.has(id),
+    /** Position of a column in the formula sheet: `A` is 0. */
+    position: (id: string) => positions.get(id) ?? 0,
+  };
 }
 
 export type ElementFormulas = ReturnType<typeof createElementFormulas>;
