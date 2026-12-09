@@ -493,11 +493,8 @@ export class WarComboBox extends WarAutocomplete {
     detail: ValueChangeDetail<unknown>,
   ): void {
     super.handleValueChange(value, detail);
-    const option = this.optionModel?.find(value);
     this.say(
-      value == null
-        ? 'Selection cleared'
-        : `${option?.label ?? value} selected`,
+      value == null ? 'Selection cleared' : `${this.labelOf(value)} selected`,
     );
   }
 
@@ -800,7 +797,7 @@ export class WarComboBox extends WarAutocomplete {
 
   /** Label of a selected value; unknown values show themselves. */
   labelOf(value: unknown): string {
-    return this.optionModel.find(value)?.label ?? String(value);
+    return this.optionModel?.find(value)?.label ?? String(value);
   }
 
   private renderChip(value: unknown, index: number): unknown {
