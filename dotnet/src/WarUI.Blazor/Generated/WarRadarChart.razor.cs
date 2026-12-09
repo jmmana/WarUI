@@ -17,6 +17,11 @@ public partial class WarRadarChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? AvoidOverlap { get; set; }
+    [Parameter] public JsonElement? AxisPriority { get; set; }
+    [Parameter] public double? Zoom { get; set; }
+    [Parameter] public JsonElement? Pan { get; set; }
+    [Parameter] public bool? ZoomControls { get; set; }
     [Parameter] public JsonElement? Indicators { get; set; }
     [Parameter] public JsonElement? Series { get; set; }
     [Parameter] public string? Preset { get; set; }
@@ -92,6 +97,9 @@ public partial class WarRadarChart : IAsyncDisposable
     [Parameter] public bool? Patterns { get; set; }
     [Parameter] public bool? Gradient { get; set; }
     [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -108,6 +116,9 @@ public partial class WarRadarChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["avoid-overlap"] = AvoidOverlap,
+        ["zoom"] = Zoom,
+        ["zoom-controls"] = ZoomControls,
         ["preset"] = Preset,
         ["grid"] = Grid,
         ["bands"] = Bands,
@@ -153,6 +164,7 @@ public partial class WarRadarChart : IAsyncDisposable
         ["patterns"] = Patterns,
         ["gradient"] = Gradient,
         ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -180,6 +192,11 @@ public partial class WarRadarChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["avoidOverlap"] = AvoidOverlap,
+            ["axisPriority"] = AxisPriority,
+            ["zoom"] = Zoom,
+            ["pan"] = Pan,
+            ["zoomControls"] = ZoomControls,
             ["indicators"] = Indicators,
             ["series"] = Series,
             ["preset"] = Preset,
@@ -255,6 +272,9 @@ public partial class WarRadarChart : IAsyncDisposable
             ["patterns"] = Patterns,
             ["gradient"] = Gradient,
             ["exportName"] = ExportName,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["lazy"] = Lazy,
         });
     }
 

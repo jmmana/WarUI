@@ -10,6 +10,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarRadarChartIndicator,
   WarRadarChartSeries,
   WarRadarChartZone,
@@ -25,6 +26,11 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  avoidOverlap?: boolean;
+  axisPriority?: Record<string, number> | undefined;
+  zoom?: number;
+  pan?: [number, number];
+  zoomControls?: boolean;
   indicators?: WarRadarChartIndicator[] | undefined;
   series?: WarRadarChartSeries[] | undefined;
   preset?: string;
@@ -100,10 +106,18 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 export interface WarRadarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'avoidOverlap'
+  | 'axisPriority'
+  | 'zoom'
+  | 'pan'
+  | 'zoomControls'
   | 'indicators'
   | 'series'
   | 'preset'
@@ -179,6 +193,9 @@ export interface WarRadarChartProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -193,6 +210,11 @@ export interface WarRadarChartProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
+  avoidOverlap?: boolean;
+  axisPriority?: Record<string, number> | undefined;
+  zoom?: number;
+  pan?: [number, number];
+  zoomControls?: boolean;
   indicators?: WarRadarChartIndicator[] | undefined;
   series?: WarRadarChartSeries[] | undefined;
   preset?: string;
@@ -268,6 +290,9 @@ export interface WarRadarChartProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -286,6 +311,11 @@ export interface WarRadarChartProps extends Omit<
 export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
   function WarRadarChart(
     {
+      avoidOverlap,
+      axisPriority,
+      zoom,
+      pan,
+      zoomControls,
       indicators,
       series,
       preset,
@@ -361,6 +391,9 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       patterns,
       gradient,
       exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -385,6 +418,11 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (avoidOverlap !== undefined) node.avoidOverlap = avoidOverlap;
+      if (axisPriority !== undefined) node.axisPriority = axisPriority;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (pan !== undefined) node.pan = pan;
+      if (zoomControls !== undefined) node.zoomControls = zoomControls;
       if (indicators !== undefined) node.indicators = indicators;
       if (series !== undefined) node.series = series;
       if (preset !== undefined) node.preset = preset;
@@ -461,6 +499,9 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };
