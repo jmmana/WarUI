@@ -287,7 +287,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarImageViewer | Media & Documents | [#14](https://github.com/jmmana/warui/issues/14) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarImageComparer | Media & Documents | [#69](https://github.com/jmmana/warui/issues/69) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarImageEditor | Media & Documents | [#70](https://github.com/jmmana/warui/issues/70) | 757 | 0 | ░░░░░░░░░░ 0.0% |
-| WarCarousel | Media & Documents | [#1768](https://github.com/jmmana/warui/issues/1768) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCarousel | Media & Documents | [#1768](https://github.com/jmmana/warui/issues/1768) | 132 | 128 | ██████████ 97.0% |
 | WarVideoPlayer | Media & Documents | [#1211](https://github.com/jmmana/warui/issues/1211) | 792 | 0 | ░░░░░░░░░░ 0.0% |
 | WarAudioPlayer | Media & Documents | [#1708](https://github.com/jmmana/warui/issues/1708) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPDFViewer | Media & Documents | [#71](https://github.com/jmmana/warui/issues/71) | 767 | 0 | ░░░░░░░░░░ 0.0% |

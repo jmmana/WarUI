@@ -1075,8 +1075,8 @@ export class WarCarousel extends WarKitElement {
       this.renderRoot.append(box);
       this.lightbox = box;
     }
-    this.lightbox!.items = media;
-    this.lightbox!.open(index);
+    this.lightbox.items = media;
+    this.lightbox.open(index);
   }
 
   private readHash(): void {
@@ -1115,9 +1115,9 @@ export class WarCarousel extends WarKitElement {
   private resolveSync(): void {
     let other: WarCarousel | null = null;
     if (typeof this.syncWith === 'string' && this.syncWith)
-      other = (this.getRootNode() as Document).querySelector?.(
+      other = (this.getRootNode() as Document).querySelector<WarCarousel>(
         this.syncWith,
-      ) as WarCarousel | null;
+      );
     else if (this.syncWith instanceof WarCarousel) other = this.syncWith;
     if (other === this.synced) return;
     this.synced = other;

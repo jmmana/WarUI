@@ -7,15 +7,13 @@ export default warCarouselExample(
   {
     setup: ({ s, log, button }) => {
       const press = (name: string) =>
-        s
-          .shadowRoot!.querySelector('.track')!
-          .dispatchEvent(
-            new KeyboardEvent('keydown', {
-              key: name,
-              bubbles: true,
-              composed: true,
-            }),
-          );
+        s.shadowRoot!.querySelector('.track')!.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: name,
+            bubbles: true,
+            composed: true,
+          }),
+        );
       for (const name of [
         'ArrowRight',
         'ArrowLeft',

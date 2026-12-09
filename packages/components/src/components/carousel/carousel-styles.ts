@@ -17,7 +17,7 @@ export function carouselMediaCss(
   ${slide}[data-war-lqip] { background: var(--war-lqip) center / cover no-repeat; }
   ${slide} img[data-placeholder], ${slide} img[data-src] { opacity: 0; transition: opacity 0.4s; }
   ${slide} img[data-war-loaded] { opacity: 1; }
-  ${scoped("data-war-captions='overlay'")} figcaption { position: absolute; inset-inline: 0; inset-block-end: 0; padding: 0.5rem 0.75rem; color: var(--war-carousel-caption-text, white); background: var(--war-carousel-scrim, rgb(0 0 0 / 0.55)); }
+  ${scoped("data-war-captions='overlay'")} figcaption { position: absolute; inset-inline: 0; inset-block-end: 0; padding: 0.5rem 0.75rem; color: var(--war-carousel-caption-text, var(--_surface)); background: var(--war-carousel-scrim, color-mix(in srgb, var(--_text) 70%, transparent)); }
   ${scoped("data-war-captions='below'")} figcaption { padding-block: 0.5rem; }
   ${scoped('data-war-kenburns')}[data-war-active] img { animation: war-carousel-kenburns var(--war-carousel-kenburns-duration, 8s) ease-out both; }
   ${slide} [data-war-parallax] { translate: calc(var(--war-d, 0) * var(--war-pf, 0.5) * -40px) 0; }
@@ -74,8 +74,8 @@ export const carouselStyles = css`
     mask-image: linear-gradient(
       to right,
       transparent,
-      black var(--_fs),
-      black calc(100% - var(--_fe)),
+      var(--_text) var(--_fs),
+      var(--_text) calc(100% - var(--_fe)),
       transparent
     );
   }
@@ -83,8 +83,8 @@ export const carouselStyles = css`
     mask-image: linear-gradient(
       to bottom,
       transparent,
-      black var(--_fs),
-      black calc(100% - var(--_fe)),
+      var(--_text) var(--_fs),
+      var(--_text) calc(100% - var(--_fe)),
       transparent
     );
   }
@@ -318,8 +318,11 @@ export const carouselStyles = css`
     inset-block-end: 0.5rem;
   }
   .root[data-variant='scrim'] .arrow {
-    color: var(--war-carousel-caption-text, white);
-    background: var(--war-carousel-scrim, rgb(0 0 0 / 0.55));
+    color: var(--war-carousel-caption-text, var(--_surface));
+    background: var(
+      --war-carousel-scrim,
+      color-mix(in srgb, var(--_text) 70%, transparent)
+    );
     border-color: transparent;
   }
   .root[data-variant='square'] .arrow {

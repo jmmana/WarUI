@@ -15,15 +15,13 @@ export default warCarouselExample(
       );
       button('Arrow key inside', async () => {
         await inner.updateComplete;
-        inner
-          .shadowRoot!.querySelector('.track')!
-          .dispatchEvent(
-            new KeyboardEvent('keydown', {
-              key: 'ArrowRight',
-              bubbles: true,
-              composed: true,
-            }),
-          );
+        inner.shadowRoot!.querySelector('.track')!.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'ArrowRight',
+            bubbles: true,
+            composed: true,
+          }),
+        );
         log(`inner ${inner.activeIndex + 1}, outer ${s.activeIndex + 1}`);
       });
     },

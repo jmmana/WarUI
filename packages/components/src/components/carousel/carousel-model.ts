@@ -251,8 +251,10 @@ export function easingFunction(
       );
     };
   }
-  if (Array.isArray(easing) && easing.length === 4)
-    return bezier(easing[0]!, easing[1]!, easing[2]!, easing[3]!);
+  if (typeof easing !== 'string' && easing.length === 4) {
+    const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = easing;
+    return bezier(x1, y1, x2, y2);
+  }
   switch (easing) {
     case 'linear':
       return (t) => t;
