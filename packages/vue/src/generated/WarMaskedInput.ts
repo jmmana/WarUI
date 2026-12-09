@@ -69,6 +69,12 @@ type NativeElement = HTMLElement & {
   debug?: boolean;
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  calendar?: string;
+  timeZone?: string;
+  remainingMessages?: Partial<Record<Intl.LDMLPluralRule, string>> | undefined;
+  pseudoLocale?: boolean;
+  labelWritingMode?: '' | 'vertical-rl' | 'vertical-lr';
   defaultValue?: string | undefined;
   hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
@@ -255,6 +261,22 @@ export const WarMaskedInput = defineComponent({
     debug: { type: Boolean, default: undefined },
     escapeReverts: { type: Boolean, default: undefined },
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
+    palette: {
+      type: null as unknown as PropType<
+        '' | 'categorical' | 'sequential' | 'diverging'
+      >,
+    },
+    calendar: String,
+    timeZone: String,
+    remainingMessages: {
+      type: null as unknown as PropType<
+        Partial<Record<Intl.LDMLPluralRule, string>> | undefined
+      >,
+    },
+    pseudoLocale: { type: Boolean, default: undefined },
+    labelWritingMode: {
+      type: null as unknown as PropType<'' | 'vertical-rl' | 'vertical-lr'>,
+    },
     defaultValue: { type: null as unknown as PropType<string | undefined> },
     hydrationPolicy: {
       type: null as unknown as PropType<'adopt-dom' | 'prefer-state'>,
@@ -551,6 +573,15 @@ export const WarMaskedInput = defineComponent({
         if (props.escapeReverts !== undefined)
           node.escapeReverts = props.escapeReverts;
         if (props.clock !== undefined) node.clock = props.clock;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.remainingMessages !== undefined)
+          node.remainingMessages = props.remainingMessages;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.labelWritingMode !== undefined)
+          node.labelWritingMode = props.labelWritingMode;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
         if (props.hydrationPolicy !== undefined)

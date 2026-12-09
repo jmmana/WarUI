@@ -1933,9 +1933,17 @@ export class WarLightbox extends WarElement {
         data-offset="0"
         style=${`background-image:url("${src}")`}
         @keydown=${(e: KeyboardEvent) => {
+          const node = e.target as HTMLElement;
+          const step = { '+': 25, '=': 25, '-': -25 }[e.key];
+          if (step) {
+            e.stopPropagation();
+            const size = Number(node.dataset['zoom'] ?? 100) + step;
+            node.dataset['zoom'] = String(Math.min(300, Math.max(100, size)));
+            node.style.backgroundSize = `auto ${node.dataset['zoom']}%`;
+            return;
+          }
           if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
           e.stopPropagation();
-          const node = e.target as HTMLElement;
           const offset =
             Number(node.dataset['offset']) + (e.key === 'ArrowLeft' ? 40 : -40);
           node.dataset['offset'] = String(offset);
