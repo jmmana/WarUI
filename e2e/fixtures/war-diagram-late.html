@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><link rel="stylesheet" href="/packages/themes/dist/tokens.css" /><title>Late definition</title></head>
+  <body>
+    <war-diagram id="d" aria-label="Org chart" readonly style="display:block;block-size:360px"></war-diagram>
+    <script>
+      // Before the definition loads: properties land on the plain element.
+      const d = document.getElementById('d');
+      d.nodes = [
+        { id: 'a', type: 'process', x: 0, y: 0, width: 100, height: 50, data: { label: 'Boss' } },
+        { id: 'b', type: 'process', x: 200, y: 0, width: 100, height: 50, data: { label: 'Report' } },
+      ];
+      d.edges = [{ id: 'e', source: { nodeId: 'a' }, target: { nodeId: 'b' } }];
+    </script>
+    <script type="module">
+      await new Promise((r) => setTimeout(r, 300));
+      await import('/packages/components/src/components/diagram/war-diagram.ts');
+      window.ready = true;
+    </script>
+  </body>
+</html>

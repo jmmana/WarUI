@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createErDiagram,
   applyErRelationship,
   createErRelationship,
   createErTableNode,
@@ -86,4 +87,27 @@ describe('ER model', () => {
     expect(sql).toContain('FOREIGN KEY (user_id) REFERENCES users (id)');
     expect(sql).toContain('PRIMARY KEY (id)');
   });
+});
+
+
+it('createErDiagram builds tables, row ports and crow-foot relationships', () => {
+  const r = createErDiagram({
+    diagramType: 'er',
+    entities: [
+      { id: 'users', attributes: [{ name: 'id', type: 'INTEGER', key: 'pk' }] },
+      { id: 'orders', attributes: [{ name: 'id', key: 'pk' }, { name: 'user_id', key: 'fk' }] },
+    ],
+    relationships: [
+      { from: { entity: 'users', attribute: 'id' }, to: { entity: 'orders', attribute: 'user_id' }, cardinality: { from: 'one', to: 'zero-many' } },
+      { from: { entity: 'nope' }, to: { entity: 'orders' } },
+    ],
+  });
+  expect(r.nodes.map((n) => n.id)).toEqual(['users', 'orders']);
+  expect(r.nodes[1]!.x).toBeGreaterThan(r.nodes[0]!.x);
+  expect(r.connectors).toHaveLength(1);
+  expect(r.connectors[0]!.target.portId).toMatch(/^user_id_1:l$/);
+  expect(r.connectors[0]!.targetDecorator).toMatchObject({ shape: 'er-zero-many' });
+  expect(r.warnings).toHaveLength(1);
+  const rows = createErDiagram({ entities: [{ id: 'a', attributes: [{ name: 'x' }] }, { id: 'b', attributes: [{ name: 'y' }] }], relationships: [{ from: { entity: 'a', attribute: 'x' }, to: { entity: 'b', attribute: 'y' } }], attachToRow: false });
+  expect(rows.connectors[0]!.source.portId).toBeUndefined();
 });
