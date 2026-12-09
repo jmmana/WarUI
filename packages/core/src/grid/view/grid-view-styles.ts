@@ -221,6 +221,14 @@ select.wg-editor { cursor: pointer; }
 .wg-pager button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .wg-pager button:focus-visible, .wg-extras :focus-visible { outline: var(--war-grid-focus-width, 2px) solid var(--wg-focus); outline-offset: 1px; }
 .wg-pager [role='status'] { margin-inline-start: auto; color: var(--wg-muted); }
+.wg-target-minimum .wg-cell, .wg-target-minimum .wg-hcell { min-block-size: 24px; min-inline-size: 24px; }
+.wg-target-large .wg-cell, .wg-target-large .wg-hcell { min-block-size: 44px; min-inline-size: 44px; }
+.wg-help { position: absolute; inset-block-start: 12%; inset-inline: 12%; z-index: 5; padding: 16px; border: 1px solid var(--wg-strong-line); border-radius: 8px; background: var(--wg-bg); color: var(--wg-fg); max-block-size: 76%; overflow: auto; }
+.wg-help h2 { margin: 0 0 8px; font-size: 1.1em; }
+.wg-help dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+.wg-help dt, .wg-help dd { margin: 0; }
+.wg-help button { min-block-size: 28px; }
+.wg-help :focus-visible { outline: var(--war-grid-focus-width, 2px) solid var(--wg-focus); outline-offset: 1px; }
 @media (prefers-reduced-motion: no-preference) { .wg-row { transition: background-color var(--war-motion-duration-fast, 80ms) var(--war-motion-easing-standard, linear); } }
 [data-war-motion='full'] .wg-row { transition: background-color var(--war-motion-duration-fast, 80ms) var(--war-motion-easing-standard, linear); }
 [data-war-motion='reduced'] .wg-row { transition: none; }
