@@ -49,7 +49,6 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
-  tabIndex?: number;
 };
 
 export const WarDiagram = defineComponent({
@@ -101,7 +100,6 @@ export const WarDiagram = defineComponent({
     },
     motionDuration: Number,
     motionEasing: String,
-    tabIndex: Number,
   },
   emits: {
     'viewport-change': (
@@ -178,7 +176,6 @@ export const WarDiagram = defineComponent({
           node.motionDuration = props.motionDuration;
         if (props.motionEasing !== undefined)
           node.motionEasing = props.motionEasing;
-        if (props.tabIndex !== undefined) node.tabIndex = props.tabIndex;
       },
       { flush: 'post' },
     );

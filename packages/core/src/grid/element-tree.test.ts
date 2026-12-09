@@ -38,7 +38,7 @@ it('draws a treegrid with levels, aggregates and a toggle', async () => {
   expect(el.textContent).toContain('7');
   const seen: WarGridTreeExpandChangeDetail[] = [];
   el.addEventListener('war-tree-expand-change', (event) =>
-    seen.push((event as CustomEvent<WarGridTreeExpandChangeDetail>).detail),
+    seen.push(event.detail),
   );
   el.querySelector<HTMLButtonElement>('button.wg-toggle')!.click();
   await flush();

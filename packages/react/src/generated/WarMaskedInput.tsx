@@ -71,6 +71,12 @@ type NativeElement = HTMLElement & {
   debug?: boolean;
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  calendar?: string;
+  timeZone?: string;
+  remainingMessages?: Partial<Record<Intl.LDMLPluralRule, string>> | undefined;
+  pseudoLocale?: boolean;
+  labelWritingMode?: '' | 'vertical-rl' | 'vertical-lr';
   defaultValue?: string | undefined;
   hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
@@ -235,6 +241,12 @@ export interface WarMaskedInputProps extends Omit<
   | 'debug'
   | 'escapeReverts'
   | 'clock'
+  | 'palette'
+  | 'calendar'
+  | 'timeZone'
+  | 'remainingMessages'
+  | 'pseudoLocale'
+  | 'labelWritingMode'
   | 'defaultValue'
   | 'hydrationPolicy'
   | 'autofocus'
@@ -413,6 +425,12 @@ export interface WarMaskedInputProps extends Omit<
   debug?: boolean;
   escapeReverts?: boolean;
   clock?: (() => number) | undefined;
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  calendar?: string;
+  timeZone?: string;
+  remainingMessages?: Partial<Record<Intl.LDMLPluralRule, string>> | undefined;
+  pseudoLocale?: boolean;
+  labelWritingMode?: '' | 'vertical-rl' | 'vertical-lr';
   defaultValue?: string | undefined;
   hydrationPolicy?: 'adopt-dom' | 'prefer-state';
   autofocus?: boolean;
@@ -597,6 +615,12 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       debug,
       escapeReverts,
       clock,
+      palette,
+      calendar,
+      timeZone,
+      remainingMessages,
+      pseudoLocale,
+      labelWritingMode,
       defaultValue,
       hydrationPolicy,
       autofocus,
@@ -786,6 +810,14 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       if (debug !== undefined) node.debug = debug;
       if (escapeReverts !== undefined) node.escapeReverts = escapeReverts;
       if (clock !== undefined) node.clock = clock;
+      if (palette !== undefined) node.palette = palette;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (remainingMessages !== undefined)
+        node.remainingMessages = remainingMessages;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (labelWritingMode !== undefined)
+        node.labelWritingMode = labelWritingMode;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (hydrationPolicy !== undefined) node.hydrationPolicy = hydrationPolicy;
       if (autofocus !== undefined) node.autofocus = autofocus;
