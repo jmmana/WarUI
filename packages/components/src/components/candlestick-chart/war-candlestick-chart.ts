@@ -366,7 +366,7 @@ export class WarCandlestickChart extends WarChartElement {
    */
   declare worker: boolean;
   /** Creates the worker; the default loads `candle-worker.js` next to this file. */
-  declare workerFactory: (() => CandleWorkerLike) | undefined;
+  declare workerFactory: (() => object) | undefined;
   /** Optional modules to fetch as soon as the chart is on the page. */
   declare preload: WarCandlestickChartModuleName[] | undefined;
   /**
@@ -935,7 +935,7 @@ export class WarCandlestickChart extends WarChartElement {
     if (this.channel) return this.channel;
     try {
       this.channel =
-        this.workerFactory?.() ??
+        (this.workerFactory?.() as CandleWorkerLike | undefined) ??
         (typeof Worker === 'undefined'
           ? undefined
           : new Worker(new URL('./candle-worker.js', import.meta.url), {

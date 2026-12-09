@@ -118,7 +118,7 @@ type NativeElement = HTMLElement & {
   renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
   autoThreshold?: number;
   worker?: boolean;
-  workerFactory?: (() => CandleWorkerLike) | undefined;
+  workerFactory?: (() => object) | undefined;
   preload?: WarCandlestickChartModuleName[] | undefined;
   incremental?: boolean;
   staticFallback?: boolean;
@@ -332,7 +332,7 @@ export const WarCandlestickChart = defineComponent({
     autoThreshold: Number,
     worker: { type: Boolean, default: undefined },
     workerFactory: {
-      type: null as unknown as PropType<(() => CandleWorkerLike) | undefined>,
+      type: null as unknown as PropType<(() => object) | undefined>,
     },
     preload: {
       type: null as unknown as PropType<

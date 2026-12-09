@@ -120,7 +120,7 @@ type NativeElement = HTMLElement & {
   renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
   autoThreshold?: number;
   worker?: boolean;
-  workerFactory?: (() => CandleWorkerLike) | undefined;
+  workerFactory?: (() => object) | undefined;
   preload?: WarCandlestickChartModuleName[] | undefined;
   incremental?: boolean;
   staticFallback?: boolean;
@@ -308,7 +308,7 @@ export class WarCandlestickChart {
   readonly renderer = input<'auto' | 'svg' | 'canvas' | 'gpu'>();
   readonly autoThreshold = input<number>();
   readonly worker = input<boolean>();
-  readonly workerFactory = input<(() => CandleWorkerLike) | undefined>();
+  readonly workerFactory = input<(() => object) | undefined>();
   readonly preload = input<WarCandlestickChartModuleName[] | undefined>();
   readonly incremental = input<boolean>();
   readonly staticFallback = input<boolean>();

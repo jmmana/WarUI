@@ -121,7 +121,7 @@ type NativeElement = HTMLElement & {
   renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
   autoThreshold?: number;
   worker?: boolean;
-  workerFactory?: (() => CandleWorkerLike) | undefined;
+  workerFactory?: (() => object) | undefined;
   preload?: WarCandlestickChartModuleName[] | undefined;
   incremental?: boolean;
   staticFallback?: boolean;
@@ -423,7 +423,7 @@ export interface WarCandlestickChartProps extends Omit<
   renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
   autoThreshold?: number;
   worker?: boolean;
-  workerFactory?: (() => CandleWorkerLike) | undefined;
+  workerFactory?: (() => object) | undefined;
   preload?: WarCandlestickChartModuleName[] | undefined;
   incremental?: boolean;
   staticFallback?: boolean;
