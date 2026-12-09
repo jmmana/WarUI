@@ -85,6 +85,8 @@ let nextId = 0;
  * @attr {string} disabled-reason-field - Option field explaining why an option is disabled.
  * @attr {boolean} truncate - Cut long labels with an ellipsis and show the full text as a tooltip.
  * @attr {string} popup-placement - Where the list opens: bottom (default) or top.
+ * @attr {number} list-max-height - Height in pixels of the list before it scrolls.
+ * @attr {number} popup-gap - Pixels between the field and the list.
  * @attr {string} list-width - List width: match (the field, default), auto (content) or min (at least the field).
  * @csspart header - Fixed header row of the list.
  * @csspart footer-text - Fixed footer row of the list.
@@ -166,6 +168,8 @@ export class WarAutocomplete extends WarElement {
     endText: { attribute: 'end-text' },
     showTotal: { type: Boolean, attribute: 'show-total' },
     dedupeKey: { attribute: false },
+    listMaxHeight: { type: Number, attribute: 'list-max-height' },
+    popupGap: { type: Number, attribute: 'popup-gap' },
     openOnFocus: { type: Boolean, attribute: 'open-on-focus' },
     clickToggle: { type: Boolean, attribute: 'click-toggle' },
     selectOnTab: { type: Boolean, attribute: 'select-on-tab' },
@@ -371,6 +375,8 @@ export class WarAutocomplete extends WarElement {
   declare protected open: boolean;
   declare private tick: number;
   declare loadingDelay: number;
+  declare listMaxHeight: number | undefined;
+  declare popupGap: number | undefined;
   declare openOnFocus: boolean;
   declare clickToggle: boolean;
   declare selectOnTab: boolean;
@@ -897,6 +903,15 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('listMaxHeight') || changed.has('popupGap')) {
+      const set = (name: string, value: number | undefined): void => {
+        if (value === undefined || !(value >= 0))
+          this.style.removeProperty(name);
+        else this.style.setProperty(name, `${value}px`);
+      };
+      set('--war-autocomplete-max-height', this.listMaxHeight);
+      set('--war-autocomplete-gap', this.popupGap);
+    }
     if (this.virtualActive && this.open) {
       const { visible } = this.axis().visibleRange(
         this.listScroll,

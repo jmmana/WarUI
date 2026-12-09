@@ -551,3 +551,34 @@ describe('open behaviour, option rendering and popup layout', () => {
     expect(el.getAttribute('list-width')).toBe('min');
   });
 });
+
+describe('popup size and gap', () => {
+  it('A12-F04/F05 map list-max-height and popup-gap to CSS variables', async () => {
+    const el = await create((e) => {
+      e.options = ['a'];
+      e.listMaxHeight = 120;
+      e.popupGap = 8;
+    });
+    expect(el.style.getPropertyValue('--war-autocomplete-max-height')).toBe(
+      '120px',
+    );
+    expect(el.style.getPropertyValue('--war-autocomplete-gap')).toBe('8px');
+    el.popupGap = undefined;
+    await el.updateComplete;
+    expect(el.style.getPropertyValue('--war-autocomplete-gap')).toBe('');
+  });
+
+  it('A09-F10/F13 commit free text on blur only with allow-custom', async () => {
+    const el = await create((e) => {
+      e.options = ['Austria'];
+      e.allowCustom = true;
+      e.blurBehavior = 'commit';
+    });
+    await type(el, 'Narnia');
+    input(el).dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true, composed: true }),
+    );
+    await el.updateComplete;
+    expect(el.selectedValue).toBe('Narnia');
+  });
+});
