@@ -84,6 +84,9 @@ export default defineConfig({
             '@warlockcode/warui/components': fileURLToPath(
               new URL('./packages/components/src/components', import.meta.url),
             ),
+            '@warlockcode/warui/ssr': fileURLToPath(
+              new URL('./packages/components/src/ssr.ts', import.meta.url),
+            ),
             '@warlockcode/warui/testing': fileURLToPath(
               new URL('./packages/components/src/testing.ts', import.meta.url),
             ),

@@ -82,6 +82,14 @@ export const scrollAreaStyles = css`
     padding: var(--war-scroll-padding, 0);
     scrollbar-width: none;
     overflow-anchor: auto;
+    /* Scrollable from server HTML; the element refines it once upgraded. */
+    overflow: hidden auto;
+  }
+  :host([orientation='horizontal']) [part~='viewport'] {
+    overflow: auto hidden;
+  }
+  :host([orientation='both']) [part~='viewport'] {
+    overflow: auto;
   }
   [part~='viewport']::-webkit-scrollbar {
     display: none;
