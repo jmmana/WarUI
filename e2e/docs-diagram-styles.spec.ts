@@ -83,7 +83,7 @@ test('WarDiagram fills, strokes and shadows are painted as authored', async ({
   );
   await expect(
     diagram(page).locator('[data-node-id="hollow"]'),
-  ).toHaveAttribute('aria-pressed', 'true');
+  ).toHaveAttribute('aria-selected', 'true');
 
   await page.goto('/components/diagram/DIAG-A02-F05/');
   await expect(outline(page, 'linear')).toBeVisible();
