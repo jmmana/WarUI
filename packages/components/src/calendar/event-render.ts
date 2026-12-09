@@ -379,7 +379,7 @@ function openPopover(doc: Document, td: HTMLElement, events: readonly EventApi[]
     dismiss();
   });
   pop.addEventListener('keydown', (e) => {
-    if ((e as KeyboardEvent).key === 'Escape') {
+    if ((e).key === 'Escape') {
       e.stopPropagation();
       dismiss();
     }
@@ -428,7 +428,7 @@ export function decorateMonth(input: MonthDecorateInput): void {
   const { doc, table, options } = input;
   const rows = monthRows(table);
   for (const row of rows) {
-    const cells = monthCells(row) as HTMLTableCellElement[];
+    const cells = monthCells(row);
     const days = cells.map((c) => {
       const [y, m, d] = (c.dataset.date as string).split('-').map(Number) as [number, number, number];
       return new Date(y, m - 1, d);
@@ -529,7 +529,7 @@ export function applyMonthOverflow(input: MonthDecorateInput, autoLimit: number 
   table.querySelectorAll('.war-calendar__more').forEach((b) => b.remove());
   for (const row of monthRows(table)) {
     const expanded = row.dataset.expanded === 'true';
-    for (const td of monthCells(row) as HTMLTableCellElement[]) {
+    for (const td of monthCells(row)) {
       const lanes = [...td.querySelectorAll<HTMLElement>('.war-calendar__lane')];
       let hidden = 0;
       for (const lane of lanes) {

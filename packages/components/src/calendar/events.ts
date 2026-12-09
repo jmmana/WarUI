@@ -539,7 +539,7 @@ export function parseIcs(text: string): EventInput[] {
         break;
       }
       case 'EXDATE': {
-        const rule = current.recurrence ?? ({ freq: 'daily' } as RecurrenceRule);
+        const rule = current.recurrence ?? ({ freq: 'daily' });
         rule.exdates = [...(rule.exdates ?? []), ...value.split(',').map((v) => icsDate(v, params))];
         current.recurrence = current.recurrence ?? rule;
         break;
