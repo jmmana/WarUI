@@ -19,7 +19,9 @@ export type {
 } from './element-grouping.js';
 export type {
   WarGridActiveCellChangeDetail,
+  WarGridBeforeCellEditDetail,
   WarGridErrorDetail,
+  WarGridEventMap,
   WarGridCellClickDetail,
   WarGridCellEditDetail,
   WarGridColumn,

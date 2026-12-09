@@ -283,6 +283,12 @@ Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 before an inline edit or spreadsheet write; `preventDefault()` keeps the old
 value.
 
+In TypeScript, `addEventListener` on a `WarGridElement<Row>` types the detail of
+the events listed in `WarGridEventMap` (`war-cell-edit` carries `row: Row`), so
+`event.detail` needs no cast. An edit never writes into the objects of
+`rowData`: the edited row is `event.detail.row`, and `api.getState().rows` has
+every row as the grid shows it.
+
 `syncGroup` (attribute `sync-group`) links grids of the same document or shadow
 root: they mirror selection (by row id), sorting (by column id), filters and
 scroll. `syncOptions` (`selection`, `sort`, `filter`, `scroll`) switches any of
