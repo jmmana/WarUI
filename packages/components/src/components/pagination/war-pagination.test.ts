@@ -1,6 +1,9 @@
 import { afterEach, expect, test } from 'vitest';
 import { paginationRange } from './pagination-items.js';
-import { WarPagination } from './war-pagination.js';
+import {
+  WarPagination,
+  type WarPaginationBeforeChange,
+} from './war-pagination.js';
 
 async function add(attributes: Record<string, string>) {
   const element = new WarPagination();
@@ -92,4 +95,62 @@ test('names the landmark and keeps aria-disabled items focusable', async () => {
   expect(previous.getAttribute('aria-disabled')).toBe('true');
   previous.click();
   expect(element.page).toBe(1);
+});
+
+const text = (element: WarPagination, selector: string) =>
+  element.shadowRoot!.querySelector(selector)?.textContent.replace(/[⁨⁩]/g, '');
+
+test('summary, page size strategy and one combined change', async () => {
+  const element = await add({
+    'total-items': '95',
+    'show-info': '',
+    'show-page-size-selector': '',
+    page: '4',
+  });
+  expect(text(element, '[part=info]')).toContain('31–40 of 95');
+  const reasons: string[][] = [];
+  element.addEventListener('war-change', (event) =>
+    reasons.push((event as CustomEvent<{ reasons: string[] }>).detail.reasons),
+  );
+  element.setPageSize(20);
+  await element.updateComplete;
+  expect(element.page).toBe(2);
+  expect(reasons).toEqual([['page', 'page-size']]);
+});
+
+test('guards, jumper rejection and stale data responses', async () => {
+  const element = await add({
+    'total-items': '95',
+    'show-quick-jumper': '',
+    'jumper-out-of-range': 'reject',
+  });
+  expect(element.jump('99')).toBe(false);
+  element.addEventListener('war-before-change', (event) =>
+    (event as CustomEvent<WarPaginationBeforeChange>).detail.waitUntil(
+      Promise.resolve(false),
+    ),
+  );
+  element.next();
+  await new Promise((done) => setTimeout(done, 5));
+  expect(element.page).toBe(1);
+
+  const data = await add({});
+  const answers: (() => void)[] = [];
+  const stale: number[] = [];
+  data.addEventListener('war-stale-response', (event) =>
+    stale.push((event as CustomEvent<{ page: number }>).detail.page),
+  );
+  data.dataSource = () =>
+    new Promise((resolve) =>
+      answers.push(() => resolve({ items: [], total: 50 })),
+    );
+  await data.updateComplete;
+  answers[0]!();
+  await new Promise((done) => setTimeout(done, 5));
+  data.goTo(2);
+  data.goTo(3);
+  answers.forEach((answer) => answer());
+  await new Promise((done) => setTimeout(done, 5));
+  expect(data.page).toBe(3);
+  expect(stale).toEqual([2]);
 });

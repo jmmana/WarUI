@@ -8,7 +8,19 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
-public sealed record WarPaginationPageChangeDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("previousPage")] double PreviousPage);
+public sealed record WarPaginationPageSizeChangeDetail([property: JsonPropertyName("pageSize")] double PageSize, [property: JsonPropertyName("previousPageSize")] double PreviousPageSize, [property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("all")] bool All);
+public sealed record WarPaginationChangeCancelledDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarPaginationGuardStartDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarPaginationGuardEndDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("allowed")] bool Allowed);
+public sealed record WarPaginationAnnounceDetail([property: JsonPropertyName("message")] string Message);
+public sealed record WarPaginationJumpDetail([property: JsonPropertyName("requested")] double Requested, [property: JsonPropertyName("page")] double Page);
+public sealed record WarPaginationJumpErrorDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("message")] string Message);
+public sealed record WarPaginationLoadDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("pageSize")] double PageSize);
+public sealed record WarPaginationLoadedDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarPaginationStaleResponseDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarPaginationCacheHitDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarPaginationPrefetchDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarPaginationRestoredDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("pageSize")] double PageSize);
 public sealed record WarPaginationPageCorrectedDetail([property: JsonPropertyName("requested")] double Requested, [property: JsonPropertyName("applied")] double Applied);
 public sealed record WarPaginationConfigWarningDetail([property: JsonPropertyName("message")] string Message);
 
@@ -40,10 +52,85 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public string? CurrentValue { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public JsonElement? DisabledStrategy { get; set; }
-    [Parameter] public EventCallback<WarPaginationPageChangeDetail> OnPageChange { get; set; }
+    [Parameter] public bool? ShowInfo { get; set; }
+    [Parameter] public string? InfoPreset { get; set; }
+    [Parameter] public string? InfoTemplate { get; set; }
+    [Parameter] public string? InfoPlacement { get; set; }
+    [Parameter] public JsonElement? InfoFormatter { get; set; }
+    [Parameter] public string? ItemLabel { get; set; }
+    [Parameter] public string? ItemLabelPlural { get; set; }
+    [Parameter] public JsonElement? NumberFormatOptions { get; set; }
+    [Parameter] public string? RangeSeparator { get; set; }
+    [Parameter] public string? NumberNotation { get; set; }
+    [Parameter] public double? CompactThreshold { get; set; }
+    [Parameter] public string? TotalMode { get; set; }
+    [Parameter] public JsonElement? HasMore { get; set; }
+    [Parameter] public JsonElement? UnfilteredTotalItems { get; set; }
+    [Parameter] public double? SelectedCount { get; set; }
+    [Parameter] public double? CondenseBelow { get; set; }
+    [Parameter] public bool? AnnounceRangeChanges { get; set; }
+    [Parameter] public string? AnnouncePoliteness { get; set; }
+    [Parameter] public double? AnnounceDebounce { get; set; }
+    [Parameter] public JsonElement? AnnounceFormatter { get; set; }
+    [Parameter] public bool? ShowPageSizeSelector { get; set; }
+    [Parameter] public JsonElement? PageSizeOptions { get; set; }
+    [Parameter] public JsonElement? MaxPageSize { get; set; }
+    [Parameter] public bool? ShowAllOption { get; set; }
+    [Parameter] public JsonElement? AllOptionMaxItems { get; set; }
+    [Parameter] public bool? AllSelected { get; set; }
+    [Parameter] public string? PageSizeLabel { get; set; }
+    [Parameter] public string? AllOptionLabel { get; set; }
+    [Parameter] public JsonElement? FormatPageSizeOption { get; set; }
+    [Parameter] public JsonElement? PageSizeStrategy { get; set; }
+    [Parameter] public JsonElement? ResolveAnchor { get; set; }
+    [Parameter] public bool? ShowQuickJumper { get; set; }
+    [Parameter] public string? JumperLabel { get; set; }
+    [Parameter] public string? JumperSubmitOn { get; set; }
+    [Parameter] public string? JumperOutOfRange { get; set; }
+    [Parameter] public string? JumperInputMode { get; set; }
+    [Parameter] public string? JumperVariant { get; set; }
+    [Parameter] public string? JumperButton { get; set; }
+    [Parameter] public string? JumperErrorDisplay { get; set; }
+    [Parameter] public JsonElement? ValidateJump { get; set; }
+    [Parameter] public bool? HideOnSinglePage { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? GuardTimeout { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public string? OnTotalChange { get; set; }
+    [Parameter] public JsonElement? DataSource { get; set; }
+    [Parameter] public string? ErrorPolicy { get; set; }
+    [Parameter] public bool? Cache { get; set; }
+    [Parameter] public double? Prefetch { get; set; }
+    [Parameter] public bool? UrlSync { get; set; }
+    [Parameter] public string? PageParam { get; set; }
+    [Parameter] public string? PageSizeParam { get; set; }
+    [Parameter] public string? UrlHistory { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
+    [Parameter] public EventCallback<WarPaginationPageSizeChangeDetail> OnPageSizeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeChange { get; set; }
+    [Parameter] public EventCallback<WarPaginationChangeCancelledDetail> OnChangeCancelled { get; set; }
+    [Parameter] public EventCallback<WarPaginationGuardStartDetail> OnGuardStart { get; set; }
+    [Parameter] public EventCallback<WarPaginationGuardEndDetail> OnGuardEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeChange { get; set; }
+    [Parameter] public EventCallback<WarPaginationAnnounceDetail> OnAnnounce { get; set; }
+    [Parameter] public EventCallback<WarPaginationJumpDetail> OnJump { get; set; }
+    [Parameter] public EventCallback<WarPaginationJumpErrorDetail> OnJumpError { get; set; }
+    [Parameter] public EventCallback<WarPaginationLoadDetail> OnLoad { get; set; }
+    [Parameter] public EventCallback<WarPaginationLoadedDetail> OnLoaded { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
+    [Parameter] public EventCallback<WarPaginationStaleResponseDetail> OnStaleResponse { get; set; }
+    [Parameter] public EventCallback<WarPaginationCacheHitDetail> OnCacheHit { get; set; }
+    [Parameter] public EventCallback<WarPaginationPrefetchDetail> OnPrefetch { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRefresh { get; set; }
+    [Parameter] public EventCallback<WarPaginationRestoredDetail> OnRestored { get; set; }
     [Parameter] public EventCallback<WarPaginationPageCorrectedDetail> OnPageCorrected { get; set; }
     [Parameter] public EventCallback<WarPaginationConfigWarningDetail> OnConfigWarning { get; set; }
-
+    [Parameter] public RenderFragment? InfoContent { get; set; }
+    [Parameter] public RenderFragment? SizeSelectorContent { get; set; }
+    [Parameter] public RenderFragment? JumperContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -63,6 +150,48 @@ public partial class WarPagination : IAsyncDisposable
         ["landmark"] = Landmark,
         ["current-value"] = CurrentValue,
         ["disabled"] = Disabled,
+        ["show-info"] = ShowInfo,
+        ["info-preset"] = InfoPreset,
+        ["info-template"] = InfoTemplate,
+        ["info-placement"] = InfoPlacement,
+        ["item-label"] = ItemLabel,
+        ["item-label-plural"] = ItemLabelPlural,
+        ["range-separator"] = RangeSeparator,
+        ["number-notation"] = NumberNotation,
+        ["compact-threshold"] = CompactThreshold,
+        ["total-mode"] = TotalMode,
+        ["selected-count"] = SelectedCount,
+        ["condense-below"] = CondenseBelow,
+        ["announce-range-changes"] = AnnounceRangeChanges,
+        ["announce-politeness"] = AnnouncePoliteness,
+        ["announce-debounce"] = AnnounceDebounce,
+        ["show-page-size-selector"] = ShowPageSizeSelector,
+        ["show-all-option"] = ShowAllOption,
+        ["all-selected"] = AllSelected,
+        ["page-size-label"] = PageSizeLabel,
+        ["all-option-label"] = AllOptionLabel,
+        ["show-quick-jumper"] = ShowQuickJumper,
+        ["jumper-label"] = JumperLabel,
+        ["jumper-submit-on"] = JumperSubmitOn,
+        ["jumper-out-of-range"] = JumperOutOfRange,
+        ["jumper-input-mode"] = JumperInputMode,
+        ["jumper-variant"] = JumperVariant,
+        ["jumper-button"] = JumperButton,
+        ["jumper-error-display"] = JumperErrorDisplay,
+        ["hide-on-single-page"] = HideOnSinglePage,
+        ["layout"] = Layout,
+        ["loading"] = Loading,
+        ["guard-timeout"] = GuardTimeout,
+        ["debounce"] = Debounce,
+        ["on-total-change"] = OnTotalChange,
+        ["error-policy"] = ErrorPolicy,
+        ["cache"] = Cache,
+        ["prefetch"] = Prefetch,
+        ["url-sync"] = UrlSync,
+        ["page-param"] = PageParam,
+        ["page-size-param"] = PageSizeParam,
+        ["url-history"] = UrlHistory,
+        ["persist-key"] = PersistKey,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -74,6 +203,24 @@ public partial class WarPagination : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-page-change"] = nameof(ReceiveOnPageChange),
+                ["war-page-size-change"] = nameof(ReceiveOnPageSizeChange),
+                ["war-change"] = nameof(ReceiveOnChange),
+                ["war-before-change"] = nameof(ReceiveOnBeforeChange),
+                ["war-change-cancelled"] = nameof(ReceiveOnChangeCancelled),
+                ["war-guard-start"] = nameof(ReceiveOnGuardStart),
+                ["war-guard-end"] = nameof(ReceiveOnGuardEnd),
+                ["war-range-change"] = nameof(ReceiveOnRangeChange),
+                ["war-announce"] = nameof(ReceiveOnAnnounce),
+                ["war-jump"] = nameof(ReceiveOnJump),
+                ["war-jump-error"] = nameof(ReceiveOnJumpError),
+                ["war-load"] = nameof(ReceiveOnLoad),
+                ["war-loaded"] = nameof(ReceiveOnLoaded),
+                ["war-load-error"] = nameof(ReceiveOnLoadError),
+                ["war-stale-response"] = nameof(ReceiveOnStaleResponse),
+                ["war-cache-hit"] = nameof(ReceiveOnCacheHit),
+                ["war-prefetch"] = nameof(ReceiveOnPrefetch),
+                ["war-refresh"] = nameof(ReceiveOnRefresh),
+                ["war-restored"] = nameof(ReceiveOnRestored),
                 ["war-page-corrected"] = nameof(ReceiveOnPageCorrected),
                 ["war-config-warning"] = nameof(ReceiveOnConfigWarning),
             });
@@ -102,13 +249,176 @@ public partial class WarPagination : IAsyncDisposable
             ["currentValue"] = CurrentValue,
             ["disabled"] = Disabled,
             ["disabledStrategy"] = DisabledStrategy,
+            ["showInfo"] = ShowInfo,
+            ["infoPreset"] = InfoPreset,
+            ["infoTemplate"] = InfoTemplate,
+            ["infoPlacement"] = InfoPlacement,
+            ["infoFormatter"] = InfoFormatter,
+            ["itemLabel"] = ItemLabel,
+            ["itemLabelPlural"] = ItemLabelPlural,
+            ["numberFormatOptions"] = NumberFormatOptions,
+            ["rangeSeparator"] = RangeSeparator,
+            ["numberNotation"] = NumberNotation,
+            ["compactThreshold"] = CompactThreshold,
+            ["totalMode"] = TotalMode,
+            ["hasMore"] = HasMore,
+            ["unfilteredTotalItems"] = UnfilteredTotalItems,
+            ["selectedCount"] = SelectedCount,
+            ["condenseBelow"] = CondenseBelow,
+            ["announceRangeChanges"] = AnnounceRangeChanges,
+            ["announcePoliteness"] = AnnouncePoliteness,
+            ["announceDebounce"] = AnnounceDebounce,
+            ["announceFormatter"] = AnnounceFormatter,
+            ["showPageSizeSelector"] = ShowPageSizeSelector,
+            ["pageSizeOptions"] = PageSizeOptions,
+            ["maxPageSize"] = MaxPageSize,
+            ["showAllOption"] = ShowAllOption,
+            ["allOptionMaxItems"] = AllOptionMaxItems,
+            ["allSelected"] = AllSelected,
+            ["pageSizeLabel"] = PageSizeLabel,
+            ["allOptionLabel"] = AllOptionLabel,
+            ["formatPageSizeOption"] = FormatPageSizeOption,
+            ["pageSizeStrategy"] = PageSizeStrategy,
+            ["resolveAnchor"] = ResolveAnchor,
+            ["showQuickJumper"] = ShowQuickJumper,
+            ["jumperLabel"] = JumperLabel,
+            ["jumperSubmitOn"] = JumperSubmitOn,
+            ["jumperOutOfRange"] = JumperOutOfRange,
+            ["jumperInputMode"] = JumperInputMode,
+            ["jumperVariant"] = JumperVariant,
+            ["jumperButton"] = JumperButton,
+            ["jumperErrorDisplay"] = JumperErrorDisplay,
+            ["validateJump"] = ValidateJump,
+            ["hideOnSinglePage"] = HideOnSinglePage,
+            ["layout"] = Layout,
+            ["loading"] = Loading,
+            ["guardTimeout"] = GuardTimeout,
+            ["debounce"] = Debounce,
+            ["onTotalChange"] = OnTotalChange,
+            ["dataSource"] = DataSource,
+            ["errorPolicy"] = ErrorPolicy,
+            ["cache"] = Cache,
+            ["prefetch"] = Prefetch,
+            ["urlSync"] = UrlSync,
+            ["pageParam"] = PageParam,
+            ["pageSizeParam"] = PageSizeParam,
+            ["urlHistory"] = UrlHistory,
+            ["persistKey"] = PersistKey,
         });
     }
 
     [JSInvokable]
-    public async Task ReceiveOnPageChange(WarPaginationPageChangeDetail detail)
+    public async Task ReceiveOnPageChange(JsonElement detail)
     {
         await OnPageChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPageSizeChange(WarPaginationPageSizeChangeDetail detail)
+    {
+        await OnPageSizeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChange(JsonElement detail)
+    {
+        await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeChange(JsonElement detail)
+    {
+        await OnBeforeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangeCancelled(WarPaginationChangeCancelledDetail detail)
+    {
+        await OnChangeCancelled.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGuardStart(WarPaginationGuardStartDetail detail)
+    {
+        await OnGuardStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGuardEnd(WarPaginationGuardEndDetail detail)
+    {
+        await OnGuardEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeChange(JsonElement detail)
+    {
+        await OnRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnnounce(WarPaginationAnnounceDetail detail)
+    {
+        await OnAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnJump(WarPaginationJumpDetail detail)
+    {
+        await OnJump.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnJumpError(WarPaginationJumpErrorDetail detail)
+    {
+        await OnJumpError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoad(WarPaginationLoadDetail detail)
+    {
+        await OnLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoaded(WarPaginationLoadedDetail detail)
+    {
+        await OnLoaded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadError(JsonElement detail)
+    {
+        await OnLoadError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStaleResponse(WarPaginationStaleResponseDetail detail)
+    {
+        await OnStaleResponse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCacheHit(WarPaginationCacheHitDetail detail)
+    {
+        await OnCacheHit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPrefetch(WarPaginationPrefetchDetail detail)
+    {
+        await OnPrefetch.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRefresh(JsonElement detail)
+    {
+        await OnRefresh.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRestored(WarPaginationRestoredDetail detail)
+    {
+        await OnRestored.InvokeAsync(detail);
     }
 
     [JSInvokable]
