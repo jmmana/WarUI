@@ -74,6 +74,14 @@ export class WarAccordion extends WarElement {
     footerField: { type: String, attribute: 'footer-field' },
     expandedField: { type: String, attribute: 'expanded-field' },
     emptyText: { type: String, attribute: 'empty-text' },
+    variant: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    elevation: { type: String, reflect: true },
+    unstyled: { type: Boolean, reflect: true },
+    duration: { type: Number },
+    collapseDuration: { type: Number, attribute: 'collapse-duration' },
+    easing: { type: String },
+    fade: { type: Boolean },
     count: { state: true },
   };
   static override styles = [WarElement.styles, accordionStyles];
@@ -99,6 +107,20 @@ export class WarAccordion extends WarElement {
   declare expandedField: string;
   /** Message shown while there are no items. */
   declare emptyText: string;
+  /** `bordered`, `separated`, `flush` or `ghost`; unset keeps the default rules. */
+  declare variant: string;
+  declare density: 'compact' | 'comfortable' | 'spacious' | '';
+  /** Shadow level `1` to `3`. */
+  declare elevation: string;
+  /** Removes borders and padding so you can style the parts yourself. */
+  declare unstyled: boolean;
+  /** Open transition in ms; 0 turns animation off. */
+  declare duration: number;
+  /** Close transition in ms when it differs from `duration`. */
+  declare collapseDuration?: number;
+  declare easing: string;
+  /** Fades the panel in and out while it changes height. */
+  declare fade: boolean;
   declare protected count: number;
 
   /** Opened values, oldest first. */
@@ -119,6 +141,13 @@ export class WarAccordion extends WarElement {
     this.footerField = 'footer';
     this.expandedField = 'expanded';
     this.emptyText = 'No items';
+    this.variant = '';
+    this.density = '';
+    this.elevation = '';
+    this.unstyled = false;
+    this.duration = 200;
+    this.easing = 'ease';
+    this.fade = false;
     this.count = 0;
     this.addEventListener('keydown', this.#navigate);
     this.addEventListener('war-accordion-item-toggle', (event) => {
@@ -353,7 +382,22 @@ export class WarAccordion extends WarElement {
     this.#apply(keep ? [keep] : [], 'mode-change');
   }
 
+  #motion(): void {
+    const set = (name: string, value: string | undefined): void => {
+      if (value === undefined) this.style.removeProperty(name);
+      else this.style.setProperty(name, value);
+    };
+    set(
+      '--war-accordion-duration',
+      `${this.collapseDuration ?? this.duration}ms`,
+    );
+    set('--war-accordion-expand-duration', `${this.duration}ms`);
+    set('--war-accordion-easing', this.easing);
+    set('--war-accordion-closed-opacity', this.fade ? '0' : undefined);
+  }
+
   protected override updated(changed: PropertyValues): void {
+    this.#motion();
     if (
       changed.get('expandMode') === 'multiple' &&
       this.expandMode === 'single' &&

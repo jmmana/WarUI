@@ -25,6 +25,14 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  variant?: string;
+  density?: 'compact' | 'comfortable' | 'spacious' | '';
+  elevation?: string;
+  unstyled?: boolean;
+  duration?: number;
+  collapseDuration?: number | undefined;
+  easing?: string;
+  fade?: boolean;
 };
 
 @Component({
@@ -66,6 +74,14 @@ export class WarAccordionList {
   readonly footerField = input<string>();
   readonly expandedField = input<string>();
   readonly emptyText = input<string>();
+  readonly variant = input<string>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious' | ''>();
+  readonly elevation = input<string>();
+  readonly unstyled = input<boolean>();
+  readonly duration = input<number>();
+  readonly collapseDuration = input<number | undefined>();
+  readonly easing = input<string>();
+  readonly fade = input<boolean>();
   readonly expandedChange = output<CustomEvent<unknown>>();
   readonly beforeExpand = output<CustomEvent<unknown>>();
   readonly beforeCollapse = output<CustomEvent<unknown>>();
@@ -109,6 +125,23 @@ export class WarAccordionList {
       if (expandedField !== undefined) control.expandedField = expandedField;
       const emptyText = this.emptyText();
       if (emptyText !== undefined) control.emptyText = emptyText;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const collapseDuration = this.collapseDuration();
+      if (collapseDuration !== undefined)
+        control.collapseDuration = collapseDuration;
+      const easing = this.easing();
+      if (easing !== undefined) control.easing = easing;
+      const fade = this.fade();
+      if (fade !== undefined) control.fade = fade;
     });
   }
 

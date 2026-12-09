@@ -34,6 +34,13 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? IconDecorative { get; set; }
     [Parameter] public string? FooterAlign { get; set; }
     [Parameter] public bool? ShowFooterDivider { get; set; }
+    [Parameter] public JsonElement? Trigger { get; set; }
+    [Parameter] public JsonElement? TriggerZone { get; set; }
+    [Parameter] public double? HoverDelay { get; set; }
+    [Parameter] public JsonElement? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public string? Accent { get; set; }
+    [Parameter] public bool? Ready { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAccordionItemToggle { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? TitleContent { get; set; }
@@ -62,6 +69,10 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["icon-decorative"] = IconDecorative,
         ["footer-align"] = FooterAlign,
         ["show-footer-divider"] = ShowFooterDivider,
+        ["hover-delay"] = HoverDelay,
+        ["easing"] = Easing,
+        ["accent"] = Accent,
+        ["ready"] = Ready,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -96,6 +107,13 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["iconDecorative"] = IconDecorative,
             ["footerAlign"] = FooterAlign,
             ["showFooterDivider"] = ShowFooterDivider,
+            ["trigger"] = Trigger,
+            ["triggerZone"] = TriggerZone,
+            ["hoverDelay"] = HoverDelay,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["accent"] = Accent,
+            ["ready"] = Ready,
         });
     }
 

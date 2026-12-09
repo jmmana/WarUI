@@ -28,6 +28,13 @@ type NativeElement = HTMLElement & {
   iconDecorative?: 'true' | 'false';
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
+  trigger?: WarAccordionTrigger;
+  triggerZone?: WarAccordionTriggerZone;
+  hoverDelay?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  accent?: string;
+  ready?: boolean;
 };
 
 export interface WarAccordionItemProps extends Omit<
@@ -49,6 +56,13 @@ export interface WarAccordionItemProps extends Omit<
   | 'iconDecorative'
   | 'footerAlign'
   | 'showFooterDivider'
+  | 'trigger'
+  | 'triggerZone'
+  | 'hoverDelay'
+  | 'duration'
+  | 'easing'
+  | 'accent'
+  | 'ready'
   | 'onAccordionItemToggle'
   | 'headerContent'
   | 'titleContent'
@@ -75,6 +89,13 @@ export interface WarAccordionItemProps extends Omit<
   iconDecorative?: 'true' | 'false';
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
+  trigger?: WarAccordionTrigger;
+  triggerZone?: WarAccordionTriggerZone;
+  hoverDelay?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  accent?: string;
+  ready?: boolean;
   onAccordionItemToggle?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
   titleContent?: ReactNode;
@@ -105,6 +126,13 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       iconDecorative,
       footerAlign,
       showFooterDivider,
+      trigger,
+      triggerZone,
+      hoverDelay,
+      duration,
+      easing,
+      accent,
+      ready,
       onAccordionItemToggle,
       headerContent,
       titleContent,
@@ -144,6 +172,13 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (footerAlign !== undefined) node.footerAlign = footerAlign;
       if (showFooterDivider !== undefined)
         node.showFooterDivider = showFooterDivider;
+      if (trigger !== undefined) node.trigger = trigger;
+      if (triggerZone !== undefined) node.triggerZone = triggerZone;
+      if (hoverDelay !== undefined) node.hoverDelay = hoverDelay;
+      if (duration !== undefined) node.duration = duration;
+      if (easing !== undefined) node.easing = easing;
+      if (accent !== undefined) node.accent = accent;
+      if (ready !== undefined) node.ready = ready;
       const handleonAccordionItemToggle = (event: Event) => {
         onAccordionItemToggle?.(event as CustomEvent);
       };

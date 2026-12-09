@@ -31,6 +31,14 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? FooterField { get; set; }
     [Parameter] public string? ExpandedField { get; set; }
     [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public string? Elevation { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public JsonElement? CollapseDuration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public bool? Fade { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpandedChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeExpand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeCollapse { get; set; }
@@ -53,6 +61,12 @@ public partial class WarAccordionList : IAsyncDisposable
         ["footer-field"] = FooterField,
         ["expanded-field"] = ExpandedField,
         ["empty-text"] = EmptyText,
+        ["variant"] = Variant,
+        ["elevation"] = Elevation,
+        ["unstyled"] = Unstyled,
+        ["duration"] = Duration,
+        ["easing"] = Easing,
+        ["fade"] = Fade,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -89,6 +103,14 @@ public partial class WarAccordionList : IAsyncDisposable
             ["footerField"] = FooterField,
             ["expandedField"] = ExpandedField,
             ["emptyText"] = EmptyText,
+            ["variant"] = Variant,
+            ["density"] = Density,
+            ["elevation"] = Elevation,
+            ["unstyled"] = Unstyled,
+            ["duration"] = Duration,
+            ["collapseDuration"] = CollapseDuration,
+            ["easing"] = Easing,
+            ["fade"] = Fade,
         });
     }
 

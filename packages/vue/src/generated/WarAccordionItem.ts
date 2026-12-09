@@ -25,6 +25,13 @@ type NativeElement = HTMLElement & {
   iconDecorative?: 'true' | 'false';
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
+  trigger?: WarAccordionTrigger;
+  triggerZone?: WarAccordionTriggerZone;
+  hoverDelay?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  accent?: string;
+  ready?: boolean;
 };
 
 export const WarAccordionItem = defineComponent({
@@ -54,6 +61,13 @@ export const WarAccordionItem = defineComponent({
       >,
     },
     showFooterDivider: { type: Boolean, default: undefined },
+    trigger: { type: null as unknown as PropType<WarAccordionTrigger> },
+    triggerZone: { type: null as unknown as PropType<WarAccordionTriggerZone> },
+    hoverDelay: Number,
+    duration: { type: null as unknown as PropType<number | undefined> },
+    easing: { type: null as unknown as PropType<string | undefined> },
+    accent: String,
+    ready: { type: Boolean, default: undefined },
   },
   emits: {
     'accordion-item-toggle': (event: CustomEvent) =>
@@ -90,6 +104,14 @@ export const WarAccordionItem = defineComponent({
           node.footerAlign = props.footerAlign;
         if (props.showFooterDivider !== undefined)
           node.showFooterDivider = props.showFooterDivider;
+        if (props.trigger !== undefined) node.trigger = props.trigger;
+        if (props.triggerZone !== undefined)
+          node.triggerZone = props.triggerZone;
+        if (props.hoverDelay !== undefined) node.hoverDelay = props.hoverDelay;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.easing !== undefined) node.easing = props.easing;
+        if (props.accent !== undefined) node.accent = props.accent;
+        if (props.ready !== undefined) node.ready = props.ready;
       },
       { flush: 'post' },
     );
