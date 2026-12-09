@@ -35,6 +35,7 @@ const EVENTS = [
   'war-create',
   'war-open',
   'war-close',
+  'war-virtual-range',
 ];
 
 /** Builds the example factory of one listbox element (autocomplete, multi-select). */
@@ -209,4 +210,39 @@ export function remoteCountries(
 /** The inner text input of an autocomplete or multi-select. */
 export function innerInput(field: HTMLElement): HTMLInputElement | null {
   return field.shadowRoot?.querySelector('input') ?? null;
+}
+
+/** The ARIA state of a field: the input, the list, one option and the live region. */
+export function ariaSnapshot(field: HTMLElement) {
+  const root = field.shadowRoot;
+  const input = root?.querySelector('[part=input]');
+  const list = root?.querySelector('[role=listbox]');
+  const option = root?.querySelector('[role=option]');
+  const attrs = (node: Element | null | undefined, names: string[]) =>
+    Object.fromEntries(
+      names.map((name) => [name, node?.getAttribute(name) ?? null]),
+    );
+  return {
+    input: attrs(input, [
+      'role',
+      'aria-label',
+      'aria-autocomplete',
+      'aria-haspopup',
+      'aria-expanded',
+      'aria-controls',
+      'aria-activedescendant',
+      'aria-required',
+      'aria-invalid',
+    ]),
+    listbox: attrs(list, ['role', 'aria-label', 'aria-multiselectable']),
+    firstOption: attrs(option, [
+      'role',
+      'aria-selected',
+      'aria-disabled',
+      'aria-setsize',
+      'aria-posinset',
+    ]),
+    options: root?.querySelectorAll('[role=option]').length ?? 0,
+    status: root?.querySelector('[part=status]')?.textContent?.trim() ?? '',
+  };
 }
