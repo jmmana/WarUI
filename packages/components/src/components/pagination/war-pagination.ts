@@ -1207,6 +1207,93 @@ export class WarPagination extends WarElement {
     return icon;
   }
 
+  private pageText(page: number): string {
+    return this.formatPage?.(page) ?? String(page);
+  }
+
+  private isOff(item: WarPaginationItem): boolean {
+    if (this.disabled || this.loading) return true;
+    if (item.type === 'page') return false;
+    const page = this.clampPage(this.page);
+    const count = this.pageCount;
+    const back = item.type === 'first' || item.type === 'previous';
+    return count < 2 || (back ? page <= 1 : page >= count);
+  }
+
+  private renderEllipsis(item: WarPaginationItem) {
+    const from = item.fromPage ?? 1;
+    const to = item.toPage ?? from;
+    const label = this.localize.message('paginationOmitted', { from, to });
+    const mark = html`<slot name=${item.type}>…</slot>`;
+    if (this.ellipsisAction === 'menu') {
+      const pages = Array.from(
+        { length: Math.min(to - from + 1, 200) },
+        (_, index) => from + index,
+      );
+      return html`<li>
+        <span part="ellipsis"
+          ><select
+            aria-label=${label}
+            ?disabled=${this.disabled || this.loading}
+            @change=${(event: Event) => {
+              const select = event.target as HTMLSelectElement;
+              this.navigate(Number(select.value), 'click');
+              select.value = '';
+            }}
+          >
+            <option value="" selected>…</option>
+            ${pages.map(
+              (page) =>
+                html`<option value=${page}>${this.pageText(page)}</option>`,
+            )}
+          </select></span
+        >
+      </li>`;
+    }
+    if (this.ellipsisAction === 'jump') {
+      const page = this.clampPage(this.page);
+      const target = this.jumpStep
+        ? page + (to < page ? -this.jumpStep : this.jumpStep)
+        : Math.floor((from + to) / 2);
+      return html`<li>
+        <button
+          type="button"
+          part="ellipsis"
+          data-type=${item.type}
+          aria-label=${label}
+          title=${label}
+          ?disabled=${this.disabled || this.loading}
+          @click=${() => this.navigate(target, 'click')}
+        >
+          <span aria-hidden="true">${mark}</span>
+        </button>
+      </li>`;
+    }
+    return html`<li>
+      <span part="ellipsis" aria-hidden="true">${mark}</span
+      ><span class="sr">${label}</span>
+    </li>`;
+  }
+
+  private renderContent(item: WarPaginationItem, current: boolean) {
+    if (this.renderItemContent) return this.renderItemContent(item, current);
+    if (item.type === 'page')
+      return this.variant === 'dots'
+        ? html`<span class="dot" aria-hidden="true"></span>`
+        : this.pageText(item.page ?? 1);
+    const type = item.type as ControlType;
+    const icon = html`<span class="glyph" aria-hidden="true"
+      ><slot name="${type}-icon">${GLYPHS[type]}</slot></span
+    >`;
+    const text = this.localize.message(SHORT[type]);
+    if (this.edgeContent === 'text') return text;
+    if (this.edgeContent === 'both')
+      return type === 'next' || type === 'last'
+        ? html`${text} ${icon}`
+        : html`${icon} ${text}`;
+    return icon;
+  }
+
   private renderItem(item: WarPaginationItem) {
     if (item.type === 'start-ellipsis' || item.type === 'end-ellipsis')
       return this.renderEllipsis(item);

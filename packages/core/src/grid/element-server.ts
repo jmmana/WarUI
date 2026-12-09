@@ -26,6 +26,16 @@ export interface WarGridServerResult<TRow extends object> {
   readonly totalCount: number;
 }
 
+/** What the server pushed after the rows were loaded. */
+export interface WarGridServerChange<TRow extends object> {
+  /** New versions of rows, matched by row id. Unknown ids are ignored. */
+  readonly update?: readonly TRow[];
+  /** New rows. Infinite mode inserts them; the other modes ask again. */
+  readonly add?: readonly TRow[];
+  /** Ids of deleted rows. */
+  readonly remove?: readonly (string | number)[];
+}
+
 export interface WarGridServerData<TRow extends object> {
   readonly load: (
     request: WarGridServerRequest,
@@ -34,6 +44,27 @@ export interface WarGridServerData<TRow extends object> {
   readonly pageSize?: number;
   /** Wait after the last filter keystroke. Defaults to 250 ms. */
   readonly debounceMs?: number;
+  /**
+   * `pages` (default) shows a pager. `infinite` appends the next block while
+   * scrolling. `window` sizes the scrollbar to `totalCount` and loads only the
+   * blocks in view. In both, `pageIndex` is the block number.
+   */
+  readonly mode?: 'pages' | 'infinite' | 'window';
+  /** Rows per request in `infinite` and `window`. Defaults to 100. */
+  readonly blockSize?: number;
+  /** Blocks kept in memory in `window` mode. Defaults to 20. */
+  readonly maxCachedBlocks?: number;
+  /** Where `infinite` mode puts pushed rows. Defaults to `start`. */
+  readonly addAt?: 'start' | 'end';
+  /**
+   * Opens a stream (WebSocket, SSE, polling) and returns its cleanup. Pushes
+   * are applied together every `flushMs`.
+   */
+  readonly subscribe?: (
+    push: (change: WarGridServerChange<TRow>) => void,
+  ) => (() => void) | void;
+  /** Defaults to 100 ms. */
+  readonly flushMs?: number;
 }
 
 export interface WarGridServerState {
@@ -42,6 +73,8 @@ export interface WarGridServerState {
   readonly pageIndex: number;
   readonly pageSize: number;
   readonly totalCount: number;
+  /** Rows currently in memory, in `infinite` and `window` modes. */
+  readonly loadedCount?: number;
 }
 
 export interface ElementServerHost<TRow extends object> {
@@ -54,6 +87,9 @@ export interface ElementServerHost<TRow extends object> {
   };
   readonly texts: () => WarGridTexts;
   readonly changed: (state: WarGridServerState) => void;
+  readonly idOf: (row: TRow) => string | undefined;
+  /** Height of the scrolling area, for blocks to load before layout. */
+  readonly height: () => number;
 }
 
 export interface ElementServer {
@@ -61,6 +97,9 @@ export interface ElementServer {
   /** Asks for the first page again after the filters changed. */
   filtersChanged(): void;
   destroy(): void;
+  /** Rows to draw in `window` mode, with placeholders for the missing ones. */
+  rows?(): readonly object[];
+  isPlaceholder?(row: object): boolean;
 }
 
 export function mountElementServer<TRow extends object>(
@@ -116,6 +155,14 @@ export function mountElementServer<TRow extends object>(
     retry.hidden = !failed;
     frame.setAttribute('aria-busy', String(state.loading));
   };
+  const stream = openStream(data, (changes) => {
+    const merged = mergeChanges(api.getState().rows, changes, host.idOf);
+    if (merged.updated) {
+      api.setRows(merged.rows);
+      api.flush();
+    }
+    if (merged.shifted) void query.refresh();
+  });
   const off = query.subscribe!(() => {
     draw();
     host.changed(query.getState());
@@ -133,10 +180,61 @@ export function mountElementServer<TRow extends object>(
     },
     destroy() {
       clearTimeout(timer);
+      stream();
       off();
       query.dispose();
       overlay.remove();
       frame.removeAttribute('aria-busy');
     },
   };
+}
+
+/** Subscribes to `data.subscribe` and hands over the pushes in batches. */
+export function openStream<TRow extends object>(
+  data: WarGridServerData<TRow>,
+  apply: (changes: readonly WarGridServerChange<TRow>[]) => void,
+): () => void {
+  let queue: WarGridServerChange<TRow>[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
+  const close = data.subscribe?.((change) => {
+    if (closed) return;
+    queue.push(change);
+    timer ??= setTimeout(() => {
+      timer = undefined;
+      const batch = queue;
+      queue = [];
+      apply(batch);
+    }, data.flushMs ?? 100);
+  });
+  return () => {
+    closed = true;
+    clearTimeout(timer);
+    close?.();
+  };
+}
+
+/** Applies the updates in place and says whether rows were added or removed. */
+export function mergeChanges<TRow extends object>(
+  rows: readonly TRow[],
+  changes: readonly WarGridServerChange<TRow>[],
+  idOf: (row: TRow) => string | undefined,
+): { rows: TRow[]; updated: boolean; shifted: boolean } {
+  const next = new Map<string, TRow>();
+  let shifted = false;
+  for (const change of changes) {
+    for (const row of change.update ?? []) {
+      const id = idOf(row);
+      if (id !== undefined) next.set(id, row);
+    }
+    if (change.add?.length || change.remove?.length) shifted = true;
+  }
+  let updated = false;
+  const merged = rows.map((row) => {
+    const found = next.get(idOf(row) ?? '');
+    if (found === undefined) return row;
+    updated = true;
+    return found;
+  });
+  return { rows: merged, updated, shifted };
 }

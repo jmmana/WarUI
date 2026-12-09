@@ -35,6 +35,8 @@ type NativeElement = HTMLElement & {
   noZero?: boolean;
   stepMultiple?: number | undefined;
   maxIntegerDigits?: number | undefined;
+  liveFormat?: boolean;
+  scrub?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -224,6 +226,8 @@ export const WarCurrencyInput = defineComponent({
     noZero: { type: Boolean, default: undefined },
     stepMultiple: { type: null as unknown as PropType<number | undefined> },
     maxIntegerDigits: { type: null as unknown as PropType<number | undefined> },
+    liveFormat: { type: Boolean, default: undefined },
+    scrub: { type: Boolean, default: undefined },
     minorUnits: { type: null as unknown as PropType<number | null> },
     money: { type: null as unknown as PropType<WarCurrencyInputMoney | null> },
     format: {
@@ -499,6 +503,8 @@ export const WarCurrencyInput = defineComponent({
           node.stepMultiple = props.stepMultiple;
         if (props.maxIntegerDigits !== undefined)
           node.maxIntegerDigits = props.maxIntegerDigits;
+        if (props.liveFormat !== undefined) node.liveFormat = props.liveFormat;
+        if (props.scrub !== undefined) node.scrub = props.scrub;
         if (props.minorUnits !== undefined) node.minorUnits = props.minorUnits;
         if (props.money !== undefined) node.money = props.money;
         if (props.format !== undefined) node.format = props.format;

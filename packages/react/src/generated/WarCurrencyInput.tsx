@@ -37,6 +37,8 @@ type NativeElement = HTMLElement & {
   noZero?: boolean;
   stepMultiple?: number | undefined;
   maxIntegerDigits?: number | undefined;
+  liveFormat?: boolean;
+  scrub?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -212,6 +214,8 @@ export interface WarCurrencyInputProps extends Omit<
   | 'noZero'
   | 'stepMultiple'
   | 'maxIntegerDigits'
+  | 'liveFormat'
+  | 'scrub'
   | 'minorUnits'
   | 'money'
   | 'format'
@@ -380,6 +384,8 @@ export interface WarCurrencyInputProps extends Omit<
   noZero?: boolean;
   stepMultiple?: number | undefined;
   maxIntegerDigits?: number | undefined;
+  liveFormat?: boolean;
+  scrub?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -558,6 +564,8 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       noZero,
       stepMultiple,
       maxIntegerDigits,
+      liveFormat,
+      scrub,
       minorUnits,
       money,
       format,
@@ -741,6 +749,8 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       if (stepMultiple !== undefined) node.stepMultiple = stepMultiple;
       if (maxIntegerDigits !== undefined)
         node.maxIntegerDigits = maxIntegerDigits;
+      if (liveFormat !== undefined) node.liveFormat = liveFormat;
+      if (scrub !== undefined) node.scrub = scrub;
       if (minorUnits !== undefined) node.minorUnits = minorUnits;
       if (money !== undefined) node.money = money;
       if (format !== undefined) node.format = format;

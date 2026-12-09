@@ -40,6 +40,8 @@ type NativeElement = HTMLElement & {
   noZero?: boolean;
   stepMultiple?: number | undefined;
   maxIntegerDigits?: number | undefined;
+  liveFormat?: boolean;
+  scrub?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -240,6 +242,8 @@ export class WarCurrencyInput implements ControlValueAccessor {
   readonly noZero = input<boolean>();
   readonly stepMultiple = input<number | undefined>();
   readonly maxIntegerDigits = input<number | undefined>();
+  readonly liveFormat = input<boolean>();
+  readonly scrub = input<boolean>();
   readonly minorUnits = input<number | null>();
   readonly money = input<WarCurrencyInputMoney | null>();
   readonly format = input<
@@ -456,6 +460,10 @@ export class WarCurrencyInput implements ControlValueAccessor {
       const maxIntegerDigits = this.maxIntegerDigits();
       if (maxIntegerDigits !== undefined)
         control.maxIntegerDigits = maxIntegerDigits;
+      const liveFormat = this.liveFormat();
+      if (liveFormat !== undefined) control.liveFormat = liveFormat;
+      const scrub = this.scrub();
+      if (scrub !== undefined) control.scrub = scrub;
       const minorUnits = this.minorUnits();
       if (minorUnits !== undefined) control.minorUnits = minorUnits;
       const money = this.money();

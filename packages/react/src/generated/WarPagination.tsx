@@ -399,6 +399,35 @@ export interface WarPaginationProps extends Omit<
   onLocaleError?: (
     event: CustomEvent<{ locale: string; error: unknown }>,
   ) => void;
+  onPageSizeChange?: (
+    event: CustomEvent<{
+      pageSize: number;
+      previousPageSize: number;
+      page: number;
+      all: boolean;
+    }>,
+  ) => void;
+  onChange?: (
+    event: CustomEvent<WarPaginationState & { reasons: string[] }>,
+  ) => void;
+  onBeforeChange?: (event: CustomEvent<WarPaginationBeforeChange>) => void;
+  onChangeCancelled?: (event: CustomEvent<{ page: number }>) => void;
+  onGuardStart?: (event: CustomEvent<{ page: number }>) => void;
+  onGuardEnd?: (event: CustomEvent<{ page: number; allowed: boolean }>) => void;
+  onRangeChange?: (event: CustomEvent<WarPaginationRangeInfo>) => void;
+  onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  onJump?: (event: CustomEvent<{ requested: number; page: number }>) => void;
+  onJumpError?: (
+    event: CustomEvent<{ value: string; message: string }>,
+  ) => void;
+  onLoad?: (event: CustomEvent<{ page: number; pageSize: number }>) => void;
+  onLoaded?: (event: CustomEvent<{ page: number }>) => void;
+  onLoadError?: (event: CustomEvent<{ page: number; error: unknown }>) => void;
+  onStaleResponse?: (event: CustomEvent<{ page: number }>) => void;
+  onCacheHit?: (event: CustomEvent<{ page: number }>) => void;
+  onPrefetch?: (event: CustomEvent<{ page: number }>) => void;
+  onRefresh?: (event: CustomEvent<WarPaginationState>) => void;
+  onRestored?: (event: CustomEvent<{ page: number; pageSize: number }>) => void;
   onPageCorrected?: (
     event: CustomEvent<{ requested: number; applied: number }>,
   ) => void;
