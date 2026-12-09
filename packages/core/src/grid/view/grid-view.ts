@@ -84,6 +84,16 @@ export const defaultGridViewTexts: GridViewTexts = {
   pagerStatus: defaultGridPagerTexts.status,
 };
 
+/** Editor of a column. Dates are `YYYY-MM-DD` text. */
+export interface GridViewEditor {
+  readonly type:
+    'text' | 'number' | 'date' | 'select' | 'checkbox' | 'textarea';
+  /** Choices of a `select`. */
+  readonly options?: readonly (
+    string | { readonly value: string; readonly label: string }
+  )[];
+}
+
 export interface GridViewOptions<TRow extends object> {
   /** Accessible name of the element with role="grid". */
   readonly label: string;
@@ -97,6 +107,10 @@ export interface GridViewOptions<TRow extends object> {
   readonly height?: number;
   /** Row selection on click and Space. Defaults to 'multiple'. */
   readonly selection?: GridViewSelectionMode;
+  /** Input of a column's editor. Columns without one edit as text. */
+  readonly editorFor?: (columnId: string) => GridViewEditor | undefined;
+  /** Name shown over adjacent columns that share it. */
+  readonly headerGroup?: (columnId: string) => string | undefined;
   /** Column ids that open an inline editor, or true for every column with a plain field. */
   readonly editable?: readonly string[] | boolean;
   /** Row id for a row. By default the grid's own ids are found from `row.id` or the source position. */
@@ -372,7 +386,7 @@ export function mountGridView<TRow extends object>(
     | {
         rowId: string;
         columnId: string;
-        input: HTMLInputElement;
+        input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
         invalid: boolean;
       }
     | undefined;
@@ -560,6 +574,15 @@ export function mountGridView<TRow extends object>(
       grid && !disposedGrid ? safe(() => grid?.getSortModel() ?? [], []) : [];
     head.style.inlineSize = `${totalWidth()}px`;
     const focusedBefore = doc.activeElement;
+    const groups = columns.map((column) => options.headerGroup?.(column.id));
+    const side = (index: number) => options.pinned?.()[columns[index]!.id];
+    // Adjacent columns of one group share a band, unless pinning splits them.
+    const joins = (left: number, right: number) =>
+      left >= 0 &&
+      right < columns.length &&
+      groups[left] !== undefined &&
+      groups[left] === groups[right] &&
+      side(left) === side(right);
     head.replaceChildren(
       ...columns.map((column, index) => {
         const cell = doc.createElement('div');
@@ -574,6 +597,24 @@ export function mountGridView<TRow extends object>(
         label.className = 'wg-label';
         label.textContent = headerOf(column);
         cell.append(label);
+        if (groups.some(Boolean)) {
+          cell.classList.add('wg-grouped');
+          const name = groups[index];
+          if (name) {
+            cell.setAttribute('aria-description', name);
+            if (!joins(index - 1, index)) {
+              let width = widthOf(column);
+              for (let next = index + 1; joins(next - 1, next); next++)
+                width += widthOf(columns[next]!);
+              const band = doc.createElement('span');
+              band.className = 'wg-hgroup';
+              band.setAttribute('aria-hidden', 'true');
+              band.textContent = name;
+              band.style.inlineSize = `${width}px`;
+              cell.append(band);
+            }
+          }
+        }
         if (allowed.has(column.id) && editing) {
           const pen = icon(doc, ICON_PEN, 'wg-edit-mark');
           cell.title = texts.editableHeader(headerOf(column));
@@ -1112,22 +1153,25 @@ export function mountGridView<TRow extends object>(
     }
     if (!started) return false;
     const state = editing.getEditingCell();
-    const input = doc.createElement('input');
-    input.className = 'wg-editor';
-    input.type = 'text';
-    input.value = seed ?? state?.value ?? '';
+    const kind = options.editorFor?.(column.id);
+    const input = editorControl(doc, kind, seed ?? state?.value ?? '');
     input.setAttribute('aria-label', texts.editorLabel(headerOf(column), id));
-    if (seed !== undefined) editing.setEditorValue(seed);
+    // What the control accepted, which for a typed one may differ from the key.
+    if (seed !== undefined) editing.setEditorValue(editorText(input));
     input.addEventListener('input', () => {
-      editing?.setEditorValue(input.value);
+      editing?.setEditorValue(editorText(input));
       if (editor) {
         editor.invalid = false;
         input.closest('[role=gridcell]')?.removeAttribute('aria-invalid');
       }
     });
-    input.addEventListener('keydown', (event) => {
+    input.addEventListener('keydown', (pressed) => {
+      const event = pressed as KeyboardEvent;
       event.stopPropagation();
-      if (event.key === 'Enter') {
+      if (
+        event.key === 'Enter' &&
+        !(kind?.type === 'textarea' && event.shiftKey)
+      ) {
         event.preventDefault();
         // Move to the row that was below (or above) before the commit, even if a sort moves the edited row.
         const neighbour = ids[active.row + (event.shiftKey ? -1 : 1)];
@@ -1154,6 +1198,9 @@ export function mountGridView<TRow extends object>(
     ensureVisible();
     renderRows(true);
     input.focus({ preventScroll: true });
+    if (!('setSelectionRange' in input)) return true;
+    // Number, date and checkbox inputs have no text selection.
+    if (input.type !== 'text' && input.type !== 'textarea') return true;
     if (seed === undefined) input.select();
     else input.setSelectionRange(input.value.length, input.value.length);
     return true;
@@ -1176,7 +1223,7 @@ export function mountGridView<TRow extends object>(
       options.onEditRejected?.({
         rowId: current.rowId,
         columnId: current.columnId,
-        text: current.input.value,
+        text: editorText(current.input),
       });
       return false;
     }
@@ -1477,3 +1524,49 @@ function safe<T>(read: () => T, fallback: T): T {
     return fallback;
   }
 }
+
+function editorControl(
+  doc: Document,
+  kind: GridViewEditor | undefined,
+  value: string,
+): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
+  if (kind?.type === 'select') {
+    const select = doc.createElement('select');
+    select.className = 'wg-editor';
+    const choices = (kind.options ?? []).map((choice) =>
+      typeof choice === 'string' ? { value: choice, label: choice } : choice,
+    );
+    // A value outside the choices stays until another one is picked.
+    if (!choices.some((choice) => choice.value === value))
+      choices.unshift({ value, label: value });
+    for (const choice of choices) {
+      const option = doc.createElement('option');
+      option.value = choice.value;
+      option.textContent = choice.label;
+      select.append(option);
+    }
+    select.value = value;
+    return select;
+  }
+  if (kind?.type === 'textarea') {
+    const area = doc.createElement('textarea');
+    area.className = 'wg-editor wg-editor-popup';
+    area.value = value;
+    return area;
+  }
+  const input = doc.createElement('input');
+  input.className = 'wg-editor';
+  input.type = kind?.type ?? 'text';
+  if (input.type === 'checkbox') {
+    input.classList.add('wg-editor-check');
+    input.checked = value === 'true';
+  } else input.value = value;
+  return input;
+}
+
+const editorText = (
+  control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
+): string =>
+  control.type === 'checkbox'
+    ? String((control as HTMLInputElement).checked)
+    : control.value;

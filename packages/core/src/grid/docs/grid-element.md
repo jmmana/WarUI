@@ -251,3 +251,26 @@ loading or error overlay with a retry covers the grid, `war-server-state-change`
 reports each step and `refreshServerData()` asks again. Not combined with an
 external `grid`, `grouping` or `treeData`. Scrolling through unloaded windows is
 not on the element yet: use `createGrid` with `rowModel: 'remote'`.
+
+## Typed editors and column groups
+
+An `editable` column picks its input with `editor`: `text` (default), `number`,
+`date` (values are `YYYY-MM-DD` text), `select` (with `editorOptions`),
+`checkbox` or `textarea`, which opens as a popup where Shift+Enter adds a line.
+Number and boolean values keep their type.
+
+Adjacent columns with the same `group` share one header over them. There is one
+level of groups, without collapsing.
+
+```ts
+grid.columns = [
+  {
+    id: 'state',
+    field: 'state',
+    group: 'Assignment',
+    editable: true,
+    editor: 'select',
+    editorOptions: ['Open', 'Done'],
+  },
+];
+```

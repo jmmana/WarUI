@@ -99,6 +99,12 @@ export const gridViewCss = /* css */ `
 .wg-cell.changed { box-shadow: inset 0 -2px 0 var(--wg-danger); }
 .wg-editor { all: unset; box-sizing: border-box; inline-size: 100%; block-size: calc(100% - 6px); padding-inline: 6px; border-radius: 4px; background: var(--wg-bg); color: var(--wg-fg); box-shadow: inset 0 0 0 2px var(--wg-accent); font: inherit; }
 .wg-cell.num .wg-editor { text-align: end; }
+.wg-cell:has(.wg-editor-popup) { overflow: visible; z-index: 4; }
+.wg-editor.wg-editor-popup { position: absolute; z-index: 5; inline-size: 280px; block-size: 110px; padding: 6px; white-space: pre-wrap; overflow: auto; box-shadow: 0 0 0 2px var(--wg-accent), 0 8px 24px color-mix(in srgb, var(--wg-fg) 30%, transparent); }
+.wg-editor.wg-editor-check { all: revert; inline-size: 18px; block-size: 18px; margin: auto; accent-color: var(--wg-accent); }
+select.wg-editor { cursor: pointer; }
+.wg-head .wg-hcell.wg-grouped { block-size: calc(var(--wg-row-h) + 32px); padding-block-start: 26px; }
+.wg-hgroup { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 1; box-sizing: border-box; block-size: 24px; line-height: 24px; padding-inline: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-weight: 600; background: var(--wg-head-bg); border-block-end: 1px solid var(--wg-line); border-inline-end: 1px solid var(--wg-strong-line); }
 .wg-cell[aria-invalid='true'] .wg-editor { box-shadow: inset 0 0 0 2px var(--wg-danger); }
 .wg-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--wg-bg) 82%, transparent); color: var(--wg-fg); font-weight: 600; z-index: 3; }
 .wg-server-overlay { align-content: center; gap: 8px; }

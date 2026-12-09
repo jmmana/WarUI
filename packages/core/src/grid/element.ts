@@ -85,6 +85,7 @@ import {
   type GridView,
   type GridViewEdit,
   type GridViewOptions,
+  type GridViewEditor,
 } from './view/grid-view.js';
 
 type Row = Record<string, unknown>;
@@ -112,6 +113,12 @@ export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   readonly editable?: boolean;
   /** Keeps the column visible while the grid scrolls sideways. */
   readonly pinned?: 'left' | 'right';
+  /** Header shown over adjacent columns with the same name. */
+  readonly group?: string;
+  /** Editor of an `editable` column: `text` (default), `number`, `date`, `select`, `checkbox` or `textarea`. */
+  readonly editor?: GridViewEditor['type'];
+  /** Choices of a `select` editor. */
+  readonly editorOptions?: GridViewEditor['options'];
   /** Aggregate shown on group rows when `grouping` is set: `sum`, `avg`, `min`, `max`, `count`, `first`, `last`... */
   readonly aggregate?: AggregateSpec;
   /** Set false to keep the column out of grouping (no menu entry). */
@@ -1566,8 +1573,18 @@ function createClass(): CustomElementConstructor {
       const tracking = this.tracking;
       const idOf = (row: Row) =>
         this.idOf(row, grid.getState().rows.indexOf(row));
+      const byId = new Map(definitions.map((column) => [column.id, column]));
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
+        ...(definitions.some((column) => column.group) && {
+          headerGroup: (id: string) => byId.get(id)?.group,
+        }),
+        editorFor: (id: string) => {
+          const column = byId.get(id);
+          return column?.editor
+            ? { type: column.editor, options: column.editorOptions }
+            : undefined;
+        },
         ...(hasPinned && { pinned: () => pinned }),
         ...merged,
         texts,
@@ -1820,6 +1837,9 @@ function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   delete copy['groupable'];
   delete copy['editable'];
   delete copy['pinned'];
+  delete copy['group'];
+  delete copy['editor'];
+  delete copy['editorOptions'];
   return copy as unknown as ColumnDef<Row>;
 }
 
