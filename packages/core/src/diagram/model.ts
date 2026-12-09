@@ -1,3 +1,5 @@
+import type { DiagramNodeStyle } from './style.js';
+
 /** JSON-compatible value stored by a diagram. */
 export type DiagramJsonValue =
   | null
@@ -35,11 +37,6 @@ export type DiagramCornerRadiusValue = number | string;
 export type DiagramCornerRadius =
   DiagramCornerRadiusValue | DiagramCornerRadiusValue[];
 
-/** Serializable appearance of one node. Unset values come from the theme. */
-export interface DiagramNodeStyle {
-  cornerRadius?: DiagramCornerRadius;
-}
-
 /** Outline of a `path` shape, drawn in its own view box. */
 export interface DiagramNodePath {
   d: string;
@@ -59,6 +56,10 @@ export interface DiagramNode extends DiagramRect {
   /** Outline of the `path` shape. */
   path?: DiagramNodePath;
   style?: DiagramNodeStyle;
+  /** Named style classes applied in order, see `styleClasses`. */
+  classes?: string[];
+  /** A disabled node takes the `disabled` state style. */
+  disabled?: boolean;
   minWidth?: number;
   minHeight?: number;
   maxWidth?: number;

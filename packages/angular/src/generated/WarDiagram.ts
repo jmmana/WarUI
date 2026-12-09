@@ -12,6 +12,8 @@ import type {
   DiagramConnector,
   DiagramModel,
   DiagramNode,
+  DiagramNodeState,
+  DiagramNodeStyle,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 
@@ -54,6 +56,11 @@ type NativeElement = HTMLElement & {
   motionDuration?: number;
   motionEasing?: string;
   showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -71,6 +78,7 @@ type NativeElement = HTMLElement & {
       (war-node-move)="handleonNodeMove($event)"
       (war-node-resize)="handleonNodeResize($event)"
       (war-shape-change)="handleonShapeChange($event)"
+      (war-node-state-change)="handleonNodeStateChange($event)"
     >
     </war-diagram>
   `,
@@ -115,6 +123,11 @@ export class WarDiagram {
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
   readonly showAnchors = input<boolean>();
+  readonly styleClasses = input<Record<string, DiagramNodeStyle>>();
+  readonly shapeDefaults = input<Record<string, DiagramNodeStyle>>();
+  readonly highlightedIds = input<string[]>();
+  readonly renderShadows = input<boolean>();
+  readonly highContrast = input<'auto' | 'on' | 'off'>();
   readonly nodes = input<DiagramNode[]>();
   readonly connectors = input<DiagramConnector[]>();
   readonly viewportChange = output<
@@ -137,6 +150,8 @@ export class WarDiagram {
     output<
       CustomEvent<{ id: string; previous: string | null; shape: string | null }>
     >();
+  readonly nodeStateChange =
+    output<CustomEvent<{ id: string; states: DiagramNodeState[] }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -225,6 +240,16 @@ export class WarDiagram {
       if (motionEasing !== undefined) control.motionEasing = motionEasing;
       const showAnchors = this.showAnchors();
       if (showAnchors !== undefined) control.showAnchors = showAnchors;
+      const styleClasses = this.styleClasses();
+      if (styleClasses !== undefined) control.styleClasses = styleClasses;
+      const shapeDefaults = this.shapeDefaults();
+      if (shapeDefaults !== undefined) control.shapeDefaults = shapeDefaults;
+      const highlightedIds = this.highlightedIds();
+      if (highlightedIds !== undefined) control.highlightedIds = highlightedIds;
+      const renderShadows = this.renderShadows();
+      if (renderShadows !== undefined) control.renderShadows = renderShadows;
+      const highContrast = this.highContrast();
+      if (highContrast !== undefined) control.highContrast = highContrast;
       const nodes = this.nodes();
       if (nodes !== undefined) control.nodes = nodes;
       const connectors = this.connectors();
@@ -272,5 +297,14 @@ export class WarDiagram {
     }>;
 
     this.shapeChange.emit(customEvent);
+  }
+
+  protected handleonNodeStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      states: DiagramNodeState[];
+    }>;
+
+    this.nodeStateChange.emit(customEvent);
   }
 }

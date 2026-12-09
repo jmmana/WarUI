@@ -53,6 +53,11 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public double? MotionDuration { get; set; }
     [Parameter] public string? MotionEasing { get; set; }
     [Parameter] public bool? ShowAnchors { get; set; }
+    [Parameter] public JsonElement? StyleClasses { get; set; }
+    [Parameter] public JsonElement? ShapeDefaults { get; set; }
+    [Parameter] public JsonElement? HighlightedIds { get; set; }
+    [Parameter] public bool? RenderShadows { get; set; }
+    [Parameter] public string? HighContrast { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
     [Parameter] public JsonElement? Connectors { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
@@ -60,6 +65,7 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShapeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeStateChange { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -95,6 +101,8 @@ public partial class WarDiagram : IAsyncDisposable
         ["motion-duration"] = MotionDuration,
         ["motion-easing"] = MotionEasing,
         ["show-anchors"] = ShowAnchors,
+        ["render-shadows"] = RenderShadows,
+        ["high-contrast"] = HighContrast,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -110,6 +118,7 @@ public partial class WarDiagram : IAsyncDisposable
                 ["war-node-move"] = nameof(ReceiveOnNodeMove),
                 ["war-node-resize"] = nameof(ReceiveOnNodeResize),
                 ["war-shape-change"] = nameof(ReceiveOnShapeChange),
+                ["war-node-state-change"] = nameof(ReceiveOnNodeStateChange),
             });
         }
 
@@ -152,6 +161,11 @@ public partial class WarDiagram : IAsyncDisposable
             ["motionDuration"] = MotionDuration,
             ["motionEasing"] = MotionEasing,
             ["showAnchors"] = ShowAnchors,
+            ["styleClasses"] = StyleClasses,
+            ["shapeDefaults"] = ShapeDefaults,
+            ["highlightedIds"] = HighlightedIds,
+            ["renderShadows"] = RenderShadows,
+            ["highContrast"] = HighContrast,
             ["nodes"] = Nodes,
             ["connectors"] = Connectors,
         });
@@ -185,6 +199,12 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnShapeChange(JsonElement detail)
     {
         await OnShapeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeStateChange(JsonElement detail)
+    {
+        await OnNodeStateChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -4,6 +4,7 @@ import type {
   DiagramPoint,
   DiagramRect,
 } from './model.js';
+import type { DiagramNodeStyle } from './style.js';
 import {
   flattenDiagramPath,
   getDiagramPathBounds,
@@ -69,6 +70,8 @@ export interface DiagramShapeDefinition {
   params?: Readonly<Record<string, DiagramShapeParam>>;
   /** Whether `style.cornerRadius` applies to this shape. */
   cornerRadius?: boolean;
+  /** Style every node of this shape starts from. */
+  defaultStyle?: DiagramNodeStyle;
   meta?: DiagramShapeMeta;
 }
 

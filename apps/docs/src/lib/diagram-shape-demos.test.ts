@@ -4,6 +4,7 @@ import {
   diagramShapeDemos,
   type DiagramDemoElement,
 } from './diagram-shape-demos.js';
+import { diagramStyleDemos } from './diagram-style-demos.js';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
@@ -11,13 +12,15 @@ const modules = import.meta.glob<{ default: Example }>(
   { eager: true },
 );
 
+const demos = { ...diagramShapeDemos, ...diagramStyleDemos };
+
 afterEach(() => document.body.replaceChildren());
 
 async function show(
   id: string,
   values: Record<string, string | number | boolean> = {},
 ): Promise<{ target: HTMLElement; diagram: DiagramDemoElement }> {
-  const example = diagramShapeDemos[id]!;
+  const example = demos[id]!;
   const target = document.createElement('div');
   document.body.append(target);
   await example.render(target, {
@@ -39,7 +42,7 @@ const shapes = (diagram: DiagramDemoElement) =>
 test('DIAG-A02 every example file renders the real element and has copyable source', async () => {
   const examples = Object.values(modules).map((module) => module.default);
   expect(examples.map((example) => example.featureId).sort()).toEqual(
-    Object.keys(diagramShapeDemos)
+    Object.keys(demos)
       .map((id) => `DIAG-${id}`)
       .sort(),
   );

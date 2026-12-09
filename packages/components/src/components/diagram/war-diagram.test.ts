@@ -742,3 +742,305 @@ test('DIAG-A02-F23 ends connectors on shape outlines and shows anchors on reques
   expect(element.intersectShapeOutline('missing', { x: 0, y: 0 })).toBeNull();
   expect(WarDiagram.validatePath('M0 0L4 4Z')).toEqual({ valid: true });
 });
+
+// Colours below are system colours and tokens: component sources hold no colour literals.
+const nodePath = (element: WarDiagram, id: string) =>
+  shapeOf(element, id).querySelector<SVGPathElement>('[part="node"]')!;
+
+test('DIAG-A02-F04 and F06 apply fill, opacity and stroke styles and ignore unsafe paint', async () => {
+  const element = await mount();
+  element.nodes = [
+    {
+      id: 'a',
+      style: {
+        fill: 'var(--amber)',
+        fillOpacity: 0.5,
+        opacity: 0.8,
+        stroke: 'Highlight',
+        strokeWidth: 4,
+        strokeDasharray: [6, 3],
+        strokeLinecap: 'round',
+        strokeLinejoin: 'bevel',
+        strokeOpacity: 0.9,
+        color: 'ButtonText',
+      },
+    },
+    { id: 'hollow', x: 200, style: { fill: 'none' } },
+    {
+      id: 'ghost',
+      x: 400,
+      style: { fill: 'none', hitTestTransparentFill: false },
+    },
+    {
+      id: 'unsafe',
+      x: 600,
+      style: {
+        fill: 'url(https://example.test/a.svg#x)',
+        stroke: 'Mark; fill: LinkText',
+      },
+    },
+  ];
+  await element.updateComplete;
+  const style = nodePath(element, 'a').style;
+  expect(style.fill).toBe('var(--amber)');
+  expect(style.getPropertyValue('fill-opacity')).toBe('0.5');
+  expect(style.stroke).toBe('Highlight');
+  expect(style.getPropertyValue('stroke-width')).toBe('4');
+  expect(style.getPropertyValue('stroke-dasharray')).toBe('6 3');
+  expect(style.getPropertyValue('stroke-linecap')).toBe('round');
+  expect(style.getPropertyValue('stroke-linejoin')).toBe('bevel');
+  expect(style.getPropertyValue('stroke-opacity')).toBe('0.9');
+  expect((shapeOf(element, 'a') as unknown as SVGGElement).style.opacity).toBe(
+    '0.8',
+  );
+  expect(
+    shapeOf(element, 'a').querySelector<SVGTextElement>('.node-label')!.style
+      .fill,
+  ).toBe('ButtonText');
+  // A transparent interior stays clickable unless the style opts out.
+  expect(
+    nodePath(element, 'hollow').style.getPropertyValue('pointer-events'),
+  ).toBe('all');
+  expect(
+    nodePath(element, 'ghost').style.getPropertyValue('pointer-events'),
+  ).toBe('visibleStroke');
+  expect(nodePath(element, 'unsafe').getAttribute('style') ?? '').toBe('');
+});
+
+test('DIAG-A02-F05 and F07 define gradients, patterns and shadows once and reference them', async () => {
+  const element = await mount();
+  const gradient = {
+    type: 'linear' as const,
+    angle: 90,
+    stops: [
+      { offset: 0, color: 'Mark' },
+      { offset: 1, color: 'LinkText' },
+    ],
+  };
+  const shadow = {
+    offsetY: 4,
+    blur: 8,
+    spread: 2,
+    color: 'CanvasText',
+    opacity: 0.3,
+  };
+  element.nodes = [
+    { id: 'a', style: { fill: gradient, shadow } },
+    { id: 'b', x: 200, style: { fill: gradient, shadow } },
+    {
+      id: 'c',
+      x: 400,
+      style: { fill: { type: 'radial', stops: gradient.stops } },
+    },
+    {
+      id: 'd',
+      x: 600,
+      style: {
+        fill: {
+          type: 'pattern',
+          pattern: 'hatch',
+          color: 'GrayText',
+          background: 'Canvas',
+          scale: 2,
+        },
+      },
+    },
+    {
+      id: 'e',
+      x: 800,
+      style: { fill: { type: 'pattern', pattern: 'nope' }, shadow: false },
+    },
+  ];
+  await element.updateComplete;
+  const root = element.shadowRoot!;
+  expect(root.querySelectorAll('defs linearGradient')).toHaveLength(1);
+  expect(
+    root
+      .querySelector('defs linearGradient')!
+      .getAttribute('gradientTransform'),
+  ).toBe('rotate(90 0.5 0.5)');
+  expect(root.querySelectorAll('defs linearGradient stop')).toHaveLength(2);
+  expect(root.querySelectorAll('defs radialGradient')).toHaveLength(1);
+  expect(root.querySelectorAll('defs filter')).toHaveLength(1);
+  expect(
+    root.querySelector('defs filter feMorphology')!.getAttribute('radius'),
+  ).toBe('2');
+  const reference = (target: Element | null) =>
+    root.querySelector(`#${target!.id}`);
+  const fillOf = (id: string) =>
+    nodePath(element, id).style.fill.replace(/["']/g, '');
+  expect(fillOf('a')).toBe(fillOf('b'));
+  expect(fillOf('a')).toBe(
+    `url(#${root.querySelector('defs linearGradient')!.id})`,
+  );
+  expect(
+    reference(root.querySelector('defs pattern'))!.getAttribute(
+      'patternTransform',
+    ),
+  ).toBe('scale(2)');
+  expect(nodePath(element, 'd').classList.contains('patterned')).toBe(true);
+  expect(
+    root.querySelector<SVGPathElement>('defs pattern .pattern-ink')!.style
+      .stroke,
+  ).toBe('GrayText');
+  expect(
+    (shapeOf(element, 'a') as unknown as SVGGElement).style.filter,
+  ).toContain('url(');
+  expect(nodePath(element, 'e').getAttribute('style') ?? '').toBe('');
+  expect(WarDiagram.patterns.list()).toContain('dots');
+  element.renderShadows = false;
+  await element.updateComplete;
+  expect(root.querySelectorAll('defs filter')).toHaveLength(0);
+});
+
+test('DIAG-A02-F06 draws inside and outside strokes with a clip path and a mask', async () => {
+  const element = await mount();
+  element.nodes = [
+    { id: 'in', style: { strokeAlignment: 'inside', strokeWidth: 6 } },
+    {
+      id: 'out',
+      x: 200,
+      style: { strokeAlignment: 'outside', strokeWidth: 6 },
+    },
+    { id: 'mid', x: 400, style: { strokeWidth: 6 } },
+  ];
+  await element.updateComplete;
+  const strokeOf = (id: string) =>
+    shapeOf(element, id).querySelector<SVGPathElement>('.node-stroke');
+  expect(strokeOf('mid')).toBeNull();
+  expect(strokeOf('in')!.style.getPropertyValue('stroke-width')).toBe(
+    'calc(2 * 6)',
+  );
+  expect(strokeOf('in')!.style.getPropertyValue('clip-path')).toContain('url(');
+  expect(strokeOf('out')!.style.getPropertyValue('mask')).toContain('url(');
+  expect(nodePath(element, 'in').style.stroke).toBe('none');
+  expect(
+    element.shadowRoot!.querySelectorAll('defs clipPath, defs mask'),
+  ).toHaveLength(2);
+});
+
+test('DIAG-A02-F17, F18 and F19 cascade shape defaults, classes, node and state styles', async () => {
+  const element = await mount();
+  element.shapeDefaults = { diamond: { fill: 'var(--gold)', strokeWidth: 2 } };
+  element.styleClasses = {
+    critical: { stroke: 'Mark', states: { hover: { strokeWidth: 5 } } },
+  };
+  element.nodes = [
+    { id: 'a', shape: 'diamond', classes: ['critical'] },
+    { id: 'b', shape: 'diamond', x: 200, style: { fill: 'Canvas' } },
+    { id: 'c', x: 400, disabled: true },
+  ];
+  await element.updateComplete;
+  expect(nodePath(element, 'a').style.fill).toBe('var(--gold)');
+  expect(nodePath(element, 'b').style.fill).toBe('Canvas');
+  expect(element.getComputedNodeStyle('a')).toEqual({
+    style: { fill: 'var(--gold)', strokeWidth: 2, stroke: 'Mark' },
+    sources: {
+      fill: 'shape:diamond',
+      strokeWidth: 'shape:diamond',
+      stroke: 'class:critical',
+    },
+    states: [],
+  });
+  // Runtime changes restyle every node that uses the class or the shape.
+  element.defineStyleClass('critical', { stroke: 'var(--purple)' });
+  element.setShapeDefaults('Diamond', { fill: 'var(--orange)' });
+  element.addNodeClass('b', 'critical');
+  await element.updateComplete;
+  expect(nodePath(element, 'a').style.stroke).toBe('var(--purple)');
+  expect(nodePath(element, 'b').style.stroke).toBe('var(--purple)');
+  expect(nodePath(element, 'a').style.fill).toBe('var(--orange)');
+  expect(element.getShapeDefaults('diamond')).toEqual({
+    fill: 'var(--orange)',
+  });
+  expect(element.model.getNode('b')!.classes).toEqual(['critical']);
+  element.removeNodeClass('b', 'critical');
+  element.setShapeDefaults('diamond', undefined);
+  await element.updateComplete;
+  // happy-dom keeps the text "null" where browsers clear a removed declaration.
+  expect(nodePath(element, 'b').style.stroke).toMatch(/^(null)?$/);
+  expect(nodePath(element, 'a').style.fill).toMatch(/^(null)?$/);
+  expect(element.addNodeClass('missing', 'critical')).toBe(false);
+
+  const states: unknown[] = [];
+  element.addEventListener('war-node-state-change', (event) =>
+    states.push((event as CustomEvent).detail),
+  );
+  shapeOf(element, 'a').dispatchEvent(new PointerEvent('pointerenter'));
+  element.selectedIds = ['a'];
+  element.highlightedIds = ['b'];
+  await element.updateComplete;
+  expect(element.getComputedNodeStyle('a')).toMatchObject({
+    states: ['hover', 'selected'],
+    sources: { stroke: 'state:selected', strokeWidth: 'state:selected' },
+  });
+  expect(nodePath(element, 'a').style.getPropertyValue('stroke-width')).toBe(
+    '3',
+  );
+  expect(element.getNodeStates('b')).toEqual(['highlighted']);
+  expect(nodePath(element, 'b').style.getPropertyValue('stroke-width')).toBe(
+    '4',
+  );
+  expect(element.getNodeStates('c')).toEqual(['disabled']);
+  expect((shapeOf(element, 'c') as unknown as SVGGElement).style.opacity).toBe(
+    '0.5',
+  );
+  expect(shapeOf(element, 'c').getAttribute('aria-disabled')).toBe('true');
+  shapeOf(element, 'a').dispatchEvent(new PointerEvent('pointerleave'));
+  expect(states).toEqual([
+    { id: 'a', states: ['hover'] },
+    { id: 'a', states: ['selected'] },
+  ]);
+  expect(element.getComputedNodeStyle('missing')).toBeUndefined();
+});
+
+test('DIAG-A02-F28 high contrast replaces gradients with a pattern and marks the frame', async () => {
+  const element = await mount();
+  element.nodes = [
+    {
+      id: 'a',
+      style: {
+        fill: {
+          type: 'linear',
+          stops: [
+            { offset: 0, color: 'Mark' },
+            { offset: 1, color: 'LinkText' },
+          ],
+        },
+      },
+    },
+  ];
+  element.highContrast = 'on';
+  await element.updateComplete;
+  const root = element.shadowRoot!;
+  expect(
+    root.querySelector('.frame')!.classList.contains('high-contrast'),
+  ).toBe(true);
+  expect(root.querySelectorAll('defs linearGradient')).toHaveLength(0);
+  expect(root.querySelectorAll('defs pattern')).toHaveLength(1);
+  expect(nodePath(element, 'a').classList.contains('patterned')).toBe(true);
+  element.highContrast = 'off';
+  await element.updateComplete;
+  expect(
+    root.querySelector('.frame')!.classList.contains('high-contrast'),
+  ).toBe(false);
+  expect(root.querySelectorAll('defs linearGradient')).toHaveLength(1);
+});
+
+test('DIAG-A01 the zoom preset list shows the current preset or Custom', async () => {
+  const element = await mount();
+  const preset = () =>
+    element.shadowRoot!.querySelector<HTMLSelectElement>(
+      'select[aria-label="Zoom preset"]',
+    )!;
+  const chosen = () =>
+    [...preset().options].find((option) => option.selected)!.textContent.trim();
+  expect(chosen()).toBe('100%');
+  element.zoomAt(1.3);
+  await element.updateComplete;
+  expect(chosen()).toBe('Custom');
+  element.zoomAt(2);
+  await element.updateComplete;
+  expect(chosen()).toBe('200%');
+  expect(preset().options).toHaveLength(7);
+});

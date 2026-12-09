@@ -4,6 +4,8 @@ import type {
   DiagramConnector,
   DiagramModel,
   DiagramNode,
+  DiagramNodeState,
+  DiagramNodeStyle,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 import {
@@ -54,6 +56,11 @@ type NativeElement = HTMLElement & {
   motionDuration?: number;
   motionEasing?: string;
   showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -96,6 +103,11 @@ export interface WarDiagramProps extends Omit<
   | 'motionDuration'
   | 'motionEasing'
   | 'showAnchors'
+  | 'styleClasses'
+  | 'shapeDefaults'
+  | 'highlightedIds'
+  | 'renderShadows'
+  | 'highContrast'
   | 'nodes'
   | 'connectors'
   | 'onViewportChange'
@@ -103,6 +115,7 @@ export interface WarDiagramProps extends Omit<
   | 'onNodeMove'
   | 'onNodeResize'
   | 'onShapeChange'
+  | 'onNodeStateChange'
 > {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
@@ -142,6 +155,11 @@ export interface WarDiagramProps extends Omit<
   motionDuration?: number;
   motionEasing?: string;
   showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
   onViewportChange?: (
@@ -166,6 +184,9 @@ export interface WarDiagramProps extends Omit<
       previous: string | null;
       shape: string | null;
     }>,
+  ) => void;
+  onNodeStateChange?: (
+    event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
   ) => void;
 }
 
@@ -208,6 +229,11 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       motionDuration,
       motionEasing,
       showAnchors,
+      styleClasses,
+      shapeDefaults,
+      highlightedIds,
+      renderShadows,
+      highContrast,
       nodes,
       connectors,
       onViewportChange,
@@ -215,6 +241,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       onNodeMove,
       onNodeResize,
       onShapeChange,
+      onNodeStateChange,
       ...attributes
     },
     ref,
@@ -267,6 +294,11 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (motionDuration !== undefined) node.motionDuration = motionDuration;
       if (motionEasing !== undefined) node.motionEasing = motionEasing;
       if (showAnchors !== undefined) node.showAnchors = showAnchors;
+      if (styleClasses !== undefined) node.styleClasses = styleClasses;
+      if (shapeDefaults !== undefined) node.shapeDefaults = shapeDefaults;
+      if (highlightedIds !== undefined) node.highlightedIds = highlightedIds;
+      if (renderShadows !== undefined) node.renderShadows = renderShadows;
+      if (highContrast !== undefined) node.highContrast = highContrast;
       if (nodes !== undefined) node.nodes = nodes;
       if (connectors !== undefined) node.connectors = connectors;
       const handleonViewportChange = (event: Event) => {
@@ -307,6 +339,12 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         );
       };
       node.addEventListener('war-shape-change', handleonShapeChange);
+      const handleonNodeStateChange = (event: Event) => {
+        onNodeStateChange?.(
+          event as CustomEvent<{ id: string; states: DiagramNodeState[] }>,
+        );
+      };
+      node.addEventListener('war-node-state-change', handleonNodeStateChange);
       return () => {
         node.removeEventListener('war-viewport-change', handleonViewportChange);
         node.removeEventListener(
@@ -316,6 +354,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.removeEventListener('war-node-move', handleonNodeMove);
         node.removeEventListener('war-node-resize', handleonNodeResize);
         node.removeEventListener('war-shape-change', handleonShapeChange);
+        node.removeEventListener(
+          'war-node-state-change',
+          handleonNodeStateChange,
+        );
       };
     });
 

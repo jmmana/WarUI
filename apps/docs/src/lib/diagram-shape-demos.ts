@@ -19,7 +19,9 @@ export type DiagramDemoElement = HTMLElement & {
   [key: string]: any; // eslint-disable-line @typescript-eslint/no-explicit-any
 };
 
-type Context = VizContext<DiagramDemoElement>;
+export type DiagramDemoContext = VizContext<DiagramDemoElement>;
+type Context = DiagramDemoContext;
+export type DiagramDemoNode = Record<string, unknown> & { id: string };
 type Node = Record<string, unknown> & { id: string };
 
 interface ShapeDemo extends Omit<VizDemo<DiagramDemoElement>, 'id' | 'title'> {
@@ -63,7 +65,7 @@ export function diagramDemo(
   };
 }
 
-const number = (
+export const number = (
   name: string,
   label: string,
   defaultValue: number,
@@ -79,7 +81,7 @@ const number = (
 });
 
 /** Places nodes on a grid, left to right. */
-function grid(
+export function grid(
   nodes: readonly Node[],
   columns: number,
   cell = { width: 150, height: 110 },
@@ -93,7 +95,10 @@ function grid(
   }));
 }
 
-const named = (shape: string, extra: Record<string, unknown> = {}): Node => ({
+export const named = (
+  shape: string,
+  extra: Record<string, unknown> = {},
+): Node => ({
   id: shape,
   shape,
   data: { label: shape.replace(/^(flow|geo)\./, '') },
@@ -101,7 +106,7 @@ const named = (shape: string, extra: Record<string, unknown> = {}): Node => ({
 });
 
 /** Adds a labelled native control next to the example buttons. */
-function field(
+export function field(
   context: Context,
   label: string,
   control: HTMLSelectElement | HTMLInputElement,
@@ -112,8 +117,10 @@ function field(
   context.target.previousElementSibling?.append(wrapper);
 }
 
-const selected = (element: DiagramDemoElement, fallback: string): string =>
-  (element.selectedIds as string[])[0] ?? fallback;
+export const selected = (
+  element: DiagramDemoElement,
+  fallback: string,
+): string => (element.selectedIds as string[])[0] ?? fallback;
 
 const basic = [
   'rectangle',

@@ -3,6 +3,8 @@ import type {
   DiagramConnector,
   DiagramModel,
   DiagramNode,
+  DiagramNodeState,
+  DiagramNodeStyle,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 import {
@@ -52,6 +54,11 @@ type NativeElement = HTMLElement & {
   motionDuration?: number;
   motionEasing?: string;
   showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -106,6 +113,15 @@ export const WarDiagram = defineComponent({
     motionDuration: Number,
     motionEasing: String,
     showAnchors: { type: Boolean, default: undefined },
+    styleClasses: {
+      type: null as unknown as PropType<Record<string, DiagramNodeStyle>>,
+    },
+    shapeDefaults: {
+      type: null as unknown as PropType<Record<string, DiagramNodeStyle>>,
+    },
+    highlightedIds: { type: null as unknown as PropType<string[]> },
+    renderShadows: { type: Boolean, default: undefined },
+    highContrast: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
     nodes: { type: null as unknown as PropType<DiagramNode[]> },
     connectors: { type: null as unknown as PropType<DiagramConnector[]> },
   },
@@ -134,6 +150,9 @@ export const WarDiagram = defineComponent({
         previous: string | null;
         shape: string | null;
       }>,
+    ) => event instanceof CustomEvent,
+    'node-state-change': (
+      event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
     ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -203,6 +222,16 @@ export const WarDiagram = defineComponent({
           node.motionEasing = props.motionEasing;
         if (props.showAnchors !== undefined)
           node.showAnchors = props.showAnchors;
+        if (props.styleClasses !== undefined)
+          node.styleClasses = props.styleClasses;
+        if (props.shapeDefaults !== undefined)
+          node.shapeDefaults = props.shapeDefaults;
+        if (props.highlightedIds !== undefined)
+          node.highlightedIds = props.highlightedIds;
+        if (props.renderShadows !== undefined)
+          node.renderShadows = props.renderShadows;
+        if (props.highContrast !== undefined)
+          node.highContrast = props.highContrast;
         if (props.nodes !== undefined) node.nodes = props.nodes;
         if (props.connectors !== undefined) node.connectors = props.connectors;
       },
@@ -251,6 +280,11 @@ export const WarDiagram = defineComponent({
             }>,
           ) => {
             emit('shape-change', event);
+          },
+          'on:war-node-state-change': (
+            event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
+          ) => {
+            emit('node-state-change', event);
           },
         },
         [...(slots.default?.() ?? [])],

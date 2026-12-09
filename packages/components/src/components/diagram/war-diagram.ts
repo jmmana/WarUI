@@ -1,4 +1,5 @@
-import { css, html, nothing, svg } from 'lit';
+import { css, html, nothing, svg, type TemplateResult } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
 import {
   assertDiagramViewport,
   calculateDiagramEdgePan,
@@ -6,13 +7,19 @@ import {
   createDiagramViewportHistory,
   createDiagramModel,
   createDiagramViewport,
+  diagramPatterns,
   diagramShapes,
   ensureDiagramRectVisible,
   getDiagramContentBounds,
   getDiagramNodeGeometry,
   getDiagramShapeAnchors,
   intersectDiagramShapeOutline,
+  normalizeDiagramDashArray,
+  normalizeDiagramGradient,
   normalizeDiagramNode,
+  normalizeDiagramShadow,
+  resolveDiagramNodeStyle,
+  sanitizeDiagramPaint,
   resolveDiagramNodeSize,
   validateDiagramPath,
   getDiagramVisibleNodes,
@@ -29,6 +36,10 @@ import {
   type DiagramModel,
   type DiagramNode,
   type DiagramNodeInput,
+  type DiagramNodeState,
+  type DiagramNodeStyle,
+  type DiagramPatternRegistry,
+  type DiagramResolvedStyle,
   type DiagramPoint,
   type DiagramRect,
   type DiagramShapeAnchor,
@@ -37,6 +48,21 @@ import {
 } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+
+/** Built-in state styles; shape, class and node styles can override them. */
+const NODE_THEME: DiagramNodeStyle = {
+  states: {
+    highlighted: {
+      stroke: 'var(--war-diagram-highlight, var(--war-color-focus-ring))',
+      strokeWidth: 4,
+    },
+    selected: {
+      stroke: 'var(--war-diagram-selection, var(--war-color-focus-ring))',
+      strokeWidth: 3,
+    },
+    disabled: { opacity: 0.5 },
+  },
+};
 
 function nodeLabel(node: DiagramNode): string {
   const label = node.data?.label;
@@ -52,7 +78,15 @@ function nodeLabel(node: DiagramNode): string {
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
  * @fires {CustomEvent<{id: string, previous: string | null, shape: string | null}>} war-shape-change - A node changed shape.
+ * @fires {CustomEvent<{id: string, states: DiagramNodeState[]}>} war-node-state-change - A node gained or lost the hover or focused state.
  * @csspart node - The outline of a rendered node.
+ * @cssprop --war-diagram-node-fill - Fill of nodes without a fill of their own.
+ * @cssprop --war-diagram-node-stroke - Outline colour of nodes.
+ * @cssprop --war-diagram-node-stroke-width - Outline width of nodes.
+ * @cssprop --war-diagram-node-label - Label colour of nodes.
+ * @cssprop --war-diagram-selection - Outline colour of selected nodes.
+ * @cssprop --war-diagram-highlight - Outline colour of highlighted nodes.
+ * @cssprop --war-diagram-connector - Colour of connectors.
  * @csspart anchor - A connection point shown by `show-anchors`.
  */
 export class WarDiagram extends WarElement {
@@ -93,6 +127,13 @@ export class WarDiagram extends WarElement {
     motionDuration: { type: Number, attribute: 'motion-duration' },
     motionEasing: { attribute: 'motion-easing' },
     showAnchors: { type: Boolean, attribute: 'show-anchors' },
+    styleClasses: { attribute: false },
+    shapeDefaults: { attribute: false },
+    highlightedIds: { attribute: false },
+    renderShadows: { type: Boolean, attribute: 'render-shadows' },
+    highContrast: { attribute: 'high-contrast' },
+    hoveredId: { state: true },
+    focusedId: { state: true },
     animationEnabled: { state: true },
   };
 
@@ -228,23 +269,86 @@ export class WarDiagram extends WarElement {
         stroke-width: 1;
       }
       .connector {
-        stroke: var(--war-color-on-surface-subtle);
+        stroke: var(
+          --war-diagram-connector,
+          var(--war-color-on-surface-subtle)
+        );
         stroke-width: 2;
       }
-      .node {
-        fill: var(--war-color-primary-container);
-        stroke: var(--war-color-primary);
-        stroke-width: 2;
+      .node,
+      .node-stroke {
+        fill: var(--war-diagram-node-fill, var(--war-color-primary-container));
+        stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
+        stroke-width: var(--war-diagram-node-stroke-width, 2);
       }
-      .node.selected {
-        stroke: var(--war-color-focus-ring);
-        stroke-width: 3;
-      }
+      .node-stroke,
       .node-decoration {
         fill: none;
-        stroke: var(--war-color-primary);
-        stroke-width: 2;
         pointer-events: none;
+      }
+      .node-decoration {
+        stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
+        stroke-width: var(--war-diagram-node-stroke-width, 2);
+      }
+      .pattern-ink {
+        stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
+        fill: none;
+      }
+      .pattern-ink.filled {
+        fill: var(--war-diagram-node-stroke, var(--war-color-primary));
+        stroke: none;
+      }
+      .pattern-ground {
+        fill: var(--war-diagram-node-fill, var(--war-color-primary-container));
+      }
+      .high-contrast .node,
+      .high-contrast .node-stroke,
+      .high-contrast .node-decoration {
+        stroke: var(--war-color-on-surface);
+      }
+      .high-contrast .node:not(.patterned),
+      .high-contrast .pattern-ground {
+        fill: var(--war-color-surface);
+      }
+      .high-contrast .pattern-ink {
+        stroke: var(--war-color-on-surface);
+      }
+      .high-contrast .pattern-ink.filled {
+        fill: var(--war-color-on-surface);
+      }
+      .high-contrast .node-label {
+        fill: var(--war-color-on-surface);
+      }
+      @media (forced-colors: active) {
+        .node,
+        .node-stroke,
+        .node-decoration,
+        .connector {
+          stroke: CanvasText !important;
+          stroke-opacity: 1 !important;
+          filter: none !important;
+        }
+        .node:not(.patterned),
+        .pattern-ground {
+          fill: Canvas !important;
+          fill-opacity: 1 !important;
+        }
+        .pattern-ink {
+          stroke: CanvasText !important;
+        }
+        .pattern-ink.filled {
+          fill: CanvasText !important;
+        }
+        .node.selected,
+        .node-stroke.selected {
+          stroke: Highlight !important;
+        }
+        .node-label {
+          fill: CanvasText !important;
+        }
+        .diagram-node {
+          opacity: 1 !important;
+        }
       }
       .anchor {
         fill: var(--war-color-surface);
@@ -312,6 +416,21 @@ export class WarDiagram extends WarElement {
   declare motionEasing: string;
   /** Draws the connection points of every node. */
   declare showAnchors: boolean;
+  /** Named styles that nodes apply through their `classes` list. */
+  declare styleClasses: Record<string, DiagramNodeStyle>;
+  /** Default style of each shape, keyed by shape name. */
+  declare shapeDefaults: Record<string, DiagramNodeStyle>;
+  /** Nodes drawn in the `highlighted` state. */
+  declare highlightedIds: string[];
+  /** Draws node shadows. Turn off for print or very large diagrams. */
+  declare renderShadows: boolean;
+  /**
+   * High-contrast drawing: fills use the surface colour, outlines the text
+   * colour and gradients become patterns. `auto` follows the system setting.
+   */
+  declare highContrast: 'auto' | 'on' | 'off';
+  declare private hoveredId: string | undefined;
+  declare private focusedId: string | undefined;
   declare private animationEnabled: boolean;
 
   /**
@@ -319,6 +438,9 @@ export class WarDiagram extends WarElement {
    * the built-in `flowchart` and `geometric` sets ahead of time if needed.
    */
   static readonly shapes: DiagramShapeRegistry = diagramShapes;
+
+  /** Fill patterns available to every diagram. */
+  static readonly patterns: DiagramPatternRegistry = diagramPatterns;
 
   /** Reports whether SVG path data can be used by the `path` shape. */
   static validatePath(data: unknown): { valid: boolean; error?: string } {
@@ -390,6 +512,11 @@ export class WarDiagram extends WarElement {
     this.motionEasing = 'ease-out';
     this.animationEnabled = false;
     this.showAnchors = false;
+    this.styleClasses = {};
+    this.shapeDefaults = {};
+    this.highlightedIds = [];
+    this.renderShadows = true;
+    this.highContrast = 'auto';
   }
 
   override connectedCallback(): void {
@@ -426,6 +553,18 @@ export class WarDiagram extends WarElement {
       this.surfaceMeasured = true;
     });
     this.resizeObserver.observe(surface);
+  }
+
+  protected override updated(): void {
+    // Options are rendered after the select's own bindings, so its value is
+    // applied once they exist.
+    const preset = this.shadowRoot?.querySelector<HTMLSelectElement>(
+      'select[aria-label="Zoom preset"]',
+    );
+    if (preset)
+      preset.value = this.zoomPresets.includes(this.viewport.zoom)
+        ? String(this.viewport.zoom)
+        : '';
   }
 
   override disconnectedCallback(): void {
@@ -686,6 +825,122 @@ export class WarDiagram extends WarElement {
     return node
       ? intersectDiagramShapeOutline(node, toward, WarDiagram.shapes)
       : null;
+  }
+
+  /** Adds or replaces a named style class; every node using it is redrawn. */
+  defineStyleClass(name: string, style: DiagramNodeStyle): void {
+    this.styleClasses = { ...this.styleClasses, [name]: style };
+  }
+
+  /** Adds a style class to a node. Returns false for an unknown node. */
+  addNodeClass(id: string, name: string): boolean {
+    const node = this.model.getNode(id);
+    if (!node) return false;
+    if (!node.classes?.includes(name)) {
+      this.model.updateNode(id, { classes: [...(node.classes ?? []), name] });
+      this.requestUpdate();
+    }
+    return true;
+  }
+
+  /** Removes a style class from a node. Returns false for an unknown node. */
+  removeNodeClass(id: string, name: string): boolean {
+    const node = this.model.getNode(id);
+    if (!node) return false;
+    if (node.classes?.includes(name)) {
+      this.model.updateNode(id, {
+        classes: node.classes.filter((item) => item !== name),
+      });
+      this.requestUpdate();
+    }
+    return true;
+  }
+
+  /** Sets the default style of a shape; pass `undefined` to clear it. */
+  setShapeDefaults(shape: string, style: DiagramNodeStyle | undefined): void {
+    const next = { ...this.shapeDefaults };
+    const key = shape.trim().toLowerCase();
+    if (style) next[key] = style;
+    else delete next[key];
+    this.shapeDefaults = next;
+  }
+
+  getShapeDefaults(shape: string): DiagramNodeStyle | undefined {
+    return this.shapeDefaults[shape.trim().toLowerCase()];
+  }
+
+  /** States a node is in, from the weakest to the strongest. */
+  getNodeStates(id: string): DiagramNodeState[] {
+    const node = this.model.getNode(id);
+    if (!node) return [];
+    return this.statesOf(node);
+  }
+
+  /**
+   * The style a node is drawn with and the cascade layer each value comes
+   * from. Values the theme supplies through CSS are not listed.
+   */
+  getComputedNodeStyle(
+    id: string,
+  ): (DiagramResolvedStyle & { states: DiagramNodeState[] }) | undefined {
+    const node = this.model.getNode(id);
+    if (!node) return undefined;
+    const states = this.statesOf(node);
+    return { ...this.resolveStyle(node, states), states };
+  }
+
+  private statesOf(node: DiagramNode): DiagramNodeState[] {
+    const states: DiagramNodeState[] = [];
+    if (this.hoveredId === node.id) states.push('hover');
+    if (this.focusedId === node.id) states.push('focused');
+    if (this.highlightedIds.includes(node.id)) states.push('highlighted');
+    if (this.selectedIds.includes(node.id)) states.push('selected');
+    if (node.disabled) states.push('disabled');
+    return states;
+  }
+
+  private resolveStyle(
+    node: DiagramNode,
+    states: readonly DiagramNodeState[],
+  ): DiagramResolvedStyle {
+    const shape = WarDiagram.shapes.resolve(node.shape);
+    return resolveDiagramNodeStyle({
+      theme: NODE_THEME,
+      shape: shape.name,
+      shapeDefinition: shape.definition.defaultStyle,
+      shapeDefaults: this.shapeDefaults[shape.name],
+      classes: (node.classes ?? []).map(
+        (name) => [name, this.styleClasses[name]] as const,
+      ),
+      node: node.style,
+      states,
+    });
+  }
+
+  private get highContrastActive(): boolean {
+    if (this.highContrast === 'on') return true;
+    if (this.highContrast === 'off') return false;
+    const view = this.ownerDocument.defaultView;
+    if (typeof view?.matchMedia !== 'function') return false;
+    return (
+      view.matchMedia('(forced-colors: active)').matches ||
+      view.matchMedia('(prefers-contrast: more)').matches
+    );
+  }
+
+  private setNodeState(
+    kind: 'hoveredId' | 'focusedId',
+    id: string | undefined,
+  ): void {
+    const previous = this[kind];
+    if (previous === id) return;
+    this[kind] = id;
+    for (const changed of [previous, id])
+      if (changed !== undefined)
+        this.emit('node-state-change', {
+          id: changed,
+          states: this.getNodeStates(changed),
+        });
   }
 
   private loadShapeSet(set: DiagramLazyShapeSet): void {
@@ -1106,28 +1361,192 @@ export class WarDiagram extends WarElement {
     this.selectNode(id, event);
   }
 
-  private renderNode(node: DiagramNode) {
+  /**
+   * Turns a resolved style into inline declarations and the gradient,
+   * pattern, shadow, clip and mask definitions they refer to.
+   */
+  private paintNode(
+    node: DiagramNode,
+    path: string,
+    index: number,
+    defs: Map<string, { id: string; template: TemplateResult }>,
+  ) {
+    const { style } = this.resolveStyle(node, this.statesOf(node));
+    const highContrast = this.highContrastActive;
+    const define = (key: string, build: (id: string) => TemplateResult) => {
+      let entry = defs.get(key);
+      if (!entry) {
+        const id = `war-diagram-def-${defs.size}`;
+        entry = { id, template: build(id) };
+        defs.set(key, entry);
+      }
+      return `url(#${entry.id})`;
+    };
+    const shape: Record<string, string> = {};
+    const stroke: Record<string, string> = {};
+    let patterned = false;
+    let fill = style.fill;
+    // Colour alone must not carry meaning in high contrast: gradients become patterns.
+    if (highContrast && typeof fill === 'object' && fill.type !== 'pattern')
+      fill = { type: 'pattern', pattern: 'hatch' };
+    if (typeof fill === 'string') {
+      const paint = sanitizeDiagramPaint(fill);
+      if (paint) shape.fill = paint;
+      if (paint === 'none')
+        shape['pointer-events'] =
+          style.hitTestTransparentFill === false ? 'visibleStroke' : 'all';
+    } else if (fill && fill.type === 'pattern') {
+      const pattern = WarDiagram.patterns.get(fill.pattern);
+      if (pattern) {
+        const ink = highContrast ? undefined : sanitizeDiagramPaint(fill.color);
+        const ground = highContrast
+          ? undefined
+          : sanitizeDiagramPaint(fill.background);
+        const scale =
+          typeof fill.scale === 'number' && fill.scale > 0
+            ? Math.min(20, Math.max(0.1, fill.scale))
+            : 1;
+        patterned = true;
+        shape.fill = define(
+          `pattern|${fill.pattern}|${ink}|${ground}|${scale}`,
+          (id) => svg`
+            <pattern id=${id} width=${pattern.size} height=${pattern.size} patternUnits="userSpaceOnUse" patternTransform=${`scale(${scale})`}>
+              <rect class="pattern-ground" width=${pattern.size} height=${pattern.size} style=${styleMap(ground ? { fill: ground } : {})}></rect>
+              <path class=${`pattern-ink${pattern.filled ? ' filled' : ''}`} d=${pattern.path} style=${styleMap(ink ? { [pattern.filled ? 'fill' : 'stroke']: ink } : {})}></path>
+            </pattern>`,
+        );
+      }
+    } else if (fill) {
+      const gradient = normalizeDiagramGradient(fill);
+      if (gradient) {
+        const stops = gradient.stops.map(
+          (stop) =>
+            svg`<stop offset=${stop.offset} stop-opacity=${stop.opacity ?? 1} style=${styleMap({ 'stop-color': stop.color })}></stop>`,
+        );
+        shape.fill = define(`gradient|${JSON.stringify(gradient)}`, (id) =>
+          gradient.type === 'radial'
+            ? svg`<radialGradient id=${id}>${stops}</radialGradient>`
+            : svg`<linearGradient id=${id} gradientTransform=${`rotate(${gradient.angle ?? 0} 0.5 0.5)`}>${stops}</linearGradient>`,
+        );
+      }
+    }
+    const number = (value: unknown, min: number, max: number) =>
+      typeof value === 'number' && Number.isFinite(value)
+        ? String(Math.max(min, Math.min(max, value)))
+        : undefined;
+    const set = (
+      target: Record<string, string>,
+      name: string,
+      value: string | undefined,
+    ) => {
+      if (value !== undefined) target[name] = value;
+    };
+    set(shape, 'fill-opacity', number(style.fillOpacity, 0, 1));
+    set(stroke, 'stroke', sanitizeDiagramPaint(style.stroke));
+    set(stroke, 'stroke-opacity', number(style.strokeOpacity, 0, 1));
+    set(
+      stroke,
+      'stroke-dasharray',
+      normalizeDiagramDashArray(style.strokeDasharray),
+    );
+    if (['butt', 'round', 'square'].includes(style.strokeLinecap as string))
+      stroke['stroke-linecap'] = style.strokeLinecap as string;
+    if (['miter', 'round', 'bevel'].includes(style.strokeLinejoin as string))
+      stroke['stroke-linejoin'] = style.strokeLinejoin as string;
+    const alignment =
+      style.strokeAlignment === 'inside' || style.strokeAlignment === 'outside'
+        ? style.strokeAlignment
+        : 'center';
+    const width = number(style.strokeWidth, 0, 200);
+    if (alignment === 'center') set(stroke, 'stroke-width', width);
+    else {
+      // Draw twice the width and keep the half on the wanted side.
+      stroke['stroke-width'] =
+        `calc(2 * ${width ?? 'var(--war-diagram-node-stroke-width, 2)'})`;
+      const reach = Number(width ?? 2) * 2 + 4;
+      if (alignment === 'inside')
+        stroke['clip-path'] = define(
+          `clip|${index}|${path}`,
+          (id) => svg`<clipPath id=${id}><path d=${path}></path></clipPath>`,
+        );
+      else
+        stroke.mask = define(
+          `mask|${index}|${path}|${reach}`,
+          (id) => svg`
+            <mask id=${id} maskUnits="userSpaceOnUse" x=${-reach} y=${-reach} width=${node.width + reach * 2} height=${node.height + reach * 2}>
+              <rect x=${-reach} y=${-reach} width=${node.width + reach * 2} height=${node.height + reach * 2} fill="white"></rect>
+              <path d=${path} fill="black"></path>
+            </mask>`,
+        );
+    }
+    const shadow = this.renderShadows
+      ? normalizeDiagramShadow(style.shadow)
+      : undefined;
+    const group: Record<string, string> = {};
+    set(group, 'opacity', number(style.opacity, 0, 1));
+    if (shadow)
+      group.filter = define(`shadow|${JSON.stringify(shadow)}`, (id) => {
+        const reach =
+          shadow.blur * 2 +
+          shadow.spread +
+          Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY)) +
+          4;
+        return svg`
+          <filter id=${id} filterUnits="userSpaceOnUse" x=${-reach} y=${-reach} width=${node.width + reach * 2} height=${node.height + reach * 2} color-interpolation-filters="sRGB">
+            ${shadow.spread > 0 ? svg`<feMorphology in="SourceAlpha" operator="dilate" radius=${shadow.spread} result="spread"></feMorphology>` : nothing}
+            <feGaussianBlur in=${shadow.spread > 0 ? 'spread' : 'SourceAlpha'} stdDeviation=${shadow.blur / 2}></feGaussianBlur>
+            <feOffset dx=${shadow.offsetX} dy=${shadow.offsetY} result="offset"></feOffset>
+            <feFlood flood-opacity=${shadow.opacity} style=${styleMap({ 'flood-color': shadow.color })}></feFlood>
+            <feComposite in2="offset" operator="in"></feComposite>
+            <feMerge><feMergeNode></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+          </filter>`;
+      });
+    return {
+      shape,
+      stroke,
+      group,
+      alignment,
+      patterned,
+      label: sanitizeDiagramPaint(style.color),
+    };
+  }
+
+  private renderNode(
+    node: DiagramNode,
+    index: number,
+    defs: Map<string, { id: string; template: TemplateResult }>,
+  ) {
     const geometry = getDiagramNodeGeometry(node, WarDiagram.shapes);
     if (geometry.pending) this.loadShapeSet(geometry.pending);
     const region = geometry.textRegion;
     const selected = this.selectedIds.includes(node.id);
+    const paint = this.paintNode(node, geometry.path, index, defs);
+    const split = paint.alignment !== 'center';
+    const classes = `${selected ? ' selected' : ''}${paint.patterned ? ' patterned' : ''}`;
     return svg`
       <g
         class="diagram-node"
         data-node-id=${node.id}
         data-shape=${geometry.shape}
         transform=${`translate(${node.x} ${node.y})`}
+        style=${styleMap(paint.group)}
         role="button"
         tabindex="0"
         aria-label=${nodeLabel(node) || node.id}
         aria-roledescription=${`${geometry.shape} node`}
         aria-pressed=${selected ? 'true' : 'false'}
+        aria-disabled=${node.disabled ? 'true' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}
+        @pointerenter=${() => this.setNodeState('hoveredId', node.id)}
+        @pointerleave=${() => this.setNodeState('hoveredId', undefined)}
+        @focus=${() => this.setNodeState('focusedId', node.id)}
+        @blur=${() => this.setNodeState('focusedId', undefined)}
       >
-        <path part="node" class=${`node${selected ? ' selected' : ''}`} d=${geometry.path}></path>
-        ${geometry.decoration ? svg`<path class="node-decoration" d=${geometry.decoration}></path>` : nothing}
-        <text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2}>${nodeLabel(node)}</text>
+        <path part="node" class=${`node${classes}`} d=${geometry.path} style=${styleMap(split ? { ...paint.shape, stroke: 'none' } : { ...paint.shape, ...paint.stroke })}></path>
+        ${split ? svg`<path class=${`node-stroke${classes}`} d=${geometry.path} style=${styleMap(paint.stroke)}></path>` : nothing}
+        ${geometry.decoration ? svg`<path class="node-decoration" d=${geometry.decoration} style=${styleMap(Object.fromEntries(Object.entries(paint.stroke).filter(([name]) => name !== 'clip-path' && name !== 'mask' && name !== 'stroke-width')))}></path>` : nothing}
+        <text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2} style=${styleMap(paint.label ? { fill: paint.label } : {})}>${nodeLabel(node)}</text>
         ${
           this.showAnchors
             ? geometry.anchors.map(
@@ -1167,6 +1586,10 @@ export class WarDiagram extends WarElement {
       ? getDiagramVisibleNodes(nodes, this.viewport, this.virtualizationBuffer)
       : nodes;
     const renderedIds = new Set(renderedNodes.map((node) => node.id));
+    const defs = new Map<string, { id: string; template: TemplateResult }>();
+    const drawnNodes = renderedNodes.map((node, index) =>
+      this.renderNode(node, index, defs),
+    );
     const offscreenNodes = nodes.filter((node) => !renderedIds.has(node.id));
     const scrollMinX = Math.min(
       this.viewport.width -
@@ -1189,7 +1612,10 @@ export class WarDiagram extends WarElement {
       -contentBounds.y * this.viewport.zoom,
     );
     return html`
-      <section class="frame" aria-label=${this.label}>
+      <section
+        class=${`frame${this.highContrastActive ? ' high-contrast' : ''}`}
+        aria-label=${this.label}
+      >
         <div
           class="toolbar"
           role="toolbar"
@@ -1216,9 +1642,13 @@ export class WarDiagram extends WarElement {
           >
           <select
             aria-label="Zoom preset"
-            .value=${String(this.viewport.zoom)}
             @change=${(event: Event) => this.onZoomPreset(event)}
           >
+            ${
+              this.zoomPresets.includes(this.viewport.zoom)
+                ? nothing
+                : html`<option value="">Custom</option>`
+            }
             ${this.zoomPresets.map((zoom) => html`<option value=${zoom}>${Math.round(zoom * 100)}%</option>`)}
           </select>
           <button
@@ -1321,7 +1751,8 @@ export class WarDiagram extends WarElement {
                 return svg`<polyline class="connector" fill="none" points=${[start, ...points, end].map((point) => `${point.x},${point.y}`).join(' ')}></polyline>`;
               return svg`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
             })}
-            ${renderedNodes.map((node) => this.renderNode(node))}
+            <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
+            ${drawnNodes}
           </g>
         </svg>
         ${
