@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-dropdown.js';
 import type { WarDropdown } from './war-dropdown.js';
+import { sharedListenerCount } from './dropdown-shared.js';
 import { rankItem, shortcutLabel } from './dropdown-model.js';
 
 afterEach(() => {
@@ -189,5 +190,22 @@ describe('war-dropdown', () => {
     await drop.updateComplete;
     expect(drop.brandReport?.error).toBeTruthy();
     expect(drop.style.getPropertyValue('--war-dropdown-radius')).toBe('');
+  });
+
+  it('creates the panel on open and shares one document listener', async () => {
+    const many = await Promise.all(
+      Array.from({ length: 30 }, () => make({ registerShortcuts: true })),
+    );
+    expect(sharedListenerCount()).toBe(1);
+    expect(many[0]!.drop.shadowRoot!.querySelectorAll('[data-id]').length).toBe(
+      0,
+    );
+    await many[0]!.open();
+    expect(many[0]!.drop.shadowRoot!.querySelectorAll('[data-id]').length).toBe(
+      3,
+    );
+    document.body.replaceChildren();
+    await tick();
+    expect(sharedListenerCount()).toBe(0);
   });
 });

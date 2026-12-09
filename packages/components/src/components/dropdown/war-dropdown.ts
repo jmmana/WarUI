@@ -11,6 +11,7 @@ import {
 } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
 import { createDropdownTheme, parseDropdownBrand } from './dropdown-theme.js';
+import { shareKeydown } from './dropdown-shared.js';
 import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
 
 export interface WarDropdownItem {
@@ -112,6 +113,7 @@ export class WarDropdown extends WarPopover {
     defaultValue: { attribute: 'default-value' },
     closeOnSelect: { converter: asBoolean, attribute: 'close-on-select' },
     brand: {},
+    lazyPanel: { converter: asBoolean, attribute: 'lazy-panel' },
     menuBar: { attribute: 'menu-bar' },
     hoverSwitch: { converter: asBoolean, attribute: 'hover-switch' },
     minSelected: { type: Number, attribute: 'min-selected' },
@@ -188,6 +190,8 @@ export class WarDropdown extends WarPopover {
   declare menuBar: string;
   /** Brand colour (`#hex`) or JSON `{color, radius, font, scheme}`: builds a full theme with contrast checks. */
   declare brand: string;
+  /** Render the item list only while the panel is open, so hundreds of triggers stay light. */
+  declare lazyPanel: boolean;
   /** In a menu bar, hovering a neighbour opens it while another is open. */
   declare hoverSwitch: boolean;
   declare minSelected: number;
@@ -299,6 +303,7 @@ export class WarDropdown extends WarPopover {
       defaultAction: '',
       menuBar: '',
       brand: '',
+      lazyPanel: true,
       hoverSwitch: true,
       rememberLast: false,
       triggerBadge: '',
@@ -396,10 +401,7 @@ export class WarDropdown extends WarPopover {
       this.removeEventListener('pointerenter', onEnter);
       this.removeEventListener('keydown', onBarKey);
     });
-    this.ownerDocument.addEventListener('keydown', onShortcut);
-    this.disposables.add(() =>
-      this.ownerDocument.removeEventListener('keydown', onShortcut),
-    );
+    this.disposables.add(shareKeydown(this.ownerDocument, onShortcut));
   }
 
   override disconnectedCallback(): void {
@@ -1136,6 +1138,7 @@ export class WarDropdown extends WarPopover {
   }
 
   protected override renderBody(): unknown {
+    if (this.lazyPanel && !this.present && !this.inline) return nothing;
     const items = this.visibleItems();
     const role = this.pattern === 'listbox' ? 'listbox' : 'menu';
     const total = items.filter((i) => this.reachable(i)).length;
