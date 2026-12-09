@@ -165,3 +165,10 @@ export {
   stepDiagramMatch,
   type DiagramSearchOptions,
 } from './search.js';
+export {
+  DiagramSpatialIndex,
+  buildDiagramSpatialIndex,
+  getDiagramConnectorBounds,
+  queryDiagramVisible,
+  type DiagramVisibleElements,
+} from './spatial.js';

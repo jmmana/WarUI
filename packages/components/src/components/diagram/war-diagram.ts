@@ -46,8 +46,10 @@ import {
   resolveDiagramNodeSize,
   routeDiagramConnector,
   validateDiagramPath,
-  getDiagramVisibleNodes,
   findDiagramElements,
+  buildDiagramSpatialIndex,
+  type DiagramSpatialIndex,
+  queryDiagramVisible,
   stepDiagramMatch,
   diagramModelToScreen,
   diagramScreenToModel,
@@ -1083,6 +1085,47 @@ export class WarDiagram extends WarElement {
     const bounds = surface.getBoundingClientRect();
     const screen = diagramModelToScreen(this.viewport, point);
     return { x: screen.x + bounds.left, y: screen.y + bounds.top };
+  }
+
+  /** The spatial index of the current nodes and connectors (virtualization). */
+  get spatialIndex(): DiagramSpatialIndex {
+    return buildDiagramSpatialIndex(this.model.nodes, this.model.connectors);
+  }
+
+  /**
+   * Ids of the nodes and connectors that intersect the viewport, extended by
+   * `buffer` model units on every side.
+   */
+  getVisibleElements(buffer = 0): { nodeIds: string[]; connectorIds: string[] } {
+    const v = getDiagramVisibleRect(this.viewport);
+    return queryDiagramVisible(
+      this.model.nodes,
+      this.model.connectors,
+      {
+        x: v.x - buffer,
+        y: v.y - buffer,
+        width: v.width + 2 * buffer,
+        height: v.height + 2 * buffer,
+      },
+      this.spatialIndex,
+    );
+  }
+
+  private lastVisibleKey = '';
+  private pendingVisible: { nodeIds: string[]; connectorIds: string[] } | undefined;
+  private visibleFrame: number | undefined;
+
+  /** Fires `visible-change` at most once per animation frame, when the set changed. */
+  private scheduleVisibleChange(nodeIds: string[], connectorIds: string[]): void {
+    const key = `${nodeIds.join(',')}|${connectorIds.join(',')}`;
+    if (key === this.lastVisibleKey) return;
+    this.lastVisibleKey = key;
+    this.pendingVisible = { nodeIds, connectorIds };
+    if (this.visibleFrame !== undefined) return;
+    this.visibleFrame = requestAnimationFrame(() => {
+      this.visibleFrame = undefined;
+      if (this.pendingVisible) this.emit('visible-change', this.pendingVisible);
+    });
   }
 
   /** Opens the find bar and remembers where focus was. */
@@ -3284,6 +3327,8 @@ export class WarDiagram extends WarElement {
     return svg`<g class=${`diagram-node er-node${this.connecting ? ' connecting' : ''}${this.findClass(node.id)}`} data-node-id=${node.id}
         role="button" tabindex="0"
         aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
+        @focus=${() => this.setNodeState('focusedId', node.id)}
+        @blur=${() => this.setNodeState('focusedId', undefined)}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}>
       <rect part="node" class=${`er-table${selected ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="6"></rect>
@@ -3594,12 +3639,21 @@ export class WarDiagram extends WarElement {
       100,
       Math.max(1, Math.ceil(canvas.height / pageHeight)),
     );
-    const renderedNodes = this.virtualizationEnabled
-      ? getDiagramVisibleNodes(nodes, this.viewport, this.virtualizationBuffer)
-      : nodes;
+    const allConnectors = this.model.connectors;
+    let renderedNodes = nodes;
+    let connectors = allConnectors;
+    if (this.virtualizationEnabled) {
+      const visibleSet = this.getVisibleElements(this.virtualizationBuffer);
+      const nodeSet = new Set(visibleSet.nodeIds);
+      // The focused node stays mounted so keyboard focus is never lost.
+      if (this.focusedId) nodeSet.add(this.focusedId);
+      renderedNodes = nodes.filter((n) => nodeSet.has(n.id));
+      const connectorSet = new Set(visibleSet.connectorIds);
+      connectors = allConnectors.filter((c) => connectorSet.has(c.id));
+      this.scheduleVisibleChange(visibleSet.nodeIds, visibleSet.connectorIds);
+    }
     const renderedIds = new Set(renderedNodes.map((node) => node.id));
-    const connectors = this.model.connectors;
-    const parallel = groupDiagramParallelConnectors(connectors);
+    const parallel = groupDiagramParallelConnectors(allConnectors);
     const defs = new Map<string, { id: string; template: TemplateResult }>();
     const drawnNodes = renderedNodes.map((node, index) =>
       this.renderNode(node, index, defs),
