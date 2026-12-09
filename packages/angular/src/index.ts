@@ -40,6 +40,10 @@ export {
   type WarAlertDialogRef,
 } from './war-alert-dialog-directives.js';
 export {
+  WarCarouselSlideDirective,
+  type WarCarouselSlideContext,
+} from './war-carousel-slide.directive.js';
+export {
   WAR_UI_CONFIG,
   provideWarUI,
   type WarUIConfigOptions,

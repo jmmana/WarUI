@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyErRelationship,
   createErRelationship,
   createErTableNode,
   erColumnsOf,
-  erMarkerShape,
   exportErSql,
   layoutErTables,
-  routeErRelationship,
   validateErRelationship,
 } from './er.js';
 
@@ -65,28 +64,17 @@ describe('ER model', () => {
       ),
     ).toBeUndefined();
   });
-  it('routes in every style', () => {
-    for (const style of ['orthogonal', 'curved', 'straight'] as const) {
-      const route = routeErRelationship(
-        { x: 200, y: 10 },
-        'r',
-        { x: 400, y: 90 },
-        'l',
-        style,
-      );
-      expect(route.d.startsWith('M200 10')).toBe(true);
-    }
-    const loop = routeErRelationship(
-      { x: 200, y: 10 },
-      'r',
-      { x: 200, y: 90 },
-      'r',
-    );
-    expect(loop.points.length).toBeGreaterThan(3);
-  });
-  it('has a glyph for every cardinality', () => {
-    expect(erMarkerShape('zero-many').circle).toBeDefined();
-    expect(erMarkerShape('one').circle).toBeUndefined();
+  it('maps cardinalities to decorators and non-identifying to dashes', () => {
+    expect(rel.sourceDecorator).toMatchObject({ shape: 'er-one' });
+    expect(rel.targetDecorator).toMatchObject({ shape: 'crows-foot' });
+    const changed = applyErRelationship(rel, {
+      targetCard: 'zero-many',
+      identifying: false,
+      label: 'places',
+    });
+    expect(changed.targetDecorator).toMatchObject({ shape: 'er-zero-many' });
+    expect(changed.style?.dash).toBe('dashed');
+    expect(changed.labels?.[0]?.text).toBe('places');
   });
   it('lays tables out in layers', () => {
     const pos = layoutErTables([users, orders], [rel]);

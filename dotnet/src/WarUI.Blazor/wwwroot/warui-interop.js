@@ -52,3 +52,10 @@ export function setProperties(element, properties) {
   if (customElements.get(element.localName)) apply();
   else void customElements.whenDefined(element.localName).then(apply);
 }
+
+/** Calls a public method of the element, once it is defined. */
+export function call(element, method, args = []) {
+  const run = () => element[method](...args);
+  if (customElements.get(element.localName)) return run();
+  return customElements.whenDefined(element.localName).then(run);
+}
