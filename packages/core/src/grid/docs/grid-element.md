@@ -93,6 +93,7 @@ Element, after `defineWarGrid()`:
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
 | `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
+| `emptyRows`             | `empty-rows`     | Rules empty rows down to the bottom of a short grid                                                                                                                                                                      |
 | `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
@@ -131,6 +132,20 @@ jump to the edge of the data. Copied strings that look like formulas get a
 leading quote (`formulaGuard: false` turns it off). `aggregates` picks what the
 summary shows, including `min` and `max`. `fillHandle`, `cut` and `selectAll`
 can be switched off.
+
+`formulas` (or `{ columns, maxFormulaLength, maxAstDepth, maxRangeCells }`)
+calculates cells whose value starts with `=` (GRID-A13): arithmetic,
+comparisons, `&`, `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `ABS`, `ROUND`, `IF`,
+`AND`, `OR`, `NOT`, `CONCAT` and `LEN`. `A1` is the first column of `columns` in
+the first row of `rowData`; sorting and filtering do not move references.
+Sorting, filtering, totals and export use the results, the editor opens on the
+formula, and errors show as `#DIV/0!`, `#NAME?`, `#REF!` or `#CYCLE!`. The text
+is parsed, never run (no `eval`), and the engine is a separate chunk loaded only
+when the property is set. Every `field` column is calculated unless `columns`
+lists the ones that are, so list them when other columns hold untrusted text.
+Filling or pasting does not shift references, and validation sees the formula
+text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
+external `grid`.
 
 `columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
 draws only the columns in view, two more on each side, the pinned ones and the
@@ -244,6 +259,14 @@ Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-changes-change`, `war-save-error`, `war-menu-open`, `war-menu-focus`,
 `war-tool-panel-change`, `war-tool-panel-resize`, `war-command-execute`,
 `war-export`, `war-chrome-state-change`, `war-error`.
+`war-before-cell-edit` (`rowId`, `columnId`, `oldValue`, `newValue`) fires
+before an inline edit or spreadsheet write; `preventDefault()` keeps the old
+value.
+
+`syncGroup` (attribute `sync-group`) links grids of the same document or shadow
+root: they mirror selection (by row id), sorting (by column id), filters and
+scroll. `syncOptions` (`selection`, `sort`, `filter`, `scroll`) switches any of
+them off.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need
@@ -312,6 +335,10 @@ external `grid`, `grouping` or `treeData`. Scrolling through unloaded windows is
 not on the element yet: use `createGrid` with `rowModel: 'remote'`.
 
 ## Typed editors and column groups
+
+`columns[].editorOptions` may be a function of the row, for cascading choices.
+`columns[].headerClass` is a class name or a rule over the shown rows. The
+export option `loadRows` fetches every row of a server-backed grid.
 
 An `editable` column picks its input with `editor`: `text` (default), `number`,
 `date` (values are `YYYY-MM-DD` text), `select` (with `editorOptions`),

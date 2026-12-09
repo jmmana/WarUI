@@ -115,6 +115,11 @@ export interface WarGridExportOptions {
   readonly columns?: readonly string[];
   /** Defaults to true. */
   readonly includeHeaders?: boolean;
+  /**
+   * Fetches every row to export when the grid only holds some of them (server
+   * data or server paging). Replaces `scope`.
+   */
+  readonly loadRows?: () => Promise<readonly object[]>;
   /** Writes the row values instead of the formatted text. */
   readonly useRawValues?: boolean;
   /** Return false to cancel, or other `rows` to change what is written. */
@@ -422,8 +427,9 @@ export function createWorkspace(
     if (!api) return false;
     const options = { ...config().exporting, ...overrides };
     const scope = options.scope ?? 'filtered';
-    const source =
-      scope === 'all'
+    const source = options.loadRows
+      ? ((await options.loadRows()) as ReturnType<typeof api.getVisibleRows>)
+      : scope === 'all'
         ? api.getState().rows
         : scope === 'selected'
           ? api.getState().selection.rowIds.flatMap((id) => {

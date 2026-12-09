@@ -74,6 +74,7 @@ export class WarGridComponent {
   readonly height = input<number>();
   readonly theme = input<string>();
   readonly density = input<'compact' | 'standard' | 'comfortable'>();
+  readonly emptyRows = input<boolean>();
   readonly label = input<string>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly pageSize = input<number>();
@@ -86,7 +87,10 @@ export class WarGridComponent {
   readonly grouping = input<NativeGrid['grouping']>();
   readonly treeData = input<NativeGrid['treeData']>();
   readonly detail = input<NativeGrid['detail']>();
+  readonly formulas = input<NativeGrid['formulas']>();
   readonly spreadsheet = input<NativeGrid['spreadsheet']>();
+  readonly syncGroup = input<string>();
+  readonly syncOptions = input<NativeGrid['syncOptions']>();
   readonly columnGroups = input<NativeGrid['columnGroups']>();
   readonly columnVirtualization = input<NativeGrid['columnVirtualization']>();
   readonly caption = input<NativeGrid['caption']>();
@@ -116,6 +120,7 @@ export class WarGridComponent {
   readonly columnGroupChange =
     output<CustomEvent<{ key: string; collapsed: boolean }>>();
   readonly rangeChange = output<CustomEvent<WarGridRangeDetail | undefined>>();
+  readonly beforeCellEdit = output<CustomEvent>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -189,6 +194,7 @@ export class WarGridComponent {
     this.forward(this.viewOptions, (e, value) => (e.viewOptions = value));
     this.forward(this.height, (e, value) => (e.height = value));
     this.forward(this.density, (e, value) => (e.density = value));
+    this.forward(this.emptyRows, (e, value) => (e.emptyRows = value));
     this.forward(this.label, (e, value) => (e.label = value));
     this.forward(this.pageSize, (e, value) => (e.pageSize = value));
     this.forward(this.pageIndex, (e, value) => (e.pageIndex = value));
@@ -200,7 +206,10 @@ export class WarGridComponent {
     this.forward(this.grouping, (e, value) => (e.grouping = value));
     this.forward(this.treeData, (e, value) => (e.treeData = value));
     this.forward(this.detail, (e, value) => (e.detail = value));
+    this.forward(this.formulas, (e, value) => (e.formulas = value));
     this.forward(this.spreadsheet, (e, value) => (e.spreadsheet = value));
+    this.forward(this.syncGroup, (e, value) => (e.syncGroup = value));
+    this.forward(this.syncOptions, (e, value) => (e.syncOptions = value));
     this.forward(this.columnGroups, (e, value) => (e.columnGroups = value));
     this.forward(
       this.columnVirtualization,
@@ -230,6 +239,7 @@ export class WarGridComponent {
     this.listen('war-menu-focus', this.menuFocus);
     this.listen('war-column-group-change', this.columnGroupChange);
     this.listen('war-range-change', this.rangeChange);
+    this.listen('war-before-cell-edit', this.beforeCellEdit);
     this.listen('war-cell-click', this.cellClick);
     this.listen('war-selection-change', this.selectionChange);
     this.listen('war-sort-change', this.sortChange);

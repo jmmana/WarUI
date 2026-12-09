@@ -1,5 +1,6 @@
 import {
   createCellEditing,
+  type CellEditingOptions,
   type CellEditing,
   type CellValueChanged,
 } from '../cell-editing.js';
@@ -124,7 +125,12 @@ export interface GridViewOptions<TRow extends object> {
   /** Row selection on click and Space. Defaults to 'multiple'. */
   readonly selection?: GridViewSelectionMode;
   /** Input of a column's editor. Columns without one edit as text. */
-  readonly editorFor?: (columnId: string) => GridViewEditor | undefined;
+  readonly editorFor?: (
+    columnId: string,
+    row?: TRow,
+  ) => GridViewEditor | undefined;
+  /** Extra class names of a header cell, read every time the header is drawn. */
+  readonly headerClass?: (columnId: string) => string | undefined;
   /** True for a stand-in of a row that is still loading: it draws a skeleton. */
   readonly isPlaceholder?: (row: TRow) => boolean;
   /** Names shown over adjacent columns that share them, outermost first. */
@@ -156,6 +162,8 @@ export interface GridViewOptions<TRow extends object> {
    * Decides whether a typed value is written: call `apply` to write it, now or
    * later; never call it to refuse the value.
    */
+  /** Editors open on stored values, as formula text (see `createCellEditing`). */
+  readonly editSource?: CellEditingOptions<TRow>['source'];
   readonly interceptEdit?: (
     change: CellValueChanged,
     apply: () => void,
@@ -609,6 +617,7 @@ export function mountGridView<TRow extends object>(
                 id: column.id,
                 editable: true,
               })),
+              ...(options.editSource && { source: options.editSource }),
               ...(options.interceptEdit && {
                 interceptCommit: options.interceptEdit,
               }),
@@ -702,6 +711,8 @@ export function mountGridView<TRow extends object>(
         const column = columns[index]!;
         const cell = doc.createElement('div');
         cell.className = 'wg-hcell';
+        const ruled = options.headerClass?.(column.id);
+        if (ruled) cell.classList.add(...ruled.split(/\s+/u).filter(Boolean));
         if (index === columns.length - 1) cell.style.flexGrow = '1';
         cell.setAttribute('role', 'columnheader');
         cell.setAttribute('aria-colindex', String(index + 1));
@@ -1297,7 +1308,7 @@ export function mountGridView<TRow extends object>(
     }
     if (!started) return false;
     const state = editing.getEditingCell();
-    const kind = options.editorFor?.(column.id);
+    const kind = options.editorFor?.(column.id, grid?.getRowNode(id)?.data);
     const input = editorControl(doc, kind, seed ?? state?.value ?? '');
     input.setAttribute('aria-label', texts.editorLabel(headerOf(column), id));
     // What the control accepted, which for a typed one may differ from the key.

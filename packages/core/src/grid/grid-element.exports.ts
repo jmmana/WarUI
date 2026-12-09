@@ -49,3 +49,5 @@ export type {
   WarGridRangeDetail,
   WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
+export type { WarGridFormulaOptions } from './element-formulas.js';
+export type { WarGridGroupSyncOptions } from './element-sync.js';

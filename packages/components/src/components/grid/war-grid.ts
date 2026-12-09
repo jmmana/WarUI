@@ -39,6 +39,8 @@ import {
   type WarGridViewOptions,
   type WarGridColumnGroups,
   type WarGridSpreadsheetOptions,
+  type WarGridGroupSyncOptions,
+  type WarGridFormulaOptions,
 } from '@warlockcode/warui-core';
 
 export type {
@@ -94,6 +96,8 @@ export type {
   WarGridColumnGroups,
   WarGridRangeDetail,
   WarGridSpreadsheetOptions,
+  WarGridGroupSyncOptions,
+  WarGridFormulaOptions,
 } from '@warlockcode/warui-core';
 
 /** A row of `<war-grid>` when the application does not narrow it. */
@@ -126,6 +130,8 @@ const WarGridBase = getWarGridClass();
  * @attr {string} label - Accessible name of the grid.
  * @attr {string} locale - Language of the built-in texts (`en`, `es`); defaults to the closest `lang`.
  * @attr {string} theme - `light`, `dark`, `high-contrast` or `auto`; omit it to follow the page.
+ * @attr {boolean} empty-rows - Rules empty rows down to the bottom of a short grid.
+ * @attr {string} sync-group - Grids with the same name mirror selection, sorting, filters and scroll.
  * @attr {string} density - `compact`, `standard` or `comfortable` rows; omit it to follow the page.
  * @attr {boolean} column-virtualization - Draws only the columns in view.
  * @attr {string} caption - Visible title above the grid.
@@ -133,6 +139,7 @@ const WarGridBase = getWarGridClass();
  * @attr {boolean} announce - Speaks sort and filter changes.
  * @fires {CustomEvent<WarGridCellClickDetail>} war-cell-click - A cell was clicked.
  * @fires {CustomEvent<WarGridSelectionChangeDetail>} war-selection-change - The selected rows changed.
+ * @fires war-before-cell-edit - An edit is about to be written; `preventDefault()` cancels it.
  * @fires {CustomEvent<WarGridSortChangeDetail>} war-sort-change - The sort order changed.
  * @fires {CustomEvent<WarGridFilterChangeDetail>} war-filter-change - A column filter or the quick filter changed.
  * @fires {CustomEvent<WarGridPageChangeDetail>} war-page-change - Another page is shown.
@@ -263,10 +270,18 @@ export class WarGrid extends WarGridBase {
   declare description: string | undefined;
   /** Speaks sort and filter changes in a polite live region. */
   declare announce: boolean;
+  /** Cells starting with `=` are calculated; the engine loads on demand. */
+  declare formulas: boolean | WarGridFormulaOptions | undefined;
   /** Cell ranges, clipboard, fill and range totals. */
   declare spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
+  /** Grids with the same name mirror each other. */
+  declare syncGroup: string | undefined;
+  /** What `syncGroup` mirrors. */
+  declare syncOptions: WarGridGroupSyncOptions | undefined;
   /** Collapsible column groups, keyed by group path. */
   declare columnGroups: WarGridColumnGroups | undefined;
+  /** Rules empty rows down to the bottom of a short grid. */
+  declare emptyRows: boolean;
   /** The headless grid behind the element, while connected. */
   declare readonly api: WarGridApi | undefined;
   /** The renderer, while connected. */

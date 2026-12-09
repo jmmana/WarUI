@@ -18,8 +18,10 @@ import type {
   WarGridFilterChangeDetail,
   WarGridFilterModel,
   WarGridFilterOptions,
+  WarGridFormulaOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
+  WarGridGroupSyncOptions,
   WarGridGroupingOptions,
   WarGridHeaderMenu,
   WarGridMenuOptions,
@@ -94,8 +96,12 @@ type NativeElement = HTMLElement & {
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  formulas?: boolean | WarGridFormulaOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  syncGroup?: string | undefined;
+  syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
+  emptyRows?: boolean;
 };
 
 export interface WarGridProps extends Omit<
@@ -140,10 +146,15 @@ export interface WarGridProps extends Omit<
   | 'caption'
   | 'description'
   | 'announce'
+  | 'formulas'
   | 'spreadsheet'
+  | 'syncGroup'
+  | 'syncOptions'
   | 'columnGroups'
+  | 'emptyRows'
   | 'onCellClick'
   | 'onSelectionChange'
+  | 'onBeforeCellEdit'
   | 'onSortChange'
   | 'onFilterChange'
   | 'onPageChange'
@@ -207,12 +218,17 @@ export interface WarGridProps extends Omit<
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  formulas?: boolean | WarGridFormulaOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  syncGroup?: string | undefined;
+  syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
+  emptyRows?: boolean;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
   onSelectionChange?: (
     event: CustomEvent<WarGridSelectionChangeDetail>,
   ) => void;
+  onBeforeCellEdit?: (event: CustomEvent<unknown>) => void;
   onSortChange?: (event: CustomEvent<WarGridSortChangeDetail>) => void;
   onFilterChange?: (event: CustomEvent<WarGridFilterChangeDetail>) => void;
   onPageChange?: (event: CustomEvent<WarGridPageChangeDetail>) => void;
@@ -306,10 +322,15 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     caption,
     description,
     announce,
+    formulas,
     spreadsheet,
+    syncGroup,
+    syncOptions,
     columnGroups,
+    emptyRows,
     onCellClick,
     onSelectionChange,
+    onBeforeCellEdit,
     onSortChange,
     onFilterChange,
     onPageChange,
@@ -383,8 +404,12 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (caption !== undefined) node.caption = caption;
     if (description !== undefined) node.description = description;
     if (announce !== undefined) node.announce = announce;
+    if (formulas !== undefined) node.formulas = formulas;
     if (spreadsheet !== undefined) node.spreadsheet = spreadsheet;
+    if (syncGroup !== undefined) node.syncGroup = syncGroup;
+    if (syncOptions !== undefined) node.syncOptions = syncOptions;
     if (columnGroups !== undefined) node.columnGroups = columnGroups;
+    if (emptyRows !== undefined) node.emptyRows = emptyRows;
     const handleonCellClick = (event: Event) => {
       onCellClick?.(event as CustomEvent<WarGridCellClickDetail>);
     };
@@ -393,6 +418,10 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       onSelectionChange?.(event as CustomEvent<WarGridSelectionChangeDetail>);
     };
     node.addEventListener('war-selection-change', handleonSelectionChange);
+    const handleonBeforeCellEdit = (event: Event) => {
+      onBeforeCellEdit?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-before-cell-edit', handleonBeforeCellEdit);
     const handleonSortChange = (event: Event) => {
       onSortChange?.(event as CustomEvent<WarGridSortChangeDetail>);
     };
@@ -509,6 +538,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     return () => {
       node.removeEventListener('war-cell-click', handleonCellClick);
       node.removeEventListener('war-selection-change', handleonSelectionChange);
+      node.removeEventListener('war-before-cell-edit', handleonBeforeCellEdit);
       node.removeEventListener('war-sort-change', handleonSortChange);
       node.removeEventListener('war-filter-change', handleonFilterChange);
       node.removeEventListener('war-page-change', handleonPageChange);

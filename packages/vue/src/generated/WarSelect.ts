@@ -9,10 +9,13 @@ import type {
   WarSelectComparator,
   WarSelectContext,
   WarSelectCounts,
+  WarSelectDataAdapter,
+  WarSelectDuplicatePolicy,
   WarSelectFilter,
   WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
+  WarSelectMapOrder,
   WarSelectMessageOverrides,
   WarSelectOptionAction,
   WarSelectOptionState,
@@ -20,12 +23,14 @@ import type {
   WarSelectPanelContext,
   WarSelectPersistTarget,
   WarSelectPredicate,
+  WarSelectReactivityAdapter,
   WarSelectRecentStorage,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
   WarSelectState,
   WarSelectStateKey,
   WarSelectTieBreaker,
@@ -64,6 +69,11 @@ type NativeElement = HTMLElement & {
   undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -126,6 +136,18 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -358,6 +380,16 @@ export const WarSelect = defineComponent({
     undoTimeout: { type: null as unknown as PropType<number | undefined> },
     hasMore: { type: Boolean, default: undefined },
     scrollEndThreshold: Number,
+    tree: { type: null as unknown as PropType<boolean | undefined> },
+    cascade: { type: null as unknown as PropType<boolean | undefined> },
+    expandedValues: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    childLoader: {
+      type: null as unknown as PropType<
+        ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined
+      >,
+    },
     closedArrowBehavior: {
       type: null as unknown as PropType<'open' | 'step' | 'none'>,
     },
@@ -492,6 +524,42 @@ export const WarSelect = defineComponent({
     disableShortcuts: { type: Boolean, default: undefined },
     actionItems: {
       type: null as unknown as PropType<readonly WarSelectActionItem[]>,
+    },
+    source: { type: null as unknown as PropType<WarSelectSource | undefined> },
+    mapOrder: {
+      type: null as unknown as PropType<WarSelectMapOrder | undefined>,
+    },
+    mapValueMode: {
+      type: null as unknown as PropType<'key' | 'entry' | undefined>,
+    },
+    valueCoercion: {
+      type: null as unknown as PropType<
+        'strict' | 'loose' | 'custom' | undefined
+      >,
+    },
+    coerceValue: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    duplicatePolicy: {
+      type: null as unknown as PropType<WarSelectDuplicatePolicy | undefined>,
+    },
+    orphanPolicy: {
+      type: null as unknown as PropType<
+        'keep' | 'clear' | 'fallback' | undefined
+      >,
+    },
+    orphanFallbackValue: { type: null as unknown as PropType<unknown> },
+    optionsVersion: { type: null as unknown as PropType<number | undefined> },
+    reactivityAdapter: {
+      type: null as unknown as PropType<WarSelectReactivityAdapter | undefined>,
+    },
+    dataAdapter: {
+      type: null as unknown as PropType<WarSelectDataAdapter | undefined>,
+    },
+    diffMode: {
+      type: null as unknown as PropType<'off' | 'counts' | 'full' | undefined>,
     },
     sortBy: {
       type: null as unknown as PropType<WarSelectAccessor | undefined>,
@@ -853,6 +921,26 @@ export const WarSelect = defineComponent({
     pendingTimeout: Number,
   },
   emits: {
+    'tree-toggle': (
+      event: CustomEvent<{ value: unknown; expanded: boolean }>,
+    ) => event instanceof CustomEvent,
+    'tree-error': (event: CustomEvent<{ value: unknown; error: unknown }>) =>
+      event instanceof CustomEvent,
+    'selection-orphaned': (
+      event: CustomEvent<{ values: unknown[]; policy: string }>,
+    ) => event instanceof CustomEvent,
+    'options-change': (
+      event: CustomEvent<{
+        added: unknown;
+        removed: unknown;
+        updated: unknown;
+        moved: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
+    'source-change': (event: CustomEvent<{ previous: string; kind: string }>) =>
+      event instanceof CustomEvent,
+    'source-error': (event: CustomEvent<{ error: unknown }>) =>
+      event instanceof CustomEvent,
     'state-restore': (event: CustomEvent<{ state: object; source: string }>) =>
       event instanceof CustomEvent,
     persist: (event: CustomEvent<{ state: object }>) =>
@@ -1018,6 +1106,12 @@ export const WarSelect = defineComponent({
         if (props.hasMore !== undefined) node.hasMore = props.hasMore;
         if (props.scrollEndThreshold !== undefined)
           node.scrollEndThreshold = props.scrollEndThreshold;
+        if (props.tree !== undefined) node.tree = props.tree;
+        if (props.cascade !== undefined) node.cascade = props.cascade;
+        if (props.expandedValues !== undefined)
+          node.expandedValues = props.expandedValues;
+        if (props.childLoader !== undefined)
+          node.childLoader = props.childLoader;
         if (props.closedArrowBehavior !== undefined)
           node.closedArrowBehavior = props.closedArrowBehavior;
         if (props.enterBehavior !== undefined)
@@ -1131,6 +1225,27 @@ export const WarSelect = defineComponent({
           node.disableShortcuts = props.disableShortcuts;
         if (props.actionItems !== undefined)
           node.actionItems = props.actionItems;
+        if (props.source !== undefined) node.source = props.source;
+        if (props.mapOrder !== undefined) node.mapOrder = props.mapOrder;
+        if (props.mapValueMode !== undefined)
+          node.mapValueMode = props.mapValueMode;
+        if (props.valueCoercion !== undefined)
+          node.valueCoercion = props.valueCoercion;
+        if (props.coerceValue !== undefined)
+          node.coerceValue = props.coerceValue;
+        if (props.duplicatePolicy !== undefined)
+          node.duplicatePolicy = props.duplicatePolicy;
+        if (props.orphanPolicy !== undefined)
+          node.orphanPolicy = props.orphanPolicy;
+        if (props.orphanFallbackValue !== undefined)
+          node.orphanFallbackValue = props.orphanFallbackValue;
+        if (props.optionsVersion !== undefined)
+          node.optionsVersion = props.optionsVersion;
+        if (props.reactivityAdapter !== undefined)
+          node.reactivityAdapter = props.reactivityAdapter;
+        if (props.dataAdapter !== undefined)
+          node.dataAdapter = props.dataAdapter;
+        if (props.diffMode !== undefined) node.diffMode = props.diffMode;
         if (props.sortBy !== undefined) node.sortBy = props.sortBy;
         if (props.sortComparator !== undefined)
           node.sortComparator = props.sortComparator;
@@ -1386,6 +1501,39 @@ export const WarSelect = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-tree-toggle': (
+            event: CustomEvent<{ value: unknown; expanded: boolean }>,
+          ) => {
+            emit('tree-toggle', event);
+          },
+          'on:war-tree-error': (
+            event: CustomEvent<{ value: unknown; error: unknown }>,
+          ) => {
+            emit('tree-error', event);
+          },
+          'on:war-selection-orphaned': (
+            event: CustomEvent<{ values: unknown[]; policy: string }>,
+          ) => {
+            emit('selection-orphaned', event);
+          },
+          'on:war-options-change': (
+            event: CustomEvent<{
+              added: unknown;
+              removed: unknown;
+              updated: unknown;
+              moved: unknown;
+            }>,
+          ) => {
+            emit('options-change', event);
+          },
+          'on:war-source-change': (
+            event: CustomEvent<{ previous: string; kind: string }>,
+          ) => {
+            emit('source-change', event);
+          },
+          'on:war-source-error': (event: CustomEvent<{ error: unknown }>) => {
+            emit('source-error', event);
+          },
           'on:war-state-restore': (
             event: CustomEvent<{ state: object; source: string }>,
           ) => {

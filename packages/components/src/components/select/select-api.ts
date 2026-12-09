@@ -1,7 +1,7 @@
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import type { Item } from './select-model.js';
 import { add, toList, without } from './select-multi.js';
-import { SelectBehaviour } from './select-behaviour.js';
+import { SelectTree } from './select-tree.js';
 import { WarSelectError, type WarSelectResult } from './select-types.js';
 
 const requireList = (values: unknown): void => {
@@ -10,7 +10,7 @@ const requireList = (values: unknown): void => {
 };
 
 /** Imperative methods, listeners and lifecycle events. */
-export abstract class SelectApi extends SelectBehaviour {
+export abstract class SelectApi extends SelectTree {
   static override properties: PropertyDeclarations = {
     hasMore: { type: Boolean, attribute: 'has-more' },
     scrollEndThreshold: { type: Number, attribute: 'scroll-end-threshold' },
