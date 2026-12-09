@@ -5,6 +5,8 @@ import type {
   WarDropdownLayout,
   WarDropdownSurface,
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -257,6 +259,11 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   clock?: (() => number) | undefined;
 };
 
@@ -590,6 +597,15 @@ export const WarSplitButton = defineComponent({
       type: null as unknown as PropType<'horizontal' | 'vertical'>,
     },
     testId: String,
+    accentPalette: String,
+    dataAdapter: {
+      type: null as unknown as PropType<
+        WarPopoverAdapterName | WarPopoverAdapter | ''
+      >,
+    },
+    rawData: { type: null as unknown as PropType<unknown> },
+    maxItems: Number,
+    lazyParts: { type: Boolean, default: undefined },
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
   },
   emits: {
@@ -932,6 +948,13 @@ export const WarSplitButton = defineComponent({
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
         if (props.testId !== undefined) node.testId = props.testId;
+        if (props.accentPalette !== undefined)
+          node.accentPalette = props.accentPalette;
+        if (props.dataAdapter !== undefined)
+          node.dataAdapter = props.dataAdapter;
+        if (props.rawData !== undefined) node.rawData = props.rawData;
+        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
         if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },

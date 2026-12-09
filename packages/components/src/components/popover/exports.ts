@@ -46,6 +46,8 @@ export {
   popoverAdapters,
   type PopoverAdapter,
   type PopoverAdapterName,
+  type WarPopoverAdapter,
+  type WarPopoverAdapterName,
   type PopoverModel,
 } from './popover-adapters.js';
 export { popoverTestUtils } from './popover-testing.js';

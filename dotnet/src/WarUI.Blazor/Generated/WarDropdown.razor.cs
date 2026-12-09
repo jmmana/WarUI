@@ -188,6 +188,11 @@ public partial class WarDropdown : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? AccentPalette { get; set; }
+    [Parameter] public JsonElement? DataAdapter { get; set; }
+    [Parameter] public JsonElement? RawData { get; set; }
+    [Parameter] public double? MaxItems { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<WarDropdownSelectDetail> OnSelect { get; set; }
     [Parameter] public EventCallback<WarDropdownChangeDetail> OnChange { get; set; }
@@ -340,6 +345,9 @@ public partial class WarDropdown : IAsyncDisposable
         ["pseudo-locale"] = PseudoLocale,
         ["writing-mode"] = WritingMode,
         ["test-id"] = TestId,
+        ["accent-palette"] = AccentPalette,
+        ["max-items"] = MaxItems,
+        ["lazy-parts"] = LazyParts,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -536,6 +544,11 @@ public partial class WarDropdown : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
             ["testId"] = TestId,
+            ["accentPalette"] = AccentPalette,
+            ["dataAdapter"] = DataAdapter,
+            ["rawData"] = RawData,
+            ["maxItems"] = MaxItems,
+            ["lazyParts"] = LazyParts,
             ["clock"] = Clock,
         });
     }

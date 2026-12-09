@@ -27,6 +27,8 @@ import {
   popoverAdapters,
   type PopoverAdapter,
   type PopoverAdapterName,
+  type WarPopoverAdapter,
+  type WarPopoverAdapterName,
 } from './popover-adapters.js';
 import {
   createPopoverTheme,
@@ -411,7 +413,7 @@ export class WarPopover extends WarElement {
   /** Palette name (`okabe-ito`, `blues`...) or a comma separated list of `#hex` colours. */
   declare accentPalette: string;
   /** Adapter name or object that converts `rawData` to what the popover shows. */
-  declare dataAdapter: PopoverAdapterName | PopoverAdapter | '';
+  declare dataAdapter: WarPopoverAdapterName | WarPopoverAdapter | '';
   /** Data in the shape of the legacy model; shown through `adapter`. */
   declare rawData: unknown;
   /** Longest list rendered; the rest is summarised as text. 0 shows everything. */

@@ -2,6 +2,8 @@
 import '@warlockcode/warui/components/popover/war-popover';
 import type {
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -136,6 +138,12 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  brand?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   clock?: (() => number) | undefined;
 };
 
@@ -240,6 +248,12 @@ export interface WarPopoverProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+  | 'brand'
+  | 'accentPalette'
+  | 'dataAdapter'
+  | 'rawData'
+  | 'maxItems'
+  | 'lazyParts'
   | 'clock'
   | 'onOpenChange'
   | 'onBeforeOpen'
@@ -363,6 +377,12 @@ export interface WarPopoverProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  brand?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   clock?: (() => number) | undefined;
   onOpenChange?: (event: CustomEvent<WarPopoverOpenChangeDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<WarPopoverOpenChangeDetail>) => void;
@@ -486,6 +506,12 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       pseudoLocale,
       writingMode,
       testId,
+      brand,
+      accentPalette,
+      dataAdapter,
+      rawData,
+      maxItems,
+      lazyParts,
       clock,
       onOpenChange,
       onBeforeOpen,
@@ -618,6 +644,12 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
+      if (brand !== undefined) node.brand = brand;
+      if (accentPalette !== undefined) node.accentPalette = accentPalette;
+      if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
+      if (rawData !== undefined) node.rawData = rawData;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
       if (clock !== undefined) node.clock = clock;
       const handleonOpenChange = (event: Event) => {
         onOpenChange?.(event as CustomEvent<WarPopoverOpenChangeDetail>);

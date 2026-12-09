@@ -16,6 +16,8 @@ import type {
   WarDropdownLayout,
   WarDropdownSurface,
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -210,6 +212,11 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   clock?: (() => number) | undefined;
 };
 
@@ -443,6 +450,13 @@ export class WarDropdown implements ControlValueAccessor {
   readonly pseudoLocale = input<boolean>();
   readonly writingMode = input<'horizontal' | 'vertical'>();
   readonly testId = input<string>();
+  readonly accentPalette = input<string>();
+  readonly dataAdapter = input<
+    WarPopoverAdapterName | WarPopoverAdapter | ''
+  >();
+  readonly rawData = input<unknown>();
+  readonly maxItems = input<number>();
+  readonly lazyParts = input<boolean>();
   readonly clock = input<(() => number) | undefined>();
   readonly select = output<CustomEvent<{ id: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
@@ -800,6 +814,16 @@ export class WarDropdown implements ControlValueAccessor {
       if (writingMode !== undefined) control.writingMode = writingMode;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
+      const accentPalette = this.accentPalette();
+      if (accentPalette !== undefined) control.accentPalette = accentPalette;
+      const dataAdapter = this.dataAdapter();
+      if (dataAdapter !== undefined) control.dataAdapter = dataAdapter;
+      const rawData = this.rawData();
+      if (rawData !== undefined) control.rawData = rawData;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
     });

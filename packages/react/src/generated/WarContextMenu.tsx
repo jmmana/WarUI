@@ -7,6 +7,8 @@ import type {
   WarDropdownLayout,
   WarDropdownSurface,
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -219,6 +221,11 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   clock?: (() => number) | undefined;
 };
 
@@ -393,6 +400,11 @@ export interface WarContextMenuProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+  | 'accentPalette'
+  | 'dataAdapter'
+  | 'rawData'
+  | 'maxItems'
+  | 'lazyParts'
   | 'clock'
   | 'onBeforeSelect'
   | 'onActionError'
@@ -602,6 +614,11 @@ export interface WarContextMenuProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   clock?: (() => number) | undefined;
   onBeforeSelect?: (event: CustomEvent<{ id: string }>) => void;
   onActionError?: (event: CustomEvent<{ id: string; error: string }>) => void;
@@ -805,6 +822,11 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       pseudoLocale,
       writingMode,
       testId,
+      accentPalette,
+      dataAdapter,
+      rawData,
+      maxItems,
+      lazyParts,
       clock,
       onBeforeSelect,
       onActionError,
@@ -1019,6 +1041,11 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
+      if (accentPalette !== undefined) node.accentPalette = accentPalette;
+      if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
+      if (rawData !== undefined) node.rawData = rawData;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
       if (clock !== undefined) node.clock = clock;
       const handleonBeforeSelect = (event: Event) => {
         onBeforeSelect?.(event as CustomEvent<{ id: string }>);

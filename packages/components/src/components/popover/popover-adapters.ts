@@ -95,3 +95,5 @@ const nested: PopoverAdapter<{
 
 export const popoverAdapters = { model, flat, api, nested } as const;
 export type PopoverAdapterName = keyof typeof popoverAdapters;
+export type WarPopoverAdapterName = PopoverAdapterName;
+export type WarPopoverAdapter<T = unknown> = PopoverAdapter<T>;
