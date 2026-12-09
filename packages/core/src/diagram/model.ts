@@ -1,3 +1,5 @@
+import type { DiagramNodeStyle } from './style.js';
+
 /** JSON-compatible value stored by a diagram. */
 export type DiagramJsonValue =
   | null
@@ -28,9 +30,40 @@ export interface DiagramPort {
   data?: Record<string, DiagramJsonValue>;
 }
 
+/** A corner radius in model units, or a percentage of the shorter side. */
+export type DiagramCornerRadiusValue = number | string;
+
+/** One radius for every corner, or up to four clockwise from the top-left. */
+export type DiagramCornerRadius =
+  DiagramCornerRadiusValue | DiagramCornerRadiusValue[];
+
+/** Outline of a `path` shape, drawn in its own view box. */
+export interface DiagramNodePath {
+  d: string;
+  /** Defaults to the bounding box of the path. */
+  viewBox?: DiagramRect;
+  /** Keeps the proportions of the view box and centres the outline. */
+  preserveAspectRatio?: boolean;
+}
+
 export interface DiagramNode extends DiagramRect {
   id: string;
   type: string;
+  /** Name of a registered shape. A missing or unknown name draws a rectangle. */
+  shape?: string | null;
+  /** Values of the shape's named numeric parameters. */
+  shapeParams?: Record<string, number>;
+  /** Outline of the `path` shape. */
+  path?: DiagramNodePath;
+  style?: DiagramNodeStyle;
+  /** Named style classes applied in order, see `styleClasses`. */
+  classes?: string[];
+  /** A disabled node takes the `disabled` state style. */
+  disabled?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+  maxWidth?: number;
+  maxHeight?: number;
   ports?: DiagramPort[];
   data?: Record<string, DiagramJsonValue>;
 }
@@ -40,13 +73,71 @@ export interface DiagramEndpoint {
   portId?: string;
 }
 
+/** Shape drawn at an end of a connector. */
+export type DiagramDecoratorShape =
+  | 'none'
+  | 'arrow'
+  | 'open-arrow'
+  | 'triangle'
+  | 'diamond'
+  | 'open-diamond'
+  | 'circle'
+  | 'bar'
+  | 'crows-foot'
+  /** Entity-relationship ends: exactly one, zero or one, zero or many, one or many. */
+  | 'er-one'
+  | 'er-zero-one'
+  | 'er-zero-many'
+  | 'er-one-many';
+
+export interface DiagramDecorator {
+  shape: DiagramDecoratorShape;
+  /** Length in model units before scaling with the stroke. Defaults to 10. */
+  size?: number;
+  fill?: string;
+  stroke?: string;
+}
+
+/** Serializable appearance of one connector. */
+export interface DiagramConnectorStyle {
+  stroke?: string;
+  strokeWidth?: number;
+  opacity?: number;
+  /** A preset (`solid`, `dashed`, `dotted`, `dash-dot`) or dash lengths. */
+  dash?: string | number[];
+  lineCap?: 'butt' | 'round' | 'square';
+}
+
+export interface DiagramConnectorLabel {
+  text: string;
+  /** Fraction of the route length, 0 at the source and 1 at the target. */
+  position?: number;
+  /** Distance from the route, perpendicular to it. */
+  offset?: number;
+  /** Turns the text to follow the route. */
+  rotate?: boolean;
+  /** Draws a halo in the surface colour behind the text. Defaults to true. */
+  background?: boolean;
+}
+
 export interface DiagramConnector {
   id: string;
   source: DiagramEndpoint;
   target: DiagramEndpoint;
-  /** Optional routing points in model coordinates. */
+  /** Waypoints in model coordinates, between the source and the target. */
   points?: DiagramPoint[];
+  /** `straight` (default), `orthogonal`, `bezier` or `polyline`. */
   type?: string;
+  /** Radius of the bends of orthogonal and polyline routes. */
+  cornerRadius?: number;
+  /** Strength of a bezier curve, from 0 to 1. Defaults to 0.5. */
+  curvature?: number;
+  sourceDecorator?: DiagramDecorator | DiagramDecoratorShape;
+  targetDecorator?: DiagramDecorator | DiagramDecoratorShape;
+  style?: DiagramConnectorStyle;
+  labels?: DiagramConnectorLabel[];
+  /** Side a self-loop is drawn on. Defaults to `top`. */
+  loopSide?: 'top' | 'right' | 'bottom' | 'left';
   data?: Record<string, DiagramJsonValue>;
 }
 
@@ -78,13 +169,17 @@ function validateNode(node: DiagramNode): void {
   for (const key of ['x', 'y', 'width', 'height'] as const)
     assertFinite(node[key], `Node ${node.id} ${key}`);
   if (node.width < 0 || node.height < 0)
-    throw new DiagramModelError(`Node ${node.id} dimensions cannot be negative.`);
+    throw new DiagramModelError(
+      `Node ${node.id} dimensions cannot be negative.`,
+    );
   const portIds = new Set<string>();
   for (const port of node.ports ?? []) {
     if (!port.id.trim())
       throw new DiagramModelError(`Node ${node.id} has an empty port id.`);
     if (portIds.has(port.id))
-      throw new DiagramModelError(`Node ${node.id} has duplicate port ${port.id}.`);
+      throw new DiagramModelError(
+        `Node ${node.id} has duplicate port ${port.id}.`,
+      );
     assertFinite(port.x, `Port ${node.id}.${port.id} x`);
     assertFinite(port.y, `Port ${node.id}.${port.id} y`);
     if (
@@ -93,7 +188,9 @@ function validateNode(node: DiagramNode): void {
       port.direction !== 'output' &&
       port.direction !== 'bidirectional'
     ) {
-      throw new DiagramModelError(`Port ${node.id}.${port.id} has an invalid direction.`);
+      throw new DiagramModelError(
+        `Port ${node.id}.${port.id} has an invalid direction.`,
+      );
     }
     portIds.add(port.id);
   }
@@ -172,7 +269,8 @@ export class DiagramModel {
 
   private assertEndpoint(endpoint: DiagramEndpoint): void {
     const node = this.nodeMap.get(endpoint.nodeId);
-    if (!node) throw new DiagramModelError(`Unknown endpoint node ${endpoint.nodeId}.`);
+    if (!node)
+      throw new DiagramModelError(`Unknown endpoint node ${endpoint.nodeId}.`);
     if (
       endpoint.portId !== undefined &&
       !node.ports?.some((port) => port.id === endpoint.portId)

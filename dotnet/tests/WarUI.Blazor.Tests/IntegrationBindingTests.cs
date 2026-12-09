@@ -15,6 +15,7 @@ public sealed class IntegrationBindingTests
         module.SetupVoid("attach", _ => true).SetVoidResult();
         module.SetupVoid("setProperties", _ => true).SetVoidResult();
         module.SetupVoid("detach", _ => true).SetVoidResult();
+        module.SetupVoid("call", _ => true).SetVoidResult();
         return context;
     }
 
@@ -141,5 +142,38 @@ public sealed class IntegrationBindingTests
         await cut.InvokeAsync(() => cut.Instance.ReceiveOnResize(Json(new { sizes = new[] { "35%", "65%" }, cause = "pointer" })));
 
         Assert.Equal("[\"35%\",\"65%\"]", sizes?.GetRawText());
+    }
+
+    [Fact]
+    public async Task BindsTheCarouselActiveIndexAndNavigatesFromCSharp()
+    {
+        await using var context = Create();
+        double? index = 0;
+        bool? autoplay = false;
+        var settled = 0;
+        var cut = context.Render<WarCarousel>(p => p
+            .Bind(c => c.ActiveIndex, index, next => index = next)
+            .Bind(c => c.Autoplay, autoplay, next => autoplay = next)
+            .Add(c => c.OnSlideChange, _ => settled++));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnSlideChange(Json(new { index = 2, cause = "drag" })));
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnAutoplayChange(Json(new { playing = true })));
+        await cut.InvokeAsync(() => cut.Instance.GoToAsync(1));
+        await cut.InvokeAsync(() => cut.Instance.NextAsync());
+
+        Assert.Equal(2d, index);
+        Assert.True(autoplay);
+        Assert.Equal(1, settled);
+        var calls = context.JSInterop.Invocations["call"].ToList();
+        Assert.Equal(new object?[] { "goTo", "next" }, calls.Select(c => c.Arguments[1]).ToArray());
+    }
+
+    [Fact]
+    public async Task DisposingTheCarouselAfterTheCircuitDroppedDoesNotThrow()
+    {
+        await using var context = Create();
+        var cut = context.Render<WarCarousel>();
+        var exception = await Record.ExceptionAsync(() => cut.Instance.DisposeAsync().AsTask());
+        Assert.Null(exception);
     }
 }

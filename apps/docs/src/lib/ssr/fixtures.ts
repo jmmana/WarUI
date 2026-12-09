@@ -18,6 +18,7 @@ export const ssrModules: Record<string, () => Promise<unknown>> = {
     import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet'),
   'alert-dialog': () =>
     import('@warlockcode/warui/components/alert-dialog/war-alert-dialog'),
+  carousel: () => import('@warlockcode/warui/components/carousel/war-carousel'),
   gauge: () => import('@warlockcode/warui/components/gauge/war-gauge'),
   'masked-input': () =>
     import('@warlockcode/warui/components/masked-input/war-masked-input'),
@@ -70,11 +71,27 @@ const alert = (open: boolean): SsrFixture => ({
   },
 });
 
+const colors = ['2563eb', '16a34a', 'ca8a04', 'dc2626', '9333ea', '0891b2'];
+const products = colors.map((color, index) => ({
+  id: `p${index + 1}`,
+  alt: `Product ${index + 1}`,
+  caption: `Product ${index + 1}`,
+  src: `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23${color}'/%3E%3C/svg%3E`,
+}));
+const carousel = (attributes: Record<string, string>): SsrFixture => ({
+  tag: 'war-carousel',
+  component: 'carousel',
+  attributes: { label: 'Products', 'aspect-ratio': '4/3', ...attributes },
+  properties: { items: products, slidesPerView: 3 },
+});
+
 const base = {
   'bottom-sheet': sheet(false),
   'bottom-sheet-open': sheet(true),
   'alert-dialog': alert(false),
   'alert-dialog-open': alert(true),
+  carousel: carousel({}),
+  'carousel-active': carousel({ 'active-index': '2' }),
   gauge: {
     tag: 'war-gauge',
     component: 'gauge',

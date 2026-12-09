@@ -33,5 +33,11 @@ describe('server rendering without a DOM', () => {
     expect(splitter).toContain('role="separator"');
     expect(splitter).toContain('Files');
     expect(splitter).toContain('Build succeeded');
+    const carousel = await html('carousel');
+    expect(carousel).toContain('role="region"');
+    expect(carousel).toContain('aria-roledescription="carousel"');
+    expect(carousel).toContain('3 of 6');
+    expect(carousel).toContain('alt="Product 1"');
+    expect(await html('carousel-active')).toContain('active-index="2"');
   });
 });

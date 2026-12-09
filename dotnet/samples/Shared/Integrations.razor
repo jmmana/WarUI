@@ -70,6 +70,16 @@
         <output aria-label="Splitter model">@Show(paneSizes)</output>
     </section>
 
+    <section aria-label="Carousel">
+        <WarCarousel @ref="carousel" Label="Slides" Loop="true" @bind-ActiveIndex="slide" OnSlideChange="_ => slideChanges++">
+            <div>First</div>
+            <div>Second</div>
+            <div>Third</div>
+        </WarCarousel>
+        <button type="button" @onclick="GoToThird">Move from C#</button>
+        <output aria-label="Carousel model">@(slide ?? 0) @slideChanges</output>
+    </section>
+
     <section aria-label="Anchor">
         <WarAnchor Label="On this page" Items="Links" @bind-Value="section">
             <HeaderContent><strong>Contents</strong></HeaderContent>
@@ -139,4 +149,12 @@
     private bool? dialOpen = false;
     private bool? splitOpen = false;
     private JsonElement? paneSizes;
+    private WarCarousel? carousel;
+    private double? slide = 0;
+    private int slideChanges;
+
+    private async Task GoToThird()
+    {
+        if (carousel is not null) await carousel.GoToAsync(2);
+    }
 }
