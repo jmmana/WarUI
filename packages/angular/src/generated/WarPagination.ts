@@ -10,13 +10,16 @@ import {
 } from '@angular/core';
 import type {
   WarPaginationBeforeChange,
+  WarPaginationBreakpoint,
   WarPaginationClampPolicy,
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
+  WarPaginationItem,
   WarPaginationRangeInfo,
   WarPaginationSizeStrategy,
   WarPaginationSource,
   WarPaginationState,
+  WarPaginationVariant,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -96,6 +99,27 @@ type NativeElement = HTMLElement & {
   pageSizeParam?: string;
   urlHistory?: 'push' | 'replace';
   persistKey?: string | undefined;
+  variant?: WarPaginationVariant;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'pill' | 'square';
+  appearance?: 'default' | 'outlined' | 'text' | 'filled';
+  align?: 'start' | 'center' | 'end' | 'between';
+  orientation?: 'horizontal' | 'vertical';
+  sizeSelectorStyle?: 'select' | 'buttons';
+  edgeContent?: 'icon' | 'text' | 'both';
+  controlsPosition?: 'split' | 'start' | 'end';
+  hideDisabledEdges?: boolean;
+  ellipsisAction?: 'none' | 'jump' | 'menu';
+  jumpStep?: number;
+  formatPage?: ((page: number) => string) | undefined;
+  getItemLabel?: ((page: number, current: boolean) => string) | undefined;
+  getPageHref?: ((page: number) => string) | undefined;
+  renderItemContent?:
+    ((item: WarPaginationItem, current: boolean) => unknown) | undefined;
+  breakpoints?: WarPaginationBreakpoint[] | undefined;
+  breakpointTarget?: 'container' | 'viewport';
+  focusStrategy?: 'sequential' | 'roving';
+  keyboardShortcuts?: boolean;
 };
 
 @Component({
@@ -129,6 +153,12 @@ type NativeElement = HTMLElement & {
       (war-config-warning)="handleonConfigWarning($event)"
     >
       <ng-content select="[slot='info']"></ng-content>
+      <ng-content select="[slot='first-icon']"></ng-content>
+      <ng-content select="[slot='previous-icon']"></ng-content>
+      <ng-content select="[slot='next-icon']"></ng-content>
+      <ng-content select="[slot='last-icon']"></ng-content>
+      <ng-content select="[slot='start-ellipsis']"></ng-content>
+      <ng-content select="[slot='end-ellipsis']"></ng-content>
       <ng-content select="[slot='size-selector']"></ng-content>
       <ng-content select="[slot='jumper']"></ng-content>
     </war-pagination>
@@ -220,6 +250,30 @@ export class WarPagination {
   readonly pageSizeParam = input<string>();
   readonly urlHistory = input<'push' | 'replace'>();
   readonly persistKey = input<string | undefined>();
+  readonly variant = input<WarPaginationVariant>();
+  readonly size = input<'xs' | 'sm' | 'md' | 'lg'>();
+  readonly shape = input<'rounded' | 'pill' | 'square'>();
+  readonly appearance = input<'default' | 'outlined' | 'text' | 'filled'>();
+  readonly align = input<'start' | 'center' | 'end' | 'between'>();
+  readonly orientation = input<'horizontal' | 'vertical'>();
+  readonly sizeSelectorStyle = input<'select' | 'buttons'>();
+  readonly edgeContent = input<'icon' | 'text' | 'both'>();
+  readonly controlsPosition = input<'split' | 'start' | 'end'>();
+  readonly hideDisabledEdges = input<boolean>();
+  readonly ellipsisAction = input<'none' | 'jump' | 'menu'>();
+  readonly jumpStep = input<number>();
+  readonly formatPage = input<((page: number) => string) | undefined>();
+  readonly getItemLabel = input<
+    ((page: number, current: boolean) => string) | undefined
+  >();
+  readonly getPageHref = input<((page: number) => string) | undefined>();
+  readonly renderItemContent = input<
+    ((item: WarPaginationItem, current: boolean) => unknown) | undefined
+  >();
+  readonly breakpoints = input<WarPaginationBreakpoint[] | undefined>();
+  readonly breakpointTarget = input<'container' | 'viewport'>();
+  readonly focusStrategy = input<'sequential' | 'roving'>();
+  readonly keyboardShortcuts = input<boolean>();
   readonly pageChange = output<
     CustomEvent<{
       page: number;
@@ -434,6 +488,52 @@ export class WarPagination {
       if (urlHistory !== undefined) control.urlHistory = urlHistory;
       const persistKey = this.persistKey();
       if (persistKey !== undefined) control.persistKey = persistKey;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const sizeSelectorStyle = this.sizeSelectorStyle();
+      if (sizeSelectorStyle !== undefined)
+        control.sizeSelectorStyle = sizeSelectorStyle;
+      const edgeContent = this.edgeContent();
+      if (edgeContent !== undefined) control.edgeContent = edgeContent;
+      const controlsPosition = this.controlsPosition();
+      if (controlsPosition !== undefined)
+        control.controlsPosition = controlsPosition;
+      const hideDisabledEdges = this.hideDisabledEdges();
+      if (hideDisabledEdges !== undefined)
+        control.hideDisabledEdges = hideDisabledEdges;
+      const ellipsisAction = this.ellipsisAction();
+      if (ellipsisAction !== undefined) control.ellipsisAction = ellipsisAction;
+      const jumpStep = this.jumpStep();
+      if (jumpStep !== undefined) control.jumpStep = jumpStep;
+      const formatPage = this.formatPage();
+      if (formatPage !== undefined) control.formatPage = formatPage;
+      const getItemLabel = this.getItemLabel();
+      if (getItemLabel !== undefined) control.getItemLabel = getItemLabel;
+      const getPageHref = this.getPageHref();
+      if (getPageHref !== undefined) control.getPageHref = getPageHref;
+      const renderItemContent = this.renderItemContent();
+      if (renderItemContent !== undefined)
+        control.renderItemContent = renderItemContent;
+      const breakpoints = this.breakpoints();
+      if (breakpoints !== undefined) control.breakpoints = breakpoints;
+      const breakpointTarget = this.breakpointTarget();
+      if (breakpointTarget !== undefined)
+        control.breakpointTarget = breakpointTarget;
+      const focusStrategy = this.focusStrategy();
+      if (focusStrategy !== undefined) control.focusStrategy = focusStrategy;
+      const keyboardShortcuts = this.keyboardShortcuts();
+      if (keyboardShortcuts !== undefined)
+        control.keyboardShortcuts = keyboardShortcuts;
     });
   }
 

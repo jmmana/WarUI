@@ -191,7 +191,9 @@ export function decodeStateToken(token: string): WarBarChartState {
 }
 
 const canonical = (value: unknown) =>
-  JSON.stringify(Array.isArray(value) ? [...(value as unknown[])].sort() : (value ?? null));
+  JSON.stringify(
+    Array.isArray(value) ? [...(value as unknown[])].sort() : (value ?? null),
+  );
 
 export type WarBarChartStateDiff = Partial<
   Record<WarBarChartStateSlice, { from: unknown; to: unknown }>

@@ -9,17 +9,20 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarBarChartAccessibility,
   WarBarChartAccessor,
   WarBarChartAnimation,
   WarBarChartAnnotation,
   WarBarChartAnnotationMode,
   WarBarChartAnnotationOptions,
+  WarBarChartAppearance,
   WarBarChartBand,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
+  WarBarChartCombo,
   WarBarChartContextMenu,
   WarBarChartDataLabels,
   WarBarChartDataPipeline,
@@ -38,9 +41,13 @@ import type {
   WarBarChartPadding,
   WarBarChartPerformance,
   WarBarChartPlayback,
+  WarBarChartPlugin,
   WarBarChartRace,
   WarBarChartReferenceLine,
+  WarBarChartResponsive,
+  WarBarChartShape,
   WarBarChartSort,
+  WarBarChartSparkline,
   WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
@@ -206,6 +213,19 @@ type NativeElement = HTMLElement & {
   interactionMode?: 'zoomSelect' | 'pan' | undefined;
   stateOptions?: WarBarChartStateOptions | undefined;
   featuresReady?: Promise<void>;
+  appearance?: WarBarChartAppearance | undefined;
+  accessibility?: WarBarChartAccessibility | undefined;
+  responsive?: WarBarChartResponsive | undefined;
+  unstyled?: boolean;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -242,6 +262,11 @@ type NativeElement = HTMLElement & {
       (war-state-change)="handleonStateChange($event)"
       (war-toolbar-action)="handleonToolbarAction($event)"
       (war-before-toolbar-action)="handleonBeforeToolbarAction($event)"
+      (war-theme-change)="handleonThemeChange($event)"
+      (war-breakpoint-change)="handleonBreakpointChange($event)"
+      (war-layout-change)="handleonLayoutChange($event)"
+      (war-render-complete)="handleonRenderComplete($event)"
+      (war-plugin-error)="handleonPluginError($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
@@ -437,6 +462,21 @@ export class WarBarChart {
   readonly interactionMode = input<'zoomSelect' | 'pan' | undefined>();
   readonly stateOptions = input<WarBarChartStateOptions | undefined>();
   readonly featuresReady = input<Promise<void>>();
+  readonly appearance = input<WarBarChartAppearance | undefined>();
+  readonly accessibility = input<WarBarChartAccessibility | undefined>();
+  readonly responsive = input<WarBarChartResponsive | undefined>();
+  readonly unstyled = input<boolean>();
+  readonly combo = input<WarBarChartCombo | undefined>();
+  readonly sparkline = input<boolean | WarBarChartSparkline | undefined>();
+  readonly plugins = input<WarBarChartPlugin[] | undefined>();
+  readonly pluginOptions = input<
+    Record<string, Record<string, unknown> | false> | undefined
+  >();
+  readonly pluginErrorPolicy = input<'isolate' | 'throw' | undefined>();
+  readonly barShape = input<string | WarBarChartShape | undefined>();
+  readonly testId = input<string | undefined>();
+  readonly testIdAttribute = input<string | undefined>();
+  readonly idSeed = input<string | undefined>();
   readonly zoom = input<WarBarChartZoom | undefined>();
   readonly viewport = input<WarBarChartViewport | undefined>();
   readonly drilldown = input<WarBarChartDrilldown | undefined>();
@@ -463,6 +503,11 @@ export class WarBarChart {
   readonly stateChange = output<CustomEvent<unknown>>();
   readonly toolbarAction = output<CustomEvent<unknown>>();
   readonly beforeToolbarAction = output<CustomEvent<unknown>>();
+  readonly themeChange = output<CustomEvent<unknown>>();
+  readonly breakpointChange = output<CustomEvent<unknown>>();
+  readonly layoutChange = output<CustomEvent<unknown>>();
+  readonly renderComplete = output<CustomEvent<unknown>>();
+  readonly pluginError = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
@@ -731,6 +776,34 @@ export class WarBarChart {
       if (stateOptions !== undefined) control.stateOptions = stateOptions;
       const featuresReady = this.featuresReady();
       if (featuresReady !== undefined) control.featuresReady = featuresReady;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const accessibility = this.accessibility();
+      if (accessibility !== undefined) control.accessibility = accessibility;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const combo = this.combo();
+      if (combo !== undefined) control.combo = combo;
+      const sparkline = this.sparkline();
+      if (sparkline !== undefined) control.sparkline = sparkline;
+      const plugins = this.plugins();
+      if (plugins !== undefined) control.plugins = plugins;
+      const pluginOptions = this.pluginOptions();
+      if (pluginOptions !== undefined) control.pluginOptions = pluginOptions;
+      const pluginErrorPolicy = this.pluginErrorPolicy();
+      if (pluginErrorPolicy !== undefined)
+        control.pluginErrorPolicy = pluginErrorPolicy;
+      const barShape = this.barShape();
+      if (barShape !== undefined) control.barShape = barShape;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testIdAttribute = this.testIdAttribute();
+      if (testIdAttribute !== undefined)
+        control.testIdAttribute = testIdAttribute;
+      const idSeed = this.idSeed();
+      if (idSeed !== undefined) control.idSeed = idSeed;
       const zoom = this.zoom();
       if (zoom !== undefined) control.zoom = zoom;
       const viewport = this.viewport();
@@ -872,6 +945,36 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.beforeToolbarAction.emit(customEvent);
+  }
+
+  protected handleonThemeChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.themeChange.emit(customEvent);
+  }
+
+  protected handleonBreakpointChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.breakpointChange.emit(customEvent);
+  }
+
+  protected handleonLayoutChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.layoutChange.emit(customEvent);
+  }
+
+  protected handleonRenderComplete(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.renderComplete.emit(customEvent);
+  }
+
+  protected handleonPluginError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.pluginError.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

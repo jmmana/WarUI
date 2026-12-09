@@ -154,3 +154,29 @@ test('guards, jumper rejection and stale data responses', async () => {
   expect(data.page).toBe(3);
   expect(stale).toEqual([2]);
 });
+
+test('variants, links, clickable ellipsis and roving focus', async () => {
+  const compact = await add({ 'total-pages': '9', variant: 'compact' });
+  expect(text(compact, '[part=summary]')?.trim()).toBe('Page 1 of 9');
+
+  const jump = await add({ 'total-pages': '20', 'ellipsis-action': 'jump' });
+  jump
+    .shadowRoot!.querySelector<HTMLButtonElement>('button[part=ellipsis]')!
+    .click();
+  expect(jump.page).toBeGreaterThan(5);
+
+  const links = await add({ 'total-pages': '3' });
+  links.getPageHref = (page) => `?page=${page}`;
+  await links.updateComplete;
+  expect(
+    links.shadowRoot!.querySelector('a[data-key=page-2]')!.getAttribute('href'),
+  ).toBe('?page=2');
+
+  const roving = await add({
+    'total-pages': '3',
+    'focus-strategy': 'roving',
+  });
+  expect(
+    buttons(roving).filter((button) => button.tabIndex === 0),
+  ).toHaveLength(1);
+});
