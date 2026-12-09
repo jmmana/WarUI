@@ -38,7 +38,7 @@ class CssomStyleDirective extends Directive {
   }
 
   override update(part: AttributePart, [info]: [CssomStyleInfo]) {
-    const style = (part.element as HTMLElement).style;
+    const style = (part.element).style;
     for (const name of this.applied)
       if (info[name] === undefined || info[name] === null) {
         style.removeProperty(name);
