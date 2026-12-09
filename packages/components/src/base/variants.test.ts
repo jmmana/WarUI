@@ -136,6 +136,8 @@ describe('toneStyles', () => {
   );
 
   test('rejects non-string prefixes', () => {
-    expect(() => toneStyles(undefined as unknown as string)).toThrow(TypeError);
+    expect(() => toneStyles(undefined as unknown as string)).toThrow(
+      TypeError,
+    );
   });
 });
