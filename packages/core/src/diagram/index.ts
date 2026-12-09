@@ -195,3 +195,15 @@ export {
   type DiagramRankAssignment,
   type DiagramViewportAfter,
 } from './layout.js';
+
+export {
+  diagramLabelAccessibility,
+  diagramNodeLabels,
+  estimateDiagramLabelWidth,
+  getDiagramLabel,
+  placeDiagramLabel,
+  type DiagramLabelAnchor,
+  type DiagramLabelPlacement,
+  type DiagramLabelStyle,
+  type DiagramNodeLabel,
+} from './labels.js';
