@@ -642,3 +642,46 @@ test('ER renders table nodes with column ports and connects them with crow-foot 
     ),
   ).toBeDefined();
 });
+
+test('ER editing API changes relationships and columns with undo and redo', async () => {
+  const element = await mount();
+  const id = element.addTable({ x: 0, y: 0 }, 'users');
+  const other = element.addTable({ x: 400, y: 0 }, 'orders');
+  const col = element.addColumn(other, {
+    id: 'user_id',
+    name: 'user_id',
+    type: 'INTEGER',
+    fk: true,
+  });
+  expect(element.model.getNode(other)?.ports).toHaveLength(4);
+  const rel = element.connectPorts(
+    { nodeId: id, portId: 'id:r' },
+    { nodeId: other, portId: `${col}:l` },
+  )!;
+  expect(
+    element.updateRelationship(rel, {
+      targetCard: 'zero-many',
+      identifying: false,
+    }),
+  ).toBe(true);
+  expect(element.model.connectors[0]?.data).toMatchObject({
+    targetCard: 'zero-many',
+    identifying: false,
+  });
+  element.moveColumn(other, 'user_id', -1);
+  expect(element.model.getNode(other)?.data?.columns).toMatchObject([
+    { id: 'user_id' },
+    { id: 'id' },
+  ]);
+  element.removeColumn(other, 'user_id');
+  expect(element.model.connectors).toHaveLength(0);
+  expect(element.undo()).toBe(true);
+  expect(element.undo()).toBe(true);
+  expect(element.model.connectors).toHaveLength(1);
+  expect(element.redo()).toBe(true);
+  element.updateColumn(id, 'id', { type: 'UUID' });
+  expect(element.model.getNode(id)?.data?.columns).toMatchObject([
+    { type: 'UUID' },
+  ]);
+  expect(element.removeRelationship('missing')).toBe(false);
+});
