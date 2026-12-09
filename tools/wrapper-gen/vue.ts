@@ -19,42 +19,92 @@ function propDeclaration(property: PropertyModel): string {
   }
 }
 
+/** Vue-only `v-model:name` bindings for state that is not a form value or `open`. */
+const vueModels: Readonly<
+  Record<string, { property: string; event: string; type: string }>
+> = {
+  'war-sparkline': {
+    property: 'activeIndex',
+    event: 'war-active-change',
+    type: 'number',
+  },
+};
+
 export function renderVue(element: ElementModel): string {
+  const numericValue = element.properties.find(
+    ({ name, type }) => name === 'value' && type.includes('number'),
+  );
+  // An element with its own two-way `value` model binds through that instead.
   const modelsValue =
     element.formAssociated &&
+    element.model?.property !== 'value' &&
     element.events.some(({ name }) => name === 'war-change');
   const bindingName = (name: string) =>
     modelsValue && name === 'value' ? 'modelValue' : name;
+  const model = element.model;
+  const modelProp =
+    model?.property === 'value' ? 'modelValue' : model?.property;
   const native = element.properties.map(
     ({ name, type }) => `  ${name}?: ${type};`,
   );
   const props = element.properties.map((property) =>
     propDeclaration({ ...property, name: bindingName(property.name) }),
   );
+  if (model?.property === 'value')
+    props.push(`    modelValue: ${numericValue ? 'Number' : 'String'},`);
   const eventName = (name: string) => name.slice(4);
   const emitDeclarations = element.events.map(
     ({ name, type }) =>
       `    ${JSON.stringify(eventName(name))}: (event: ${type}) => event instanceof CustomEvent,`,
   );
+  const untyped = element.properties.some(
+    ({ name, type }) => name === 'value' && type !== 'string',
+  );
   if (modelsValue)
     emitDeclarations.push(
-      "    'update:modelValue': (value: string) => typeof value === \'string\',",
+      untyped
+        ? "    'update:modelValue': (value: unknown) => value !== undefined,"
+        : "    'update:modelValue': (value: string) => typeof value === \'string\',",
+    );
+  if (model)
+    emitDeclarations.push(
+      `    'update:${modelProp}': (value: ${model.event === 'war-open-change' ? 'boolean' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
+    );
+  const extra = vueModels[element.tag];
+  if (extra)
+    emitDeclarations.push(
+      `    'update:${extra.property}': (value: ${extra.type}) => typeof value === '${extra.type}',`,
     );
   const listeners = element.events.map(({ name, type }) => {
-    const model =
+    const own =
+      name === extra?.event
+        ? `
+        emit('update:${extra.property}', (event as CustomEvent<{ index: number }>).detail.index);`
+        : '';
+    const twoWay =
+      name === model?.event
+        ? `
+        // Ignore events of nested elements and cancelled changes.
+        if (event.target !== event.currentTarget || event.defaultPrevented) return;
+        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
+        : '';
+    const update =
       modelsValue && name === 'war-change'
         ? `
         const value = control.value?.value;
         if (value !== undefined) emit('update:modelValue', value);`
         : '';
     return `      ${JSON.stringify('on:' + name)}: (event: ${type}) => {
-        emit(${JSON.stringify(eventName(name))}, event);${model}
+        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}${own}
       },`;
   });
-  const assignments = element.properties.map(
-    ({ name }) =>
-      `      if (props.${bindingName(name)} !== undefined) node.${name} = props.${bindingName(name)};`,
-  );
+  const assignments = element.properties.map(({ name }) => {
+    const source =
+      model?.property === 'value' && name === 'value'
+        ? '(props.modelValue ?? props.value)'
+        : `props.${bindingName(name)}`;
+    return `      if (${source} !== undefined) node.${name} = ${source};`;
+  });
   const namedSlots = element.slots.filter(Boolean).map(
     (name) => `        slots[${JSON.stringify(name)}]
           ? h('span', { slot: ${JSON.stringify(name)}, style: 'display: contents' }, slots[${JSON.stringify(name)}]?.())

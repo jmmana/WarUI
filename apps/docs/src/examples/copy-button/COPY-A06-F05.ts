@@ -16,7 +16,11 @@ export default copyButtonExample(
       'Choose a part and CSS declaration: only the selected ::part() restyles while behaviour and focus rings stay intact.',
     controls: [
       choice('part', 'Part', 'base', ['base', 'label', 'hint', 'copy-icon']),
-      textControl('declaration', 'CSS declaration', 'letter-spacing: 0.08em; text-transform: uppercase;'),
+      textControl(
+        'declaration',
+        'CSS declaration',
+        'letter-spacing: 0.08em; text-transform: uppercase;',
+      ),
     ],
     api: [
       {

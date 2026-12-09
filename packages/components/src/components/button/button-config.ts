@@ -20,10 +20,13 @@ export interface WarButtonConfigDefaults {
   hitArea?: WarButtonHitArea;
   hitAreaPointer?: WarButtonHitAreaPointer;
   fullWidth?: boolean | WarButtonBreakpointMap<boolean>;
-  contentAlign?: WarButtonContentAlign | WarButtonBreakpointMap<WarButtonContentAlign>;
+  contentAlign?:
+    WarButtonContentAlign | WarButtonBreakpointMap<WarButtonContentAlign>;
   overflow?: WarButtonOverflow | WarButtonBreakpointMap<WarButtonOverflow>;
   breakpoints?: WarButtonBreakpoints;
   containerBreakpoints?: WarButtonBreakpoints;
+  /** Attribute that receives `testId`; defaults to `data-testid`. */
+  testIdAttribute?: string;
 }
 
 export interface ResolvedButtonProviderConfig extends WarButtonConfigDefaults {
@@ -222,10 +225,13 @@ function mergeProviderElement(
 
   if (obj) {
     if (obj.size !== undefined) target.size = obj.size;
+    if (obj.testIdAttribute !== undefined)
+      target.testIdAttribute = obj.testIdAttribute;
     if (obj.density !== undefined) target.density = obj.density;
     if (obj.shape !== undefined) target.shape = obj.shape;
     if (obj.hitArea !== undefined) target.hitArea = obj.hitArea;
-    if (obj.hitAreaPointer !== undefined) target.hitAreaPointer = obj.hitAreaPointer;
+    if (obj.hitAreaPointer !== undefined)
+      target.hitAreaPointer = obj.hitAreaPointer;
     if (obj.fullWidth !== undefined) target.fullWidth = obj.fullWidth;
     if (obj.contentAlign !== undefined) target.contentAlign = obj.contentAlign;
     if (obj.overflow !== undefined) target.overflow = obj.overflow;
@@ -246,8 +252,7 @@ function mergeProviderElement(
   const attrDensity =
     readAttrOrJson<WarButtonConfigDefaults['density']>(element, 'density') ??
     (element.getAttribute('data-war-density')?.trim() as
-      | WarButtonDensity
-      | undefined);
+      WarButtonDensity | undefined);
   if (attrDensity !== undefined) target.density = attrDensity;
 
   const attrShape = readAttrOrJson<WarButtonConfigDefaults['shape']>(
@@ -260,15 +265,16 @@ function mergeProviderElement(
   if (attrHitArea !== undefined) target.hitArea = attrHitArea;
 
   const attrHitPointer = element.getAttribute('hit-area-pointer')?.trim() as
-    | WarButtonHitAreaPointer
-    | undefined;
+    WarButtonHitAreaPointer | undefined;
   if (attrHitPointer) target.hitAreaPointer = attrHitPointer;
 
   if (element.hasAttribute('full-width')) {
     const rawFw = element.getAttribute('full-width')?.trim();
     const jsonFw = parseJsonAttr(rawFw ?? null);
     target.fullWidth =
-      jsonFw !== undefined ? (jsonFw as boolean | WarButtonBreakpointMap<boolean>) : rawFw !== 'false';
+      jsonFw !== undefined
+        ? (jsonFw as boolean | WarButtonBreakpointMap<boolean>)
+        : rawFw !== 'false';
   }
 
   const attrAlign = readAttrOrJson<WarButtonConfigDefaults['contentAlign']>(
@@ -315,11 +321,15 @@ export function resolveButtonProviderConfig(
   };
 
   const providers: Element[] = [];
-  let node: Node | null = host.parentNode ?? (host as Partial<ShadowRoot>).host ?? null;
+  let node: Node | null =
+    host.parentNode ?? (host as Partial<ShadowRoot>).host ?? null;
   while (node) {
     if (node.nodeType === 1) {
       const el = node as Element;
-      if (PROVIDER_TAGS.has(el.localName) || el.hasAttribute('data-war-density')) {
+      if (
+        PROVIDER_TAGS.has(el.localName) ||
+        el.hasAttribute('data-war-density')
+      ) {
         providers.push(el);
       }
     }
@@ -332,8 +342,7 @@ export function resolveButtonProviderConfig(
       mergeProviderElement(merged, el);
     } else {
       const d = el.getAttribute('data-war-density')?.trim() as
-        | WarButtonDensity
-        | undefined;
+        WarButtonDensity | undefined;
       if (d) merged.density = d;
     }
   }

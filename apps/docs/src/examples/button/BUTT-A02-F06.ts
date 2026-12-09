@@ -17,7 +17,12 @@ export default buttonExample(
     controls: [
       choice('size', 'Size', 'md', ['xs', 'sm', 'md', 'lg', 'xl']),
       check('loading', 'Loading', false),
-      { name: 'iconSize', label: 'iconSize override (empty for auto)', type: 'text', default: '' },
+      {
+        name: 'iconSize',
+        label: 'iconSize override (empty for auto)',
+        type: 'text',
+        default: '',
+      },
     ],
     render(target, { size, loading, iconSize }) {
       const doc = target.ownerDocument;
@@ -50,7 +55,8 @@ export default buttonExample(
       end.setAttribute('aria-hidden', 'true');
       preview.append(end);
       if (loading) preview.setAttribute('loading', '');
-      if (String(iconSize).trim()) preview.setAttribute('icon-size', String(iconSize).trim());
+      if (String(iconSize).trim())
+        preview.setAttribute('icon-size', String(iconSize).trim());
 
       target.append(row, preview);
     },

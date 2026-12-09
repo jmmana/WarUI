@@ -19,7 +19,7 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   controlled?: boolean;
   keepPosition?: 'first-item' | 'start';
-  resetOn?: 'change' | 'never';
+  resetOn?: 'change' | 'never' | 'filter' | 'sort';
   resetKey?: string | undefined;
   clamp?: boolean;
   pageBase?: 0 | 1;
@@ -49,6 +49,50 @@ type NativeElement = HTMLElement & {
   updatedAt?: string | number | undefined;
   maxRecommended?: number;
   filteredTotal?: number | undefined;
+  forId?: string | undefined;
+  syncUrl?: boolean;
+  group?: string | undefined;
+  sortKey?: string | undefined;
+  filterKey?: string | undefined;
+  cache?: number;
+  cacheTtl?: number;
+  prefetch?: boolean;
+  virtual?: boolean;
+  exportOptions?: string | undefined;
+  persistKey?: string | undefined;
+  config?: Record<string, unknown> | undefined;
+  ariaLabelText?: string | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'verbose';
+  textAlternative?: boolean;
+  tooltip?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  locale?: string | undefined;
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  dateFormat?: 'short' | 'medium' | 'long' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  abbreviate?: boolean;
+  bidi?: 'isolate' | 'plaintext' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  maxOptions?: number;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number | undefined;
+  clock?: (() => number) | undefined;
 };
 
 export const WarDataPager = defineComponent({
@@ -66,7 +110,9 @@ export const WarDataPager = defineComponent({
     loading: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
     keepPosition: { type: null as unknown as PropType<'first-item' | 'start'> },
-    resetOn: { type: null as unknown as PropType<'change' | 'never'> },
+    resetOn: {
+      type: null as unknown as PropType<'change' | 'never' | 'filter' | 'sort'>,
+    },
     resetKey: { type: null as unknown as PropType<string | undefined> },
     clamp: { type: Boolean, default: undefined },
     pageBase: { type: null as unknown as PropType<0 | 1> },
@@ -108,6 +154,78 @@ export const WarDataPager = defineComponent({
     },
     maxRecommended: Number,
     filteredTotal: { type: null as unknown as PropType<number | undefined> },
+    forId: { type: null as unknown as PropType<string | undefined> },
+    syncUrl: { type: Boolean, default: undefined },
+    group: { type: null as unknown as PropType<string | undefined> },
+    sortKey: { type: null as unknown as PropType<string | undefined> },
+    filterKey: { type: null as unknown as PropType<string | undefined> },
+    cache: Number,
+    cacheTtl: Number,
+    prefetch: { type: Boolean, default: undefined },
+    virtual: { type: Boolean, default: undefined },
+    exportOptions: { type: null as unknown as PropType<string | undefined> },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    config: {
+      type: null as unknown as PropType<Record<string, unknown> | undefined>,
+    },
+    ariaLabelText: { type: null as unknown as PropType<string | undefined> },
+    labelledBy: { type: null as unknown as PropType<string | undefined> },
+    describedBy: { type: null as unknown as PropType<string | undefined> },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'polite' | 'verbose'>,
+    },
+    textAlternative: { type: Boolean, default: undefined },
+    tooltip: { type: Boolean, default: undefined },
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg' | undefined> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        'default' | 'sequential' | 'diverging' | 'categorical' | undefined
+      >,
+    },
+    fontScale: { type: null as unknown as PropType<number | undefined> },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    messages: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    dateFormat: {
+      type: null as unknown as PropType<
+        'short' | 'medium' | 'long' | undefined
+      >,
+    },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    abbreviate: { type: Boolean, default: undefined },
+    bidi: {
+      type: null as unknown as PropType<'isolate' | 'plaintext' | undefined>,
+    },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined
+      >,
+    },
+    maxOptions: Number,
+    renderBudget: Number,
+    lazyParts: { type: Boolean, default: undefined },
+    resizeMode: { type: null as unknown as PropType<'auto' | 'none'> },
+    minSize: { type: null as unknown as PropType<number | undefined> },
+    clock: { type: null as unknown as PropType<(() => number) | undefined> },
   },
   emits: {
     'page-error': (
@@ -118,6 +236,59 @@ export const WarDataPager = defineComponent({
     'page-refresh': (event: CustomEvent<Record<string, never>>) =>
       event instanceof CustomEvent,
     'selection-clear': (event: CustomEvent<Record<string, never>>) =>
+      event instanceof CustomEvent,
+    pagechange: (
+      event: CustomEvent<{
+        page: number;
+        pageSize: number;
+        previousPage: number;
+        previousPageSize: number;
+        reason: string;
+        source: string;
+        total: number | undefined;
+        range: { first: number; last: number; count: number } | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    sizechange: (
+      event: CustomEvent<{
+        page: number;
+        pageSize: number;
+        previousPage: number;
+        previousPageSize: number;
+        reason: string;
+        source: string;
+        total: number | undefined;
+        range: { first: number; last: number; count: number } | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    interaction: (
+      event: CustomEvent<{
+        kind: string;
+        control: string;
+        page: number;
+        pageSize: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    export: (
+      event: CustomEvent<{
+        scope: 'page' | 'all';
+        page: number;
+        pageSize: number;
+        total: number | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    'page-prefetch': (
+      event: CustomEvent<{
+        page: number;
+        pageSize: number;
+        cursor: string | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    'page-prefetch-cancel': (event: CustomEvent<Record<string, never>>) =>
+      event instanceof CustomEvent,
+    'page-rows': (event: CustomEvent<{ rows: number }>) =>
+      event instanceof CustomEvent,
+    'config-error': (event: CustomEvent<{ keys: string[] }>) =>
       event instanceof CustomEvent,
     'page-change': (
       event: CustomEvent<{
@@ -152,6 +323,10 @@ export const WarDataPager = defineComponent({
         reason: 'range' | 'invalid' | 'failed';
       }>,
     ) => event instanceof CustomEvent,
+    announce: (event: CustomEvent<{ message: string }>) =>
+      event instanceof CustomEvent,
+    localechange: (event: CustomEvent<{ locale: string }>) =>
+      event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -211,6 +386,61 @@ export const WarDataPager = defineComponent({
           node.maxRecommended = props.maxRecommended;
         if (props.filteredTotal !== undefined)
           node.filteredTotal = props.filteredTotal;
+        if (props.forId !== undefined) node.forId = props.forId;
+        if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;
+        if (props.group !== undefined) node.group = props.group;
+        if (props.sortKey !== undefined) node.sortKey = props.sortKey;
+        if (props.filterKey !== undefined) node.filterKey = props.filterKey;
+        if (props.cache !== undefined) node.cache = props.cache;
+        if (props.cacheTtl !== undefined) node.cacheTtl = props.cacheTtl;
+        if (props.prefetch !== undefined) node.prefetch = props.prefetch;
+        if (props.virtual !== undefined) node.virtual = props.virtual;
+        if (props.exportOptions !== undefined)
+          node.exportOptions = props.exportOptions;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.config !== undefined) node.config = props.config;
+        if (props.ariaLabelText !== undefined)
+          node.ariaLabelText = props.ariaLabelText;
+        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
+        if (props.describedBy !== undefined)
+          node.describedBy = props.describedBy;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.maxOptions !== undefined) node.maxOptions = props.maxOptions;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },
     );
@@ -242,6 +472,74 @@ export const WarDataPager = defineComponent({
             event: CustomEvent<Record<string, never>>,
           ) => {
             emit('selection-clear', event);
+          },
+          'on:war-pagechange': (
+            event: CustomEvent<{
+              page: number;
+              pageSize: number;
+              previousPage: number;
+              previousPageSize: number;
+              reason: string;
+              source: string;
+              total: number | undefined;
+              range: { first: number; last: number; count: number } | undefined;
+            }>,
+          ) => {
+            emit('pagechange', event);
+          },
+          'on:war-sizechange': (
+            event: CustomEvent<{
+              page: number;
+              pageSize: number;
+              previousPage: number;
+              previousPageSize: number;
+              reason: string;
+              source: string;
+              total: number | undefined;
+              range: { first: number; last: number; count: number } | undefined;
+            }>,
+          ) => {
+            emit('sizechange', event);
+          },
+          'on:war-interaction': (
+            event: CustomEvent<{
+              kind: string;
+              control: string;
+              page: number;
+              pageSize: number;
+            }>,
+          ) => {
+            emit('interaction', event);
+          },
+          'on:war-export': (
+            event: CustomEvent<{
+              scope: 'page' | 'all';
+              page: number;
+              pageSize: number;
+              total: number | undefined;
+            }>,
+          ) => {
+            emit('export', event);
+          },
+          'on:war-page-prefetch': (
+            event: CustomEvent<{
+              page: number;
+              pageSize: number;
+              cursor: string | undefined;
+            }>,
+          ) => {
+            emit('page-prefetch', event);
+          },
+          'on:war-page-prefetch-cancel': (
+            event: CustomEvent<Record<string, never>>,
+          ) => {
+            emit('page-prefetch-cancel', event);
+          },
+          'on:war-page-rows': (event: CustomEvent<{ rows: number }>) => {
+            emit('page-rows', event);
+          },
+          'on:war-config-error': (event: CustomEvent<{ keys: string[] }>) => {
+            emit('config-error', event);
           },
           'on:war-page-change': (
             event: CustomEvent<{
@@ -293,6 +591,12 @@ export const WarDataPager = defineComponent({
             }>,
           ) => {
             emit('page-correct', event);
+          },
+          'on:war-announce': (event: CustomEvent<{ message: string }>) => {
+            emit('announce', event);
+          },
+          'on:war-localechange': (event: CustomEvent<{ locale: string }>) => {
+            emit('localechange', event);
           },
         },
         [...(slots.default?.() ?? [])],

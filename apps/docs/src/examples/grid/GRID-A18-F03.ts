@@ -1,4 +1,8 @@
-import { createPivotColumns, type PivotColumns } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  createPivotColumns,
+  type PivotColumns,
+} from '@warlockcode/warui-core';
 import type { ColumnDef } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
@@ -86,18 +90,13 @@ export default {
     blazor: source,
   },
   render(target) {
-    const demo = mountGridDemo<Sale>(target, {
-      label: 'Sales',
-      data: makeRows(),
+    const source = createGrid<Sale>({
+      batching: 'sync',
+      rows: makeRows(),
       columns,
-      gridOptions: {
-        getRowId: (r) => String(r.id),
-        defaultColDef: { sortable: true },
-      },
+      getRowId: (r) => String(r.id),
     });
-    const grid = demo.grid;
-    const doc = target.ownerDocument;
-    const pivot: PivotColumns<Sale> = createPivotColumns(grid, {
+    const pivot: PivotColumns<Sale> = createPivotColumns(source, {
       columns: [
         { id: 'year', enablePivot: true },
         { id: 'quarter', enablePivot: true },
@@ -109,78 +108,53 @@ export default {
         valueFields: [{ columnId: 'revenue', label: 'Revenue' }],
       },
     });
+    type Line = { id: string; members: Sale[] };
+    // One row per region and one column per pivot result column.
+    const result = () => {
+      const rows = source.getState().rows;
+      return createGrid<Line>({
+        batching: 'sync',
+        getRowId: (r) => r.id,
+        rows: [...new Set(rows.map((r) => r.region))].sort().map((region) => ({
+          id: region,
+          members: rows.filter((r) => r.region === region),
+        })),
+        columns: [
+          { id: 'region', field: 'id', header: 'Region', width: 140 },
+          ...pivot.getPivotResultColumns().map((column) => ({
+            id: column.id,
+            header: column.header,
+            width: 220,
+            valueGetter: (line: Line) =>
+              pivot.getColumnValue(line.members, column.id) ?? '—',
+          })),
+        ],
+      });
+    };
+    const demo = mountGridDemo<Line>(target, {
+      grid: result(),
+      label: 'Pivot result',
+      height: 240,
+      selection: 'none',
+      editable: [],
+    });
 
     let first = 'year';
     let nested = false;
     let order = 'asc';
     let injected = false;
 
-    const status = demo.output('Result columns', '', 'Pivot result');
+    const status = demo.output('Result columns', '', 'Result size');
     const log = demo.log('Result column changes', 'Column changes');
-    const holder = demo.box('Pivot result');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Pivot result');
-    const scroller = doc.createElement('div');
-    scroller.style.cssText = 'overflow:auto;max-width:100%';
-    scroller.append(table);
-    holder.append(scroller);
-
-    const th = (text: string, scope: string) => {
-      const c = doc.createElement('th');
-      c.scope = scope;
-      c.textContent = text;
-      return c;
-    };
     const draw = () => {
-      const cols = pivot.getPivotResultColumns();
-      const h = pivot.getPivotHeaderGroups();
-      status.value = `${cols.length} result columns`;
-      const head = doc.createElement('thead');
-      h.groups.forEach((cells, level) => {
-        const tr = doc.createElement('tr');
-        if (level === 0) {
-          const corner = th('Region', 'col');
-          corner.rowSpan = h.groups.length + 1;
-          tr.append(corner);
-        }
-        for (const cell of cells) {
-          const c = th(cell.label, 'colgroup');
-          c.colSpan = cell.colSpan;
-          c.setAttribute('aria-colspan', String(cell.colSpan));
-          c.setAttribute('aria-colindex', String(cell.colIndex + 1));
-          tr.append(c);
-        }
-        head.append(tr);
-      });
-      const leaf = doc.createElement('tr');
-      for (const [i, cell] of h.leaf.entries()) {
-        const c = th(cell.label, 'col');
-        c.setAttribute('aria-colindex', String(i + 2));
-        leaf.append(c);
-      }
-      head.append(leaf);
-      const body = doc.createElement('tbody');
-      const rows = grid.getState().rows;
-      for (const region of [...new Set(rows.map((r) => r.region))].sort()) {
-        const members = rows.filter((r) => r.region === region);
-        const tr = doc.createElement('tr');
-        tr.append(th(region, 'row'));
-        for (const col of cols) {
-          const td = doc.createElement('td');
-          td.textContent = String(pivot.getColumnValue(members, col.id) ?? '—');
-          tr.append(td);
-        }
-        body.append(tr);
-      }
-      table.replaceChildren(head, body);
+      status.value = `${pivot.getPivotResultColumns().length} result columns`;
+      demo.setGrid(result());
     };
 
     pivot.onPivotResultColumnsChange((e) => {
-      const li = doc.createElement('li');
-      li.textContent = `${e.added.length} added, ${e.removed.length} removed`;
-      log.element.append(li);
+      log.add(`${e.added.length} added, ${e.removed.length} removed`);
     });
-    grid.subscribe(
+    source.subscribe(
       (s) => s.rows,
       () => draw(),
     );
@@ -232,8 +206,8 @@ export default {
     demo.button('Inject a row with year 2025', () => {
       if (injected) return;
       injected = true;
-      grid.setRows([
-        ...grid.getState().rows,
+      source.setRows([
+        ...source.getState().rows,
         {
           id: 9001,
           region: 'Europe',

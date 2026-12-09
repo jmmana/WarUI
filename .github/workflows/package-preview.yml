@@ -82,10 +82,23 @@ jobs:
           mkdir -p "$RUNNER_TEMP/warui-npm"
           pnpm --filter './packages/**' --filter '!@warlockcode/warui-angular' --recursive pack --pack-destination "$RUNNER_TEMP/warui-npm"
           cd packages/angular/dist
+          # npm does not translate pnpm's workspace: ranges; 1.2.0 shipped them and could not be installed.
+          node -e '
+            const fs = require("node:fs");
+            const m = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            for (const group of ["dependencies", "peerDependencies"])
+              for (const [name, range] of Object.entries(m[group] ?? {}))
+                if (range.startsWith("workspace:")) m[group][name] = m.version;
+            fs.writeFileSync("package.json", JSON.stringify(m, null, 2) + "\n");
+          '
+          if grep -q '"workspace:' package.json; then echo 'workspace: range left in the Angular package'; exit 1; fi
           npm pack --pack-destination "$RUNNER_TEMP/warui-npm"
       - name: Pack Blazor with bundled Web Components
         run: |
           pnpm run generate:blazor-assets
+          # warui.mjs may only import the bundle that defines the elements: follow that one import.
+          w=dotnet/src/WarUI.Blazor/wwwroot
+          grep -q 'war-grid' "$w/warui.mjs" || { grep -q './warui-dist.mjs' "$w/warui.mjs" && grep -q 'war-grid' "$w/warui-dist.mjs"; } || { echo 'The Blazor bundle lacks war-grid: run pnpm run generate:blazor-assets'; exit 1; }
           dotnet pack dotnet/src/WarUI.Blazor/WarUI.Blazor.csproj --configuration Release \
             "-p:Version=${WARUI_PACKAGE_VERSION:-0.0.0}" --output "$RUNNER_TEMP/warui-nuget"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

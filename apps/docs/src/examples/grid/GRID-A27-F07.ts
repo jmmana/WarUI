@@ -14,8 +14,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'ai.setBoundary', description: 'Changes the boundary; the next request uses it.' },
-    { kind: 'Function', name: 'ai.getBoundary', description: 'Returns the shared columns.' },
+    {
+      kind: 'Function',
+      name: 'ai.setBoundary',
+      description: 'Changes the boundary; the next request uses it.',
+    },
+    {
+      kind: 'Function',
+      name: 'ai.getBoundary',
+      description: 'Returns the shared columns.',
+    },
   ],
   sources: {
     html: source,
@@ -38,13 +46,34 @@ export default {
     const shared = demo.output('Shared columns', '', 'Boundary');
     const state = { columns: [] as string[], maxRows: 0, mask: false };
     const apply = () => {
-      kit.ai.setBoundary({ columns: state.columns, maxRows: state.maxRows, maskers: state.mask ? { name: () => '***' } : {} });
+      kit.ai.setBoundary({
+        columns: state.columns,
+        maxRows: state.maxRows,
+        maskers: state.mask ? { name: () => '***' } : {},
+      });
       shared.value = kit.ai.getBoundary().sharedColumns.join(',') || 'none';
       json.textContent = kit.ai.buildContext('what is here?').json;
     };
-    demo.toggle('Share name column', false, (on) => { state.columns = on ? ['name', 'age'] : []; apply(); });
-    demo.select('Rows shared', [['0', '0'], ['2', '2'], ['5', '5']], (v) => { state.maxRows = Number(v); apply(); });
-    demo.toggle('Mask names', false, (on) => { state.mask = on; apply(); });
+    demo.toggle('Share name column', false, (on) => {
+      state.columns = on ? ['name', 'age'] : [];
+      apply();
+    });
+    demo.select(
+      'Rows shared',
+      [
+        ['0', '0'],
+        ['2', '2'],
+        ['5', '5'],
+      ],
+      (v) => {
+        state.maxRows = Number(v);
+        apply();
+      },
+    );
+    demo.toggle('Mask names', false, (on) => {
+      state.mask = on;
+      apply();
+    });
     apply();
   },
 } satisfies Example;

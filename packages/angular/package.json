@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/types/warlockcode-warui-angular.d.ts",
       "default": "./dist/fesm2022/warlockcode-warui-angular.mjs"
+    },
+    "./validators": {
+      "types": "./dist/types/warlockcode-warui-angular-validators.d.ts",
+      "default": "./dist/fesm2022/warlockcode-warui-angular-validators.mjs"
     }
   },
   "sideEffects": false,

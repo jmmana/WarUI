@@ -38,6 +38,26 @@ type NativeElement = HTMLElement & {
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  pseudo?: boolean;
+  locale?: string | undefined;
+  textDirection?: 'auto' | 'ltr' | 'rtl';
+  numberFormat?: 'standard' | 'compact';
+  numberingSystem?: string | undefined;
+  eta?: string | number | Date | undefined;
+  etaMode?: 'absolute' | 'relative';
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  amount?: number | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial';
+  showCount?: boolean;
+  maxLabel?: number | undefined;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
   label?: string | undefined;
   description?: string | undefined;
   textAlt?: 'visible' | 'sr' | undefined;
@@ -125,6 +145,44 @@ export const WarBackdrop = defineComponent({
     closeButton: String,
     closeLabel: String,
     modal: { type: Boolean, default: undefined },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    pseudo: { type: Boolean, default: undefined },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    textDirection: {
+      type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'>,
+    },
+    numberFormat: { type: null as unknown as PropType<'standard' | 'compact'> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    eta: {
+      type: null as unknown as PropType<string | number | Date | undefined>,
+    },
+    etaMode: { type: null as unknown as PropType<'absolute' | 'relative'> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    amount: { type: null as unknown as PropType<number | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    unitSystem: { type: null as unknown as PropType<'metric' | 'imperial'> },
+    showCount: { type: Boolean, default: undefined },
+    maxLabel: { type: null as unknown as PropType<number | undefined> },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
     label: { type: null as unknown as PropType<string | undefined> },
     description: { type: null as unknown as PropType<string | undefined> },
     textAlt: {
@@ -256,6 +314,30 @@ export const WarBackdrop = defineComponent({
           node.closeButton = props.closeButton;
         if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
         if (props.modal !== undefined) node.modal = props.modal;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.pseudo !== undefined) node.pseudo = props.pseudo;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.textDirection !== undefined)
+          node.textDirection = props.textDirection;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.eta !== undefined) node.eta = props.eta;
+        if (props.etaMode !== undefined) node.etaMode = props.etaMode;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
+        if (props.showCount !== undefined) node.showCount = props.showCount;
+        if (props.maxLabel !== undefined) node.maxLabel = props.maxLabel;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.size !== undefined) node.size = props.size;
         if (props.label !== undefined) node.label = props.label;
         if (props.description !== undefined)
           node.description = props.description;

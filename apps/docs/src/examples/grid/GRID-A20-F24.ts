@@ -1,4 +1,5 @@
 import {
+  createGrid,
   acceptedImportTypes,
   parseImportTable,
   registerImportParser,
@@ -8,7 +9,7 @@ import {
   type ValidatedImportColumn,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const columns: ValidatedImportColumn[] = [
   { id: 'carrier', header: 'Carrier', required: true },
@@ -47,14 +48,7 @@ export default {
     'A fixed-width parser plugs into detection, mapping and validation.',
   expectedBehavior:
     'Once registered the manifest is detected as fixed-width; otherwise Unsupported file type is shown.',
-  controls: [
-    {
-      name: 'register',
-      label: 'Register fixed-width parser',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'registerImportParser' },
     { kind: 'Method', name: 'unregisterImportParser' },
@@ -67,21 +61,49 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const registered = values.register === true;
-    if (registered) registerImportParser(fixedWidth, { replace: true });
+    type Shipment = Record<string, unknown> & { key: string };
+    const grid = createGrid<Shipment>({
+      batching: 'sync',
+      defaultColDef: { sortable: true },
+      getRowId: (row) => row.key,
+      rows: [],
+      columns: columns.map(({ id, header }) => ({
+        id,
+        header: header ?? id,
+        field: id,
+        width: 200,
+      })),
+    });
+    const demo = mountGridDemo<Shipment>(target, {
+      grid,
+      label: 'Shipments',
+      rowId: (row) => row.key,
+      height: 220,
+      emptyText: 'Load a manifest to fill the grid.',
+    });
+    let registered = false;
+    const label = doc.createElement('label');
+    label.textContent = 'Manifest file ';
+    const input = doc.createElement('input');
+    input.type = 'file';
+    input.accept = '.txt,.csv,.json';
+    label.append(input);
+    const accepted = doc.createElement('p');
+    demo.box('Source').append(label, accepted);
+    const status = demo.output('Import status', '', 'Result');
     const alert = doc.createElement('p');
     alert.setAttribute('role', 'alert');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const out = doc.createElement('pre');
-    out.tabIndex = 0;
-    out.setAttribute('aria-label', 'Import result');
-    const load = async (text: string, fileName: string) => {
+    demo.box('Result').append(alert);
+    const reset = () => {
       alert.textContent = '';
-      status.textContent = '';
-      out.textContent = '';
+      status.value = '';
+      grid.setRows([]);
+      accepted.textContent = `Accepted types: ${acceptedImportTypes().join(', ')}`;
+    };
+    const load = async (text: string, fileName: string) => {
+      reset();
       try {
         const table = await parseImportTable({ text, fileName });
         const result = await validateImport(columns, {
@@ -89,40 +111,32 @@ export default {
           fileName,
           onInvalid: 'importWithErrors',
         });
+        if (grid.isDisposed()) return;
         const report = result.getImportReport();
-        status.textContent = `Detected ${registered ? 'fixed-width' : 'other'} format: ${table.rows.length} rows, ${report.validCount} valid, ${report.invalidCount} invalid`;
-        out.textContent = JSON.stringify(result.rows, null, 2);
+        status.value = `Detected ${registered ? 'fixed-width' : 'other'} format: ${table.rows.length} rows, ${report.validCount} valid, ${report.invalidCount} invalid`;
+        grid.setRows(
+          result.rows.map((row, index) => ({ ...row, key: String(index) })),
+        );
       } catch (cause) {
         alert.textContent =
           cause instanceof Error ? cause.message : 'Import failed.';
       }
     };
-    const label = doc.createElement('label');
-    label.textContent = 'Manifest file ';
-    const input = doc.createElement('input');
-    input.type = 'file';
-    input.accept = '.txt,.csv,.json';
     input.addEventListener('change', () => {
       const file = input.files?.[0];
       if (file) void file.text().then((text) => load(text, file.name));
     });
-    label.append(input);
-    const accepted = doc.createElement('p');
-    accepted.textContent = `Accepted types: ${acceptedImportTypes().join(', ')}`;
-    target.append(
-      label,
-      action(
-        doc,
-        'Load sample manifest',
-        () => void load(manifest, 'manifest.txt'),
-      ),
-      accepted,
-      alert,
-      status,
-      out,
+    demo.toggle('Register fixed-width parser', registered, (on) => {
+      registered = on;
+      if (on) registerImportParser(fixedWidth, { replace: true });
+      else unregisterImportParser('fixed-width');
+      reset();
+    });
+    demo.button(
+      'Load sample manifest',
+      () => void load(manifest, 'manifest.txt'),
+      { primary: true },
     );
-    return () => {
-      if (registered) unregisterImportParser('fixed-width');
-    };
+    reset();
   },
 } satisfies Example;

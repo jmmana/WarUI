@@ -24,6 +24,17 @@ import {
   type WarSize,
 } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  WAR_ICON_BUTTON_STATES,
+  iconButtonStateNames,
+} from './icon-button-theme.js';
+import {
+  formatIconButtonNumber,
+  iconButtonLocaleDirection,
+  iconButtonMessages,
+  onIconButtonMessages,
+  pseudoLocalize,
+} from './icon-button-i18n.js';
 import { MISSING_ICON } from './icon-builtins.js';
 import {
   DEFAULT_ICON_SET,
@@ -180,9 +191,34 @@ export function safeBackground(value: unknown): string | undefined {
  * @fires {CustomEvent<{type:string}>} war-icon-button-click - Cancelable, before activation.
  * @fires {CustomEvent<{active:boolean}>} war-icon-button-toggle - After `toggle` changes `active`.
  * @fires {CustomEvent<{reason:string,icon:string}>} war-icon-button-error - The fallback icon is shown.
+ * @attr {string} theme - `light | dark | auto | high-contrast`; `auto` follows the system.
+ * @attr {string} palette - `default | sequential | diverging | categorical` colour scale.
+ * @attr {number} font-scale - Multiplier for the label and badge text (0.5-3).
+ * @attr {string} locale - Locale for formatting and texts (defaults to `lang`). Changing it fires `war-icon-button-localechange`.
+ * @attr {string} numbering-system - Digit system such as `arab`, `deva` or `latn`; values stay plain numbers.
+ * @attr {string} badge-format - `decimal | compact | percent | currency | unit` for a numeric badge.
+ * @attr {string} currency - ISO currency code for `badge-format="currency"`.
+ * @attr {string} unit - Unit for `badge-format="unit"` (for example `kilometer`).
+ * @attr {string} bidi - `isolate | plaintext | none` text isolation for the label.
+ * @attr {boolean} pseudo-locale - Test mode: lengthens text, mirrors layout and marks untranslated strings.
+ * @attr {string} writing-mode - `horizontal-tb | vertical-rl | vertical-lr` for the label.
+ * @attr {number} line-height - Label line height multiplier (0.8-4).
+ * @fires {CustomEvent<{locale:string,dir:string}>} war-icon-button-localechange - After `locale` changes.
+ * @slot tooltip - Custom tooltip content; replaces the `tooltip` text.
+ * @slot empty - Shown when the button has neither icon nor label.
  * @csspart base - Native control.
  * @csspart icon - Icon wrapper.
  * @csspart label - Visible label text.
+ * @csspart badge - Badge overlay.
+ * @csspart tip - Tooltip.
+ * @csspart ring - Progress ring.
+ * @csspart indicator - Indicator mark.
+ * @csspart state - Success or error glyph.
+ * @csspart caret - Menu caret.
+ * @csspart menu - Menu container.
+ * @csspart status - Live status text.
+ * @cssprop --war-icon-button-padding - Inner padding (density sets the default).
+ * @cssprop --war-icon-button-font-scale - Text scale multiplier.
  * @cssprop --war-icon-button-icon-size - Icon size.
  * @cssprop --war-icon-button-icon-color - Icon colour (also `-hover`, `-active`, `-disabled`).
  * @cssprop --war-icon-button-animation-duration - Animation duration.
@@ -198,6 +234,18 @@ export class WarIconButton extends WarElement {
     activeIcon: { attribute: 'active-icon', reflect: true },
     toggle: { type: Boolean, reflect: true },
     label: { reflect: true },
+    locale: { reflect: true },
+    numberingSystem: { attribute: 'numbering-system', reflect: true },
+    badgeFormat: { attribute: 'badge-format', reflect: true },
+    currency: { reflect: true },
+    unit: { reflect: true },
+    bidi: { reflect: true },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    lineHeight: { type: Number, attribute: 'line-height', reflect: true },
+    theme: { reflect: true },
+    palette: { reflect: true },
+    fontScale: { type: Number, attribute: 'font-scale', reflect: true },
     showLabel: { type: Boolean, attribute: 'show-label', reflect: true },
     labelPosition: { attribute: 'label-position', reflect: true },
     labelMinWidthPx: { type: Number, attribute: 'label-min-width-px' },
@@ -310,7 +358,7 @@ export class WarIconButton extends WarElement {
         gap: var(--war-space-xs);
         min-inline-size: calc(var(--_size) + 2 * var(--war-space-sm));
         min-block-size: calc(var(--_size) + 2 * var(--war-space-sm));
-        padding: var(--war-space-sm);
+        padding: var(--war-icon-button-padding, var(--war-space-sm));
         border: var(--war-border-width) solid var(--war-icon-button-stroke);
         border-radius: var(--war-icon-button-radius, var(--_radius));
         background: var(
@@ -319,8 +367,98 @@ export class WarIconButton extends WarElement {
         );
         color: var(--war-icon-button-foreground, var(--war-icon-button-text));
         font: inherit;
+        font-family: var(--war-font-family, inherit);
+        font-size: calc(1em * var(--war-icon-button-font-scale, 1));
         text-decoration: none;
         cursor: pointer;
+      }
+      :host([density='comfortable']) [part='base'] {
+        padding: var(--war-icon-button-padding, var(--war-space-sm));
+      }
+      :host([density='spacious']) [part='base'] {
+        padding: var(--war-icon-button-padding, var(--war-space-md));
+        min-inline-size: calc(var(--_size) + 2 * var(--war-space-md));
+        min-block-size: calc(var(--_size) + 2 * var(--war-space-md));
+      }
+      :host([theme='light']) {
+        color-scheme: light;
+      }
+      :host([theme='dark']) {
+        color-scheme: dark;
+      }
+      :host([theme='auto']) {
+        color-scheme: light dark;
+      }
+      @media print {
+        :host([theme='dark']),
+        :host([theme='auto']) {
+          color-scheme: light;
+        }
+      }
+      :host([theme='high-contrast']) {
+        --war-icon-button-stroke: CanvasText;
+        --war-icon-button-fill: Canvas;
+        --war-icon-button-text: CanvasText;
+        --war-border-width: 3px;
+        color-scheme: light dark;
+      }
+      :host([theme='high-contrast']) [part='base']:focus-visible {
+        outline: 4px solid Highlight;
+        outline-offset: 3px;
+      }
+      :host([theme='high-contrast']) [part='base'][aria-pressed='true'] {
+        border-style: double;
+        text-decoration: underline;
+      }
+      :host([palette='sequential']) {
+        --war-icon-button-fill: color-mix(
+          in srgb,
+          var(--war-color-primary) 70%,
+          Canvas
+        );
+        --war-icon-button-stroke: var(--war-color-primary);
+      }
+      :host([palette='diverging']) {
+        --war-icon-button-fill: var(--war-color-info);
+        --war-icon-button-stroke: var(--war-color-warning);
+        --war-icon-button-text: var(
+          --war-color-on-info,
+          var(--war-color-on-primary)
+        );
+      }
+      :host([palette='categorical']) {
+        --war-icon-button-fill: var(--war-color-success);
+        --war-icon-button-stroke: var(--war-color-success);
+        --war-icon-button-text: var(
+          --war-color-on-success,
+          var(--war-color-on-primary)
+        );
+      }
+      [part='label'] {
+        line-height: var(--war-icon-button-line-height, inherit);
+        overflow: visible;
+      }
+      [part='label'][data-bidi='isolate'] {
+        unicode-bidi: isolate;
+      }
+      [part='label'][data-bidi='plaintext'] {
+        unicode-bidi: plaintext;
+      }
+      :host([writing-mode='vertical-rl']) [part='label'] {
+        writing-mode: vertical-rl;
+      }
+      :host([writing-mode='vertical-lr']) [part='label'] {
+        writing-mode: vertical-lr;
+      }
+      :host([writing-mode='horizontal-tb']) [part='label'] {
+        writing-mode: horizontal-tb;
+      }
+      :host([pseudo-locale]) [part='base'] {
+        direction: rtl;
+      }
+      [part='badge'] {
+        font-variant-numeric: tabular-nums;
+        font-size: calc(0.7rem * var(--war-icon-button-font-scale, 1));
       }
       :host([density='compact']) [part='base'] {
         padding: var(--war-space-xs);
@@ -771,6 +909,21 @@ export class WarIconButton extends WarElement {
   declare activeIcon: string;
   declare toggle: boolean;
   declare label: string;
+  declare locale: string | undefined;
+  declare numberingSystem: string | undefined;
+  declare badgeFormat:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  declare bidi: 'isolate' | 'plaintext' | 'none' | undefined;
+  declare pseudoLocale: boolean;
+  declare writingMode:
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  declare lineHeight: number | undefined;
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  declare palette:
+    'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  declare fontScale: number | undefined;
   declare showLabel: boolean;
   declare labelPosition: 'end' | 'start' | 'top' | 'bottom';
   declare labelMinWidthPx: number | undefined;
@@ -861,7 +1014,7 @@ export class WarIconButton extends WarElement {
   declare private visible: boolean;
   declare private disabledByForm: boolean;
 
-  private readonly localize = new LocalizeController(this);
+  private readonly localize = new LocalizeController(this, iconButtonMessages);
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
@@ -916,6 +1069,81 @@ export class WarIconButton extends WarElement {
     this.liveText = '';
     this.tipOpen = false;
     this.tipDismissed = false;
+    this.pseudoLocale = false;
+    this.addEventListener('pointerenter', () => this.setFact('hovered', true));
+    this.addEventListener('pointerleave', () => this.setFact('hovered', false));
+    this.addEventListener('focusin', () => this.setFact('focused', true));
+    this.addEventListener('focusout', () => this.setFact('focused', false));
+  }
+
+  private stopMessages: (() => void) | undefined;
+
+  /** Locale used for texts and formats. */
+  private get effectiveLocale(): string {
+    return this.locale || this.localize.locale;
+  }
+
+  /** A built-in text in the effective locale (pseudo-localised in test mode). */
+  private t(key: string, values?: Record<string, string | number>): string {
+    const locale = this.effectiveLocale;
+    const text = iconButtonMessages.format(key, locale, values);
+    return this.pseudoLocale
+      ? pseudoLocalize(text, !iconButtonMessages.has(key, locale))
+      : text;
+  }
+
+  private get badgeText(): string {
+    const raw = String(this.badge ?? '').trim();
+    if (!raw || raw === 'dot') return raw;
+    const value = Number(raw);
+    if (
+      !Number.isFinite(value) ||
+      (!this.badgeFormat && !this.numberingSystem && !this.locale)
+    )
+      return raw;
+    return formatIconButtonNumber(value, {
+      locale: this.effectiveLocale,
+      numberingSystem: this.numberingSystem,
+      format: this.badgeFormat,
+      currency: this.currency,
+      unit: this.unit,
+    });
+  }
+
+  private facts = { hovered: false, focused: false };
+  private shownStates = '';
+  private slotWatch: MutationObserver | undefined;
+
+  private setFact(name: 'hovered' | 'focused', on: boolean): void {
+    this.facts[name] = on;
+    this.syncStates();
+  }
+
+  /** Mirrors hovered/selected/focused/disabled/loading/empty to `:state()` and `data-state`. */
+  private syncStates(): void {
+    const names = iconButtonStateNames({
+      ...this.facts,
+      active: this.active,
+      toggle: this.toggle,
+      disabled: this.hardDisabled,
+      loading: this.busy,
+      hasIcon: Boolean(this.icon || this.image || this.hasSlotted),
+      hasLabel: Boolean(this.label && (this.showLabel || this.hasSlotted)),
+    });
+    const key = names.join(' ');
+    if (key === this.shownStates) return;
+    this.shownStates = key;
+    const set = this.internals?.states;
+    for (const name of WAR_ICON_BUTTON_STATES) {
+      try {
+        if (names.includes(name)) set?.add(name);
+        else set?.delete(name);
+      } catch {
+        /* CustomStateSet unsupported */
+      }
+    }
+    if (key) this.setAttribute('data-state', key);
+    else this.removeAttribute('data-state');
   }
 
   /** Read-only icon state. */
@@ -951,6 +1179,19 @@ export class WarIconButton extends WarElement {
     this.wireBehaviour();
     this.restoreToggle();
     this.watchResponsive();
+    this.stopMessages?.();
+    this.stopMessages = onIconButtonMessages(() => this.requestUpdate());
+    this.slotWatch?.disconnect();
+    if (typeof MutationObserver !== 'undefined') {
+      this.slotWatch = new MutationObserver(() => this.requestUpdate());
+      this.slotWatch.observe(this, { childList: true });
+    }
+  }
+
+  override disconnectedCallback(): void {
+    this.stopMessages?.();
+    this.slotWatch?.disconnect();
+    super.disconnectedCallback();
   }
 
   private prefersReducedMotion(): boolean {
@@ -1060,6 +1301,29 @@ export class WarIconButton extends WarElement {
     if (error) this.emit('icon-button-error', error);
     if (changed.has('label') || changed.has('image')) this.warnWithoutLabel();
     this.trackChanges(changed);
+    if (changed.has('fontScale')) {
+      const scale = Number(this.fontScale);
+      if (Number.isFinite(scale) && scale >= 0.5 && scale <= 3)
+        this.style.setProperty('--war-icon-button-font-scale', String(scale));
+      else this.style.removeProperty('--war-icon-button-font-scale');
+    }
+    if (changed.has('lineHeight')) {
+      const lh = Number(this.lineHeight);
+      if (Number.isFinite(lh) && lh >= 0.8 && lh <= 4)
+        this.style.setProperty('--war-icon-button-line-height', String(lh));
+      else this.style.removeProperty('--war-icon-button-line-height');
+    }
+    if (changed.has('locale')) {
+      void iconButtonMessages
+        .load(this.effectiveLocale)
+        .then(() => this.requestUpdate());
+      if (changed.get('locale') !== undefined || this.locale)
+        this.emit('icon-button-localechange', {
+          locale: this.effectiveLocale,
+          dir: this.rtl ? 'rtl' : 'ltr',
+        });
+    }
+    this.syncStates();
     if (changed.has('shortcut') && this.shortcut !== this.syncedShortcut)
       this.syncShortcut();
   }
@@ -1067,7 +1331,7 @@ export class WarIconButton extends WarElement {
   /** Records what changed (for `describeChanges`) and announces it in verbose mode, merging bursts into one message. */
   private trackChanges(changed: PropertyValues<this>): void {
     if (!this.hasUpdated) return;
-    const t = (key: string): string => this.localize.message(key);
+    const t = (key: string): string => this.t(key);
     const notes: string[] = [];
     if (
       changed.has('active') &&
@@ -1105,7 +1369,7 @@ export class WarIconButton extends WarElement {
   /** The state of the button as readable text: label, pressed or busy state, reason, position and tooltip. */
   describe(): string {
     const t = (key: string, values?: Record<string, string | number>): string =>
-      this.localize.message(key, values);
+      this.t(key, values);
     return joinParts([
       String(this.label ?? ''),
       this.toggle &&
@@ -1128,11 +1392,11 @@ export class WarIconButton extends WarElement {
   describeChanges(): string {
     const label = String(this.label ?? '');
     const summary = this.changeLog.length
-      ? this.localize.message('iconButtonChanges', {
+      ? this.t('iconButtonChanges', {
           label,
           changes: this.changeLog.join(', '),
         })
-      : this.localize.message('iconButtonNoChanges', { label });
+      : this.t('iconButtonNoChanges', { label });
     this.changeLog = [];
     this.emit('icon-button-change-summary', { summary });
     return summary;
@@ -1270,8 +1534,10 @@ export class WarIconButton extends WarElement {
 
   private get rtl(): boolean {
     const own = this.closest('[dir]')?.getAttribute('dir');
-    return own === 'rtl' || own === 'ltr'
-      ? own === 'rtl'
+    if (this.pseudoLocale) return true;
+    if (own === 'rtl' || own === 'ltr') return own === 'rtl';
+    return this.locale
+      ? iconButtonLocaleDirection(this.locale) === 'rtl'
       : this.localize.direction === 'rtl';
   }
 
@@ -1783,7 +2049,7 @@ export class WarIconButton extends WarElement {
             part="badge"
             aria-hidden="true"
             ?data-dot=${badge === 'dot'}
-            >${badge === 'dot' ? '' : badge}</span
+            >${badge === 'dot' ? '' : this.badgeText}</span
           >`
         : nothing
     }`;
@@ -1798,7 +2064,7 @@ export class WarIconButton extends WarElement {
     const textVisible = this.showLabel && !!label && !this.labelNarrow;
     const badge = String(this.badge ?? '').trim();
     const spoken =
-      badge && badge !== 'dot' && label ? `${label}, ${badge}` : label;
+      badge && badge !== 'dot' && label ? `${label}, ${this.badgeText}` : label;
     const tip = String(this.tooltip ?? '').trim();
     const shortcutText = String(this.shortcut ?? '').trim();
     const baseTitle = tip
@@ -1840,9 +2106,9 @@ export class WarIconButton extends WarElement {
     const live =
       confirmText ||
       (this.feedback === 'success'
-        ? this.localize.message('iconButtonDone')
+        ? this.t('iconButtonDone')
         : this.feedback === 'error'
-          ? this.localize.message('iconButtonFailed')
+          ? this.t('iconButtonFailed')
           : this.liveText);
     const tipText = String(this.tooltip ?? '').trim();
     const tipVisible = !!tipText && this.tipOpen && !this.tipDismissed;
@@ -1856,11 +2122,11 @@ export class WarIconButton extends WarElement {
         .join(' ') || undefined;
     const extra = joinParts([
       this.toggle &&
-        this.localize.message(
+        this.t(
           this.active ? 'iconButtonStatePressed' : 'iconButtonStateNotPressed',
         ),
       this.itemPosition && this.itemCount
-        ? this.localize.message('iconButtonPosition', {
+        ? this.t('iconButtonPosition', {
             position: this.itemPosition,
             size: this.itemCount,
           })
@@ -1868,9 +2134,9 @@ export class WarIconButton extends WarElement {
       String(this.description ?? ''),
     ]);
     const a11y = html`<span id="desc" class="sr">${extra}</span>${
-        tipText
+        tipText || this.querySelector(':scope > [slot="tooltip"]')
           ? html`<span id="tip" part="tip" role="tooltip" ?hidden=${!tipVisible}
-              >${tipText}</span
+              ><slot name="tooltip">${tipText}</slot></span
             >`
           : nothing
       }${
@@ -1888,7 +2154,18 @@ export class WarIconButton extends WarElement {
         >`
       : nothing;
     const contents = html`${extras}${this.renderIcon()}${stateGlyph}${this.menu ? html`<span part="caret" aria-hidden="true"></span>` : nothing}${
-      textVisible ? html`<span part="label">${label}</span>` : nothing
+      textVisible
+        ? html`<span
+            part="label"
+            data-bidi=${ifDefined(this.bidi === 'none' ? undefined : this.bidi)}
+            >${this.pseudoLocale ? pseudoLocalize(label) : label}</span
+          >`
+        : nothing
+    }${
+      !(this.icon || this.image || this.hasSlotted || label) &&
+      this.querySelector(':scope > [slot="empty"]')
+        ? html`<slot name="empty"></slot>`
+        : nothing
     }`;
     const position = textVisible ? this.labelPosition : undefined;
     if (this.href !== undefined) {

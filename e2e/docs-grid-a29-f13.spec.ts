@@ -15,15 +15,15 @@ test('valid expressions update the computed column live', async ({ page }) => {
   const keyboard = page.getByRole('row', { name: /Keyboard/u });
   await expect(keyboard).toContainText('90');
   await setExpression(page, 'IF(stock < 5, "low", "ok")');
-  await expect(keyboard.getByRole('cell').last()).toHaveText('ok');
+  await expect(keyboard.getByRole('gridcell').last()).toHaveText('ok');
   await expect(
-    page.getByRole('row', { name: /Mouse/u }).getByRole('cell').last(),
+    page.getByRole('row', { name: /Mouse/u }).getByRole('gridcell').last(),
   ).toHaveText('low');
   await setExpression(page, 'price / stock');
   await expect(
     page
       .getByRole('row', { name: /USB cable/u })
-      .getByRole('cell')
+      .getByRole('gridcell')
       .last(),
   ).toHaveText('#DIV/0!');
 });
@@ -43,7 +43,7 @@ test('escape attempts fail parsing with a positioned error tied to the editor', 
   await expect(
     page
       .getByRole('row', { name: /Keyboard/u })
-      .getByRole('cell')
+      .getByRole('gridcell')
       .last(),
   ).toHaveText('#NAME?');
   await setExpression(page, 'window');
@@ -113,11 +113,11 @@ test('works on a page whose CSP forbids eval', async ({ page }) => {
   await expect(
     page
       .getByRole('row', { name: /Keyboard/u })
-      .getByRole('cell')
+      .getByRole('gridcell')
       .last(),
   ).toHaveText('104.4');
   await setExpression(page, 'IF(stock < 5, "low", "ok")');
   await expect(
-    page.getByRole('row', { name: /Mouse/u }).getByRole('cell').last(),
+    page.getByRole('row', { name: /Mouse/u }).getByRole('gridcell').last(),
   ).toHaveText('low');
 });

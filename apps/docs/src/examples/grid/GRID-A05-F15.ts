@@ -17,9 +17,21 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createMigrationRegistry', description: 'Creates an isolated registry with a current version.' },
-    { kind: 'Function', name: 'migrateQuery', description: 'Runs the chain and returns a MigrationReport.' },
-    { kind: 'Function', name: 'registerMigration', description: 'Registers one pure step.' },
+    {
+      kind: 'Function',
+      name: 'createMigrationRegistry',
+      description: 'Creates an isolated registry with a current version.',
+    },
+    {
+      kind: 'Function',
+      name: 'migrateQuery',
+      description: 'Runs the chain and returns a MigrationReport.',
+    },
+    {
+      kind: 'Function',
+      name: 'registerMigration',
+      description: 'Registers one pure step.',
+    },
   ],
   sources: {
     html: source,
@@ -36,14 +48,28 @@ export default {
     const result = demo.output('Migration result', '', 'Migration');
     const run = (from: number) => {
       const registry = createMigrationRegistry(3, 1);
-      registry.registerMigration({ from: 1, to: 2, migrate: (a) => ({ ast: { ...a, renamed: true } }) });
-      if (!missing) registry.registerMigration({ from: 2, to: 3, migrate: (a) => ({ ast: { ...a, nulls: 'last' } }) });
+      registry.registerMigration({
+        from: 1,
+        to: 2,
+        migrate: (a) => ({ ast: { ...a, renamed: true } }),
+      });
+      if (!missing)
+        registry.registerMigration({
+          from: 2,
+          to: 3,
+          migrate: (a) => ({ ast: { ...a, nulls: 'last' } }),
+        });
       const r = registry.migrateQuery({ ...astFromGrid(grid), v: from });
-      if (!r.ok) { result.value = r.code; return; }
+      if (!r.ok) {
+        result.value = r.code;
+        return;
+      }
       result.value = `v${from} to v3`;
       for (const s of r.report.steps) log.add(`v${s.from} to v${s.to}`);
     };
-    demo.toggle('Remove the v2 to v3 step', false, (on) => { missing = on; });
+    demo.toggle('Remove the v2 to v3 step', false, (on) => {
+      missing = on;
+    });
     demo.button('Migrate v1 sample', () => run(1));
     demo.button('Migrate v2 sample', () => run(2));
   },

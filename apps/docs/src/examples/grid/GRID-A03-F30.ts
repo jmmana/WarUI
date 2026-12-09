@@ -1,23 +1,6 @@
 import { bindReactiveRows, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
+import { mountGridDemo } from './_demo/index.js';
 
 interface Task {
   id: string;
@@ -68,32 +51,26 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const grid = createGrid<Task>({
       batching: 'sync',
       development: false,
       rows: [],
       columns: [
-        { id: 'title', field: 'title' },
-        { id: 'status', field: 'status' },
+        { id: 'id', field: 'id', header: 'Id', width: 80 },
+        { id: 'title', field: 'title', header: 'Title', width: 220 },
+        { id: 'status', field: 'status', header: 'Status' },
       ],
       getRowId: (r) => r.id,
     });
-    const list = make(doc, 'ul', '', 'Task rows');
-    const status = make(doc, 'p', '', 'Binding status');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    const commitInfo = make(doc, 'p', '', 'Commit count');
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Task rows',
+      height: 280,
+    });
+    const status = demo.output('Binding status', '', 'Binding');
+    const commitInfo = demo.output('Commit count', 'Commits: 0', 'Commits');
     let commits = 0;
     let n = 3;
-    const render = () => {
-      list.textContent = '';
-      for (const r of grid.getState().rows) {
-        const li = make(doc, 'li', `${r.id}: ${r.title} (${r.status})`);
-        list.append(li);
-      }
-      commitInfo.textContent = `Commits: ${commits}`;
-    };
     const binding = bindReactiveRows(grid, {
       rows: [
         { id: 't1', title: 'Write spec', status: 'todo' },
@@ -102,34 +79,30 @@ export default {
       ],
       getRowId: (r) => r.id,
       onSummary: (text) => {
-        status.textContent = text;
+        status.value = text;
       },
       onBindingChange: (c) => {
         if (c.type === 'commit') commits += 1;
-        render();
+        commitInfo.value = `Commits: ${commits}`;
+        demo.refresh();
       },
     });
-    render();
+    demo.refresh();
     const rows = binding.reactiveRows;
-    target.append(
-      btn(doc, 'Push a row', () => {
-        n += 1;
-        rows.push({ id: `t${n}`, title: `Task ${n}`, status: 'todo' });
-      }),
-      btn(doc, 'Splice out the second row', () => {
-        rows.splice(1, 1);
-      }),
-      btn(doc, 'Change status of the first row', () => {
-        const first = rows[0];
-        if (!first) return;
-        binding.batch(() => {
-          first.status = 'done';
-          first.title = `${first.title} *`;
-        });
-      }),
-      list,
-      commitInfo,
-      status,
-    );
+    demo.button('Push a row', () => {
+      n += 1;
+      rows.push({ id: `t${n}`, title: `Task ${n}`, status: 'todo' });
+    });
+    demo.button('Splice out the second row', () => {
+      rows.splice(1, 1);
+    });
+    demo.button('Change status of the first row', () => {
+      const first = rows[0];
+      if (!first) return;
+      binding.batch(() => {
+        first.status = 'done';
+        first.title = `${first.title} *`;
+      });
+    });
   },
 } satisfies Example;

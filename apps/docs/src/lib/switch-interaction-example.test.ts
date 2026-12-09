@@ -9,6 +9,8 @@ describe('WarSwitch A02 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => switchInteractionExample('SWIT-A02-F13')).toThrow('Unknown switch interaction feature');
+    expect(() => switchInteractionExample('SWIT-A02-F13')).toThrow(
+      'Unknown switch interaction feature',
+    );
   });
 });

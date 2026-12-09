@@ -3,6 +3,7 @@ import {
   autoUpdate,
   computePosition,
   flip,
+  limitShift,
   offset,
   shift,
   size,
@@ -23,11 +24,27 @@ export interface OverlayOptions {
   anchor: () => HTMLElement | undefined;
   placement?: Placement;
   offset?: number;
+  /** `false` keeps the preferred side even when it overflows. */
+  flip?: boolean | undefined;
+  fallbackPlacements?: Placement[] | undefined;
+  /** What to use when no placement fits: the roomiest (default) or the preferred one. */
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  /** Stops shifting before the layer would detach from its anchor. */
+  limitShift?: boolean | undefined;
+  boundary?: Element | undefined;
+  collisionPadding?:
+    | number
+    | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>
+    | undefined;
+  onPlacement?: ((placement: Placement) => void) | undefined;
   arrow?: () => HTMLElement | undefined;
   dismissEscape?: boolean;
   dismissPointer?: boolean;
   dismissFocus?: boolean;
   focusItems?: () => readonly HTMLElement[];
+  /** CSS selector of outside elements that must not dismiss the overlay. */
+  ignore?: string | undefined;
 }
 
 interface OpenLayer {
@@ -247,8 +264,22 @@ export class OverlayController implements ReactiveController {
     return (
       layer !== undefined &&
       !path.includes(layer.panel) &&
-      !path.includes(layer.anchor)
+      !path.includes(layer.anchor) &&
+      !this.ignored(path)
     );
+  }
+
+  private ignored(path: EventTarget[]): boolean {
+    const selector = this.options.ignore;
+    return (
+      !!selector &&
+      path.some((node) => node instanceof Element && node.matches(selector))
+    );
+  }
+
+  /** Recomputes the position of an open overlay. */
+  update(): void {
+    this.updatePosition();
   }
 
   private readonly updatePosition = (): void => {
@@ -256,15 +287,42 @@ export class OverlayController implements ReactiveController {
     if (!layer) return;
     const request = ++this.positionRequest;
     const tip = this.options.arrow?.();
+    const options = this.options;
+    const area = {
+      padding: options.collisionPadding ?? 4,
+      ...(options.boundary ? { boundary: options.boundary } : {}),
+    };
     void computePosition(layer.anchor, layer.panel, {
       placement: this.placement,
       strategy: 'fixed',
       middleware: [
         offset(this.options.offset ?? 4),
-        flip(),
-        shift({ padding: 4 }),
+        ...(options.flip === false
+          ? []
+          : [
+              flip({
+                ...(options.boundary ? { boundary: options.boundary } : {}),
+                ...(options.collisionPadding === undefined
+                  ? {}
+                  : { padding: options.collisionPadding }),
+                ...(options.fallbackPlacements
+                  ? { fallbackPlacements: options.fallbackPlacements }
+                  : {}),
+                ...(options.flipStrategy === 'first-fit'
+                  ? { fallbackStrategy: 'initialPlacement' as const }
+                  : {}),
+              }),
+            ]),
+        ...(options.shift === false
+          ? []
+          : [
+              shift({
+                ...area,
+                ...(options.limitShift ? { limiter: limitShift() } : {}),
+              }),
+            ]),
         size({
-          padding: 4,
+          ...area,
           apply: ({ availableWidth, availableHeight }) => {
             if (this.positionRequest !== request) return;
             layer.panel.style.setProperty(
@@ -290,7 +348,10 @@ export class OverlayController implements ReactiveController {
           bottom: 'auto',
           margin: '0',
         });
-        layer.panel.dataset.placement = placement;
+        if (layer.panel.dataset.placement !== placement) {
+          layer.panel.dataset.placement = placement;
+          options.onPlacement?.(placement);
+        }
         if (tip) {
           tip.style.left =
             middlewareData.arrow?.x === undefined

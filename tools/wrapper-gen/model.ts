@@ -12,7 +12,36 @@ export interface EventModel {
   type: string;
 }
 
+/** A property the user can change, with the event that reports the change. */
+export interface TwoWayModel {
+  property: 'value' | 'open' | 'opened';
+  event: string;
+}
+
+const openModel: TwoWayModel = { property: 'open', event: 'war-open-change' };
+
+export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
+  'war-alert-dialog': openModel,
+  'war-anchor': { property: 'value', event: 'war-value-change' },
+  'war-bottom-sheet': openModel,
+  'war-context-menu': openModel,
+  'war-drawer': openModel,
+  'war-lightbox': { property: 'opened', event: 'war-open-change' },
+  'war-tour': { property: 'opened', event: 'war-open-change' },
+  'war-dropdown': openModel,
+  'war-dropdown-button': openModel,
+  'war-modal': openModel,
+  'war-popover': openModel,
+  'war-split-button': openModel,
+  'war-speed-dial': openModel,
+  'war-window': openModel,
+  'war-tabs': { property: 'value', event: 'war-value-change' },
+  'war-gauge': { property: 'value', event: 'war-value-change' },
+  'war-timeline': { property: 'value', event: 'war-value-change' },
+};
+
 export interface ElementModel {
+  model?: TwoWayModel;
   name: string;
   tag: string;
   properties: PropertyModel[];
@@ -20,8 +49,31 @@ export interface ElementModel {
   slots: string[];
   formAssociated: boolean;
   nativeModule?: string;
+  /** Package subpath whose import registers the element. */
+  registration?: string;
   eventMap?: string;
 }
+
+const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
+  WarMaskedInput: ['WarTextBox'],
+  WarPieChart: ['WarChart'],
+  WarScatterChart: ['WarChart', 'WarScatter'],
+  WarRadarChart: ['WarChart'],
+  WarFunnelChart: ['WarChart'],
+  WarWordCloud: ['WarChart'],
+  WarOrgChart: ['WarChart'],
+  WarHeatmap: ['WarChart'],
+  WarTreemap: ['WarChart', 'WarHierarchy'],
+  WarSunburst: ['WarChart', 'WarHierarchy'],
+  WarCandlestickChart: ['WarChart'],
+  WarCurrencyInput: ['WarNumericTextBox'],
+  WarDropdown: ['WarPopover'],
+  WarContextMenu: ['WarDropdown', 'WarPopover'],
+  WarAppBar: ['WarMenuBar'],
+  WarSpeedDial: ['WarFab'],
+  WarSplitButton: ['WarDropdown', 'WarPopover'],
+  WarDropdownButton: ['WarSplitButton', 'WarDropdown', 'WarPopover'],
+};
 
 /** Imports public component event/property types in generated wrappers. */
 export function publicTypeImport(element: ElementModel): string {
@@ -30,16 +82,32 @@ export function publicTypeImport(element: ElementModel): string {
     ...element.events.map(({ type }) => type),
   ].join(' ');
   const prefix = element.name;
-  const types = [
-    ...new Set(
-      source.match(new RegExp(`\\b${prefix}[A-Za-z0-9_]+\\b`, 'g')) ?? [],
-    ),
-  ]
-    .filter((name) => name !== `${prefix}Props`)
+  // Subclasses also expose the public types of the element they extend.
+  const prefixes = [prefix, ...(inheritedTypePrefixes[prefix] ?? [])];
+  const componentTypePattern = new RegExp(
+    `\\b(?:${prefixes.join('|')})[A-Za-z0-9_]+\\b`,
+    'g',
+  );
+  const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
+    // `nativeTypeImport` already brings the event map of native-typed elements.
+    .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
     .sort();
-  return types.length
-    ? `import type { ${types.join(', ')} } from '@warlockcode/warui';`
-    : '';
+  const diagramTypes =
+    prefix === 'WarDiagram'
+      ? [
+          ...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? []),
+        ].sort()
+      : [];
+  return [
+    componentTypes.length
+      ? `import type { ${componentTypes.join(', ')} } from '@warlockcode/warui';`
+      : '',
+    diagramTypes.length
+      ? `import type { ${diagramTypes.join(', ')} } from '@warlockcode/warui-core';`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 interface Field {
@@ -64,7 +132,7 @@ interface Declaration {
 }
 
 export interface Manifest {
-  modules: { declarations?: Declaration[] }[];
+  modules: { path?: string; declarations?: Declaration[] }[];
 }
 
 function upperCamel(name: string): string {
@@ -122,6 +190,12 @@ export function readElements(manifest: Manifest): ElementModel[] {
         {
           name: upperCamel(tag),
           tag,
+          ...(twoWayModels[tag] ? { model: twoWayModels[tag] } : {}),
+          ...(module.path?.startsWith('src/components/')
+            ? {
+                registration: `@warlockcode/warui/${module.path.slice(4).replace(/\.ts$/, '')}`,
+              }
+            : {}),
           ...(tag === 'war-empty-state'
             ? {
                 nativeModule:

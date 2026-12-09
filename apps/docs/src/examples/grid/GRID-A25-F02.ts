@@ -1,8 +1,10 @@
 import {
+  createGrid,
   createThemeSwitch,
   gridThemePaletteCss,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const theme = createThemeSwitch(gridElement, { theme: 'light' });
 theme.onThemeChange(({ previous, next }) => log(previous, next));
@@ -15,18 +17,7 @@ export default {
     'Switch themes at runtime. Only token values change, so rows, scroll, selection and editors are preserved.',
   expectedBehavior:
     'Switching recolors the grid while scroll offset, selection and the editor value are retained, and a themechange event is logged.',
-  controls: [
-    {
-      name: 'via',
-      label: 'Apply via',
-      type: 'select',
-      default: 'option',
-      options: [
-        { value: 'option', label: 'grid option' },
-        { value: 'attribute', label: 'ancestor attribute' },
-      ],
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -51,67 +42,103 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const viaOption = values.via !== 'attribute';
     const style = doc.createElement('style');
-    style.textContent = `${gridThemePaletteCss()}.war-theme-demo{background:var(--war-color-surface,#fff);color:var(--war-color-on-surface,#1f2937);padding:8px}.war-theme-demo [role=grid]{height:200px;overflow:auto;border:1px solid var(--war-color-border,#64748b)}.war-theme-demo [role=row]{height:24px;box-sizing:border-box}`;
+    // Scope the palette to this demo so the portal theme is not affected.
+    style.textContent =
+      gridThemePaletteCss().replaceAll(
+        '[data-war-theme',
+        ':is(.war-theme-demo,.war-theme-demo .wgd)[data-war-theme',
+      ) +
+      '.war-theme-demo .wgd{background:var(--war-color-surface);color:var(--war-color-on-surface);padding:8px}';
     const wrapper = doc.createElement('div');
-    if (!viaOption) wrapper.setAttribute('data-war-theme', 'light');
-    const host = doc.createElement('div');
-    host.className = 'war-theme-demo';
+    wrapper.className = 'war-theme-demo';
+    target.append(style, wrapper);
 
+    type Row = { id: number };
+    const selected = new Set<number>();
+    const demo = mountGridDemo<Row>(wrapper, {
+      grid: createGrid<Row>({
+        batching: 'sync',
+        getRowId: (row) => String(row.id),
+        rows: Array.from({ length: 300 }, (_, i) => ({ id: i + 1 })),
+        columns: [
+          { id: 'select', header: 'Pick', width: 70, valueGetter: () => '' },
+          {
+            id: 'order',
+            header: 'Order',
+            width: 240,
+            valueGetter: (row) => `Order ${row.id}`,
+          },
+        ],
+      }),
+      label: 'Orders',
+      height: 240,
+      renderCell(host, row, columnId) {
+        if (columnId !== 'select') return false;
+        const box = doc.createElement('input');
+        box.type = 'checkbox';
+        box.checked = selected.has(row.id);
+        box.setAttribute('aria-label', `Select row ${row.id}`);
+        // Keep the grid from redrawing the cell while the checkbox handles the click.
+        box.addEventListener('click', (event) => event.stopPropagation());
+        box.addEventListener('keydown', (event) => event.stopPropagation());
+        box.addEventListener('change', () => {
+          if (box.checked) selected.add(row.id);
+          else selected.delete(row.id);
+        });
+        host.append(box);
+        return true;
+      },
+    });
+    const sw = createThemeSwitch(demo.root, { theme: 'light' });
+    let via = 'option';
+    let theme: 'light' | 'dark' = 'light';
+    const apply = () => {
+      if (via === 'option') {
+        wrapper.removeAttribute('data-war-theme');
+        sw.setTheme(theme);
+      } else {
+        wrapper.setAttribute('data-war-theme', theme);
+        sw.setTheme(undefined);
+      }
+    };
+    demo.select(
+      'Apply via',
+      [
+        ['option', 'grid option'],
+        ['attribute', 'ancestor attribute'],
+      ],
+      (value) => {
+        via = value;
+        apply();
+      },
+      via,
+    );
     const fieldset = doc.createElement('fieldset');
     const legend = doc.createElement('legend');
     legend.textContent = 'Theme';
     fieldset.append(legend);
-
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Orders');
-    for (let i = 1; i <= 300; i++) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      const cell = doc.createElement('span');
-      cell.setAttribute('role', 'gridcell');
-      const box = doc.createElement('input');
-      box.type = 'checkbox';
-      box.setAttribute('aria-label', `Select row ${i}`);
-      cell.append(box, ` Order ${i}`);
-      row.append(cell);
-      grid.append(row);
-    }
-    const editor = doc.createElement('input');
-    editor.type = 'text';
-    editor.value = 'draft';
-    editor.setAttribute('aria-label', 'Cell editor');
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Theme event log');
-
-    const sw = createThemeSwitch(host, viaOption ? { theme: 'light' } : {});
-    sw.onThemeChange(({ previous, next }) => {
-      const item = doc.createElement('li');
-      item.textContent = `themechange: ${previous} → ${next}`;
-      log.append(item);
-    });
     for (const name of ['light', 'dark'] as const) {
       const label = doc.createElement('label');
       const radio = doc.createElement('input');
       radio.type = 'radio';
       radio.name = 'war-theme';
       radio.value = name;
-      radio.checked = name === 'light';
+      radio.checked = name === theme;
       radio.addEventListener('change', () => {
-        if (viaOption) sw.setTheme(name);
-        else wrapper.setAttribute('data-war-theme', name);
+        theme = name;
+        apply();
       });
       label.append(radio, name === 'light' ? ' Light' : ' Dark');
       fieldset.append(label);
     }
-    host.append(fieldset, grid, editor, log);
-    wrapper.append(host);
-    target.append(style, wrapper);
-    grid.scrollTop = 199 * 24;
+    demo.toolbar.append(fieldset);
+    demo.input('Cell editor', { value: 'draft' }, () => undefined);
+    const log = demo.log('Theme event log', 'Theme events');
+    sw.onThemeChange(({ previous, next }) =>
+      log.add(`themechange: ${previous} → ${next}`),
+    );
   },
 } satisfies Example;

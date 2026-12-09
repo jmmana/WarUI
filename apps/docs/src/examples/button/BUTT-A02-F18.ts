@@ -16,7 +16,10 @@ export default buttonExample(
       'Clicking in the extended hit region activates the button while its visual dimensions stay compact; hitAreaPointer="coarse" restricts extension to touch pointers.',
     controls: [
       choice('hitArea', 'hitArea', 'aaa', ['none', 'aa', 'aaa', '56px']),
-      choice('hitAreaPointer', 'hitAreaPointer', 'always', ['always', 'coarse']),
+      choice('hitAreaPointer', 'hitAreaPointer', 'always', [
+        'always',
+        'coarse',
+      ]),
       choice('size', 'Visual size', 'xs', ['xs', 'sm', 'md']),
       choice('density', 'Density', 'compact', ['compact', 'comfortable']),
       check('simulateCoarse', 'Simulate coarse pointer', false),

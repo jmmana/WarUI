@@ -91,7 +91,12 @@ export default {
       columns: [
         { id: 'id', field: 'id', header: 'Order', width: 100 },
         { id: 'qty', field: 'qty', header: 'Qty', width: 90 },
-        { id: 'unitPrice', field: 'unitPrice', header: 'Unit price', width: 120 },
+        {
+          id: 'unitPrice',
+          field: 'unitPrice',
+          header: 'Unit price',
+          width: 120,
+        },
         { id: 'discount', field: 'discount', header: 'Discount', width: 110 },
         ...vg.columnDefs().map((def) => ({
           ...def,

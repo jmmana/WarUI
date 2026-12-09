@@ -15,3 +15,7 @@ export {
 } from '../../calendar/time-grid.js';
 export { resolveStickyOffset, stickyTops } from '../../calendar/sticky.js';
 export type { ScrollToOptions } from '../../calendar/war-calendar.js';
+export { enableLayoutDebug } from '../../calendar/layout-debug.js';
+export { buildLayoutReport, type LayoutReport, type LayoutReportInput } from '../../calendar/layout-report.js';
+export { Disposer, Emitter, nextInstanceId, resetInstanceIds } from '../../calendar/lifecycle.js';
+export type { LayoutDebugOverlay } from '../../calendar/war-calendar.js';

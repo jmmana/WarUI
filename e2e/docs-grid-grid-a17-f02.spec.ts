@@ -6,12 +6,14 @@ test('builds an org chart from a flat list and handles orphans', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A17-F02/');
-  const status = page.getByRole('status');
+  const status = page.getByRole('status', { name: 'Orphan report' });
   const grid = page.getByRole('treegrid', { name: 'Org chart' });
   await expect(status).toHaveText('Orphans: none');
-  await expect(grid.getByRole('row')).toHaveCount(61);
+  // Rows are windowed: the total is on aria-rowcount, not in the DOM.
+  await expect(grid).toHaveAttribute('aria-rowcount', '61');
   await page.getByRole('button', { name: 'Shuffle input order' }).click();
-  await expect(grid.getByRole('row')).toHaveCount(61);
+  // Rows are windowed: the total is on aria-rowcount, not in the DOM.
+  await expect(grid).toHaveAttribute('aria-rowcount', '61');
   await expect(
     grid.getByRole('row', { name: 'Employee 1', exact: true }),
   ).toHaveAttribute('aria-level', '1');

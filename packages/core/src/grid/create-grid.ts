@@ -1,3 +1,4 @@
+import { createValueCache, type ValueCacheOptions } from './value-cache.js';
 import { createStorageApi, storeRemoteSource } from './storage-wiring.js';
 import {
   runPrint,
@@ -72,15 +73,11 @@ import {
   type JsonExportOptions,
 } from './json-export.js';
 import type { StreamWorkerLike } from './stream-worker.js';
-import {
-  runStreamingExport,
-  type StreamExportOptions,
-} from './streaming-export.js';
-import {
-  streamImport,
-  type StreamImportInput,
-  type StreamImportOptions,
-  type StreamImportResult,
+import type { StreamExportOptions } from './streaming-export.js';
+import type {
+  StreamImportInput,
+  StreamImportOptions,
+  StreamImportResult,
 } from './streaming-import.js';
 import {
   runExport,
@@ -323,6 +320,11 @@ export interface ColumnDef<TRow extends object> {
     Extract<keyof TRow, string> | `${Extract<keyof TRow, string>}.${string}`;
   readonly valueGetter?: (row: TRow) => unknown;
   /**
+   * Keeps the `valueGetter` result per row. `true` caches this column;
+   * `false` leaves it out of a grid-wide `valueCache`.
+   */
+  readonly cacheValue?: boolean;
+  /**
    * Safe expression over other columns, such as `price * qty` or
    * `IF(stock < 5, "low", "ok")`. Identifiers name column ids; parsed by the
    * eval-free engine configured with `expressionEngine`. Cannot be combined
@@ -383,6 +385,10 @@ export interface GridOptions<TRow extends object> {
    * row (or the previous one at the end). Defaults to false, which clears focus.
    */
   readonly focusRestoreOnRefresh?: boolean;
+  /** Rows arrive already sorted (server-side sorting): the sort model changes but rows are not reordered. */
+  readonly manualSorting?: boolean;
+  /** Caches value getter results. See `ValueCacheOptions`. */
+  readonly valueCache?: boolean | ValueCacheOptions;
   readonly pipeline?: GridPipeline<TRow>;
   readonly grouping?: GridGroupingOptions;
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
@@ -583,7 +589,11 @@ export interface GridApi<TRow extends object> {
     options?: Pick<ServerExportOptions, 'mode' | 'filter' | 'maxRows'>,
   ): ServerExportState;
   /** GRID-A20-F52: posts the view state to `url`, delivers the file the server returns, emits `serverExportStart` and `serverExportEnd`. */
-  exportOnServer(options: ServerExportOptions): Promise<{ readonly blob: Blob; readonly fileName: string; readonly status: number }>;
+  exportOnServer(options: ServerExportOptions): Promise<{
+    readonly blob: Blob;
+    readonly fileName: string;
+    readonly status: number;
+  }>;
   getImportUndoState(): ImportUndoState;
   validate(): Promise<ValidationSummary>;
   validateCell(
@@ -641,6 +651,8 @@ export interface GridApi<TRow extends object> {
   print(options?: GridPrintOptions): Promise<GridPrintResult>;
   getColumns(): readonly ColumnDef<TRow>[];
   getCellValue(row: TRow, columnId: string): unknown;
+  /** Forgets cached getter results of these rows, or of all rows. */
+  clearValueCache(rowIds?: readonly string[]): void;
   getState(): GridState<TRow>;
   getRowModel(): GridRowModel<TRow>;
   getGroupBy(): readonly string[];
@@ -659,6 +671,11 @@ export interface GridApi<TRow extends object> {
   setRows(rows: readonly TRow[]): void;
   setPipeline(config: GridPipeline<TRow>): void;
   setColumnWidth(id: string, width: number): void;
+  /**
+   * Shows or hides columns without replacing the grid: sorting, widths,
+   * filters, selection and scroll are kept. Unknown ids are ignored.
+   */
+  setColumnsHidden(hidden: Readonly<Record<string, boolean>>): void;
   focusCell(rowId: string, columnId: string): void;
   /** Logical focus position, or undefined when nothing is focused. */
   getFocusedCell(): FocusPosition | undefined;
@@ -796,11 +813,16 @@ export interface GridApi<TRow extends object> {
   onDispose(release: () => void): Unsubscribe;
   dispose(): void;
   /** GRID-A01-F29: the injected column store, if any. */
-  getColumnStore(): import('./column-store/column-store.js').ColumnStore | undefined;
+  getColumnStore():
+    import('./column-store/column-store.js').ColumnStore | undefined;
   /** GRID-A01-F30: the injected columnar engine, if any. */
-  getColumnarEngine(): import('./columnar-engine/columnar-engine.js').ColumnarEngine | undefined;
+  getColumnarEngine():
+    import('./columnar-engine/columnar-engine.js').ColumnarEngine | undefined;
   /** Aggregates a numeric column over all rows through the columnar engine, or in TypeScript when none is set. */
-  aggregateColumn(op: 'sum' | 'min' | 'max' | 'count', columnId: string): Promise<import('./storage-wiring.js').AggregateOutcome>;
+  aggregateColumn(
+    op: 'sum' | 'min' | 'max' | 'count',
+    columnId: string,
+  ): Promise<import('./storage-wiring.js').AggregateOutcome>;
 }
 
 const isArray: (value: unknown) => boolean = Array.isArray;
@@ -823,7 +845,11 @@ export function createGrid<TRow extends object>(
   try {
     const coreOptions =
       options.columnStore && !options.remoteSource
-        ? { ...options, rowModel: 'remote' as const, remoteSource: storeRemoteSource<TRow>(options.columnStore) }
+        ? {
+            ...options,
+            rowModel: 'remote' as const,
+            remoteSource: storeRemoteSource<TRow>(options.columnStore),
+          }
         : options;
     const api = createGridCore(coreOptions, { id: instanceId, environment });
     api.onDispose(() => environment.releaseInstanceId(instanceId));
@@ -1435,8 +1461,20 @@ function createGridCore<TRow extends object>(
       throw new GridDisposedError();
     return snapshot;
   };
+  const expireOn =
+    (typeof options.valueCache === 'object' && options.valueCache.expireOn) ||
+    'rowChange';
+  if (expireOn === 'manual' && !options.getRowId)
+    throw new GridConfigError(
+      'valueCache.expireOn',
+      "'manual' requires getRowId",
+    );
+  const valueCache = createValueCache<TRow>(
+    expireOn,
+    options.getRowId && ((row) => options.getRowId!(row, 0)),
+  );
   const getCellValue = (row: TRow, columnId: string): unknown => {
-    active();
+    const snapshot = active();
     const column = columnLookup.get(columnId);
     if (!column)
       throw new GridConfigError('columnId', `unknown column "${columnId}"`);
@@ -1444,9 +1482,13 @@ function createGridCore<TRow extends object>(
       return expressionColumns.getValue(row, column.id);
     if (column.valueGetter) {
       const getter = column.valueGetter;
-      return diagnostics.isEnabled()
-        ? diagnostics.checkGetter(column.id, row, () => getter(row))
-        : getter(row);
+      const compute = () =>
+        diagnostics.isEnabled()
+          ? diagnostics.checkGetter(column.id, row, () => getter(row))
+          : getter(row);
+      return (column.cacheValue ?? Boolean(options.valueCache))
+        ? valueCache.read(row, column.id, snapshot.rows, compute)
+        : compute();
     }
     return column.field === undefined
       ? undefined
@@ -1462,6 +1504,7 @@ function createGridCore<TRow extends object>(
     },
     freeze,
     defaultNulls,
+    options.manualSorting === true,
   );
   let warnedAboutUnsafeExport = false;
   const gridLocale = options.locale;
@@ -2198,28 +2241,30 @@ function createGridCore<TRow extends object>(
             field: column.field ?? column.id,
             ...(column.header !== undefined && { header: column.header }),
           }));
-      return streamImport(
-        input,
-        {
-          columns,
-          createWorker: createExportWorker,
-          commit: (rows, info) => {
-            active();
-            importer.commit(rows as unknown as readonly TRow[], {
-              mode: mode === 'replace' && !info.first ? 'append' : mode,
-              ...(streamOptions.keyField !== undefined && {
-                keyField: streamOptions.keyField,
-              }),
-            });
+      return import('./streaming-import.js').then((streaming) =>
+        streaming.streamImport(
+          input,
+          {
+            columns,
+            createWorker: createExportWorker,
+            commit: (rows, info) => {
+              active();
+              importer.commit(rows as unknown as readonly TRow[], {
+                mode: mode === 'replace' && !info.first ? 'append' : mode,
+                ...(streamOptions.keyField !== undefined && {
+                  keyField: streamOptions.keyField,
+                }),
+              });
+            },
           },
-        },
-        {
-          ...streamOptions,
-          onProgress: (progress) => {
-            streamOptions.onProgress?.(progress);
-            events.emit('importProgress', progress);
+          {
+            ...streamOptions,
+            onProgress: (progress) => {
+              streamOptions.onProgress?.(progress);
+              events.emit('importProgress', progress);
+            },
           },
-        },
+        ),
       );
     },
     notifyFileDrop(file) {
@@ -2435,6 +2480,7 @@ function createGridCore<TRow extends object>(
       return result;
     },
     getVisibleRows: () => getRowModel().visible,
+    // Streaming export and import load on first use.
     print: (printOptions) =>
       runPrint(
         {
@@ -2461,20 +2507,22 @@ function createGridCore<TRow extends object>(
     runExport: (options) => {
       active();
       if ((options as { readonly stream?: unknown }).stream === true)
-        return runStreamingExport<TRow>(
-          {
-            grid: api,
-            events,
-            gridLocale,
-            getRows: (scope) => getExportRows(scope),
-            remoteSource: streamRemoteSource,
-            createWorker: createExportWorker,
-            onError: (columnId, error) =>
-              events.emit('exportError', { columnId, error }),
-            onDuplicate: (columnIds) =>
-              events.emit('export:duplicate-columns', { columnIds }),
-          },
-          options as ExportStartOptions & StreamExportOptions<TRow>,
+        return import('./streaming-export.js').then((streaming) =>
+          streaming.runStreamingExport<TRow>(
+            {
+              grid: api,
+              events,
+              gridLocale,
+              getRows: (scope) => getExportRows(scope),
+              remoteSource: streamRemoteSource,
+              createWorker: createExportWorker,
+              onError: (columnId, error) =>
+                events.emit('exportError', { columnId, error }),
+              onDuplicate: (columnIds) =>
+                events.emit('export:duplicate-columns', { columnIds }),
+            },
+            options as ExportStartOptions & StreamExportOptions<TRow>,
+          ),
         );
       return runExport(
         { events },
@@ -2712,6 +2760,20 @@ function createGridCore<TRow extends object>(
         commandLog.enabled ? { type: 'column-width', id, width } : undefined,
       );
     },
+    setColumnsHidden(hidden) {
+      active();
+      store.change((snapshot) => {
+        let changed = false;
+        const columns = snapshot.columns.map((column) => {
+          if (!Object.hasOwn(hidden, column.id)) return column;
+          const next = hidden[column.id] === true;
+          if (next === (column.hidden === true)) return column;
+          changed = true;
+          return freeze({ ...column, hidden: next });
+        });
+        return changed ? { ...snapshot, columns: freeze(columns) } : snapshot;
+      });
+    },
     focusCell(rowId, columnId) {
       active();
       const focusedCell = freeze({ rowId, columnId });
@@ -2789,6 +2851,14 @@ function createGridCore<TRow extends object>(
     },
     getColumns: () => active().columns,
     getCellValue,
+    clearValueCache: (rowIds) => {
+      active();
+      valueCache.clear(
+        rowIds?.flatMap(
+          (id) => identities.get(active().rows)?.get(id)?.data ?? [],
+        ),
+      );
+    },
     getState: active,
     setSort(sort) {
       active();
@@ -3336,6 +3406,7 @@ function createGridCore<TRow extends object>(
         capabilities.clear();
         commandLog.clear();
         columnLookup.clear();
+        valueCache.clear();
         remote?.reset();
         pipeline.clear();
         events.clear();

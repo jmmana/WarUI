@@ -34,6 +34,8 @@ export interface Example {
   }[];
   controls: readonly Control[];
   sources: Readonly<Record<Framework, string>>;
+  /** Contract v2 (optional): several files per framework. Falls back to `sources` as one file. */
+  files?: Partial<Record<Framework, readonly { name: string; code: string }[]>>;
   render(
     target: HTMLElement,
     values: Readonly<Record<string, string | boolean | number>>,

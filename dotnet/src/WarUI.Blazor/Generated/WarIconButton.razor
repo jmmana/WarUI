@@ -4,6 +4,14 @@
 
 <war-icon-button @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (TooltipContent is not null)
+    {
+        <span slot="tooltip">@TooltipContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
 </war-icon-button>
 
 @if (ValueExpression is { } expression && EditContext is not null)

@@ -1,5 +1,6 @@
 import { createAccessibleGrid, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const view = createAccessibleGrid(grid, { label: 'Inventory', rowHeaderField: 'name' });
 view.render(container);`;
@@ -13,11 +14,14 @@ const rows = Array.from({ length: 20 }, (_, i) => ({
   supplier: `Supplier ${(i % 3) + 1}`,
 }));
 
-function text(node: {
-  role: string;
-  name?: string;
-  children?: readonly { role: string; name?: string }[];
-}, depth = 0): string[] {
+function text(
+  node: {
+    role: string;
+    name?: string;
+    children?: readonly { role: string; name?: string }[];
+  },
+  depth = 0,
+): string[] {
   const line = `${'  '.repeat(depth)}${node.role}${node.name ? ` "${node.name}"` : ''}`;
   const kids = (node.children ?? []) as (typeof node)[];
   return [line, ...kids.flatMap((k) => text(k, depth + 1))];
@@ -30,31 +34,7 @@ export default {
     'Render grid, rowgroup, row, columnheader, rowheader and gridcell roles.',
   expectedBehavior:
     'The tree shows grid > rowgroup > row > cells. The row header column gets rowheader.',
-  controls: [
-    {
-      name: 'rowHeaderField',
-      label: 'Row header field',
-      type: 'select',
-      default: 'name',
-      options: [
-        { value: 'none', label: 'None' },
-        { value: 'name', label: 'Product' },
-        { value: 'sku', label: 'SKU' },
-      ],
-    },
-    {
-      name: 'tree',
-      label: 'Show accessibility tree',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'header',
-      label: 'Show header row',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -74,12 +54,12 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    target.replaceChildren();
+  render(target) {
     const grid = createGrid({
       batching: 'sync',
       rows,
+      getRowId: (row) => row.sku,
+      defaultColDef: { sortable: true },
       columns: [
         { id: 'sku', field: 'sku', header: 'SKU' },
         { id: 'name', field: 'name', header: 'Product' },
@@ -89,23 +69,70 @@ export default {
         { id: 'supplier', field: 'supplier', header: 'Supplier' },
       ],
     });
-    const field = String(values.rowHeaderField);
+    let field = 'name';
+    let headerVisible = true;
     const view = createAccessibleGrid(grid, {
       label: 'Inventory',
-      headerVisible: values.header === true,
-      ...(field !== 'none' && { rowHeaderField: field }),
+      rowHeaderField: field,
     });
-    const holder = doc.createElement('div');
-    target.append(holder);
-    view.render(holder);
-    if (values.tree === true) {
-      const panel = doc.createElement('section');
-      panel.setAttribute('role', 'region');
-      panel.setAttribute('aria-label', 'Accessibility tree');
-      const pre = doc.createElement('pre');
-      pre.textContent = text(view.getAccessibilityTree()).slice(0, 40).join('\n');
-      panel.append(pre);
-      target.append(panel);
+    // Tall enough for all 20 rows, so every row header is in the DOM.
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Inventory',
+      height: 760,
+      renderCell(host, _row, columnId) {
+        host.parentElement?.setAttribute(
+          'role',
+          columnId === field ? 'rowheader' : 'gridcell',
+        );
+        return false;
+      },
+    });
+    demo.select(
+      'Row header field',
+      [
+        ['none', 'None'],
+        ['name', 'Product'],
+        ['sku', 'SKU'],
+      ],
+      (value) => {
+        field = value;
+        view.setRowHeaderField(value === 'none' ? undefined : value);
+        update();
+      },
+      field,
+    );
+    demo.toggle('Show accessibility tree', true, (on) => {
+      demo.box('Accessibility tree').hidden = !on;
+    });
+    demo.toggle('Show header row', true, (on) => {
+      headerVisible = on;
+      view.setHeaderVisible(on);
+      update();
+    });
+    const tree = demo.code('Accessibility tree');
+    tree.setAttribute('role', 'region');
+    const validation = demo.output('Structure validation', '', 'Validation');
+
+    function update() {
+      demo.refresh();
+      const head =
+        demo.view.gridElement.querySelector<HTMLElement>('[role=row]');
+      if (head) {
+        // A hidden header stays in the accessibility tree.
+        head.style.opacity = headerVisible ? '' : '0';
+        head.style.blockSize = headerVisible ? '' : '1px';
+        head.style.overflow = headerVisible ? '' : 'hidden';
+      }
+      tree.textContent = text(view.getAccessibilityTree())
+        .slice(0, 40)
+        .join('\n');
+      const result = view.validate(demo.view.gridElement);
+      validation.value = result.valid
+        ? 'Valid ARIA structure'
+        : result.errors.join(', ');
     }
+    grid.subscribe((s) => s.version, update);
+    update();
   },
 } satisfies Example;

@@ -14,7 +14,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'commands.executeBatch', description: 'Atomic or best-effort batches with a per-step BatchResult.' },
+    {
+      kind: 'Function',
+      name: 'commands.executeBatch',
+      description: 'Atomic or best-effort batches with a per-step BatchResult.',
+    },
   ],
   sources: {
     html: source,
@@ -30,16 +34,43 @@ export default {
     void calls;
     void delay;
     void confirmations;
-    const { grid, kit } = createCommandDemo({ ai: { enabled: true, permissions: { scopes: ['view:write', 'data:write'] }, dataBoundary: { columns: ['name', 'age'] }, confirmationRenderer: () => { confirmations += 1; return true; } } });
+    const { grid, kit } = createCommandDemo({
+      ai: {
+        enabled: true,
+        permissions: { scopes: ['view:write', 'data:write'] },
+        dataBoundary: { columns: ['name', 'age'] },
+        confirmationRenderer: () => {
+          confirmations += 1;
+          return true;
+        },
+      },
+    });
     const demo = mountGridDemo(target, { grid });
     void pretty;
     const steps = demo.output('Batch steps', '', 'Batch');
     const confirms = demo.output('Confirmations', '0', 'Batch');
-    const run = async (commands: unknown[], atomic = true) => { const r = await kit.commands.executeBatch(commands, { origin: 'ai', atomic }); steps.value = r.steps.map((s) => s.status).join(','); confirms.value = String(confirmations); };
-    const sort = { op: 'sort', columns: [{ columnId: 'age', direction: 'desc' }] };
-    const edit = { op: 'updateCells', edits: [{ rowId: '1', columnId: 'name', value: 'Batch edit' }] };
+    const run = async (commands: unknown[], atomic = true) => {
+      const r = await kit.commands.executeBatch(commands, {
+        origin: 'ai',
+        atomic,
+      });
+      steps.value = r.steps.map((s) => s.status).join(',');
+      confirms.value = String(confirmations);
+    };
+    const sort = {
+      op: 'sort',
+      columns: [{ columnId: 'age', direction: 'desc' }],
+    };
+    const edit = {
+      op: 'updateCells',
+      edits: [{ rowId: '1', columnId: 'name', value: 'Batch edit' }],
+    };
     demo.button('Run good batch', () => run([sort, edit]));
-    demo.button('Run failing atomic batch', () => run([sort, { op: 'setColumnWidth', columnId: 'nope', width: 100 }]));
-    demo.button('Undo batch', () => { kit.commands.undo(); });
+    demo.button('Run failing atomic batch', () =>
+      run([sort, { op: 'setColumnWidth', columnId: 'nope', width: 100 }]),
+    );
+    demo.button('Undo batch', () => {
+      kit.commands.undo();
+    });
   },
 } satisfies Example;

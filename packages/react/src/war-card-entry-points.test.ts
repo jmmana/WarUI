@@ -37,7 +37,9 @@ test('CARD-A10-F12: each framework has its own package and entry point', () => {
     '@warlockcode/warui-vue',
   ]);
   for (const name of ['react', 'angular', 'vue'])
-    expect(Object.keys(pkg(name).exports)).toEqual(['.']);
+    expect(Object.keys(pkg(name).exports)).toEqual(
+      name === 'angular' ? ['.', './validators'] : ['.'],
+    );
 });
 
 test('CARD-A10-F12: a framework package asks only for its own framework and never bundles the others', () => {
@@ -68,7 +70,12 @@ test('CARD-A10-F12: a framework package asks only for its own framework and neve
 test('CARD-A10-F12: the wrappers do not import the component code, so the core element is shared and not duplicated', () => {
   for (const files of Object.values(wrappers))
     for (const file of files) {
-      const source = read(file.replace('../generated', './generated'));
+      // The only allowed import of the element package is the bare subpath
+      // that registers the element; it stays external, so nothing is copied.
+      const source = read(file.replace('../generated', './generated')).replace(
+        /^import '@warlockcode\/warui\/components\/[\w/-]+';$/m,
+        '',
+      );
       expect(source).not.toMatch(
         /warui['/]|components\/src|\.\.\/\.\.\/components/,
       );

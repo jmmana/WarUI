@@ -105,7 +105,9 @@ function syntheticCsv(bytes: number): ReadableStream<Uint8Array> {
 function heapReadout(): string {
   const memory = (performance as { memory?: { usedJSHeapSize: number } })
     .memory;
-  return memory ? megabytes(memory.usedJSHeapSize) : 'not reported by this browser';
+  return memory
+    ? megabytes(memory.usedJSHeapSize)
+    : 'not reported by this browser';
 }
 
 export default {
@@ -134,29 +136,25 @@ export default {
       kind: 'Option',
       name: 'useWorker',
       type: 'boolean',
-      description:
-        'Encode chunks in a worker.',
+      description: 'Encode chunks in a worker.',
     },
     {
       kind: 'Option',
       name: 'fileHandle',
       type: 'FileHandleLike',
-      description:
-        'Write to a picked file handle, else to a Blob.',
+      description: 'Write to a picked file handle, else to a Blob.',
     },
     {
       kind: 'Option',
       name: 'dataSource',
       type: 'ExportDataSource',
-      description:
-        'Pages rows from a server for export.',
+      description: 'Pages rows from a server for export.',
     },
     {
       kind: 'Option',
       name: 'retry',
       type: 'StreamRetryPolicy',
-      description:
-        'Retries a failed page.',
+      description: 'Retries a failed page.',
     },
     {
       kind: 'Event',
@@ -168,8 +166,7 @@ export default {
       kind: 'Method',
       name: 'importStream',
       type: 'Promise<StreamImportResult>',
-      description:
-        'Batch-wise CSV or JSON Lines import.',
+      description: 'Batch-wise CSV or JSON Lines import.',
     },
   ],
   sources: {
@@ -249,7 +246,11 @@ export default {
     bar.setAttribute('aria-valuetext', 'Not started');
     box.append(bar);
     const status = demo.output('Export status', 'Ready', 'Export');
-    const stats = demo.output('Memory', 'Peak buffered rows: none yet', 'Export');
+    const stats = demo.output(
+      'Memory',
+      'Peak buffered rows: none yet',
+      'Export',
+    );
 
     grid.on('exportProgress', (event) => {
       if (!event.streaming) return;
@@ -263,7 +264,10 @@ export default {
       heapStat.set(heapReadout());
     });
 
-    const exportButton = demo.button('Export from server', () => void runExport());
+    const exportButton = demo.button(
+      'Export from server',
+      () => void runExport(),
+    );
     const cancelButton = demo.button('Cancel export', () => running?.abort());
     cancelButton.disabled = true;
     const saveButton = demo.button('Save last export', () => {
@@ -375,7 +379,9 @@ export default {
             const room = Math.max(0, keepLimit - kept);
             if (!room) return;
             const batch = rows.slice(0, room) as unknown as Person[];
-            grid.commitImport(batch, { mode: info.first ? 'replace' : 'append' });
+            grid.commitImport(batch, {
+              mode: info.first ? 'replace' : 'append',
+            });
             kept += batch.length;
           },
         },
@@ -392,18 +398,24 @@ export default {
             );
           },
         },
-      ).then(
-        (result) => {
-          importBar.value = 100;
-          importStatus.textContent = `Imported ${number.format(result.report.validCount + result.report.invalidCount)} rows in ${result.batches} batches (${seconds(result.durationMs)}): ${number.format(result.report.invalidCount)} invalid rows skipped (${Object.entries(result.report.byMessage).map(([message, count]) => `${message} ${number.format(count)}`).join(', ') || 'none'}); ${number.format(kept)} rows kept in the grid.`;
-        },
-        (error: unknown) => {
-          importStatus.textContent = `Import failed: ${error instanceof Error ? error.message : String(error)}`;
-        },
-      ).finally(() => {
-        importButton.disabled = false;
-        heapStat.set(heapReadout());
-      });
+      )
+        .then(
+          (result) => {
+            importBar.value = 100;
+            importStatus.textContent = `Imported ${number.format(result.report.validCount + result.report.invalidCount)} rows in ${result.batches} batches (${seconds(result.durationMs)}): ${number.format(result.report.invalidCount)} invalid rows skipped (${
+              Object.entries(result.report.byMessage)
+                .map(([message, count]) => `${message} ${number.format(count)}`)
+                .join(', ') || 'none'
+            }); ${number.format(kept)} rows kept in the grid.`;
+          },
+          (error: unknown) => {
+            importStatus.textContent = `Import failed: ${error instanceof Error ? error.message : String(error)}`;
+          },
+        )
+        .finally(() => {
+          importButton.disabled = false;
+          heapStat.set(heapReadout());
+        });
     });
 
     return () => {

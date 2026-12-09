@@ -1,9 +1,11 @@
 import {
+  createGrid,
   createRowSelection,
   isInteractiveTarget,
   type RowSelectionMode,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const selection = createRowSelection({
   selectionMode: 'single',
@@ -59,114 +61,92 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const tickets = Array.from({ length: 50 }, (_, i) => ({
+    interface Ticket {
+      id: string;
+      subject: string;
+      action: string;
+    }
+    const tickets: Ticket[] = Array.from({ length: 50 }, (_, i) => ({
       id: `T-${i + 1}`,
       subject: `Subject ${i + 1}`,
+      action: 'Open',
     }));
-    const mode = doc.createElement('select');
-    for (const v of ['none', 'single']) mode.add(new Option(v, v));
-    mode.value = 'single';
-    const modeLabel = doc.createElement('label');
-    modeLabel.append('Selection mode ', mode);
-    const deselect = doc.createElement('input');
-    deselect.type = 'checkbox';
-    const deselectLabel = doc.createElement('label');
-    deselectLabel.append(deselect, ' Allow deselect on click');
-    const highlight = doc.createElement('input');
-    highlight.type = 'checkbox';
-    highlight.checked = true;
-    const highlightLabel = doc.createElement('label');
-    highlightLabel.append(highlight, ' Show selected-row highlight');
-    const opened = doc.createElement('p');
-    opened.setAttribute('role', 'status');
-    opened.setAttribute('aria-label', 'Row action');
-    const detail = doc.createElement('div');
-    detail.setAttribute('role', 'region');
-    detail.setAttribute('aria-label', 'Ticket detail');
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Tickets');
-    grid.setAttribute('aria-multiselectable', 'false');
-    grid.style.cssText = 'max-height:240px;overflow:auto';
-
-    const rowEls = new Map<string, HTMLElement>();
+    const grid = createGrid<Ticket>({
+      batching: 'sync',
+      getRowId: (row) => row.id,
+      rows: tickets,
+      columns: [
+        { id: 'id', field: 'id', header: 'Id', width: 110 },
+        { id: 'subject', field: 'subject', header: 'Subject', width: 200 },
+        { id: 'action', field: 'action', header: 'Action', width: 110 },
+      ],
+    });
+    let highlight = true;
+    let opened: HTMLOutputElement | undefined;
+    let detail: HTMLOutputElement | undefined;
     const selection = createRowSelection({
       onSelectionChange: () => paint(),
     });
     function paint(): void {
       const keys = selection.getSelectedRowKeys();
-      for (const [key, row] of rowEls) {
-        const value = selection.getAriaSelected(key);
-        if (value === undefined) row.removeAttribute('aria-selected');
-        else row.setAttribute('aria-selected', value);
-        row.style.background =
-          highlight.checked && value === 'true' ? '#3b82f655' : '';
-      }
       const ticket = tickets.find((t) => t.id === keys[0]);
-      detail.textContent = ticket
-        ? `${ticket.id}: ${ticket.subject}`
-        : 'Nothing selected';
+      if (detail)
+        detail.value = ticket
+          ? `${ticket.id}: ${ticket.subject}`
+          : 'Nothing selected';
+      demo.refresh();
     }
-
-    const head = doc.createElement('div');
-    head.setAttribute('role', 'row');
-    for (const name of ['Id', 'Subject', 'Action']) {
-      const th = doc.createElement('span');
-      th.setAttribute('role', 'columnheader');
-      th.style.cssText = 'display:inline-block;width:8em';
-      th.textContent = name;
-      head.append(th);
-    }
-    grid.append(head);
-    for (const ticket of tickets) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.dataset.key = ticket.id;
-      for (const text of [ticket.id, ticket.subject]) {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'gridcell');
-        cell.style.cssText = 'display:inline-block;width:8em';
-        cell.textContent = text;
-        row.append(cell);
-      }
-      const actionCell = doc.createElement('span');
-      actionCell.setAttribute('role', 'gridcell');
-      actionCell.style.cssText = 'display:inline-block;width:8em';
-      const open = doc.createElement('button');
-      open.type = 'button';
-      open.textContent = 'Open';
-      open.setAttribute('aria-label', `Open ${ticket.id}`);
-      open.addEventListener('click', () => {
-        opened.textContent = `Opened ${ticket.id}`;
-      });
-      actionCell.append(open);
-      row.append(actionCell);
-      rowEls.set(ticket.id, row);
-      grid.append(row);
-    }
-    grid.addEventListener('click', (event) => {
-      const row = (event.target as Element).closest<HTMLElement>(
-        '[role=row][data-key]',
-      );
-      if (!row || isInteractiveTarget(event.target, row)) return;
-      selection.click(row.dataset.key ?? '');
-    });
-    mode.addEventListener('change', () =>
-      selection.setSelectionMode(mode.value as RowSelectionMode),
-    );
-    deselect.addEventListener('change', () => {
-      selection.setAllowDeselectOnClick(deselect.checked);
-    });
-    highlight.addEventListener('change', paint);
-    target.append(
-      modeLabel,
-      deselectLabel,
-      highlightLabel,
-      opened,
+    const demo = mountGridDemo<Ticket>(target, {
       grid,
-      detail,
+      label: 'Tickets',
+      height: 260,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      rowId: (row) => row.id,
+      isRowSelected: (rowId) =>
+        highlight && selection.getAriaSelected(rowId) === 'true',
+      onRowActivate(rowId, _row, event) {
+        const origin = event.target as Element;
+        if (origin.closest('button')) return;
+        const rowEl = origin.closest('[role=row]');
+        if (rowEl && isInteractiveTarget(event.target, rowEl as HTMLElement))
+          return;
+        selection.click(rowId);
+      },
+      renderCell(host, row, columnId) {
+        if (columnId !== 'action') return false;
+        const open = host.ownerDocument.createElement('button');
+        open.type = 'button';
+        open.textContent = 'Open';
+        open.setAttribute('aria-label', `Open ${row.id}`);
+        open.addEventListener('click', () => {
+          if (opened) opened.value = `Opened ${row.id}`;
+        });
+        host.append(open);
+        return true;
+      },
+    });
+    demo.root
+      .querySelector('[role=grid]')
+      ?.setAttribute('aria-multiselectable', 'false');
+    demo.select(
+      'Selection mode',
+      [
+        ['none', 'none'],
+        ['single', 'single'],
+      ],
+      (value) => selection.setSelectionMode(value as RowSelectionMode),
+      'single',
     );
-    paint();
+    demo.toggle('Allow deselect on click', false, (checked) =>
+      selection.setAllowDeselectOnClick(checked),
+    );
+    demo.toggle('Show selected-row highlight', true, (checked) => {
+      highlight = checked;
+      demo.refresh();
+    });
+    opened = demo.output('Row action', '', 'Row action');
+    detail = demo.output('Ticket detail', 'Nothing selected', 'Ticket');
   },
 } satisfies Example;

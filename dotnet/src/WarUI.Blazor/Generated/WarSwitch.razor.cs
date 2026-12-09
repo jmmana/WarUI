@@ -8,6 +8,10 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSwitchKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action);
+public sealed record WarSwitchAnnounceDetail([property: JsonPropertyName("message")] string Message);
+public sealed record WarSwitchResizeDetail([property: JsonPropertyName("compact")] bool Compact, [property: JsonPropertyName("width")] double Width);
+public sealed record WarSwitchLocalechangeDetail([property: JsonPropertyName("locale")] string Locale);
 
 public partial class WarSwitch : IAsyncDisposable
 {
@@ -72,6 +76,24 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public string? Schedule { get; set; }
     [Parameter] public double? AutoOff { get; set; }
     [Parameter] public string? Autosave { get; set; }
+    [Parameter] public string? SubmitAs { get; set; }
+    [Parameter] public JsonElement? Pattern { get; set; }
+    [Parameter] public string? Conflict { get; set; }
+    [Parameter] public bool? TrackHistory { get; set; }
+    [Parameter] public bool? Testing { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? SyncTabs { get; set; }
+    [Parameter] public bool? OfflineQueue { get; set; }
+    [Parameter] public bool? Optimistic { get; set; }
+    [Parameter] public bool? Ssr { get; set; }
+    [Parameter] public bool? Progressive { get; set; }
+    [Parameter] public string? ConflictRule { get; set; }
+    [Parameter] public double? UpdatedAt { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Print { get; set; }
+    [Parameter] public JsonElement? FailSafe { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Locale { get; set; }
     [Parameter] public string? Keymap { get; set; }
     [Parameter] public bool? EnterToggles { get; set; }
     [Parameter] public bool? Draggable { get; set; }
@@ -88,9 +110,51 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public double? TouchTarget { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? ShowDiagnostics { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public string? Adapter { get; set; }
+    [Parameter] public JsonElement? CustomAdapter { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? Count { get; set; }
+    [Parameter] public JsonElement? CountForms { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public bool? TextAlternative { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public EventCallback<WarSwitchKeyDetail> OnKey { get; set; }
+    [Parameter] public EventCallback<WarSwitchAnnounceDetail> OnAnnounce { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnError { get; set; }
+    [Parameter] public EventCallback<WarSwitchResizeDetail> OnResize { get; set; }
+    [Parameter] public EventCallback<WarSwitchLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupChange { get; set; }
+    [Parameter] public RenderFragment? DescriptionContent { get; set; }
+    [Parameter] public RenderFragment? HelpContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
@@ -146,6 +210,22 @@ public partial class WarSwitch : IAsyncDisposable
         ["schedule"] = Schedule,
         ["auto-off"] = AutoOff,
         ["autosave"] = Autosave,
+        ["submit-as"] = SubmitAs,
+        ["conflict"] = Conflict,
+        ["track-history"] = TrackHistory,
+        ["testing"] = Testing,
+        ["persist-key"] = PersistKey,
+        ["sync-tabs"] = SyncTabs,
+        ["offline-queue"] = OfflineQueue,
+        ["optimistic"] = Optimistic,
+        ["ssr"] = Ssr,
+        ["progressive"] = Progressive,
+        ["conflict-rule"] = ConflictRule,
+        ["updated-at"] = UpdatedAt,
+        ["lazy-parts"] = LazyParts,
+        ["print"] = Print,
+        ["time-zone"] = TimeZone,
+        ["locale"] = Locale,
         ["keymap"] = Keymap,
         ["enter-toggles"] = EnterToggles,
         ["draggable"] = Draggable,
@@ -161,6 +241,30 @@ public partial class WarSwitch : IAsyncDisposable
         ["touch-target"] = TouchTarget,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["empty-content"] = EmptyContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["show-diagnostics"] = ShowDiagnostics,
+        ["adapter"] = Adapter,
+        ["calendar"] = Calendar,
+        ["numbering-system"] = NumberingSystem,
+        ["bidi"] = Bidi,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
+        ["brand"] = Brand,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -171,6 +275,11 @@ public partial class WarSwitch : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-key"] = nameof(ReceiveOnKey),
+                ["war-announce"] = nameof(ReceiveOnAnnounce),
+                ["war-error"] = nameof(ReceiveOnError),
+                ["war-resize"] = nameof(ReceiveOnResize),
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
                 ["war-group-change"] = nameof(ReceiveOnGroupChange),
@@ -235,6 +344,24 @@ public partial class WarSwitch : IAsyncDisposable
             ["schedule"] = Schedule,
             ["autoOff"] = AutoOff,
             ["autosave"] = Autosave,
+            ["submitAs"] = SubmitAs,
+            ["pattern"] = Pattern,
+            ["conflict"] = Conflict,
+            ["trackHistory"] = TrackHistory,
+            ["testing"] = Testing,
+            ["persistKey"] = PersistKey,
+            ["syncTabs"] = SyncTabs,
+            ["offlineQueue"] = OfflineQueue,
+            ["optimistic"] = Optimistic,
+            ["ssr"] = Ssr,
+            ["progressive"] = Progressive,
+            ["conflictRule"] = ConflictRule,
+            ["updatedAt"] = UpdatedAt,
+            ["lazyParts"] = LazyParts,
+            ["print"] = Print,
+            ["failSafe"] = FailSafe,
+            ["timeZone"] = TimeZone,
+            ["locale"] = Locale,
             ["keymap"] = Keymap,
             ["enterToggles"] = EnterToggles,
             ["draggable"] = Draggable,
@@ -251,12 +378,84 @@ public partial class WarSwitch : IAsyncDisposable
             ["touchTarget"] = TouchTarget,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["emptyContent"] = EmptyContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["showDiagnostics"] = ShowDiagnostics,
+            ["clock"] = Clock,
+            ["adapter"] = Adapter,
+            ["customAdapter"] = CustomAdapter,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["count"] = Count,
+            ["countForms"] = CountForms,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["numberingSystem"] = NumberingSystem,
+            ["bidi"] = Bidi,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["collator"] = Collator,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["theme"] = Theme,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKey(WarSwitchKeyDetail detail)
+    {
+        await OnKey.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnnounce(WarSwitchAnnounceDetail detail)
+    {
+        await OnAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(JsonElement detail)
+    {
+        await OnError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResize(WarSwitchResizeDetail detail)
+    {
+        await OnResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(WarSwitchLocalechangeDetail detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
     }
 
     [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = next.ToString();
+            await ValueChanged.InvokeAsync(Value);
+            if (EditContext is not null && ValueExpression is not null)
+                EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        }
         await OnChange.InvokeAsync(detail);
     }
 

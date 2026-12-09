@@ -9,7 +9,7 @@ import {
   type StandardRow,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { mountGridDemo } from './_demo/index.js';
+import { mountGridDemo, mountGridView } from './_demo/index.js';
 
 const source = `const result = await scrollProfile({
   driver, scrollPattern: 'vertical', speedRowsPerSecond: 60,
@@ -17,7 +17,7 @@ const source = `const result = await scrollProfile({
 });
 console.log(result.p50, result.p95, result.percentOverBudget);`;
 
-const ROW = 32;
+const ROW = 34;
 
 export default {
   featureId: 'GRID-A28-F05',
@@ -121,36 +121,10 @@ export default {
       },
     );
 
-    const area = demo.box('Scripted scroll area');
-    const scroller = doc.createElement('div');
-    scroller.setAttribute('role', 'region');
-    scroller.setAttribute('aria-label', 'Scroll area');
-    scroller.tabIndex = 0;
-    scroller.style.cssText =
-      'height:240px;overflow:auto;position:relative;border:1px solid currentColor';
-    const spacer = doc.createElement('div');
-    spacer.style.cssText = `height:${ds.rows.length * ROW}px;width:2400px`;
-    const layer = doc.createElement('div');
-    layer.style.cssText = 'position:absolute;top:0;left:0;width:2400px';
-    scroller.append(spacer, layer);
-    area.append(scroller);
-    const paint = () => {
-      const first = Math.floor(scroller.scrollTop / ROW);
-      const frag: HTMLElement[] = [];
-      for (let i = first; i < Math.min(ds.rows.length, first + 12); i++) {
-        const line = doc.createElement('div');
-        line.style.cssText = `position:absolute;top:${i * ROW}px;height:${ROW}px;white-space:nowrap`;
-        const row = ds.rows[i];
-        line.textContent = ds.columns
-          .slice(0, 12)
-          .map((c) => String(row?.[c.id] ?? ''))
-          .join('  |  ');
-        frag.push(line);
-      }
-      layer.replaceChildren(...frag);
-    };
-    scroller.addEventListener('scroll', paint);
-    paint();
+    // The profiler scrolls the real grid above.
+    const scroller = demo.view.gridElement;
+    const area = demo.box('Reduced motion');
+    area.hidden = true;
 
     const status = demo.output(
       'Profile status',
@@ -169,18 +143,25 @@ export default {
     line.setAttribute('stroke', 'currentColor');
     line.setAttribute('stroke-width', '1');
     spark.append(line);
-    const table = doc.createElement('table');
-    table.className = 'wgd-table';
-    table.createCaption().textContent = 'Frame time histogram';
-    const head = table.createTHead().insertRow();
-    for (const t of ['Frame time (ms)', 'Frames']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = t;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    results.append(spark, table);
+    results.append(spark);
+    type Bin = { id: number; range: string; frames: number };
+    const histogram = createGrid<Bin>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      rows: [],
+      columns: [
+        { id: 'range', field: 'range', header: 'Frame time (ms)', width: 180 },
+        { id: 'frames', field: 'frames', header: 'Frames' },
+      ],
+    });
+    const histogramHost = doc.createElement('div');
+    demo.panel.before(histogramHost);
+    mountGridView(histogramHost, histogram, {
+      label: 'Frame time histogram',
+      height: 220,
+      selection: 'none',
+      emptyText: 'Run the profile to see frame times',
+    });
 
     const confirmBox = doc.createElement('div');
     confirmBox.setAttribute('role', 'alert');
@@ -188,17 +169,21 @@ export default {
     area.append(confirmBox);
     const ask = () =>
       new Promise<boolean>((resolve) => {
+        area.hidden = false;
         confirmBox.hidden = false;
         const text = doc.createElement('span');
         text.textContent =
           'Reduced motion is preferred. Scripted scrolling will move the grid automatically. ';
         const yes = doc.createElement('button');
         yes.type = 'button';
+        yes.className = 'wgd-btn';
         yes.textContent = 'Start scrolling anyway';
         const no = doc.createElement('button');
         no.type = 'button';
+        no.className = 'wgd-btn';
         no.textContent = 'Cancel scrolling';
         const done = (v: boolean) => {
+          area.hidden = true;
           confirmBox.hidden = true;
           confirmBox.replaceChildren();
           resolve(v);
@@ -212,12 +197,13 @@ export default {
     let profiler: ScrollProfiler | undefined;
     const times: number[] = [];
     const show = (r: ScrollProfileResult) => {
-      body.replaceChildren();
-      for (const bin of r.histogram) {
-        const tr = body.insertRow();
-        tr.insertCell().textContent = `${bin.fromMs.toFixed(1)} - ${Number.isFinite(bin.toMs) ? bin.toMs.toFixed(1) : 'more'}`;
-        tr.insertCell().textContent = String(bin.count);
-      }
+      histogram.setRows(
+        r.histogram.map((bin, id) => ({
+          id,
+          range: `${bin.fromMs.toFixed(1)} - ${Number.isFinite(bin.toMs) ? bin.toMs.toFixed(1) : 'more'}`,
+          frames: bin.count,
+        })),
+      );
       const f = (n: number | undefined) =>
         n === undefined ? 'n/a' : n.toFixed(1);
       summary.value = `Frame time p50 ${f(r.p50)} ms, p95 ${f(r.p95)} ms, ${r.percentOverBudget.toFixed(1)}% over budget, long tasks: ${r.longTaskCount ?? 'unavailable'}, refresh rate: ${r.refreshRateHz ?? 'unknown'} Hz${r.refreshMismatch ? ' (differs from budget)' : ''}`;

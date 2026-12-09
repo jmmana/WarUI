@@ -1,6 +1,7 @@
 import { createGrid, createPivotRows } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
+import { markTreeRow, positionOf } from './_demo/cells.js';
 
 const source = `const pivot = createPivotRows(grid, {
   columns: [
@@ -34,41 +35,7 @@ export default {
     'Nest Region, Country and Category as group levels with summed revenue.',
   expectedBehavior:
     'Changing the row fields rebuilds the hierarchy. Expand and collapse affect all groups. The display style switches between one tree column and one column per level.',
-  controls: [
-    {
-      name: 'fields',
-      label: 'Row fields',
-      type: 'select',
-      default: 'region,country',
-      options: [
-        { value: 'region,country', label: 'Region, Country' },
-        { value: 'country,region', label: 'Country, Region' },
-        { value: 'region', label: 'Region' },
-        {
-          value: 'region,country,category',
-          label: 'Region, Country, Category',
-        },
-      ],
-    },
-    {
-      name: 'display',
-      label: 'Group display',
-      type: 'select',
-      default: 'singleColumn',
-      options: [
-        { value: 'singleColumn', label: 'Single tree column' },
-        { value: 'multipleColumns', label: 'One column per level' },
-      ],
-    },
-    {
-      name: 'depth',
-      label: 'Default expanded depth',
-      type: 'number',
-      default: 1,
-      min: 0,
-      max: 3,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -104,8 +71,8 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
+
+  render(target) {
     const rows = Array.from({ length: 24 }, (_, i) => {
       const [region, country] = data[i % 4] as readonly [string, string];
       return {
@@ -127,87 +94,143 @@ export default {
         { id: 'revenue', field: 'revenue' },
       ],
     });
-    const depth = Math.max(0, Math.min(3, Math.trunc(Number(values.depth))));
-    const display =
-      values.display === 'multipleColumns' ? 'multipleColumns' : 'singleColumn';
-    const pivot = createPivotRows(grid, {
-      columns: [
-        { id: 'region', enableRowGroup: true },
-        { id: 'country', enableRowGroup: true },
-        { id: 'category', enableRowGroup: true },
-        { id: 'revenue', enableValue: true },
-      ],
-      pivot: {
-        rows: presets[String(values.fields)] ?? ['region'],
-        valueFields: [{ columnId: 'revenue' }],
-        rowGroupDisplay: display,
-        defaultExpandedDepth: Number.isFinite(depth) ? depth : 1,
-      },
-      onPivotRowsChange: () => draw(),
-    });
-    const table = doc.createElement('table');
-    table.setAttribute('role', 'treegrid');
-    table.setAttribute('aria-label', 'Revenue pivot');
-    let focusKey: string | undefined;
-    const draw = () => {
-      table.replaceChildren();
-      const cols = pivot.getPivotRowColumns();
-      const head = doc.createElement('tr');
-      head.setAttribute('role', 'row');
-      for (const c of cols) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        th.textContent = c.header;
-        head.append(th);
-      }
-      table.append(head);
-      const fields = pivot.rows;
-      for (const n of pivot.getPivotRowNodes()) {
-        const tr = doc.createElement('tr');
-        tr.setAttribute('role', 'row');
-        tr.setAttribute('aria-level', String(n.level));
-        tr.setAttribute('aria-setsize', String(n.setSize));
-        tr.setAttribute('aria-posinset', String(n.posInSet));
-        if (n.hasChildren) tr.setAttribute('aria-expanded', String(n.expanded));
-        tr.tabIndex =
-          n.key === (focusKey ?? pivot.getPivotRowNodes()[0]?.key) ? 0 : -1;
-        tr.dataset.key = n.key;
-        for (const c of cols) {
-          const td = doc.createElement('td');
-          td.setAttribute('role', 'gridcell');
-          if (c.id === 'group') {
-            td.style.paddingInlineStart = `${Math.min(n.level - 1, 4) * 16}px`;
-            td.textContent = n.label;
-          } else if (c.id.startsWith('level:')) {
-            td.textContent =
-              fields[n.level - 1] === c.id.slice(6) ? n.label : '';
-          } else td.textContent = String(n.values[c.id] ?? '');
-          tr.append(td);
-        }
-        tr.addEventListener('keydown', (e) => {
-          const r = pivot.handleKey(e.key, n.key);
-          if (!r.handled) return;
-          e.preventDefault();
-          focusKey = r.focusKey ?? n.key;
-          draw();
-          table
-            .querySelector<HTMLElement>(
-              `[data-key=${JSON.stringify(focusKey).replace(/"/g, "'")}]`,
-            )
-            ?.focus();
-        });
-        table.append(tr);
-      }
+    let fields = 'region,country';
+    let display: 'singleColumn' | 'multipleColumns' = 'singleColumn';
+    let depth = 1;
+    const build = () =>
+      createPivotRows(grid, {
+        columns: [
+          { id: 'region', enableRowGroup: true },
+          { id: 'country', enableRowGroup: true },
+          { id: 'category', enableRowGroup: true },
+          { id: 'revenue', enableValue: true },
+        ],
+        pivot: {
+          rows: presets[fields] ?? ['region'],
+          valueFields: [{ columnId: 'revenue' }],
+          rowGroupDisplay: display,
+          defaultExpandedDepth: depth,
+        },
+        onPivotRowsChange: () => draw(),
+      });
+    let pivot = build();
+    type Node = ReturnType<typeof pivot.getPivotRowNodes>[number] & {
+      id: string;
     };
-    const expand = action(doc, 'Expand all', () => {
+    const nodes = (): Node[] =>
+      pivot.getPivotRowNodes().map((n) => ({ ...n, id: n.key }));
+    const view = () =>
+      createGrid<Node>({
+        batching: 'sync',
+        rows: nodes(),
+        getRowId: (n) => n.id,
+        columns: pivot.getPivotRowColumns().map((c) => ({
+          id: c.id,
+          header: c.header,
+          width: 180,
+          valueGetter: (n: Node) =>
+            c.id === 'group'
+              ? n.label
+              : c.id.startsWith('level:')
+                ? pivot.rows[n.level - 1] === c.id.slice(6)
+                  ? n.label
+                  : ''
+                : (n.values[c.id] ?? ''),
+        })),
+      });
+    let shown = view();
+    const demo = mountGridDemo<Node>(target, {
+      grid: shown,
+      label: 'Revenue pivot',
+      height: 340,
+      selection: 'none',
+      editable: [],
+      renderCell: (host, n, columnId) => {
+        markTreeRow(host, {
+          'aria-level': n.level,
+          'aria-setsize': n.setSize,
+          'aria-posinset': n.posInSet,
+          'aria-expanded': n.hasChildren ? n.expanded : undefined,
+        });
+        host.style.paddingInlineStart =
+          columnId === 'group' ? `${Math.min(n.level - 1, 4) * 16}px` : '';
+        return false;
+      },
+    });
+    const element = demo.view.gridElement;
+    element.setAttribute('role', 'treegrid');
+    function draw() {
+      shown.setRows(nodes());
+      demo.refresh();
+    }
+    const rebuild = () => {
+      pivot.dispose();
+      pivot = build();
+      shown = view();
+      demo.setGrid(shown);
+    };
+    element.addEventListener(
+      'keydown',
+      (event) => {
+        const at = positionOf(event.target);
+        const node = at && shown.getVisibleRows()[at.rowIndex];
+        if (!at || !node) return;
+        const result = pivot.handleKey(event.key, node.key);
+        if (!result.handled) return;
+        event.preventDefault();
+        event.stopPropagation();
+        draw();
+        const index = shown
+          .getVisibleRows()
+          .findIndex((n) => n.key === (result.focusKey ?? node.key));
+        element
+          .querySelector<HTMLElement>(
+            `[data-row="${index}"] [data-col="${at.columnIndex}"]`,
+          )
+          ?.focus();
+      },
+      true,
+    );
+    demo.button('Expand all', () => {
       pivot.expandAllPivotRows();
       draw();
     });
-    const collapse = action(doc, 'Collapse all', () => {
+    demo.button('Collapse all', () => {
       pivot.collapseAllPivotRows();
       draw();
     });
-    draw();
-    target.append(expand, collapse, table);
+    demo.select(
+      'Row fields',
+      [
+        ['region,country', 'Region, Country'],
+        ['country,region', 'Country, Region'],
+        ['region', 'Region'],
+        ['region,country,category', 'Region, Country, Category'],
+      ],
+      (value) => {
+        fields = value;
+        rebuild();
+      },
+    );
+    demo.select(
+      'Group display',
+      [
+        ['singleColumn', 'Single tree column'],
+        ['multipleColumns', 'One column per level'],
+      ],
+      (value) => {
+        display =
+          value === 'multipleColumns' ? 'multipleColumns' : 'singleColumn';
+        rebuild();
+      },
+    );
+    demo.input(
+      'Default expanded depth',
+      { type: 'number', min: '0', max: '3', value: '1' },
+      (value) => {
+        depth = Math.max(0, Math.min(3, Math.trunc(Number(value) || 0)));
+        rebuild();
+      },
+    );
   },
 } satisfies Example;

@@ -16,8 +16,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'toUrlParam', description: 'Encodes the canonical AST and checks maxUrlLength.' },
-    { kind: 'Function', name: 'fromUrlParam', description: 'Decodes and validates before returning an AST.' },
+    {
+      kind: 'Function',
+      name: 'toUrlParam',
+      description: 'Encodes the canonical AST and checks maxUrlLength.',
+    },
+    {
+      kind: 'Function',
+      name: 'fromUrlParam',
+      description: 'Decodes and validates before returning an AST.',
+    },
   ],
   sources: {
     html: source,
@@ -37,10 +45,22 @@ export default {
       const r = toUrlParam(astFromGrid(grid), { urlEncoding: encoding });
       address.value = r.ok ? `?q=${r.value}` : `too long (${r.length})`;
     };
-    demo.select('Encoding', [['readable', 'Readable'], ['base64url', 'Compressed base64url']], (v) => { encoding = v as typeof encoding; update(); });
+    demo.select(
+      'Encoding',
+      [
+        ['readable', 'Readable'],
+        ['base64url', 'Compressed base64url'],
+      ],
+      (v) => {
+        encoding = v as typeof encoding;
+        update();
+      },
+    );
     demo.input('Paste parameter', { type: 'text' }, (text) => {
       const r = fromUrlParam(text.replace(/^\?q=/, ''));
-      banner.value = r.ok ? 'Applied' : `Invalid: ${r.issues[0]?.message ?? ''}`;
+      banner.value = r.ok
+        ? 'Applied'
+        : `Invalid: ${r.issues[0]?.message ?? ''}`;
       if (r.ok) grid.setSort(r.ast.sort);
     });
     grid.on('sortChanged', update);

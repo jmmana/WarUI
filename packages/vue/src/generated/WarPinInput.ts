@@ -43,6 +43,11 @@ type NativeElement = HTMLElement & {
   mismatchIndex?: number;
   validateOn?: 'complete' | 'input' | 'blur' | 'submit';
   verify?: ((value: string) => Promise<boolean>) | undefined;
+  pattern?: 'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'square' | 'circle';
+  defaultValue?: string | undefined;
+  alternative?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -51,6 +56,59 @@ type NativeElement = HTMLElement & {
   required?: boolean;
   disabled?: boolean;
   readonly?: boolean;
+  hostLabel?: string | null;
+  labelledBy?: string | null;
+  describedBy?: string | null;
+  announce?: 'off' | 'errors' | 'all';
+  textAlternative?: 'off' | 'hidden' | 'visible';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  locale?: string;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudoLocale?: boolean;
+  numberingSystem?: string;
+  expiryFormat?: 'countdown' | 'time';
+  calendar?: string;
+  timeZone?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  abbreviate?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?:
+    | {
+        setInterval(run: () => void, ms: number): unknown;
+        clearInterval(handle: unknown): void;
+      }
+    | undefined;
+  renderBudget?: number;
+  maxPaste?: number;
+  paused?: boolean;
+  loading?: boolean;
+  invalid?: boolean;
+  emptyText?: string;
+  resizeMode?: 'fixed' | 'fit';
+  testId?: string;
+  logEvents?: boolean;
 };
 
 export const WarPinInput = defineComponent({
@@ -122,6 +180,17 @@ export const WarPinInput = defineComponent({
         ((value: string) => Promise<boolean>) | undefined
       >,
     },
+    pattern: {
+      type: null as unknown as PropType<
+        'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined
+      >,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    shape: {
+      type: null as unknown as PropType<'rounded' | 'square' | 'circle'>,
+    },
+    defaultValue: { type: null as unknown as PropType<string | undefined> },
+    alternative: String,
     revealable: { type: Boolean, default: undefined },
     revealed: { type: Boolean, default: undefined },
     label: String,
@@ -130,6 +199,81 @@ export const WarPinInput = defineComponent({
     required: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     readonly: { type: Boolean, default: undefined },
+    hostLabel: { type: null as unknown as PropType<string | null> },
+    labelledBy: { type: null as unknown as PropType<string | null> },
+    describedBy: { type: null as unknown as PropType<string | null> },
+    announce: { type: null as unknown as PropType<'off' | 'errors' | 'all'> },
+    textAlternative: {
+      type: null as unknown as PropType<'off' | 'hidden' | 'visible'>,
+    },
+    keyboardAlternatives: { type: Boolean, default: undefined },
+    tooltip: String,
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        'default' | 'sequential' | 'diverging' | 'categorical'
+      >,
+    },
+    fontScale: Number,
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<
+        | Readonly<
+            Record<
+              string,
+              | string
+              | {
+                  type: 'plural' | 'select';
+                  argument: string;
+                  variants: Record<string, unknown>;
+                }
+            >
+          >
+        | undefined
+      >,
+    },
+    pseudoLocale: { type: Boolean, default: undefined },
+    numberingSystem: String,
+    expiryFormat: { type: null as unknown as PropType<'countdown' | 'time'> },
+    calendar: String,
+    timeZone: String,
+    amount: { type: null as unknown as PropType<number | undefined> },
+    currency: String,
+    unit: String,
+    abbreviate: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    clock: {
+      type: null as unknown as PropType<
+        | {
+            setInterval(run: () => void, ms: number): unknown;
+            clearInterval(handle: unknown): void;
+          }
+        | undefined
+      >,
+    },
+    renderBudget: Number,
+    maxPaste: Number,
+    paused: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    invalid: { type: Boolean, default: undefined },
+    emptyText: String,
+    resizeMode: { type: null as unknown as PropType<'fixed' | 'fit'> },
+    testId: String,
+    logEvents: { type: Boolean, default: undefined },
   },
   emits: {
     resend: (event: CustomEvent<{ value: string }>) =>
@@ -138,11 +282,23 @@ export const WarPinInput = defineComponent({
       event instanceof CustomEvent,
     lockout: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
+    input: (event: CustomEvent<{ value: string; complete: boolean }>) =>
+      event instanceof CustomEvent,
+    interaction: (event: CustomEvent<{ action: string }>) =>
+      event instanceof CustomEvent,
+    alternative: (event: CustomEvent<{ value: string }>) =>
+      event instanceof CustomEvent,
     change: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
     complete: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
     reject: (event: CustomEvent<{ reason: 'charset' }>) =>
+      event instanceof CustomEvent,
+    localechange: (event: CustomEvent<{ locale: string; direction: string }>) =>
+      event instanceof CustomEvent,
+    perf: (event: CustomEvent<{ ms: number; budget: number }>) =>
+      event instanceof CustomEvent,
+    error: (event: CustomEvent<{ message: string }>) =>
       event instanceof CustomEvent,
     'update:modelValue': (value: string) => typeof value === 'string',
   },
@@ -194,6 +350,13 @@ export const WarPinInput = defineComponent({
           node.mismatchIndex = props.mismatchIndex;
         if (props.validateOn !== undefined) node.validateOn = props.validateOn;
         if (props.verify !== undefined) node.verify = props.verify;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.alternative !== undefined)
+          node.alternative = props.alternative;
         if (props.revealable !== undefined) node.revealable = props.revealable;
         if (props.revealed !== undefined) node.revealed = props.revealed;
         if (props.label !== undefined) node.label = props.label;
@@ -202,6 +365,52 @@ export const WarPinInput = defineComponent({
         if (props.required !== undefined) node.required = props.required;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readonly !== undefined) node.readonly = props.readonly;
+        if (props.hostLabel !== undefined) node.hostLabel = props.hostLabel;
+        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
+        if (props.describedBy !== undefined)
+          node.describedBy = props.describedBy;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.keyboardAlternatives !== undefined)
+          node.keyboardAlternatives = props.keyboardAlternatives;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.expiryFormat !== undefined)
+          node.expiryFormat = props.expiryFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPaste !== undefined) node.maxPaste = props.maxPaste;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.logEvents !== undefined) node.logEvents = props.logEvents;
       },
       { flush: 'post' },
     );
@@ -221,6 +430,17 @@ export const WarPinInput = defineComponent({
           'on:war-lockout': (event: CustomEvent<{ value: string }>) => {
             emit('lockout', event);
           },
+          'on:war-input': (
+            event: CustomEvent<{ value: string; complete: boolean }>,
+          ) => {
+            emit('input', event);
+          },
+          'on:war-interaction': (event: CustomEvent<{ action: string }>) => {
+            emit('interaction', event);
+          },
+          'on:war-alternative': (event: CustomEvent<{ value: string }>) => {
+            emit('alternative', event);
+          },
           'on:war-change': (event: CustomEvent<{ value: string }>) => {
             emit('change', event);
             const value = control.value?.value;
@@ -232,8 +452,51 @@ export const WarPinInput = defineComponent({
           'on:war-reject': (event: CustomEvent<{ reason: 'charset' }>) => {
             emit('reject', event);
           },
+          'on:war-localechange': (
+            event: CustomEvent<{ locale: string; direction: string }>,
+          ) => {
+            emit('localechange', event);
+          },
+          'on:war-perf': (
+            event: CustomEvent<{ ms: number; budget: number }>,
+          ) => {
+            emit('perf', event);
+          },
+          'on:war-error': (event: CustomEvent<{ message: string }>) => {
+            emit('error', event);
+          },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['label']
+            ? h(
+                'span',
+                { slot: 'label', style: 'display: contents' },
+                slots['label']?.(),
+              )
+            : null,
+          slots['hint']
+            ? h(
+                'span',
+                { slot: 'hint', style: 'display: contents' },
+                slots['hint']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

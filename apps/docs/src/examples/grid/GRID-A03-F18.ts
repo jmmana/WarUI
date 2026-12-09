@@ -4,6 +4,7 @@ import {
   createRowTransactions,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Ticket {
   id: string;
@@ -41,36 +42,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const status = (label: string) => {
-      const p = doc.createElement('p');
-      p.setAttribute('role', 'status');
-      p.setAttribute('aria-label', label);
-      return p;
-    };
-    const count = status('Row count');
-    const selection = status('Selection');
-    const result = status('Transaction result');
-    const announce = status('Announcement');
-    announce.setAttribute('aria-live', 'polite');
-    const overlayText = status('Overlay');
-    const list = doc.createElement('div');
-    list.setAttribute('role', 'region');
-    list.setAttribute('aria-label', 'Tickets');
-    list.style.cssText = 'height:200px;overflow:auto';
-    const button = (label: string, run: () => void) => {
-      const b = doc.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.addEventListener('click', run);
-      return b;
-    };
-    const label = doc.createElement('label');
-    const input = doc.createElement('input');
-    input.type = 'text';
-    input.value = 'ticket-100';
-    label.append('Ids to remove ', input);
-
     const rows: Ticket[] = Array.from({ length: 200 }, (_, i) => ({
       id: `ticket-${i + 1}`,
       title: `Ticket ${i + 1}`,
@@ -79,60 +50,52 @@ export default {
       batching: 'sync',
       development: false,
       rows,
-      columns: [{ id: 'title', field: 'title' }],
+      columns: [
+        { id: 'id', field: 'id', header: 'Id', width: 160 },
+        { id: 'title', field: 'title', header: 'Title', width: 260 },
+      ],
       getRowId: (r) => r.id,
+      defaultColDef: { sortable: true },
       focusRestoreOnRefresh: true,
     });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Tickets',
+      height: 260,
+      emptyText: 'No rows to show',
+    });
+    const count = demo.output('Row count', '', 'Rows');
+    const selection = demo.output('Selection', '', 'Selection');
+    const result = demo.output('Transaction result', '', 'Transaction');
+    const announce = demo.output('Announcement', '', 'Announcement');
+    announce.setAttribute('aria-live', 'polite');
+    const overlayText = demo.output('Overlay', '', 'Overlay');
     const overlay = createOverlay(grid);
     const tx = createRowTransactions(grid, {
       getRowId: (r) => r.id,
       onRowsRemoved: (n) => {
-        announce.textContent = `${n} rows removed`;
+        announce.value = `${n} rows removed`;
       },
     });
-    const render = () => {
-      const hadFocus = list.contains(doc.activeElement);
-      const all = grid.getState().rows;
-      const selected = grid.getState().selection.rowIds;
-      const focused = grid.getFocusedCell()?.rowId;
-      count.textContent = `Rows: ${all.length}`;
-      selection.textContent = `Selected: ${selected.length}`;
-      overlayText.textContent = overlay.getOverlayText();
-      let focusEl: HTMLElement | undefined;
-      list.replaceChildren(
-        ...all.map((row) => {
-          const el = doc.createElement('button');
-          el.type = 'button';
-          el.textContent = row.id;
-          el.setAttribute('aria-pressed', String(selected.includes(row.id)));
-          el.tabIndex = row.id === focused ? 0 : -1;
-          if (row.id === focused) focusEl = el;
-          el.addEventListener('click', () => {
-            const cur = grid.getState().selection.rowIds;
-            grid.setSelection(
-              cur.includes(row.id)
-                ? cur.filter((x) => x !== row.id)
-                : [...cur, row.id],
-            );
-            grid.setFocusedCell({ rowId: row.id, columnId: 'title' });
-            render();
-            list.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-          });
-          return el;
-        }),
-      );
-      if (hadFocus) focusEl?.focus();
+    const sync = () => {
+      count.value = `Rows: ${grid.getState().rows.length}`;
+      selection.value = `Selected: ${grid.getState().selection.rowIds.length}`;
+      overlayText.value = overlay.getOverlayText();
     };
+    grid.subscribe((s) => s.version, sync);
     const run = (remove: { id: string }[]) => {
-      announce.textContent = '';
+      announce.value = '';
       const res = tx.applyTransaction({ remove });
-      result.textContent = `${res.remove.length} rows removed, ${res.missing.length} missing`;
-      render();
+      result.value = `${res.remove.length} rows removed, ${res.missing.length} missing`;
+      sync();
     };
-    const removeSelected = button('Remove selected', () =>
-      run(grid.getState().selection.rowIds.map((id) => ({ id }))),
+    const input = demo.input(
+      'Ids to remove',
+      { type: 'text' },
+      () => undefined,
     );
-    const removeIds = button('Remove ids', () =>
+    input.value = 'ticket-100';
+    demo.button('Remove ids', () =>
       run(
         input.value
           .split(',')
@@ -141,20 +104,11 @@ export default {
           .map((id) => ({ id })),
       ),
     );
-    const removeAll = button('Remove all rows', () =>
-      run(grid.getState().rows.map(({ id }) => ({ id }))),
+    demo.button('Remove selected', () =>
+      run(grid.getState().selection.rowIds.map((id) => ({ id }))),
     );
-    target.append(
-      label,
-      removeIds,
-      removeSelected,
-      removeAll,
-      count,
-      selection,
-      result,
-      announce,
-      overlayText,
-      list,
+    demo.button('Remove all rows', () =>
+      run(grid.getState().rows.map(({ id }) => ({ id }))),
     );
     grid.setSelection([
       'ticket-10',
@@ -163,6 +117,6 @@ export default {
       'ticket-13',
       'ticket-14',
     ]);
-    render();
+    sync();
   },
 } satisfies Example;

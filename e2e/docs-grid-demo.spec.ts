@@ -44,7 +44,8 @@ test.describe('WarGrid example surface', () => {
     browserName,
   }) => {
     await page.goto('/components/grid/GRID-A01-F03/');
-    await page.getByLabel('Theme').selectOption('dark');
+    // Layout v2: the theme is a Light/Dark/System radio group in the header.
+    await page.getByRole('radio', { name: 'Dark' }).click();
     const grid = page.getByRole('grid', { name: 'People' });
     const background = await grid.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
@@ -64,6 +65,8 @@ test.describe('WarGrid example surface', () => {
 
   test('renders right to left in compact density', async ({ page }) => {
     await page.goto('/components/grid/GRID-A01-F03/');
+    // Layout v2: density and direction live in the Display menu.
+    await page.getByText('Display', { exact: true }).click();
     await page.getByLabel('Density').selectOption('compact');
     await page.getByLabel('Direction').selectOption('rtl');
     const grid = page.getByRole('grid', { name: 'People' });

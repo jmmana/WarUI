@@ -38,7 +38,10 @@ const features: Feature[] = [
     title: 'Master switch and children',
     text: 'The master follows its children, shows mixed, and drives them all.',
     api: 'master, children',
-    rows: [{ label: 'All notifications', name: 'all', attrs: [['master', true]] }, ...settings],
+    rows: [
+      { label: 'All notifications', name: 'all', attrs: [['master', true]] },
+      ...settings,
+    ],
   },
   {
     title: 'Dependent switches',
@@ -46,20 +49,38 @@ const features: Feature[] = [
     api: 'dependsOn, rules',
     rows: [
       { label: 'Sync', name: 'sync', id: 'dep-parent' },
-      { label: 'Sync over mobile data', name: 'mobile', attrs: [['depends-on', 'dep-parent']] },
+      {
+        label: 'Sync over mobile data',
+        name: 'mobile',
+        attrs: [['depends-on', 'dep-parent']],
+      },
     ],
   },
   {
     title: 'Mutually exclusive switches',
     text: 'Turning one exclusive switch on turns the others off.',
     api: 'exclusive',
-    rows: ['Light', 'Dark', 'Auto'].map((label) => ({ label, name: label, attrs: [['exclusive', true]] as Attribute[] })),
+    rows: ['Light', 'Dark', 'Auto'].map((label) => ({
+      label,
+      name: label,
+      attrs: [['exclusive', true]] as Attribute[],
+    })),
   },
   {
     title: 'Select all and clear all',
     text: 'Bulk actions skip locked switches.',
     api: 'selectAll(), clearAll()',
-    rows: [...settings, { label: 'Security alerts', name: 'sec', attrs: [['locked', true], ['lock-reason', 'Required by policy']] }],
+    rows: [
+      ...settings,
+      {
+        label: 'Security alerts',
+        name: 'sec',
+        attrs: [
+          ['locked', true],
+          ['lock-reason', 'Required by policy'],
+        ],
+      },
+    ],
     extra: (list, t) => {
       actionButton(t, 'Select all', () => list[0]?.selectAll());
       actionButton(t, 'Clear all', () => list[0]?.clearAll());
@@ -71,7 +92,10 @@ const features: Feature[] = [
     api: 'presets',
     rows: settings,
     extra: (list, t) => {
-      list[0]!.presets = { Quiet: { email: true, sms: false, push: false }, Loud: { email: true, sms: true, push: true } };
+      list[0]!.presets = {
+        Quiet: { email: true, sms: false, push: false },
+        Loud: { email: true, sms: true, push: true },
+      };
       for (const name of ['Quiet', 'Loud'])
         actionButton(t, name, () => list[0]?.applyPreset(name));
     },
@@ -95,19 +119,34 @@ const features: Feature[] = [
     title: 'Changed-from-default indicator',
     text: 'A marker appears when a switch differs from its default.',
     api: 'showModified',
-    rows: settings.map((r) => ({ ...r, attrs: [['show-modified', true]] as Attribute[] })),
+    rows: settings.map((r) => ({
+      ...r,
+      attrs: [['show-modified', true]] as Attribute[],
+    })),
   },
   {
     title: 'Locked and managed settings',
     text: 'A locked switch cannot change and explains why.',
     api: 'locked, lockReason',
-    rows: [{ label: 'Telemetry', name: 'tel', attrs: [['locked', true], ['lock-reason', 'Managed by your administrator']] }, ...settings],
+    rows: [
+      {
+        label: 'Telemetry',
+        name: 'tel',
+        attrs: [
+          ['locked', true],
+          ['lock-reason', 'Managed by your administrator'],
+        ],
+      },
+      ...settings,
+    ],
   },
   {
     title: 'Scheduled and timed toggles',
     text: 'The switch turns itself off 3 seconds after it is turned on.',
     api: 'schedule, autoOff',
-    rows: [{ label: 'Guest Wi-Fi', name: 'wifi', attrs: [['auto-off', '3000']] }],
+    rows: [
+      { label: 'Guest Wi-Fi', name: 'wifi', attrs: [['auto-off', '3000']] },
+    ],
     extra: (list, t) => {
       actionButton(t, 'Schedule on in 3s', () => {
         list[0]!.schedule = new Date(Date.now() + 3000).toISOString();
@@ -118,9 +157,14 @@ const features: Feature[] = [
     title: 'Save and apply patterns',
     text: 'The state is saved to localStorage and restored; apply() sets many at once.',
     api: 'autosave, apply()',
-    rows: settings.map((r) => ({ ...r, attrs: [['autosave', `war-switch-demo-${r.name}`]] as Attribute[] })),
+    rows: settings.map((r) => ({
+      ...r,
+      attrs: [['autosave', `war-switch-demo-${r.name}`]] as Attribute[],
+    })),
     extra: (list, t) => {
-      actionButton(t, 'Apply { email, push }', () => list[0]?.apply({ email: true, sms: false, push: true }));
+      actionButton(t, 'Apply { email, push }', () =>
+        list[0]?.apply({ email: true, sms: false, push: true }),
+      );
     },
   },
   {
@@ -135,7 +179,10 @@ const features: Feature[] = [
 export function switchGroupExample(featureId: string): Example {
   const index = Number(featureId.slice(-2)) - 1;
   const feature = features[index];
-  if (!feature || featureId !== `SWIT-A04-F${String(index + 1).padStart(2, '0')}`)
+  if (
+    !feature ||
+    featureId !== `SWIT-A04-F${String(index + 1).padStart(2, '0')}`
+  )
     throw new Error(`Unknown switch group feature: ${featureId}`);
   return switchExample(
     {
@@ -173,11 +220,13 @@ export function switchGroupExample(featureId: string): Example {
           const window = 8;
           const render = () => {
             const start = Math.floor(box.scrollTop / 24);
-            box.replaceChildren(...Array.from({ length: window }, (_, i) => {
-              const el = doc.createElement('war-switch');
-              el.textContent = `Item ${start + i + 1} of ${total}`;
-              return el;
-            }));
+            box.replaceChildren(
+              ...Array.from({ length: window }, (_, i) => {
+                const el = doc.createElement('war-switch');
+                el.textContent = `Item ${start + i + 1} of ${total}`;
+                return el;
+              }),
+            );
           };
           box.addEventListener('scroll', render);
           render();
@@ -186,6 +235,10 @@ export function switchGroupExample(featureId: string): Example {
         feature.extra?.(list, target);
       },
     },
-    (frame) => switchSource(frame, 'Email', [['group', 'demo'], ...(features[index]?.rows[0]?.attrs ?? [])]),
+    (frame) =>
+      switchSource(frame, 'Email', [
+        ['group', 'demo'],
+        ...(features[index]?.rows[0]?.attrs ?? []),
+      ]),
   );
 }

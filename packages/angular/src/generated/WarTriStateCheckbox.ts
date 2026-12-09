@@ -146,28 +146,26 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   >();
   readonly indeterminate = input<boolean>();
   readonly value = input<string>();
-  readonly change =
-    output<
-      CustomEvent<{
-        state: string;
-        previousState: string;
-        indeterminate: boolean;
-        checked: boolean;
-        value: string;
-        source: string;
-      }>
-    >();
-  readonly input =
-    output<
-      CustomEvent<{
-        state: string;
-        previousState: string;
-        indeterminate: boolean;
-        checked: boolean;
-        value: string;
-        source: string;
-      }>
-    >();
+  readonly change = output<
+    CustomEvent<{
+      state: string;
+      previousState: string;
+      indeterminate: boolean;
+      checked: boolean;
+      value: string;
+      source: string;
+    }>
+  >();
+  readonly input = output<
+    CustomEvent<{
+      state: string;
+      previousState: string;
+      indeterminate: boolean;
+      checked: boolean;
+      value: string;
+      source: string;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

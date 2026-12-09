@@ -7,7 +7,7 @@ test('downloads formatted values while honoring the status override', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A20-F05/');
-  await page.getByRole('radio', { name: 'formatted' }).check();
+  await page.getByLabel('Value mode').selectOption('formatted');
   await page.getByRole('checkbox', { name: 'Export status code' }).check();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();

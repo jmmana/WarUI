@@ -15,7 +15,7 @@ test('profiles a scripted scroll and reports frame statistics', async ({
   ).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/Frame time p50/).first()).toBeVisible();
   await expect(
-    page.getByRole('table', { name: 'Frame time histogram' }),
+    page.getByRole('grid', { name: 'Frame time histogram' }),
   ).toBeVisible();
 });
 

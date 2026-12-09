@@ -48,6 +48,26 @@ public partial class WarBackdrop : IAsyncDisposable
     [Parameter] public string? CloseButton { get; set; }
     [Parameter] public string? CloseLabel { get; set; }
     [Parameter] public bool? Modal { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? Pseudo { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? TextDirection { get; set; }
+    [Parameter] public string? NumberFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Eta { get; set; }
+    [Parameter] public string? EtaMode { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public bool? ShowCount { get; set; }
+    [Parameter] public JsonElement? MaxLabel { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Size { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public string? TextAlt { get; set; }
@@ -126,6 +146,22 @@ public partial class WarBackdrop : IAsyncDisposable
         ["close-button"] = CloseButton,
         ["close-label"] = CloseLabel,
         ["modal"] = Modal,
+        ["pseudo"] = Pseudo,
+        ["locale"] = Locale,
+        ["direction"] = TextDirection,
+        ["number-format"] = NumberFormat,
+        ["numbering-system"] = NumberingSystem,
+        ["eta-mode"] = EtaMode,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["show-count"] = ShowCount,
+        ["writing-mode"] = WritingMode,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["size"] = Size,
         ["label"] = Label,
         ["description"] = Description,
         ["text-alt"] = TextAlt,
@@ -211,6 +247,26 @@ public partial class WarBackdrop : IAsyncDisposable
             ["closeButton"] = CloseButton,
             ["closeLabel"] = CloseLabel,
             ["modal"] = Modal,
+            ["messages"] = Messages,
+            ["pseudo"] = Pseudo,
+            ["locale"] = Locale,
+            ["textDirection"] = TextDirection,
+            ["numberFormat"] = NumberFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["eta"] = Eta,
+            ["etaMode"] = EtaMode,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["showCount"] = ShowCount,
+            ["maxLabel"] = MaxLabel,
+            ["writingMode"] = WritingMode,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["size"] = Size,
             ["label"] = Label,
             ["description"] = Description,
             ["textAlt"] = TextAlt,

@@ -1,4 +1,7 @@
-import type { WarButtonBreakpointMap, WarButtonNamedSize } from '@warlockcode/warui';
+import type {
+  WarButtonBreakpointMap,
+  WarButtonNamedSize,
+} from '@warlockcode/warui';
 import {
   button,
   buttonExample,
@@ -23,7 +26,9 @@ export default buttonExample(
     ],
     render(target, { base, md, xl }) {
       const doc = target.ownerDocument;
-      const el = button(doc, 'Hero call to action', [['start-icon', 'plus']]) as HTMLElement & {
+      const el = button(doc, 'Hero call to action', [
+        ['start-icon', 'plus'],
+      ]) as HTMLElement & {
         size: WarButtonBreakpointMap<WarButtonNamedSize>;
       };
       el.size = {

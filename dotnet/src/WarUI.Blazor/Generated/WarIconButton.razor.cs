@@ -11,6 +11,7 @@ namespace WarUI.Blazor.Generated;
 public sealed record WarIconButtonIconButtonClickDetail([property: JsonPropertyName("type")] string Type);
 public sealed record WarIconButtonIconButtonToggleDetail([property: JsonPropertyName("active")] bool Active);
 public sealed record WarIconButtonIconButtonErrorDetail([property: JsonPropertyName("reason")] string Reason, [property: JsonPropertyName("icon")] string Icon);
+public sealed record WarIconButtonIconButtonLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("dir")] string Dir);
 
 public partial class WarIconButton : IAsyncDisposable
 {
@@ -27,6 +28,18 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public string? ActiveIcon { get; set; }
     [Parameter] public bool? Toggle { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? BadgeFormat { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public bool? ShowLabel { get; set; }
     [Parameter] public string? LabelPosition { get; set; }
     [Parameter] public JsonElement? LabelMinWidthPx { get; set; }
@@ -87,7 +100,10 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public EventCallback<WarIconButtonIconButtonClickDetail> OnIconButtonClick { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonToggleDetail> OnIconButtonToggle { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonErrorDetail> OnIconButtonError { get; set; }
+    [Parameter] public EventCallback<WarIconButtonIconButtonLocalechangeDetail> OnIconButtonLocalechange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -101,6 +117,16 @@ public partial class WarIconButton : IAsyncDisposable
         ["active-icon"] = ActiveIcon,
         ["toggle"] = Toggle,
         ["label"] = Label,
+        ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["badge-format"] = BadgeFormat,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["bidi"] = Bidi,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["theme"] = Theme,
+        ["palette"] = Palette,
         ["show-label"] = ShowLabel,
         ["label-position"] = LabelPosition,
         ["icon-size"] = IconSize,
@@ -158,6 +184,7 @@ public partial class WarIconButton : IAsyncDisposable
                 ["war-icon-button-click"] = nameof(ReceiveOnIconButtonClick),
                 ["war-icon-button-toggle"] = nameof(ReceiveOnIconButtonToggle),
                 ["war-icon-button-error"] = nameof(ReceiveOnIconButtonError),
+                ["war-icon-button-localechange"] = nameof(ReceiveOnIconButtonLocalechange),
             });
         }
 
@@ -171,6 +198,18 @@ public partial class WarIconButton : IAsyncDisposable
             ["activeIcon"] = ActiveIcon,
             ["toggle"] = Toggle,
             ["label"] = Label,
+            ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["badgeFormat"] = BadgeFormat,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["bidi"] = Bidi,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["theme"] = Theme,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
             ["showLabel"] = ShowLabel,
             ["labelPosition"] = LabelPosition,
             ["labelMinWidthPx"] = LabelMinWidthPx,
@@ -247,6 +286,12 @@ public partial class WarIconButton : IAsyncDisposable
     public async Task ReceiveOnIconButtonError(WarIconButtonIconButtonErrorDetail detail)
     {
         await OnIconButtonError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnIconButtonLocalechange(WarIconButtonIconButtonLocalechangeDetail detail)
+    {
+        await OnIconButtonLocalechange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

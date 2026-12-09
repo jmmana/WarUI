@@ -269,7 +269,8 @@ export interface ComputedColumns<TRow extends object> {
  * only the transitive dependents in topological order.
  */
 export declare function createComputedColumns<TRow extends object>(options: ComputedColumnsOptions<TRow>): ComputedColumns<TRow>;",
-  "create-grid.d.ts": "import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
+  "create-grid.d.ts": "import { type ValueCacheOptions } from './value-cache.js';
+import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
 import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
 import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-features.js';
 import { type ServerExportOptions, type ServerExportState } from './server-export.js';
@@ -284,7 +285,7 @@ import { type GridEnvironment } from './grid-environment.js';
 import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
 import type { StreamWorkerLike } from './stream-worker.js';
-import { type StreamImportInput, type StreamImportOptions, type StreamImportResult } from './streaming-import.js';
+import type { StreamImportInput, StreamImportOptions, StreamImportResult } from './streaming-import.js';
 import { type ExportResult, type ExportStartOptions } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
@@ -355,6 +356,11 @@ export interface ColumnDef<TRow extends object> {
     readonly field?: Extract<keyof TRow, string> | \`\${Extract<keyof TRow, string>}.\${string}\`;
     readonly valueGetter?: (row: TRow) => unknown;
     /**
+     * Keeps the \`valueGetter\` result per row. \`true\` caches this column;
+     * \`false\` leaves it out of a grid-wide \`valueCache\`.
+     */
+    readonly cacheValue?: boolean;
+    /**
      * Safe expression over other columns, such as \`price * qty\` or
      * \`IF(stock < 5, "low", "ok")\`. Identifiers name column ids; parsed by the
      * eval-free engine configured with \`expressionEngine\`. Cannot be combined
@@ -414,6 +420,10 @@ export interface GridOptions<TRow extends object> {
      * row (or the previous one at the end). Defaults to false, which clears focus.
      */
     readonly focusRestoreOnRefresh?: boolean;
+    /** Rows arrive already sorted (server-side sorting): the sort model changes but rows are not reordered. */
+    readonly manualSorting?: boolean;
+    /** Caches value getter results. See \`ValueCacheOptions\`. */
+    readonly valueCache?: boolean | ValueCacheOptions;
     readonly pipeline?: GridPipeline<TRow>;
     readonly grouping?: GridGroupingOptions;
     /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
@@ -623,6 +633,8 @@ export interface GridApi<TRow extends object> {
     print(options?: GridPrintOptions): Promise<GridPrintResult>;
     getColumns(): readonly ColumnDef<TRow>[];
     getCellValue(row: TRow, columnId: string): unknown;
+    /** Forgets cached getter results of these rows, or of all rows. */
+    clearValueCache(rowIds?: readonly string[]): void;
     getState(): GridState<TRow>;
     getRowModel(): GridRowModel<TRow>;
     getGroupBy(): readonly string[];
@@ -641,6 +653,11 @@ export interface GridApi<TRow extends object> {
     setRows(rows: readonly TRow[]): void;
     setPipeline(config: GridPipeline<TRow>): void;
     setColumnWidth(id: string, width: number): void;
+    /**
+     * Shows or hides columns without replacing the grid: sorting, widths,
+     * filters, selection and scroll are kept. Unknown ids are ignored.
+     */
+    setColumnsHidden(hidden: Readonly<Record<string, boolean>>): void;
     focusCell(rowId: string, columnId: string): void;
     /** Logical focus position, or undefined when nothing is focused. */
     getFocusedCell(): FocusPosition | undefined;
@@ -1413,7 +1430,6 @@ export declare function hasLocaleOptions(options: ExportLocaleOptions): boolean;
  * CSV, JSON, XLSX and later PDF or print share one event flow.
  */
 import type { GridExportOptions, GridExportScope } from './csv-export.js';
-import type { createGridEvents } from './events.js';
 export type ExportStartOptions = {
     -readonly [K in keyof Omit<GridExportOptions, 'format'>]: Omit<GridExportOptions, 'format'>[K];
 } & {
@@ -1487,7 +1503,6 @@ export interface ExportRequest {
     readonly produce: (options: ExportStartOptions, warn: (code: string, columnId?: string) => void) => ExportProduced | Promise<ExportProduced>;
 }
 export interface ExportRunHost {
-    readonly events: ReturnType<typeof createGridEvents>;
     /** Override for tests and non-DOM hosts. */
     readonly download?: (blob: Blob, fileName: string) => boolean;
     /** Override for tests: opens a preview tab; returns false when it was blocked. */
@@ -4135,7 +4150,6 @@ export {};",
 import type { GridApi } from './create-grid.js';
 import { type GridExportScope } from './csv-export.js';
 import { type ExportResult, type ExportStartOptions } from './export-output.js';
-import type { createGridEvents } from './events.js';
 import type { RemoteSource } from './remote.js';
 import type { StreamExportFormat } from './stream-codec.js';
 import { type StreamWorkerLike } from './stream-worker.js';
@@ -4249,7 +4263,6 @@ export declare const streamExportFormats: readonly StreamExportFormat[];
 export declare function supportsFileStreams(): boolean;
 export interface StreamExportHost<TRow extends object> {
     readonly grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>;
-    readonly events?: Pick<ReturnType<typeof createGridEvents>, 'emit' | 'emitCollect'>;
     readonly gridLocale?: string | undefined;
     /** Rows in scope, captured once (snapshot semantics). */
     readonly getRows?: (scope: GridExportScope | undefined) => readonly TRow[];
@@ -4546,6 +4559,26 @@ export interface ValidationEngine<TRow extends object = object> {
 }
 /** Headless validation engine: proposes decide-to-commit and stores results by row and column id. */
 export declare function createValidationEngine<TRow extends object = object>(options?: ValidationEngineOptions<TRow>): ValidationEngine<TRow>;",
+  "value-cache.d.ts": "/**
+ * Value getter result cache (GRID-A28-F24). A getter runs once per row and
+ * column; sorting, filtering, rendering and export reuse the result.
+ */
+export type ValueCacheExpiry = 'rowChange' | 'anyChange' | 'manual';
+export interface ValueCacheOptions {
+    /**
+     * \`rowChange\` (default): an entry lasts as long as its row object.
+     * \`anyChange\`: everything is dropped when the rows change, for getters that
+     * read other rows. \`manual\`: entries follow the row id until
+     * \`clearValueCache\` is called; needs \`getRowId\`.
+     */
+    readonly expireOn?: ValueCacheExpiry;
+}
+export interface ValueCache<TRow extends object> {
+    read(row: TRow, columnId: string, rows: readonly TRow[], compute: () => unknown): unknown;
+    /** Drops the entries of these rows, or all of them. */
+    clear(rows?: readonly TRow[]): void;
+}
+export declare function createValueCache<TRow extends object>(expireOn: ValueCacheExpiry, getRowId?: (row: TRow) => unknown): ValueCache<TRow>;",
   "viewport.d.ts": "export type ScrollAlign = 'start' | 'center' | 'end' | 'nearest';
 /** Logical viewport: a row anchor plus offset, never raw pixels. */
 export interface ViewportState {

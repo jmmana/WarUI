@@ -6,6 +6,16 @@
  * table in step with the component sources.
  */
 export const typeAliases: Readonly<Record<string, string>> = {
+  WarAccordionExpandMode: "'single' | 'multiple'",
+  WarAccordionOverflowPolicy: "'close-oldest' | 'close-newest' | 'block'",
+  WarAccordionModeChangeStrategy:
+    "'keep-first' | 'keep-last-opened' | 'keep-focused' | 'collapse-all'",
+  WarAccordionData: 'Readonly<Record<string, unknown>>',
+  WarAccordionItemSubtitlePosition: "'below' | 'inline'",
+  WarAccordionItemIconPosition: "'start' | 'end'",
+  WarAccordionItemIndicatorPosition: "'start' | 'end' | 'none'",
+  WarAccordionItemFooterAlign: "'start' | 'center' | 'end' | 'space-between'",
+  WarGridSelectionMode: "'none' | 'single' | 'multiple'",
   WarTone: "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
   WarAppearance: "'filled' | 'outlined' | 'soft'",
   WarSize: "'xs' | 'sm' | 'md' | 'lg' | 'xl'",

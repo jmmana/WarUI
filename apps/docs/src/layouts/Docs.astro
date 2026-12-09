@@ -7,8 +7,12 @@ import {
   examplesByComponent,
   featurePath,
   featureStatus,
+  href,
   specs,
 } from '../lib/portal.js';
+import { VERSIONS } from '../lib/layout.js';
+import { componentNameFor, featureHref } from '../lib/feature-urls.js';
+import { featureNumber } from '../lib/numbering.js';
 
 interface Props {
   title: string;
@@ -17,20 +21,50 @@ interface Props {
   component?: string;
   /** Current feature id, highlighted in the navigation. */
   current?: string;
+  /** Layout v2 shell (epic #3169). */
+  v2?: boolean;
+  /** Canonical path for this page (overrides the request path). */
+  canonicalPath?: string;
 }
-const { title, description, component, current } = Astro.props;
+const { title, description, component, current, v2 = false, canonicalPath } = Astro.props;
 const hasRail = Astro.slots.has('rail');
 const currentArea = current ? specs.find((spec) => spec.id === current)?.area : undefined;
 const groups = component
   ? [[component, examplesByComponent.get(component) ?? []] as const]
   : [...examplesByComponent.entries()].sort(([a], [b]) => a.localeCompare(b));
+const gridName = componentBySlug.get('grid')?.name ?? 'WarGrid';
+const numSearch = (id: string, name: string): string => {
+  const n = featureNumber(id, name);
+  return n ? `${n.code} ${n.featureNo} c${n.componentNo} c${n.componentNo}-${n.featureNo}` : '';
+};
 const label = (slug: string) =>
-  slug === 'fixture' ? 'Test fixtures' : (componentBySlug.get(slug)?.name ?? slug);
+  slug === 'fixture' ? 'Test fixtures' : (componentNameFor(slug) ?? slug);
 ---
-<Site title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
-  <div class="wrap">
+<Site v2={v2} canonicalPath={canonicalPath} navToggle={v2} title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
+  <div class:list={['wrap', { wide: v2 }]}>
     <div class:list={['docs', { 'no-rail': !hasRail }]}>
-      <nav class="sidenav" aria-label="Components and examples">
+      {v2 && <div class="nav-backdrop" data-nav-backdrop></div>}
+      <nav class="sidenav" id="sidenav" aria-label="Components and examples">
+        {v2 && (
+          <>
+            <button type="button" class="nav-close" data-nav-close>Close</button>
+            <a class="side-brand" href={href('/')}>
+              <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" class="side-logo" /><path d="M6 9l3.2 11L14 11.5 18.8 20 22 9" class="side-logo-mark" /></svg>
+              WarUI
+            </a>
+            <ul class="side-links">
+              <li><a href={href('/components/')}>Overview</a></li>
+              <li><a href={href('/components/grid/')}>WarGrid Extension</a></li>
+              <li><a href="https://github.com/jmmana/warui">GitHub Repo</a></li>
+            </ul>
+            <div class="version">
+              <label for="docs-version">Version</label>
+              <select id="docs-version" data-version-select>
+                {VERSIONS.map((version) => <option value={version.origin}>{version.label} ({version.branch})</option>)}
+              </select>
+            </div>
+          </>
+        )}
         <div class="search">
           <label for="example-search">Search components and features</label>
           <input id="example-search" type="search" autocomplete="off" />
@@ -44,18 +78,18 @@ const label = (slug: string) =>
               const open = area.code === currentArea || (!currentArea && area.code === 'A01');
               return (
                 <details open={open}>
-                  <summary><span class="tag">{area.code}</span><span>{area.title}</span></summary>
+                  <summary>{!v2 && <span class="tag">{area.code}</span>}<span>{area.title}</span>{v2 && <span class="count">{stats.total} features</span>}</summary>
                   <ul>
                     {open ? items.map((spec) => (
-                      <li data-search={`${spec.id} ${spec.title}`}>
-                        <a class={featureStatus(spec.id)} href={featurePath('grid', spec.id)}
+                      <li data-search={`${spec.id} ${spec.title} ${numSearch(spec.id, gridName)}`}>
+                        <a class={featureStatus(spec.id)} href={v2 ? featureHref('grid', spec.id) : featurePath('grid', spec.id)}
                           aria-current={spec.id === current ? 'page' : undefined}>
-                          <span class:list={['dot', featureStatus(spec.id)]} aria-hidden="true"></span>{spec.title}
+                          <span class:list={['dot', featureStatus(spec.id)]} aria-hidden="true"></span>{v2 && featureNumber(spec.id, gridName) && <span class="fno">{featureNumber(spec.id, gridName)?.featureNo}</span>}{spec.title}
                         </a>
                       </li>
                     )) : (
                       <li data-search={`${area.code} ${area.title}`}>
-                        <a href={featurePath('grid', items[0]?.id ?? '')}>Open {area.title} · {stats.done}/{stats.total} shipped</a>
+                        <a href={v2 ? featureHref('grid', items[0]?.id ?? '') : featurePath('grid', items[0]?.id ?? '')}>Open {area.title} · {stats.done}/{stats.total} shipped</a>
                       </li>
                     )}
                   </ul>
@@ -69,8 +103,8 @@ const label = (slug: string) =>
               <h2>{label(slug)}</h2>
               <ul>
                 {list.map((entry) => (
-                  <li data-search={`${entry.component} ${entry.featureId} ${entry.title} ${entry.description}`}>
-                    <a href={entry.path} aria-current={entry.featureId === current ? 'page' : undefined}>{entry.title}</a>
+                  <li data-search={`${entry.component} ${entry.featureId} ${entry.title} ${entry.description} ${numSearch(entry.featureId, componentNameFor(entry.component) ?? '')}`}>
+                    <a href={v2 ? featureHref(entry.component, entry.featureId) : entry.path} aria-current={entry.featureId === current ? 'page' : undefined}>{v2 && featureNumber(entry.featureId, componentNameFor(entry.component)) && <span class="fno">{featureNumber(entry.featureId, componentNameFor(entry.component))?.featureNo}</span>}{entry.title}</a>
                   </li>
                 ))}
               </ul>
@@ -86,6 +120,12 @@ const label = (slug: string) =>
 </Site>
 
 <script>
+  const versionSelect = document.querySelector<HTMLSelectElement>('[data-version-select]');
+  if (versionSelect) {
+    const here = [...versionSelect.options].find((option) => option.value === location.origin);
+    if (here) versionSelect.value = here.value;
+    versionSelect.addEventListener('change', () => { location.href = `${versionSelect.value}${location.pathname}${location.hash}`; });
+  }
   const search = document.querySelector<HTMLInputElement>('#example-search');
   const items = [...document.querySelectorAll<HTMLLIElement>('[data-search]')];
   const status = document.querySelector<HTMLElement>('[data-search-status]');

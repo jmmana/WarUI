@@ -116,10 +116,23 @@ export function backToTopDesignExample(spec: {
   description: string;
   expectedBehavior: string;
   controls: readonly Control[];
-  attributes: readonly Attribute[] | ((values: Readonly<Record<string, string | boolean | number>>) => readonly Attribute[]);
+  attributes:
+    | readonly Attribute[]
+    | ((
+        values: Readonly<Record<string, string | boolean | number>>,
+      ) => readonly Attribute[]);
   source: readonly Attribute[];
-  configure?: (demo: BackToTopDemo, values: Readonly<Record<string, string | boolean | number>>, target: HTMLElement) => void;
-  api?: readonly { kind: string; name: string; type?: string; description: string }[];
+  configure?: (
+    demo: BackToTopDemo,
+    values: Readonly<Record<string, string | boolean | number>>,
+    target: HTMLElement,
+  ) => void;
+  api?: readonly {
+    kind: string;
+    name: string;
+    type?: string;
+    description: string;
+  }[];
 }) {
   return backToTopExample(
     {
@@ -130,13 +143,20 @@ export function backToTopDesignExample(spec: {
       controls: spec.controls,
       api: spec.api,
       render(target, values) {
-        const attributes = typeof spec.attributes === 'function' ? spec.attributes(values) : spec.attributes;
-        const demo = backToTopDemo(target.ownerDocument, [['threshold', '40'], ...attributes]);
+        const attributes =
+          typeof spec.attributes === 'function'
+            ? spec.attributes(values)
+            : spec.attributes;
+        const demo = backToTopDemo(target.ownerDocument, [
+          ['threshold', '40'],
+          ...attributes,
+        ]);
         demo.button.setAttribute('visible', 'true');
         spec.configure?.(demo, values, target);
         target.append(demo.root);
       },
     },
-    (frame) => backToTopSource(frame, '', [['threshold', '40'], ...spec.source]),
+    (frame) =>
+      backToTopSource(frame, '', [['threshold', '40'], ...spec.source]),
   );
 }

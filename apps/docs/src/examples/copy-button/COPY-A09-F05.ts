@@ -14,7 +14,14 @@ export default copyButtonExample(
     expectedBehavior:
       'Adjust the instance count: all buttons mount rapidly while sharing a single observer pool.',
     controls: [
-      { name: 'count', label: 'Instance count', type: 'number', default: 24, min: 4, max: 200 },
+      {
+        name: 'count',
+        label: 'Instance count',
+        type: 'number',
+        default: 24,
+        min: 4,
+        max: 200,
+      },
       toggle('lazyParts', 'Lazy parts', true),
     ],
     render(target, state) {

@@ -34,7 +34,9 @@ test('purge empties the inspector and announces it', async ({ page }) => {
   await expect(inspector).toContainText('warui-demo-f16:patients');
   await page.getByRole('button', { name: 'Purge saved state' }).click();
   await expect(inspector).toContainText('Storage is empty.');
-  await expect(page.getByRole('status')).toContainText('purged');
+  await expect(page.getByRole('status', { name: 'Save result' })).toContainText(
+    'purged',
+  );
 });
 
 test('has no axe violations', async ({ page, browserName }) => {

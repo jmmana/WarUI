@@ -15,7 +15,8 @@ import {
 import { rgbToHex } from './button-colors.js';
 
 function cssText(group: CSSResultGroup): string {
-  if (Array.isArray(group)) return group.map((item) => cssText(item)).join('\n');
+  if (Array.isArray(group))
+    return group.map((item) => cssText(item)).join('\n');
   if (group instanceof CSSStyleSheet)
     return Array.from(group.cssRules, (rule) => rule.cssText).join('\n');
   return group.cssText;
@@ -146,7 +147,9 @@ test('BUTT-A01-F05: link variant switches element by href/as and supports underl
   expect(base(btn).getAttribute('role')).toBe('link');
   const click = vi.fn();
   btn.addEventListener('war-click', click);
-  base(btn).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  base(btn).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+  );
   expect(click).toHaveBeenCalledOnce();
 });
 
@@ -182,7 +185,9 @@ test('BUTT-A01-F07: gradient variant supports flat identical stops, invalid fall
     'gradient-angle': '90',
   });
   expect(base(btn).hasAttribute('data-gradient-flat')).toBe(true);
-  expect(base(btn).style.getPropertyValue('--war-button-gradient-angle')).toBe('90deg');
+  expect(base(btn).style.getPropertyValue('--war-button-gradient-angle')).toBe(
+    '90deg',
+  );
 
   btn.onDevWarning = (w) => warnings.push(w);
   btn.onContrastWarning = (w) => contrastWarnings.push(w);
@@ -316,7 +321,10 @@ test('BUTT-A01-F13: dashed applies to outlined and ghost, supports block, and wa
   const warnings: WarButtonDevWarning[] = [];
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-  const outlined = await add({ variant: 'outlined', dashed: '', block: '' }, 'Add card');
+  const outlined = await add(
+    { variant: 'outlined', dashed: '', block: '' },
+    'Add card',
+  );
   expect(base(outlined).hasAttribute('data-dashed')).toBe(true);
   expect(outlined.hasAttribute('block')).toBe(true);
 
@@ -419,9 +427,9 @@ test('BUTT-A01-F19: intentIcon renders aria-hidden SVG for built-in intents and 
   btn.intent = 'danger';
   btn.startIcon = 'check';
   await btn.updateComplete;
-  expect(btn.shadowRoot?.querySelector('[part=intent-icon] path')?.getAttribute('d')).toBe(
-    'm6 12 4 4 8-8',
-  );
+  expect(
+    btn.shadowRoot?.querySelector('[part=intent-icon] path')?.getAttribute('d'),
+  ).toBe('m6 12 4 4 8-8');
 
   // Slotted start content replaces default/startIcon fallback
   const customSlot = document.createElement('span');
@@ -483,6 +491,17 @@ test('BUTT-A01-F21: invalid variant and intent fall back safely with dev-only di
 
   expect(dev.resolvedVariant).toBe('solid');
   expect(dev.resolvedIntent).toBe('primary');
-  expect(devWarnings.find((w) => w.prop === 'variant')?.suggestion).toBe('outlined');
-  expect(devWarnings.find((w) => w.prop === 'intent')?.suggestion).toBe('danger');
+  expect(devWarnings.find((w) => w.prop === 'variant')?.suggestion).toBe(
+    'outlined',
+  );
+  expect(devWarnings.find((w) => w.prop === 'intent')?.suggestion).toBe(
+    'danger',
+  );
+});
+
+test('an ancestor theme does not re-declare tokens on the host', async () => {
+  document.documentElement.setAttribute('data-war-theme', 'dark');
+  const btn = await add({}, 'Inherited');
+  expect(btn.hasAttribute('data-war-theme')).toBe(false);
+  expect(btn.getAttribute('data-resolved-scheme')).toBe('dark');
 });

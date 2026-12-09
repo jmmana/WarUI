@@ -45,12 +45,19 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;
@@ -78,6 +85,10 @@ type NativeElement = HTMLElement & {
       <ng-content></ng-content>
       <ng-content select="[slot='start']"></ng-content>
       <ng-content select="[slot='end']"></ng-content>
+      <ng-content select="[slot='icon']"></ng-content>
+      <ng-content select="[slot='pressed-icon']"></ng-content>
+      <ng-content select="[slot='unpressed-icon']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
     </war-toggle-button>
   `,
 })
@@ -117,34 +128,47 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly shape = input<
     'circle' | 'rounded' | 'square' | 'pill' | undefined
   >();
+  readonly theme = input<
+    'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+  >();
+  readonly variant = input<
+    'outlined' | 'filled' | 'ghost' | 'soft' | undefined
+  >();
+  readonly color = input<
+    'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined
+  >();
+  readonly align = input<'center' | 'start' | 'space-between' | undefined>();
+  readonly fullWidth = input<boolean>();
   readonly animated = input<boolean>();
   readonly transitionDuration = input<number>();
   readonly ignoreModifiers = input<boolean>();
   readonly density = input<'compact' | 'spacious' | undefined>();
   readonly labelledBy = input<string | undefined>();
   readonly describedBy = input<string | undefined>();
+  readonly locale = input<string | undefined>();
+  readonly i18n = input<
+    { pressed?: string; notPressed?: string } | undefined
+  >();
   readonly announceChanges = input<boolean>();
   readonly respectReducedMotion = input<boolean>();
   readonly pressed = input<boolean>();
   readonly value = input<string>();
-  readonly input =
-    output<
-      CustomEvent<{
-        pressed: boolean;
-        previousPressed: boolean;
-        value: string;
-        source: 'pointer' | 'keyboard' | 'programmatic';
-      }>
-    >();
-  readonly change =
-    output<
-      CustomEvent<{
-        pressed: boolean;
-        previousPressed: boolean;
-        value: string;
-        source: 'pointer' | 'keyboard' | 'programmatic';
-      }>
-    >();
+  readonly input = output<
+    CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>
+  >();
+  readonly change = output<
+    CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -203,6 +227,16 @@ export class WarToggleButton implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const shape = this.shape();
       if (shape !== undefined) control.shape = shape;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const fullWidth = this.fullWidth();
+      if (fullWidth !== undefined) control.fullWidth = fullWidth;
       const animated = this.animated();
       if (animated !== undefined) control.animated = animated;
       const transitionDuration = this.transitionDuration();
@@ -217,6 +251,10 @@ export class WarToggleButton implements ControlValueAccessor {
       if (labelledBy !== undefined) control.labelledBy = labelledBy;
       const describedBy = this.describedBy();
       if (describedBy !== undefined) control.describedBy = describedBy;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
       const announceChanges = this.announceChanges();
       if (announceChanges !== undefined)
         control.announceChanges = announceChanges;

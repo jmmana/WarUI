@@ -1289,7 +1289,9 @@ export class WarCountdown extends WarElement {
   private evaluate(): void {
     const direction = this.way();
     let now = this.pausedAt ?? this.clockNow();
-    if (this.startedAt !== undefined)
+    // A stopwatch never shows negative elapsed time. A countdown must not clamp:
+    // adding time moves the deadline, not the clock.
+    if (direction === 'up' && this.startedAt !== undefined)
       now = Math.max(now, this.startedAt + this.shift);
     const anchor = this.anchor(now);
     this.activeInstant = anchor === undefined ? undefined : anchor + this.shift;

@@ -7,10 +7,9 @@ test('previews and downloads selected tickets including filtered-out rows', asyn
   page,
 }) => {
   await page.goto('/components/grid/GRID-A20-F02/');
-  const count = page.getByText(/rows to export/u);
+  const count = page.getByRole('status', { name: 'Rows to export' });
   await expect(count).toHaveText('25 rows to export');
-  await page.getByRole('radio', { name: 'visible' }).focus();
-  await page.getByRole('radio', { name: 'visible' }).press('ArrowRight');
+  await page.getByLabel('Export scope').selectOption('selected');
   await expect(count).toHaveText('5 rows to export');
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();

@@ -35,6 +35,23 @@ export interface CellEditingOptions<TRow extends object> {
     readonly editing: boolean;
     readonly cell: { readonly rowId: string; readonly columnId: string };
   }) => void;
+  /**
+   * Takes over the write of a committed value: nothing changes until `apply`
+   * is called, now or later. Used to refuse a value before it is written.
+   */
+  readonly interceptCommit?: (
+    change: CellValueChanged,
+    apply: () => void,
+  ) => void;
+  /**
+   * For cells whose shown value is derived from what is stored, as formulas:
+   * the editor opens on `raw` and `parse` may decide what is written.
+   * `undefined` from either keeps the default behavior.
+   */
+  readonly source?: {
+    raw(row: TRow, columnId: string): unknown;
+    parse(columnId: string, text: string, previous: unknown): unknown;
+  };
   readonly _row?: TRow;
 }
 
@@ -123,7 +140,9 @@ export function createCellEditing<TRow extends object>(
       }
       const node = api.getRowNode(rowId);
       if (!node) return false;
-      const original = api.getCellValue(node.data, columnId);
+      const raw = options.source?.raw(node.data, columnId);
+      const original =
+        raw === undefined ? api.getCellValue(node.data, columnId) : raw;
       current = { rowId, columnId, text: formatCellText(original), original };
       state = 'editing';
       notify(true, current);
@@ -141,8 +160,19 @@ export function createCellEditing<TRow extends object>(
         finish();
         return true;
       }
-      let next: unknown = edit.text;
-      if (typeof edit.original === 'number') {
+      const parsed = options.source?.parse(
+        edit.columnId,
+        edit.text,
+        edit.original,
+      );
+      let next: unknown = parsed ?? edit.text;
+      if (
+        parsed === undefined &&
+        typeof edit.original === 'boolean' &&
+        (edit.text === 'true' || edit.text === 'false')
+      )
+        next = edit.text === 'true';
+      if (parsed === undefined && typeof edit.original === 'number') {
         const n = Number(edit.text);
         if (!edit.text.trim() || !Number.isFinite(n)) return false;
         next = n;
@@ -151,33 +181,46 @@ export function createCellEditing<TRow extends object>(
         Object.is(next, edit.original) ||
         ((edit.original === null || edit.original === undefined) &&
           next === '');
-      state = 'committing';
-      try {
+      const change: CellValueChanged = {
+        rowId: edit.rowId,
+        columnId: edit.columnId,
+        oldValue: edit.original,
+        newValue: next,
+      };
+      const write = () => {
         const node = api.getRowNode(edit.rowId);
         const field = fieldOf(edit.columnId);
-        if (!same && node && field !== undefined) {
-          const rows = api.getState().rows.slice();
-          rows[node.index] = { ...node.data, [field]: next };
-          api.setRows(rows);
-          api.flush();
+        if (!node || field === undefined) return;
+        const rows = api.getState().rows.slice();
+        rows[node.index] = { ...node.data, [field]: next };
+        api.setRows(rows);
+        api.flush();
+      };
+      const report = () => {
+        try {
+          options.onCellValueChanged?.(change);
+        } catch (error) {
+          console.error(error);
         }
+      };
+      if (!same && options.interceptCommit) {
+        finish();
+        options.interceptCommit(change, () => {
+          if (api.isDisposed()) return;
+          write();
+          report();
+        });
+        return true;
+      }
+      state = 'committing';
+      try {
+        if (!same) write();
       } catch (error) {
         state = 'editing';
         throw error;
       }
       finish();
-      if (!same) {
-        try {
-          options.onCellValueChanged?.({
-            rowId: edit.rowId,
-            columnId: edit.columnId,
-            oldValue: edit.original,
-            newValue: next,
-          });
-        } catch (error) {
-          console.error(error);
-        }
-      }
+      if (!same) report();
       return true;
     },
     isEditing: () => state === 'editing',

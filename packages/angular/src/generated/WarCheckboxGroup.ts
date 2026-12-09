@@ -46,6 +46,15 @@ type NativeElement = HTMLElement & {
   counts?: boolean;
   reorderable?: boolean;
   roving?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive' | 'off';
+  textAlternative?: 'off' | 'visible' | 'sr-only';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -54,6 +63,39 @@ type NativeElement = HTMLElement & {
   rangeSelect?: boolean;
   keepHidden?: boolean;
   showSummary?: boolean;
+  theme?: '' | 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: '' | 'compact' | 'comfortable' | 'spacious';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  messages?: Readonly<
+    Record<
+      string,
+      | string
+      | {
+          type: 'plural' | 'select';
+          argument: string;
+          variants: Record<string, unknown>;
+        }
+    >
+  >;
+  numberLocale?: string;
+  numberOptions?: Intl.NumberFormatOptions;
+  numberingSystem?: string;
+  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
+  timeZone?: string;
+  calendar?: string;
+  currency?: string;
+  unit?: string;
+  sort?: 'none' | 'asc' | 'desc';
+  truncate?: number;
+  pseudoLocale?: boolean;
+  writing?: 'horizontal' | 'vertical';
+  clock?: () => number;
+  adapter?: (data: unknown) => readonly unknown[] | undefined;
+  pageSize?: number;
+  paused?: boolean;
+  lazy?: boolean;
+  testHooks?: boolean;
+  diagnostics?: boolean;
   renderOption?: (option: unknown) => string | undefined;
 };
 
@@ -105,6 +147,15 @@ export class WarCheckboxGroup {
   readonly counts = input<boolean>();
   readonly reorderable = input<boolean>();
   readonly roving = input<boolean>();
+  readonly announce = input<boolean>();
+  readonly announceLevel = input<'polite' | 'assertive' | 'off'>();
+  readonly textAlternative = input<'off' | 'visible' | 'sr-only'>();
+  readonly keyboardAlternatives = input<boolean>();
+  readonly tooltip = input<string>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly changeSummary = input<boolean>();
   readonly controlled = input<boolean>();
   readonly required = input<boolean>();
   readonly min = input<number>();
@@ -113,6 +164,41 @@ export class WarCheckboxGroup {
   readonly rangeSelect = input<boolean>();
   readonly keepHidden = input<boolean>();
   readonly showSummary = input<boolean>();
+  readonly theme = input<'' | 'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<'' | 'compact' | 'comfortable' | 'spacious'>();
+  readonly palette = input<'' | 'categorical' | 'sequential' | 'diverging'>();
+  readonly messages = input<
+    Readonly<
+      Record<
+        string,
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
+      >
+    >
+  >();
+  readonly numberLocale = input<string>();
+  readonly numberOptions = input<Intl.NumberFormatOptions>();
+  readonly numberingSystem = input<string>();
+  readonly dateFormat = input<'short' | 'medium' | 'long' | 'relative'>();
+  readonly timeZone = input<string>();
+  readonly calendar = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly sort = input<'none' | 'asc' | 'desc'>();
+  readonly truncate = input<number>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writing = input<'horizontal' | 'vertical'>();
+  readonly clock = input<() => number>();
+  readonly adapter = input<(data: unknown) => readonly unknown[] | undefined>();
+  readonly pageSize = input<number>();
+  readonly paused = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly testHooks = input<boolean>();
+  readonly diagnostics = input<boolean>();
   readonly renderOption = input<(option: unknown) => string | undefined>();
   readonly checkboxGroupInput =
     output<CustomEvent<WarCheckboxGroupSelectionDetail>>();
@@ -188,6 +274,26 @@ export class WarCheckboxGroup {
       if (reorderable !== undefined) control.reorderable = reorderable;
       const roving = this.roving();
       if (roving !== undefined) control.roving = roving;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const keyboardAlternatives = this.keyboardAlternatives();
+      if (keyboardAlternatives !== undefined)
+        control.keyboardAlternatives = keyboardAlternatives;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const changeSummary = this.changeSummary();
+      if (changeSummary !== undefined) control.changeSummary = changeSummary;
       const controlled = this.controlled();
       if (controlled !== undefined) control.controlled = controlled;
       const required = this.required();
@@ -204,6 +310,53 @@ export class WarCheckboxGroup {
       if (keepHidden !== undefined) control.keepHidden = keepHidden;
       const showSummary = this.showSummary();
       if (showSummary !== undefined) control.showSummary = showSummary;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberLocale = this.numberLocale();
+      if (numberLocale !== undefined) control.numberLocale = numberLocale;
+      const numberOptions = this.numberOptions();
+      if (numberOptions !== undefined) control.numberOptions = numberOptions;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const truncate = this.truncate();
+      if (truncate !== undefined) control.truncate = truncate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writing = this.writing();
+      if (writing !== undefined) control.writing = writing;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const diagnostics = this.diagnostics();
+      if (diagnostics !== undefined) control.diagnostics = diagnostics;
       const renderOption = this.renderOption();
       if (renderOption !== undefined) control.renderOption = renderOption;
     });

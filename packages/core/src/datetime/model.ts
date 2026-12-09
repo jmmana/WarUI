@@ -12,6 +12,7 @@ import {
   type Precision,
   type ValueType,
   convertKind,
+  formatWall,
   inferType,
   isPlain,
   normalizePrecision,
@@ -45,6 +46,8 @@ export interface ValueChange {
   value: unknown;
   previousValue: unknown;
   source: DateTimeChangeSource;
+  /** With `dateOnly`: the new value as a `yyyy-MM-dd` calendar day. */
+  date?: string | null;
 }
 
 export interface InvalidDetail {
@@ -100,6 +103,8 @@ export interface DateTimeConfig {
   equalityGranularity?: Precision;
   externalUpdatePolicy?: ExternalUpdatePolicy;
   devWarnings?: boolean;
+  /** Adds the calendar day (`date`) to change details. */
+  dateOnly?: boolean;
   id?: string;
   now?: () => number;
 }
@@ -372,6 +377,13 @@ export class DateTimeModel {
     return this.cfg.serializeValue ? this.cfg.serializeValue(value) : value;
   }
 
+  private day(ms: number | null): { date?: string | null } {
+    if (!this.cfg.dateOnly) return {};
+    if (ms === null) return { date: null };
+    const wall = this.plain ? ms : instantToWall(ms, this.zone());
+    return { date: formatWall(wall, 'date') };
+  }
+
   // ---- state -------------------------------------------------------------------------------
 
   /** The committed value in the emitted type, or `emptyValue`. */
@@ -504,6 +516,7 @@ export class DateTimeModel {
   ): void {
     this.callbacks.onValueChange?.({
       value: this.serialize(next),
+      ...this.day(next),
       previousValue: this.serialize(previous),
       source,
     });
@@ -590,6 +603,7 @@ export class DateTimeModel {
       this.lastInputKey = key;
       this.callbacks.onValueInput?.({
         value: this.serialize(next),
+        ...this.day(next),
         previousValue: this.serialize(this.committedMs),
         source,
       });
@@ -649,6 +663,7 @@ export class DateTimeModel {
       if (options.silent !== true)
         this.callbacks.onValueInput?.({
           value: this.serialize(ms),
+          ...this.day(ms),
           previousValue: this.serialize(this.committedMs),
           source: 'api',
         });

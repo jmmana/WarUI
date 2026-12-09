@@ -14,7 +14,11 @@ interface Feature {
   text: string;
   attrs: readonly Attribute[];
   controls?: Example['controls'];
-  setup?: (el: LiveSwitch, target: HTMLElement, values: Record<string, unknown>) => void;
+  setup?: (
+    el: LiveSwitch,
+    target: HTMLElement,
+    values: Record<string, unknown>,
+  ) => void;
 }
 
 const features: Feature[] = [
@@ -22,7 +26,14 @@ const features: Feature[] = [
     title: 'Sizes and densities',
     text: 'Pick a size and a density; the track dimensions change.',
     attrs: [['size', 'md']],
-    controls: [choice('size', 'Size', 'md', ['sm', 'md', 'lg']), choice('density', 'Density', 'comfortable', ['compact', 'comfortable', 'spacious'])],
+    controls: [
+      choice('size', 'Size', 'md', ['sm', 'md', 'lg']),
+      choice('density', 'Density', 'comfortable', [
+        'compact',
+        'comfortable',
+        'spacious',
+      ]),
+    ],
     setup: (el, _t, v) => {
       el.size = String(v.size ?? 'md');
       el.density = String(v.density ?? 'comfortable');
@@ -31,18 +42,31 @@ const features: Feature[] = [
   {
     title: 'On and off labels inside the track',
     text: 'Short labels appear inside the track for each state.',
-    attrs: [['on-label', 'ON'], ['off-label', 'OFF']],
+    attrs: [
+      ['on-label', 'ON'],
+      ['off-label', 'OFF'],
+    ],
   },
   {
     title: 'Icons in the thumb and track',
     text: 'The thumb shows a different icon for each state.',
-    attrs: [['on-icon', '✓'], ['off-icon', '✕']],
+    attrs: [
+      ['on-icon', '✓'],
+      ['off-icon', '✕'],
+    ],
   },
   {
     title: 'Label placement and description',
     text: 'Place the label before, after, above or below, with a description.',
     attrs: [['description', 'Receive updates by email.']],
-    controls: [choice('labelPosition', 'Label position', 'end', ['start', 'end', 'top', 'bottom'])],
+    controls: [
+      choice('labelPosition', 'Label position', 'end', [
+        'start',
+        'end',
+        'top',
+        'bottom',
+      ]),
+    ],
     setup: (el, _t, v) => {
       el.labelPosition = String(v.labelPosition ?? 'end');
     },
@@ -51,7 +75,13 @@ const features: Feature[] = [
     title: 'Colours for each state',
     text: 'Set the on colour with the color property or the --war-switch-* tokens.',
     attrs: [['color', 'seagreen']],
-    controls: [choice('color', 'Colour', 'seagreen', ['seagreen', 'royalblue', 'crimson'])],
+    controls: [
+      choice('color', 'Colour', 'seagreen', [
+        'seagreen',
+        'royalblue',
+        'crimson',
+      ]),
+    ],
     setup: (el, _t, v) => {
       el.color = String(v.color ?? 'seagreen');
     },
@@ -86,18 +116,29 @@ const features: Feature[] = [
   {
     title: 'Switch in a card or list row',
     text: 'The row variant spans the container with the label at the start.',
-    attrs: [['variant', 'row'], ['description', 'Sync across devices']],
+    attrs: [
+      ['variant', 'row'],
+      ['description', 'Sync across devices'],
+    ],
   },
   {
     title: 'Segmented two-option switch',
     text: 'The segmented variant shows both options as segments.',
-    attrs: [['variant', 'segmented'], ['options', 'Monthly,Yearly']],
+    attrs: [
+      ['variant', 'segmented'],
+      ['options', 'Monthly,Yearly'],
+    ],
   },
   {
     title: 'Transitions and animation',
     text: 'Choose an animation style and duration for the thumb movement.',
-    attrs: [['animation', 'slide'], ['duration', '400']],
-    controls: [choice('animation', 'Animation', 'slide', ['none', 'slide', 'fade'])],
+    attrs: [
+      ['animation', 'slide'],
+      ['duration', '400'],
+    ],
+    controls: [
+      choice('animation', 'Animation', 'slide', ['none', 'slide', 'fade']),
+    ],
     setup: (el, _t, v) => {
       el.animation = String(v.animation ?? 'slide');
     },
@@ -105,14 +146,20 @@ const features: Feature[] = [
   {
     title: 'Tooltips and helper hints',
     text: 'A tooltip shows on hover and helpText stays visible below.',
-    attrs: [['tooltip', 'Turns on sync'], ['help-text', 'Changes apply immediately.']],
+    attrs: [
+      ['tooltip', 'Turns on sync'],
+      ['help-text', 'Changes apply immediately.'],
+    ],
   },
 ];
 
 export function switchAppearanceExample(featureId: string): Example {
   const index = Number(featureId.slice(-2)) - 1;
   const feature = features[index];
-  if (!feature || featureId !== `SWIT-A03-F${String(index + 1).padStart(2, '0')}`)
+  if (
+    !feature ||
+    featureId !== `SWIT-A03-F${String(index + 1).padStart(2, '0')}`
+  )
     throw new Error(`Unknown switch appearance feature: ${featureId}`);
   return switchExample(
     {

@@ -51,7 +51,7 @@ type NativeElement = HTMLElement & {
   shape?: 'pill' | 'square' | 'rounded';
   thumbTemplate?: ((state: string) => string) | undefined;
   loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented';
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
   options?: string;
   animation?: 'none' | 'slide' | 'fade';
   duration?: number;
@@ -70,6 +70,24 @@ type NativeElement = HTMLElement & {
   schedule?: string;
   autoOff?: number;
   autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -87,6 +105,46 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  renderBudget?: number;
+  maxPoints?: number;
+  emptyContent?: string;
+  resizeMode?: 'none' | 'auto';
+  minSize?: number;
+  showDiagnostics?: boolean;
+  clock?: (() => number) | undefined;
+  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
+  customAdapter?:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 export const WarSwitch = defineComponent({
@@ -155,7 +213,9 @@ export const WarSwitch = defineComponent({
     },
     loading: { type: Boolean, default: undefined },
     variant: {
-      type: null as unknown as PropType<'switch' | 'row' | 'segmented'>,
+      type: null as unknown as PropType<
+        'switch' | 'row' | 'segmented' | 'cell'
+      >,
     },
     options: String,
     animation: { type: null as unknown as PropType<'none' | 'slide' | 'fade'> },
@@ -179,6 +239,32 @@ export const WarSwitch = defineComponent({
     schedule: String,
     autoOff: Number,
     autosave: String,
+    submitAs: {
+      type: null as unknown as PropType<'mapped' | 'boolean' | 'onoff'>,
+    },
+    pattern: {
+      type: null as unknown as PropType<
+        '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device'
+      >,
+    },
+    conflict: { type: null as unknown as PropType<'server' | 'local' | 'ask'> },
+    trackHistory: { type: Boolean, default: undefined },
+    testing: { type: Boolean, default: undefined },
+    persistKey: String,
+    syncTabs: { type: Boolean, default: undefined },
+    offlineQueue: { type: Boolean, default: undefined },
+    optimistic: { type: Boolean, default: undefined },
+    ssr: { type: Boolean, default: undefined },
+    progressive: { type: Boolean, default: undefined },
+    conflictRule: {
+      type: null as unknown as PropType<'stored' | 'default' | 'newest'>,
+    },
+    updatedAt: Number,
+    lazyParts: { type: Boolean, default: undefined },
+    print: { type: Boolean, default: undefined },
+    failSafe: { type: null as unknown as PropType<'' | 'on' | 'off'> },
+    timeZone: String,
+    locale: String,
     keymap: String,
     enterToggles: { type: Boolean, default: undefined },
     draggable: { type: Boolean, default: undefined },
@@ -204,8 +290,90 @@ export const WarSwitch = defineComponent({
         'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
       >,
     },
+    renderBudget: Number,
+    maxPoints: Number,
+    emptyContent: String,
+    resizeMode: { type: null as unknown as PropType<'none' | 'auto'> },
+    minSize: Number,
+    showDiagnostics: { type: Boolean, default: undefined },
+    clock: { type: null as unknown as PropType<(() => number) | undefined> },
+    adapter: {
+      type: null as unknown as PropType<
+        'boolean' | 'number' | 'yesno' | 'onoff'
+      >,
+    },
+    customAdapter: {
+      type: null as unknown as PropType<
+        | {
+            toModel(data: unknown): boolean;
+            fromModel(checked: boolean): unknown;
+          }
+        | undefined
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<{ [key: string]: string } | undefined>,
+    },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    count: { type: null as unknown as PropType<number | undefined> },
+    countForms: {
+      type: null as unknown as PropType<
+        { [category: string]: string } | undefined
+      >,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    calendar: String,
+    numberingSystem: String,
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    amount: { type: null as unknown as PropType<number | undefined> },
+    currency: String,
+    unit: String,
+    collator: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    lineHeight: Number,
+    theme: {
+      type: null as unknown as PropType<
+        '' | 'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    brand: String,
+    palette: String,
+    fontScale: Number,
+    tokens: {
+      type: null as unknown as PropType<{ [name: string]: string } | undefined>,
+    },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'state' | 'verbose'>,
+    },
+    textAlternative: { type: Boolean, default: undefined },
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
   },
   emits: {
+    key: (event: CustomEvent<{ key: string; action: string }>) =>
+      event instanceof CustomEvent,
+    announce: (event: CustomEvent<{ message: string }>) =>
+      event instanceof CustomEvent,
+    error: (
+      event: CustomEvent<{ source: string; message: string; error: unknown }>,
+    ) => event instanceof CustomEvent,
+    resize: (event: CustomEvent<{ compact: boolean; width: number }>) =>
+      event instanceof CustomEvent,
+    localechange: (event: CustomEvent<{ locale: string }>) =>
+      event instanceof CustomEvent,
     change: (
       event: CustomEvent<{
         checked: boolean;
@@ -305,6 +473,28 @@ export const WarSwitch = defineComponent({
         if (props.schedule !== undefined) node.schedule = props.schedule;
         if (props.autoOff !== undefined) node.autoOff = props.autoOff;
         if (props.autosave !== undefined) node.autosave = props.autosave;
+        if (props.submitAs !== undefined) node.submitAs = props.submitAs;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.conflict !== undefined) node.conflict = props.conflict;
+        if (props.trackHistory !== undefined)
+          node.trackHistory = props.trackHistory;
+        if (props.testing !== undefined) node.testing = props.testing;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.syncTabs !== undefined) node.syncTabs = props.syncTabs;
+        if (props.offlineQueue !== undefined)
+          node.offlineQueue = props.offlineQueue;
+        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
+        if (props.ssr !== undefined) node.ssr = props.ssr;
+        if (props.progressive !== undefined)
+          node.progressive = props.progressive;
+        if (props.conflictRule !== undefined)
+          node.conflictRule = props.conflictRule;
+        if (props.updatedAt !== undefined) node.updatedAt = props.updatedAt;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.print !== undefined) node.print = props.print;
+        if (props.failSafe !== undefined) node.failSafe = props.failSafe;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.locale !== undefined) node.locale = props.locale;
         if (props.keymap !== undefined) node.keymap = props.keymap;
         if (props.enterToggles !== undefined)
           node.enterToggles = props.enterToggles;
@@ -327,6 +517,53 @@ export const WarSwitch = defineComponent({
           node.touchTarget = props.touchTarget;
         if (props.size !== undefined) node.size = props.size;
         if (props.tone !== undefined) node.tone = props.tone;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.showDiagnostics !== undefined)
+          node.showDiagnostics = props.showDiagnostics;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.customAdapter !== undefined)
+          node.customAdapter = props.customAdapter;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.count !== undefined) node.count = props.count;
+        if (props.countForms !== undefined) node.countForms = props.countForms;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
       },
       { flush: 'post' },
     );
@@ -337,6 +574,31 @@ export const WarSwitch = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-key': (
+            event: CustomEvent<{ key: string; action: string }>,
+          ) => {
+            emit('key', event);
+          },
+          'on:war-announce': (event: CustomEvent<{ message: string }>) => {
+            emit('announce', event);
+          },
+          'on:war-error': (
+            event: CustomEvent<{
+              source: string;
+              message: string;
+              error: unknown;
+            }>,
+          ) => {
+            emit('error', event);
+          },
+          'on:war-resize': (
+            event: CustomEvent<{ compact: boolean; width: number }>,
+          ) => {
+            emit('resize', event);
+          },
+          'on:war-localechange': (event: CustomEvent<{ locale: string }>) => {
+            emit('localechange', event);
+          },
           'on:war-change': (
             event: CustomEvent<{
               checked: boolean;
@@ -371,7 +633,23 @@ export const WarSwitch = defineComponent({
             emit('group-change', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['description']
+            ? h(
+                'span',
+                { slot: 'description', style: 'display: contents' },
+                slots['description']?.(),
+              )
+            : null,
+          slots['help']
+            ? h(
+                'span',
+                { slot: 'help', style: 'display: contents' },
+                slots['help']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

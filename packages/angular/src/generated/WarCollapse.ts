@@ -285,69 +285,65 @@ export class WarCollapse {
   readonly autoToggle = input<boolean>();
   readonly printExpand = input<boolean>();
   readonly validation = input<number | undefined>();
-  readonly beforeToggle =
-    output<
-      CustomEvent<{
-        open: boolean;
-        previous: boolean;
-        source:
-          | 'trigger'
-          | 'method'
-          | 'property'
-          | 'hover'
-          | 'focus'
-          | 'hash'
-          | 'outside'
-          | 'keyboard'
-          | 'reset';
-      }>
-    >();
-  readonly toggleRequest =
-    output<
-      CustomEvent<{
-        open: boolean;
-        previous: boolean;
-        source:
-          | 'trigger'
-          | 'method'
-          | 'property'
-          | 'hover'
-          | 'focus'
-          | 'hash'
-          | 'outside'
-          | 'keyboard'
-          | 'reset';
-      }>
-    >();
-  readonly toggle =
-    output<
-      CustomEvent<{
-        open: boolean;
-        previous: boolean;
-        source:
-          | 'trigger'
-          | 'method'
-          | 'property'
-          | 'hover'
-          | 'focus'
-          | 'hash'
-          | 'outside'
-          | 'keyboard'
-          | 'reset';
-      }>
-    >();
+  readonly beforeToggle = output<
+    CustomEvent<{
+      open: boolean;
+      previous: boolean;
+      source:
+        | 'trigger'
+        | 'method'
+        | 'property'
+        | 'hover'
+        | 'focus'
+        | 'hash'
+        | 'outside'
+        | 'keyboard'
+        | 'reset';
+    }>
+  >();
+  readonly toggleRequest = output<
+    CustomEvent<{
+      open: boolean;
+      previous: boolean;
+      source:
+        | 'trigger'
+        | 'method'
+        | 'property'
+        | 'hover'
+        | 'focus'
+        | 'hash'
+        | 'outside'
+        | 'keyboard'
+        | 'reset';
+    }>
+  >();
+  readonly toggle = output<
+    CustomEvent<{
+      open: boolean;
+      previous: boolean;
+      source:
+        | 'trigger'
+        | 'method'
+        | 'property'
+        | 'hover'
+        | 'focus'
+        | 'hash'
+        | 'outside'
+        | 'keyboard'
+        | 'reset';
+    }>
+  >();
   readonly key = output<CustomEvent<{ key: string; action: string }>>();
   readonly changeSummary = output<CustomEvent<{ summary: string }>>();
   readonly navigate =
     output<CustomEvent<{ key: string; move: 'previous' | 'next' }>>();
-  readonly localeChange =
-    output<
-      CustomEvent<{
-        locale: string;
-        previous: string;
-        direction: 'ltr' | 'rtl';
-      }>
-    >();
+  readonly localeChange = output<
+    CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>
+  >();
   readonly collapseChange = output<CustomEvent<unknown>>();
   readonly collapseInteraction = output<CustomEvent<unknown>>();
 

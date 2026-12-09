@@ -18,9 +18,11 @@
  */
 import {
   DEFAULT_OPTIONS,
+  diffOptions,
   mergeOptions,
   sanitizeOptions,
   sanitizeResponsive,
+  type OptionChange,
   type RegionContent,
   type RegionName,
   type RegionRenderContext,
@@ -30,7 +32,9 @@ import {
 } from './options.js';
 import { normalizeBreakpoints, pickBreakpoint, type Breakpoint } from './breakpoints.js';
 import { parseLength } from './length.js';
-import { resolveSizing } from './sizing.js';
+import { Disposer, Emitter, nextInstanceId } from './lifecycle.js';
+import { buildLayoutReport, type LayoutReport } from './layout-report.js';
+import { printSizing, resolveSizing } from './sizing.js';
 import { resolveStickyOffset, stickyTops, type StickyRegion } from './sticky.js';
 import {
   clampTime,
@@ -61,14 +65,40 @@ export type {
 
 export interface WarCalendarEventMap {
   regionvisibilitychange: { region: RegionName; visible: boolean };
-  error: { region: RegionName; error: unknown };
-  resize: { width: number; height: number };
+  error: { region?: RegionName; event?: string; error: unknown };
+  resize: {
+    width: number;
+    height: number;
+    previousWidth: number;
+    previousHeight: number;
+    breakpoint: string | null;
+  };
   contentheight: { height: number };
   breakpointchange: { from: string | null; to: string };
   optionsresolved: { breakpoint: string | null; options: ResolvedWarCalendarOptions };
   scroll: { top: number; left: number; range: { start: string; end: string } | null };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
+  beforemount: Record<string, never>;
+  mount: Record<string, never>;
+  /** Return `false` from a handler to cancel the update. */
+  beforeupdate: { changes: Record<string, OptionChange> };
+  update: { changes: Record<string, OptionChange> };
+  beforedestroy: Record<string, never>;
+  destroy: Record<string, never>;
+  layoutdeferred: Record<string, never>;
+  firstpaint: { breakpoint: string | null; width: number; height: number };
+  beforeprint: Record<string, never>;
+  afterprint: Record<string, never>;
 }
+
+export interface LayoutDebugOverlay {
+  update(report: LayoutReport): void;
+  dispose(): void;
+}
+
+const DENSITY_SCALE = { compact: 0.75, normal: 1, comfortable: 1.25 } as const;
+const DENSITY_PADDING = { compact: '0.25rem', normal: '0.5rem', comfortable: '0.75rem' } as const;
+const DESTROYED = 'WarCalendar: the instance was destroyed; method calls are ignored.';
 
 const REGIONS = ['header', 'toolbar', 'body', 'footer'] as const;
 
@@ -179,12 +209,50 @@ export class WarCalendar {
   private geometry: SlotGeometry;
   private pendingScroll: (() => void) | undefined;
   private queuedScroll: (() => void) | undefined;
-  private observer: ResizeObserver | undefined;
-  private win: Window | undefined;
   private readonly warned = new Set<string>();
   private readonly entries = new Map<RegionName, RegionEntry>();
   private readonly applied = new Map<RegionName, boolean>();
-  private readonly listeners = new Map<string, Set<(detail: never) => void>>();
+  private readonly emitter = new Emitter<WarCalendarEventMap>((error, type) => {
+    if (type === 'error' || !this.emit('error', { event: String(type), error })) {
+      console.error(error);
+    }
+  });
+  private readonly disposer = new Disposer();
+  private readonly id: string;
+  private destroyed = false;
+  private committed: ResolvedWarCalendarOptions;
+  private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
+  private flushing = false;
+  private reflush = false;
+  private batching = 0;
+  private deferred = false;
+  private firstPainted = false;
+  private printing = false;
+  private printSaved: { top: number; left: number } | undefined;
+  private busy = false;
+  private skeleton: HTMLElement | undefined;
+  private debug: LayoutDebugOverlay | undefined;
+  private themeClass: string | null = null;
+  private hostSnapshot:
+    | { children: ChildNode[]; attributes: [string, string][] }
+    | undefined;
+  private observeHandles: { dispose(): void }[] = [];
+  private static readonly registry = new Set<WarCalendar>();
+  private static debugFactory:
+    | ((root: HTMLElement) => LayoutDebugOverlay)
+    | undefined;
+
+  /** All live instances; empty unless `WarCalendar.development` is on. */
+  static get instances(): readonly WarCalendar[] {
+    return WarCalendar.development ? [...WarCalendar.registry] : [];
+  }
+
+  /** Registers the layout debug overlay (see `enableLayoutDebug`). */
+  static registerDebugOverlay(
+    factory: (root: HTMLElement) => LayoutDebugOverlay,
+  ): void {
+    WarCalendar.debugFactory = factory;
+  }
 
   constructor(
     el: HTMLElement | string | null | undefined,
@@ -195,6 +263,27 @@ export class WarCalendar {
     this.resolved = DEFAULT_OPTIONS;
     this.geometry = { slotMinutes: 30, slotHeight: 24 };
     this.recompute();
+    this.committed = this.resolved;
+    this.id = nextInstanceId(this.resolved.idPrefix);
+    WarCalendar.registry.add(this);
+  }
+
+  /** Unique id of this instance, used as the prefix of every generated DOM id. */
+  get instanceId(): string {
+    return this.id;
+  }
+
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
+
+  /** Live counts of acquired resources; all zero after `destroy()`. */
+  get resources(): { listeners: number; observers: number; timers: number } {
+    return {
+      listeners: this.disposer.count('listener') + this.emitter.listenerCount(),
+      observers: this.disposer.count('observer'),
+      timers: this.disposer.count('timer'),
+    };
   }
 
   /** The currently resolved options. */
@@ -222,6 +311,7 @@ export class WarCalendar {
   }
 
   mount(): void {
+    if (!this.alive()) return;
     if (this.root) {
       if (WarCalendar.development) {
         console.warn(
@@ -230,42 +320,211 @@ export class WarCalendar {
       }
       return;
     }
-    const root = this.el.ownerDocument.createElement('div');
+    this.committed = this.resolved;
+    this.emitter.emit('beforemount', {});
+    if (this.destroyed) return;
+    const host = this.el;
+    if (this.resolved.restoreHost) {
+      this.hostSnapshot = {
+        children: [...host.childNodes],
+        attributes: [...host.attributes].map((a) => [a.name, a.value]),
+      };
+    }
+    host.setAttribute('data-war-calendar', this.id);
+    const root = host.ownerDocument.createElement('div');
     root.className = WarCalendar.rootClassName;
+    root.dataset.instance = this.id;
     root.setAttribute('role', 'region');
     root.style.setProperty('display', 'flex');
     root.style.setProperty('flex-direction', 'column');
     root.style.setProperty('box-sizing', 'border-box');
+    root.style.setProperty('position', 'relative');
     this.root = root;
-    this.el.append(root);
-    this.checkParent();
-    this.layout();
-    this.updateSize();
-    this.observe();
-    this.queuedScroll?.();
-    this.queuedScroll = undefined;
+    if (this.resolved.visibilityStrategy === 'measure-then-show') {
+      root.style.setProperty('visibility', 'hidden');
+    }
+    host.append(root);
+    if (this.resolved.deferLayoutWhenHidden && this.isHidden()) {
+      this.deferred = true;
+      this.observe();
+      this.emitter.emit('layoutdeferred', {});
+    } else if (this.resolved.visibilityStrategy === 'immediate') {
+      this.layout();
+      this.observe();
+      this.sizeFrame = this.raf(() => {
+        this.sizeFrame = undefined;
+        this.finishFirstLayout();
+      });
+    } else {
+      this.firstLayout();
+    }
+    this.emitter.emit('mount', {});
   }
 
+  private firstLayout(): void {
+    this.checkParent();
+    this.layout();
+    this.finishFirstLayout();
+    this.observe();
+  }
+
+  private finishFirstLayout(): void {
+    const root = this.root;
+    if (!root) return;
+    this.updateSize();
+    root.style.removeProperty('visibility');
+    this.queuedScroll?.();
+    this.queuedScroll = undefined;
+    this.startReady();
+    if (!this.firstPainted) {
+      this.firstPainted = true;
+      this.raf(() =>
+        this.raf(() => {
+          const rect = root.getBoundingClientRect();
+          this.emitter.emit('firstpaint', {
+            breakpoint: this.activeBp,
+            width: rect.width,
+            height: rect.height,
+          });
+        }),
+      );
+    }
+  }
+
+  private isHidden(): boolean {
+    const rect = this.el.getBoundingClientRect();
+    return rect.width === 0 && rect.height === 0;
+  }
+
+  /** Shows the skeleton while `whenReady` is pending, after `placeholderMinDuration`. */
+  private startReady(): void {
+    const o = this.resolved;
+    const root = this.root;
+    if (!root || !o.whenReady || this.busy) return;
+    let pending: Promise<unknown>;
+    try {
+      pending = Promise.resolve(o.whenReady());
+    } catch (error) {
+      this.report(undefined, error);
+      return;
+    }
+    this.busy = true;
+    root.setAttribute('aria-busy', 'true');
+    const timer = this.delay(o.placeholderMinDuration, () => this.showSkeleton());
+    const done = () => {
+      timer.cancel();
+      if (!this.root || this.root !== root) return;
+      this.busy = false;
+      this.skeleton?.remove();
+      this.skeleton = undefined;
+      root.setAttribute('aria-busy', 'false');
+    };
+    pending.then(done, (error: unknown) => {
+      this.report(undefined, error);
+      done();
+    });
+  }
+
+  private showSkeleton(): void {
+    const root = this.root;
+    const placeholder = this.resolved.placeholder;
+    if (!root || !this.busy || !placeholder) return;
+    const doc = root.ownerDocument;
+    const skeleton = doc.createElement('div');
+    skeleton.className = 'war-calendar__placeholder';
+    skeleton.setAttribute('aria-hidden', 'true');
+    skeleton.style.cssText =
+      'position:absolute;inset:0;z-index:20;overflow:hidden;background:var(--war-cal-bg,Canvas);color:inherit';
+    const rect = root.getBoundingClientRect();
+    if (typeof placeholder === 'function') {
+      skeleton.append(placeholder({ width: rect.width, height: rect.height }));
+    } else {
+      const bar = doc.createElement('div');
+      bar.style.cssText =
+        'position:absolute;inset:0.5rem;background:color-mix(in srgb, currentColor 12%, transparent);border-radius:0.25rem';
+      skeleton.append(bar);
+      const reduced = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced && typeof bar.animate === 'function') {
+        bar.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 900, iterations: Infinity, direction: 'alternate' });
+      }
+    }
+    root.append(skeleton);
+    this.skeleton = skeleton;
+  }
+
+  /** Removes the calendar DOM and releases everything; the instance can be mounted again. */
   unmount(): void {
-    this.frame?.cancel();
+    this.teardown();
+  }
+
+  private teardown(): void {
+    this.disposer.disposeAll();
+    this.observeHandles = [];
     this.frame = undefined;
-    this.sizeFrame?.cancel();
     this.sizeFrame = undefined;
-    this.scrollFrame?.cancel();
     this.scrollFrame = undefined;
-    this.observer?.disconnect();
-    this.observer = undefined;
-    this.win?.removeEventListener('resize', this.onWindowResize);
-    this.win = undefined;
+    this.debug = undefined;
     this.root?.remove();
     this.root = undefined;
     this.live = undefined;
+    this.skeleton = undefined;
+    this.busy = false;
+    this.deferred = false;
+    this.printing = false;
     this.entries.clear();
     this.applied.clear();
     this.lastSize = undefined;
     this.activeBp = null;
     this.viewKey = undefined;
     this.pendingScroll = undefined;
+    this.snapshot = undefined;
+    this.el.removeAttribute('data-war-calendar');
+    const saved = this.hostSnapshot;
+    if (saved) {
+      this.hostSnapshot = undefined;
+      for (const attr of [...this.el.attributes]) {
+        if (!saved.attributes.some(([name]) => name === attr.name)) this.el.removeAttribute(attr.name);
+      }
+      for (const [name, value] of saved.attributes) this.el.setAttribute(name, value);
+      this.el.replaceChildren(...saved.children);
+    }
+  }
+
+  /**
+   * Terminal teardown: observers, listeners, frames and timers are released,
+   * the DOM is removed and no events fire afterwards. Later calls are no-ops.
+   */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.emitter.emit('beforedestroy', {});
+    this.teardown();
+    this.destroyed = true;
+    this.emitter.emit('destroy', {});
+    this.emitter.close();
+    WarCalendar.registry.delete(this);
+  }
+
+  private alive(): boolean {
+    if (!this.destroyed) return true;
+    this.warnOnce(DESTROYED);
+    return false;
+  }
+
+  /** Current value of an option after all layers are merged. */
+  getOption<K extends keyof ResolvedWarCalendarOptions>(key: K): ResolvedWarCalendarOptions[K] {
+    return this.resolved[key];
+  }
+
+  /** Runs `fn` and applies every option change it makes in one render. */
+  batch(fn: () => void): void {
+    if (!this.alive()) return;
+    this.batching += 1;
+    try {
+      fn();
+    } finally {
+      this.batching -= 1;
+    }
+    if (this.batching === 0) this.flush();
   }
 
   /**
@@ -273,45 +532,98 @@ export class WarCalendar {
    * `pinned: true` the options outrank breakpoint overrides.
    */
   setOptions(options: WarCalendarOptions, flags: { pinned?: boolean } = {}): void {
+    if (!this.alive()) return;
     const clean = sanitizeOptions(options as Record<string, unknown>, warn);
+    this.snapshot ??= { base: this.baseInput, pinned: this.pinnedInput };
     if (flags.pinned) this.pinnedInput = mergeOptions(this.pinnedInput, clean);
     else this.baseInput = mergeOptions(this.baseInput, clean);
     this.recompute();
-    this.schedule();
+    if (!this.root) {
+      this.committed = this.resolved;
+      this.snapshot = undefined;
+      return;
+    }
+    if (Object.keys(diffOptions(this.committed, this.resolved)).length === 0) {
+      this.snapshot = undefined;
+      return;
+    }
+    if (this.batching === 0) this.schedule();
   }
 
   /** Applies pending option changes synchronously. */
   flush(): void {
+    if (!this.alive()) return;
     this.frame?.cancel();
     this.frame = undefined;
-    if (!this.root) return;
+    if (!this.root || this.deferred) return;
+    if (this.flushing) {
+      this.reflush = true;
+      return;
+    }
+    this.flushing = true;
+    try {
+      do {
+        this.reflush = false;
+        this.flushOnce();
+      } while (this.reflush && !this.destroyed);
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  private flushOnce(): void {
+    const changes = diffOptions(this.committed, this.resolved);
+    const changed = Object.keys(changes).length > 0;
+    if (changed) {
+      const { cancelled } = this.emitter.emit('beforeupdate', { changes });
+      if (this.destroyed) return;
+      if (cancelled) {
+        if (this.snapshot) {
+          this.baseInput = this.snapshot.base;
+          this.pinnedInput = this.snapshot.pinned;
+        }
+        this.snapshot = undefined;
+        this.recompute();
+        this.committed = this.resolved;
+        return;
+      }
+    }
+    this.snapshot = undefined;
+    this.committed = this.resolved;
     this.layout();
+    if (changed) this.observe();
     this.updateSize();
+    if (changed) this.emitter.emit('update', { changes });
   }
 
   /** Re-renders the body (for example after a data refresh), keeping the scroll policy. */
   refresh(): void {
+    if (!this.alive()) return;
     const body = this.entries.get('body');
     if (body) this.entries.set('body', { inputs: [Symbol('refresh')], element: body.element });
     this.flush();
   }
 
   setView(view: 'month' | 'week' | 'day'): void {
+    if (!this.alive()) return;
     this.setOptions({ view }, { pinned: true });
     this.flush();
   }
 
   goTo(date: Date): void {
+    if (!this.alive()) return;
     this.viewDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     this.flush();
   }
 
   next(): void {
+    if (!this.alive()) return;
     this.viewDate = shiftDate(this.viewDate, this.resolved.view, 1);
     this.flush();
   }
 
   prev(): void {
+    if (!this.alive()) return;
     this.viewDate = shiftDate(this.viewDate, this.resolved.view, -1);
     this.flush();
   }
@@ -335,6 +647,7 @@ export class WarCalendar {
 
   /** Scrolls the scroll container. Queued until mount when called earlier. */
   scrollTo(options: ScrollToOptions): void {
+    if (!this.alive()) return;
     if (!this.root) {
       this.queuedScroll = () => this.scrollTo(options);
       return;
@@ -343,12 +656,13 @@ export class WarCalendar {
     if (!scroller) return;
     const target: ScrollToOptions = {};
     if (options.top !== undefined) target.top = options.top;
-    if (options.left !== undefined) target.left = options.left;
+    const rtl = this.direction() === 'rtl';
+    if (options.left !== undefined) target.left = rtl ? -options.left : options.left;
     target.behavior = this.behavior(options.behavior);
     if (typeof scroller.scrollTo === 'function') scroller.scrollTo(target);
     else {
       if (options.top !== undefined) scroller.scrollTop = options.top;
-      if (options.left !== undefined) scroller.scrollLeft = options.left;
+      if (options.left !== undefined) scroller.scrollLeft = rtl ? -options.left : options.left;
     }
   }
 
@@ -357,6 +671,7 @@ export class WarCalendar {
     time: string | number | Date,
     options: { behavior?: 'auto' | 'smooth' | 'instant' } = {},
   ): void {
+    if (!this.alive()) return;
     if (!this.root) {
       this.queuedScroll = () => this.scrollToTime(time, options);
       return;
@@ -373,6 +688,7 @@ export class WarCalendar {
 
   /** Scrolls the column (time views) or row (month view) of a date into view. */
   scrollToDate(date: Date, options: { behavior?: 'auto' | 'smooth' | 'instant' } = {}): void {
+    if (!this.alive()) return;
     if (!this.root) {
       this.queuedScroll = () => this.scrollToDate(date, options);
       return;
@@ -382,7 +698,11 @@ export class WarCalendar {
     if (!body || !cell) return;
     const head = this.columnsHeight();
     if (isTimeGrid(this.resolved.view)) {
-      this.scrollTo({ left: Math.max(cell.offsetLeft - head, 0), behavior: options.behavior });
+      const start =
+        this.direction() === 'rtl'
+          ? body.scrollWidth - cell.offsetLeft - cell.offsetWidth
+          : cell.offsetLeft;
+      this.scrollTo({ left: Math.max(start - head, 0), behavior: options.behavior });
     } else {
       this.scrollTo({ top: Math.max(cell.offsetTop - head, 0), behavior: options.behavior });
     }
@@ -390,17 +710,25 @@ export class WarCalendar {
 
   on<K extends keyof WarCalendarEventMap>(
     type: K,
-    listener: (detail: WarCalendarEventMap[K]) => void,
+    listener: (detail: WarCalendarEventMap[K]) => unknown,
   ): () => void {
-    let set = this.listeners.get(type);
-    if (!set) {
-      set = new Set();
-      this.listeners.set(type, set);
-    }
-    set.add(listener);
-    return () => {
-      set.delete(listener);
-    };
+    if (!this.alive()) return () => {};
+    return this.emitter.on(type, listener);
+  }
+
+  off<K extends keyof WarCalendarEventMap>(
+    type: K,
+    listener: (detail: WarCalendarEventMap[K]) => unknown,
+  ): void {
+    this.emitter.off(type, listener);
+  }
+
+  once<K extends keyof WarCalendarEventMap>(
+    type: K,
+    listener: (detail: WarCalendarEventMap[K]) => unknown,
+  ): () => void {
+    if (!this.alive()) return () => {};
+    return this.emitter.once(type, listener);
   }
 
   /**
@@ -408,10 +736,18 @@ export class WarCalendar {
    * automatically when the root or the window resizes.
    */
   updateSize(): void {
+    if (!this.alive()) return;
     const root = this.root;
     if (!root) return;
+    if (this.deferred) {
+      if (this.isHidden()) return;
+      this.deferred = false;
+      this.firstLayout();
+      return;
+    }
     this.sizeFrame?.cancel();
     this.sizeFrame = undefined;
+    this.applyDirection(root);
     let width = this.measureWidth(root);
     let reevaluations = 0;
     for (;;) {
@@ -423,9 +759,11 @@ export class WarCalendar {
       width = this.measureWidth(root);
     }
     this.applySizing(root, width);
+    this.applyTheme(root);
     this.applySticky(root);
     this.applyShadow();
     this.reportSize(root);
+    this.syncDebug();
     const pending = this.pendingScroll;
     this.pendingScroll = undefined;
     pending?.();
@@ -435,16 +773,7 @@ export class WarCalendar {
     type: K,
     detail: WarCalendarEventMap[K],
   ): boolean {
-    const set = this.listeners.get(type);
-    if (!set) return false;
-    for (const listener of [...set]) {
-      try {
-        (listener as (detail: WarCalendarEventMap[K]) => void)(detail);
-      } catch (error) {
-        console.error(error);
-      }
-    }
-    return set.size > 0;
+    return this.emitter.emit(type, detail).handled > 0;
   }
 
   private warnOnce(message: string): void {
@@ -455,12 +784,28 @@ export class WarCalendar {
 
   private raf(run: () => void): { cancel(): void } {
     const g = globalThis;
+    let handle!: { dispose(): void; release(): void };
+    const fire = () => {
+      handle.release();
+      run();
+    };
     if (typeof g.requestAnimationFrame === 'function') {
-      const id = g.requestAnimationFrame(run);
-      return { cancel: () => g.cancelAnimationFrame(id) };
+      const id = g.requestAnimationFrame(fire);
+      handle = this.disposer.add('timer', () => g.cancelAnimationFrame(id));
+    } else {
+      const id = setTimeout(fire, 0);
+      handle = this.disposer.add('timer', () => clearTimeout(id));
     }
-    const id = setTimeout(run, 0);
-    return { cancel: () => clearTimeout(id) };
+    return { cancel: () => handle.dispose() };
+  }
+
+  private delay(ms: number, run: () => void): { cancel(): void } {
+    const id = setTimeout(() => {
+      handle.release();
+      run();
+    }, ms);
+    const handle = this.disposer.add('timer', () => clearTimeout(id));
+    return { cancel: () => handle.dispose() };
   }
 
   private schedule(): void {
@@ -469,25 +814,53 @@ export class WarCalendar {
   }
 
   private scheduleSize(): void {
-    if (!this.root || this.sizeFrame || this.frame) return;
-    this.sizeFrame = this.raf(() => {
+    if (!this.root || this.destroyed) return;
+    const run = () => {
       this.sizeFrame = undefined;
       this.updateSize();
-    });
+    };
+    const wait = this.resolved.resizeDebounce;
+    if (wait > 0) {
+      this.sizeFrame?.cancel();
+      this.sizeFrame = this.delay(wait, run);
+      return;
+    }
+    if (this.sizeFrame || this.frame) return;
+    this.sizeFrame = this.raf(run);
   }
 
   private readonly onWindowResize = (): void => this.scheduleSize();
+  private readonly onBeforePrint = (): void => this.enterPrintLayout();
+  private readonly onAfterPrint = (): void => this.exitPrintLayout();
 
+  /** (Re)creates the resize observer and window listeners the options call for. */
   private observe(): void {
+    for (const handle of this.observeHandles) handle.dispose();
+    this.observeHandles = [];
     const root = this.root;
     if (!root) return;
+    const o = this.resolved;
+    const watchHost = this.deferred || o.deferLayoutWhenHidden;
     const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
-    if (Observer) {
-      this.observer = new Observer(() => this.scheduleSize());
-      this.observer.observe(root);
+    if (Observer && (o.autoResize || watchHost)) {
+      const observer = new Observer(() => this.scheduleSize());
+      observer.observe(root);
+      if (watchHost) observer.observe(this.el);
+      this.observeHandles.push(this.disposer.add('observer', () => observer.disconnect()));
     }
-    this.win = this.el.ownerDocument.defaultView ?? undefined;
-    this.win?.addEventListener('resize', this.onWindowResize);
+    const win = this.el.ownerDocument.defaultView;
+    if (!win) return;
+    const listen = (type: string, handler: () => void) => {
+      win.addEventListener(type, handler);
+      this.observeHandles.push(
+        this.disposer.add('listener', () => win.removeEventListener(type, handler)),
+      );
+    };
+    if (o.autoResize || watchHost) listen('resize', this.onWindowResize);
+    if (o.printMode === 'auto') {
+      listen('beforeprint', this.onBeforePrint);
+      listen('afterprint', this.onAfterPrint);
+    }
   }
 
   // ---- options -------------------------------------------------------
@@ -518,7 +891,8 @@ export class WarCalendar {
       const win = this.el.ownerDocument.defaultView;
       return win ? win.innerWidth : null;
     }
-    return root.getBoundingClientRect().width;
+    const width = root.getBoundingClientRect().width;
+    return width === 0 && this.resolved.initialWidth !== null ? this.resolved.initialWidth : width;
   }
 
   private breakpointFor(width: number | null): string | null {
@@ -558,11 +932,20 @@ export class WarCalendar {
   }
 
   private applySizing(root: HTMLElement, width: number | null): void {
-    const sizing = resolveSizing(this.resolved, width);
+    const sizing = this.printing ? printSizing() : resolveSizing(this.resolved, width);
     for (const message of sizing.warnings) this.warnOnce(message);
     for (const [key, value] of Object.entries(sizing.root)) {
       if (value === '') root.style.removeProperty(key);
       else root.style.setProperty(key, value);
+    }
+    const initialHeight = this.resolved.initialHeight;
+    if (
+      initialHeight !== null &&
+      !this.printing &&
+      this.resolved.sizing === 'fill' &&
+      this.el.getBoundingClientRect().height === 0
+    ) {
+      root.style.setProperty('block-size', `${initialHeight}px`);
     }
     const body = this.entries.get('body')?.element;
     if (body) {
@@ -590,7 +973,12 @@ export class WarCalendar {
     }
     if (!previous) return;
     if (previous.width !== size.width || previous.height !== size.height) {
-      this.emit('resize', size);
+      this.emit('resize', {
+        ...size,
+        previousWidth: previous.width,
+        previousHeight: previous.height,
+        breakpoint: this.activeBp,
+      });
       if (this.resolved.sizing === 'auto' && previous.height !== size.height) {
         this.emit('contentheight', { height: size.height });
       }
@@ -623,7 +1011,7 @@ export class WarCalendar {
         else cell.style.setProperty('inset-block-start', `${top}px`);
       }
     };
-    if (!o.stickyHeader) {
+    if (!o.stickyHeader || this.printing) {
       setColumns(null);
       return;
     }
@@ -802,7 +1190,7 @@ export class WarCalendar {
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
     if (region === 'body') {
-      inputs.push(period, o.fixedWeeks, o.slotMinutes, o.slotHeight);
+      inputs.push(period, o.fixedWeeks, o.slotMinutes, o.slotHeight, o.density);
     }
     return inputs;
   }
@@ -823,7 +1211,10 @@ export class WarCalendar {
     const key = `${this.resolved.view}:${isoDate(this.viewDate)}`;
     const view = this.resolved.view;
     const oldGeometry = this.geometry;
-    this.geometry = { slotMinutes: this.resolved.slotMinutes, slotHeight: this.resolved.slotHeight };
+    this.geometry = {
+      slotMinutes: this.resolved.slotMinutes,
+      slotHeight: Math.round(this.resolved.slotHeight * DENSITY_SCALE[this.resolved.density]),
+    };
 
     for (const region of REGIONS) {
       const previous = this.entries.get(region);
@@ -906,7 +1297,102 @@ export class WarCalendar {
     if (announcement && this.live) this.live.textContent = announcement;
   }
 
-  private report(region: RegionName, error: unknown): void {
+  private direction(): 'ltr' | 'rtl' {
+    const o = this.resolved.direction;
+    if (o !== 'auto') return o;
+    const attr = this.el.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
+    const fallback = this.el.ownerDocument.documentElement.getAttribute('dir')?.toLowerCase();
+    return (attr === 'ltr' || attr === 'rtl' ? attr : fallback) === 'rtl' ? 'rtl' : 'ltr';
+  }
+
+  private applyDirection(root: HTMLElement): void {
+    const dir = this.direction();
+    if (root.getAttribute('dir') !== dir) root.setAttribute('dir', dir);
+  }
+
+  /** Density, theme class and the --war-cal-* custom property fallbacks. No re-render. */
+  private applyTheme(root: HTMLElement): void {
+    const o = this.resolved;
+    root.dataset.density = o.density;
+    if (this.themeClass !== o.themeClass) {
+      if (this.themeClass) root.classList.remove(this.themeClass);
+      if (o.themeClass) root.classList.add(o.themeClass);
+      this.themeClass = o.themeClass;
+    }
+    root.style.setProperty('background', 'var(--war-cal-body-bg, Canvas)');
+    root.style.setProperty('color', 'var(--war-cal-fg, CanvasText)');
+    root.style.setProperty('border-radius', 'var(--war-cal-radius, 0)');
+    const padding = `var(--war-cal-region-padding, ${DENSITY_PADDING[o.density]})`;
+    for (const name of ['header', 'toolbar', 'footer'] as const) {
+      const el = this.entries.get(name)?.element;
+      if (!el) continue;
+      el.style.setProperty('padding', padding);
+      el.style.setProperty('background', `var(--war-cal-${name}-bg, Canvas)`);
+      if (name === 'toolbar') {
+        el.style.setProperty('display', this.printing && o.printHideToolbar ? 'none' : '');
+      }
+    }
+  }
+
+  /** Expands the body to its full height with no scrollbars, for printing. */
+  enterPrintLayout(): void {
+    if (!this.alive() || !this.root || this.printing) return;
+    const body = this.entries.get('body')?.element;
+    this.printSaved = { top: body?.scrollTop ?? 0, left: body?.scrollLeft ?? 0 };
+    this.emitter.emit('beforeprint', {});
+    this.printing = true;
+    this.updateSize();
+  }
+
+  /** Restores the sizing and scroll position from before `enterPrintLayout()`. */
+  exitPrintLayout(): void {
+    if (!this.alive() || !this.root || !this.printing) return;
+    this.printing = false;
+    this.updateSize();
+    const body = this.entries.get('body')?.element;
+    const saved = this.printSaved;
+    if (body && saved) {
+      body.scrollTop = saved.top;
+      body.scrollLeft = saved.left;
+    }
+    this.emitter.emit('afterprint', {});
+  }
+
+  getLayoutReport(): LayoutReport {
+    const rect = (el: Element | null | undefined) => {
+      const r = el?.getBoundingClientRect();
+      return { width: r?.width ?? 0, height: r?.height ?? 0 };
+    };
+    const regions: Record<string, number> = {};
+    for (const [name, entry] of this.entries) regions[name] = entry.element?.offsetHeight ?? 0;
+    return buildLayoutReport({
+      sizing: this.resolved.sizing,
+      breakpoint: this.activeBp,
+      root: rect(this.root),
+      parent: rect(this.el),
+      regions,
+      hidden: this.deferred,
+    });
+  }
+
+  private syncDebug(): void {
+    const root = this.root;
+    if (!root) return;
+    if (!this.resolved.debugLayout) {
+      this.debug?.dispose();
+      this.debug = undefined;
+      return;
+    }
+    const factory = WarCalendar.debugFactory;
+    if (!factory) {
+      this.warnOnce('WarCalendar: debugLayout needs enableLayoutDebug() from the layout-debug module.');
+      return;
+    }
+    this.debug ??= factory(root);
+    this.debug.update(this.getLayoutReport());
+  }
+
+  private report(region: RegionName | undefined, error: unknown): void {
     if (!this.emit('error', { region, error })) console.error(error);
   }
 
@@ -947,6 +1433,7 @@ export class WarCalendar {
     if (region === 'body') {
       const live = doc.createElement('div');
       live.setAttribute('aria-live', 'polite');
+      live.id = `${this.id}-live`;
       live.style.cssText = VISUALLY_HIDDEN;
       element.append(live);
       this.live = live;
@@ -962,6 +1449,7 @@ export class WarCalendar {
   private defaultTitle(doc: Document): HTMLElement {
     const heading = doc.createElement(`h${this.resolved.headingLevel}`);
     heading.className = 'war-calendar__title';
+    heading.id = `${this.id}-title`;
     heading.textContent = this.title();
     return heading;
   }
@@ -974,8 +1462,9 @@ export class WarCalendar {
       today: new Date(),
       fixedWeeks: o.fixedWeeks,
       slotMinutes: o.slotMinutes,
-      slotHeight: o.slotHeight,
+      slotHeight: this.geometry.slotHeight,
       title: this.title(),
+      id: this.id,
     });
   }
 
@@ -986,9 +1475,7 @@ export class WarCalendar {
     const items = [...toolbar.querySelectorAll<HTMLElement>(FOCUSABLE)];
     const index = items.indexOf(target);
     if (index < 0) return;
-    const rtl =
-      toolbar.ownerDocument.defaultView?.getComputedStyle(toolbar).direction ===
-      'rtl';
+    const rtl = this.direction() === 'rtl';
     let next: number;
     switch (event.key) {
       case 'ArrowRight':

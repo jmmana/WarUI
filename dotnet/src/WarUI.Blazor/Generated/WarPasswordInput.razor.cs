@@ -18,6 +18,13 @@ public partial class WarPasswordInput : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public double? MinLength { get; set; }
+    [Parameter] public double? MaxLength { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? AccessibleName { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public bool? Revealable { get; set; }
@@ -36,12 +43,73 @@ public partial class WarPasswordInput : IAsyncDisposable
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public string? Reason { get; set; }
+    [Parameter] public bool? StrengthMeter { get; set; }
+    [Parameter] public string? MeterStyle { get; set; }
+    [Parameter] public JsonElement? Estimator { get; set; }
+    [Parameter] public bool? ShowRules { get; set; }
+    [Parameter] public bool? RulesOnFocus { get; set; }
+    [Parameter] public string? RequireClasses { get; set; }
+    [Parameter] public JsonElement? Policy { get; set; }
+    [Parameter] public bool? CheckCommon { get; set; }
+    [Parameter] public JsonElement? Blocklist { get; set; }
+    [Parameter] public JsonElement? BreachCheck { get; set; }
+    [Parameter] public bool? CheckPatterns { get; set; }
+    [Parameter] public JsonElement? PersonalData { get; set; }
+    [Parameter] public bool? ShowEstimate { get; set; }
+    [Parameter] public bool? Confirm { get; set; }
+    [Parameter] public JsonElement? Generator { get; set; }
+    [Parameter] public double? GeneratorLength { get; set; }
+    [Parameter] public JsonElement? Random { get; set; }
+    [Parameter] public bool? NoPaste { get; set; }
+    [Parameter] public string? Whitespace { get; set; }
+    [Parameter] public bool? Passkey { get; set; }
+    [Parameter] public bool? VirtualKeyboard { get; set; }
+    [Parameter] public bool? RememberMe { get; set; }
+    [Parameter] public bool? Remember { get; set; }
+    [Parameter] public string? LastUsed { get; set; }
+    [Parameter] public string? ForgotHref { get; set; }
+    [Parameter] public double? MaxAttempts { get; set; }
+    [Parameter] public double? Attempts { get; set; }
+    [Parameter] public double? LockedUntil { get; set; }
+    [Parameter] public double? RetryAfter { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? Mode { get; set; }
+    [Parameter] public bool? WipeOnSubmit { get; set; }
+    [Parameter] public bool? Caution { get; set; }
+    [Parameter] public bool? TwoStep { get; set; }
+    [Parameter] public string? Help { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Vertical { get; set; }
+    [Parameter] public string? TextDirection { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? RuleOrder { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStrengthChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPasskeyRequest { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRememberChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContinue { get; set; }
     [Parameter] public RenderFragment? ToggleContent { get; set; }
+    [Parameter] public RenderFragment? PrefixContent { get; set; }
+    [Parameter] public RenderFragment? SuffixContent { get; set; }
+    [Parameter] public RenderFragment? HelpContent { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["name"] = Name,
+        ["required"] = Required,
+        ["minlength"] = MinLength,
+        ["maxlength"] = MaxLength,
+        ["hint"] = Hint,
+        ["error"] = Error,
+        ["aria-label"] = AccessibleName,
         ["label"] = Label,
         ["autocomplete"] = Autocomplete,
         ["revealable"] = Revealable,
@@ -60,6 +128,37 @@ public partial class WarPasswordInput : IAsyncDisposable
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
         ["reason"] = Reason,
+        ["strength-meter"] = StrengthMeter,
+        ["meter-style"] = MeterStyle,
+        ["show-rules"] = ShowRules,
+        ["rules-on-focus"] = RulesOnFocus,
+        ["require-classes"] = RequireClasses,
+        ["check-common"] = CheckCommon,
+        ["check-patterns"] = CheckPatterns,
+        ["show-estimate"] = ShowEstimate,
+        ["confirm"] = Confirm,
+        ["generator-length"] = GeneratorLength,
+        ["no-paste"] = NoPaste,
+        ["whitespace"] = Whitespace,
+        ["passkey"] = Passkey,
+        ["virtual-keyboard"] = VirtualKeyboard,
+        ["remember-me"] = RememberMe,
+        ["remember"] = Remember,
+        ["last-used"] = LastUsed,
+        ["forgot-href"] = ForgotHref,
+        ["max-attempts"] = MaxAttempts,
+        ["attempts"] = Attempts,
+        ["locked-until"] = LockedUntil,
+        ["retry-after"] = RetryAfter,
+        ["wipe-on-submit"] = WipeOnSubmit,
+        ["caution"] = Caution,
+        ["two-step"] = TwoStep,
+        ["help"] = Help,
+        ["density"] = Density,
+        ["vertical"] = Vertical,
+        ["text-direction"] = TextDirection,
+        ["numbering-system"] = NumberingSystem,
+        ["rule-order"] = RuleOrder,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -72,6 +171,12 @@ public partial class WarPasswordInput : IAsyncDisposable
             {
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
+                ["war-change"] = nameof(ReceiveOnChange),
+                ["war-strength-change"] = nameof(ReceiveOnStrengthChange),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-passkey-request"] = nameof(ReceiveOnPasskeyRequest),
+                ["war-remember-change"] = nameof(ReceiveOnRememberChange),
+                ["war-continue"] = nameof(ReceiveOnContinue),
             });
         }
 
@@ -79,6 +184,13 @@ public partial class WarPasswordInput : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["value"] = Value,
+            ["name"] = Name,
+            ["required"] = Required,
+            ["minLength"] = MinLength,
+            ["maxLength"] = MaxLength,
+            ["hint"] = Hint,
+            ["error"] = Error,
+            ["accessibleName"] = AccessibleName,
             ["label"] = Label,
             ["autocomplete"] = Autocomplete,
             ["revealable"] = Revealable,
@@ -97,6 +209,48 @@ public partial class WarPasswordInput : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
             ["reason"] = Reason,
+            ["strengthMeter"] = StrengthMeter,
+            ["meterStyle"] = MeterStyle,
+            ["estimator"] = Estimator,
+            ["showRules"] = ShowRules,
+            ["rulesOnFocus"] = RulesOnFocus,
+            ["requireClasses"] = RequireClasses,
+            ["policy"] = Policy,
+            ["checkCommon"] = CheckCommon,
+            ["blocklist"] = Blocklist,
+            ["breachCheck"] = BreachCheck,
+            ["checkPatterns"] = CheckPatterns,
+            ["personalData"] = PersonalData,
+            ["showEstimate"] = ShowEstimate,
+            ["confirm"] = Confirm,
+            ["generator"] = Generator,
+            ["generatorLength"] = GeneratorLength,
+            ["random"] = Random,
+            ["noPaste"] = NoPaste,
+            ["whitespace"] = Whitespace,
+            ["passkey"] = Passkey,
+            ["virtualKeyboard"] = VirtualKeyboard,
+            ["rememberMe"] = RememberMe,
+            ["remember"] = Remember,
+            ["lastUsed"] = LastUsed,
+            ["forgotHref"] = ForgotHref,
+            ["maxAttempts"] = MaxAttempts,
+            ["attempts"] = Attempts,
+            ["lockedUntil"] = LockedUntil,
+            ["retryAfter"] = RetryAfter,
+            ["validators"] = Validators,
+            ["mode"] = Mode,
+            ["wipeOnSubmit"] = WipeOnSubmit,
+            ["caution"] = Caution,
+            ["twoStep"] = TwoStep,
+            ["help"] = Help,
+            ["density"] = Density,
+            ["vertical"] = Vertical,
+            ["textDirection"] = TextDirection,
+            ["messages"] = Messages,
+            ["numberingSystem"] = NumberingSystem,
+            ["ruleOrder"] = RuleOrder,
+            ["clock"] = Clock,
         });
     }
 
@@ -110,6 +264,49 @@ public partial class WarPasswordInput : IAsyncDisposable
     public async Task ReceiveOnVisibilityChange(JsonElement detail)
     {
         await OnVisibilityChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChange(JsonElement detail)
+    {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = next.ToString();
+            await ValueChanged.InvokeAsync(Value);
+            if (EditContext is not null && ValueExpression is not null)
+                EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        }
+        await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStrengthChange(JsonElement detail)
+    {
+        await OnStrengthChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(JsonElement detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPasskeyRequest(JsonElement detail)
+    {
+        await OnPasskeyRequest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRememberChange(JsonElement detail)
+    {
+        await OnRememberChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContinue(JsonElement detail)
+    {
+        await OnContinue.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -1,6 +1,10 @@
 import { createGridRegistry } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { createPeopleGrid, mountGridDemo, mountGridView } from './_demo/index.js';
+import {
+  createPeopleGrid,
+  mountGridDemo,
+  mountGridView,
+} from './_demo/index.js';
 
 const source = `const registry = createGridRegistry();
 const idA = registry.register(gridA);
@@ -16,7 +20,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createGridRegistry', description: 'Instance registry with generated ids, destroy and unique DOM ids.' },
+    {
+      kind: 'Function',
+      name: 'createGridRegistry',
+      description:
+        'Instance registry with generated ids, destroy and unique DOM ids.',
+    },
   ],
   sources: {
     html: source,
@@ -27,18 +36,39 @@ export default {
   },
   render(target) {
     const grid = createPeopleGrid(500);
-    const demo = mountGridDemo(target, { grid, label: 'First grid', height: 260 });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'First grid',
+      height: 260,
+    });
     const second = createPeopleGrid(500);
-    mountGridView(demo.box('Second grid'), second, { label: 'Second grid', height: 220 });
+    mountGridView(demo.box('Second grid'), second, {
+      label: 'Second grid',
+      height: 220,
+    });
     void second;
     const registry = createGridRegistry();
     const idA = registry.register(grid);
     const idB = registry.register(second);
-    const ids = demo.output('Registered grids', registry.list().join(', '), 'Registry');
+    const ids = demo.output(
+      'Registered grids',
+      registry.list().join(', '),
+      'Registry',
+    );
     const state = demo.output('Second grid sort', 'none', 'Registry');
-    const dom = demo.output('DOM ids', `${registry.uniqueDomId(idA, 'row-1')} / ${registry.uniqueDomId(idB, 'row-1')}`, 'Registry');
+    const dom = demo.output(
+      'DOM ids',
+      `${registry.uniqueDomId(idA, 'row-1')} / ${registry.uniqueDomId(idB, 'row-1')}`,
+      'Registry',
+    );
     void dom;
-    demo.button('Sort first grid by name', () => { grid.setSort([{ columnId: 'name', direction: 'asc' }]); state.value = second.getSortModel().length ? 'sorted' : 'unchanged'; });
-    demo.button('Destroy second grid', () => { registry.destroy(idB); ids.value = registry.list().join(', '); });
+    demo.button('Sort first grid by name', () => {
+      grid.setSort([{ columnId: 'name', direction: 'asc' }]);
+      state.value = second.getSortModel().length ? 'sorted' : 'unchanged';
+    });
+    demo.button('Destroy second grid', () => {
+      registry.destroy(idB);
+      ids.value = registry.list().join(', ');
+    });
   },
 } satisfies Example;

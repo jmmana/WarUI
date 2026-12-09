@@ -304,7 +304,8 @@ export const en = {
   },
   textAreaDateLabel: 'Date',
   textAreaLocaleChanged: 'Language changed to {locale}',
-  textAreaExternalUpdateDeferred: 'External update pending until editing finishes',
+  textAreaExternalUpdateDeferred:
+    'External update pending until editing finishes',
   textAreaExternalUpdateApplied: 'External update applied',
   textAreaPortalLabel: 'Text editor popup',
   textAreaDataSummarized:
@@ -345,7 +346,8 @@ export const es = {
   textAreaCountRuleByte: 'Modo de conteo: bytes UTF-8',
   textAreaLimitNear: '{remaining} de {max} restantes',
   textAreaLimitReached: 'Se alcanzó el límite máximo de {max}',
-  textAreaSoftLimitExceeded: 'Excede el límite sugerido por {over} ({count} / {max})',
+  textAreaSoftLimitExceeded:
+    'Excede el límite sugerido por {over} ({count} / {max})',
   textAreaWordsCount: {
     type: 'plural',
     argument: 'count',
@@ -481,7 +483,8 @@ export const es = {
   textAreaAttachButton: 'Adjuntar archivo',
   textAreaRemoveAttachment: 'Quitar {name}',
   textAreaChatHintEnter: 'Enter para enviar · Shift+Enter para nueva línea',
-  textAreaChatHintModEnter: 'Ctrl/Cmd+Enter para enviar · Enter para nueva línea',
+  textAreaChatHintModEnter:
+    'Ctrl/Cmd+Enter para enviar · Enter para nueva línea',
   textAreaChatSent: 'Mensaje enviado',
   textAreaAttachmentsLabel: 'Adjuntos',
   textAreaDraftSaved: 'Borrador guardado',
@@ -644,15 +647,15 @@ export const es = {
   textAreaDataEmptySummary: 'Sin datos de texto',
   textAreaUpdatesPaused: 'Actualizaciones incrementales en pausa',
   textAreaLazyLoading: 'Cargando {feature}…',
-  textAreaLazyFallback:
-    'No se pudo cargar {feature}; usando el modo básico',
+  textAreaLazyFallback: 'No se pudo cargar {feature}; usando el modo básico',
   textAreaLazyRetry: 'Reintentar carga',
   textAreaBoundaryErrorTitle: 'Ocurrió un problema en {source}',
   textAreaBoundaryRetry: 'Reintentar',
   textAreaBoundaryRecovered: 'Recuperado del error',
   textAreaLoadingState: 'Cargando contenido… Espera un momento.',
   textAreaEmptyGuidance: 'Escribe texto para comenzar.',
-  textAreaPartialState: 'Se muestra contenido parcial; faltan datos por llegar.',
+  textAreaPartialState:
+    'Se muestra contenido parcial; faltan datos por llegar.',
   textAreaInvalidDataGuidance:
     'Se detectó una entrada no válida; ingresa texto válido o ajusta los límites.',
   textAreaDiagnosticsLabel: 'Diagnóstico local',

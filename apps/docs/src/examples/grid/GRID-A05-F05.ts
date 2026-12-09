@@ -1,4 +1,5 @@
 import {
+  createGrid,
   createCursorPager,
   CursorError,
   validatePageNode,
@@ -8,6 +9,7 @@ import {
   type GridSort,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Entry {
   id: number;
@@ -71,7 +73,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const make = (id: number, at: number): Entry => ({
       id,
       eventId: 1000 - id,
@@ -135,70 +136,63 @@ export default {
       };
     };
 
-    const mode = doc.createElement('select');
-    for (const v of ['offset', 'cursor']) mode.add(new Option(v, v));
-    const modeLabel = doc.createElement('label');
-    modeLabel.append('Paging mode ', mode);
-    const limit = doc.createElement('input');
-    limit.type = 'number';
+    const grid = createGrid<Entry>({
+      batching: 'sync',
+      rows: [],
+      columns: [
+        {
+          id: 'id',
+          field: 'id',
+          valueFormatter: (v: unknown) => `Event ${String(v)}`,
+        },
+        { id: 'at', field: 'at' },
+        { id: 'actor', field: 'actor' },
+        { id: 'action', field: 'action' },
+      ],
+      getRowId: (row) => `${row.id}`,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Audit log',
+      height: 340,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+    });
+    const mode = demo.select(
+      'Paging mode',
+      ['offset', 'cursor'].map((v) => [v, v] as const),
+      () => reset(),
+    );
+    const limit = demo.input('Limit', { type: 'number' }, () => undefined);
     limit.value = '25';
-    const limitLabel = doc.createElement('label');
-    limitLabel.append('Limit ', limit);
-    const sim = doc.createElement('input');
-    sim.type = 'checkbox';
-    const simLabel = doc.createElement('label');
-    simLabel.append(sim, ' Simulate inserts every 2s');
-    const tie = doc.createElement('select');
-    for (const v of ['id', 'eventId']) tie.add(new Option(v, v));
-    const tieLabel = doc.createElement('label');
-    tieLabel.append('Tiebreaker field ', tie);
-    const button = (label: string, run: () => void) => {
-      const b = doc.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.addEventListener('click', run);
-      return b;
-    };
-    const error = doc.createElement('p');
+    limit.addEventListener('change', () => reset());
+    const sim = demo.toggle(
+      'Simulate inserts every 2s',
+      false,
+      () => undefined,
+    );
+    const tie = demo.select(
+      'Tiebreaker field',
+      ['id', 'eventId'].map((v) => [v, v] as const),
+      () => reset(),
+    );
+    const button = (label: string, run: () => void) => demo.button(label, run);
+    const error = target.ownerDocument.createElement('p');
     error.setAttribute('role', 'alert');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Pager status');
+    demo.box('Errors').append(error);
+    const status = demo.output('Pager status', '', 'Pager');
     status.setAttribute('aria-live', 'polite');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Audit log');
-    const region = doc.createElement('div');
-    region.setAttribute('role', 'region');
-    region.setAttribute('aria-label', 'Page AST');
-    const pre = doc.createElement('pre');
-    region.append(pre);
+    const pre = demo.code('Page AST');
+    pre.setAttribute('role', 'region');
 
     let offset = 0;
     let pager: CursorPager<Entry> | undefined;
     const show = (list: readonly Entry[], ast: unknown, message: string) => {
-      const head = doc.createElement('tr');
-      for (const name of ['id', 'at', 'actor', 'action']) {
-        const th = doc.createElement('th');
-        th.textContent = name;
-        head.append(th);
-      }
-      const body = list.map((entry) => {
-        const tr = doc.createElement('tr');
-        for (const text of [
-          `Event ${entry.id}`,
-          String(entry.at),
-          entry.actor,
-          entry.action,
-        ]) {
-          const td = doc.createElement('td');
-          td.textContent = text;
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
+      grid.setRows([...list]);
+      demo.refresh();
       pre.textContent = JSON.stringify(ast, null, 1);
-      status.textContent = message;
+      status.value = message;
     };
     const load = async (kind: 'first' | 'next' | 'previous') => {
       error.textContent = '';
@@ -262,26 +256,13 @@ export default {
       if (mode.value === 'offset')
         void load('first' as const).then(() => undefined);
     };
-    mode.addEventListener('change', reset);
-    limit.addEventListener('change', reset);
-    tie.addEventListener('change', reset);
     const timer = setInterval(() => {
       if (!target.isConnected) clearInterval(timer);
       else if (sim.checked) insert();
     }, 2000);
-    target.append(
-      modeLabel,
-      limitLabel,
-      simLabel,
-      tieLabel,
-      button('Previous page', () => void load('previous')),
-      button('Next page', () => void load('next')),
-      button('Insert row now', insert),
-      error,
-      status,
-      table,
-      region,
-    );
+    button('Previous page', () => void load('previous'));
+    button('Next page', () => void load('next'));
+    button('Insert row now', insert);
     void load('first');
   },
 } satisfies Example;

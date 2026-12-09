@@ -348,97 +348,89 @@ export class WarBackToTop {
   readonly diagnosticsEnabled = input<boolean>();
   readonly clock = input<WarBackToTopClock | undefined>();
   readonly focusReturn = input<HTMLElement | undefined>();
-  readonly backToTopError =
-    output<
-      CustomEvent<{
-        source: string;
-        message: string;
-        error: unknown;
-        recoverable: boolean;
-      }>
-    >();
-  readonly backToTopDiagnostics =
-    output<
-      CustomEvent<{
-        perf: unknown;
-        events: unknown;
-        warnings: unknown;
-        state: unknown;
-        localOnly: boolean;
-        enabled: boolean;
-      }>
-    >();
-  readonly localeChange =
-    output<
-      CustomEvent<{
-        locale: string;
-        previous: string;
-        direction: 'ltr' | 'rtl';
-      }>
-    >();
-  readonly visibilityChange =
-    output<
-      CustomEvent<{
-        visible: boolean;
-        reason:
-          | 'threshold'
-          | 'top'
-          | 'scroll-up'
-          | 'scroll-down'
-          | 'manual'
-          | 'page-length'
-          | 'footer'
-          | 'section'
-          | 'jump'
-          | 'container'
-          | 'responsive';
-        position: number;
-      }>
-    >();
-  readonly scrollToTop =
-    output<
-      CustomEvent<{
-        behavior: 'smooth' | 'auto';
-        container: Element | null;
-        trigger: 'user' | 'api';
-        direction: 'up' | 'down';
-        top: number;
-        target: Element | null;
-        durationMs: number;
-      }>
-    >();
-  readonly scrollEnd =
-    output<
-      CustomEvent<{
-        status:
-          | 'completed'
-          | 'interrupted'
-          | 'superseded'
-          | 'removed'
-          | 'canceled'
-          | 'unavailable';
-        top: number;
-        trigger: 'user' | 'api';
-      }>
-    >();
-  readonly interaction =
-    output<
-      CustomEvent<{
-        action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
-        source: 'click' | 'shortcut';
-        direction: 'up' | 'down';
-        position: number;
-        badgeCount: number;
-      }>
-    >();
-  readonly sectionChange =
-    output<
-      CustomEvent<{
-        direction: 'next' | 'previous';
-        index: number;
-        target: Element;
-      }>
-    >();
+  readonly backToTopError = output<
+    CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>
+  >();
+  readonly backToTopDiagnostics = output<
+    CustomEvent<{
+      perf: unknown;
+      events: unknown;
+      warnings: unknown;
+      state: unknown;
+      localOnly: boolean;
+      enabled: boolean;
+    }>
+  >();
+  readonly localeChange = output<
+    CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>
+  >();
+  readonly visibilityChange = output<
+    CustomEvent<{
+      visible: boolean;
+      reason:
+        | 'threshold'
+        | 'top'
+        | 'scroll-up'
+        | 'scroll-down'
+        | 'manual'
+        | 'page-length'
+        | 'footer'
+        | 'section'
+        | 'jump'
+        | 'container'
+        | 'responsive';
+      position: number;
+    }>
+  >();
+  readonly scrollToTop = output<
+    CustomEvent<{
+      behavior: 'smooth' | 'auto';
+      container: Element | null;
+      trigger: 'user' | 'api';
+      direction: 'up' | 'down';
+      top: number;
+      target: Element | null;
+      durationMs: number;
+    }>
+  >();
+  readonly scrollEnd = output<
+    CustomEvent<{
+      status:
+        | 'completed'
+        | 'interrupted'
+        | 'superseded'
+        | 'removed'
+        | 'canceled'
+        | 'unavailable';
+      top: number;
+      trigger: 'user' | 'api';
+    }>
+  >();
+  readonly interaction = output<
+    CustomEvent<{
+      action: 'scroll' | 'badge' | 'section-next' | 'section-previous';
+      source: 'click' | 'shortcut';
+      direction: 'up' | 'down';
+      position: number;
+      badgeCount: number;
+    }>
+  >();
+  readonly sectionChange = output<
+    CustomEvent<{
+      direction: 'next' | 'previous';
+      index: number;
+      target: Element;
+    }>
+  >();
   readonly badgeActivate =
     output<CustomEvent<{ count: number; target: Element }>>();
   readonly announce = output<CustomEvent<{ message: string }>>();

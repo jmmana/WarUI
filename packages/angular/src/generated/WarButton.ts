@@ -11,10 +11,17 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarButtonActivateEvent,
   WarButtonBreakpointMap,
+  WarButtonClasses,
   WarButtonContrastWarning,
   WarButtonCustomSize,
   WarButtonDevWarning,
+  WarButtonI18nProvider,
+  WarButtonIgnoredEvent,
+  WarButtonLabels,
+  WarButtonPressEvent,
+  WarButtonVetoEvent,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -46,11 +53,11 @@ type NativeElement = HTMLElement & {
   gradientTo?: string | undefined;
   gradientAngle?: number;
   underline?: 'always' | 'hover' | 'none';
-  as?: 'button' | 'a' | undefined;
+  as?: 'button' | 'a' | 'div' | 'span' | undefined;
   focusableWhenDisabled?: boolean;
   intentIcon?: boolean;
   startIcon?: string | undefined;
-  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  theme?: 'auto' | 'system' | 'light' | 'dark' | 'high-contrast' | undefined;
   colorScheme?: 'light' | 'dark' | 'system' | undefined;
   forcedColors?: boolean;
   forcedState?: 'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
@@ -110,6 +117,147 @@ type NativeElement = HTMLElement & {
   hitArea?: 'none' | 'aa' | 'aaa' | (string & {}) | number | undefined;
   hitAreaPointer?: 'coarse' | 'always' | undefined;
   stableWidth?: boolean | 'lock' | readonly string[] | undefined;
+  icon?: string | undefined;
+  iconPosition?: 'start' | 'end' | undefined;
+  iconStart?: string | undefined;
+  iconEnd?: string | undefined;
+  iconDecorative?: boolean;
+  iconLabel?: string | undefined;
+  iconClass?: string | undefined;
+  iconSprite?: string | undefined;
+  iconGap?: string | undefined;
+  iconMirror?: boolean;
+  iconStates?: Record<string, string> | undefined;
+  iconPressed?: string | undefined;
+  descriptionPlacement?: 'below' | 'hidden' | undefined;
+  describeDescription?: boolean;
+  shortcut?: string | undefined;
+  badge?: number | undefined;
+  badgeMax?: number | undefined;
+  badgeFormat?: 'standard' | 'compact' | undefined;
+  badgeLabel?: string | undefined;
+  badgePlacement?: 'inline' | 'corner' | undefined;
+  hideWhenZero?: boolean;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
+  dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
+  dotLabel?: string | undefined;
+  avatarSrc?: string | undefined;
+  avatarName?: string | undefined;
+  imageSrc?: string | undefined;
+  imageAlt?: string | undefined;
+  caret?: boolean;
+  expanded?: boolean | undefined;
+  hasPopup?: 'menu' | 'listbox' | 'dialog' | 'tree' | 'grid' | undefined;
+  labelLines?: number | undefined;
+  announceChanges?: boolean;
+  announceThrottleMs?: number;
+  announcePoliteness?: 'polite' | 'assertive';
+  renderContent?:
+    | ((context: {
+        label: string;
+        pressed: boolean | undefined;
+        loading: boolean;
+        disabled: boolean;
+        badge: number | undefined;
+      }) => unknown)
+    | undefined;
+  toggleable?: boolean;
+  selected?: boolean | undefined;
+  controlled?: boolean;
+  readOnly?: boolean;
+  disabledReason?: string | undefined;
+  spinnerPlacement?: 'start' | 'end' | 'center' | 'replace' | undefined;
+  spinnerDelay?: number;
+  spinnerMinDuration?: number;
+  autoLoading?: boolean;
+  pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
+  successText?: string | undefined;
+  labels?: WarButtonLabels | undefined;
+  classes?: WarButtonClasses | undefined;
+  unstyled?: boolean;
+  keepFocusRing?: boolean;
+  i18nProvider?: WarButtonI18nProvider | undefined;
+  sanitizeBidi?: 'strip' | 'balance' | 'off';
+  copyText?: string | undefined;
+  announceLoaded?: boolean;
+  textOrientation?: 'mixed' | 'upright' | 'sideways' | undefined;
+  errorText?: string | ((error: unknown) => string) | undefined;
+  feedbackDuration?: number;
+  onActivate?: ((event: WarButtonActivateEvent) => unknown) | undefined;
+  doubleClickGuard?: number;
+  throttleMs?: number;
+  debounceMs?: number;
+  longPressMs?: number;
+  holdToConfirmMs?: number;
+  confirmTimeout?: number;
+  touchSlop?: number;
+  disarmOnBlur?: boolean;
+  ripple?: boolean;
+  rippleMaxConcurrent?: number;
+  ripplePoolSize?: number;
+  perfMarks?: boolean;
+  cooldownMs?: number;
+  haptic?: boolean;
+  rearmOnReenter?: boolean;
+  submitGuard?: boolean;
+  allowKeyRepeat?: boolean;
+  debounceMode?: 'leading' | 'trailing' | 'both';
+  confirmMode?: 'two-step' | 'popover' | undefined;
+  confirmText?: string;
+  confirmMessage?: string;
+  cancelText?: string;
+  pressedClassName?: string | undefined;
+  propagation?: 'bubble' | 'stop';
+  onPressStart?: (event: WarButtonPressEvent) => void | undefined;
+  onPressUp?: (event: WarButtonPressEvent) => void | undefined;
+  onPressEnd?: (event: WarButtonPressEvent) => void | undefined;
+  onPressCancel?: (event: WarButtonPressEvent) => void | undefined;
+  onPressChange?: (pressed: boolean) => void | undefined;
+  onLongPress?: (event: WarButtonPressEvent) => void | undefined;
+  onHoldProgress?: (progress: number) => void | undefined;
+  onHoldConfirm?: () => void | undefined;
+  onHoldCancel?: (progress: number) => void | undefined;
+  onBeforeActivate?: (
+    event: WarButtonPressEvent,
+  ) => boolean | Promise<boolean> | void | undefined;
+  onActivateIgnored?: (event: WarButtonIgnoredEvent) => void | undefined;
+  onActivateVetoed?: (event: WarButtonVetoEvent) => void | undefined;
+  onConfirmDisarm?: (reason: 'timeout' | 'escape' | 'blur') => void | undefined;
+  onSettled?: (error?: unknown) => void | undefined;
+  asChild?: boolean;
+  hrefLang?: string | undefined;
+  ping?: string | undefined;
+  referrerPolicy?: string;
+  external?: 'auto' | 'true' | 'false' | undefined;
+  newTabIndicator?: boolean;
+  newTabText?: string;
+  currentHref?: string | undefined;
+  activeMatch?: 'exact' | 'prefix';
+  ariaCurrentValue?: 'page' | 'step' | 'location' | 'true';
+  formAction?: string | undefined;
+  formMethod?: 'get' | 'post' | 'dialog' | undefined;
+  formEnctype?: string | undefined;
+  formTarget?: string | undefined;
+  formNoValidate?: boolean;
+  pendingOnSubmit?: boolean;
+  navigate?: ((href: string) => void) | undefined;
+  controlRef?:
+    | ((element: HTMLElement | null) => void)
+    | { current: HTMLElement | null }
+    | undefined;
+  a11yWarnings?: boolean;
+  popupId?: string | undefined;
+  onThemeChange?: (theme: {
+    mode: 'auto' | 'system' | 'light' | 'dark' | 'high-contrast';
+    resolved: 'light' | 'dark' | 'high-contrast';
+  }) => void | undefined;
   tone?:
     | 'primary'
     | 'neutral'
@@ -199,12 +347,12 @@ export class WarButton implements ControlValueAccessor {
   readonly gradientTo = input<string | undefined>();
   readonly gradientAngle = input<number>();
   readonly underline = input<'always' | 'hover' | 'none'>();
-  readonly as = input<'button' | 'a' | undefined>();
+  readonly as = input<'button' | 'a' | 'div' | 'span' | undefined>();
   readonly focusableWhenDisabled = input<boolean>();
   readonly intentIcon = input<boolean>();
   readonly startIcon = input<string | undefined>();
   readonly theme = input<
-    'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+    'auto' | 'system' | 'light' | 'dark' | 'high-contrast' | undefined
   >();
   readonly colorScheme = input<'light' | 'dark' | 'system' | undefined>();
   readonly forcedColors = input<boolean>();
@@ -278,6 +426,173 @@ export class WarButton implements ControlValueAccessor {
   readonly stableWidth = input<
     boolean | 'lock' | readonly string[] | undefined
   >();
+  readonly icon = input<string | undefined>();
+  readonly iconPosition = input<'start' | 'end' | undefined>();
+  readonly iconStart = input<string | undefined>();
+  readonly iconEnd = input<string | undefined>();
+  readonly iconDecorative = input<boolean>();
+  readonly iconLabel = input<string | undefined>();
+  readonly iconClass = input<string | undefined>();
+  readonly iconSprite = input<string | undefined>();
+  readonly iconGap = input<string | undefined>();
+  readonly iconMirror = input<boolean>();
+  readonly iconStates = input<Record<string, string> | undefined>();
+  readonly iconPressed = input<string | undefined>();
+  readonly descriptionPlacement = input<'below' | 'hidden' | undefined>();
+  readonly describeDescription = input<boolean>();
+  readonly shortcut = input<string | undefined>();
+  readonly badge = input<number | undefined>();
+  readonly badgeMax = input<number | undefined>();
+  readonly badgeFormat = input<'standard' | 'compact' | undefined>();
+  readonly badgeLabel = input<string | undefined>();
+  readonly badgePlacement = input<'inline' | 'corner' | undefined>();
+  readonly hideWhenZero = input<boolean>();
+  readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly autoDirFromLocale = input<boolean>();
+  readonly isolateLabel = input<boolean>();
+  readonly deferAction = input<boolean>();
+  readonly testId = input<string | undefined>();
+  readonly dot = input<'info' | 'success' | 'warning' | 'danger' | undefined>();
+  readonly dotLabel = input<string | undefined>();
+  readonly avatarSrc = input<string | undefined>();
+  readonly avatarName = input<string | undefined>();
+  readonly imageSrc = input<string | undefined>();
+  readonly imageAlt = input<string | undefined>();
+  readonly caret = input<boolean>();
+  readonly expanded = input<boolean | undefined>();
+  readonly hasPopup = input<
+    'menu' | 'listbox' | 'dialog' | 'tree' | 'grid' | undefined
+  >();
+  readonly labelLines = input<number | undefined>();
+  readonly announceChanges = input<boolean>();
+  readonly announceThrottleMs = input<number>();
+  readonly announcePoliteness = input<'polite' | 'assertive'>();
+  readonly renderContent = input<
+    | ((context: {
+        label: string;
+        pressed: boolean | undefined;
+        loading: boolean;
+        disabled: boolean;
+        badge: number | undefined;
+      }) => unknown)
+    | undefined
+  >();
+  readonly toggleable = input<boolean>();
+  readonly selected = input<boolean | undefined>();
+  readonly controlled = input<boolean>();
+  readonly readOnly = input<boolean>();
+  readonly disabledReason = input<string | undefined>();
+  readonly spinnerPlacement = input<
+    'start' | 'end' | 'center' | 'replace' | undefined
+  >();
+  readonly spinnerDelay = input<number>();
+  readonly spinnerMinDuration = input<number>();
+  readonly autoLoading = input<boolean>();
+  readonly pendingPolicy = input<'ignore' | 'restart' | 'allow'>();
+  readonly motion = input<'auto' | 'reduce' | undefined>();
+  readonly focusFallback = input<string | undefined>();
+  readonly successText = input<string | undefined>();
+  readonly labels = input<WarButtonLabels | undefined>();
+  readonly classes = input<WarButtonClasses | undefined>();
+  readonly unstyled = input<boolean>();
+  readonly keepFocusRing = input<boolean>();
+  readonly i18nProvider = input<WarButtonI18nProvider | undefined>();
+  readonly sanitizeBidi = input<'strip' | 'balance' | 'off'>();
+  readonly copyText = input<string | undefined>();
+  readonly announceLoaded = input<boolean>();
+  readonly textOrientation = input<
+    'mixed' | 'upright' | 'sideways' | undefined
+  >();
+  readonly errorText = input<
+    string | ((error: unknown) => string) | undefined
+  >();
+  readonly feedbackDuration = input<number>();
+  readonly onActivate = input<
+    ((event: WarButtonActivateEvent) => unknown) | undefined
+  >();
+  readonly doubleClickGuard = input<number>();
+  readonly throttleMs = input<number>();
+  readonly debounceMs = input<number>();
+  readonly longPressMs = input<number>();
+  readonly holdToConfirmMs = input<number>();
+  readonly confirmTimeout = input<number>();
+  readonly touchSlop = input<number>();
+  readonly disarmOnBlur = input<boolean>();
+  readonly ripple = input<boolean>();
+  readonly rippleMaxConcurrent = input<number>();
+  readonly ripplePoolSize = input<number>();
+  readonly perfMarks = input<boolean>();
+  readonly cooldownMs = input<number>();
+  readonly haptic = input<boolean>();
+  readonly rearmOnReenter = input<boolean>();
+  readonly submitGuard = input<boolean>();
+  readonly allowKeyRepeat = input<boolean>();
+  readonly debounceMode = input<'leading' | 'trailing' | 'both'>();
+  readonly confirmMode = input<'two-step' | 'popover' | undefined>();
+  readonly confirmText = input<string>();
+  readonly confirmMessage = input<string>();
+  readonly cancelText = input<string>();
+  readonly pressedClassName = input<string | undefined>();
+  readonly propagation = input<'bubble' | 'stop'>();
+  readonly onPressStart =
+    input<(event: WarButtonPressEvent) => void | undefined>();
+  readonly onPressUp =
+    input<(event: WarButtonPressEvent) => void | undefined>();
+  readonly onPressEnd =
+    input<(event: WarButtonPressEvent) => void | undefined>();
+  readonly onPressCancel =
+    input<(event: WarButtonPressEvent) => void | undefined>();
+  readonly onPressChange = input<(pressed: boolean) => void | undefined>();
+  readonly onLongPress =
+    input<(event: WarButtonPressEvent) => void | undefined>();
+  readonly onHoldProgress = input<(progress: number) => void | undefined>();
+  readonly onHoldConfirm = input<() => void | undefined>();
+  readonly onHoldCancel = input<(progress: number) => void | undefined>();
+  readonly onBeforeActivate =
+    input<
+      (
+        event: WarButtonPressEvent,
+      ) => boolean | Promise<boolean> | void | undefined
+    >();
+  readonly onActivateIgnored =
+    input<(event: WarButtonIgnoredEvent) => void | undefined>();
+  readonly onActivateVetoed =
+    input<(event: WarButtonVetoEvent) => void | undefined>();
+  readonly onConfirmDisarm =
+    input<(reason: 'timeout' | 'escape' | 'blur') => void | undefined>();
+  readonly onSettled = input<(error?: unknown) => void | undefined>();
+  readonly asChild = input<boolean>();
+  readonly hrefLang = input<string | undefined>();
+  readonly ping = input<string | undefined>();
+  readonly referrerPolicy = input<string>();
+  readonly external = input<'auto' | 'true' | 'false' | undefined>();
+  readonly newTabIndicator = input<boolean>();
+  readonly newTabText = input<string>();
+  readonly currentHref = input<string | undefined>();
+  readonly activeMatch = input<'exact' | 'prefix'>();
+  readonly ariaCurrentValue = input<'page' | 'step' | 'location' | 'true'>();
+  readonly formAction = input<string | undefined>();
+  readonly formMethod = input<'get' | 'post' | 'dialog' | undefined>();
+  readonly formEnctype = input<string | undefined>();
+  readonly formTarget = input<string | undefined>();
+  readonly formNoValidate = input<boolean>();
+  readonly pendingOnSubmit = input<boolean>();
+  readonly navigate = input<((href: string) => void) | undefined>();
+  readonly controlRef = input<
+    | ((element: HTMLElement | null) => void)
+    | { current: HTMLElement | null }
+    | undefined
+  >();
+  readonly a11yWarnings = input<boolean>();
+  readonly popupId = input<string | undefined>();
+  readonly onThemeChange =
+    input<
+      (theme: {
+        mode: 'auto' | 'system' | 'light' | 'dark' | 'high-contrast';
+        resolved: 'light' | 'dark' | 'high-contrast';
+      }) => void | undefined
+    >();
   readonly tone = input<
     | 'primary'
     | 'neutral'
@@ -317,27 +632,25 @@ export class WarButton implements ControlValueAccessor {
   readonly click = output<CustomEvent<{ type: string }>>();
   readonly buttonPressedChange = output<CustomEvent<{ pressed: boolean }>>();
   readonly buttonOverflowChange = output<CustomEvent<{ truncated: boolean }>>();
-  readonly buttonContrastWarning =
-    output<
-      CustomEvent<{
-        ratio: number;
-        required: number;
-        foreground: string;
-        background: string;
-        variant: string;
-        intent: string;
-      }>
-    >();
-  readonly buttonDevWarning =
-    output<
-      CustomEvent<{
-        code: string;
-        message: string;
-        prop: string;
-        value: string;
-        suggestion: string;
-      }>
-    >();
+  readonly buttonContrastWarning = output<
+    CustomEvent<{
+      ratio: number;
+      required: number;
+      foreground: string;
+      background: string;
+      variant: string;
+      intent: string;
+    }>
+  >();
+  readonly buttonDevWarning = output<
+    CustomEvent<{
+      code: string;
+      message: string;
+      prop: string;
+      value: string;
+      suggestion: string;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -434,6 +747,278 @@ export class WarButton implements ControlValueAccessor {
       if (hitAreaPointer !== undefined) control.hitAreaPointer = hitAreaPointer;
       const stableWidth = this.stableWidth();
       if (stableWidth !== undefined) control.stableWidth = stableWidth;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const iconPosition = this.iconPosition();
+      if (iconPosition !== undefined) control.iconPosition = iconPosition;
+      const iconStart = this.iconStart();
+      if (iconStart !== undefined) control.iconStart = iconStart;
+      const iconEnd = this.iconEnd();
+      if (iconEnd !== undefined) control.iconEnd = iconEnd;
+      const iconDecorative = this.iconDecorative();
+      if (iconDecorative !== undefined) control.iconDecorative = iconDecorative;
+      const iconLabel = this.iconLabel();
+      if (iconLabel !== undefined) control.iconLabel = iconLabel;
+      const iconClass = this.iconClass();
+      if (iconClass !== undefined) control.iconClass = iconClass;
+      const iconSprite = this.iconSprite();
+      if (iconSprite !== undefined) control.iconSprite = iconSprite;
+      const iconGap = this.iconGap();
+      if (iconGap !== undefined) control.iconGap = iconGap;
+      const iconMirror = this.iconMirror();
+      if (iconMirror !== undefined) control.iconMirror = iconMirror;
+      const iconStates = this.iconStates();
+      if (iconStates !== undefined) control.iconStates = iconStates;
+      const iconPressed = this.iconPressed();
+      if (iconPressed !== undefined) control.iconPressed = iconPressed;
+      const descriptionPlacement = this.descriptionPlacement();
+      if (descriptionPlacement !== undefined)
+        control.descriptionPlacement = descriptionPlacement;
+      const describeDescription = this.describeDescription();
+      if (describeDescription !== undefined)
+        control.describeDescription = describeDescription;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const badge = this.badge();
+      if (badge !== undefined) control.badge = badge;
+      const badgeMax = this.badgeMax();
+      if (badgeMax !== undefined) control.badgeMax = badgeMax;
+      const badgeFormat = this.badgeFormat();
+      if (badgeFormat !== undefined) control.badgeFormat = badgeFormat;
+      const badgeLabel = this.badgeLabel();
+      if (badgeLabel !== undefined) control.badgeLabel = badgeLabel;
+      const badgePlacement = this.badgePlacement();
+      if (badgePlacement !== undefined) control.badgePlacement = badgePlacement;
+      const hideWhenZero = this.hideWhenZero();
+      if (hideWhenZero !== undefined) control.hideWhenZero = hideWhenZero;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const autoDirFromLocale = this.autoDirFromLocale();
+      if (autoDirFromLocale !== undefined)
+        control.autoDirFromLocale = autoDirFromLocale;
+      const isolateLabel = this.isolateLabel();
+      if (isolateLabel !== undefined) control.isolateLabel = isolateLabel;
+      const deferAction = this.deferAction();
+      if (deferAction !== undefined) control.deferAction = deferAction;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const dot = this.dot();
+      if (dot !== undefined) control.dot = dot;
+      const dotLabel = this.dotLabel();
+      if (dotLabel !== undefined) control.dotLabel = dotLabel;
+      const avatarSrc = this.avatarSrc();
+      if (avatarSrc !== undefined) control.avatarSrc = avatarSrc;
+      const avatarName = this.avatarName();
+      if (avatarName !== undefined) control.avatarName = avatarName;
+      const imageSrc = this.imageSrc();
+      if (imageSrc !== undefined) control.imageSrc = imageSrc;
+      const imageAlt = this.imageAlt();
+      if (imageAlt !== undefined) control.imageAlt = imageAlt;
+      const caret = this.caret();
+      if (caret !== undefined) control.caret = caret;
+      const expanded = this.expanded();
+      if (expanded !== undefined) control.expanded = expanded;
+      const hasPopup = this.hasPopup();
+      if (hasPopup !== undefined) control.hasPopup = hasPopup;
+      const labelLines = this.labelLines();
+      if (labelLines !== undefined) control.labelLines = labelLines;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const announceThrottleMs = this.announceThrottleMs();
+      if (announceThrottleMs !== undefined)
+        control.announceThrottleMs = announceThrottleMs;
+      const announcePoliteness = this.announcePoliteness();
+      if (announcePoliteness !== undefined)
+        control.announcePoliteness = announcePoliteness;
+      const renderContent = this.renderContent();
+      if (renderContent !== undefined) control.renderContent = renderContent;
+      const toggleable = this.toggleable();
+      if (toggleable !== undefined) control.toggleable = toggleable;
+      const selected = this.selected();
+      if (selected !== undefined) control.selected = selected;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
+      const disabledReason = this.disabledReason();
+      if (disabledReason !== undefined) control.disabledReason = disabledReason;
+      const spinnerPlacement = this.spinnerPlacement();
+      if (spinnerPlacement !== undefined)
+        control.spinnerPlacement = spinnerPlacement;
+      const spinnerDelay = this.spinnerDelay();
+      if (spinnerDelay !== undefined) control.spinnerDelay = spinnerDelay;
+      const spinnerMinDuration = this.spinnerMinDuration();
+      if (spinnerMinDuration !== undefined)
+        control.spinnerMinDuration = spinnerMinDuration;
+      const autoLoading = this.autoLoading();
+      if (autoLoading !== undefined) control.autoLoading = autoLoading;
+      const pendingPolicy = this.pendingPolicy();
+      if (pendingPolicy !== undefined) control.pendingPolicy = pendingPolicy;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const focusFallback = this.focusFallback();
+      if (focusFallback !== undefined) control.focusFallback = focusFallback;
+      const successText = this.successText();
+      if (successText !== undefined) control.successText = successText;
+      const labels = this.labels();
+      if (labels !== undefined) control.labels = labels;
+      const classes = this.classes();
+      if (classes !== undefined) control.classes = classes;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const keepFocusRing = this.keepFocusRing();
+      if (keepFocusRing !== undefined) control.keepFocusRing = keepFocusRing;
+      const i18nProvider = this.i18nProvider();
+      if (i18nProvider !== undefined) control.i18nProvider = i18nProvider;
+      const sanitizeBidi = this.sanitizeBidi();
+      if (sanitizeBidi !== undefined) control.sanitizeBidi = sanitizeBidi;
+      const copyText = this.copyText();
+      if (copyText !== undefined) control.copyText = copyText;
+      const announceLoaded = this.announceLoaded();
+      if (announceLoaded !== undefined) control.announceLoaded = announceLoaded;
+      const textOrientation = this.textOrientation();
+      if (textOrientation !== undefined)
+        control.textOrientation = textOrientation;
+      const errorText = this.errorText();
+      if (errorText !== undefined) control.errorText = errorText;
+      const feedbackDuration = this.feedbackDuration();
+      if (feedbackDuration !== undefined)
+        control.feedbackDuration = feedbackDuration;
+      const onActivate = this.onActivate();
+      if (onActivate !== undefined) control.onActivate = onActivate;
+      const doubleClickGuard = this.doubleClickGuard();
+      if (doubleClickGuard !== undefined)
+        control.doubleClickGuard = doubleClickGuard;
+      const throttleMs = this.throttleMs();
+      if (throttleMs !== undefined) control.throttleMs = throttleMs;
+      const debounceMs = this.debounceMs();
+      if (debounceMs !== undefined) control.debounceMs = debounceMs;
+      const longPressMs = this.longPressMs();
+      if (longPressMs !== undefined) control.longPressMs = longPressMs;
+      const holdToConfirmMs = this.holdToConfirmMs();
+      if (holdToConfirmMs !== undefined)
+        control.holdToConfirmMs = holdToConfirmMs;
+      const confirmTimeout = this.confirmTimeout();
+      if (confirmTimeout !== undefined) control.confirmTimeout = confirmTimeout;
+      const touchSlop = this.touchSlop();
+      if (touchSlop !== undefined) control.touchSlop = touchSlop;
+      const disarmOnBlur = this.disarmOnBlur();
+      if (disarmOnBlur !== undefined) control.disarmOnBlur = disarmOnBlur;
+      const ripple = this.ripple();
+      if (ripple !== undefined) control.ripple = ripple;
+      const rippleMaxConcurrent = this.rippleMaxConcurrent();
+      if (rippleMaxConcurrent !== undefined)
+        control.rippleMaxConcurrent = rippleMaxConcurrent;
+      const ripplePoolSize = this.ripplePoolSize();
+      if (ripplePoolSize !== undefined) control.ripplePoolSize = ripplePoolSize;
+      const perfMarks = this.perfMarks();
+      if (perfMarks !== undefined) control.perfMarks = perfMarks;
+      const cooldownMs = this.cooldownMs();
+      if (cooldownMs !== undefined) control.cooldownMs = cooldownMs;
+      const haptic = this.haptic();
+      if (haptic !== undefined) control.haptic = haptic;
+      const rearmOnReenter = this.rearmOnReenter();
+      if (rearmOnReenter !== undefined) control.rearmOnReenter = rearmOnReenter;
+      const submitGuard = this.submitGuard();
+      if (submitGuard !== undefined) control.submitGuard = submitGuard;
+      const allowKeyRepeat = this.allowKeyRepeat();
+      if (allowKeyRepeat !== undefined) control.allowKeyRepeat = allowKeyRepeat;
+      const debounceMode = this.debounceMode();
+      if (debounceMode !== undefined) control.debounceMode = debounceMode;
+      const confirmMode = this.confirmMode();
+      if (confirmMode !== undefined) control.confirmMode = confirmMode;
+      const confirmText = this.confirmText();
+      if (confirmText !== undefined) control.confirmText = confirmText;
+      const confirmMessage = this.confirmMessage();
+      if (confirmMessage !== undefined) control.confirmMessage = confirmMessage;
+      const cancelText = this.cancelText();
+      if (cancelText !== undefined) control.cancelText = cancelText;
+      const pressedClassName = this.pressedClassName();
+      if (pressedClassName !== undefined)
+        control.pressedClassName = pressedClassName;
+      const propagation = this.propagation();
+      if (propagation !== undefined) control.propagation = propagation;
+      const onPressStart = this.onPressStart();
+      if (onPressStart !== undefined) control.onPressStart = onPressStart;
+      const onPressUp = this.onPressUp();
+      if (onPressUp !== undefined) control.onPressUp = onPressUp;
+      const onPressEnd = this.onPressEnd();
+      if (onPressEnd !== undefined) control.onPressEnd = onPressEnd;
+      const onPressCancel = this.onPressCancel();
+      if (onPressCancel !== undefined) control.onPressCancel = onPressCancel;
+      const onPressChange = this.onPressChange();
+      if (onPressChange !== undefined) control.onPressChange = onPressChange;
+      const onLongPress = this.onLongPress();
+      if (onLongPress !== undefined) control.onLongPress = onLongPress;
+      const onHoldProgress = this.onHoldProgress();
+      if (onHoldProgress !== undefined) control.onHoldProgress = onHoldProgress;
+      const onHoldConfirm = this.onHoldConfirm();
+      if (onHoldConfirm !== undefined) control.onHoldConfirm = onHoldConfirm;
+      const onHoldCancel = this.onHoldCancel();
+      if (onHoldCancel !== undefined) control.onHoldCancel = onHoldCancel;
+      const onBeforeActivate = this.onBeforeActivate();
+      if (onBeforeActivate !== undefined)
+        control.onBeforeActivate = onBeforeActivate;
+      const onActivateIgnored = this.onActivateIgnored();
+      if (onActivateIgnored !== undefined)
+        control.onActivateIgnored = onActivateIgnored;
+      const onActivateVetoed = this.onActivateVetoed();
+      if (onActivateVetoed !== undefined)
+        control.onActivateVetoed = onActivateVetoed;
+      const onConfirmDisarm = this.onConfirmDisarm();
+      if (onConfirmDisarm !== undefined)
+        control.onConfirmDisarm = onConfirmDisarm;
+      const onSettled = this.onSettled();
+      if (onSettled !== undefined) control.onSettled = onSettled;
+      const asChild = this.asChild();
+      if (asChild !== undefined) control.asChild = asChild;
+      const hrefLang = this.hrefLang();
+      if (hrefLang !== undefined) control.hrefLang = hrefLang;
+      const ping = this.ping();
+      if (ping !== undefined) control.ping = ping;
+      const referrerPolicy = this.referrerPolicy();
+      if (referrerPolicy !== undefined) control.referrerPolicy = referrerPolicy;
+      const external = this.external();
+      if (external !== undefined) control.external = external;
+      const newTabIndicator = this.newTabIndicator();
+      if (newTabIndicator !== undefined)
+        control.newTabIndicator = newTabIndicator;
+      const newTabText = this.newTabText();
+      if (newTabText !== undefined) control.newTabText = newTabText;
+      const currentHref = this.currentHref();
+      if (currentHref !== undefined) control.currentHref = currentHref;
+      const activeMatch = this.activeMatch();
+      if (activeMatch !== undefined) control.activeMatch = activeMatch;
+      const ariaCurrentValue = this.ariaCurrentValue();
+      if (ariaCurrentValue !== undefined)
+        control.ariaCurrentValue = ariaCurrentValue;
+      const formAction = this.formAction();
+      if (formAction !== undefined) control.formAction = formAction;
+      const formMethod = this.formMethod();
+      if (formMethod !== undefined) control.formMethod = formMethod;
+      const formEnctype = this.formEnctype();
+      if (formEnctype !== undefined) control.formEnctype = formEnctype;
+      const formTarget = this.formTarget();
+      if (formTarget !== undefined) control.formTarget = formTarget;
+      const formNoValidate = this.formNoValidate();
+      if (formNoValidate !== undefined) control.formNoValidate = formNoValidate;
+      const pendingOnSubmit = this.pendingOnSubmit();
+      if (pendingOnSubmit !== undefined)
+        control.pendingOnSubmit = pendingOnSubmit;
+      const navigate = this.navigate();
+      if (navigate !== undefined) control.navigate = navigate;
+      const controlRef = this.controlRef();
+      if (controlRef !== undefined) control.controlRef = controlRef;
+      const a11yWarnings = this.a11yWarnings();
+      if (a11yWarnings !== undefined) control.a11yWarnings = a11yWarnings;
+      const popupId = this.popupId();
+      if (popupId !== undefined) control.popupId = popupId;
+      const onThemeChange = this.onThemeChange();
+      if (onThemeChange !== undefined) control.onThemeChange = onThemeChange;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
       const appearance = this.appearance();

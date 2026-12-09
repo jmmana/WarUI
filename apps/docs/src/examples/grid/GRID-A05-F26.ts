@@ -17,8 +17,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createQueryHistory', description: 'Capped in-memory history with undoQuery and redoQuery.' },
-    { kind: 'Function', name: 'diffQuery', description: 'RFC 6902 subset between canonical ASTs.' },
+    {
+      kind: 'Function',
+      name: 'createQueryHistory',
+      description: 'Capped in-memory history with undoQuery and redoQuery.',
+    },
+    {
+      kind: 'Function',
+      name: 'diffQuery',
+      description: 'RFC 6902 subset between canonical ASTs.',
+    },
   ],
   sources: {
     html: source,
@@ -38,7 +46,10 @@ export default {
       const change = history.record(astFromGrid(grid), 'ui');
       if (change) log.add(`ui ${JSON.stringify(change.diff)}`);
     });
-    const restore = (ast: ReturnType<typeof astFromGrid> | null, label: string) => {
+    const restore = (
+      ast: ReturnType<typeof astFromGrid> | null,
+      label: string,
+    ) => {
       if (!ast) return;
       applying = true;
       grid.setSort(ast.sort);

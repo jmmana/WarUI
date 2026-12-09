@@ -6,7 +6,7 @@ test('falls back from fr-CA to fr to English and reports missing keys', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A24-F02/');
-  const strings = page.getByRole('list', { name: 'Translated strings' });
+  const strings = page.getByRole('grid', { name: 'Translated strings' });
   await expect(strings).toContainText('Suivant (CA)');
   await expect(strings).toContainText('Effacer le tri');
   await page.getByLabel('Enable fr catalog').uncheck();

@@ -18,7 +18,13 @@ export default skeletonExample(
       'data-war-* attributes follow the controls at once and animations stop under WarUITestMode.',
     controls: [
       check('loading', 'loading', true),
-      choice('variant', 'variant', 'card', ['text', 'rect', 'circle', 'card', 'list-item']),
+      choice('variant', 'variant', 'card', [
+        'text',
+        'rect',
+        'circle',
+        'card',
+        'list-item',
+      ]),
       choice('animation', 'animation', 'wave', ['wave', 'pulse', 'none']),
       check('testMode', 'WarUITestMode'),
     ],
@@ -35,7 +41,10 @@ export default skeletonExample(
       inspector.style.whiteSpace = 'pre';
       const names = ['loading', 'variant', 'animation', 'density', 'test-mode'];
       inspector.textContent = names
-        .map((name) => `data-war-${name}="${el.getAttribute(`data-war-${name}`) ?? ''}"`)
+        .map(
+          (name) =>
+            `data-war-${name}="${el.getAttribute(`data-war-${name}`) ?? ''}"`,
+        )
         .join('\n');
       target.append(stack(doc, el, inspector));
     },

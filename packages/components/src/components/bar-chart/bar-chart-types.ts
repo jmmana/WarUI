@@ -1,0 +1,660 @@
+/** Public option types of `war-bar-chart`. */
+export type WarBarChartAccessor =
+  string | number | ((datum: unknown) => unknown);
+
+export interface WarBarChartFilterRule {
+  field: string | number;
+  op: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'contains';
+  value: unknown;
+}
+
+export interface WarBarChartSort {
+  /** `value` is the category total; a series label sorts by that series. */
+  by: string;
+  direction?: 'asc' | 'desc';
+}
+
+export interface WarBarChartTopN {
+  count: number;
+  otherLabel?: string;
+  otherAggregate?: 'sum' | 'mean' | 'count';
+}
+
+export interface WarBarChartRow {
+  category: string;
+  datum: unknown;
+  values: (number | null)[];
+}
+
+export interface WarBarChartCategoryAxis {
+  paddingInner?: number;
+  paddingOuter?: number;
+  reverse?: boolean;
+  title?: string;
+  /** Degrees of the labels. */
+  rotation?: number;
+  /** Longest label in pixels; longer ones end in an ellipsis. */
+  maxWidth?: number;
+  /** Show one label every `interval + 1` categories. */
+  interval?: number;
+  /** `top` for columns or `right` for horizontal bars moves the labels. */
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  /** Break long labels into lines. */
+  wrap?: boolean;
+  maxLines?: number;
+  /** Spread the labels over this many rows. */
+  staggerRows?: number;
+  /** Connect staggered labels to the axis. */
+  staggerLines?: boolean;
+  /** Strategies tried in order when labels do not fit. */
+  overlap?: ('wrap' | 'stagger' | 'rotate' | 'hide')[];
+  /** Smallest gap between two labels, in pixels. */
+  minGap?: number;
+  /** Draw tick marks at the band centres or at their edges. */
+  ticks?: 'center' | 'between';
+  tickSize?: number;
+  /** Lines across the plot at the band positions. */
+  gridLines?: boolean;
+  /** Draw the axis line on the label side. */
+  line?: boolean;
+  /** Focusable labels that emit category events. */
+  interactive?: boolean;
+  /** Bold the label of the hovered or selected category. */
+  highlightOnHover?: boolean;
+  /** Fade the other labels. */
+  dimOthers?: boolean;
+  /** Parent levels, listed from the closest to the labels outwards. */
+  levels?: WarBarChartAxisLevel[];
+  /** Overrides applied below a width; the narrowest match wins. */
+  responsive?: {
+    maxWidth: number;
+    options: Omit<WarBarChartCategoryAxis, 'responsive'>;
+  }[];
+  /** Scroll instead of making the bands narrower than this. */
+  minBandWidth?: number;
+  /** Custom label: return text, an SVG node or a Lit `svg` template. */
+  render?: (context: {
+    category: string;
+    text: string;
+    index: number;
+    band: number;
+    active: boolean;
+  }) => unknown;
+}
+
+export interface WarBarChartAxisLevel {
+  /** Field naming the parent of each datum. */
+  field: string | number;
+  formatter?: (name: string) => string;
+  /** Lines between groups. Default true. */
+  separator?: boolean;
+  /** Hide the labels of groups narrower than this. */
+  minSpan?: number;
+  visible?: boolean;
+  /** Click the label to fold the group into one summed bar. */
+  collapsible?: boolean;
+}
+
+export interface WarBarChartCategoryEvent {
+  category: string;
+  index: number;
+}
+
+export interface WarBarChartValueAxis {
+  type?: 'linear' | 'log';
+  min?: number;
+  max?: number;
+  /** Extend the domain to round numbers. Default true. */
+  nice?: boolean;
+  includeZero?: boolean;
+  /** Extra domain as a share of the data span. */
+  padding?: number;
+  tickInterval?: number;
+  tickValues?: number[];
+  prefix?: string;
+  suffix?: string;
+  title?: string;
+  position?: 'start' | 'end';
+  reverse?: boolean;
+  /** Minor ticks between two major ones. */
+  minorTicks?: number;
+  negativeColor?: string;
+}
+
+export interface WarBarChartPadding {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
+export interface WarBarChartBaselineLine {
+  visible?: boolean;
+  color?: string;
+  width?: number;
+  dash?: string;
+}
+
+export interface WarBarChartDataLabels {
+  /** `auto` takes the first of `autoCandidates` that fits. */
+  position?: 'outside' | 'inside-end' | 'center' | 'inside-base' | 'auto';
+  autoCandidates?: ('outside' | 'inside-end' | 'center' | 'inside-base')[];
+  /** What a label that does not fit inside its bar does. */
+  overflow?: 'none' | 'hide' | 'outside' | 'truncate';
+  fitMargin?: number;
+  /** Hide or move labels that cover each other. */
+  collision?: 'none' | 'hide' | 'shift';
+  priority?: 'value' | 'order';
+  collisionPadding?: number;
+  /** Print values, shares of the stack or series, or both. */
+  valueType?: 'value' | 'percent' | 'both';
+  percentDecimals?: number;
+  /** False hides the labels of zero values. */
+  showZero?: boolean;
+  /** Text printed where a value is missing. */
+  nullText?: string;
+  /** Move labels that would leave the plot back inside it. */
+  keepInPlot?: boolean;
+  /** Cut labels at the plot edge. */
+  clip?: boolean;
+  /** Clickable labels that follow the hovered bar. */
+  interactive?: boolean;
+  /** Draw at most this many labels, the largest first. */
+  maxLabels?: number;
+  /** False removes the labels of this series or datum. */
+  enabled?: boolean;
+  /** Smallest contrast of `color: 'auto'` before a halo is added. */
+  minContrastRatio?: number;
+  /** Position of the labels of negative bars; defaults to `position`. */
+  negativePosition?: 'outside' | 'inside-end' | 'center' | 'inside-base';
+  offset?: number;
+  format?: Intl.NumberFormatOptions;
+  /** Returns the label; an array prints one line per item. */
+  template?: (context: {
+    value: number;
+    category: string;
+    series: string;
+    datum: unknown;
+    /** Share of the stack, or of the series when not stacked. */
+    percent: number;
+  }) => string | string[];
+  style?: {
+    fontSize?: string;
+    fontWeight?: string;
+    /** `auto` picks the theme color that contrasts best with the bar. */
+    color?: string;
+    background?: string;
+  };
+  /** Hide the labels of bars shorter than this, in pixels. */
+  minBarLength?: number;
+  rotation?: number;
+}
+
+export interface WarBarChartStackLabels {
+  formatter?: (value: number, category: string) => string;
+  format?: Intl.NumberFormatOptions;
+  /** Distance from the end of the stack. Default 4. */
+  offset?: number;
+  style?: { fontSize?: string; fontWeight?: string; color?: string };
+}
+
+export interface WarBarChartLegend {
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  align?: 'start' | 'center' | 'end';
+  title?: string;
+  formatter?: (label: string, index: number) => string;
+  /** Longest label in pixels before an ellipsis. */
+  maxLabelWidth?: number;
+  /** Click entries to hide series. Default true. */
+  toggle?: boolean;
+  /** `isolate` keeps only the clicked series. */
+  clickMode?: 'toggle' | 'isolate';
+  /** Keep at least one series visible. Default true. */
+  preventHideAll?: boolean;
+  /** Dim the other series while an entry is hovered. Default true. */
+  highlightOnHover?: boolean;
+  marker?: 'square' | 'circle' | 'line';
+  /** One column of entries instead of a row. */
+  orientation?: 'horizontal' | 'vertical';
+  /** Lay the entries out in this many columns. */
+  columns?: number;
+  /** Pixels between entries, between rows and around the legend. */
+  itemGap?: number;
+  rowGap?: number;
+  padding?: number;
+  maxWidth?: number;
+  maxHeight?: number;
+  /** What happens to entries that do not fit. */
+  overflow?: 'wrap' | 'scroll' | 'paginate';
+  pageSize?: number;
+  /** Draw over the plot, in a corner. */
+  floating?: boolean | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  /** Overrides applied when the chart width matches. */
+  responsive?: {
+    maxWidth?: number;
+    minWidth?: number;
+    options: Omit<WarBarChartLegend, 'responsive'>;
+  }[];
+  /** Aggregate printed beside each entry; `hovered` follows the category. */
+  value?: 'sum' | 'mean' | 'max' | 'hovered';
+  valueFormatter?: (value: number, series: string) => string;
+  /** Returns the marker: text, a DOM node or a Lit template. */
+  renderMarker?: (context: {
+    label: string;
+    color: string;
+    hidden: boolean;
+  }) => unknown;
+  /** Returns the content of an entry; it stays inside the toggle button. */
+  renderEntry?: (context: {
+    label: string;
+    index: number;
+    color: string;
+    visible: boolean;
+    value: string | undefined;
+  }) => unknown;
+  /** Mark the entry of the hovered bar. */
+  linkPlotHover?: boolean;
+  /** Announce visibility changes to screen readers. */
+  announce?: boolean;
+  /** Only emit events; the host sets `hiddenSeries`. */
+  controlled?: boolean;
+}
+
+export interface WarBarChartLegendItem {
+  label: string;
+  color: string;
+  visible: boolean;
+  highlighted: boolean;
+  group: string | undefined;
+}
+
+export interface WarBarChartTooltip {
+  trigger?: 'hover' | 'click';
+  sort?: 'none' | 'asc' | 'desc';
+  /** Series color markers. Default true. */
+  showMarkers?: boolean;
+  /** List series hidden from the legend too. */
+  includeHidden?: boolean;
+  showTotal?: boolean;
+  totalLabel?: string;
+  showPercent?: boolean;
+  signDisplay?: 'auto' | 'always' | 'exceptZero';
+  /** Line through the hovered category. */
+  crosshair?: boolean;
+  /** Wait before showing and hiding on pointer, in milliseconds. */
+  showDelay?: number;
+  hideDelay?: number;
+  transition?: 'none' | 'fade';
+  /** `pointer` follows the mouse; `anchor` stays next to the bar. */
+  position?: 'anchor' | 'pointer';
+  /** Side of the bar; flips when there is no room. */
+  placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
+  anchorTo?: 'bar-end' | 'bar-center' | 'category';
+  offset?: number;
+  /** HTML with `{category}`, `{series}`, `{value}` and `{rows}`. */
+  template?: string;
+  /** Returns the whole content: text, a DOM node or a Lit template. */
+  render?: (context: WarBarChartTooltipContext) => unknown;
+  /** Shade the band of the hovered category. */
+  band?: boolean;
+  /** Print the category and value where the crosshair meets the axes. */
+  axisLabels?: boolean;
+  /** A click keeps the tooltip open, with a close button. */
+  pinnable?: boolean;
+  /** Read the content to screen readers on every change. */
+  announce?: boolean;
+  /** Rows listed before the rest are counted. */
+  maxRows?: number;
+  moreLabel?: (count: number) => string;
+  /** What a missing value shows in shared mode. */
+  nullDisplay?: 'placeholder' | 'omit';
+  nullText?: string;
+}
+
+export interface WarBarChartTooltipContext {
+  category: string;
+  series: string;
+  value: number;
+  datum: unknown;
+  rows: { label: string; value: number | null; text: string; color: string }[];
+}
+
+export interface WarBarChartInteraction {
+  /** CSS cursor over bars and over the empty plot. */
+  cursor?: {
+    bar?: string;
+    plot?: string;
+    resolver?: (datum: unknown) => string | undefined;
+  };
+  /** Shift+click selects every category between two bars. */
+  rangeSelect?: boolean;
+  /** Only emit `war-selection-change`; the host sets `selectedKeys`. */
+  controlledSelection?: boolean;
+  /** Drop selected keys that leave the data. */
+  pruneSelection?: boolean;
+  isSelectable?: (datum: unknown, key: string) => boolean;
+  maxSelection?: number;
+  onLimit?: 'block' | 'replaceOldest';
+  /** Return false to cancel, or the keys to select instead. */
+  beforeSelectionChange?: (next: string[]) => boolean | string[] | void;
+  /** `column` makes the whole band react, however small the bar. */
+  hit?: 'bar' | 'column';
+  /** Emit `war-cross-filter` with the selected categories. */
+  crossFilter?: { field?: string };
+  /** Categories matched by another view. */
+  externalFilter?: { categories: string[]; mode?: 'dim' | 'hide' };
+}
+
+export interface WarBarChartHover {
+  /** Fade the bars that are not hovered. Default true. */
+  dimOthers?: boolean;
+  dimOpacity?: number;
+  /** What lights up together. */
+  scope?: 'bar' | 'category' | 'series';
+  /** False turns every hover effect off. */
+  enabled?: boolean;
+  /** Fill and outline of the hovered bar. */
+  fill?: string;
+  stroke?: string;
+}
+
+export interface WarBarChartBarEvent {
+  /** `category|series`, the key used by selection. */
+  key: string;
+  category: string;
+  series: string;
+  value: number;
+  datum: unknown;
+  formattedValue?: string;
+  /** Segment of a stack: where it starts and ends, and its share. */
+  stack?: { start: number; end: number; total: number; percent: number };
+  /** Position of the series inside a group. */
+  groupIndex?: number;
+}
+
+export interface WarBarChartBreakpoint {
+  maxWidth: number;
+  orientation?: 'vertical' | 'horizontal';
+}
+
+export interface WarBarChartColorRule {
+  op: 'lt' | 'lte' | 'gt' | 'gte' | 'eq' | 'between';
+  value: number | [number, number];
+  color: string;
+  label?: string;
+}
+
+export interface WarBarChartViewport {
+  /** First visible category. */
+  start: number;
+  /** One past the last visible category. */
+  end: number;
+}
+
+export interface WarBarChartZoom {
+  enabled?: boolean;
+  /** Share of the span added or removed per wheel notch. Default 0.2. */
+  speed?: number;
+  anchor?: 'cursor' | 'center';
+  wheel?: boolean;
+  /** Key that must be held for the wheel to zoom. Default `ctrl`. */
+  wheelModifier?: 'ctrl' | 'alt' | 'shift' | 'none';
+  drag?: 'pan' | 'brush';
+  minSpan?: number;
+  maxSpan?: number;
+  visibleCategories?: number;
+  scrollbar?: boolean;
+  navigator?: boolean;
+  /** Zoom in, zoom out, reset, back and forward buttons. */
+  buttons?: boolean;
+  /** The value axis fits the visible bars. Default true. */
+  autoFitValue?: boolean;
+  /** Keep the newest categories in view when data is appended. */
+  follow?: boolean;
+  /** Only emit events; the `viewport` property is set by the host. */
+  controlled?: boolean;
+}
+
+export interface WarBarChartDrilldown {
+  enabled?: boolean;
+  /** Field holding the child rows. Default `children`. */
+  childrenKey?: string;
+  /** Field identifying a row. Default `id`. */
+  idKey?: string;
+  /** Set it for flat rows that point at their parent. */
+  parentKey?: string;
+  trigger?: 'click' | 'dblclick';
+  loadChildren?: (
+    datum: unknown,
+    context: { signal: AbortSignal },
+  ) => Promise<unknown[]>;
+  hasChildren?: (datum: unknown) => boolean;
+  cache?: boolean;
+  breadcrumb?: boolean;
+  rootLabel?: string;
+  maxCrumbs?: number;
+  /** Line of context about the parent of the level on screen. */
+  showParent?: (datum: unknown, name: string) => string;
+  /** Overrides applied while at depth 1, 2 and so on. */
+  levels?: {
+    orientation?: 'vertical' | 'horizontal';
+    valueKey?: string;
+    categoryKey?: string;
+  }[];
+}
+
+export interface WarBarChartAnimation {
+  enabled?: boolean;
+  /** Milliseconds of the enter motion. Default 400. */
+  duration?: number;
+  updateDuration?: number;
+  delay?: number;
+  /** `linear`, `easeIn`, `easeOut`, `easeInOut`, `backOut`, `elasticOut` or a CSS easing. */
+  easing?: string;
+  enter?: 'grow' | 'fade' | 'slide' | 'none';
+  /** Milliseconds between consecutive bars. */
+  stagger?: number;
+  order?: 'index' | 'reverse' | 'value' | 'center';
+  /** Animate value and position changes. Default true. */
+  update?: boolean;
+  /** Bar count above which motion is reduced. Default 300. */
+  threshold?: number;
+}
+
+export interface WarBarChartBarStyle {
+  color?: string;
+  pattern?:
+    'diagonal' | 'dots' | 'horizontal' | 'vertical' | 'backslash' | 'grid';
+  opacity?: number;
+  outline?: boolean;
+  filter?: string;
+}
+
+export interface WarBarChartEncoding {
+  threshold?: {
+    value: number;
+    inclusive?: boolean;
+    above?: string;
+    below?: string;
+    aboveLabel?: string;
+    belowLabel?: string;
+  };
+  /** Ranges include `from` and exclude `to`. */
+  bands?: { from?: number; to?: number; color: string; label?: string }[];
+  negative?: { color?: string; zeroColor?: string };
+  scale?: {
+    type?: 'sequential' | 'diverging' | 'quantize' | 'quantile';
+    colors?: string[];
+    domain?: [number, number];
+    mid?: number;
+    symmetric?: boolean;
+    steps?: number;
+    clamp?: boolean;
+    overflowColor?: string;
+    underflowColor?: string;
+  };
+  target?: { key: string; above?: string; below?: string };
+  rules?: (WarBarChartColorRule & {
+    label?: string;
+    pattern?: WarBarChartBarStyle['pattern'];
+  })[];
+  top?: { count: number; color?: string };
+  bottom?: { count: number; color?: string };
+  /** Rank whole stacks instead of segments. */
+  rankStacks?: boolean;
+  deemphasize?: 'opacity' | 'desaturate';
+  style?: (
+    datum: unknown,
+    context: { value: number; stackTotal: number },
+  ) => WarBarChartBarStyle | undefined;
+  /** One pattern per class, so color is not the only cue. */
+  patterns?: boolean;
+  /** Swatches of the classes, or the gradient of the scale. */
+  legend?: boolean;
+  /** Reference lines at the thresholds and band edges. */
+  lines?: boolean;
+}
+
+export type WarBarChartMessages = Record<
+  string,
+  string | Partial<Record<Intl.LDMLPluralRule, string>>
+>;
+
+export interface WarBarChartExport {
+  /** False leaves reference lines and annotations out of images. */
+  includeAnnotations?: boolean;
+  /** Buttons above the chart: built-in ids or custom actions. */
+  toolbar?: (
+    | 'png'
+    | 'svg'
+    | 'csv'
+    | 'json'
+    | 'copy'
+    | 'copy-data'
+    | 'print'
+    | 'share'
+    | { label: string; run: () => void }
+  )[];
+  /** `{title}` and `{date}` are replaced. */
+  fileName?: string;
+  /** Pixel ratio of PNG images. Default 2. */
+  scale?: number;
+  background?: string;
+  title?: string;
+  caption?: string;
+  /** `visible` exports the zoomed window. Default `all`. */
+  scope?: 'all' | 'visible';
+  delimiter?: string;
+  bom?: boolean;
+  escapeFormulas?: boolean;
+  /** Text of each value in CSV files. */
+  valueFormatter?: (value: number) => string;
+}
+
+export interface WarBarChartState {
+  viewport?: WarBarChartViewport;
+  drill?: string[];
+  hidden?: string[];
+  selected?: string[];
+  orientation?: 'vertical' | 'horizontal';
+  /** The data table is shown. */
+  table?: boolean;
+}
+
+export type WarBarChartStateSource =
+  'user' | 'api' | 'url' | 'storage' | 'history' | 'replay' | 'link';
+
+export interface WarBarChartStateChange {
+  state: WarBarChartState;
+  changed: string[];
+  events: { type: string; payload: unknown }[];
+  meta: {
+    source: WarBarChartStateSource;
+    seq: number;
+    timestamp: number;
+    correlationId?: string;
+  };
+}
+
+export interface WarBarChartStorageAdapter {
+  get(key: string): string | null | Promise<string | null>;
+  set(key: string, value: string): void | Promise<void>;
+  remove(key: string): void | Promise<void>;
+}
+
+export interface WarBarChartUrlSync {
+  mode?: 'push' | 'replace';
+  prefix?: string;
+  slices?: string[];
+  debounceMs?: number;
+  encoding?: 'readable' | 'compact' | 'auto';
+  maxLength?: number;
+  /** Replaces `location` and `history`, for routers and tests. */
+  adapter?: {
+    read(): string;
+    write(search: string, mode: 'push' | 'replace'): void;
+    subscribe?(listener: () => void): () => void;
+  };
+  onSync?: (search: string) => void;
+}
+
+export interface WarBarChartStateOptions {
+  /** Applied once, then the chart owns its state. */
+  defaultState?: WarBarChartState;
+  /** State rendered by the server, applied before saved state. */
+  initialState?: WarBarChartState;
+  /** Controlled: the chart only proposes changes through `onStateChange`. */
+  state?: WarBarChartState;
+  onStateChange?: (
+    state: WarBarChartState,
+    changed: string[],
+    change: WarBarChartStateChange,
+  ) => void;
+  /** Mutate `next`, or set `prevented` and `reason`. */
+  onBeforeStateChange?: (context: {
+    previous: WarBarChartState;
+    next: WarBarChartState;
+    changed: string[];
+    source: WarBarChartStateSource;
+    prevented: boolean;
+    reason: string;
+  }) => void;
+  devWarnings?: boolean;
+  historyLimit?: number;
+  onHistoryChange?: (history: {
+    canUndo: boolean;
+    canRedo: boolean;
+    size: number;
+  }) => void;
+  /** Storage key; setting it turns persistence on. Off by default. */
+  persistKey?: string;
+  persistStorage?: WarBarChartStorageAdapter;
+  persistDebounceMs?: number;
+  persistInclude?: (keyof WarBarChartState)[];
+  persistExclude?: (keyof WarBarChartState)[];
+  /** Milliseconds a saved slice stays valid. */
+  persistTtl?: Partial<Record<keyof WarBarChartState, number>>;
+  now?: () => number;
+  chartId?: string;
+  version?: number;
+  stateMigrations?: Record<
+    number,
+    (state: Record<string, unknown>) => Record<string, unknown>
+  >;
+  onMigrate?: (from: number, to: number) => void;
+  strictRestore?: boolean;
+  onStateSanitized?: (report: {
+    state: WarBarChartState;
+    dropped: string[];
+  }) => void;
+  onRestore?: (state: WarBarChartState | undefined) => void;
+  onPersistError?: (error: unknown) => void;
+  urlSync?: WarBarChartUrlSync;
+  /** Shared store linking several charts. */
+  store?: {
+    getState(): WarBarChartState;
+    setState(patch: WarBarChartState): void;
+    subscribe(listener: (state: WarBarChartState) => void): () => void;
+  };
+  linkSlices?: (keyof WarBarChartState)[];
+}

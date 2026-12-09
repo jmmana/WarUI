@@ -14,6 +14,8 @@ describe('WarCheckbox A11 live examples', () => {
   });
 
   it('rejects identifiers outside A11', () => {
-    expect(() => checkboxReliabilityExample('CHEC-A11-F13')).toThrow('Unknown checkbox reliability feature');
+    expect(() => checkboxReliabilityExample('CHEC-A11-F13')).toThrow(
+      'Unknown checkbox reliability feature',
+    );
   });
 });

@@ -711,3 +711,297 @@ test('BREA-A05-F08/F09/F12: drop, context menu and shortcuts', async () => {
   expect(part(t, 'shortcut-help')).toHaveLength(1);
   t.remove();
 });
+
+const pages = [
+  { label: 'Home', href: '/' },
+  { label: 'Shop', href: '/shop', permission: 'shop' },
+  { label: 'Shoes', href: '/shop/shoes' },
+];
+async function dataTrail(
+  props: Partial<WarBreadcrumb>,
+): Promise<WarBreadcrumb> {
+  const trail = document.createElement('war-breadcrumb');
+  trail.items = pages;
+  Object.assign(trail, props);
+  document.body.append(trail);
+  await trail.updateComplete;
+  return trail;
+}
+const texts = (t: WarBreadcrumb) =>
+  Array.from(t.shadowRoot!.querySelectorAll('li[part="item"]')).map((li) =>
+    li.textContent.replace(/[/\s]+/g, ' ').trim(),
+  );
+
+test('BREA-A06-F01/F02: structured data, JSON-LD script and title', async () => {
+  const t = await dataTrail({
+    jsonLd: true,
+    syncTitle: true,
+    titleTemplate: '{trail} - Store',
+    titleSeparator: ' < ',
+  });
+  const data = t.getStructuredData() as {
+    itemListElement: { name: string; position: number }[];
+  };
+  expect(data.itemListElement.map((entry) => entry.name)).toEqual([
+    'Home',
+    'Shop',
+    'Shoes',
+  ]);
+  expect(
+    (
+      JSON.parse(
+        t.querySelector('script[type="application/ld+json"]')!.textContent,
+      ) as Record<string, unknown>
+    )['@type'],
+  ).toBe('BreadcrumbList');
+  expect(document.title).toBe('Shoes < Shop < Home - Store');
+  t.jsonLd = false;
+  await t.updateComplete;
+  expect(t.querySelector('script')).toBeNull();
+  t.remove();
+});
+
+test('BREA-A06-F03/F04: trail types and several paths', async () => {
+  const t = await dataTrail({ trailType: 'history' });
+  t.visit({ label: 'A', href: '/a' });
+  t.visit({ label: 'B', href: '/b' });
+  t.visit({ label: 'A', href: '/a' });
+  await t.updateComplete;
+  expect(texts(t)).toEqual(['B', 'A']);
+  t.trailType = 'attribute';
+  t.items = [{ label: 'Large', key: 'Size' } as never];
+  await t.updateComplete;
+  expect(texts(t)).toEqual(['Size: Large']);
+  t.trailType = 'location';
+  t.paths = {
+    news: [{ label: 'News' }, { label: 'Story' }],
+    shop: [{ label: 'Shop' }, { label: 'Story' }],
+  };
+  t.canonical = 'shop';
+  t.entryPath = 'news';
+  await t.updateComplete;
+  expect(texts(t)[0]).toBe('News');
+  t.pathStrategy = 'canonical';
+  await t.updateComplete;
+  expect(texts(t)[0]).toBe('Shop');
+  t.remove();
+});
+
+test('BREA-A06-F05/F09/F10: filesystem, steps and adapters', async () => {
+  const t = await dataTrail({
+    mode: 'filesystem',
+    rootStyle: 'windows',
+    adapter: 'filesystem',
+    data: 'Users/ada/docs',
+  });
+  expect(texts(t)[0]).toBe('C:');
+  expect(t.shadowRoot!.querySelector('[part=separator]')!.textContent).toBe(
+    '\\',
+  );
+  t.mode = 'steps';
+  t.adapter = 'list';
+  t.data = ['Cart', 'Address', 'Payment'];
+  t.currentIndex = 1;
+  await t.updateComplete;
+  const lis = t.shadowRoot!.querySelectorAll('li[part="item"]');
+  expect(lis[1]!.querySelector('[aria-current]')).not.toBeNull();
+  expect(lis[2]!.querySelector('[aria-disabled=true]')).not.toBeNull();
+  t.mode = 'trail';
+  t.adapter = 'json-ld';
+  t.data = {
+    itemListElement: [
+      { position: 2, name: 'B' },
+      { position: 1, name: 'A' },
+    ],
+  };
+  await t.updateComplete;
+  expect(texts(t)).toEqual(['A', 'B']);
+  t.remove();
+});
+
+test('BREA-A06-F06/F07/F11/F12: group sync, hooks, permissions and persistence', async () => {
+  const a = await dataTrail({
+    linkGroup: 'g',
+    syncSelection: true,
+    interaction: true,
+    interceptLinks: true,
+  });
+  const b = await dataTrail({
+    linkGroup: 'g',
+    tree: [
+      { id: 'x', label: 'X' },
+      { id: 'y', label: 'Y', parentId: 'x' },
+    ],
+    currentId: 'x',
+  });
+  const seen: string[] = [];
+  a.hooks = { 'breadcrumb-navigate': () => seen.push('hook') };
+  a.addEventListener('war-breadcrumb-interaction', (e) =>
+    seen.push((e as CustomEvent<{ type: string }>).detail.type),
+  );
+  await a.navigateTo(0);
+  expect(seen).toContain('hook');
+  expect(seen).toContain('breadcrumb-navigate');
+  a.canAccess = (permission) => permission !== 'shop';
+  await a.updateComplete;
+  expect(texts(a)).toEqual(['Home', 'Shoes']);
+  a.deniedPolicy = 'text';
+  await a.updateComplete;
+  expect(texts(a)).toHaveLength(3);
+  a.persistKey = 'k';
+  a.storage = 'memory';
+  a.deniedPolicy = 'hide';
+  await a.updateComplete;
+  const c = document.createElement('war-breadcrumb');
+  c.persistKey = 'k';
+  c.storage = 'memory';
+  document.body.append(c);
+  await c.updateComplete;
+  expect(texts(c)).toEqual(['Home', 'Shoes']);
+  a.remove();
+  b.remove();
+  c.remove();
+});
+
+const a11yItems = [
+  { label: 'Home', href: '/' },
+  { label: 'Shop', href: '/shop' },
+  { label: 'Shoes', href: '/shop/shoes' },
+  { label: 'Trail', href: '/shop/shoes/trail' },
+  { label: 'Model' },
+];
+async function a11yTrail(
+  props: Partial<WarBreadcrumb>,
+): Promise<WarBreadcrumb> {
+  const trail = document.createElement('war-breadcrumb');
+  trail.items = a11yItems;
+  Object.assign(trail, props);
+  document.body.append(trail);
+  await trail.updateComplete;
+  return trail;
+}
+
+test('BREA-A07-F01/F02/F03/F08: landmark name, list, current and separators', async () => {
+  const t = await a11yTrail({
+    label: 'You are here',
+    reportSetSize: true,
+    currentValue: 'location',
+  });
+  const nav = t.shadowRoot!.querySelector('nav')!;
+  expect(nav.getAttribute('aria-label')).toBe('You are here');
+  t.labelledBy = 'heading';
+  await t.updateComplete;
+  expect(nav.getAttribute('aria-labelledby')).toBe('heading');
+  expect(nav.hasAttribute('aria-label')).toBe(false);
+  expect(t.shadowRoot!.querySelector('li')!.getAttribute('aria-setsize')).toBe(
+    '5',
+  );
+  expect(
+    t.shadowRoot!.querySelector('[aria-current]')!.getAttribute('aria-current'),
+  ).toBe('location');
+  expect(
+    t
+      .shadowRoot!.querySelector('[part=separator]')!
+      .getAttribute('aria-hidden'),
+  ).toBe('true');
+  t.listSemantics = 'none';
+  await t.updateComplete;
+  expect(t.shadowRoot!.querySelector('ol')!.hasAttribute('role')).toBe(false);
+  t.remove();
+});
+
+test('BREA-A07-F04/F05/F06: roving keys, ellipsis name and focus on expand', async () => {
+  const t = await a11yTrail({ keyboard: 'roving', maxItems: 3 });
+  const links = () =>
+    Array.from(t.shadowRoot!.querySelectorAll<HTMLElement>('a[part=link]'));
+  const ellipsis = t.shadowRoot!.querySelector<HTMLElement>('[part=ellipsis]')!;
+  expect(ellipsis.getAttribute('aria-label')).toBe('Show 3 hidden steps');
+  expect(ellipsis.getAttribute('aria-expanded')).toBe('false');
+  links()[0]!.focus();
+  links()[0]!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'End',
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  expect(t.shadowRoot!.activeElement).not.toBeNull();
+  ellipsis.click();
+  await t.updateComplete;
+  await t.updateComplete;
+  expect(t.shadowRoot!.activeElement?.textContent).toContain('Shop');
+  t.collapseTrail();
+  await t.updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(t.shadowRoot!.activeElement?.getAttribute('part')).toBe('ellipsis');
+  t.remove();
+});
+
+test('BREA-A07-F07: announcements skip the first load', async () => {
+  const t = await a11yTrail({ announce: true, announceLevel: 'detailed' });
+  const live = () =>
+    t.shadowRoot!.querySelector('[part=announcer]')!.textContent.trim();
+  expect(live()).toBe('');
+  t.items = [...a11yItems.slice(0, 2), { label: 'Cart' }];
+  await t.updateComplete;
+  await t.updateComplete;
+  expect(live()).toContain('Cart');
+  expect(live()).toContain('3 of 3');
+  t.remove();
+});
+
+test('BREA-A07-F09: type-ahead moves through menu entries and Escape returns focus', async () => {
+  const t = await a11yTrail({
+    siblingsMenu: true,
+    splitItems: true,
+    typeAhead: true,
+    items: [
+      {
+        label: 'Home',
+        href: '/',
+        siblings: [
+          { label: 'Apples', href: '/a' },
+          { label: 'Bananas', href: '/b' },
+        ],
+      },
+      { label: 'End' },
+    ],
+  });
+  const button =
+    t.shadowRoot!.querySelector<HTMLButtonElement>('[part=menu-button]')!;
+  button.click();
+  await t.updateComplete;
+  const entries =
+    t.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]');
+  entries[0]!.focus();
+  entries[0]!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'b', bubbles: true, composed: true }),
+  );
+  expect(t.shadowRoot!.activeElement?.textContent).toContain('Bananas');
+  t.shadowRoot!.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  await t.updateComplete;
+  expect(t.shadowRoot!.activeElement).toBe(button);
+  t.remove();
+});
+
+test('BREA-A07-F10/F11/F12: ring, contrast and motion options reflect', async () => {
+  const t = await a11yTrail({
+    focusRing: 'strong',
+    contrastMode: 'more',
+    forcedColors: true,
+    motion: 'reduced',
+    respectReducedMotion: false,
+  });
+  expect(t.getAttribute('focus-ring')).toBe('strong');
+  expect(t.getAttribute('contrast-mode')).toBe('more');
+  expect(t.hasAttribute('forced-colors')).toBe(true);
+  expect(t.getAttribute('motion')).toBe('reduced');
+  expect(t.getAttribute('respect-reduced-motion')).toBe('false');
+  t.remove();
+});

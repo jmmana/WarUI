@@ -397,15 +397,14 @@ export class WarTooltip {
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
     >();
-  readonly position =
-    output<
-      CustomEvent<{
-        x: number;
-        y: number;
-        placement: string;
-        middleware: readonly string[];
-      }>
-    >();
+  readonly position = output<
+    CustomEvent<{
+      x: number;
+      y: number;
+      placement: string;
+      middleware: readonly string[];
+    }>
+  >();
   readonly contentChange =
     output<CustomEvent<{ content: string; previous: string }>>();
   readonly interactionEvent =
@@ -426,14 +425,13 @@ export class WarTooltip {
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
     >();
-  readonly localeChange =
-    output<
-      CustomEvent<{
-        locale: string;
-        previous: string;
-        direction: 'ltr' | 'rtl';
-      }>
-    >();
+  readonly localeChange = output<
+    CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

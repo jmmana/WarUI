@@ -22,13 +22,32 @@ export default buttonExample(
       'Mobile viewports show a full-width compact rounded button; desktop viewports transition smoothly to an inline comfortable pill button.',
     controls: [
       check('mobileFullWidth', 'base fullWidth', true),
-      choice('mobileShape', 'base shape', 'rounded', ['default', 'square', 'rounded', 'pill']),
-      choice('desktopShape', 'md shape', 'pill', ['default', 'square', 'rounded', 'pill']),
-      choice('mobileDensity', 'base density', 'compact', ['compact', 'comfortable', 'spacious']),
+      choice('mobileShape', 'base shape', 'rounded', [
+        'default',
+        'square',
+        'rounded',
+        'pill',
+      ]),
+      choice('desktopShape', 'md shape', 'pill', [
+        'default',
+        'square',
+        'rounded',
+        'pill',
+      ]),
+      choice('mobileDensity', 'base density', 'compact', [
+        'compact',
+        'comfortable',
+        'spacious',
+      ]),
     ],
-    render(target, { mobileFullWidth, mobileShape, desktopShape, mobileDensity }) {
+    render(
+      target,
+      { mobileFullWidth, mobileShape, desktopShape, mobileDensity },
+    ) {
       const doc = target.ownerDocument;
-      const el = button(doc, 'Checkout now', [['start-icon', 'check']]) as HTMLElement & {
+      const el = button(doc, 'Checkout now', [
+        ['start-icon', 'check'],
+      ]) as HTMLElement & {
         fullWidth: WarButtonBreakpointMap<boolean>;
         shape: WarButtonBreakpointMap<WarButtonShape>;
         density: WarButtonBreakpointMap<WarButtonDensity>;

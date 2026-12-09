@@ -14,10 +14,12 @@ export const buttonStyles: CSSResult = css`
       0 1px 3px color-mix(in srgb, var(--war-color-on-surface) 18%, transparent),
       0 1px 2px color-mix(in srgb, var(--war-color-on-surface) 12%, transparent);
     --war-button-shadow-2:
-      0 4px 10px color-mix(in srgb, var(--war-color-on-surface) 18%, transparent),
+      0 4px 10px
+        color-mix(in srgb, var(--war-color-on-surface) 18%, transparent),
       0 2px 4px color-mix(in srgb, var(--war-color-on-surface) 12%, transparent);
     --war-button-shadow-3:
-      0 8px 18px color-mix(in srgb, var(--war-color-on-surface) 22%, transparent),
+      0 8px 18px
+        color-mix(in srgb, var(--war-color-on-surface) 22%, transparent),
       0 4px 6px color-mix(in srgb, var(--war-color-on-surface) 14%, transparent);
   }
 
@@ -86,7 +88,10 @@ export const buttonStyles: CSSResult = css`
       --war-button-background,
       var(--_btn-bg, var(--war-button-fill))
     );
-    background-image: var(--war-button-background-image, var(--_btn-bg-image, none));
+    background-image: var(
+      --war-button-background-image,
+      var(--_btn-bg-image, none)
+    );
     color: var(--war-button-foreground, var(--_btn-fg, var(--war-button-text)));
     box-shadow: var(--war-button-shadow, var(--_btn-shadow, none));
     font-family: var(--war-button-font-family, inherit);
@@ -96,11 +101,36 @@ export const buttonStyles: CSSResult = css`
     text-decoration: none;
     cursor: pointer;
     transition:
-      background-color var(--war-duration-fast, 120ms) var(--war-easing-standard, ease-in-out),
-      border-color var(--war-duration-fast, 120ms) var(--war-easing-standard, ease-in-out),
-      color var(--war-duration-fast, 120ms) var(--war-easing-standard, ease-in-out),
-      box-shadow var(--war-duration-fast, 120ms) var(--war-easing-standard, ease-in-out),
-      filter var(--war-duration-fast, 120ms) var(--war-easing-standard, ease-in-out);
+      background-color
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      border-color
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      color
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      box-shadow
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      filter
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        );
   }
 
   [part='base']::before {
@@ -111,7 +141,12 @@ export const buttonStyles: CSSResult = css`
     background: currentColor;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--war-duration-fast, 120ms) var(--war-easing-standard, ease-in-out);
+    transition: opacity
+      var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+      var(
+        --war-button-transition-easing,
+        var(--war-easing-standard, ease-in-out)
+      );
   }
 
   [part='base']:focus-visible,
@@ -127,9 +162,18 @@ export const buttonStyles: CSSResult = css`
   }
 
   [part='intent-icon'] {
-    inline-size: var(--war-button-icon-size, var(--_btn-size-icon-size, 1.125rem));
-    block-size: var(--war-button-icon-size, var(--_btn-size-icon-size, 1.125rem));
-    font-size: var(--war-button-icon-size, var(--_btn-size-icon-size, 1.125rem));
+    inline-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    block-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    font-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
     line-height: 1;
     flex-shrink: 0;
     display: inline-flex;
@@ -139,9 +183,18 @@ export const buttonStyles: CSSResult = css`
 
   [part='start'] ::slotted(*),
   [part='end'] ::slotted(*) {
-    inline-size: var(--war-button-icon-size, var(--_btn-size-icon-size, 1.125rem));
-    block-size: var(--war-button-icon-size, var(--_btn-size-icon-size, 1.125rem));
-    font-size: var(--war-button-icon-size, var(--_btn-size-icon-size, 1.125rem));
+    inline-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    block-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    font-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
     line-height: 1;
     flex-shrink: 0;
     display: inline-flex;
@@ -149,6 +202,10 @@ export const buttonStyles: CSSResult = css`
     justify-content: center;
   }
 
+  [part='label'][data-isolate],
+  [part='badge'] {
+    unicode-bidi: isolate;
+  }
   [part='label'] {
     min-inline-size: var(--war-button-label-min-size, 0);
     overflow: var(--war-button-label-overflow, visible);
@@ -266,8 +323,12 @@ export const buttonStyles: CSSResult = css`
     min-block-size: calc(
       var(
           --war-button-height,
-          var(--war-button-min-height, var(--_btn-size-height, var(--war-control-block-size)))
-        ) + var(--_btn-density-height-delta, 0rem)
+          var(
+            --war-button-min-height,
+            var(--_btn-size-height, var(--war-control-block-size))
+          )
+        ) +
+        var(--_btn-density-height-delta, 0rem)
     );
     block-size: var(--war-button-height, auto);
     padding-inline: var(
@@ -296,7 +357,10 @@ export const buttonStyles: CSSResult = css`
   }
 
   [part='base'][data-shape='rounded'] {
-    border-radius: var(--war-button-radius-rounded, var(--war-radius-lg, 0.75rem));
+    border-radius: var(
+      --war-button-radius-rounded,
+      var(--war-radius-lg, 0.75rem)
+    );
   }
 
   [part='base'][data-shape='pill'] {
@@ -316,13 +380,15 @@ export const buttonStyles: CSSResult = css`
       var(
           --war-button-height,
           var(--_btn-size-height, var(--war-control-block-size))
-        ) + var(--_btn-density-height-delta, 0rem)
+        ) +
+        var(--_btn-density-height-delta, 0rem)
     );
     block-size: calc(
       var(
           --war-button-height,
           var(--_btn-size-height, var(--war-control-block-size))
-        ) + var(--_btn-density-height-delta, 0rem)
+        ) +
+        var(--_btn-density-height-delta, 0rem)
     );
     min-inline-size: 0;
     padding-inline: 0;
@@ -522,7 +588,11 @@ export const buttonStyles: CSSResult = css`
     --_btn-on: var(--war-color-on-secondary);
     --_btn-soft-bg: var(
       --war-color-secondary-container,
-      color-mix(in srgb, var(--war-color-secondary) 14%, var(--war-color-surface))
+      color-mix(
+        in srgb,
+        var(--war-color-secondary) 14%,
+        var(--war-color-surface)
+      )
     );
     --_btn-soft-fg: var(
       --war-color-on-secondary-container,
@@ -570,7 +640,10 @@ export const buttonStyles: CSSResult = css`
     --_btn-color: var(--_custom-base, var(--war-color-neutral));
     --_btn-on: var(--_custom-on, var(--war-color-on-neutral));
     --_btn-soft-bg: var(--_custom-soft-bg, var(--war-color-neutral-container));
-    --_btn-soft-fg: var(--_custom-soft-fg, var(--war-color-on-neutral-container));
+    --_btn-soft-fg: var(
+      --_custom-soft-fg,
+      var(--war-color-on-neutral-container)
+    );
     --_btn-custom-border: var(--_custom-border, var(--_btn-color));
   }
 
@@ -726,25 +799,47 @@ export const buttonStyles: CSSResult = css`
   }
 
   /* Dark-mode elevated surface tint so elevation separates from dark page surface */
-  :host([data-war-theme='dark']) [part='base'][data-variant='elevated']:not([data-elevation='0']),
-  :host([data-resolved-scheme='dark']) [part='base'][data-variant='elevated']:not([data-elevation='0']) {
-    --_btn-bg: color-mix(in srgb, var(--war-color-on-surface) 8%, var(--war-color-surface));
+  :host([data-war-theme='dark'])
+    [part='base'][data-variant='elevated']:not([data-elevation='0']),
+  :host([data-resolved-scheme='dark'])
+    [part='base'][data-variant='elevated']:not([data-elevation='0']) {
+    --_btn-bg: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 8%,
+      var(--war-color-surface)
+    );
   }
 
-  :host([data-war-theme='dark']) [part='base'][data-variant='elevated'][data-elevation='2'],
-  :host([data-resolved-scheme='dark']) [part='base'][data-variant='elevated'][data-elevation='2'] {
-    --_btn-bg: color-mix(in srgb, var(--war-color-on-surface) 11%, var(--war-color-surface));
+  :host([data-war-theme='dark'])
+    [part='base'][data-variant='elevated'][data-elevation='2'],
+  :host([data-resolved-scheme='dark'])
+    [part='base'][data-variant='elevated'][data-elevation='2'] {
+    --_btn-bg: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 11%,
+      var(--war-color-surface)
+    );
   }
 
-  :host([data-war-theme='dark']) [part='base'][data-variant='elevated'][data-elevation='3'],
-  :host([data-resolved-scheme='dark']) [part='base'][data-variant='elevated'][data-elevation='3'] {
-    --_btn-bg: color-mix(in srgb, var(--war-color-on-surface) 14%, var(--war-color-surface));
+  :host([data-war-theme='dark'])
+    [part='base'][data-variant='elevated'][data-elevation='3'],
+  :host([data-resolved-scheme='dark'])
+    [part='base'][data-variant='elevated'][data-elevation='3'] {
+    --_btn-bg: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 14%,
+      var(--war-color-surface)
+    );
   }
 
   @media (prefers-color-scheme: dark) {
     :host(:not([data-war-theme='light']):not([data-resolved-scheme='light']))
       [part='base'][data-variant='elevated']:not([data-elevation='0']) {
-      --_btn-bg: color-mix(in srgb, var(--war-color-on-surface) 8%, var(--war-color-surface));
+      --_btn-bg: color-mix(
+        in srgb,
+        var(--war-color-on-surface) 8%,
+        var(--war-color-surface)
+      );
     }
   }
 
@@ -797,15 +892,25 @@ export const buttonStyles: CSSResult = css`
   }
 
   [part='base']:active:not([aria-disabled='true'])::before,
-  [part='base'][data-forced-state='active']:not([aria-disabled='true'])::before {
+  [part='base'][data-forced-state='active']:not(
+      [aria-disabled='true']
+    )::before {
     opacity: var(--war-button-active-opacity, 0.14);
   }
 
   /* Inverse / on-dark surface rendering */
   [part='base'][data-inverse] {
     --war-button-focus-ring-color: var(--war-color-surface);
-    --_inv-tint: color-mix(in srgb, var(--_btn-color) 35%, var(--war-color-surface));
-    --_inv-soft-bg: color-mix(in srgb, var(--war-color-surface) 16%, transparent);
+    --_inv-tint: color-mix(
+      in srgb,
+      var(--_btn-color) 35%,
+      var(--war-color-surface)
+    );
+    --_inv-soft-bg: color-mix(
+      in srgb,
+      var(--war-color-surface) 16%,
+      transparent
+    );
   }
 
   [part='base'][data-inverse][data-variant='solid'] {
@@ -817,7 +922,11 @@ export const buttonStyles: CSSResult = css`
   [part='base'][data-inverse][data-variant='tonal'] {
     --_btn-bg: var(--_inv-soft-bg);
     --_btn-fg: var(--war-color-surface);
-    --_btn-border: color-mix(in srgb, var(--war-color-surface) 24%, transparent);
+    --_btn-border: color-mix(
+      in srgb,
+      var(--war-color-surface) 24%,
+      transparent
+    );
   }
 
   [part='base'][data-inverse][data-variant='outlined'] {
@@ -840,7 +949,11 @@ export const buttonStyles: CSSResult = css`
       var(--war-color-on-surface)
     );
     --_btn-fg: var(--war-color-surface);
-    --_btn-border: color-mix(in srgb, var(--war-color-surface) 28%, transparent);
+    --_btn-border: color-mix(
+      in srgb,
+      var(--war-color-surface) 28%,
+      transparent
+    );
   }
 
   [part='base'][data-inverse][data-variant='gradient'] {
@@ -850,13 +963,21 @@ export const buttonStyles: CSSResult = css`
   /* Dashed add-action modifier (outlined & ghost) */
   [part='base'][data-dashed] {
     border-style: dashed;
-    --_btn-fg: color-mix(in srgb, var(--_btn-color) 75%, var(--war-color-on-surface));
+    --_btn-fg: color-mix(
+      in srgb,
+      var(--_btn-color) 75%,
+      var(--war-color-on-surface)
+    );
     --_btn-border: var(--war-color-border);
   }
 
   [part='base'][data-dashed][data-inverse] {
     --_btn-fg: color-mix(in srgb, var(--war-color-surface) 85%, transparent);
-    --_btn-border: color-mix(in srgb, var(--war-color-surface) 65%, transparent);
+    --_btn-border: color-mix(
+      in srgb,
+      var(--war-color-surface) 65%,
+      transparent
+    );
   }
 
   [part='base'][data-dashed]:hover:not([aria-disabled='true']),
@@ -901,6 +1022,13 @@ export const buttonStyles: CSSResult = css`
     50% {
       transform: scale(1.03);
     }
+  }
+
+  :host([motion='reduce']) *,
+  :host([motion='reduce']) *::before,
+  :host([motion='reduce']) *::after {
+    animation: none !important;
+    transition: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -954,7 +1082,9 @@ export const buttonStyles: CSSResult = css`
     cursor: default;
   }
 
-  [part='base'][data-variant='link'][aria-disabled='true']:not([aria-busy='true']) {
+  [part='base'][data-variant='link'][aria-disabled='true']:not(
+      [aria-busy='true']
+    ) {
     background-color: transparent;
     border-color: transparent;
   }
@@ -964,8 +1094,14 @@ export const buttonStyles: CSSResult = css`
   }
 
   [part='spinner'] {
-    inline-size: var(--war-button-icon-size, var(--_btn-size-icon-size, var(--war-space-lg)));
-    block-size: var(--war-button-icon-size, var(--_btn-size-icon-size, var(--war-space-lg)));
+    inline-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, var(--war-space-lg))
+    );
+    block-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, var(--war-space-lg))
+    );
     flex-shrink: 0;
     border: var(--war-border-width) solid currentColor;
     border-inline-end-style: dotted;
@@ -1070,7 +1206,8 @@ export const buttonStyles: CSSResult = css`
     border-color: Highlight;
   }
 
-  :host([forced-colors]) [part='base'][aria-disabled='true']:not([aria-busy='true']) {
+  :host([forced-colors])
+    [part='base'][aria-disabled='true']:not([aria-busy='true']) {
     background-color: ButtonFace;
     color: GrayText;
     border-color: GrayText;
@@ -1080,5 +1217,21 @@ export const buttonStyles: CSSResult = css`
   :host([forced-colors]) [part='base'][data-forced-state='focus'] {
     outline: 2px solid Highlight;
     outline-offset: 2px;
+  }
+
+  [part='base']:active:not([aria-disabled='true']) {
+    transform: scale(var(--war-button-press-scale, 1));
+  }
+
+  :host([unstyled]) [part] {
+    all: revert;
+  }
+
+  :host([unstyled]) [part='base']:focus-visible {
+    outline: var(--war-focus-ring-width, 2px) solid currentcolor;
+  }
+
+  :host([unstyled]:not([keep-focus-ring])) [part='base']:focus-visible {
+    outline: revert;
   }
 `;

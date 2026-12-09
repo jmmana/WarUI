@@ -123,7 +123,8 @@ export const en = {
   sliderLazyFallback: 'Could not load {feature}; using basic mode.',
   sliderErrorBoundary: 'Display error contained. Last valid value preserved.',
   sliderEmptyAction: 'Select a value or provide data to continue.',
-  sliderPartialData: '{invalid} of {total} data points were invalid and skipped.',
+  sliderPartialData:
+    '{invalid} of {total} data points were invalid and skipped.',
   sliderInvalidRangeHint: 'Enter a valid value between {min} and {max}.',
   sliderDiagnosticsTitle: 'Local diagnostics',
   sliderDiagnosticsReplay: 'Replay seed',

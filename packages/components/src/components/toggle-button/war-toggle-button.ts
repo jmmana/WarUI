@@ -10,6 +10,13 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { textOfIds } from './toggle-button-a11y.js';
+import {
+  formatToggleCount,
+  isWarUITestMode,
+  pickToggleLocale,
+  toggleConfigValue,
+  toggleStateName,
+} from './toggle-button-intl.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   WAR_APPEARANCES,
@@ -19,6 +26,15 @@ import {
   enumOr,
   toneStyles,
 } from '../../base/variants.js';
+import {
+  TOGGLE_ALIGNS,
+  TOGGLE_COLORS,
+  TOGGLE_THEMES,
+  TOGGLE_VARIANTS,
+  inheritedDensity,
+  pickOne,
+  visualStyles,
+} from './toggle-button-visual.js';
 
 /** Where a pressed-state change came from. */
 export type WarToggleSource = 'pointer' | 'keyboard' | 'programmatic';
@@ -84,6 +100,18 @@ const booleanFalseAware = {
  * @slot - Visible label or icon.
  * @slot start - Leading content.
  * @slot end - Trailing content.
+ * @slot icon - Icon shown in both states.
+ * @slot pressed-icon - Icon shown only while pressed.
+ * @slot unpressed-icon - Icon shown only while unpressed.
+ * @slot suffix - Trailing content after the label.
+ * @attr {string} theme - `auto | light | dark | high-contrast`.
+ * @attr {string} variant - `outlined | filled | ghost | soft`.
+ * @attr {string} color - `default | primary | success | warning | danger`.
+ * @attr {string} align - `center | start | space-between`.
+ * @attr {boolean} full-width - Stretch to the container width.
+ * @csspart button - Alias of `base`, the native button.
+ * @csspart icon - Icon glyph.
+ * @csspart badge - Badge.
  * @fires {CustomEvent<{pressed: boolean; previousPressed: boolean; value: string; source: 'pointer' | 'keyboard' | 'programmatic'}>} war-input - Cancelable, on user activation, before the change.
  * @fires {CustomEvent<{pressed: boolean; previousPressed: boolean; value: string; source: 'pointer' | 'keyboard' | 'programmatic'}>} war-change - Cancelable on user activation, otherwise after a programmatic change.
  * @csspart base - Native button.
@@ -158,6 +186,13 @@ export class WarToggleButton extends WarElement {
     tooltip: { reflect: true },
     indicator: { reflect: true },
     wrapLabel: { type: Boolean, attribute: 'wrap-label', reflect: true },
+    locale: { reflect: true },
+    i18n: { attribute: false },
+    theme: { reflect: true },
+    variant: { reflect: true },
+    color: { reflect: true },
+    align: { reflect: true },
+    fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
     slotText: { state: true },
     disabledByForm: { state: true },
   };
@@ -171,37 +206,61 @@ export class WarToggleButton extends WarElement {
         --war-toggle-button-text: var(--war-color-on-primary);
         --war-toggle-button-stroke: var(--war-color-primary);
       }
-      [part='base'] {
+      [part~='base'] {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: var(--war-space-xs);
-        min-block-size: var(--war-control-block-size);
-        padding-inline: var(--war-control-padding-inline);
+        gap: var(--war-togg-gap, var(--war-space-xs));
+        min-block-size: var(--war-togg-height, var(--war-control-block-size));
+        padding-inline: var(
+          --war-togg-padding-inline,
+          var(--war-control-padding-inline)
+        );
         border: var(--war-border-width) solid
-          var(--war-toggle-button-border, var(--war-toggle-button-stroke));
-        border-radius: var(--war-toggle-button-radius, var(--war-radius-md));
+          var(
+            --war-togg-border-color,
+            var(--war-toggle-button-border, var(--war-toggle-button-stroke))
+          );
+        border-radius: var(
+          --war-togg-radius,
+          var(--war-toggle-button-radius, var(--war-radius-md))
+        );
         inline-size: var(--war-toggle-button-inline-size, auto);
-        background: var(--war-color-surface);
-        color: var(--war-toggle-button-stroke);
+        background: var(--war-togg-bg, var(--war-color-surface));
+        color: var(--war-togg-color, var(--war-toggle-button-stroke));
         font: inherit;
-        font-weight: var(--war-font-weight-semibold);
+        font-family: var(
+          --war-togg-font-family,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          'Noto Sans',
+          'Noto Sans Arabic',
+          'Noto Sans Hebrew',
+          'Noto Sans CJK SC',
+          'Noto Sans Devanagari',
+          sans-serif
+        );
+        font-weight: var(
+          --war-togg-font-weight,
+          var(--war-font-weight-semibold)
+        );
         cursor: pointer;
       }
-      [part='base'][aria-pressed='true'] {
+      [part~='base'][aria-pressed='true'] {
         background: var(
-          --war-toggle-button-background,
-          var(--war-toggle-button-fill)
+          --war-togg-pressed-bg,
+          var(--war-toggle-button-background, var(--war-toggle-button-fill))
         );
         color: var(
-          --war-toggle-button-foreground,
-          var(--war-toggle-button-text)
+          --war-togg-pressed-color,
+          var(--war-toggle-button-foreground, var(--war-toggle-button-text))
         );
       }
-      [part='base'][aria-readonly='true'] {
+      [part~='base'][aria-readonly='true'] {
         cursor: default;
       }
-      [part='base'][aria-disabled='true'] {
+      [part~='base'][aria-disabled='true'] {
         background-color: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
         cursor: default;
@@ -210,29 +269,31 @@ export class WarToggleButton extends WarElement {
       [part='end'] {
         display: contents;
       }
-      :host([size='xs']) [part='base'],
-      :host([size='sm']) [part='base'] {
+      :host([size='xs']) [part~='base'],
+      :host([size='sm']) [part~='base'] {
         font-size: var(--war-font-size-sm);
       }
-      :host([size='lg']) [part='base'],
-      :host([size='xl']) [part='base'] {
+      :host([size='lg']) [part~='base'],
+      :host([size='xl']) [part~='base'] {
         font-size: var(--war-font-size-lg);
         min-block-size: calc(
           var(--war-control-block-size) + var(--war-space-sm)
         );
       }
-      :host([shape='square']) [part='base'] {
+      :host([shape='square']) [part~='base'] {
         border-radius: 0;
       }
-      :host([shape='pill']) [part='base'] {
+      :host([shape='pill']) [part~='base'] {
         border-radius: 999px;
       }
-      :host([shape='circle']) [part='base'] {
+      :host([shape='circle']) [part~='base'] {
         border-radius: 50%;
         aspect-ratio: 1;
         padding-inline: var(--war-space-xs);
       }
       [part='label'] {
+        unicode-bidi: isolate;
+        line-height: var(--war-togg-line-height, 1.4);
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -296,7 +357,7 @@ export class WarToggleButton extends WarElement {
           animation: none;
         }
       }
-      [part='base'] {
+      [part~='base'] {
         transition:
           background-color var(--_td, 150ms),
           border-color var(--_td, 150ms),
@@ -308,21 +369,21 @@ export class WarToggleButton extends WarElement {
         -webkit-tap-highlight-color: transparent;
         line-height: 1;
       }
-      [part='base']:hover:not([aria-disabled='true']) {
+      [part~='base']:hover:not([aria-disabled='true']) {
         box-shadow: inset 0 0 0 999px
           color-mix(in srgb, currentColor 10%, transparent);
       }
-      [part='base']:active:not([aria-disabled='true']) {
+      [part~='base']:active:not([aria-disabled='true']) {
         box-shadow: inset 0 0 0 999px
           color-mix(in srgb, currentColor 20%, transparent);
       }
-      :host([density='compact']) [part='base'] {
+      :host([density='compact']) [part~='base'] {
         padding-inline: var(--war-space-sm);
         min-block-size: calc(
           var(--war-control-block-size) - var(--war-space-xs)
         );
       }
-      :host([density='spacious']) [part='base'] {
+      :host([density='spacious']) [part~='base'] {
         padding-inline: calc(
           var(--war-control-padding-inline) + var(--war-space-sm)
         );
@@ -340,16 +401,23 @@ export class WarToggleButton extends WarElement {
         align-self: center;
       }
       @media (prefers-reduced-motion: reduce) {
-        :host(:not([respect-reduced-motion='false'])) [part='base'] {
+        :host(:not([respect-reduced-motion='false'])) [part~='base'] {
           transition: none;
         }
       }
-      [part='base']:focus-visible {
-        outline: var(--war-focus-ring-width, 2px) solid
-          var(--war-color-focus-ring, currentColor);
+      [part~='base']:focus-visible {
+        outline: var(
+            --war-togg-focus-ring-width,
+            var(--war-focus-ring-width, 2px)
+          )
+          solid
+          var(
+            --war-togg-focus-ring-color,
+            var(--war-color-focus-ring, currentColor)
+          );
         outline-offset: 2px;
       }
-      [part='base']:focus:not(:focus-visible) {
+      [part~='base']:focus:not(:focus-visible) {
         outline: none;
       }
       .sr {
@@ -361,33 +429,33 @@ export class WarToggleButton extends WarElement {
         white-space: nowrap;
       }
       @media (pointer: coarse) {
-        [part='base'] {
+        [part~='base'] {
           min-inline-size: 2.75rem;
           min-block-size: 2.75rem;
         }
       }
       @media (forced-colors: active) {
-        [part='base'] {
+        [part~='base'] {
           border: 2px solid ButtonText;
           background: ButtonFace;
           color: ButtonText;
           forced-color-adjust: none;
         }
-        [part='base']:hover:not([aria-disabled='true']) {
+        [part~='base']:hover:not([aria-disabled='true']) {
           border-color: Highlight;
         }
-        [part='base'][aria-pressed='true'] {
+        [part~='base'][aria-pressed='true'] {
           background: Highlight;
           color: HighlightText;
           border-style: double;
           border-width: 4px;
         }
-        [part='base'][aria-disabled='true'] {
+        [part~='base'][aria-disabled='true'] {
           color: GrayText;
           border-color: GrayText;
           border-style: dashed;
         }
-        [part='base']:focus-visible {
+        [part~='base']:focus-visible {
           outline: 3px solid Highlight;
           outline-offset: 3px;
         }
@@ -401,9 +469,10 @@ export class WarToggleButton extends WarElement {
         background: currentColor;
       }
       [part='indicator'][data-kind='check']::before {
-        content: '\2713';
+        content: '\\2713';
       }
       ${toneStyles('toggle-button')}
+      ${visualStyles()}
     `,
   ];
 
@@ -440,16 +509,26 @@ export class WarToggleButton extends WarElement {
   declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   declare shape: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  declare variant: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  declare color:
+    'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  declare align: 'center' | 'start' | 'space-between' | undefined;
+  declare fullWidth: boolean;
   declare animated: boolean;
   declare transitionDuration: number;
   declare ignoreModifiers: boolean;
   declare density: 'compact' | 'spacious' | undefined;
   declare labelledBy: string | undefined;
   declare describedBy: string | undefined;
+  /** BCP 47 language of the spoken strings and number formatting; empty uses `lang` and `<war-ui-config>`. */
+  declare locale: string | undefined;
+  /** Partial overrides of the spoken state names. */
+  declare i18n: { pressed?: string; notPressed?: string } | undefined;
   declare announceChanges: boolean;
   declare respectReducedMotion: boolean;
   declare private liveText: string;
-  private readonly i18n = new LocalizeController(this);
+  private readonly localizer = new LocalizeController(this);
   private announced: boolean | undefined;
   private warned = false;
   private pointerType: string | undefined;
@@ -490,6 +569,15 @@ export class WarToggleButton extends WarElement {
     this.label = '';
     this.size = 'md';
     this.disabledByForm = false;
+  }
+
+  /** Locale in effect: `locale`, then `<war-ui-config>` / `WarUIConfig`, then `lang`, then `en`. */
+  get effectiveLocale(): string {
+    return pickToggleLocale(
+      this.locale,
+      toggleConfigValue(this, 'locale'),
+      this.localizer.locale,
+    );
   }
 
   /** Current pressed state. Assigning it makes the button controlled; `undefined` makes it uncontrolled again. */
@@ -541,15 +629,15 @@ export class WarToggleButton extends WarElement {
   }
 
   override click(): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+    this.renderRoot.querySelector<HTMLElement>('[part~=base]')?.click();
   }
 
   override focus(options?: FocusOptions): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(options);
+    this.renderRoot.querySelector<HTMLElement>('[part~=base]')?.focus(options);
   }
 
   override blur(): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.blur();
+    this.renderRoot.querySelector<HTMLElement>('[part~=base]')?.blur();
   }
 
   isPressed(): boolean {
@@ -626,6 +714,7 @@ export class WarToggleButton extends WarElement {
     } finally {
       this.writing = false;
     }
+    this.setAttribute('data-war-pressed', String(next));
   }
 
   private record(previous: boolean, source: WarToggleSource): void {
@@ -655,6 +744,11 @@ export class WarToggleButton extends WarElement {
   }
 
   private syncFlags(): void {
+    this.setAttribute('data-war-pressed', String(this.pressedState));
+    this.toggleAttribute('data-war-disabled', this.hardDisabled);
+    this.toggleAttribute('data-war-readonly', this.readOnly);
+    this.setAttribute('data-war-variant', this.variant ?? 'outlined');
+    this.setAttribute('data-war-size', this.size);
     this.toggleAttribute('data-dirty', this.isDirty);
     this.toggleAttribute('data-touched', this.isTouched);
   }
@@ -667,7 +761,7 @@ export class WarToggleButton extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    const focused = this.renderRoot.querySelector('[part=base]');
+    const focused = this.renderRoot.querySelector('[part~=base]');
     try {
       this.refocus = !!focused && this.shadowRoot?.activeElement === focused;
     } catch {
@@ -688,15 +782,27 @@ export class WarToggleButton extends WarElement {
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     if (changed.has('appearance') && this.appearance !== undefined)
       this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
+    if (changed.has('theme') && this.theme !== undefined)
+      this.theme = pickOne(this.theme, TOGGLE_THEMES, undefined);
+    if (changed.has('variant') && this.variant !== undefined)
+      this.variant = pickOne(this.variant, TOGGLE_VARIANTS, undefined);
+    if (changed.has('color') && this.color !== undefined)
+      this.color = pickOne(this.color, TOGGLE_COLORS, undefined);
+    if (changed.has('align') && this.align !== undefined)
+      this.align = pickOne(this.align, TOGGLE_ALIGNS, undefined);
+    const density = this.density ?? inheritedDensity(this);
+    if (density) this.setAttribute('data-density', density);
+    else this.removeAttribute('data-density');
     if (changed.has('shape') && this.shape !== undefined)
       this.shape = enumOr(this.shape, WAR_SHAPES, undefined);
   }
 
   protected override updated(): void {
+    this.syncFlags();
     this.syncForm();
     this.announceState();
     this.warnUnlabelled();
-    const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
+    const base = this.renderRoot.querySelector<HTMLElement>('[part~=base]');
     if (this.refocus && base && this.shadowRoot?.activeElement !== base)
       base.focus({ preventScroll: true });
     this.refocus = false;
@@ -714,7 +820,7 @@ export class WarToggleButton extends WarElement {
     if (!this.announceChanges) return;
     this.liveText =
       (now ? this.pressedLabel : this.unpressedLabel)?.trim() ||
-      this.i18n.message(now ? 'toggleButtonPressed' : 'toggleButtonNotPressed');
+      toggleStateName(this.effectiveLocale, now, this.i18n);
   }
 
   /** Development warning for a toggle that has no accessible name at all. */
@@ -787,7 +893,9 @@ export class WarToggleButton extends WarElement {
       event.preventDefault();
       return;
     }
-    if (!this.controlled) this.write(next);
+    // An exclusive group owns the selection, as it already does when releasing the others.
+    if (!this.controlled || this.closest('war-toggle-group[exclusive]'))
+      this.write(next);
     if (this.pressedState !== previous) {
       this.interacted = true;
       this.isDirty = true;
@@ -822,7 +930,7 @@ export class WarToggleButton extends WarElement {
       this.slotText ||
       '';
     const glyph = (on ? this.pressedIcon : this.unpressedIcon) || this.icon;
-    const badge = String(this.badge ?? '').trim();
+    const badge = formatToggleCount(this.badge, this.effectiveLocale);
     const kind =
       this.indicator === 'check' || this.indicator === 'dot'
         ? this.indicator
@@ -833,7 +941,7 @@ export class WarToggleButton extends WarElement {
     const describedText = textOfIds(this, this.describedBy);
     const hasVisible = !!(this.pressedLabel || this.unpressedLabel);
     return html`<button
-        part="base"
+        part="base button"
         type="button"
         ?disabled=${this.hardDisabled}
         aria-pressed=${String(on)}
@@ -848,7 +956,7 @@ export class WarToggleButton extends WarElement {
         @keydown=${this.handleKeydown}
         @pointerdown=${this.handlePointerDown}
         data-pressed=${String(on)}
-        style=${`--_td:${this.animated ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
+        style=${`--_td:${this.animated && !isWarUITestMode() ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
         @blur=${this.handleBlur}
       >
         ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
@@ -857,7 +965,11 @@ export class WarToggleButton extends WarElement {
           ><slot name="start"></slot><slot name="prefix"></slot
         ></span>
         ${glyph ? html`<span part="icon" aria-hidden="true">${glyph}</span>` : nothing}
-        <span part="label"
+        <span part="slotted-icon"
+          ><slot name="icon"></slot
+          >${on ? html`<slot name="pressed-icon"></slot>` : html`<slot name="unpressed-icon"></slot>`}</span
+        >
+        <span part="label" dir="auto"
           >${hasVisible ? text : nothing}<slot
             ?hidden=${hasVisible}
             @slotchange=${this.onSlot}
@@ -879,3 +991,10 @@ export class WarToggleButton extends WarElement {
 }
 
 defineWarElement('toggle-button', WarToggleButton);
+
+/** Registers the toggle button under another tag name; idempotent. */
+export function registerWarToggleButton(tagName: string): void {
+  if (typeof customElements === 'undefined' || customElements.get(tagName))
+    return;
+  customElements.define(tagName, class extends WarToggleButton {});
+}

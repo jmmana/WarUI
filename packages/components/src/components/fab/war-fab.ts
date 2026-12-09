@@ -8,7 +8,12 @@ import {
   type TemplateResult,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { styleMap } from 'lit/directives/style-map.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
+import {
+  inheritedCopyDensity,
+  resolveCopyTheme,
+} from '../copy-button/copy-theming.js';
+import { watchTheme } from '../spinner/spinner-theme.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -45,6 +50,25 @@ import {
   FAB_SNAPS,
   parseResponsive,
 } from './fab-placement.js';
+import {
+  FabActions,
+  type WarFabActionHandler,
+  type WarFabPermissionCheck,
+} from './fab-actions-controller.js';
+import { cssom } from './fab-cssom.js';
+import {
+  fabPseudoLocalize,
+  fabSystemClock,
+  normalizeFabDigits,
+  type WarFabClock,
+} from './fab-platform.js';
+import { formatFabMessage, type WarFabMessages } from './fab-messages.js';
+import {
+  FAB_DENSITIES,
+  FAB_THEMES,
+  fabPaletteColor,
+  fabThemeStyles,
+} from './fab-theme.js';
 
 const FAB_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const FAB_COLORS = ['primary', 'secondary', 'surface', 'tonal'] as const;
@@ -88,6 +112,23 @@ export type {
 export type { WarFabVisibilityReason } from './fab-placement-controller.js';
 
 export type {
+  WarFabActionContext,
+  WarFabActionHandler,
+  WarFabPermissionCheck,
+  WarFabPermissionResult,
+  WarFabPermissionState,
+} from './fab-actions-controller.js';
+export type { WarFabMessages, WarFabPluralForms } from './fab-messages.js';
+export type { WarFabClock } from './fab-platform.js';
+
+/** One line of the local diagnostics report. */
+export interface WarFabDiagnostics {
+  renders: number;
+  lastRenderMs: number;
+  warnings: string[];
+}
+
+export type {
   WarFabAction,
   WarFabDialDirection,
   WarFabDialLayout,
@@ -105,7 +146,39 @@ export type WarFabOpenReason =
   | 'escape'
   | 'select'
   | 'backdrop'
-  | 'outside';
+  | 'outside'
+  | 'long-press';
+
+/** What one screen context replaces while it is current. */
+export interface WarFabContext {
+  label?: string;
+  icon?: string;
+  actions?: readonly object[];
+}
+
+export type WarFabAnnounceLevel = 'off' | 'polite' | 'verbose';
+export type WarFabTheme = (typeof FAB_THEMES)[number];
+export type WarFabDensity = (typeof FAB_DENSITIES)[number];
+export type WarFabMotion = 'auto' | 'reduce' | 'full';
+export type WarFabTextAlternative = 'none' | 'hidden' | 'visible';
+
+/** One key the FAB responds to. */
+export interface WarFabKey {
+  keys: string;
+  action: string;
+}
+
+/** A plain snapshot of the FAB for tests and diagnostics. */
+export interface WarFabState {
+  label: string;
+  open: boolean;
+  disabled: boolean;
+  busy: boolean;
+  error: boolean;
+  permission: 'allowed' | 'denied' | 'pending';
+  context: string;
+  actions: string[];
+}
 
 /** Detail of the cancelable `war-open-change` event: the requested open state. */
 export interface WarFabOpenChangeDetail {
@@ -155,7 +228,7 @@ export function parseBadge(
   max: number = DEFAULT_BADGE_MAX,
 ): { kind: 'dot' } | { kind: 'count'; text: string } | undefined {
   if (typeof value !== 'string') return undefined;
-  const text = value.trim();
+  const text = normalizeFabDigits(value.trim());
   if (text === 'dot') return { kind: 'dot' };
   if (!/^\d{1,9}$/.test(text)) return undefined;
   const count = Number(text);
@@ -164,6 +237,13 @@ export function parseBadge(
 }
 
 let nextId = 0;
+
+interface Snapshot {
+  label: string;
+  badge: string;
+  progress: number | undefined;
+  actions: string[];
+}
 
 /**
  * Floating action button: the primary action of a screen. Renders a native
@@ -229,6 +309,56 @@ let nextId = 0;
  * @attr {number} z-index - Layer of a positioned FAB; defaults to `--war-z-fab` (900), below modal layers.
  * @attr {boolean} safe-area - Honour device safe areas and lift above the on-screen keyboard (default true; `safe-area="false"` disables).
  * @attr {string} print-hidden - `all` (default: hide when printing and when embedded in a frame), `print` or `false`.
+ * @attr {string} opens - Id of a dialog, popover or panel to open on activation; focus returns when it closes.
+ * @attr {string} confirm - Question asked before the activation runs (actions may set their own `confirm`).
+ * @attr {number} undo - Milliseconds an Undo button stays after a successful activation.
+ * @attr {number} action-timeout - Milliseconds before a pending `actionHandler` fails.
+ * @attr {string} shortcut - Page shortcut such as `Mod+Shift+N`; ignored while typing.
+ * @attr {boolean} long-press - A click runs the primary action and holding opens the dial.
+ * @attr {string} context - Name of the current entry of `contexts`.
+ * @attr {string} permission - Permission asked to `checkPermission`; denied FABs explain why or hide.
+ * @attr {string} announce-level - Screen-reader verbosity: `off | polite | verbose`.
+ * @attr {string} text-alternative - `describe()` as text: `none | hidden | visible`.
+ * @attr {string} aria-label - Overrides the accessible name.
+ * @attr {string} aria-labelledby - Ids whose text names the FAB.
+ * @attr {string} aria-describedby - Ids whose text describes the FAB.
+ * @attr {boolean} show-on-focus - Show the tooltip on keyboard focus (default true).
+ * @attr {string} motion - `auto | reduce | full`.
+ * @attr {string} touch-targets - `large` raises targets and spacing.
+ * @attr {string} theme - `auto | light | dark | high-contrast`.
+ * @attr {string} density - `compact | comfortable | spacious`; inherited from `data-war-density`.
+ * @attr {string} palette - `okabe-ito | blues | orange-blue | brand` colours for the actions.
+ * @attr {number} font-scale - Label and tooltip font multiplier (0.75 to 2).
+ * @fires {CustomEvent<{ id: string, label: string, source: string }>} war-action-success - The activation finished.
+ * @fires {CustomEvent<{ id: string, label: string, source: string, kind: string }>} war-action-error - `actionHandler` failed or timed out.
+ * @fires {CustomEvent<{ id: string, label: string, source: string }>} war-confirmed - The confirmation was accepted.
+ * @fires {CustomEvent<{ id: string, label: string, source: string }>} war-cancel - The confirmation was dismissed.
+ * @fires {CustomEvent<{ id: string, label: string, source: string }>} war-undo - Undo was chosen.
+ * @fires {CustomEvent<{ id: string, label: string, source: string }>} war-commit - The undo window ended.
+ * @fires {CustomEvent<{ id: string }>} war-target-missing - `opens` matched no element.
+ * @fires {CustomEvent<{ context: string }>} war-context-change - The current context changed.
+ * @fires {CustomEvent<{ type: string, id: string, timestamp: number }>} war-interaction - Plain usage record for the host; the library sends nothing.
+ * @fires {CustomEvent<{ summary: string }>} war-change-summary - Words describing what changed since the last render.
+ * @csspart confirm - Confirmation panel.
+ * @csspart undo - Undo button.
+ * @csspart text-alternative - Visible text alternative.
+ * @attr {string} numbering-system - Digits used for numbers, for example `arab` or `deva`.
+ * @attr {string} currency - ISO currency code: the badge shows the value as money.
+ * @attr {string} unit - Intl unit such as `kilobyte`: the badge shows the value with it.
+ * @attr {string} timestamp - ISO date described next to the FAB (for example last sync).
+ * @attr {string} time-zone - Time zone of `timestamp`.
+ * @attr {string} calendar - Calendar of `timestamp`, for example `islamic` or `buddhist`.
+ * @attr {boolean} sort-actions - Order actions by label with the locale collator.
+ * @attr {boolean} pseudo-locale - Test locale: accented, longer, right to left.
+ * @attr {string} writing-mode - `vertical-rl | vertical-lr` for the extended label.
+ * @attr {number} max-actions - Extra actions move into a "More" group.
+ * @attr {boolean} lazy-parts - Create the dial only when it is first opened.
+ * @attr {number} collapse-below - Hide the extended label while the container is narrower (px).
+ * @attr {string} test-id - `data-testid` of the button; actions get `<id>-<action id>`.
+ * @fires {CustomEvent<{ locale: string }>} war-locale-change - The language in use changed.
+ * @fires {CustomEvent<{ error: unknown, source: string }>} war-error - An adapter or loader failed.
+ * @slot tooltip - Rich tooltip content.
+ * @slot label - Custom visible label; the accessible name stays `label`.
  * @slot - Custom content (avatar, image) that replaces the icon.
  * @slot icon - Icon markup; falls back to the `icon` attribute.
  * @slot active-icon - Icon markup shown while `active`; falls back to `active-icon`.
@@ -352,6 +482,50 @@ export class WarFab extends WarElement {
       converter: { fromAttribute: (value: string | null) => value !== 'false' },
     },
     printHidden: { attribute: 'print-hidden' },
+    opens: {},
+    confirm: {},
+    undo: { type: Number },
+    actionTimeout: { type: Number, attribute: 'action-timeout' },
+    actionHandler: { attribute: false },
+    shortcut: {},
+    longPress: { type: Boolean, attribute: 'long-press' },
+    context: { reflect: true },
+    contexts: { attribute: false },
+    permission: {},
+    checkPermission: { attribute: false },
+    announceLevel: { attribute: 'announce-level' },
+    textAlternative: { attribute: 'text-alternative' },
+    accessibleLabel: { attribute: 'aria-label' },
+    labelledBy: { attribute: 'aria-labelledby' },
+    describedByIds: { attribute: 'aria-describedby' },
+    showOnFocus: {
+      attribute: 'show-on-focus',
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    motion: { reflect: true },
+    touchTargets: { attribute: 'touch-targets', reflect: true },
+    theme: {},
+    density: {},
+    palette: {},
+    fontScale: { type: Number, attribute: 'font-scale' },
+    messages: { attribute: false },
+    numberFormat: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    currency: {},
+    unit: {},
+    timestamp: {},
+    timeZone: { attribute: 'time-zone' },
+    calendar: {},
+    sortActions: { type: Boolean, attribute: 'sort-actions' },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    adapter: { attribute: false },
+    maxActions: { type: Number, attribute: 'max-actions' },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts' },
+    loadActions: { attribute: false },
+    collapseBelow: { type: Number, attribute: 'collapse-below' },
+    testId: { attribute: 'test-id' },
+    clock: { attribute: false },
     announcement: { state: true },
     slotted: { state: true },
     tooltipOpen: { state: true },
@@ -520,6 +694,13 @@ export class WarFab extends WarElement {
       [data-content] .stack {
         display: none;
       }
+      /* Empty wrappers must not push the icon off centre. */
+      [part='base']:not([data-content]) [part='content'] {
+        display: none;
+      }
+      [part='label'][data-collapsed] {
+        margin-inline-start: calc(-1 * var(--war-fab-gap));
+      }
       [part='label'] {
         max-inline-size: var(--war-fab-label-max-inline-size, 16rem);
         overflow: hidden;
@@ -646,18 +827,19 @@ export class WarFab extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        [part='base'],
-        [part='icon'],
-        [part='active-icon'],
-        [part='label'],
-        [part='progress'] .arc {
+        :host(:not([motion='full'])) [part='base'],
+        :host(:not([motion='full'])) [part='icon'],
+        :host(:not([motion='full'])) [part='active-icon'],
+        :host(:not([motion='full'])) [part='label'],
+        :host(:not([motion='full'])) [part='progress'] .arc {
           transition: none;
         }
-        [part='base']:active:not([aria-disabled='true']) {
+        :host(:not([motion='full']))
+          [part='base']:active:not([aria-disabled='true']) {
           transform: none;
         }
-        [part='spinner'],
-        [part='progress'][data-indeterminate] {
+        :host(:not([motion='full'])) [part='spinner'],
+        :host(:not([motion='full'])) [part='progress'][data-indeterminate] {
           animation: none;
         }
       }
@@ -691,6 +873,79 @@ export class WarFab extends WarElement {
     `,
     dialStyles,
     placementStyles,
+    ...fabThemeStyles,
+    css`
+      :host([data-permission-hidden]) {
+        display: none;
+      }
+      :host([motion='reduce']) * {
+        transition: none !important;
+        animation: none !important;
+      }
+      [part='tooltip'] {
+        pointer-events: auto;
+      }
+      /* Bridges the gap so the pointer can move onto the tooltip. */
+      [part='tooltip']::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: -10px;
+      }
+      [part='confirm'],
+      [part='undo'],
+      [part='text-alternative'] {
+        position: absolute;
+        z-index: 4;
+        inset-inline-end: 0;
+        inline-size: max-content;
+        max-inline-size: 16rem;
+        border: var(--war-border-width, 1px) solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 4px);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='confirm'],
+      [part='undo'] {
+        inset-block-end: calc(100% + 8px);
+        padding: var(--war-space-sm, 8px);
+      }
+      [part='text-alternative'] {
+        inset-block-start: calc(100% + 8px);
+        padding: var(--war-space-xs, 4px);
+      }
+      [part='confirm'] button,
+      [part='undo'] {
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='confirm'] button {
+        min-block-size: 32px;
+        margin-inline-end: 6px;
+      }
+      :host([writing-mode^='vertical']) [part='base'][data-extended] {
+        flex-direction: column;
+        block-size: auto;
+        min-block-size: var(--war-fab-size-effective);
+        inline-size: var(--war-fab-size-effective);
+        padding: var(--war-space-md, 16px) 0;
+      }
+      :host([writing-mode='vertical-rl']) [part='label'] {
+        writing-mode: vertical-rl;
+      }
+      :host([writing-mode='vertical-lr']) [part='label'] {
+        writing-mode: vertical-lr;
+      }
+      :host([writing-mode^='vertical']) [part='label'] {
+        max-inline-size: var(--war-fab-label-max-inline-size, 16rem);
+        line-height: var(--war-fab-line-height, 1.6);
+      }
+      [part='base'][data-error] {
+        outline: 3px solid var(--war-color-danger);
+        outline-offset: 2px;
+      }
+    `,
   ];
 
   declare icon: string;
@@ -730,13 +985,7 @@ export class WarFab extends WarElement {
   declare controlled: boolean;
   declare actions: readonly object[] | undefined;
   declare dialDirection:
-    | 'up'
-    | 'down'
-    | 'left'
-    | 'right'
-    | 'start'
-    | 'end'
-    | 'auto';
+    'up' | 'down' | 'left' | 'right' | 'start' | 'end' | 'auto';
   declare trigger: string;
   declare showLabels: string;
   declare stagger: number;
@@ -777,6 +1026,47 @@ export class WarFab extends WarElement {
   declare zIndex: number | undefined;
   declare safeArea: boolean;
   declare printHidden: string | undefined;
+  declare opens: string | undefined;
+  declare confirm: string | undefined;
+  declare undo: number | undefined;
+  declare actionTimeout: number | undefined;
+  declare actionHandler: WarFabActionHandler | undefined;
+  declare shortcut: string | undefined;
+  declare longPress: boolean;
+  declare context: string | undefined;
+  declare contexts: Readonly<Record<string, WarFabContext>> | undefined;
+  declare permission: string | undefined;
+  declare checkPermission: WarFabPermissionCheck | undefined;
+  declare announceLevel: WarFabAnnounceLevel;
+  declare textAlternative: WarFabTextAlternative | undefined;
+  declare accessibleLabel: string | undefined;
+  declare labelledBy: string | undefined;
+  declare describedByIds: string | undefined;
+  declare showOnFocus: boolean;
+  declare motion: WarFabMotion | undefined;
+  declare touchTargets: string | undefined;
+  declare theme: WarFabTheme | undefined;
+  declare density: WarFabDensity | undefined;
+  declare palette: string | readonly string[] | undefined;
+  declare fontScale: number | undefined;
+  declare messages: Partial<WarFabMessages> | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare numberingSystem: string | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  declare timestamp: string | Date | undefined;
+  declare timeZone: string | undefined;
+  declare calendar: string | undefined;
+  declare sortActions: boolean;
+  declare pseudoLocale: boolean;
+  declare writingMode: string | undefined;
+  declare adapter: ((entry: unknown) => object) | undefined;
+  declare maxActions: number | undefined;
+  declare lazyParts: boolean;
+  declare loadActions: (() => Promise<readonly object[]>) | undefined;
+  declare collapseBelow: number | undefined;
+  declare testId: string | undefined;
+  declare clock: WarFabClock | undefined;
   declare private announcement: string;
   declare private slotted: ReadonlySet<string>;
   declare private tooltipOpen: boolean;
@@ -785,6 +1075,27 @@ export class WarFab extends WarElement {
 
   private readonly localize = new LocalizeController(this);
   private readonly placement = new FabPlacement(this);
+  private readonly work = new FabActions(this);
+  private live: LiveRegionController | undefined;
+  private unwatchTheme: (() => void) | undefined;
+  private internals: ElementInternals | undefined;
+  private hovered = false;
+  private focusedWithin = false;
+  private longTimer: unknown;
+  private seen: Snapshot | undefined;
+  private summary = '';
+  private spokenLocale: string | undefined;
+  private loaded: readonly object[] | undefined;
+  private loading_: 'idle' | 'pending' | 'failed' = 'idle';
+  private loadRun = 0;
+  private opened = false;
+  private held = false;
+  private narrow = false;
+  private resizer: ResizeObserver | undefined;
+  private renders = 0;
+  private renderMs = 0;
+  private renderStart = 0;
+  private readonly events: { type: string; detail: unknown }[] = [];
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly uid = `war-fab-${++nextId}`;
   private showTimer: ReturnType<typeof setTimeout> | undefined;
@@ -844,6 +1155,17 @@ export class WarFab extends WarElement {
     this.closeOnSelect = true;
     this.path = [];
     this.autoDirection = 'up';
+    this.longPress = false;
+    this.announceLevel = 'polite';
+    this.showOnFocus = true;
+    this.sortActions = false;
+    this.pseudoLocale = false;
+    this.lazyParts = false;
+    try {
+      this.internals = this.attachInternals?.();
+    } catch {
+      this.internals = undefined;
+    }
     this.disposables.add(() => this.clearTimers());
     this.addEventListener('keydown', this.handleHostKeydown);
     this.addEventListener('pointerenter', this.handleHostEnter);
@@ -856,11 +1178,22 @@ export class WarFab extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.open) this.listenOutside(true);
+    if (this.hasUpdated) {
+      this.applyTheme();
+      this.watchSize();
+    }
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.listenOutside(false);
+    this.stopLongPress();
+    this.unwatchTheme?.();
+    this.unwatchTheme = undefined;
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    this.loadRun++;
+    if (this.loading_ === 'pending') this.loading_ = 'idle';
   }
 
   /** True when no placement rule (scroll, route, responsive, embedded) hides the FAB. */
@@ -888,11 +1221,415 @@ export class WarFab extends WarElement {
     this.emit(name, detail);
   }
 
-  /** @internal Announces a localized message through the live region. */
-  announce(key: 'moved'): void {
-    this.announcement = this.localize.message(key);
+  /** @internal Announces that the FAB was moved. */
+  announceMoved(): void {
+    this.announcement = this.messages?.moved ?? this.localize.message('moved');
     clearTimeout(this.announceTimer);
     this.announceTimer = setTimeout(() => (this.announcement = ''), 1000);
+  }
+
+  /** Speaks `message` politely; bursts are grouped. Silent when `announce-level="off"`. */
+  announce(message: string): void {
+    if (this.announceLevel === 'off' || !message) return;
+    this.live ??= new LiveRegionController(this);
+    this.live.announce(message);
+  }
+
+  /** @internal Announces a built-in message; `verbose` ones need `announce-level="verbose"`. */
+  announceKey(
+    key: keyof WarFabMessages,
+    values: Record<string, string | number> = {},
+    level: 'polite' | 'verbose' = 'polite',
+  ): void {
+    if (level === 'verbose' && this.announceLevel !== 'verbose') return;
+    this.announce(this.text(key, values));
+  }
+
+  private text(
+    key: keyof WarFabMessages,
+    values: Record<string, string | number> = {},
+  ): string {
+    return this.shownText(
+      formatFabMessage(
+        key,
+        this.localize.locale,
+        values,
+        this.messages,
+        (value) => this.formatNumber(value),
+      ),
+    );
+  }
+
+  private formatNumber(
+    value: number,
+    options: Intl.NumberFormatOptions = {},
+  ): string {
+    const system = this.numberingSystem;
+    try {
+      return new Intl.NumberFormat(this.localize.locale, {
+        ...this.numberFormat,
+        ...options,
+        ...(system ? { numberingSystem: system } : {}),
+      }).format(value);
+    } catch {
+      return String(value);
+    }
+  }
+
+  /** The badge as shown: money, a measure or a localised count. */
+  private badgeText(count: string): string {
+    const raw = Number(normalizeFabDigits((this.badge ?? '').trim()));
+    if (this.currency)
+      return this.formatNumber(raw, {
+        style: 'currency',
+        currency: this.currency,
+      });
+    if (this.unit)
+      return this.formatNumber(raw, { style: 'unit', unit: this.unit });
+    const plus = count.endsWith('+');
+    return `${this.formatNumber(Number(count.replace('+', '')))}${plus ? '+' : ''}`;
+  }
+
+  private shownText(text: string): string {
+    return this.pseudoLocale ? fabPseudoLocalize(text) : text;
+  }
+
+  /** `timestamp` in the chosen locale, calendar and time zone. */
+  get formattedTimestamp(): string {
+    const date = new Date(this.timestamp ?? Number.NaN);
+    if (Number.isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat(this.localize.locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: this.timeZone || undefined,
+        calendar: this.calendar || undefined,
+        numberingSystem: this.numberingSystem || undefined,
+      }).format(date);
+    } catch {
+      return date.toISOString();
+    }
+  }
+
+  /** Pauses rendering; changes are kept and drawn once by `resume()`. */
+  pause(): void {
+    this.held = true;
+  }
+
+  resume(): void {
+    this.held = false;
+    this.requestUpdate();
+  }
+
+  /** Recent `war-*` events of this element, newest last (at most 20). */
+  get eventLog(): readonly { type: string; detail: unknown }[] {
+    return this.events;
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    this.events.push({ type: `war-${name}`, detail });
+    if (this.events.length > 20) this.events.shift();
+    return super.emit(name, detail, options);
+  }
+
+  /** Local timings and configuration warnings. Nothing leaves the page. */
+  diagnostics(): WarFabDiagnostics {
+    const warnings: string[] = [];
+    if (!this.accessibleName) warnings.push('missing accessible name');
+    if (this.badge !== undefined && !parseBadge(this.badge))
+      warnings.push('invalid badge');
+    if (this.progress !== undefined && !Number.isFinite(this.progress))
+      warnings.push('invalid progress');
+    if (this.timestamp && !this.formattedTimestamp)
+      warnings.push('invalid timestamp');
+    if (this.work.failed) warnings.push(`last action ${this.work.failed}`);
+    return {
+      renders: this.renders,
+      lastRenderMs: this.renderMs,
+      warnings,
+    };
+  }
+
+  /** Builds the action list: loader result, adapter, sort and overflow. */
+  private buildItems(): WarFabActionItem[] {
+    let source: readonly unknown[] | undefined =
+      this.currentContext?.actions ?? this.loaded ?? this.actions;
+    if (this.adapter && Array.isArray(source)) {
+      const adapted: object[] = [];
+      for (const entry of source) {
+        try {
+          adapted.push(this.adapter(entry));
+        } catch (error) {
+          this.emit('error', { error, source: 'adapter' });
+        }
+      }
+      source = adapted;
+    }
+    let items = normalizeActions(source);
+    if (this.sortActions) {
+      const collator = new Intl.Collator(this.localize.locale, {
+        sensitivity: 'base',
+        numeric: true,
+      });
+      items = items.sort((a, b) => collator.compare(a.label, b.label));
+    }
+    const max = Math.floor(this.maxActions ?? 0);
+    if (max > 1 && items.length > max) {
+      const rest = items.slice(max - 1);
+      const [more] = normalizeActions([
+        { id: 'war-more', label: `+${rest.length}`, icon: '…' },
+      ]);
+      items = [...items.slice(0, max - 1), { ...more!, children: rest }];
+    }
+    return items;
+  }
+
+  /** Fetches the dial the first time it is wanted; `retry()` tries again. */
+  private fetchActions(): void {
+    if (!this.loadActions || this.loaded || this.loading_ === 'pending') return;
+    const run = ++this.loadRun;
+    this.loading_ = 'pending';
+    this.requestUpdate();
+    const failed = (error: unknown) => {
+      if (run !== this.loadRun) return;
+      this.loading_ = 'failed';
+      this.emit('error', { error, source: 'loadActions' });
+      this.announceKey('failed', { label: this.shownLabel });
+      this.requestUpdate();
+    };
+    try {
+      this.loadActions().then((actions) => {
+        if (run !== this.loadRun || !this.isConnected) return;
+        this.loaded = actions;
+        this.loading_ = 'idle';
+        this.items = this.buildItems();
+        this.open = this.items.length > 0;
+        this.requestUpdate();
+      }, failed);
+    } catch (error) {
+      failed(error);
+    }
+  }
+
+  private watchSize(): void {
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    const limit = this.collapseBelow ?? 0;
+    const box = this.parentElement;
+    if (!(limit > 0) || !box || typeof ResizeObserver !== 'function') {
+      if (this.narrow) {
+        this.narrow = false;
+        this.requestUpdate();
+      }
+      return;
+    }
+    this.resizer = new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      // A hidden container measures zero: keep the last answer.
+      if (!width || width < limit === this.narrow) return;
+      this.narrow = width < limit;
+      this.requestUpdate();
+    });
+    this.resizer.observe(box);
+  }
+
+  protected override shouldUpdate(): boolean {
+    return !this.held;
+  }
+
+  /** @internal Fires a `war-*` event for the actions controller. */
+  emitFab(name: string, detail: object): void {
+    this.emit(name, detail);
+  }
+
+  private record(type: string, id: string): void {
+    this.emit('interaction', { type, id, timestamp: Date.now() });
+  }
+
+  /** Closes the dial; same as `hide()`. */
+  close(): void {
+    this.hide();
+  }
+
+  /** Opens or closes the dial without firing `war-open-change`. */
+  toggle(): void {
+    this.open = !this.isOpen;
+  }
+
+  /** Cancels the undo window and fires `war-undo`; false when there is nothing to undo. */
+  undoLast(): boolean {
+    return this.work.undo();
+  }
+
+  /** Runs the failed activation again. */
+  retry(): void {
+    if (this.loading_ === 'failed') {
+      this.loading_ = 'idle';
+      this.fetchActions();
+    } else this.work.retry();
+  }
+
+  /** Asks `checkPermission` again, for example after the user's role changed. */
+  refreshPermission(): void {
+    this.work.checkPermission();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.baseElement?.focus(options);
+  }
+
+  override blur(): void {
+    (this.shadowRoot?.activeElement as HTMLElement | null)?.blur();
+  }
+
+  /** The label in use: the current context's, otherwise `label`. */
+  private get shownLabel(): string {
+    return (this.currentContext?.label ?? this.label ?? '').trim();
+  }
+
+  private get currentContext(): WarFabContext | undefined {
+    const name = this.context;
+    return name && this.contexts && Object.hasOwn(this.contexts, name)
+      ? this.contexts[name]
+      : undefined;
+  }
+
+  private referenced(ids: string | undefined): string {
+    if (!ids) return '';
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return ids
+      .split(/\s+/)
+      .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private get accessibleName(): string {
+    return (
+      this.referenced(this.labelledBy) ||
+      this.accessibleLabel?.trim() ||
+      this.shownLabel
+    );
+  }
+
+  /** The FAB and its actions as a sentence. */
+  describe(): string {
+    const parts = [this.accessibleName];
+    const badge = parseBadge(this.badge, this.badgeMax);
+    if (badge && this.badgeLabel.trim()) parts.push(this.badgeLabel.trim());
+    if (this.items.length) {
+      const names = this.items.map((item) =>
+        item.disabled
+          ? `${item.label} (${item.reason || this.text('unavailable')})`
+          : item.label,
+      );
+      parts.push(
+        `${this.text('actionCount', { count: this.items.length })}: ${names.join(', ')}`,
+      );
+    }
+    return parts.filter(Boolean).join('. ');
+  }
+
+  private snapshot(): Snapshot {
+    return {
+      label: this.shownLabel,
+      badge: this.badge ?? '',
+      progress: this.progress,
+      actions: this.items.map((item) => item.label),
+    };
+  }
+
+  private changesSince(before: Snapshot): string {
+    const now = this.snapshot();
+    const parts: string[] = [];
+    if (now.label !== before.label)
+      parts.push(this.text('changedLabel', { value: now.label }));
+    if (now.badge !== before.badge)
+      parts.push(this.text('changedBadge', { value: now.badge || '0' }));
+    if (now.progress !== before.progress && typeof now.progress === 'number')
+      parts.push(this.text('changedProgress', { value: now.progress }));
+    for (const value of now.actions)
+      if (!before.actions.includes(value))
+        parts.push(this.text('added', { value }));
+    for (const value of before.actions)
+      if (!now.actions.includes(value))
+        parts.push(this.text('removed', { value }));
+    return parts.join('. ');
+  }
+
+  /** Words describing the latest change of label, badge, progress or actions. */
+  get changeSummary(): string {
+    return this.summary || this.text('noChange');
+  }
+
+  /** Same as `changeSummary`, and speaks it. */
+  describeChanges(): string {
+    const summary = this.changeSummary;
+    this.announce(summary);
+    return summary;
+  }
+
+  /** Every key the FAB responds to in its current configuration. */
+  get keymap(): WarFabKey[] {
+    const keys: WarFabKey[] = [{ keys: 'Enter / Space', action: 'activate' }];
+    if (this.hasActions) {
+      keys.push(
+        { keys: 'Arrow keys', action: 'open and move between actions' },
+        { keys: 'Home / End', action: 'first or last action' },
+        { keys: 'Escape', action: 'close one level' },
+      );
+      if (this.menu)
+        keys.push({ keys: 'Letters', action: 'jump to an action by name' });
+      if (this.longPress)
+        keys.push({
+          keys: 'Shift+F10 / Menu',
+          action: 'open the actions (same as holding)',
+        });
+    }
+    if (this.movable) keys.push({ keys: 'Alt+Arrows', action: 'move' });
+    if (this.work.ariaShortcut)
+      keys.push({
+        keys: this.work.ariaShortcut,
+        action: 'activate from anywhere',
+      });
+    if (this.tooltipText)
+      keys.push({ keys: 'Escape', action: 'dismiss the tooltip' });
+    return keys;
+  }
+
+  /** Each pointer gesture in use and its keyboard or button equivalent. */
+  get keyboardAlternatives(): { gesture: string; alternative: string }[] {
+    const list = [{ gesture: 'click', alternative: 'Enter or Space' }];
+    if (this.tooltipText)
+      list.push({ gesture: 'hover tooltip', alternative: 'focus the button' });
+    if (this.hasActions && this.triggers.has('hover'))
+      list.push({ gesture: 'hover to open', alternative: 'Arrow keys' });
+    if (this.hasActions && this.longPress)
+      list.push({
+        gesture: 'hold and drag to an action',
+        alternative: 'Shift+F10, arrows, Enter',
+      });
+    if (this.movable)
+      list.push({ gesture: 'drag to move', alternative: 'Alt+Arrow keys' });
+    return list;
+  }
+
+  /** A plain snapshot for tests and diagnostics. */
+  getState(): WarFabState {
+    return {
+      label: this.shownLabel,
+      open: this.isOpen,
+      disabled: this.disabled || this.softDisabled,
+      busy: this.loading || this.work.pending,
+      error: this.work.failed !== undefined,
+      permission: this.work.permission,
+      context: this.currentContext ? this.context! : '',
+      actions: this.items.map((item) => item.id),
+    };
   }
 
   /** Opens the dial without firing `war-open-change` (also in controlled mode). */
@@ -940,6 +1677,10 @@ export class WarFab extends WarElement {
     const detail: WarFabOpenChangeDetail = { open, reason };
     if (!this.emit('open-change', detail, { cancelable: true })) return false;
     if (!this.controlled) this.open = open;
+    this.record(open ? 'open' : 'close', reason);
+    if (open)
+      this.announceKey('opened', { count: this.items.length }, 'verbose');
+    else this.announceKey('closed', {}, 'verbose');
     return true;
   }
 
@@ -975,6 +1716,8 @@ export class WarFab extends WarElement {
   };
 
   private readonly handleHostFocusIn = (): void => {
+    this.focusedWithin = true;
+    this.applyStates();
     if (
       this.suppressFocusOpen ||
       !this.triggers.has('focus') ||
@@ -986,6 +1729,8 @@ export class WarFab extends WarElement {
 
   private readonly handleHostFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null;
+    this.focusedWithin = false;
+    this.applyStates();
     if (
       next &&
       next !== this &&
@@ -1000,11 +1745,17 @@ export class WarFab extends WarElement {
   }
 
   private get blocked(): boolean {
-    return this.disabled || this.softDisabled || this.loading;
+    return (
+      this.disabled ||
+      this.softDisabled ||
+      this.loading ||
+      this.work.pending ||
+      this.work.permission !== 'allowed'
+    );
   }
 
   private get tooltipText(): string {
-    const text = this.tooltip ?? (this.extended ? '' : this.label);
+    const text = this.tooltip ?? (this.extended ? '' : this.shownLabel);
     return typeof text === 'string' ? text.trim() : '';
   }
 
@@ -1029,7 +1780,33 @@ export class WarFab extends WarElement {
         TOOLTIP_PLACEMENTS,
         'top',
       );
-    if (changed.has('actions')) this.items = normalizeActions(this.actions);
+    this.renderStart = performance.now();
+    if (changed.has('actions') || changed.has('loadActions')) {
+      this.loaded = undefined;
+      this.loading_ = 'idle';
+      this.loadRun++;
+    }
+    const locale = this.localize.locale;
+    const keys = [
+      'actions',
+      'context',
+      'contexts',
+      'loadActions',
+      'adapter',
+      'sortActions',
+      'maxActions',
+    ];
+    if (
+      keys.some((key) => (changed as Map<string, unknown>).has(key)) ||
+      (this.sortActions && locale !== this.spokenLocale)
+    )
+      this.items = this.buildItems();
+    if (this.spokenLocale && locale !== this.spokenLocale)
+      this.emit('locale-change', { locale });
+    this.spokenLocale = locale;
+    if (changed.has('permission') || changed.has('checkPermission'))
+      this.work.checkPermission();
+    if (!this.hasUpdated) this.work.restoreOpen();
     if (changed.has('dialDirection'))
       this.dialDirection = enumOr(this.dialDirection, DIAL_DIRECTIONS, 'up');
     if (changed.has('layout'))
@@ -1046,15 +1823,43 @@ export class WarFab extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.placement.afterRender();
+    this.renders++;
+    this.renderMs = performance.now() - this.renderStart;
+    if (changed.has('collapseBelow')) this.watchSize();
+    if (changed.has('pseudoLocale')) {
+      if (this.pseudoLocale) this.setAttribute('dir', 'rtl');
+      else if (changed.get('pseudoLocale')) this.removeAttribute('dir');
+    }
+    if (changed.has('shortcut')) this.work.listen(Boolean(this.shortcut));
+    if (changed.has('theme') || changed.has('density')) this.applyTheme();
+    if (changed.has('open') && changed.get('open') !== undefined)
+      this.work.saveOpen();
+    if (changed.has('context') && changed.get('context') !== undefined)
+      this.emit('context-change', { context: this.context ?? '' });
+    this.applyStates();
+    const now = this.snapshot();
+    if (this.seen) {
+      const summary = this.changesSince(this.seen);
+      if (summary) {
+        this.summary = summary;
+        this.emit('change-summary', { summary });
+        this.announceKey('changedLabel', { value: now.label }, 'verbose');
+      }
+    }
+    this.seen = now;
     if (changed.has('open')) this.listenOutside(this.open);
     const focus = this.pendingFocus;
     this.pendingFocus = undefined;
     if (focus && this.isOpen) focus()?.focus();
+    if (this.focusedWithin && changed.has('actions') && this.shadowRoot) {
+      const active = this.shadowRoot.activeElement;
+      if (!active || !active.isConnected) this.focus();
+    }
     if (
       (changed.has('label') ||
         (changed as Map<PropertyKey, unknown>).has('slotted') ||
         changed.has('extended')) &&
-      !this.label.trim() &&
+      !this.accessibleName &&
       !this.textContent?.trim()
     ) {
       devWarn(
@@ -1065,12 +1870,65 @@ export class WarFab extends WarElement {
     }
   }
 
+  private applyTheme(): void {
+    const theme = enumOr(this.theme, FAB_THEMES, undefined);
+    const view = this.ownerDocument.defaultView;
+    if (!theme) this.removeAttribute('data-fab-theme');
+    else
+      this.setAttribute(
+        'data-fab-theme',
+        resolveCopyTheme(
+          this,
+          theme,
+          view?.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false,
+        ),
+      );
+    if (theme === 'auto') {
+      this.unwatchTheme ??= watchTheme(this.ownerDocument, () =>
+        this.applyTheme(),
+      );
+    } else {
+      this.unwatchTheme?.();
+      this.unwatchTheme = undefined;
+    }
+    const density =
+      enumOr(this.density, FAB_DENSITIES, undefined) ??
+      inheritedCopyDensity(this);
+    if (density) this.setAttribute('data-density', density);
+    else this.removeAttribute('data-density');
+  }
+
+  private applyStates(): void {
+    const on: Record<string, boolean> = {
+      open: this.isOpen,
+      hovered: this.hovered,
+      focused: this.focusedWithin,
+      selected: this.active,
+      disabled: this.disabled || this.softDisabled,
+      loading: this.loading || this.work.pending,
+      error: this.work.failed !== undefined,
+      empty: this.actions !== undefined && !this.items.length,
+    };
+    const names = Object.keys(on).filter((name) => on[name]);
+    this.setAttribute('data-state', names.join(' '));
+    for (const [name, active] of Object.entries(on)) {
+      try {
+        if (active) this.internals?.states?.add(name);
+        else this.internals?.states?.delete(name);
+      } catch {
+        // Older engines only accept dashed state names; data-state remains.
+      }
+    }
+    this.toggleAttribute('data-permission-hidden', this.work.permissionHidden);
+  }
+
   private clearTimers(): void {
     clearTimeout(this.announceTimer);
     clearTimeout(this.showTimer);
     clearTimeout(this.pressTimer);
     clearTimeout(this.hideTimer);
     clearTimeout(this.typeaheadTimer);
+    (this.clock ?? fabSystemClock).clearTimeout(this.longTimer);
     this.showTimer = this.pressTimer = this.hideTimer = undefined;
   }
 
@@ -1088,12 +1946,46 @@ export class WarFab extends WarElement {
     this.tooltipOpen = false;
   };
 
+  private startLongPress(): void {
+    this.stopLongPress();
+    this.longTimer = (this.clock ?? fabSystemClock).setTimeout(() => {
+      if (!this.requestOpen(true, 'long-press')) return;
+      this.swallowClick = true;
+      this.record('long-press', 'primary');
+      this.ownerDocument.addEventListener('pointerup', this.handleDrop);
+    }, LONG_PRESS_MS);
+  }
+
+  private stopLongPress(): void {
+    (this.clock ?? fabSystemClock).clearTimeout(this.longTimer);
+    this.ownerDocument.removeEventListener('pointerup', this.handleDrop);
+  }
+
+  /** Releasing a held pointer over an action chooses it. */
+  private readonly handleDrop = (event: PointerEvent): void => {
+    this.stopLongPress();
+    const path = event.composedPath();
+    const hit =
+      (path[0] as Element | undefined)?.closest?.('[data-action]') ??
+      this.shadowRoot
+        ?.elementFromPoint?.(event.clientX, event.clientY)
+        ?.closest('[data-action]');
+    if (hit && this.shadowRoot?.contains(hit)) (hit as HTMLElement).click();
+  };
+
   private readonly handlePointerEnter = (event: PointerEvent): void => {
+    this.hovered = true;
+    this.applyStates();
     if (event.pointerType === 'touch') return;
     this.showTooltipSoon(this.tooltipDelay);
   };
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
+    this.swallowClick = false;
+    if (this.longPress && this.hasActions && !this.blocked) {
+      this.startLongPress();
+      return;
+    }
     if (event.pointerType !== 'touch' || !this.tooltipText || this.disabled)
       return;
     clearTimeout(this.pressTimer);
@@ -1108,6 +2000,14 @@ export class WarFab extends WarElement {
   };
 
   private readonly handlePointerEnd = (event: PointerEvent): void => {
+    (this.clock ?? fabSystemClock).clearTimeout(this.longTimer);
+    if (event.type === 'pointerleave') {
+      this.hovered = false;
+      this.applyStates();
+      const to = event.relatedTarget as Element | null;
+      if (to?.closest?.('[part=tooltip]')) return;
+    }
+    if (event.type === 'pointerup' && event.pointerType !== 'touch') return;
     if (event.pointerType === 'touch') clearTimeout(this.pressTimer);
     else this.hideTooltip();
   };
@@ -1133,7 +2033,20 @@ export class WarFab extends WarElement {
       event.preventDefault();
       return;
     }
-    if (!this.hasActions) return;
+    if (this.loadActions && !this.loaded && !this.longPress) {
+      event.preventDefault();
+      this.fetchActions();
+      return;
+    }
+    if (!this.hasActions || this.longPress) {
+      this.record('activate', 'primary');
+      if (this.opens || this.confirm) event.preventDefault();
+      this.work.activate(
+        { id: 'primary', label: this.accessibleName, source: 'primary' },
+        this.confirm,
+      );
+      return;
+    }
     event.preventDefault();
     const keyboard = this.keyIntent;
     this.keyIntent = false;
@@ -1224,6 +2137,11 @@ export class WarFab extends WarElement {
       action: item.source,
     };
     if (!this.emit('action', detail, { cancelable: true })) return;
+    this.record('action', item.id);
+    this.work.activate(
+      { id: item.id, label: item.label, source: 'action' },
+      (item.source as { confirm?: unknown }).confirm,
+    );
     if (item.closeOnSelect ?? this.closeOnSelect) {
       if (this.requestOpen(false, 'select')) this.returnFocus();
     }
@@ -1251,6 +2169,16 @@ export class WarFab extends WarElement {
     const current = active?.hasAttribute('data-action') ? active : null;
     if (!this.hasActions || (!onBase && !current) || this.disabled) return;
     const key = event.key;
+    if (
+      this.longPress &&
+      onBase &&
+      (key === 'ContextMenu' || (key === 'F10' && event.shiftKey))
+    ) {
+      event.preventDefault();
+      if (this.requestOpen(true, 'keyboard'))
+        this.focusAfterUpdate(() => this.topButtons()[0]);
+      return;
+    }
     if (key === 'Enter' || key === ' ') {
       this.keyIntent = true;
       this.hintOpen = false;
@@ -1417,6 +2345,7 @@ export class WarFab extends WarElement {
     level: number,
     mode: string,
     style: Record<string, string>,
+    size: number,
   ): TemplateResult {
     const base = `${this.uid}-${level}-${index}`;
     const badge = parseBadge(item.badge, DEFAULT_BADGE_MAX);
@@ -1428,15 +2357,16 @@ export class WarFab extends WarElement {
     ]
       .filter(Boolean)
       .join(', ');
+    const color = fabPaletteColor(this.palette, index);
     const describedBy =
       [description ? `${base}-d` : '', item.tooltip ? `${base}-t` : '']
         .filter(Boolean)
         .join(' ') || undefined;
-    return html`<div class="item" style=${styleMap(style)}>
+    return html`<div class="item" ${cssom(style)}>
       ${
         mode !== 'none'
           ? html`<span part="action-label" dir="auto" aria-hidden="true"
-              >${item.label}</span
+              >${this.shownText(item.label)}</span
             >`
           : nothing
       }
@@ -1447,7 +2377,15 @@ export class WarFab extends WarElement {
         tabindex=${ifDefined(this.menu ? -1 : undefined)}
         data-action
         data-id=${item.id}
+        data-testid=${ifDefined(this.testId ? `${this.testId}-${item.id}` : undefined)}
         data-level=${level}
+        ${cssom(
+          color
+            ? { background: color.background, color: color.foreground }
+            : {},
+        )}
+        aria-posinset=${ifDefined(this.menu ? index + 1 : undefined)}
+        aria-setsize=${ifDefined(this.menu ? size : undefined)}
         aria-label=${item.label}
         aria-disabled=${String(item.disabled)}
         aria-haspopup=${ifDefined(group ? (this.menu ? 'menu' : 'true') : undefined)}
@@ -1497,9 +2435,11 @@ export class WarFab extends WarElement {
     const radial = level === 0 && this.layout === 'radial';
     const mode = parseLabelMode(this.showLabels);
     const reduced =
-      this.ownerDocument.defaultView?.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      )?.matches === true;
+      this.motion === 'reduce' ||
+      (this.motion !== 'full' &&
+        this.ownerDocument.defaultView?.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        )?.matches === true);
     const stagger = reduced
       ? 0
       : clamp(this.stagger, 0, MAX_STAGGER_MS, DEFAULT_STAGGER_MS);
@@ -1539,13 +2479,67 @@ export class WarFab extends WarElement {
           style['--war-fab-dx'] = `${offset.x}px`;
           style['--war-fab-dy'] = `${offset.y}px`;
         }
-        return this.renderItem(item, index, level, mode, style);
+        return this.renderItem(item, index, level, mode, style, items.length);
       })}
     </div>`;
   }
 
+  private renderConfirm() {
+    const asked = this.work.confirming;
+    if (!asked) return nothing;
+    return html`<div
+      part="confirm"
+      role="alertdialog"
+      aria-label=${asked.message}
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        this.answerConfirm(false);
+      }}
+    >
+      <p>${asked.message}</p>
+      <button type="button" data-yes @click=${() => this.answerConfirm(true)}>
+        ${this.text('confirm')}
+      </button>
+      <button type="button" data-no @click=${() => this.answerConfirm(false)}>
+        ${this.text('cancel')}
+      </button>
+    </div>`;
+  }
+
+  private answerConfirm(yes: boolean): void {
+    this.work.answer(yes);
+    this.focus();
+  }
+
+  private renderUndo() {
+    return this.work.undoable
+      ? html`<button
+          part="undo"
+          type="button"
+          @click=${() => {
+            this.work.undo();
+            this.focus();
+          }}
+        >
+          ${this.text('undo')}
+        </button>`
+      : nothing;
+  }
+
+  private renderAlternative() {
+    if (this.textAlternative === 'visible')
+      return html`<span part="text-alternative">${this.describe()}</span>`;
+    return this.textAlternative === 'hidden'
+      ? html`<span part="text-alternative" class="sr-only"
+          >${this.describe()}</span
+        >`
+      : nothing;
+  }
+
   override render() {
     const open = this.isOpen;
+    this.opened ||= open;
     const popup = this.hasActions
       ? {
           expanded: String(open),
@@ -1553,9 +2547,15 @@ export class WarFab extends WarElement {
           controls: `${this.uid}-dial`,
         }
       : undefined;
-    const label = this.label.trim();
+    const label = this.shownLabel;
+    const name = this.accessibleName;
+    const icon = this.currentContext?.icon ?? this.icon;
+    const work = this.work;
     const effective = this.placement.effective;
-    const extended = (effective.extended ?? this.extended) && !this.placement.collapsed;
+    const extended =
+      (effective.extended ?? this.extended) &&
+      !this.placement.collapsed &&
+      !this.narrow;
     const badge = parseBadge(
       this.badge,
       clamp(this.badgeMax, 1, 999, DEFAULT_BADGE_MAX),
@@ -1571,14 +2571,33 @@ export class WarFab extends WarElement {
       '--war-fab-press': `var(--war-fab-e${Math.max(elevation - 1, 0)})`,
     };
     if (effective.size)
-      styles['--war-fab-size'] = `${{ sm: 40, md: 56, lg: 96 }[effective.size]}px`;
+      styles['--war-fab-size'] =
+        `${{ sm: 40, md: 56, lg: 96 }[effective.size]}px`;
+    if (typeof this.fontScale === 'number' && Number.isFinite(this.fontScale))
+      this.style.setProperty(
+        '--war-fab-font-scale',
+        String(clamp(this.fontScale, 0.75, 2)),
+      );
     if (typeof this.sizePx === 'number' && Number.isFinite(this.sizePx))
       styles['--war-fab-size'] =
         `${clamp(this.sizePx, MIN_SIZE_PX, MAX_SIZE_PX)}px`;
     const tooltip = this.tooltipText;
     const description = this.description;
+    const note = [
+      this.referenced(this.describedByIds),
+      this.formattedTimestamp,
+      this.loading_ === 'failed' ? this.text('failed', { label }) : '',
+      work.permission === 'denied'
+        ? work.permissionReason || this.text('denied')
+        : '',
+      work.permission === 'pending' ? this.text('checking') : '',
+      work.failed ? this.text(work.failed, { label }) : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
     const describedBy =
       [
+        note ? `${this.uid}-note` : '',
         description ? `${this.uid}-desc` : '',
         this.tooltipOpen && tooltip && tooltip !== label
           ? `${this.uid}-tip`
@@ -1590,7 +2609,7 @@ export class WarFab extends WarElement {
       <span class="stack">
         <span part="icon"
           ><slot name="icon" @slotchange=${this.handleSlotChange}
-            >${this.icon}</slot
+            >${icon}</slot
           ></span
         >
         <span part="active-icon"
@@ -1606,14 +2625,15 @@ export class WarFab extends WarElement {
         label
           ? html`<span
               part="label"
+              dir="auto"
               aria-hidden="true"
               ?data-collapsed=${!extended}
-              >${label}</span
+              ><slot name="label">${this.shownText(label)}</slot></span
             >`
           : nothing
       }
       ${
-        this.loading
+        this.loading || work.pending || this.loading_ === 'pending'
           ? html`<span part="spinner" aria-hidden="true"></span>`
           : nothing
       }
@@ -1623,19 +2643,26 @@ export class WarFab extends WarElement {
               part="badge"
               aria-hidden="true"
               ?data-dot=${badge.kind === 'dot'}
-              >${badge.kind === 'count' ? badge.text : nothing}</span
+              >${badge.kind === 'count' ? this.badgeText(badge.text) : nothing}</span
             >`
           : nothing
       }
       ${this.renderProgress()}
     `;
-    const busy = String(this.loading);
+    const spinning =
+      this.loading || work.pending || this.loading_ === 'pending';
+    const busy = String(spinning);
+    const shortcuts =
+      [this.movable ? MOVE_SHORTCUTS : '', work.ariaShortcut ?? '']
+        .filter(Boolean)
+        .join(' ') || undefined;
     const blocked = String(this.blocked);
     const base =
       this.href !== undefined
         ? html`<a
             part="base"
-            style=${styleMap(styles)}
+            data-testid=${ifDefined(this.testId)}
+            ${cssom(styles)}
             href=${ifDefined(this.disabled ? undefined : this.href)}
             target=${ifDefined(this.target)}
             rel=${ifDefined(this.rel ?? (this.target === '_blank' ? 'noopener' : undefined))}
@@ -1643,9 +2670,10 @@ export class WarFab extends WarElement {
             tabindex=${ifDefined(this.disabled ? -1 : undefined)}
             aria-busy=${busy}
             aria-disabled=${blocked}
-            aria-label=${ifDefined(label || undefined)}
+            aria-label=${ifDefined(name || undefined)}
             aria-describedby=${ifDefined(describedBy)}
-            aria-keyshortcuts=${ifDefined(this.movable ? MOVE_SHORTCUTS : undefined)}
+            aria-keyshortcuts=${ifDefined(shortcuts)}
+            ?data-error=${work.failed !== undefined}
             ?data-extended=${extended}
             ?data-active=${this.active || open}
             aria-expanded=${ifDefined(popup?.expanded)}
@@ -1653,28 +2681,30 @@ export class WarFab extends WarElement {
             aria-controls=${ifDefined(popup?.controls)}
             ?data-morph=${hasActive}
             ?data-content=${hasContent}
-            ?data-loading=${this.loading}
+            ?data-loading=${spinning}
             @click=${this.handleClick}
             @pointerenter=${this.handlePointerEnter}
             @pointerleave=${this.handlePointerEnd}
             @pointerdown=${this.handlePointerDown}
             @pointerup=${this.handlePointerEnd}
             @pointercancel=${this.handlePointerEnd}
-            @focus=${() => this.showTooltipSoon(0)}
+            @focus=${() => this.showOnFocus && this.showTooltipSoon(0)}
             @blur=${this.hideTooltip}
             @keydown=${this.handleKeydown}
             >${contents}</a
           >`
         : html`<button
             part="base"
+            data-testid=${ifDefined(this.testId)}
             type="button"
-            style=${styleMap(styles)}
+            ${cssom(styles)}
             ?disabled=${this.disabled}
             aria-busy=${busy}
             aria-disabled=${blocked}
-            aria-label=${ifDefined(label || undefined)}
+            aria-label=${ifDefined(name || undefined)}
             aria-describedby=${ifDefined(describedBy)}
-            aria-keyshortcuts=${ifDefined(this.movable ? MOVE_SHORTCUTS : undefined)}
+            aria-keyshortcuts=${ifDefined(shortcuts)}
+            ?data-error=${work.failed !== undefined}
             ?data-extended=${extended}
             ?data-active=${this.active || open}
             aria-expanded=${ifDefined(popup?.expanded)}
@@ -1682,14 +2712,14 @@ export class WarFab extends WarElement {
             aria-controls=${ifDefined(popup?.controls)}
             ?data-morph=${hasActive}
             ?data-content=${hasContent}
-            ?data-loading=${this.loading}
+            ?data-loading=${spinning}
             @click=${this.handleClick}
             @pointerenter=${this.handlePointerEnter}
             @pointerleave=${this.handlePointerEnd}
             @pointerdown=${this.handlePointerDown}
             @pointerup=${this.handlePointerEnd}
             @pointercancel=${this.handlePointerEnd}
-            @focus=${() => this.showTooltipSoon(0)}
+            @focus=${() => this.showOnFocus && this.showTooltipSoon(0)}
             @blur=${this.hideTooltip}
             @keydown=${this.handleKeydown}
           >
@@ -1712,7 +2742,13 @@ export class WarFab extends WarElement {
           >`
         : nothing
     }
-    ${this.hasActions ? this.renderList(this.items, 0, open, label) : nothing}
+    ${
+      this.hasActions && (!this.lazyParts || this.opened)
+        ? this.renderList(this.items, 0, open, label)
+        : nothing
+    }
+    ${note ? html`<span class="sr-only" id="${this.uid}-note">${note}</span>` : nothing}
+    ${this.renderConfirm()} ${this.renderUndo()} ${this.renderAlternative()}
     ${
       description
         ? html`<span class="sr-only" id="${this.uid}-desc"
@@ -1725,9 +2761,11 @@ export class WarFab extends WarElement {
         ? html`<span
             part="tooltip"
             role="tooltip"
+            dir="auto"
             id="${this.uid}-tip"
             data-placement=${this.tooltipPlacement}
-            >${tooltip}</span
+            @pointerleave=${this.hideTooltip}
+            ><slot name="tooltip">${this.shownText(tooltip)}</slot></span
           >`
         : nothing
     }`;

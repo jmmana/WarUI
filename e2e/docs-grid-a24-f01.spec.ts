@@ -14,9 +14,12 @@ test('re-renders grid chrome per locale and shows raw keys', async ({
   await expect(page.getByPlaceholder('Produkte filtern')).toBeVisible();
   await expect(root).toHaveAttribute('lang', 'de-DE');
   await page.getByRole('button', { name: 'Weiter' }).click();
-  await expect(page.getByRole('status')).toContainText('Seite 2 von 5');
-  await page.getByLabel('Show raw string keys').check();
+  await expect(page.getByRole('status', { name: 'Page status' })).toContainText(
+    'Seite 2 von 5',
+  );
   await expect(
-    page.getByRole('button', { name: 'pager.next' }),
+    page.getByRole('columnheader', { name: /Produkt/ }),
   ).toBeVisible();
+  await page.getByLabel('Show raw string keys').check();
+  await expect(page.getByRole('button', { name: 'pager.next' })).toBeVisible();
 });

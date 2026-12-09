@@ -21,13 +21,29 @@ export default buttonExample(
     expectedBehavior:
       'Buttons follow their nearest provider; explicit button props override provider defaults, and removing the inner provider falls back to the outer provider.',
     controls: [
-      choice('outerDensity', 'Outer density', 'comfortable', ['compact', 'comfortable', 'spacious']),
+      choice('outerDensity', 'Outer density', 'comfortable', [
+        'compact',
+        'comfortable',
+        'spacious',
+      ]),
       choice('outerSize', 'Outer size', 'md', ['xs', 'sm', 'md', 'lg', 'xl']),
-      choice('innerDensity', 'Inner density', 'compact', ['compact', 'comfortable', 'spacious']),
-      choice('innerShape', 'Inner shape', 'pill', ['default', 'square', 'rounded', 'pill']),
+      choice('innerDensity', 'Inner density', 'compact', [
+        'compact',
+        'comfortable',
+        'spacious',
+      ]),
+      choice('innerShape', 'Inner shape', 'pill', [
+        'default',
+        'square',
+        'rounded',
+        'pill',
+      ]),
       check('useInner', 'Mount inner provider', true),
     ],
-    render(target, { outerDensity, outerSize, innerDensity, innerShape, useInner }) {
+    render(
+      target,
+      { outerDensity, outerSize, innerDensity, innerShape, useInner },
+    ) {
       const doc = target.ownerDocument;
       const outer = doc.createElement('war-config-provider') as HTMLElement & {
         button: WarButtonConfigDefaults;
@@ -51,7 +67,9 @@ export default buttonExample(
         : doc.createElement('div');
 
       if (useInner) {
-        (container as HTMLElement & { button: WarButtonConfigDefaults }).button = {
+        (
+          container as HTMLElement & { button: WarButtonConfigDefaults }
+        ).button = {
           density: String(innerDensity) as WarButtonDensity,
           shape: String(innerShape) as WarButtonShape,
         };
@@ -64,7 +82,10 @@ export default buttonExample(
 
       container.append(
         button(doc, 'Inherits inner'),
-        button(doc, 'Explicit size=lg', [['size', 'lg'], ['variant', 'tonal']]),
+        button(doc, 'Explicit size=lg', [
+          ['size', 'lg'],
+          ['variant', 'tonal'],
+        ]),
       );
 
       outer.append(container);

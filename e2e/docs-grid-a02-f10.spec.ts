@@ -38,7 +38,7 @@ test('selecting rows with clicks updates the computed total', async ({
   await page
     .getByRole('grid', { name: 'Data grid' })
     .getByRole('gridcell', { name: 'Beta' })
-    .click();
+    .click({ modifiers: ['ControlOrMeta'] });
   await expect(page.getByRole('status', { name: 'Selected total' })).toHaveText(
     'Selected total: 8 — 2 rows',
   );
@@ -48,7 +48,9 @@ test('selecting rows with clicks updates the computed total', async ({
   await expect(log).toContainText('selection signal set [p1, p2]');
 });
 
-test('deselecting via clicks converges the signals', async ({ page }) => {
+test('deselecting with Ctrl or Cmd click converges the signals', async ({
+  page,
+}) => {
   await page
     .getByRole('grid', { name: 'Data grid' })
     .getByRole('gridcell', { name: 'Alpha' })
@@ -59,7 +61,7 @@ test('deselecting via clicks converges the signals', async ({ page }) => {
   await page
     .getByRole('grid', { name: 'Data grid' })
     .getByRole('gridcell', { name: 'Alpha' })
-    .click();
+    .click({ modifiers: ['ControlOrMeta'] });
   await expect(page.getByRole('status', { name: 'Selected total' })).toHaveText(
     'Selected total: 0 — 0 rows',
   );

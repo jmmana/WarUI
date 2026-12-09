@@ -1,9 +1,16 @@
 import {
+  createGrid,
   createGridCellTemplate,
   renderGridCellText,
   type GridCellTemplate,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Item {
+  id: number;
+  status: string;
+}
 
 const source = `const render = createGridCellTemplate({ tag: 'strong', bind: { field: 'status' } });
 cell.append(render(cell.ownerDocument, row));`;
@@ -14,31 +21,7 @@ export default {
     'Bind user-entered status text to a static descriptor or component.',
   expectedBehavior:
     'Bindings stay text. String templates display a configuration error.',
-  controls: [
-    {
-      name: 'source',
-      label: 'Template source',
-      type: 'select',
-      default: 'descriptor',
-      options: [
-        { label: 'Descriptor', value: 'descriptor' },
-        { label: 'Component', value: 'component' },
-        { label: 'String', value: 'string' },
-      ],
-    },
-    {
-      name: 'payload',
-      label: 'Status value',
-      type: 'text',
-      default: '<b>Review</b>',
-    },
-    {
-      name: 'attribute',
-      label: 'Bind to title attribute',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'createGridCellTemplate' },
     { kind: 'Type', name: 'GridCellTemplate' },
@@ -50,48 +33,93 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const status = String(values.payload);
-    let badge: HTMLElement;
-    try {
-      if (values.source === 'component') {
-        badge = doc.createElement('strong');
-        badge.setAttribute('role', 'status');
-        if (values.attribute) {
-          badge.title = status;
-          renderGridCellText(badge, 'Review');
-        } else renderGridCellText(badge, status);
-      } else {
-        const descriptor: GridCellTemplate =
-          values.source === 'string'
-            ? ('<strong>{{ status }}</strong>' as unknown as GridCellTemplate)
-            : {
-                tag: 'strong',
-                attrs: {
-                  role: 'status',
-                  ...(values.attribute && { title: { field: 'status' } }),
-                },
-                styles: { color: '#354862' },
-                bind: values.attribute ? 'Review' : { field: 'status' },
-              };
-        badge = createGridCellTemplate(descriptor)(doc, { status });
+    let kind = 'descriptor';
+    let payload = '<b>Review</b>';
+    let bindTitle = false;
+    const alert = doc.createElement('p');
+    alert.setAttribute('role', 'alert');
+
+    const makeBadge = (status: string): HTMLElement | undefined => {
+      try {
+        let badge: HTMLElement;
+        if (kind === 'component') {
+          badge = doc.createElement('strong');
+          badge.setAttribute('role', 'status');
+          if (bindTitle) {
+            badge.title = status;
+            renderGridCellText(badge, 'Review');
+          } else renderGridCellText(badge, status);
+        } else {
+          const descriptor: GridCellTemplate =
+            kind === 'string'
+              ? ('<strong>{{ status }}</strong>' as unknown as GridCellTemplate)
+              : {
+                  tag: 'strong',
+                  attrs: {
+                    role: 'status',
+                    ...(bindTitle && { title: { field: 'status' } }),
+                  },
+                  bind: bindTitle ? 'Review' : { field: 'status' },
+                };
+          badge = createGridCellTemplate(descriptor)(doc, { status });
+        }
+        alert.textContent = '';
+        return badge;
+      } catch (error) {
+        alert.textContent =
+          error instanceof Error ? error.message : 'Invalid cell template.';
+        return undefined;
       }
-    } catch (error) {
-      const message = doc.createElement('p');
-      message.setAttribute('role', 'alert');
-      message.textContent =
-        error instanceof Error ? error.message : 'Invalid cell template.';
-      target.append(message);
-      return;
-    }
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Status templates';
-    const header = doc.createElement('th');
-    header.scope = 'col';
-    header.textContent = 'Status';
-    table.createTHead().insertRow().append(header);
-    table.createTBody().insertRow().insertCell().append(badge);
-    target.append(table);
+    };
+
+    const grid = createGrid<Item>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: [{ id: 1, status: payload }],
+      columns: [{ id: 'status', field: 'status', header: 'Status' }],
+    });
+    const demo = mountGridDemo<Item>(target, {
+      grid,
+      label: 'Status templates',
+      height: 160,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, row) {
+        const badge = makeBadge(row.status);
+        if (badge) host.append(badge);
+        return true;
+      },
+    });
+    demo.box('Template result').append(alert);
+    const refresh = () => {
+      grid.setRows([{ id: 1, status: payload }]);
+      demo.refresh();
+    };
+    demo.select(
+      'Template source',
+      [
+        ['descriptor', 'Descriptor'],
+        ['component', 'Component'],
+        ['string', 'String'],
+      ],
+      (value) => {
+        kind = value;
+        refresh();
+      },
+      kind,
+    );
+    const input = demo.input('Status value', {}, (value) => {
+      payload = value;
+      refresh();
+    });
+    input.value = payload;
+    demo.toggle('Bind to title attribute', false, (on) => {
+      bindTitle = on;
+      refresh();
+    });
   },
 } satisfies Example;

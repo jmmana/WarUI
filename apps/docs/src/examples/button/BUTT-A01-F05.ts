@@ -25,7 +25,12 @@ export default buttonExample(
       'With an empty href it renders a button element; with an href it renders an anchor. Underline obeys the selected mode.',
     controls: [
       choice('underline', 'Underline', 'hover', ['always', 'hover', 'none']),
-      { name: 'href', label: 'Href (empty = button)', type: 'text', default: '' },
+      {
+        name: 'href',
+        label: 'Href (empty = button)',
+        type: 'text',
+        default: '',
+      },
       choice('intent', 'Intent', 'primary', intents),
     ],
     render(target, { underline, href, intent }) {
