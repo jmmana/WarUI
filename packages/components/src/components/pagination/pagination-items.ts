@@ -6,7 +6,9 @@ export interface WarPaginationItem {
     | 'start-ellipsis'
     | 'end-ellipsis'
     | 'next'
-    | 'last';
+    | 'last'
+    /** The "Page X of Y" slot of the compact variant. */
+    | 'summary';
   /** Target page of a control. */
   page?: number;
   /** First hidden page of an ellipsis. */

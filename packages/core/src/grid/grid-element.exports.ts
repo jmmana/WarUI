@@ -1,3 +1,4 @@
+export type { WarGridColumnFormat } from './element-format.js';
 export { getWarGridClass } from './element.js';
 export type {
   WarGridDetailOptions,
@@ -34,8 +35,23 @@ export type {
   WarGridViewOptions,
 } from './element.js';
 export type {
+  WarGridServerChange,
   WarGridServerData,
   WarGridServerRequest,
   WarGridServerResult,
   WarGridServerState,
 } from './element-server.js';
+export type {
+  WarGridColumnGroup,
+  WarGridColumnGroups,
+} from './element-column-groups.js';
+export type {
+  WarGridRangeDetail,
+  WarGridSpreadsheetOptions,
+} from './element-spreadsheet.js';
+export type { WarGridFormulaOptions } from './element-formulas.js';
+export type {
+  WarGridPivotOptions,
+  WarGridPivotValue,
+} from './element-pivot.js';
+export type { WarGridGroupSyncOptions } from './element-sync.js';

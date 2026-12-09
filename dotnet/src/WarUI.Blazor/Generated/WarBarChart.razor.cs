@@ -126,6 +126,25 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public string? LocaleSort { get; set; }
     [Parameter] public JsonElement? ValueFormatter { get; set; }
     [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public JsonElement? ContextMenu { get; set; }
+    [Parameter] public JsonElement? ToolState { get; set; }
+    [Parameter] public string? InteractionMode { get; set; }
+    [Parameter] public JsonElement? StateOptions { get; set; }
+    [Parameter] public JsonElement? FeaturesReady { get; set; }
+    [Parameter] public JsonElement? Appearance { get; set; }
+    [Parameter] public JsonElement? Accessibility { get; set; }
+    [Parameter] public JsonElement? Responsive { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? Combo { get; set; }
+    [Parameter] public JsonElement? Sparkline { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
+    [Parameter] public JsonElement? PluginOptions { get; set; }
+    [Parameter] public string? PluginErrorPolicy { get; set; }
+    [Parameter] public JsonElement? BarShape { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? TestIdAttribute { get; set; }
+    [Parameter] public string? IdSeed { get; set; }
     [Parameter] public JsonElement? Zoom { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? Drilldown { get; set; }
@@ -149,6 +168,14 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnHighlightChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLegendClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCrossFilter { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToolbarAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeToolbarAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBreakpointChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRenderComplete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPluginError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
@@ -163,7 +190,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDrillUp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDrillError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDrillThrough { get; set; }
-
+    [Parameter] public RenderFragment? ToolbarStartContent { get; set; }
+    [Parameter] public RenderFragment? ToolbarEndContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -204,6 +232,11 @@ public partial class WarBarChart : IAsyncDisposable
         ["text-direction"] = TextDirection,
         ["pseudo-locale"] = PseudoLocale,
         ["locale-sort"] = LocaleSort,
+        ["unstyled"] = Unstyled,
+        ["plugin-error-policy"] = PluginErrorPolicy,
+        ["test-id"] = TestId,
+        ["test-id-attribute"] = TestIdAttribute,
+        ["id-seed"] = IdSeed,
         ["notice"] = Notice,
     };
 
@@ -234,6 +267,14 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-highlight-change"] = nameof(ReceiveOnHighlightChange),
                 ["war-legend-click"] = nameof(ReceiveOnLegendClick),
                 ["war-cross-filter"] = nameof(ReceiveOnCrossFilter),
+                ["war-state-change"] = nameof(ReceiveOnStateChange),
+                ["war-toolbar-action"] = nameof(ReceiveOnToolbarAction),
+                ["war-before-toolbar-action"] = nameof(ReceiveOnBeforeToolbarAction),
+                ["war-theme-change"] = nameof(ReceiveOnThemeChange),
+                ["war-breakpoint-change"] = nameof(ReceiveOnBreakpointChange),
+                ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
+                ["war-render-complete"] = nameof(ReceiveOnRenderComplete),
+                ["war-plugin-error"] = nameof(ReceiveOnPluginError),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
@@ -363,6 +404,25 @@ public partial class WarBarChart : IAsyncDisposable
             ["localeSort"] = LocaleSort,
             ["valueFormatter"] = ValueFormatter,
             ["exportOptions"] = ExportOptions,
+            ["toolbar"] = Toolbar,
+            ["contextMenu"] = ContextMenu,
+            ["toolState"] = ToolState,
+            ["interactionMode"] = InteractionMode,
+            ["stateOptions"] = StateOptions,
+            ["featuresReady"] = FeaturesReady,
+            ["appearance"] = Appearance,
+            ["accessibility"] = Accessibility,
+            ["responsive"] = Responsive,
+            ["unstyled"] = Unstyled,
+            ["combo"] = Combo,
+            ["sparkline"] = Sparkline,
+            ["plugins"] = Plugins,
+            ["pluginOptions"] = PluginOptions,
+            ["pluginErrorPolicy"] = PluginErrorPolicy,
+            ["barShape"] = BarShape,
+            ["testId"] = TestId,
+            ["testIdAttribute"] = TestIdAttribute,
+            ["idSeed"] = IdSeed,
             ["zoom"] = Zoom,
             ["viewport"] = Viewport,
             ["drilldown"] = Drilldown,
@@ -482,6 +542,54 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnCrossFilter(JsonElement detail)
     {
         await OnCrossFilter.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStateChange(JsonElement detail)
+    {
+        await OnStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToolbarAction(JsonElement detail)
+    {
+        await OnToolbarAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeToolbarAction(JsonElement detail)
+    {
+        await OnBeforeToolbarAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnThemeChange(JsonElement detail)
+    {
+        await OnThemeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBreakpointChange(JsonElement detail)
+    {
+        await OnBreakpointChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutChange(JsonElement detail)
+    {
+        await OnLayoutChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRenderComplete(JsonElement detail)
+    {
+        await OnRenderComplete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPluginError(JsonElement detail)
+    {
+        await OnPluginError.InvokeAsync(detail);
     }
 
     [JSInvokable]

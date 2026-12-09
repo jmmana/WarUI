@@ -101,6 +101,7 @@ export default defineConfig({
           testTimeout: 30_000,
           hookTimeout: 30_000,
           include: ['apps/docs/src/**/*.test.ts'],
+          setupFiles: ['apps/docs/test/drain-pending.ts'],
         },
       },
       ...packages.map((name) => ({

@@ -1,0 +1,252 @@
+export type WarWordCloudShape = 'rectangle' | 'ellipse' | 'circle' | 'diamond';
+export type WarWordCloudSpiral = 'archimedean' | 'rectangular';
+export type WarWordCloudScale = 'linear' | 'sqrt' | 'log';
+export type WarWordCloudRotation =
+  'horizontal' | 'orthogonal' | 'angled' | 'vertical';
+export type WarWordCloudOverflow = 'shrink' | 'clip' | 'hide';
+
+export interface WordInput {
+  key: string;
+  text: string;
+  value: number;
+  cluster: number;
+  /** Words in cursive scripts are never rotated. */
+  upright: boolean;
+  /** Extra width after the text, for example a trend arrow. */
+  extra: number;
+}
+
+export interface WordPlacement {
+  key: string;
+  x: number;
+  y: number;
+  size: number;
+  angle: number;
+  width: number;
+  height: number;
+  placed: boolean;
+}
+
+export interface WordLayoutOptions {
+  width: number;
+  height: number;
+  shape: WarWordCloudShape;
+  spiral: WarWordCloudSpiral;
+  padding: number;
+  seed: number;
+  minFontSize: number;
+  maxFontSize: number;
+  fontSizeStep: number;
+  scale: WarWordCloudScale;
+  angles: number[];
+  rotationProbability: number;
+  lineHeight: number;
+  overflow: WarWordCloudOverflow;
+  centerX: number;
+  centerY: number;
+  anchor: string;
+  clusters: number;
+  rtl: boolean;
+  measure: (text: string, size: number) => number;
+}
+
+/** Small deterministic random numbers, so one seed gives one picture. */
+export function random(seed: number): () => number {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rotations: Record<string, number[]> = {
+  horizontal: [0],
+  orthogonal: [0, 90],
+  angled: [-30, 0, 30],
+  vertical: [90],
+};
+
+export const anglesFor = (
+  mode: WarWordCloudRotation,
+  custom: number[] | undefined,
+) => (custom?.length ? custom : rotations[mode]!);
+
+/** Spiral placement of words, biggest first, without overlaps. */
+export function placeWords(
+  words: WordInput[],
+  o: WordLayoutOptions,
+): WordPlacement[] {
+  const rand = random(o.seed);
+  const values = words.map((w) => w.value);
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values, max);
+  const size = (v: number): number => {
+    const span = max - min || 1;
+    const t = (v - min) / span;
+    const curved =
+      o.scale === 'sqrt'
+        ? Math.sqrt(t)
+        : o.scale === 'log'
+          ? Math.log1p(t * 9) / Math.log(10)
+          : t;
+    const raw = o.minFontSize + curved * (o.maxFontSize - o.minFontSize);
+    return o.fontSizeStep > 0
+      ? Math.round(raw / o.fontSizeStep) * o.fontSizeStep
+      : raw;
+  };
+  const cx = o.width / 2 + o.centerX;
+  const cy = o.height / 2 + o.centerY;
+  const inside = (x: number, y: number): boolean => {
+    const dx = (x - o.width / 2) / (o.width / 2);
+    const dy = (y - o.height / 2) / (o.height / 2);
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) return false;
+    if (o.shape === 'ellipse') return dx * dx + dy * dy <= 1;
+    if (o.shape === 'diamond') return Math.abs(dx) + Math.abs(dy) <= 1;
+    if (o.shape === 'circle') {
+      const r = Math.min(o.width, o.height) / 2;
+      return (x - o.width / 2) ** 2 + (y - o.height / 2) ** 2 <= r * r;
+    }
+    return true;
+  };
+  const cell = 48;
+  const grid = new Map<
+    string,
+    { x: number; y: number; w: number; h: number }[]
+  >();
+  const keysOf = (x: number, y: number, w: number, h: number) => {
+    const out: string[] = [];
+    for (
+      let i = Math.floor((x - w / 2) / cell);
+      i <= Math.floor((x + w / 2) / cell);
+      i++
+    )
+      for (
+        let j = Math.floor((y - h / 2) / cell);
+        j <= Math.floor((y + h / 2) / cell);
+        j++
+      )
+        out.push(`${i},${j}`);
+    return out;
+  };
+  const free = (x: number, y: number, w: number, h: number): boolean => {
+    const pad = o.padding;
+    for (const key of keysOf(x, y, w + pad * 2, h + pad * 2))
+      for (const b of grid.get(key) ?? [])
+        if (
+          Math.abs(x - b.x) * 2 < w + b.w + pad * 2 &&
+          Math.abs(y - b.y) * 2 < h + b.h + pad * 2
+        )
+          return false;
+    return true;
+  };
+  const ratio = o.width / Math.max(1, o.height);
+  const order = [...words].sort(
+    (a, b) =>
+      (b.key === o.anchor ? 1 : 0) - (a.key === o.anchor ? 1 : 0) ||
+      b.value - a.value,
+  );
+  const out = new Map<string, WordPlacement>();
+  for (const word of order) {
+    const home =
+      o.clusters > 1
+        ? (() => {
+            const turn = (word.cluster / o.clusters) * Math.PI * 2;
+            return [
+              cx + Math.cos(turn) * o.width * 0.27,
+              cy + Math.sin(turn) * o.height * 0.27,
+            ] as const;
+          })()
+        : ([cx, cy] as const);
+    const angle =
+      word.upright || rand() > o.rotationProbability
+        ? 0
+        : o.angles[Math.floor(rand() * o.angles.length)]!;
+    const turn = rand() * Math.PI * 2;
+    let fontSize = size(word.value);
+    let result: WordPlacement | undefined;
+    for (let attempt = 0; attempt < 8 && !result; attempt++) {
+      const text = o.measure(word.text, fontSize) + word.extra;
+      const h = fontSize * o.lineHeight;
+      const rad = (angle * Math.PI) / 180;
+      const w2 = Math.abs(text * Math.cos(rad)) + Math.abs(h * Math.sin(rad));
+      const h2 = Math.abs(text * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
+      let [rx, ry, leg, dir, run, legs] = [0, 0, 1, 0, 0, 0];
+      for (let step = 0; step < 4000; step++) {
+        let dx: number;
+        let dy: number;
+        if (o.spiral === 'rectangular') {
+          dx = rx * (ratio > 1 ? Math.sqrt(ratio) : 1);
+          dy = ry;
+          const [mx, my] = [
+            [1, 0],
+            [0, 1],
+            [-1, 0],
+            [0, -1],
+          ][dir]!;
+          if (o.rtl) dx = -dx;
+          rx += mx! * 4;
+          ry += my! * 4;
+          if (++run >= leg) {
+            run = 0;
+            dir = (dir + 1) % 4;
+            if (++legs % 2 === 0) leg++;
+          }
+        } else {
+          const t = step * 0.12;
+          const r = 1.6 * t;
+          const dir = o.rtl ? -1 : 1;
+          dx = Math.cos(turn + dir * t) * r * Math.sqrt(ratio);
+          dy = (Math.sin(turn + dir * t) * r) / Math.sqrt(ratio);
+        }
+        const x = home[0] + dx;
+        const y = home[1] + dy;
+        const corners = [
+          [x - w2 / 2, y - h2 / 2],
+          [x + w2 / 2, y - h2 / 2],
+          [x - w2 / 2, y + h2 / 2],
+          [x + w2 / 2, y + h2 / 2],
+        ] as const;
+        const fits =
+          o.overflow === 'clip'
+            ? true
+            : corners.every(([a, b]) => inside(a, b));
+        if (!fits || !free(x, y, w2, h2)) continue;
+        result = {
+          key: word.key,
+          x,
+          y,
+          size: fontSize,
+          angle,
+          width: text,
+          height: h,
+          placed: true,
+        };
+        for (const key of keysOf(x, y, w2, h2))
+          grid.set(key, [...(grid.get(key) ?? []), { x, y, w: w2, h: h2 }]);
+        break;
+      }
+      if (!result) {
+        if (o.overflow !== 'shrink' || fontSize * 0.85 < o.minFontSize * 0.6)
+          break;
+        fontSize *= 0.85;
+      }
+    }
+    out.set(
+      word.key,
+      result ?? {
+        key: word.key,
+        x: cx,
+        y: cy,
+        size: fontSize,
+        angle,
+        width: 0,
+        height: 0,
+        placed: false,
+      },
+    );
+  }
+  return words.map((w) => out.get(w.key)!);
+}

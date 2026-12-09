@@ -413,7 +413,7 @@ export class WarNumericTextBox extends WarElement {
         fromModel(model: unknown): number | null;
       }
     | undefined;
-  declare private draft: string | null;
+  declare protected draft: string | null;
   declare focused: boolean;
   declare private notice: string;
   declare private badInput: boolean;
