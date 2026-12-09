@@ -1,4 +1,4 @@
-import { css, html, nothing, svg, type TemplateResult } from 'lit';
+import { css, html, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -48,6 +48,9 @@ import {
   routeDiagramConnector,
   validateDiagramPath,
   findDiagramElements,
+  DIAGRAM_TOKENS,
+  normalizeDiagramTheme,
+  type DiagramThemeName,
   navigateDiagramDirection,
   stepDiagramOrder,
   type DiagramDirection,
@@ -111,6 +114,28 @@ function badgeWidth(text: string): number {
 function badgeOffset(tags: readonly string[], index: number): number {
   return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
 }
+
+/** Values of the shared tokens for a diagram pinned to `light` or `dark`. */
+const PALETTES: Record<'light' | 'dark', readonly (readonly [string, string])[]> = {
+  light: [
+    ['surface', '#ffffff'], ['on-surface', '#1f2937'], ['primary', '#1d4ed8'],
+    ['on-primary', '#ffffff'], ['primary-container', '#dbeafe'],
+    ['on-primary-container', '#1e3a8a'], ['border', '#64748b'],
+    ['border-subtle', '#cbd5e1'], ['focus-ring', '#1d4ed8'],
+    ['danger', '#991b1b'], ['success', '#166534'],
+  ],
+  dark: [
+    ['surface', '#111827'], ['on-surface', '#f8fafc'], ['primary', '#93c5fd'],
+    ['on-primary', '#172554'], ['primary-container', '#1e3a8a'],
+    ['on-primary-container', '#dbeafe'], ['border', '#94a3b8'],
+    ['border-subtle', '#334155'], ['focus-ring', '#93c5fd'],
+    ['danger', '#fca5a5'], ['success', '#86efac'],
+  ],
+};
+const palette = (name: 'light' | 'dark') =>
+  PALETTES[name].map(([n, v]) => `--war-color-${n}:${v};`).join('');
+
+let warnedTheme = false;
 
 function nodeLabel(node: DiagramNode): string {
   const label = node.data?.label;
@@ -227,6 +252,8 @@ export class WarDiagram extends WarElement {
     findIds: { state: true },
     findIndex: { state: true },
     findAnnouncement: { state: true },
+    theme: { attribute: 'theme', reflect: true },
+    themeTransition: { type: Boolean, attribute: 'theme-transition' },
     a11yEnabled: { type: Boolean, attribute: 'a11y' },
     a11yEntryNode: { attribute: 'a11y-entry-node' },
     a11yRememberLastFocus: {
@@ -256,12 +283,16 @@ export class WarDiagram extends WarElement {
 
   static override styles = [
     WarElement.styles,
+    unsafeCSS(`:host{${DIAGRAM_TOKENS.map((t) => `--war-diagram-${t.name}:${t.default};`).join('')}}
+:host([data-war-theme='light']){${palette('light')}}
+:host([data-war-theme='dark']){${palette('dark')}}
+.frame.theme-animate,.frame.theme-animate *{transition:background-color var(--war-diagram-motion-duration) var(--war-diagram-motion-easing),color var(--war-diagram-motion-duration) var(--war-diagram-motion-easing),fill var(--war-diagram-motion-duration) var(--war-diagram-motion-easing),stroke var(--war-diagram-motion-duration) var(--war-diagram-motion-easing)}`),
     css`
       :host {
         display: block;
         min-inline-size: 16rem;
         min-block-size: 12rem;
-        color: var(--war-color-on-surface);
+        color: var(--war-diagram-color-on-surface);
       }
       .frame {
         position: relative;
@@ -270,44 +301,44 @@ export class WarDiagram extends WarElement {
         inline-size: 100%;
         block-size: 100%;
         min-block-size: inherit;
-        border: 1px solid var(--war-color-border-subtle);
-        border-radius: var(--war-radius-medium);
+        border: 1px solid var(--war-diagram-color-border-subtle);
+        border-radius: var(--war-diagram-radius-medium);
         overflow: hidden;
-        background: var(--war-color-surface);
+        background: var(--war-diagram-color-surface);
       }
       .toolbar {
         display: flex;
         align-items: center;
         gap: 0.375rem;
         padding: 0.375rem;
-        border-block-end: 1px solid var(--war-color-border-subtle);
+        border-block-end: 1px solid var(--war-diagram-color-border-subtle);
       }
       .toolbar button {
         min-inline-size: 2rem;
         min-block-size: 2rem;
-        border: 1px solid var(--war-color-border-subtle);
-        border-radius: var(--war-radius-small);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
+        border: 1px solid var(--war-diagram-color-border-subtle);
+        border-radius: var(--war-diagram-radius-small);
+        background: var(--war-diagram-color-surface);
+        color: var(--war-diagram-color-on-surface);
         font: inherit;
         cursor: pointer;
       }
       .toolbar button:hover {
-        background: var(--war-color-primary-container);
+        background: var(--war-diagram-color-primary-container);
       }
       .tool-check {
         display: inline-flex;
         align-items: center;
         gap: 0.25rem;
-        font: 13px var(--war-font-family);
-        color: var(--war-color-on-surface);
+        font: 13px var(--war-diagram-font-family);
+        color: var(--war-diagram-color-on-surface);
       }
       .tool-check.import {
         position: relative;
         cursor: pointer;
         padding: 0.25rem 0.5rem;
-        border: 1px solid var(--war-color-border-subtle);
-        border-radius: var(--war-radius-small);
+        border: 1px solid var(--war-diagram-color-border-subtle);
+        border-radius: var(--war-diagram-radius-small);
       }
       .tool-check.import input {
         position: absolute;
@@ -326,10 +357,10 @@ export class WarDiagram extends WarElement {
       .zoom-value {
         inline-size: 4.5rem;
         min-block-size: 2rem;
-        border: 1px solid var(--war-color-border-subtle);
-        border-radius: var(--war-radius-small);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
+        border: 1px solid var(--war-diagram-color-border-subtle);
+        border-radius: var(--war-diagram-radius-small);
+        background: var(--war-diagram-color-surface);
+        color: var(--war-diagram-color-on-surface);
         text-align: center;
         font: inherit;
       }
@@ -338,11 +369,11 @@ export class WarDiagram extends WarElement {
         align-items: center;
         gap: 0.375rem;
         padding: 0.25rem 0.5rem;
-        border-block-start: 1px solid var(--war-color-border-subtle);
+        border-block-start: 1px solid var(--war-diagram-color-border-subtle);
       }
       .scrollbars input[type='range'] {
         min-inline-size: 0;
-        accent-color: var(--war-color-primary);
+        accent-color: var(--war-diagram-color-primary);
       }
       .scrollbar-x {
         flex: 1 1 auto;
@@ -357,9 +388,9 @@ export class WarDiagram extends WarElement {
         inset-inline-end: 0.75rem;
         inline-size: 10rem;
         block-size: 6rem;
-        border: 1px solid var(--war-color-border-subtle);
-        border-radius: var(--war-radius-small);
-        background: var(--war-color-surface);
+        border: 1px solid var(--war-diagram-color-border-subtle);
+        border-radius: var(--war-diagram-radius-small);
+        background: var(--war-diagram-color-surface);
         cursor: crosshair;
       }
       .minimap svg {
@@ -368,14 +399,14 @@ export class WarDiagram extends WarElement {
         touch-action: none;
       }
       .minimap-node {
-        fill: var(--war-color-primary-container);
-        stroke: var(--war-color-primary);
+        fill: var(--war-diagram-color-primary-container);
+        stroke: var(--war-diagram-color-primary);
         stroke-width: 0.75;
       }
       .minimap-viewport {
-        fill: var(--war-color-surface);
+        fill: var(--war-diagram-color-surface);
         fill-opacity: 0.35;
-        stroke: var(--war-color-focus-ring);
+        stroke: var(--war-diagram-color-focus-ring);
         stroke-width: 1.5;
       }
       .find-bar {
@@ -387,26 +418,26 @@ export class WarDiagram extends WarElement {
         gap: 6px;
         align-items: center;
         padding: 6px 8px;
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
-        border: 1px solid var(--war-color-border);
-        border-radius: var(--war-radius-small);
-        font: 13px var(--war-font-family);
+        background: var(--war-diagram-color-surface);
+        color: var(--war-diagram-color-on-surface);
+        border: 1px solid var(--war-diagram-color-border);
+        border-radius: var(--war-diagram-radius-small);
+        font: 13px var(--war-diagram-font-family);
       }
       .find-ring {
         fill: none;
-        stroke: var(--war-diagram-find, var(--war-color-primary));
+        stroke: var(--war-diagram-find);
         stroke-width: 2;
         stroke-dasharray: 6 3;
         pointer-events: none;
       }
       .find-ring.active {
-        stroke: var(--war-diagram-find-active, var(--war-color-focus-ring));
+        stroke: var(--war-diagram-find-active);
         stroke-width: 5;
         stroke-dasharray: none;
       }
       .finding-dim .find-other {
-        opacity: var(--war-diagram-find-dim, 0.25);
+        opacity: var(--war-diagram-find-dim);
       }
       @media (forced-colors: active) {
         .find-ring,
@@ -419,8 +450,8 @@ export class WarDiagram extends WarElement {
         transform-origin: 0 0;
       }
       .viewport-group.animate {
-        transition: transform var(--war-diagram-motion-duration, 250ms)
-          var(--war-diagram-motion-easing, ease-out);
+        transition: transform var(--war-diagram-motion-duration)
+          var(--war-diagram-motion-easing);
       }
       svg {
         display: block;
@@ -428,10 +459,10 @@ export class WarDiagram extends WarElement {
         inline-size: 100%;
         min-block-size: 0;
         touch-action: none;
-        background-color: var(--war-color-surface);
+        background-color: var(--war-diagram-color-surface);
         background-image: radial-gradient(
-          var(--war-color-border-subtle) 1px,
-          var(--war-color-surface) 1px
+          var(--war-diagram-color-border-subtle) 1px,
+          var(--war-diagram-color-surface) 1px
         );
         background-size: 1.25rem 1.25rem;
         cursor: grab;
@@ -440,22 +471,22 @@ export class WarDiagram extends WarElement {
         cursor: grabbing;
       }
       .page {
-        fill: var(--war-color-surface);
-        stroke: var(--war-color-border-subtle);
+        fill: var(--war-diagram-color-surface);
+        stroke: var(--war-diagram-color-border-subtle);
         stroke-width: 1;
       }
       .diagram-connector {
-        color: var(--war-diagram-connector, var(--war-color-on-surface-subtle));
+        color: var(--war-diagram-connector);
         outline: none;
       }
       .diagram-connector.selectable {
         cursor: pointer;
       }
       .diagram-connector.hover {
-        color: var(--war-diagram-connector-hover, var(--war-color-primary));
+        color: var(--war-diagram-connector-hover);
       }
       .diagram-connector.selected {
-        color: var(--war-diagram-selection, var(--war-color-focus-ring));
+        color: var(--war-diagram-selection);
       }
       .connector {
         fill: none;
@@ -469,7 +500,7 @@ export class WarDiagram extends WarElement {
         pointer-events: stroke;
       }
       .diagram-connector:focus-visible .connector-hit {
-        stroke: var(--war-color-focus-ring);
+        stroke: var(--war-diagram-color-focus-ring);
         stroke-opacity: 0.35;
       }
       .connector-decorator {
@@ -482,29 +513,29 @@ export class WarDiagram extends WarElement {
         fill: currentColor;
       }
       .connector-decorator.fill-surface {
-        fill: var(--war-color-surface);
+        fill: var(--war-diagram-color-surface);
       }
       .connector-decorator.fill-none {
         fill: none;
       }
       .connector-label {
-        fill: var(--war-color-on-surface);
-        font: 12px var(--war-font-family);
+        fill: var(--war-diagram-color-on-surface);
+        font: 12px var(--war-diagram-font-family);
         text-anchor: middle;
         dominant-baseline: middle;
         pointer-events: none;
       }
       .connector-label.halo {
         paint-order: stroke;
-        stroke: var(--war-color-surface);
+        stroke: var(--war-diagram-color-surface);
         stroke-width: 4px;
         stroke-linejoin: round;
       }
       .node,
       .node-stroke {
-        fill: var(--war-diagram-node-fill, var(--war-color-primary-container));
-        stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
-        stroke-width: var(--war-diagram-node-stroke-width, 2px);
+        fill: var(--war-diagram-node-bg);
+        stroke: var(--war-diagram-node-stroke);
+        stroke-width: var(--war-diagram-node-stroke-width);
       }
       .node-stroke,
       .node-decoration {
@@ -512,37 +543,37 @@ export class WarDiagram extends WarElement {
         pointer-events: none;
       }
       .node-decoration {
-        stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
-        stroke-width: var(--war-diagram-node-stroke-width, 2px);
+        stroke: var(--war-diagram-node-stroke);
+        stroke-width: var(--war-diagram-node-stroke-width);
       }
       .pattern-ink {
-        stroke: var(--war-diagram-node-stroke, var(--war-color-primary));
+        stroke: var(--war-diagram-node-stroke);
         fill: none;
       }
       .pattern-ink.filled {
-        fill: var(--war-diagram-node-stroke, var(--war-color-primary));
+        fill: var(--war-diagram-node-stroke);
         stroke: none;
       }
       .pattern-ground {
-        fill: var(--war-diagram-node-fill, var(--war-color-primary-container));
+        fill: var(--war-diagram-node-bg);
       }
       .high-contrast .node,
       .high-contrast .node-stroke,
       .high-contrast .node-decoration {
-        stroke: var(--war-color-on-surface);
+        stroke: var(--war-diagram-color-on-surface);
       }
       .high-contrast .node:not(.patterned),
       .high-contrast .pattern-ground {
-        fill: var(--war-color-surface);
+        fill: var(--war-diagram-color-surface);
       }
       .high-contrast .pattern-ink {
-        stroke: var(--war-color-on-surface);
+        stroke: var(--war-diagram-color-on-surface);
       }
       .high-contrast .pattern-ink.filled {
-        fill: var(--war-color-on-surface);
+        fill: var(--war-diagram-color-on-surface);
       }
       .high-contrast .node-label {
-        fill: var(--war-color-on-surface);
+        fill: var(--war-diagram-color-on-surface);
       }
       @media (forced-colors: active) {
         .node,
@@ -589,60 +620,60 @@ export class WarDiagram extends WarElement {
         }
       }
       .anchor {
-        fill: var(--war-color-surface);
-        stroke: var(--war-color-focus-ring);
+        fill: var(--war-diagram-color-surface);
+        stroke: var(--war-diagram-color-focus-ring);
         stroke-width: 1.5;
         pointer-events: none;
       }
       .er-table {
-        fill: var(--war-color-surface);
-        stroke: var(--war-color-border);
+        fill: var(--war-diagram-color-surface);
+        stroke: var(--war-diagram-color-border);
         stroke-width: 1.5;
       }
       .er-table.selected {
-        stroke: var(--war-color-focus-ring);
+        stroke: var(--war-diagram-color-focus-ring);
         stroke-width: 3;
       }
       .er-header {
-        fill: var(--war-color-primary);
+        fill: var(--war-diagram-color-primary);
       }
       .er-title {
-        fill: var(--war-color-on-primary);
-        font: 600 14px var(--war-font-family);
+        fill: var(--war-diagram-color-on-primary);
+        font: 600 14px var(--war-diagram-font-family);
         dominant-baseline: middle;
         pointer-events: none;
       }
       .er-cell {
-        fill: var(--war-color-on-surface);
-        font: 13px var(--war-font-family);
+        fill: var(--war-diagram-color-on-surface);
+        font: 13px var(--war-diagram-font-family);
         dominant-baseline: middle;
         pointer-events: none;
       }
       .er-type {
-        fill: var(--war-color-on-surface);
-        font: 12px var(--war-font-family);
+        fill: var(--war-diagram-color-on-surface);
+        font: 12px var(--war-diagram-font-family);
         dominant-baseline: middle;
         text-anchor: end;
         opacity: 0.7;
         pointer-events: none;
       }
       .er-row-line {
-        stroke: var(--war-color-border-subtle);
+        stroke: var(--war-diagram-color-border-subtle);
       }
       .er-badge {
-        fill: var(--war-color-primary-container);
-        stroke: var(--war-color-primary);
+        fill: var(--war-diagram-color-primary-container);
+        stroke: var(--war-diagram-color-primary);
       }
       .er-badge-text {
-        fill: var(--war-color-on-primary-container);
-        font: 600 9px var(--war-font-family);
+        fill: var(--war-diagram-color-on-primary-container);
+        font: 600 9px var(--war-diagram-font-family);
         text-anchor: middle;
         dominant-baseline: middle;
         pointer-events: none;
       }
       .er-port {
-        fill: var(--war-color-surface);
-        stroke: var(--war-color-primary);
+        fill: var(--war-diagram-color-surface);
+        stroke: var(--war-diagram-color-primary);
         stroke-width: 1.5;
         opacity: 0.35;
         cursor: crosshair;
@@ -654,7 +685,7 @@ export class WarDiagram extends WarElement {
         opacity: 1;
       }
       .er-port.target {
-        fill: var(--war-color-success);
+        fill: var(--war-diagram-color-success);
       }
       .er-resize {
         fill: transparent;
@@ -662,7 +693,7 @@ export class WarDiagram extends WarElement {
       }
       .er-ripple {
         fill: none;
-        stroke: var(--war-color-primary);
+        stroke: var(--war-diagram-color-primary);
         stroke-width: 2;
         opacity: 0;
         transform-box: fill-box;
@@ -670,8 +701,8 @@ export class WarDiagram extends WarElement {
         animation: er-ripple 1s ease-out both;
       }
       .er-dot {
-        fill: var(--war-color-primary);
-        stroke: var(--war-color-surface);
+        fill: var(--war-diagram-color-primary);
+        stroke: var(--war-diagram-color-surface);
         stroke-width: 1.5;
       }
       .diagram-connector.drawing .connector {
@@ -716,8 +747,8 @@ export class WarDiagram extends WarElement {
         }
       }
       .er-handle {
-        fill: var(--war-color-focus-ring);
-        stroke: var(--war-color-surface);
+        fill: var(--war-diagram-color-focus-ring);
+        stroke: var(--war-diagram-color-surface);
         stroke-width: 2;
         cursor: grab;
       }
@@ -729,11 +760,11 @@ export class WarDiagram extends WarElement {
         gap: 0.375rem;
         min-inline-size: 13rem;
         padding: 0.625rem;
-        border: 1px solid var(--war-color-border);
-        border-radius: var(--war-radius-small);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
-        font: 13px var(--war-font-family);
+        border: 1px solid var(--war-diagram-color-border);
+        border-radius: var(--war-diagram-radius-small);
+        background: var(--war-diagram-color-surface);
+        color: var(--war-diagram-color-on-surface);
+        font: 13px var(--war-diagram-font-family);
       }
       .er-editor label {
         display: flex;
@@ -750,10 +781,10 @@ export class WarDiagram extends WarElement {
       .er-editor button {
         font: inherit;
         padding: 0.25rem 0.375rem;
-        color: var(--war-color-on-surface);
-        background: var(--war-color-surface);
-        border: 1px solid var(--war-color-border);
-        border-radius: var(--war-radius-small);
+        color: var(--war-diagram-color-on-surface);
+        background: var(--war-diagram-color-surface);
+        border: 1px solid var(--war-diagram-color-border);
+        border-radius: var(--war-diagram-radius-small);
       }
       .er-editor button {
         cursor: pointer;
@@ -761,16 +792,16 @@ export class WarDiagram extends WarElement {
       .er-preview {
         pointer-events: none;
         fill: none;
-        stroke: var(--war-color-primary);
+        stroke: var(--war-diagram-color-primary);
         stroke-width: 2;
         stroke-dasharray: 6 4;
       }
       .er-preview.invalid {
-        stroke: var(--war-color-danger);
+        stroke: var(--war-diagram-color-danger);
       }
       .node-label {
-        fill: var(--war-color-on-surface);
-        font: 14px var(--war-font-family);
+        fill: var(--war-diagram-color-on-surface);
+        font: 14px var(--war-diagram-font-family);
         text-anchor: middle;
         dominant-baseline: middle;
         pointer-events: none;
@@ -883,6 +914,10 @@ export class WarDiagram extends WarElement {
   declare private findQuery: string;
   declare private findIds: string[];
   declare private findIndex: number;
+  /** `light`, `dark`, or `auto` to follow the page's tokens. */
+  declare theme: DiagramThemeName;
+  /** Cross-fades colours when the theme changes. */
+  declare themeTransition: boolean;
   /** Turns on the single tab stop, roving focus and arrow-key navigation. */
   declare a11yEnabled: boolean;
   /** `first`, `last-focused` or the id of the node that receives Tab focus. */
@@ -1034,6 +1069,8 @@ export class WarDiagram extends WarElement {
     this.findIds = [];
     this.findIndex = -1;
     this.findAnnouncement = '';
+    this.theme = 'auto';
+    this.themeTransition = false;
     this.a11yEnabled = false;
     this.a11yEntryNode = 'first';
     this.a11yRememberLastFocus = true;
@@ -1107,6 +1144,7 @@ export class WarDiagram extends WarElement {
       if (this.a11yEnabled) this.removeAttribute('tabindex');
       else this.tabIndex = 0;
     }
+    if (changed.has('theme')) this.applyTheme();
     if (this.a11yEnabled) this.syncToolbarStops();
     else if (changed.has('a11yEnabled'))
       this.toolbarControls().forEach((c) => c.removeAttribute('tabindex'));
@@ -1163,6 +1201,28 @@ export class WarDiagram extends WarElement {
     const bounds = surface.getBoundingClientRect();
     const screen = diagramModelToScreen(this.viewport, point);
     return { x: screen.x + bounds.left, y: screen.y + bounds.top };
+  }
+
+  /** Switches the built-in theme. Only token values change: nothing is laid out again. */
+  setTheme(theme: string): void {
+    this.theme = theme as DiagramThemeName;
+  }
+
+  /** The resolved value of `--war-diagram-<name>` on the diagram root. */
+  getToken(name: string): string {
+    return getComputedStyle(this)
+      .getPropertyValue(`--war-diagram-${name.replace(/^--war-diagram-/, '')}`)
+      .trim();
+  }
+
+  private applyTheme(): void {
+    const { theme, known } = normalizeDiagramTheme(this.theme);
+    if (!known && !warnedTheme) {
+      warnedTheme = true;
+      console.warn(`war-diagram: unknown theme "${String(this.theme)}", using light.`);
+    }
+    if (theme === 'auto') this.removeAttribute('data-war-theme');
+    else this.setAttribute('data-war-theme', theme);
   }
 
   private toolbarStop = 0;
@@ -4023,7 +4083,7 @@ export class WarDiagram extends WarElement {
     );
     return html`
       <section
-        class=${`frame${this.highContrastActive ? ' high-contrast' : ''}${this.findIds.length && this.searchDimNonMatches ? ' finding-dim' : ''}`}
+        class=${`frame${this.themeTransition ? ' theme-animate' : ''}${this.highContrastActive ? ' high-contrast' : ''}${this.findIds.length && this.searchDimNonMatches ? ' finding-dim' : ''}`}
         style=${`--war-diagram-find-dim:${this.searchDimOpacity}`}
         aria-label=${this.label}
         @keydown=${this.onFrameKeyDown}

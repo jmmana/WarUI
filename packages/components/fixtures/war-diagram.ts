@@ -36,3 +36,14 @@ if (new URLSearchParams(location.search).has('schema')) {
   el.virtualizationEnabled = true;
   el.model = big;
 }
+
+if (new URLSearchParams(location.search).has('bridge')) {
+  // The Tailwind 4 / shadcn bridge from packages/react/README.md.
+  const style = document.createElement('style');
+  style.textContent = `
+    :root { --background: #ffffff; --foreground: #0f172a; --primary: #7c3aed; --border: #e2e8f0; --ring: #7c3aed; --input: #94a3b8; }
+    .dark { --background: #020617; --foreground: #f1f5f9; --primary: #c4b5fd; --border: #1e293b; --ring: #c4b5fd; --input: #475569; }
+    :root, .dark { --war-color-surface: var(--background); --war-color-on-surface: var(--foreground); --war-color-primary: var(--primary);
+      --war-color-border: var(--input); --war-color-border-subtle: var(--border); --war-color-focus-ring: var(--ring); }`;
+  document.head.append(style);
+}

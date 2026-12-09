@@ -179,3 +179,11 @@ export {
   type DiagramDirection,
   type DiagramNavItem,
 } from './a11y.js';
+export {
+  DIAGRAM_TOKENS,
+  diagramContrastRatio,
+  normalizeDiagramTheme,
+  type DiagramThemeName,
+  type DiagramToken,
+  type DiagramTokenCategory,
+} from './theme.js';
