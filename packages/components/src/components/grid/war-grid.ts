@@ -133,6 +133,7 @@ const WarGridBase = getWarGridClass();
  * @attr {string} locale - Language of the built-in texts (`en`, `es`); defaults to the closest `lang`.
  * @attr {string} theme - `light`, `dark`, `high-contrast` or `auto`; omit it to follow the page.
  * @attr {boolean} empty-rows - Rules empty rows down to the bottom of a short grid.
+ * @attr {boolean} auto-height - The grid is as tall as its rows, up to `height`, where it scrolls.
  * @attr {string} sync-group - Grids with the same name mirror selection, sorting, filters and scroll.
  * @attr {string} density - `compact`, `standard` or `comfortable` rows; omit it to follow the page.
  * @attr {boolean} column-virtualization - Draws only the columns in view.
@@ -286,6 +287,8 @@ export class WarGrid extends WarGridBase {
   declare columnGroups: WarGridColumnGroups | undefined;
   /** Rules empty rows down to the bottom of a short grid. */
   declare emptyRows: boolean;
+  /** As tall as its rows, up to `height`. */
+  declare autoHeight: boolean;
   /** The headless grid behind the element, while connected. */
   declare readonly api: WarGridApi | undefined;
   /** The renderer, while connected. */
