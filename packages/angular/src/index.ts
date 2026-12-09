@@ -32,6 +32,7 @@ export { WarSpinner } from './generated/WarSpinner.js';
 export { WarSpinnerComponent } from './war-spinner.js';
 export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
+export {
   WAR_UI_CONFIG,
   provideWarUI,
   type WarUIConfigOptions,
