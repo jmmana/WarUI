@@ -373,3 +373,72 @@ describe('worker computation (CAND-A11-F06)', () => {
     expect(chart.indicatorStats().worker).toBe(0);
   });
 });
+
+describe('renderer choice (CAND-A11-F03)', () => {
+  const canvasOf = (chart: WarCandlestickChart) =>
+    chart.shadowRoot!.querySelector('canvas.candles');
+
+  it('uses svg by default for a small window', async () => {
+    const chart = await mount();
+    expect(chart.rendererUsed()).toBe('svg');
+    expect(canvasOf(chart)).toBeNull();
+    expect(
+      chart.shadowRoot!.querySelector('.mark rect[style*="fill:var"]'),
+    ).not.toBeNull();
+  });
+
+  it('auto switches to the canvas above the threshold', async () => {
+    const chart = await mount({ autoThreshold: 20, visibleCount: 40 });
+    expect(chart.rendererUsed()).toBe('canvas');
+    expect(canvasOf(chart)).not.toBeNull();
+    // Every candle is still a focusable, labelled mark.
+    expect(chart.shadowRoot!.querySelectorAll('.mark')).toHaveLength(40);
+    chart.autoThreshold = 100;
+    await chart.updateComplete;
+    expect(chart.rendererUsed()).toBe('svg');
+    expect(canvasOf(chart)).toBeNull();
+  });
+
+  it('forces a renderer and treats gpu as the canvas', async () => {
+    expect((await mount({ renderer: 'canvas' })).rendererUsed()).toBe('canvas');
+    expect((await mount({ renderer: 'gpu' })).rendererUsed()).toBe('canvas');
+    expect(
+      (await mount({ renderer: 'svg', autoThreshold: 1 })).rendererUsed(),
+    ).toBe('svg');
+  });
+
+  it('paints bodies, wicks and ticks', async () => {
+    const { paintCandles } = await import('./candle-canvas.js');
+    const calls: string[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) =>
+        k in t ? t[k] : (...a: unknown[]) => calls.push(`${k}(${a.join(',')})`),
+      set: (t, k: string, v) => ((t[k] = v), true),
+    });
+    const item = {
+      cx: 10,
+      high: 5,
+      low: 40,
+      top: 10,
+      bottom: 30,
+      body: 6,
+      slot: 10,
+      color: 'red',
+      hollow: false,
+      alpha: 1,
+      kind: 'candle' as const,
+      open: 30,
+      close: 10,
+    };
+    paintCandles(
+      ctx as never,
+      [item, { ...item, kind: 'ohlc' }, { ...item, hollow: true }],
+      { width: 100, height: 50, ratio: 2 },
+      { wick: 1 },
+    );
+    expect(calls).toContain('setTransform(2,0,0,2,0,0)');
+    expect(calls.filter((c) => c.startsWith('fillRect(')).length).toBe(2);
+    expect(calls.filter((c) => c.startsWith('strokeRect(')).length).toBe(1);
+    expect(calls.filter((c) => c.startsWith('stroke()')).length).toBe(3);
+  });
+});

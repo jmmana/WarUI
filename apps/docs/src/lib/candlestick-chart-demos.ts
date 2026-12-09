@@ -1353,6 +1353,36 @@ const demos: Record<string, ChartDemo> = {
       show(`pending: ${element.pendingIndicators()}`);
     },
   },
+  'A11-F03': {
+    expected:
+      'Above the threshold the candles are painted on a canvas (every candle stays a labelled, focusable mark); below it they are SVG.',
+    props: {
+      data: walk(6000, 6e4, Date.UTC(2025, 0, 1), 5),
+      visibleCount: 3000,
+      maxCandles: 0,
+      noAnimation: true,
+    },
+    controls: [
+      choice('renderer', 'Renderer', 'auto', ['auto', 'svg', 'canvas', 'gpu']),
+    ],
+    from: (v) => ({ renderer: v.renderer }),
+    setup({ element, button, panel }) {
+      const out = panel('Renderer');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          out.textContent = `used: ${element.rendererUsed()}, canvas present: ${q(element, 'canvas.candles').length === 1}, SVG marks: ${q(element, '.mark').length}`;
+        });
+      button('Show 200 candles', () => {
+        element.visibleCount = 200;
+        refresh();
+      });
+      button('Show 3000 candles', () => {
+        element.visibleCount = 3000;
+        refresh();
+      });
+      refresh();
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

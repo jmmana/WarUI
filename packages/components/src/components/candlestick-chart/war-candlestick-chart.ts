@@ -40,6 +40,7 @@ import {
   type WarCandlestickChartModules,
 } from './candle-modules.js';
 import type { WarCandlestickChartPattern } from './candle-patterns.js';
+import { paintCandles, type CandlePaintItem } from './candle-canvas.js';
 import { sameCandles, updateTail } from './candle-incremental.js';
 import {
   isTransferable,
@@ -250,6 +251,8 @@ export class WarCandlestickChart extends WarChartElement {
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
     eventMap: { attribute: false },
+    renderer: { type: String },
+    autoThreshold: { type: Number, attribute: 'auto-threshold' },
     worker: { type: Boolean },
     workerFactory: { attribute: false },
     preload: { attribute: false },
@@ -348,6 +351,15 @@ export class WarCandlestickChart extends WarChartElement {
    */
   declare eventMap: Record<string, string> | undefined;
   /**
+   * How candles are drawn. `svg` makes one element per candle (best for
+   * accessibility and styling); `canvas` paints them on a canvas; `auto`
+   * (default) picks `canvas` above `autoThreshold` shown candles. `gpu` is
+   * accepted and uses the canvas painter: there is no WebGL painter yet.
+   */
+  declare renderer: 'auto' | 'svg' | 'canvas' | 'gpu';
+  /** Shown candles above which `auto` uses the canvas. */
+  declare autoThreshold: number;
+  /**
    * Computes indicators in a Web Worker so a large history does not block the
    * page. The chart draws without them and again as each one arrives; without
    * Worker support it computes on the page as usual.
@@ -404,6 +416,9 @@ export class WarCandlestickChart extends WarChartElement {
   private cost = 0;
   private renders = 0;
   private computed = 0;
+  private paintItems: CandlePaintItem[] = [];
+  private paintSize = { width: 0, height: 0 };
+  private colorProbe: HTMLElement | undefined;
   private channel: CandleWorkerLike | undefined;
   private jobs = new Map<
     number,
@@ -491,6 +506,8 @@ export class WarCandlestickChart extends WarChartElement {
     this.announceThreshold = 0;
     this.announceInterval = 0;
     this.tabularNumbers = false;
+    this.renderer = 'auto';
+    this.autoThreshold = 1500;
     this.worker = false;
     this.incremental = true;
     this.staticFallback = false;
@@ -721,6 +738,65 @@ export class WarCandlestickChart extends WarChartElement {
       default:
         return shapes.lineBreak(c);
     }
+  }
+
+  /** The painter used for a window of `count` candles. */
+  rendererUsed(count = this.window.length): 'svg' | 'canvas' {
+    if (this.renderer === 'svg') return 'svg';
+    if (this.renderer === 'auto')
+      return count > this.autoThreshold ? 'canvas' : 'svg';
+    return 'canvas';
+  }
+
+  /** Puts the candles on the canvas, creating or removing it as needed. */
+  private paintCanvas(): void {
+    const plot = this.renderRoot.querySelector<HTMLElement>('.plot');
+    let canvas = plot?.querySelector<HTMLCanvasElement>('canvas.candles');
+    if (!plot || !this.paintItems.length) {
+      canvas?.remove();
+      return;
+    }
+    const svgEl = plot.querySelector('svg');
+    if (!canvas) {
+      canvas = plot.ownerDocument.createElement('canvas');
+      canvas.className = 'candles';
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.cssText = 'position:absolute;top:0;pointer-events:none';
+      plot.insertBefore(canvas, svgEl);
+    }
+    const { width, height } = this.paintSize;
+    const ratio = globalThis.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    canvas.style.left = `${svgEl ? svgEl.getBoundingClientRect().left - plot.getBoundingClientRect().left : 0}px`;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    this.colorProbe ??= plot.ownerDocument.createElement('span');
+    plot.append(this.colorProbe);
+    const probe = this.colorProbe;
+    const cache = new Map<string, string>();
+    const resolve = (color: string) => {
+      let value = cache.get(color);
+      if (!value) {
+        probe.style.color = color;
+        value = getComputedStyle(probe).color || color;
+        cache.set(color, value);
+      }
+      return value;
+    };
+    paintCandles(
+      ctx,
+      this.paintItems,
+      { width, height, ratio },
+      {
+        wick: this.wickWidth,
+        resolve,
+        surface: resolve('var(--war-color-surface, #fff)'),
+      },
+    );
+    probe.remove();
   }
 
   /** Pattern detection; the module is fetched on first use. */
@@ -1553,6 +1629,7 @@ export class WarCandlestickChart extends WarChartElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.renders++;
+    this.paintCanvas();
     if (!this.hydrated && this.series.length) {
       this.hydrated = true;
       if (this.staticFallback)
@@ -1917,6 +1994,9 @@ export class WarCandlestickChart extends WarChartElement {
         );
     }
     const avg = w.reduce((s, c) => s + c.v, 0) / (w.length || 1);
+    const canvas = this.rendererUsed(w.length) === 'canvas';
+    this.paintItems = [];
+    this.paintSize = { width: box.width, height: box.height };
     const patterns = this.findPatterns ? this.detected(w) : [];
     marks.forEach((mark, i) => {
       const c = w[i]!;
@@ -1933,7 +2013,26 @@ export class WarCandlestickChart extends WarChartElement {
       const bottom = py(Math.min(c.o, c.c));
       const hollow = type === 'hollow' && rising;
       let shape: SVGTemplateResult;
-      if (line)
+      if (canvas && !line) {
+        // Painted on the canvas; the element left here takes the pointer and
+        // keeps the candle reachable for keyboards and screen readers.
+        this.paintItems.push({
+          cx,
+          high: py(c.h),
+          low: py(c.l),
+          top,
+          bottom,
+          body: bw,
+          slot: sw,
+          color,
+          hollow,
+          alpha: pressure,
+          kind: type === 'ohlc' || type === 'hlc' ? type : 'candle',
+          open: py(c.o),
+          close: py(c.c),
+        });
+        shape = svg`<rect class="shape" x=${cx - Math.max(1, sw / 2)} y=${py(c.h)} width=${Math.max(1, sw)} height=${Math.max(1, py(c.l) - py(c.h))} style="fill:transparent"></rect>`;
+      } else if (line)
         shape = svg`<circle class="shape" cx=${cx} cy=${py(c.c)} r=${Math.min(4, Math.max(1.5, sw / 3))} style="fill:${color}"></circle>`;
       else if (type === 'ohlc' || type === 'hlc')
         shape = svg`<path class="shape" d="M${cx} ${py(c.h)}V${py(c.l)}${type === 'ohlc' ? `M${cx - sw * 0.35} ${py(c.o)}H${cx}` : ''}M${cx} ${py(c.c)}H${cx + sw * 0.35}" style="stroke:${color};stroke-width:${Math.max(1, this.wickWidth)};fill:none"></path>`;
