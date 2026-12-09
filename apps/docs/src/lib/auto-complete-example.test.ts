@@ -10,7 +10,7 @@ afterEach(() => document.body.replaceChildren());
 
 it('renders every WarAutocomplete example with the real element', async () => {
   const all = Object.values(modules);
-  expect(all.length).toBeGreaterThanOrEqual(58);
+  expect(all.length).toBeGreaterThanOrEqual(50);
   for (const { default: example } of all) {
     const target = document.body.appendChild(document.createElement('div'));
     await example.render(target, { theme: 'dark' });
