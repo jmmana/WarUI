@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSelectRecentSearchSelectDetail([property: JsonPropertyName("term")] string Term);
+public sealed record WarSelectHistoryChangeDetail([property: JsonPropertyName("canUndo")] bool CanUndo, [property: JsonPropertyName("canRedo")] bool CanRedo);
 public sealed record WarSelectLimitReachedDetail([property: JsonPropertyName("max")] double Max);
 public sealed record WarSelectGroupSelectAllDetail([property: JsonPropertyName("group")] string Group, [property: JsonPropertyName("selected")] bool Selected);
 public sealed record WarSelectSelectedOnlyChangeDetail([property: JsonPropertyName("selectedOnly")] bool SelectedOnly);
@@ -32,6 +34,27 @@ public partial class WarSelect : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? InitialState { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistNamespace { get; set; }
+    [Parameter] public JsonElement? PersistAdapter { get; set; }
+    [Parameter] public JsonElement? PersistKeys { get; set; }
+    [Parameter] public JsonElement? PersistDebounce { get; set; }
+    [Parameter] public JsonElement? PersistTtl { get; set; }
+    [Parameter] public JsonElement? PersistExclude { get; set; }
+    [Parameter] public JsonElement? PersistConsent { get; set; }
+    [Parameter] public JsonElement? StateVersion { get; set; }
+    [Parameter] public JsonElement? Migrate { get; set; }
+    [Parameter] public JsonElement? SyncTabs { get; set; }
+    [Parameter] public string? UrlParam { get; set; }
+    [Parameter] public string? UrlEncoding { get; set; }
+    [Parameter] public string? HistoryMode { get; set; }
+    [Parameter] public string? ResetTarget { get; set; }
+    [Parameter] public JsonElement? ClearOnReset { get; set; }
+    [Parameter] public JsonElement? RecentSearches { get; set; }
+    [Parameter] public JsonElement? RecentSearchesMax { get; set; }
+    [Parameter] public JsonElement? UndoDepth { get; set; }
+    [Parameter] public JsonElement? UndoTimeout { get; set; }
     [Parameter] public bool? HasMore { get; set; }
     [Parameter] public double? ScrollEndThreshold { get; set; }
     [Parameter] public string? ClosedArrowBehavior { get; set; }
@@ -249,6 +272,14 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
     [Parameter] public double? PendingTimeout { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStateRestore { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPersist { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPersistError { get; set; }
+    [Parameter] public EventCallback<WarSelectRecentSearchSelectDetail> OnRecentSearchSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRecentSearchesChange { get; set; }
+    [Parameter] public EventCallback<WarSelectHistoryChangeDetail> OnHistoryChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRemovalUndone { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnUndoExpired { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeSelectAll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectAll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeClearAll { get; set; }
@@ -305,6 +336,12 @@ public partial class WarSelect : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["persist-key"] = PersistKey,
+        ["persist-namespace"] = PersistNamespace,
+        ["url-param"] = UrlParam,
+        ["url-encoding"] = UrlEncoding,
+        ["history-mode"] = HistoryMode,
+        ["reset-target"] = ResetTarget,
         ["has-more"] = HasMore,
         ["scroll-end-threshold"] = ScrollEndThreshold,
         ["closed-arrow-behavior"] = ClosedArrowBehavior,
@@ -461,6 +498,14 @@ public partial class WarSelect : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-state-restore"] = nameof(ReceiveOnStateRestore),
+                ["war-persist"] = nameof(ReceiveOnPersist),
+                ["war-persist-error"] = nameof(ReceiveOnPersistError),
+                ["war-recent-search-select"] = nameof(ReceiveOnRecentSearchSelect),
+                ["war-recent-searches-change"] = nameof(ReceiveOnRecentSearchesChange),
+                ["war-history-change"] = nameof(ReceiveOnHistoryChange),
+                ["war-removal-undone"] = nameof(ReceiveOnRemovalUndone),
+                ["war-undo-expired"] = nameof(ReceiveOnUndoExpired),
                 ["war-before-select-all"] = nameof(ReceiveOnBeforeSelectAll),
                 ["war-select-all"] = nameof(ReceiveOnSelectAll),
                 ["war-before-clear-all"] = nameof(ReceiveOnBeforeClearAll),
@@ -513,6 +558,27 @@ public partial class WarSelect : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["initialState"] = InitialState,
+            ["persistKey"] = PersistKey,
+            ["persistNamespace"] = PersistNamespace,
+            ["persistAdapter"] = PersistAdapter,
+            ["persistKeys"] = PersistKeys,
+            ["persistDebounce"] = PersistDebounce,
+            ["persistTtl"] = PersistTtl,
+            ["persistExclude"] = PersistExclude,
+            ["persistConsent"] = PersistConsent,
+            ["stateVersion"] = StateVersion,
+            ["migrate"] = Migrate,
+            ["syncTabs"] = SyncTabs,
+            ["urlParam"] = UrlParam,
+            ["urlEncoding"] = UrlEncoding,
+            ["historyMode"] = HistoryMode,
+            ["resetTarget"] = ResetTarget,
+            ["clearOnReset"] = ClearOnReset,
+            ["recentSearches"] = RecentSearches,
+            ["recentSearchesMax"] = RecentSearchesMax,
+            ["undoDepth"] = UndoDepth,
+            ["undoTimeout"] = UndoTimeout,
             ["hasMore"] = HasMore,
             ["scrollEndThreshold"] = ScrollEndThreshold,
             ["closedArrowBehavior"] = ClosedArrowBehavior,
@@ -731,6 +797,54 @@ public partial class WarSelect : IAsyncDisposable
             ["mobileBreakpoint"] = MobileBreakpoint,
             ["pendingTimeout"] = PendingTimeout,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStateRestore(JsonElement detail)
+    {
+        await OnStateRestore.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPersist(JsonElement detail)
+    {
+        await OnPersist.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPersistError(JsonElement detail)
+    {
+        await OnPersistError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRecentSearchSelect(WarSelectRecentSearchSelectDetail detail)
+    {
+        await OnRecentSearchSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRecentSearchesChange(JsonElement detail)
+    {
+        await OnRecentSearchesChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryChange(WarSelectHistoryChangeDetail detail)
+    {
+        await OnHistoryChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRemovalUndone(JsonElement detail)
+    {
+        await OnRemovalUndone.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnUndoExpired(JsonElement detail)
+    {
+        await OnUndoExpired.InvokeAsync(detail);
     }
 
     [JSInvokable]

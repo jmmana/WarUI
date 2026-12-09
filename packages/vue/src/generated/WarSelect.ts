@@ -18,6 +18,7 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectRecentStorage,
   WarSelectRule,
@@ -25,6 +26,8 @@ import type {
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectState,
+  WarSelectStateKey,
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -37,6 +40,28 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  initialState?: WarSelectState | undefined;
+  persistKey?: string | undefined;
+  persistNamespace?: string | undefined;
+  persistAdapter?: WarSelectPersistTarget | undefined;
+  persistKeys?: readonly WarSelectStateKey[] | undefined;
+  persistDebounce?: number | undefined;
+  persistTtl?: number | undefined;
+  persistExclude?: ((value: unknown) => boolean) | undefined;
+  persistConsent?: boolean | undefined;
+  stateVersion?: number | undefined;
+  migrate?:
+    ((state: WarSelectState, from: number) => WarSelectState) | undefined;
+  syncTabs?: boolean | undefined;
+  urlParam?: string | undefined;
+  urlEncoding?: 'repeat' | 'comma' | undefined;
+  historyMode?: 'replace' | 'push' | undefined;
+  resetTarget?: 'default' | 'persisted' | undefined;
+  clearOnReset?: boolean | undefined;
+  recentSearches?: readonly string[] | undefined;
+  recentSearchesMax?: number | undefined;
+  undoDepth?: number | undefined;
+  undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
   closedArrowBehavior?: 'open' | 'step' | 'none';
@@ -284,6 +309,53 @@ export const WarSelect = defineComponent({
   name: 'WarSelect',
   inheritAttrs: false,
   props: {
+    initialState: {
+      type: null as unknown as PropType<WarSelectState | undefined>,
+    },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistNamespace: { type: null as unknown as PropType<string | undefined> },
+    persistAdapter: {
+      type: null as unknown as PropType<WarSelectPersistTarget | undefined>,
+    },
+    persistKeys: {
+      type: null as unknown as PropType<
+        readonly WarSelectStateKey[] | undefined
+      >,
+    },
+    persistDebounce: { type: null as unknown as PropType<number | undefined> },
+    persistTtl: { type: null as unknown as PropType<number | undefined> },
+    persistExclude: {
+      type: null as unknown as PropType<
+        ((value: unknown) => boolean) | undefined
+      >,
+    },
+    persistConsent: { type: null as unknown as PropType<boolean | undefined> },
+    stateVersion: { type: null as unknown as PropType<number | undefined> },
+    migrate: {
+      type: null as unknown as PropType<
+        ((state: WarSelectState, from: number) => WarSelectState) | undefined
+      >,
+    },
+    syncTabs: { type: null as unknown as PropType<boolean | undefined> },
+    urlParam: { type: null as unknown as PropType<string | undefined> },
+    urlEncoding: {
+      type: null as unknown as PropType<'repeat' | 'comma' | undefined>,
+    },
+    historyMode: {
+      type: null as unknown as PropType<'replace' | 'push' | undefined>,
+    },
+    resetTarget: {
+      type: null as unknown as PropType<'default' | 'persisted' | undefined>,
+    },
+    clearOnReset: { type: null as unknown as PropType<boolean | undefined> },
+    recentSearches: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    recentSearchesMax: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    undoDepth: { type: null as unknown as PropType<number | undefined> },
+    undoTimeout: { type: null as unknown as PropType<number | undefined> },
     hasMore: { type: Boolean, default: undefined },
     scrollEndThreshold: Number,
     closedArrowBehavior: {
@@ -781,6 +853,22 @@ export const WarSelect = defineComponent({
     pendingTimeout: Number,
   },
   emits: {
+    'state-restore': (event: CustomEvent<{ state: object; source: string }>) =>
+      event instanceof CustomEvent,
+    persist: (event: CustomEvent<{ state: object }>) =>
+      event instanceof CustomEvent,
+    'persist-error': (event: CustomEvent<{ reason: string; error: unknown }>) =>
+      event instanceof CustomEvent,
+    'recent-search-select': (event: CustomEvent<{ term: string }>) =>
+      event instanceof CustomEvent,
+    'recent-searches-change': (event: CustomEvent<{ terms: string[] }>) =>
+      event instanceof CustomEvent,
+    'history-change': (
+      event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>,
+    ) => event instanceof CustomEvent,
+    'removal-undone': (event: CustomEvent<{ value: unknown }>) =>
+      event instanceof CustomEvent,
+    'undo-expired': (event: CustomEvent<void>) => event instanceof CustomEvent,
     'before-select-all': (event: CustomEvent<{ values: unknown[] }>) =>
       event instanceof CustomEvent,
     'select-all': (
@@ -891,6 +979,42 @@ export const WarSelect = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.initialState !== undefined)
+          node.initialState = props.initialState;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistNamespace !== undefined)
+          node.persistNamespace = props.persistNamespace;
+        if (props.persistAdapter !== undefined)
+          node.persistAdapter = props.persistAdapter;
+        if (props.persistKeys !== undefined)
+          node.persistKeys = props.persistKeys;
+        if (props.persistDebounce !== undefined)
+          node.persistDebounce = props.persistDebounce;
+        if (props.persistTtl !== undefined) node.persistTtl = props.persistTtl;
+        if (props.persistExclude !== undefined)
+          node.persistExclude = props.persistExclude;
+        if (props.persistConsent !== undefined)
+          node.persistConsent = props.persistConsent;
+        if (props.stateVersion !== undefined)
+          node.stateVersion = props.stateVersion;
+        if (props.migrate !== undefined) node.migrate = props.migrate;
+        if (props.syncTabs !== undefined) node.syncTabs = props.syncTabs;
+        if (props.urlParam !== undefined) node.urlParam = props.urlParam;
+        if (props.urlEncoding !== undefined)
+          node.urlEncoding = props.urlEncoding;
+        if (props.historyMode !== undefined)
+          node.historyMode = props.historyMode;
+        if (props.resetTarget !== undefined)
+          node.resetTarget = props.resetTarget;
+        if (props.clearOnReset !== undefined)
+          node.clearOnReset = props.clearOnReset;
+        if (props.recentSearches !== undefined)
+          node.recentSearches = props.recentSearches;
+        if (props.recentSearchesMax !== undefined)
+          node.recentSearchesMax = props.recentSearchesMax;
+        if (props.undoDepth !== undefined) node.undoDepth = props.undoDepth;
+        if (props.undoTimeout !== undefined)
+          node.undoTimeout = props.undoTimeout;
         if (props.hasMore !== undefined) node.hasMore = props.hasMore;
         if (props.scrollEndThreshold !== undefined)
           node.scrollEndThreshold = props.scrollEndThreshold;
@@ -1262,6 +1386,40 @@ export const WarSelect = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-state-restore': (
+            event: CustomEvent<{ state: object; source: string }>,
+          ) => {
+            emit('state-restore', event);
+          },
+          'on:war-persist': (event: CustomEvent<{ state: object }>) => {
+            emit('persist', event);
+          },
+          'on:war-persist-error': (
+            event: CustomEvent<{ reason: string; error: unknown }>,
+          ) => {
+            emit('persist-error', event);
+          },
+          'on:war-recent-search-select': (
+            event: CustomEvent<{ term: string }>,
+          ) => {
+            emit('recent-search-select', event);
+          },
+          'on:war-recent-searches-change': (
+            event: CustomEvent<{ terms: string[] }>,
+          ) => {
+            emit('recent-searches-change', event);
+          },
+          'on:war-history-change': (
+            event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>,
+          ) => {
+            emit('history-change', event);
+          },
+          'on:war-removal-undone': (event: CustomEvent<{ value: unknown }>) => {
+            emit('removal-undone', event);
+          },
+          'on:war-undo-expired': (event: CustomEvent<void>) => {
+            emit('undo-expired', event);
+          },
           'on:war-before-select-all': (
             event: CustomEvent<{ values: unknown[] }>,
           ) => {
