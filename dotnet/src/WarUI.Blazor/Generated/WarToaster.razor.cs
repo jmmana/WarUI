@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarToasterToastRemovedDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("reason")] string Reason);
+public sealed record WarToasterToastSwipeDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("phase")] string Phase, [property: JsonPropertyName("direction")] string Direction, [property: JsonPropertyName("distance")] double Distance);
 
 public partial class WarToaster : IAsyncDisposable
 {
@@ -50,8 +51,25 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public JsonElement? DurationScale { get; set; }
     [Parameter] public JsonElement? TimerStart { get; set; }
     [Parameter] public JsonElement? BypassPriority { get; set; }
+    [Parameter] public JsonElement? MaxQueued { get; set; }
+    [Parameter] public JsonElement? Transition { get; set; }
+    [Parameter] public JsonElement? ExitTransition { get; set; }
+    [Parameter] public JsonElement? EnterDuration { get; set; }
+    [Parameter] public JsonElement? ExitDuration { get; set; }
+    [Parameter] public JsonElement? Motion { get; set; }
+    [Parameter] public bool? Swipe { get; set; }
+    [Parameter] public string? SwipeDirections { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public double? SwipeVelocity { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public bool? SeverityLabel { get; set; }
+    [Parameter] public JsonElement? PolitenessMap { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public EventCallback<WarToasterToastRemovedDetail> OnToastRemoved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToastAction { get; set; }
+    [Parameter] public EventCallback<WarToasterToastSwipeDetail> OnToastSwipe { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -68,6 +86,12 @@ public partial class WarToaster : IAsyncDisposable
         ["contained"] = Contained,
         ["top-layer"] = TopLayer,
         ["counter-max"] = CounterMax,
+        ["swipe"] = Swipe,
+        ["swipe-directions"] = SwipeDirections,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["swipe-velocity"] = SwipeVelocity,
+        ["unstyled"] = Unstyled,
+        ["severity-label"] = SeverityLabel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -80,6 +104,7 @@ public partial class WarToaster : IAsyncDisposable
             {
                 ["war-toast-removed"] = nameof(ReceiveOnToastRemoved),
                 ["war-toast-action"] = nameof(ReceiveOnToastAction),
+                ["war-toast-swipe"] = nameof(ReceiveOnToastSwipe),
             });
         }
 
@@ -118,6 +143,22 @@ public partial class WarToaster : IAsyncDisposable
             ["durationScale"] = DurationScale,
             ["timerStart"] = TimerStart,
             ["bypassPriority"] = BypassPriority,
+            ["maxQueued"] = MaxQueued,
+            ["transition"] = Transition,
+            ["exitTransition"] = ExitTransition,
+            ["enterDuration"] = EnterDuration,
+            ["exitDuration"] = ExitDuration,
+            ["motion"] = Motion,
+            ["swipe"] = Swipe,
+            ["swipeDirections"] = SwipeDirections,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["swipeVelocity"] = SwipeVelocity,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
+            ["severityLabel"] = SeverityLabel,
+            ["politenessMap"] = PolitenessMap,
+            ["classNames"] = ClassNames,
         });
     }
 
@@ -131,6 +172,12 @@ public partial class WarToaster : IAsyncDisposable
     public async Task ReceiveOnToastAction(JsonElement detail)
     {
         await OnToastAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastSwipe(WarToasterToastSwipeDetail detail)
+    {
+        await OnToastSwipe.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
