@@ -88,6 +88,7 @@ type NativeElement = HTMLElement & {
   label?: string | undefined;
   theme?: string | undefined;
   density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  emptyRows?: boolean;
 };
 
 export interface WarGridProps extends Omit<
@@ -129,6 +130,7 @@ export interface WarGridProps extends Omit<
   | 'label'
   | 'theme'
   | 'density'
+  | 'emptyRows'
   | 'onCellClick'
   | 'onSelectionChange'
   | 'onSortChange'
@@ -189,6 +191,7 @@ export interface WarGridProps extends Omit<
   label?: string | undefined;
   theme?: string | undefined;
   density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  emptyRows?: boolean;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
   onSelectionChange?: (
     event: CustomEvent<WarGridSelectionChangeDetail>,
@@ -279,6 +282,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     label,
     theme,
     density,
+    emptyRows,
     onCellClick,
     onSelectionChange,
     onSortChange,
@@ -349,6 +353,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (label !== undefined) node.label = label;
     if (theme !== undefined) node.theme = theme;
     if (density !== undefined) node.density = density;
+    if (emptyRows !== undefined) node.emptyRows = emptyRows;
     const handleonCellClick = (event: Event) => {
       onCellClick?.(event as CustomEvent<WarGridCellClickDetail>);
     };

@@ -58,6 +58,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? EmptyRows { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortChange { get; set; }
@@ -165,6 +166,7 @@ public partial class WarGrid : IAsyncDisposable
             ["label"] = Label,
             ["theme"] = Theme,
             ["density"] = Density,
+            ["emptyRows"] = EmptyRows,
         });
     }
 

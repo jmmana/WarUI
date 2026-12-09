@@ -88,6 +88,7 @@ type NativeElement = HTMLElement & {
   label?: string | undefined;
   theme?: string | undefined;
   density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  emptyRows?: boolean;
 };
 
 @Component({
@@ -168,6 +169,7 @@ export class WarGrid {
   readonly density = input<
     'compact' | 'standard' | 'comfortable' | undefined
   >();
+  readonly emptyRows = input<boolean>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -289,6 +291,8 @@ export class WarGrid {
       if (theme !== undefined) control.theme = theme;
       const density = this.density();
       if (density !== undefined) control.density = density;
+      const emptyRows = this.emptyRows();
+      if (emptyRows !== undefined) control.emptyRows = emptyRows;
     });
   }
 

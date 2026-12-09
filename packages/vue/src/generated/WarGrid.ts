@@ -86,6 +86,7 @@ type NativeElement = HTMLElement & {
   label?: string | undefined;
   theme?: string | undefined;
   density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  emptyRows?: boolean;
 };
 
 export const WarGrid = defineComponent({
@@ -189,6 +190,7 @@ export const WarGrid = defineComponent({
         'compact' | 'standard' | 'comfortable' | undefined
       >,
     },
+    emptyRows: { type: Boolean, default: undefined },
   },
   emits: {
     'cell-click': (event: CustomEvent<WarGridCellClickDetail>) =>
@@ -301,6 +303,7 @@ export const WarGrid = defineComponent({
         if (props.label !== undefined) node.label = props.label;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.density !== undefined) node.density = props.density;
+        if (props.emptyRows !== undefined) node.emptyRows = props.emptyRows;
       },
       { flush: 'post' },
     );

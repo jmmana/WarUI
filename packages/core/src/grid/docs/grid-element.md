@@ -93,6 +93,7 @@ Element, after `defineWarGrid()`:
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
 | `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
+| `emptyRows`             | `empty-rows`     | Rules empty rows down to the bottom of a short grid                                                                                                                                                                      |
 | `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
@@ -304,6 +305,10 @@ external `grid`, `grouping` or `treeData`. Scrolling through unloaded windows is
 not on the element yet: use `createGrid` with `rowModel: 'remote'`.
 
 ## Typed editors and column groups
+
+`columns[].editorOptions` may be a function of the row, for cascading choices.
+`columns[].headerClass` is a class name or a rule over the shown rows. The
+export option `loadRows` fetches every row of a server-backed grid.
 
 An `editable` column picks its input with `editor`: `text` (default), `number`,
 `date` (values are `YYYY-MM-DD` text), `select` (with `editorOptions`),
