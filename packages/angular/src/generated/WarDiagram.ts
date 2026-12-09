@@ -162,7 +162,16 @@ type NativeElement = HTMLElement & {
       (war-read-only-change)="handleonReadOnlyChange($event)"
       (war-node-move)="handleonNodeMove($event)"
       (war-node-resize)="handleonNodeResize($event)"
+      (war-theme-change)="handleonThemeChange($event)"
       (war-marquee-select)="handleonMarqueeSelect($event)"
+      (war-port-enter)="handleonPortEnter($event)"
+      (war-port-leave)="handleonPortLeave($event)"
+      (war-port-click)="handleonPortClick($event)"
+      (war-port-connect)="handleonPortConnect($event)"
+      (war-port-connect-rejected)="handleonPortConnectRejected($event)"
+      (war-port-add)="handleonPortAdd($event)"
+      (war-port-update)="handleonPortUpdate($event)"
+      (war-port-remove)="handleonPortRemove($event)"
       (war-lasso-select)="handleonLassoSelect($event)"
       (war-transform-resize)="handleonTransformResize($event)"
       (war-transform-rotate)="handleonTransformRotate($event)"
@@ -350,7 +359,17 @@ export class WarDiagram {
       clamped: boolean;
     }>
   >();
+  readonly themeChange =
+    output<CustomEvent<{ theme: string; previous: string }>>();
   readonly marqueeSelect = output<CustomEvent<{ ids: string[] }>>();
+  readonly portEnter = output<CustomEvent<Record<string, unknown>>>();
+  readonly portLeave = output<CustomEvent<Record<string, unknown>>>();
+  readonly portClick = output<CustomEvent<Record<string, unknown>>>();
+  readonly portConnect = output<CustomEvent<Record<string, unknown>>>();
+  readonly portConnectRejected = output<CustomEvent<Record<string, unknown>>>();
+  readonly portAdd = output<CustomEvent<Record<string, unknown>>>();
+  readonly portUpdate = output<CustomEvent<Record<string, unknown>>>();
+  readonly portRemove = output<CustomEvent<Record<string, unknown>>>();
   readonly lassoSelect = output<CustomEvent<{ ids: string[] }>>();
   readonly transformResize =
     output<CustomEvent<{ ids: string[]; nodes: unknown[] }>>();
@@ -718,10 +737,67 @@ export class WarDiagram {
     this.nodeResize.emit(customEvent);
   }
 
+  protected handleonThemeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      theme: string;
+      previous: string;
+    }>;
+
+    this.themeChange.emit(customEvent);
+  }
+
   protected handleonMarqueeSelect(event: Event): void {
     const customEvent = event as CustomEvent<{ ids: string[] }>;
 
     this.marqueeSelect.emit(customEvent);
+  }
+
+  protected handleonPortEnter(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portEnter.emit(customEvent);
+  }
+
+  protected handleonPortLeave(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portLeave.emit(customEvent);
+  }
+
+  protected handleonPortClick(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portClick.emit(customEvent);
+  }
+
+  protected handleonPortConnect(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portConnect.emit(customEvent);
+  }
+
+  protected handleonPortConnectRejected(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portConnectRejected.emit(customEvent);
+  }
+
+  protected handleonPortAdd(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portAdd.emit(customEvent);
+  }
+
+  protected handleonPortUpdate(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portUpdate.emit(customEvent);
+  }
+
+  protected handleonPortRemove(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portRemove.emit(customEvent);
   }
 
   protected handleonLassoSelect(event: Event): void {

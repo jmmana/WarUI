@@ -256,7 +256,16 @@ export interface WarDiagramProps extends Omit<
   | 'onReadOnlyChange'
   | 'onNodeMove'
   | 'onNodeResize'
+  | 'onThemeChange'
   | 'onMarqueeSelect'
+  | 'onPortEnter'
+  | 'onPortLeave'
+  | 'onPortClick'
+  | 'onPortConnect'
+  | 'onPortConnectRejected'
+  | 'onPortAdd'
+  | 'onPortUpdate'
+  | 'onPortRemove'
   | 'onLassoSelect'
   | 'onTransformResize'
   | 'onTransformRotate'
@@ -434,7 +443,18 @@ export interface WarDiagramProps extends Omit<
       clamped: boolean;
     }>,
   ) => void;
+  onThemeChange?: (
+    event: CustomEvent<{ theme: string; previous: string }>,
+  ) => void;
   onMarqueeSelect?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onPortEnter?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onPortLeave?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onPortClick?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onPortConnect?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onPortConnectRejected?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onPortAdd?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onPortUpdate?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onPortRemove?: (event: CustomEvent<Record<string, unknown>>) => void;
   onLassoSelect?: (event: CustomEvent<{ ids: string[] }>) => void;
   onTransformResize?: (
     event: CustomEvent<{ ids: string[]; nodes: unknown[] }>,
@@ -569,7 +589,16 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       onReadOnlyChange,
       onNodeMove,
       onNodeResize,
+      onThemeChange,
       onMarqueeSelect,
+      onPortEnter,
+      onPortLeave,
+      onPortClick,
+      onPortConnect,
+      onPortConnectRejected,
+      onPortAdd,
+      onPortUpdate,
+      onPortRemove,
       onLassoSelect,
       onTransformResize,
       onTransformRotate,
@@ -812,10 +841,51 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         );
       };
       node.addEventListener('war-node-resize', handleonNodeResize);
+      const handleonThemeChange = (event: Event) => {
+        onThemeChange?.(
+          event as CustomEvent<{ theme: string; previous: string }>,
+        );
+      };
+      node.addEventListener('war-theme-change', handleonThemeChange);
       const handleonMarqueeSelect = (event: Event) => {
         onMarqueeSelect?.(event as CustomEvent<{ ids: string[] }>);
       };
       node.addEventListener('war-marquee-select', handleonMarqueeSelect);
+      const handleonPortEnter = (event: Event) => {
+        onPortEnter?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-port-enter', handleonPortEnter);
+      const handleonPortLeave = (event: Event) => {
+        onPortLeave?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-port-leave', handleonPortLeave);
+      const handleonPortClick = (event: Event) => {
+        onPortClick?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-port-click', handleonPortClick);
+      const handleonPortConnect = (event: Event) => {
+        onPortConnect?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-port-connect', handleonPortConnect);
+      const handleonPortConnectRejected = (event: Event) => {
+        onPortConnectRejected?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener(
+        'war-port-connect-rejected',
+        handleonPortConnectRejected,
+      );
+      const handleonPortAdd = (event: Event) => {
+        onPortAdd?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-port-add', handleonPortAdd);
+      const handleonPortUpdate = (event: Event) => {
+        onPortUpdate?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-port-update', handleonPortUpdate);
+      const handleonPortRemove = (event: Event) => {
+        onPortRemove?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-port-remove', handleonPortRemove);
       const handleonLassoSelect = (event: Event) => {
         onLassoSelect?.(event as CustomEvent<{ ids: string[] }>);
       };
@@ -870,7 +940,19 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         );
         node.removeEventListener('war-node-move', handleonNodeMove);
         node.removeEventListener('war-node-resize', handleonNodeResize);
+        node.removeEventListener('war-theme-change', handleonThemeChange);
         node.removeEventListener('war-marquee-select', handleonMarqueeSelect);
+        node.removeEventListener('war-port-enter', handleonPortEnter);
+        node.removeEventListener('war-port-leave', handleonPortLeave);
+        node.removeEventListener('war-port-click', handleonPortClick);
+        node.removeEventListener('war-port-connect', handleonPortConnect);
+        node.removeEventListener(
+          'war-port-connect-rejected',
+          handleonPortConnectRejected,
+        );
+        node.removeEventListener('war-port-add', handleonPortAdd);
+        node.removeEventListener('war-port-update', handleonPortUpdate);
+        node.removeEventListener('war-port-remove', handleonPortRemove);
         node.removeEventListener('war-lasso-select', handleonLassoSelect);
         node.removeEventListener(
           'war-transform-resize',

@@ -35,7 +35,7 @@ test('drag from output to input connects, limit blocks the second', async () => 
   const s = el.shadowRoot!.querySelector('svg')!;
   const log: string[] = [];
   el.addEventListener('war-port-connect', () => log.push('ok'));
-  el.addEventListener('war-port-connect-rejected', (e) => log.push((e as CustomEvent).detail.reason));
+  el.addEventListener('war-port-connect-rejected', (e) => log.push((e as CustomEvent<{ reason: string }>).detail.reason));
   const out = el.shadowRoot!.querySelector('.tf-port[data-port-id="out"]')!;
   fire(out, 'pointerdown', { clientX: 100, clientY: 25 });
   fire(s, 'pointermove', { clientX: 298, clientY: 25 });

@@ -23,7 +23,7 @@ test('marquee selects intersecting nodes', async () => {
   const el = await mount({ tool: 'marquee' });
   const s = svgOf(el);
   const hits: string[][] = [];
-  el.addEventListener('war-marquee-select', (e) => hits.push((e as CustomEvent).detail.ids));
+  el.addEventListener('war-marquee-select', (e) => hits.push((e as CustomEvent<{ ids: string[] }>).detail.ids));
   fire(s, 'pointerdown', { clientX: 50, clientY: 50 });
   fire(s, 'pointermove', { clientX: 350, clientY: 200 });
   await el.updateComplete;
@@ -94,7 +94,7 @@ test('keyboard transform mode resizes and rotates', async () => {
 test('theme change emits an event', async () => {
   const el = await mount();
   const seen: string[] = [];
-  el.addEventListener('war-theme-change', (e) => seen.push((e as CustomEvent).detail.theme));
+  el.addEventListener('war-theme-change', (e) => seen.push((e as CustomEvent<{ theme: string }>).detail.theme));
   el.theme = 'dark';
   await el.updateComplete;
   expect(seen).toEqual(['dark']);

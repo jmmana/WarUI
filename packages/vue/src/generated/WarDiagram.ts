@@ -369,7 +369,25 @@ export const WarDiagram = defineComponent({
         clamped: boolean;
       }>,
     ) => event instanceof CustomEvent,
+    'theme-change': (event: CustomEvent<{ theme: string; previous: string }>) =>
+      event instanceof CustomEvent,
     'marquee-select': (event: CustomEvent<{ ids: string[] }>) =>
+      event instanceof CustomEvent,
+    'port-enter': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'port-leave': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'port-click': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'port-connect': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'port-connect-rejected': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'port-add': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'port-update': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'port-remove': (event: CustomEvent<Record<string, unknown>>) =>
       event instanceof CustomEvent,
     'lasso-select': (event: CustomEvent<{ ids: string[] }>) =>
       event instanceof CustomEvent,
@@ -664,8 +682,51 @@ export const WarDiagram = defineComponent({
           ) => {
             emit('node-resize', event);
           },
+          'on:war-theme-change': (
+            event: CustomEvent<{ theme: string; previous: string }>,
+          ) => {
+            emit('theme-change', event);
+          },
           'on:war-marquee-select': (event: CustomEvent<{ ids: string[] }>) => {
             emit('marquee-select', event);
+          },
+          'on:war-port-enter': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('port-enter', event);
+          },
+          'on:war-port-leave': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('port-leave', event);
+          },
+          'on:war-port-click': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('port-click', event);
+          },
+          'on:war-port-connect': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('port-connect', event);
+          },
+          'on:war-port-connect-rejected': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('port-connect-rejected', event);
+          },
+          'on:war-port-add': (event: CustomEvent<Record<string, unknown>>) => {
+            emit('port-add', event);
+          },
+          'on:war-port-update': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('port-update', event);
+          },
+          'on:war-port-remove': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('port-remove', event);
           },
           'on:war-lasso-select': (event: CustomEvent<{ ids: string[] }>) => {
             emit('lasso-select', event);

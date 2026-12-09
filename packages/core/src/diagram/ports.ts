@@ -4,7 +4,7 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 /** Ports with group defaults applied and side/offset placement turned into `x`/`y`. */
 export function resolveNodePorts(node: DiagramNode): DiagramPort[] {
-  const ports = (node.ports ?? []).map((p) => ({ ...(p.group ? node.portGroups?.[p.group] : undefined), ...p }) as DiagramPort);
+  const ports = (node.ports ?? []).map((p) => ({ ...(p.group ? node.portGroups?.[p.group] : undefined), ...p }));
   for (const side of SIDES) {
     const onSide = ports.filter((p) => p.side === side);
     const free = onSide.filter((p) => p.offset === undefined);

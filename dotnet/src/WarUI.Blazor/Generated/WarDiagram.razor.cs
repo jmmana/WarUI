@@ -11,6 +11,7 @@ namespace WarUI.Blazor.Generated;
 public sealed record WarDiagramConnectorClickDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDiagramConnectorRemoveDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDiagramReadOnlyChangeDetail([property: JsonPropertyName("readOnly")] bool ReadOnly);
+public sealed record WarDiagramThemeChangeDetail([property: JsonPropertyName("theme")] string Theme, [property: JsonPropertyName("previous")] string Previous);
 
 public partial class WarDiagram : IAsyncDisposable
 {
@@ -132,7 +133,16 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public EventCallback<WarDiagramReadOnlyChangeDetail> OnReadOnlyChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
+    [Parameter] public EventCallback<WarDiagramThemeChangeDetail> OnThemeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMarqueeSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortEnter { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortLeave { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortConnect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortConnectRejected { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortAdd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortUpdate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortRemove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLassoSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTransformResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTransformRotate { get; set; }
@@ -239,7 +249,16 @@ public partial class WarDiagram : IAsyncDisposable
                 ["war-read-only-change"] = nameof(ReceiveOnReadOnlyChange),
                 ["war-node-move"] = nameof(ReceiveOnNodeMove),
                 ["war-node-resize"] = nameof(ReceiveOnNodeResize),
+                ["war-theme-change"] = nameof(ReceiveOnThemeChange),
                 ["war-marquee-select"] = nameof(ReceiveOnMarqueeSelect),
+                ["war-port-enter"] = nameof(ReceiveOnPortEnter),
+                ["war-port-leave"] = nameof(ReceiveOnPortLeave),
+                ["war-port-click"] = nameof(ReceiveOnPortClick),
+                ["war-port-connect"] = nameof(ReceiveOnPortConnect),
+                ["war-port-connect-rejected"] = nameof(ReceiveOnPortConnectRejected),
+                ["war-port-add"] = nameof(ReceiveOnPortAdd),
+                ["war-port-update"] = nameof(ReceiveOnPortUpdate),
+                ["war-port-remove"] = nameof(ReceiveOnPortRemove),
                 ["war-lasso-select"] = nameof(ReceiveOnLassoSelect),
                 ["war-transform-resize"] = nameof(ReceiveOnTransformResize),
                 ["war-transform-rotate"] = nameof(ReceiveOnTransformRotate),
@@ -427,9 +446,63 @@ public partial class WarDiagram : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnThemeChange(WarDiagramThemeChangeDetail detail)
+    {
+        await OnThemeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnMarqueeSelect(JsonElement detail)
     {
         await OnMarqueeSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortEnter(JsonElement detail)
+    {
+        await OnPortEnter.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortLeave(JsonElement detail)
+    {
+        await OnPortLeave.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortClick(JsonElement detail)
+    {
+        await OnPortClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortConnect(JsonElement detail)
+    {
+        await OnPortConnect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortConnectRejected(JsonElement detail)
+    {
+        await OnPortConnectRejected.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortAdd(JsonElement detail)
+    {
+        await OnPortAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortUpdate(JsonElement detail)
+    {
+        await OnPortUpdate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortRemove(JsonElement detail)
+    {
+        await OnPortRemove.InvokeAsync(detail);
     }
 
     [JSInvokable]

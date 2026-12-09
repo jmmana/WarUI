@@ -3603,7 +3603,7 @@ export class WarDiagram extends WarElement {
   }
 
   emitTransform(name: string, detail: Record<string, unknown>): void {
-    this.emit(name as never, detail as never);
+    this.emit(name, detail as never);
   }
 
   announce(text: string): void {
