@@ -139,3 +139,88 @@ describe('toast elements', () => {
     element.remove();
   });
 });
+
+describe('toast actions and timing', () => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const mount = async (id: string) => {
+    const region = document.createElement('war-toaster') as WarToaster;
+    region.toasterId = id;
+    const store = createToaster({ id, enterDuration: 0, exitDuration: 0 });
+    document.body.append(region);
+    await region.updateComplete;
+    return { region, store };
+  };
+  const buttons = (region: WarToaster) => [
+    ...region.shadowRoot!.querySelectorAll<HTMLButtonElement>(
+      '[part="action"]',
+    ),
+  ];
+
+  it('confirms, offers retry on failure and lets a listener block', async () => {
+    const { region, store } = await mount('actions');
+    let calls = 0;
+    const handle = store.show('Delete?', {
+      action: {
+        id: 'delete',
+        label: 'Delete',
+        confirm: true,
+        onClick: () => {
+          calls++;
+          return Promise.reject(new Error('offline'));
+        },
+      },
+    });
+    await wait();
+    buttons(region)[0]!.click();
+    await region.updateComplete;
+    expect(calls).toBe(0);
+    buttons(region)[0]!.click();
+    await wait();
+    expect(buttons(region)[0]!.textContent.trim()).toBe('Retry');
+    region.addEventListener('war-toast-action', (e) => e.preventDefault());
+    buttons(region)[0]!.click();
+    await region.updateComplete;
+    buttons(region)[0]!.click();
+    expect(calls).toBe(1);
+    expect(handle.isActive()).toBe(true);
+    region.remove();
+    store.destroy();
+  });
+
+  it('clamps, adds reading time and keeps toasts with actions', () => {
+    const store = createToaster({
+      id: 'timing',
+      minDuration: 2000,
+      maxDuration: 9000,
+      readingSpeed: 60,
+      bufferBeforeMount: true,
+    });
+    const duration = (message: string, options = {}) => {
+      const { id } = store.show(message, options);
+      return store.find((t) => t.id === id)!.duration;
+    };
+    expect(duration('a', { duration: 100 })).toBe(2000);
+    expect(duration('one two three')).toBe(7000);
+    store.configure({ actionDuration: 'persistent' });
+    expect(duration('a', { action: { id: 'x', label: 'X' } })).toBe(Infinity);
+    store.destroy();
+  });
+
+  it('holds the queue and lets a priority toast bypass the limit', async () => {
+    const { region, store } = await mount('queue');
+    store.configure({ maxVisible: 1, bypassPriority: 10 });
+    const first = store.show('one');
+    store.show('two');
+    store.show('urgent', { priority: 10 });
+    expect(store.getQueue().map((t) => t.message)).toEqual(['two']);
+    store.pauseQueue();
+    store.dismissAll({ exclude: store.getQueue().map((t) => t.id) });
+    await wait();
+    expect(first.isActive()).toBe(false);
+    expect(store.getQueue()).toHaveLength(1);
+    store.resumeQueue();
+    expect(store.getQueue()).toHaveLength(0);
+    region.remove();
+    store.destroy();
+  });
+});
