@@ -53,6 +53,7 @@ import {
   type WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
 import { mountElementA11y } from './element-a11y.js';
+import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
 import {
   columnGroupsModel,
   type ColumnGroupsModel,
@@ -122,6 +123,8 @@ export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
 export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   /** Opens an inline editor on double-click, Enter, F2 or typing. */
   readonly editable?: boolean;
+  /** Shows numbers, money or dates in the language of `locale`. */
+  readonly format?: WarGridColumnFormat;
   /** Keeps the column visible while the grid scrolls sideways. */
   readonly pinned?: 'left' | 'right';
   /**
@@ -378,6 +381,7 @@ function createClass(): CustomElementConstructor {
       'caption',
       'description',
       'announce',
+      'dir',
       'quick-filter',
       'locale',
     ];
@@ -1143,6 +1147,9 @@ function createClass(): CustomElementConstructor {
           this.speaks = value !== null;
           this.remount();
         }
+      } else if (name === 'dir') {
+        // Scroll offsets and keyboard direction are read on redraw.
+        this.look(true);
       } else if (name === 'quick-filter') {
         if ((value ?? '') !== this.quick) {
           this.quick = value ?? '';
@@ -1567,7 +1574,23 @@ function createClass(): CustomElementConstructor {
       return this.data ?? this.cfg?.rowData ?? [];
     }
 
+    /** Columns with their `format` turned into a formatter. */
     private definitions(): readonly WarGridColumn<Row>[] {
+      const found = this.rawDefinitions();
+      if (!found.some((column) => column.format)) return found;
+      return found.map((column) =>
+        column.format && !column.valueFormatter
+          ? {
+              ...column,
+              valueFormatter: localeFormatter(column.format, () =>
+                this.activeLocale(),
+              ),
+            }
+          : column,
+      );
+    }
+
+    private rawDefinitions(): readonly WarGridColumn<Row>[] {
       if (this.cols) return this.cols;
       const configured = this.cfg?.columns;
       if (configured)

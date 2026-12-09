@@ -135,6 +135,14 @@ sort order and the row count after filtering, in the language of `locale`. All
 three are also attributes. Roles, `aria-rowcount`, `aria-colcount`, `aria-sort`
 and the keyboard pattern are always on.
 
+`columns[].format` (`{ type: 'number' | 'currency' | 'date', currency,
+currencyField, options }`) shows values with `Intl` in the language of `locale`
+and follows it when it changes; sorting still uses the raw value and a
+`valueFormatter` wins. For right-to-left languages set `dir="rtl"` on the
+element or an ancestor: columns, pinning, resizing and arrow keys mirror. Built-in
+texts are English and Spanish; other languages pass them in `localeText` and
+`viewOptions.texts`.
+
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
 pinning, visibility, group headers over `createColumnLayout`) and

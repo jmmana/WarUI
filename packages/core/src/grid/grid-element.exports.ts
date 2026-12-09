@@ -1,3 +1,4 @@
+export type { WarGridColumnFormat } from './element-format.js';
 export { getWarGridClass } from './element.js';
 export type {
   WarGridDetailOptions,
