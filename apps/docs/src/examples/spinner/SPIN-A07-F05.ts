@@ -31,7 +31,9 @@ export default spinnerExample(
         ['dir', String(dir)],
         ['label-placement', 'end'],
         ['label', String(label)],
-        ...(isolateBidi ? ([] as const) : ([['isolate-bidi', 'false']] as const)),
+        ...(isolateBidi
+          ? ([] as const)
+          : ([['isolate-bidi', 'false']] as const)),
       ]);
       target.append(card(doc, el));
     },

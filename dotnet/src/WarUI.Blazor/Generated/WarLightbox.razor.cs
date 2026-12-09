@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarLightboxOpenChangeDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("reason")] string Reason);
 
 public partial class WarLightbox : IAsyncDisposable
 {
@@ -145,6 +146,7 @@ public partial class WarLightbox : IAsyncDisposable
     [Parameter] public JsonElement? Testid { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
+    [Parameter] public EventCallback<WarLightboxOpenChangeDetail> OnOpenChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeClose { get; set; }
@@ -163,6 +165,7 @@ public partial class WarLightbox : IAsyncDisposable
     [Parameter] public RenderFragment? SlideContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public EventCallback<bool?> OpenedChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -275,6 +278,7 @@ public partial class WarLightbox : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-open-change"] = nameof(ReceiveOnOpenChange),
                 ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-before-close"] = nameof(ReceiveOnBeforeClose),
@@ -290,7 +294,7 @@ public partial class WarLightbox : IAsyncDisposable
                 ["war-interaction"] = nameof(ReceiveOnInteraction),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
                 ["war-error"] = nameof(ReceiveOnError),
-            });
+            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpened) });
         }
 
         if (module is null) return;
@@ -428,6 +432,12 @@ public partial class WarLightbox : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnOpenChange(WarLightboxOpenChangeDetail detail)
+    {
+        await OnOpenChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnBeforeOpen(JsonElement detail)
     {
         await OnBeforeOpen.InvokeAsync(detail);
@@ -516,6 +526,16 @@ public partial class WarLightbox : IAsyncDisposable
     {
         await OnError.InvokeAsync(detail);
     }
+
+    [JSInvokable]
+    public async Task ReceiveModelOpened(JsonElement detail)
+    {
+        Opened = detail.GetProperty("open").GetBoolean();
+        await OpenedChanged.InvokeAsync(Opened.Value);
+        OnOpenReported(detail);
+    }
+
+    partial void OnOpenReported(JsonElement detail);
 
     public async ValueTask DisposeAsync()
     {
