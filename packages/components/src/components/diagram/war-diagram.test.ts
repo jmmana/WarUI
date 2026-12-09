@@ -223,3 +223,21 @@ test('DIAG-A01 touch pinch zooms around the midpoint and reduced motion suppress
   await element.updateComplete;
   expect(element.shadowRoot?.querySelector('.viewport-group')?.classList.contains('animate')).toBe(false);
 });
+
+test('DIAG-A01 constructs without attributes or children so createElement never throws', async () => {
+  const element = document.createElement('war-diagram') as WarDiagram;
+  expect(element).toBeInstanceOf(WarDiagram);
+  expect(element.getAttributeNames()).toEqual([]);
+  expect(element.childNodes).toHaveLength(0);
+  document.body.append(element);
+  await element.updateComplete;
+  expect(element.getAttribute('tabindex')).toBe('0');
+});
+
+test('DIAG-A01 keeps a tabindex provided by the application', async () => {
+  const element = document.createElement('war-diagram') as WarDiagram;
+  element.setAttribute('tabindex', '-1');
+  document.body.append(element);
+  await element.updateComplete;
+  expect(element.getAttribute('tabindex')).toBe('-1');
+});

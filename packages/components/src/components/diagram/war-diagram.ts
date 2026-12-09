@@ -332,11 +332,14 @@ export class WarDiagram extends WarElement {
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
     this.animationEnabled = false;
-    this.tabIndex = 0;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // A custom element constructor must not add attributes (createElement
+    // throws otherwise), so the default tab stop is set here and never
+    // replaces one the application provided.
+    if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver((entries) => {
         const rect = entries[0]?.contentRect;
