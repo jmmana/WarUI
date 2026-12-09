@@ -3,11 +3,17 @@ import '@warlockcode/warui/components/drawer/war-drawer';
 import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
+  WarDrawerContentBehavior,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeDetail,
+  WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
+  WarDrawerResizeDetail,
   WarDrawerSizeDetail,
+  WarDrawerSizeMap,
+  WarDrawerSnapDetail,
   WarDrawerStateDetail,
 } from '@warlockcode/warui';
 import {
@@ -41,6 +47,27 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   destroyOnClose?: boolean;
   hookTimeout?: number;
+  heading?: string;
+  description?: string;
+  loading?: boolean;
+  resizable?: boolean;
+  resizeLabel?: string;
+  persistKey?: string;
+  sizeMap?: WarDrawerSizeMap | undefined;
+  fullscreen?: boolean;
+  collapsed?: boolean;
+  railSize?: string;
+  snapPoints?: string;
+  snapIndex?: number;
+  scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  bodyScroll?: number;
 };
 
 export interface WarDrawerProps extends Omit<
@@ -66,6 +93,27 @@ export interface WarDrawerProps extends Omit<
   | 'keepMounted'
   | 'destroyOnClose'
   | 'hookTimeout'
+  | 'heading'
+  | 'description'
+  | 'loading'
+  | 'resizable'
+  | 'resizeLabel'
+  | 'persistKey'
+  | 'sizeMap'
+  | 'fullscreen'
+  | 'collapsed'
+  | 'railSize'
+  | 'snapPoints'
+  | 'snapIndex'
+  | 'scrollLock'
+  | 'contentBehavior'
+  | 'contentTarget'
+  | 'expandOnHover'
+  | 'modeMap'
+  | 'collapseThreshold'
+  | 'restoreScroll'
+  | 'stagger'
+  | 'bodyScroll'
   | 'onContentReady'
   | 'onContentDestroyed'
   | 'onBeforeOpen'
@@ -76,6 +124,9 @@ export interface WarDrawerProps extends Omit<
   | 'onStateChange'
   | 'onBackdropClick'
   | 'onSizeChange'
+  | 'onResize'
+  | 'onSnapChange'
+  | 'onModeChange'
 > {
   open?: boolean;
   defaultOpen?: boolean;
@@ -98,6 +149,27 @@ export interface WarDrawerProps extends Omit<
   keepMounted?: boolean;
   destroyOnClose?: boolean;
   hookTimeout?: number;
+  heading?: string;
+  description?: string;
+  loading?: boolean;
+  resizable?: boolean;
+  resizeLabel?: string;
+  persistKey?: string;
+  sizeMap?: WarDrawerSizeMap | undefined;
+  fullscreen?: boolean;
+  collapsed?: boolean;
+  railSize?: string;
+  snapPoints?: string;
+  snapIndex?: number;
+  scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -108,6 +180,9 @@ export interface WarDrawerProps extends Omit<
   onStateChange?: (event: CustomEvent<WarDrawerStateDetail>) => void;
   onBackdropClick?: (event: CustomEvent<WarDrawerBackdropDetail>) => void;
   onSizeChange?: (event: CustomEvent<WarDrawerSizeDetail>) => void;
+  onResize?: (event: CustomEvent<WarDrawerResizeDetail>) => void;
+  onSnapChange?: (event: CustomEvent<WarDrawerSnapDetail>) => void;
+  onModeChange?: (event: CustomEvent<WarDrawerModeDetail>) => void;
 }
 
 export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
@@ -134,6 +209,27 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       keepMounted,
       destroyOnClose,
       hookTimeout,
+      heading,
+      description,
+      loading,
+      resizable,
+      resizeLabel,
+      persistKey,
+      sizeMap,
+      fullscreen,
+      collapsed,
+      railSize,
+      snapPoints,
+      snapIndex,
+      scrollLock,
+      contentBehavior,
+      contentTarget,
+      expandOnHover,
+      modeMap,
+      collapseThreshold,
+      restoreScroll,
+      stagger,
+      bodyScroll,
       onContentReady,
       onContentDestroyed,
       onBeforeOpen,
@@ -144,6 +240,9 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       onStateChange,
       onBackdropClick,
       onSizeChange,
+      onResize,
+      onSnapChange,
+      onModeChange,
       ...attributes
     },
     ref,
@@ -175,6 +274,28 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (destroyOnClose !== undefined) node.destroyOnClose = destroyOnClose;
       if (hookTimeout !== undefined) node.hookTimeout = hookTimeout;
+      if (heading !== undefined) node.heading = heading;
+      if (description !== undefined) node.description = description;
+      if (loading !== undefined) node.loading = loading;
+      if (resizable !== undefined) node.resizable = resizable;
+      if (resizeLabel !== undefined) node.resizeLabel = resizeLabel;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (sizeMap !== undefined) node.sizeMap = sizeMap;
+      if (fullscreen !== undefined) node.fullscreen = fullscreen;
+      if (collapsed !== undefined) node.collapsed = collapsed;
+      if (railSize !== undefined) node.railSize = railSize;
+      if (snapPoints !== undefined) node.snapPoints = snapPoints;
+      if (snapIndex !== undefined) node.snapIndex = snapIndex;
+      if (scrollLock !== undefined) node.scrollLock = scrollLock;
+      if (contentBehavior !== undefined) node.contentBehavior = contentBehavior;
+      if (contentTarget !== undefined) node.contentTarget = contentTarget;
+      if (expandOnHover !== undefined) node.expandOnHover = expandOnHover;
+      if (modeMap !== undefined) node.modeMap = modeMap;
+      if (collapseThreshold !== undefined)
+        node.collapseThreshold = collapseThreshold;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
         onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);
       };
@@ -215,6 +336,18 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         onSizeChange?.(event as CustomEvent<WarDrawerSizeDetail>);
       };
       node.addEventListener('war-size-change', handleonSizeChange);
+      const handleonResize = (event: Event) => {
+        onResize?.(event as CustomEvent<WarDrawerResizeDetail>);
+      };
+      node.addEventListener('war-resize', handleonResize);
+      const handleonSnapChange = (event: Event) => {
+        onSnapChange?.(event as CustomEvent<WarDrawerSnapDetail>);
+      };
+      node.addEventListener('war-snap-change', handleonSnapChange);
+      const handleonModeChange = (event: Event) => {
+        onModeChange?.(event as CustomEvent<WarDrawerModeDetail>);
+      };
+      node.addEventListener('war-mode-change', handleonModeChange);
       return () => {
         node.removeEventListener('war-content-ready', handleonContentReady);
         node.removeEventListener(
@@ -229,6 +362,9 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         node.removeEventListener('war-state-change', handleonStateChange);
         node.removeEventListener('war-backdrop-click', handleonBackdropClick);
         node.removeEventListener('war-size-change', handleonSizeChange);
+        node.removeEventListener('war-resize', handleonResize);
+        node.removeEventListener('war-snap-change', handleonSnapChange);
+        node.removeEventListener('war-mode-change', handleonModeChange);
       };
     });
 

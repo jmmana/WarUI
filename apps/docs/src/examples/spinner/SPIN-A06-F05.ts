@@ -17,7 +17,13 @@ export default spinnerExample(
     expectedBehavior:
       'Switching between `ring`, `dots`, `bars`, `orbit`, and `pulse` updates the indicator smoothly without layout shifts.',
     controls: [
-      choice('type', 'Variant', 'ring', ['ring', 'dots', 'bars', 'orbit', 'pulse']),
+      choice('type', 'Variant', 'ring', [
+        'ring',
+        'dots',
+        'bars',
+        'orbit',
+        'pulse',
+      ]),
       choice('size', 'Size', 'md', ['xs', 'sm', 'md', 'lg', 'xl']),
     ],
     render(target, values) {

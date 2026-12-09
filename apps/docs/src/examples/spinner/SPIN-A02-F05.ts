@@ -8,7 +8,8 @@ import {
 } from '../../lib/spinner-example.js';
 
 const STOP_PRESETS: Readonly<Record<string, string>> = {
-  brand: 'var(--war-color-primary), var(--war-color-success), var(--war-color-warning)',
+  brand:
+    'var(--war-color-primary), var(--war-color-success), var(--war-color-warning)',
   cool: 'var(--war-color-primary), var(--war-color-info, var(--war-color-success))',
   warm: 'var(--war-color-warning), var(--war-color-danger)',
   single: 'var(--war-color-primary)',
@@ -23,7 +24,12 @@ export default spinnerExample(
     expectedBehavior:
       'The arc displays the chosen gradient stops and angle while turning.',
     controls: [
-      choice('stops', 'Gradient stops', 'brand', ['brand', 'cool', 'warm', 'single']),
+      choice('stops', 'Gradient stops', 'brand', [
+        'brand',
+        'cool',
+        'warm',
+        'single',
+      ]),
       num('angle', 'Gradient angle (deg)', 45, 0, 360),
     ],
     render(target, { stops, angle }) {
@@ -48,7 +54,10 @@ export default spinnerExample(
     spinnerSource(frame, '', [
       ['size', 'xl'],
       ['gradient', true],
-      ['gradient-stops', 'var(--war-color-primary), var(--war-color-success), var(--war-color-warning)'],
+      [
+        'gradient-stops',
+        'var(--war-color-primary), var(--war-color-success), var(--war-color-warning)',
+      ],
       ['gradient-angle', '45'],
       ['label', 'Syncing brand assets'],
     ]),

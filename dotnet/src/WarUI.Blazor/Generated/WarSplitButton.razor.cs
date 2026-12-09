@@ -262,7 +262,7 @@ public partial class WarSplitButton : IAsyncDisposable
     [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -699,10 +699,6 @@ public partial class WarSplitButton : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(WarSplitButtonChangeDetail detail)
     {
-        Value = detail.Value;
-        await ValueChanged.InvokeAsync(Value);
-        if (EditContext is not null && ValueExpression is not null)
-            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
         await OnChange.InvokeAsync(detail);
     }
 
