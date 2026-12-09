@@ -41,6 +41,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -154,7 +158,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -201,6 +205,9 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
   clock?: (() => number) | undefined;
 };
 
@@ -217,6 +224,10 @@ export const WarDropdown = defineComponent({
     values: { type: null as unknown as PropType<string[]> },
     defaultValue: String,
     closeOnSelect: { type: Boolean, default: undefined },
+    menuBar: String,
+    brand: String,
+    lazyPanel: { type: Boolean, default: undefined },
+    hoverSwitch: { type: Boolean, default: undefined },
     minSelected: Number,
     maxSelected: Number,
     limitMessage: String,
@@ -395,7 +406,9 @@ export const WarDropdown = defineComponent({
     mediaAlt: String,
     size: { type: null as unknown as PropType<WarPopoverSize> },
     density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
     },
     closable: { type: Boolean, default: undefined },
     closeOnOutside: { type: Boolean, default: undefined },
@@ -460,6 +473,9 @@ export const WarDropdown = defineComponent({
       type: null as unknown as PropType<'horizontal' | 'vertical'>,
     },
     testId: String,
+    boundary: { type: null as unknown as PropType<string | Element | null> },
+    safeArea: { type: Boolean, default: undefined },
+    safeAreaPadding: Number,
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
   },
   emits: {
@@ -521,6 +537,11 @@ export const WarDropdown = defineComponent({
           node.defaultValue = props.defaultValue;
         if (props.closeOnSelect !== undefined)
           node.closeOnSelect = props.closeOnSelect;
+        if (props.menuBar !== undefined) node.menuBar = props.menuBar;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.lazyPanel !== undefined) node.lazyPanel = props.lazyPanel;
+        if (props.hoverSwitch !== undefined)
+          node.hoverSwitch = props.hoverSwitch;
         if (props.minSelected !== undefined)
           node.minSelected = props.minSelected;
         if (props.maxSelected !== undefined)
@@ -715,6 +736,10 @@ export const WarDropdown = defineComponent({
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
         if (props.testId !== undefined) node.testId = props.testId;
+        if (props.boundary !== undefined) node.boundary = props.boundary;
+        if (props.safeArea !== undefined) node.safeArea = props.safeArea;
+        if (props.safeAreaPadding !== undefined)
+          node.safeAreaPadding = props.safeAreaPadding;
         if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },

@@ -96,6 +96,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -209,7 +213,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -256,6 +260,9 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
   clock?: (() => number) | undefined;
 };
 
@@ -306,6 +313,10 @@ export interface WarSplitButtonProps extends Omit<
   | 'values'
   | 'defaultValue'
   | 'closeOnSelect'
+  | 'menuBar'
+  | 'brand'
+  | 'lazyPanel'
+  | 'hoverSwitch'
   | 'minSelected'
   | 'maxSelected'
   | 'limitMessage'
@@ -455,6 +466,9 @@ export interface WarSplitButtonProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+  | 'boundary'
+  | 'safeArea'
+  | 'safeAreaPadding'
   | 'clock'
   | 'onClick'
   | 'onToggle'
@@ -542,6 +556,10 @@ export interface WarSplitButtonProps extends Omit<
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -655,7 +673,7 @@ export interface WarSplitButtonProps extends Omit<
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -702,6 +720,9 @@ export interface WarSplitButtonProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
   clock?: (() => number) | undefined;
   onClick?: (event: CustomEvent<WarSplitButtonClickDetail>) => void;
   onToggle?: (event: CustomEvent<WarSplitButtonToggleDetail>) => void;
@@ -791,6 +812,10 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       values,
       defaultValue,
       closeOnSelect,
+      menuBar,
+      brand,
+      lazyPanel,
+      hoverSwitch,
       minSelected,
       maxSelected,
       limitMessage,
@@ -940,6 +965,9 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       pseudoLocale,
       writingMode,
       testId,
+      boundary,
+      safeArea,
+      safeAreaPadding,
       clock,
       onClick,
       onToggle,
@@ -1041,6 +1069,10 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       if (values !== undefined) node.values = values;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+      if (menuBar !== undefined) node.menuBar = menuBar;
+      if (brand !== undefined) node.brand = brand;
+      if (lazyPanel !== undefined) node.lazyPanel = lazyPanel;
+      if (hoverSwitch !== undefined) node.hoverSwitch = hoverSwitch;
       if (minSelected !== undefined) node.minSelected = minSelected;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;
       if (limitMessage !== undefined) node.limitMessage = limitMessage;
@@ -1196,6 +1228,9 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
+      if (boundary !== undefined) node.boundary = boundary;
+      if (safeArea !== undefined) node.safeArea = safeArea;
+      if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;
       if (clock !== undefined) node.clock = clock;
       const handleonClick = (event: Event) => {
         onClick?.(event as CustomEvent<WarSplitButtonClickDetail>);
