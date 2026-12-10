@@ -892,7 +892,7 @@ export class WarOrgChart extends WarChartElement {
   }
 
   /** The theme tokens the chart draws with, as resolved values or a CSS block. */
-  exportTokens(
+  exportChartTokens(
     format: 'object' | 'css' = 'object',
   ): string | Record<string, string> {
     const names = [
