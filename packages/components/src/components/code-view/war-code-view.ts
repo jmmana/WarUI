@@ -32,6 +32,7 @@ const {
   trimBlankLines,
   diffLines,
   findMatches,
+  searchLines,
   toMarkdownFence,
   detectLanguage,
   classifyWithSchema,
@@ -700,6 +701,32 @@ export class WarCodeView extends WarElement {
 
   private findOpts: codeView.SearchOptions = {};
   private hits: codeView.SearchMatch[] = [];
+  private searchErr: 'invalid' | 'slow' | undefined;
+  private searchSource: 'api' | 'ui' = 'api';
+  private searchPending = false;
+
+  /** Why the last search found nothing: `invalid` pattern or `slow` (time budget). */
+  get searchError(): 'invalid' | 'slow' | undefined {
+    return this.searchErr;
+  }
+
+  /** Coalesces state changes into one `war-code-view-search-change` event (CODEV-A23-F09). */
+  private notifySearch(source: 'api' | 'ui'): void {
+    this.searchSource = source;
+    if (this.searchPending) return;
+    this.searchPending = true;
+    queueMicrotask(() => {
+      this.searchPending = false;
+      this.emit('code-view-search-change', {
+        query: this._query,
+        options: { ...this.findOpts },
+        count: this.hits.length,
+        current: this.currentMatch,
+        source: this.searchSource,
+        error: this.searchErr ?? null,
+      });
+    });
+  }
   private marks = new Map<
     number,
     { start: number; end: number; kind: 'hit' | 'term' | 'xhl' }[]
@@ -721,6 +748,7 @@ export class WarCodeView extends WarElement {
     this._matchIndex = query ? 0 : -1;
     this.rebuildMarks();
     this.requestUpdate();
+    this.notifySearch('api');
     if (this.hits.length) void this.revealMatch();
     return this.hits.length;
   }
@@ -737,6 +765,7 @@ export class WarCodeView extends WarElement {
     this._query = '';
     this._matchIndex = -1;
     this.rebuildMarks();
+    this.notifySearch('api');
   }
 
   openFind(): void {
@@ -757,6 +786,7 @@ export class WarCodeView extends WarElement {
     if (!n) return false;
     this._matchIndex = (((this._matchIndex + delta) % n) + n) % n;
     this.rebuildMarks();
+    this.notifySearch('api');
     this.live.announce(
       formatCodeView(this.msg.matchPosition, {
         i: this._matchIndex + 1,
@@ -774,9 +804,11 @@ export class WarCodeView extends WarElement {
 
   private rebuildMarks(): void {
     const lines = this.rawLines;
-    this.hits = this._query
-      ? findMatches(lines, this._query, this.findOpts)
-      : [];
+    const outcome = this._query
+      ? searchLines(lines, this._query, this.findOpts, this.tokenCache.lines)
+      : { matches: [] as codeView.SearchMatch[], error: undefined };
+    this.hits = outcome.matches;
+    this.searchErr = outcome.error;
     if (this._matchIndex >= this.hits.length)
       this._matchIndex = this.hits.length ? 0 : -1;
     const marks = new Map<
@@ -1875,9 +1907,13 @@ export class WarCodeView extends WarElement {
     const n = this.hits.length;
     const label = !this._query
       ? ''
-      : n === 0
-        ? m.noMatches
-        : `${formatCodeView(m.matchPosition, { i: this._matchIndex + 1, n })}`;
+      : this.searchErr === 'invalid'
+        ? m.invalidPattern
+        : this.searchErr === 'slow' && n === 0
+          ? m.searchTooSlow
+          : n === 0
+            ? m.noMatches
+            : `${formatCodeView(m.matchPosition, { i: this._matchIndex + 1, n })}`;
     return html`<div class="find" part="find" role="search">
       <input
         type="search"
@@ -1889,6 +1925,7 @@ export class WarCodeView extends WarElement {
           this._query = (e.target as HTMLInputElement).value;
           this._matchIndex = this._query ? 0 : -1;
           this.rebuildMarks();
+          this.notifySearch('ui');
           if (this.hits.length) void this.revealMatch();
           this.live.announce(
             this._query
@@ -1912,6 +1949,53 @@ export class WarCodeView extends WarElement {
           }
         }}
       />
+      ${(['caseSensitive', 'wholeWord', 'regex'] as const).map(
+        (key) =>
+          html`<button
+            type="button"
+            part="button find-option"
+            class="find-option"
+            aria-pressed=${String(!!this.findOpts[key])}
+            aria-label=${
+              key === 'caseSensitive'
+                ? m.matchCase
+                : key === 'wholeWord'
+                  ? m.wholeWord
+                  : m.useRegex
+            }
+            @click=${() => {
+              this.findOpts = { ...this.findOpts, [key]: !this.findOpts[key] };
+              this._matchIndex = this._query ? 0 : -1;
+              this.rebuildMarks();
+              this.notifySearch('ui');
+            }}
+          >
+            ${key === 'caseSensitive' ? 'Aa' : key === 'wholeWord' ? 'ab' : '.*'}
+          </button>`,
+      )}
+      <select
+        class="find-category"
+        part="find-category"
+        aria-label=${m.categoryFilter}
+        @change=${(e: Event) => {
+          const v = (e.target as HTMLSelectElement).value;
+          this.findOpts = { ...this.findOpts, categories: v ? [v] : [] };
+          this._matchIndex = this._query ? 0 : -1;
+          this.rebuildMarks();
+          this.notifySearch('ui');
+        }}
+      >
+        <option value="">*</option>
+        ${['identifier', 'string', 'keyword', 'number', 'comment'].map(
+          (c) =>
+            html`<option
+              value=${c}
+              ?selected=${this.findOpts.categories?.[0] === c}
+            >
+              ${c}
+            </option>`,
+        )}
+      </select>
       <span class="find-count" part="find-count" aria-hidden="true"
         >${label}</span
       >

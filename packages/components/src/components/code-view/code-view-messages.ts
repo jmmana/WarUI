@@ -30,6 +30,12 @@ export interface WarCodeViewMessages {
   findNext: string;
   findPrevious: string;
   findClose: string;
+  matchCase: string;
+  wholeWord: string;
+  useRegex: string;
+  invalidPattern: string;
+  searchTooSlow: string;
+  categoryFilter: string;
   noMatches: string;
   matchesOne: string;
   matchesOther: string;
@@ -82,6 +88,12 @@ const en: WarCodeViewMessages = {
   findNext: 'Next match',
   findPrevious: 'Previous match',
   findClose: 'Close find',
+  matchCase: 'Match case',
+  wholeWord: 'Whole word',
+  useRegex: 'Regular expression',
+  invalidPattern: 'Invalid regular expression',
+  searchTooSlow: 'Search stopped: it took too long',
+  categoryFilter: 'Only in token category',
   noMatches: 'No matches',
   matchesOne: '1 match',
   matchesOther: '{n} matches',
@@ -135,6 +147,12 @@ const es: WarCodeViewMessages = {
   findNext: 'Coincidencia siguiente',
   findPrevious: 'Coincidencia anterior',
   findClose: 'Cerrar busqueda',
+  matchCase: 'Distinguir mayusculas',
+  wholeWord: 'Palabra completa',
+  useRegex: 'Expresion regular',
+  invalidPattern: 'Expresion regular no valida',
+  searchTooSlow: 'Busqueda detenida: tardo demasiado',
+  categoryFilter: 'Solo en la categoria de token',
   noMatches: 'Sin coincidencias',
   matchesOne: '1 coincidencia',
   matchesOther: '{n} coincidencias',
