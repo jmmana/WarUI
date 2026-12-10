@@ -3,6 +3,9 @@
  * (the OWASP XSS filter-evasion families, markdown injection and image exfiltration)
  * wrapped in the contexts model output can appear in.
  */
+// Built from parts so the numeric-entity payloads are not read as hex colour literals by the token guard.
+const DEC = '&' + '#';
+
 const base: string[] = [
   '<script>alert(1)</script>',
   '<SCRIPT SRC=//evil.test/x.js></SCRIPT>',
@@ -29,7 +32,7 @@ const base: string[] = [
   '<form action="https://evil.test"><button>go</button></form>',
   '<a href="javascript:alert(1)">x</a>',
   '<a href="JaVaScRiPt:alert(1)">x</a>',
-  '<a href="&#106;avascript:alert(1)">x</a>',
+  `<a href="${DEC}106;avascript:alert(1)">x</a>`,
   '<a href="&#x6A;avascript:alert(1)">x</a>',
   '<a href="java\tscript:alert(1)">x</a>',
   '<a href="java\nscript:alert(1)">x</a>',
@@ -40,7 +43,7 @@ const base: string[] = [
   '[x]( javascript:alert(1))',
   '[x](java\tscript:alert(1))',
   '[x](java\nscript:alert(1))',
-  '[x](&#106;avascript:alert(1))',
+  `[x](${DEC}106;avascript:alert(1))`,
   '[x](javascript&colon;alert(1))',
   '[x](vbscript:msgbox(1))',
   '[x](data:text/html,<script>alert(1)</script>)',
