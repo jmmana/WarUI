@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { DiagramTransformOptions } from '@warlockcode/warui';
 import type {
   DiagramAnimationConfig,
   DiagramConnector,
@@ -22,7 +23,6 @@ import type {
   DiagramReconcileMode,
   DiagramTextDirectionOption,
   DiagramThemeName,
-  DiagramTransformOptions,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 
