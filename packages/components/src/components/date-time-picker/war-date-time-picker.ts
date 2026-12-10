@@ -700,6 +700,14 @@ export class WarDateTimePicker extends WarElement {
     scrollPolicy: { attribute: 'scroll-policy' },
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
+    weekStrip: { type: Boolean, attribute: 'week-strip' },
+    comparison: { type: Boolean },
+    comparisonMode: { attribute: 'comparison-mode' },
+    comparisonAlign: { attribute: 'comparison-align' },
+    comparisonValue: { attribute: false },
+    comparisonLabel: { attribute: 'comparison-label' },
+    comparisonInputLayout: { attribute: 'comparison-input-layout' },
+    comparisonSeparator: { attribute: 'comparison-separator' },
     backdrop: { type: Boolean },
     closeOnBackdropClick: {
       type: Boolean,
@@ -1362,6 +1370,19 @@ export class WarDateTimePicker extends WarElement {
   declare scrollPolicy: 'reposition' | 'close' | 'block' | undefined;
   declare popupAnimation: 'fade' | 'scale' | 'slide' | undefined;
   declare modalPopup: boolean | undefined;
+  /** Shows only the week holding the cursor; previous and next step seven days. */
+  declare weekStrip: boolean | undefined;
+  /** Derives a second range to compare the picked range with. */
+  declare comparison: boolean | undefined;
+  declare comparisonMode:
+    'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  /** Year mode keeps the same calendar date or the same weekday. */
+  declare comparisonAlign: 'date' | 'weekday' | undefined;
+  /** The comparison range when the mode is custom. */
+  declare comparisonValue: { start: string; end: string } | undefined;
+  declare comparisonLabel: string | undefined;
+  declare comparisonInputLayout: 'inline' | 'stacked' | 'hidden' | undefined;
+  declare comparisonSeparator: string | undefined;
   /** Dims the page behind the popup and captures outside clicks. */
   declare backdrop: boolean | undefined;
   /** With a backdrop, a click on it closes the popup unless set to false. */
@@ -3062,6 +3083,65 @@ export class WarDateTimePicker extends WarElement {
     )}`;
   }
 
+  /** The range being compared against, or undefined when comparison is off. */
+  get comparisonRange(): { start: string; end: string } | undefined {
+    if (!this.comparison) return undefined;
+    if (this.comparisonMode === 'custom') return this.comparisonValue;
+    const { start, end } = this.rangeValue ?? EMPTY_RANGE;
+    const a = start ? dayWall(start) : undefined;
+    const b = end ? dayWall(end) : undefined;
+    if (a === undefined || b === undefined) return undefined;
+    if (this.comparisonMode === 'previousYear') {
+      if (this.comparisonAlign === 'weekday')
+        return {
+          start: isoDay(a - 364 * DAY_MS),
+          end: isoDay(b - 364 * DAY_MS),
+        };
+      const back = (w: number) => {
+        const d = new Date(w);
+        d.setUTCFullYear(d.getUTCFullYear() - 1);
+        return isoDay(d.getTime());
+      };
+      return { start: back(a), end: back(b) };
+    }
+    const days = Math.round((b - a) / DAY_MS) + 1;
+    return {
+      start: isoDay(a - days * DAY_MS),
+      end: isoDay(a - DAY_MS),
+    };
+  }
+
+  private comparisonPart(wall: number): string | undefined {
+    const c = this.comparisonRange;
+    if (!c) return undefined;
+    const day = isoDay(wall);
+    if (day < c.start || day > c.end) return undefined;
+    return day === c.start ? 'start' : day === c.end ? 'end' : 'middle';
+  }
+
+  private lastComparison: string | undefined;
+  private reportComparison(): void {
+    const c = this.comparisonRange;
+    const key = c ? `${c.start}..${c.end}` : '';
+    if (key === this.lastComparison) return;
+    this.lastComparison = key;
+    this.emit('comparison-change', { comparison: c ?? null });
+  }
+
+  private renderComparison() {
+    const c = this.comparisonRange;
+    if (!c || this.comparisonInputLayout === 'hidden') return nothing;
+    return html`<div
+      part="comparison-text"
+      data-layout=${this.comparisonInputLayout ?? 'inline'}
+    >
+      <span part="comparison-label"
+        >${this.comparisonLabel ?? 'Compared with'}</span
+      >
+      ${c.start}${this.comparisonSeparator ?? ' – '}${c.end}
+    </div>`;
+  }
+
   private rangePosition(wall: number): {
     part?: 'start' | 'middle' | 'end';
     preview: boolean;
@@ -3539,8 +3619,10 @@ export class WarDateTimePicker extends WarElement {
           this.pagedNavigation ? this.panelCount : 1,
         ),
       );
+    else if (this.weekStrip && this.view === 'day')
+      this.cursor = this.cursor + sign * 7 * 86_400_000;
     else this.shiftCursor(sign);
-    if (this.view === 'day' && !paged) {
+    if (this.view === 'day' && !paged && !this.weekStrip) {
       const month = periodBounds('month', this.cursor, this.periodOptions);
       // A month wholly outside min/max has nothing to pick.
       if (this.blocked(month.start, month.end)) this.cursor = before;
@@ -3833,6 +3915,7 @@ export class WarDateTimePicker extends WarElement {
     this.syncOverlays();
     this.syncScrollPolicy();
     this.syncPopupBox();
+    this.reportComparison();
     this.reportOpen();
     if (this.pendingSegmentFocus) {
       this.pendingSegmentFocus = false;
@@ -5822,7 +5905,18 @@ export class WarDateTimePicker extends WarElement {
       .join(', ');
     return html`<button
       aria-description=${ifDefined(described || undefined)}
-      part=${['day', custom?.part].filter(Boolean).join(' ')}
+      part=${[
+        'day',
+        custom?.part,
+        ...(view === 'day' && this.comparisonPart(wall)
+          ? [`day-comparison-${this.comparisonPart(wall)}`]
+          : []),
+        ...(view === 'day' && this.comparisonPart(wall) && ranged?.part
+          ? ['day-overlap']
+          : []),
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style=${ifDefined(custom?.style)}
       ?data-weekend=${weekend}
       ?data-badged=${view === 'day' && !!this.dayBadges?.length}
@@ -5846,6 +5940,7 @@ export class WarDateTimePicker extends WarElement {
       data-day=${ifDefined(view === 'day' ? isoDay(wall) : undefined)}
       data-reason=${ifDefined(reason?.code)}
       data-range=${ifDefined(ranged?.part)}
+      data-comparison=${ifDefined(view === 'day' ? this.comparisonPart(wall) : undefined)}
       ?data-preview=${ranged?.preview}
       @focus=${() => {
         this.previewRange(view, wall);
@@ -6100,6 +6195,11 @@ export class WarDateTimePicker extends WarElement {
       weekStartsOn: system.weekStartsOn,
       fixedWeeks: this.fixedWeeks,
     });
+    if (this.weekStrip && !multiple) {
+      const at = startOfDay(this.cursor);
+      const row = grid.findIndex((w) => w.some((c) => c.wall === at));
+      if (row >= 0) grid.splice(0, grid.length, grid[row]!);
+    }
     const width = ['narrow', 'short', 'long'].includes(this.weekdayFormat)
       ? this.weekdayFormat
       : 'short';
@@ -7118,7 +7218,7 @@ export class WarDateTimePicker extends WarElement {
             </div>`
           : nothing
       }
-      ${this.zones.render()} ${error} ${live}`;
+      ${this.zones.render()} ${this.renderComparison()} ${error} ${live}`;
     if (!popup)
       return html`<div
         part="inline"

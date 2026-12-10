@@ -235,6 +235,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ScrollPolicy { get; set; }
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
+    [Parameter] public JsonElement? WeekStrip { get; set; }
+    [Parameter] public JsonElement? Comparison { get; set; }
+    [Parameter] public string? ComparisonMode { get; set; }
+    [Parameter] public string? ComparisonAlign { get; set; }
+    [Parameter] public JsonElement? ComparisonValue { get; set; }
+    [Parameter] public string? ComparisonLabel { get; set; }
+    [Parameter] public string? ComparisonInputLayout { get; set; }
+    [Parameter] public string? ComparisonSeparator { get; set; }
     [Parameter] public JsonElement? Backdrop { get; set; }
     [Parameter] public JsonElement? CloseOnBackdropClick { get; set; }
     [Parameter] public JsonElement? ZIndex { get; set; }
@@ -505,6 +513,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["comparison-mode"] = ComparisonMode,
+        ["comparison-align"] = ComparisonAlign,
+        ["comparison-label"] = ComparisonLabel,
+        ["comparison-input-layout"] = ComparisonInputLayout,
+        ["comparison-separator"] = ComparisonSeparator,
         ["position-target"] = PositionTarget,
         ["resize-behavior"] = ResizeBehavior,
         ["panel-orientation"] = PanelOrientation,
@@ -779,6 +792,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["scrollPolicy"] = ScrollPolicy,
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
+            ["weekStrip"] = WeekStrip,
+            ["comparison"] = Comparison,
+            ["comparisonMode"] = ComparisonMode,
+            ["comparisonAlign"] = ComparisonAlign,
+            ["comparisonValue"] = ComparisonValue,
+            ["comparisonLabel"] = ComparisonLabel,
+            ["comparisonInputLayout"] = ComparisonInputLayout,
+            ["comparisonSeparator"] = ComparisonSeparator,
             ["backdrop"] = Backdrop,
             ["closeOnBackdropClick"] = CloseOnBackdropClick,
             ["zIndex"] = ZIndex,

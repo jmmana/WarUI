@@ -313,6 +313,14 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  weekStrip?: boolean | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
   backdrop?: boolean | undefined;
   closeOnBackdropClick?: boolean | undefined;
   zIndex?: number | undefined;
@@ -653,6 +661,14 @@ export interface WarDateTimePickerProps extends Omit<
   | 'scrollPolicy'
   | 'popupAnimation'
   | 'modalPopup'
+  | 'weekStrip'
+  | 'comparison'
+  | 'comparisonMode'
+  | 'comparisonAlign'
+  | 'comparisonValue'
+  | 'comparisonLabel'
+  | 'comparisonInputLayout'
+  | 'comparisonSeparator'
   | 'backdrop'
   | 'closeOnBackdropClick'
   | 'zIndex'
@@ -1060,6 +1076,14 @@ export interface WarDateTimePickerProps extends Omit<
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  weekStrip?: boolean | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
   backdrop?: boolean | undefined;
   closeOnBackdropClick?: boolean | undefined;
   zIndex?: number | undefined;
@@ -1465,6 +1489,14 @@ export const WarDateTimePicker = forwardRef<
     scrollPolicy,
     popupAnimation,
     modalPopup,
+    weekStrip,
+    comparison,
+    comparisonMode,
+    comparisonAlign,
+    comparisonValue,
+    comparisonLabel,
+    comparisonInputLayout,
+    comparisonSeparator,
     backdrop,
     closeOnBackdropClick,
     zIndex,
@@ -1876,6 +1908,16 @@ export const WarDateTimePicker = forwardRef<
     if (scrollPolicy !== undefined) node.scrollPolicy = scrollPolicy;
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
+    if (weekStrip !== undefined) node.weekStrip = weekStrip;
+    if (comparison !== undefined) node.comparison = comparison;
+    if (comparisonMode !== undefined) node.comparisonMode = comparisonMode;
+    if (comparisonAlign !== undefined) node.comparisonAlign = comparisonAlign;
+    if (comparisonValue !== undefined) node.comparisonValue = comparisonValue;
+    if (comparisonLabel !== undefined) node.comparisonLabel = comparisonLabel;
+    if (comparisonInputLayout !== undefined)
+      node.comparisonInputLayout = comparisonInputLayout;
+    if (comparisonSeparator !== undefined)
+      node.comparisonSeparator = comparisonSeparator;
     if (backdrop !== undefined) node.backdrop = backdrop;
     if (closeOnBackdropClick !== undefined)
       node.closeOnBackdropClick = closeOnBackdropClick;

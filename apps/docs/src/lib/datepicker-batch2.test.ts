@@ -146,3 +146,62 @@ test('A06-F23 drag selects a range', async () => {
   await c.settle();
   expect(c.range()).toBe('2024-03-12..2024-03-14');
 });
+
+test('A04-F07 shows one week and steps by seven days', async () => {
+  const c = await open('DATE-A04-F07');
+  expect(c.all('[data-day]').length).toBe(7);
+  const first = c.all('[data-day]')[0]!.getAttribute('data-day');
+  await c.tap('[part=next]');
+  expect(c.all('[data-day]').length).toBe(7);
+  expect(c.all('[data-day]')[0]!.getAttribute('data-day')).not.toBe(first);
+});
+
+test('A06-F19 previous period is derived and marked', async () => {
+  const c = await open('DATE-A06-F19');
+  expect(c.el.comparisonRange).toEqual({
+    start: '2024-03-04',
+    end: '2024-03-10',
+  });
+  expect(c.all('[data-comparison]').length).toBe(7);
+  c.el.rangeValue = { start: '2024-03-20', end: '2024-03-22' };
+  await c.settle();
+  expect(c.log()).toContain('2024-03-17');
+});
+
+test('A06-F20 previous year and custom modes', async () => {
+  const c = await open('DATE-A06-F20');
+  expect(c.el.comparisonRange).toEqual({
+    start: '2023-03-11',
+    end: '2023-03-17',
+  });
+  c.el.comparisonAlign = 'weekday';
+  expect(c.el.comparisonRange?.start).toBe('2023-03-13');
+  await c.button('custom');
+  expect(c.el.comparisonRange).toEqual({
+    start: '2024-03-01',
+    end: '2024-03-03',
+  });
+});
+
+test('A06-F21 overlap exposes the overlap part', async () => {
+  const c = await open('DATE-A06-F21');
+  const overlap = c.all('[part~=day-overlap]').map((e) => e.dataset.day);
+  expect(overlap).toEqual(['2024-03-11']);
+  expect(c.all('[part~=day-comparison-start]').length).toBe(1);
+});
+
+test('A06-F22 comparison text uses label and separator', async () => {
+  const c = await open('DATE-A06-F22');
+  expect(c.text('[part=comparison-text]')).toBe(
+    'Versus 2024-03-04 to 2024-03-10',
+  );
+  c.el.comparisonInputLayout = 'hidden';
+  await c.settle();
+  expect(c.all('[part=comparison-text]').length).toBe(0);
+});
+
+test('A06-F25 rtl locale renders', async () => {
+  const c = await open('DATE-A06-F25');
+  expect(c.el.getAttribute('dir') ?? c.el.dir).toBe('rtl');
+  expect(c.all('[data-day]').length).toBeGreaterThan(27);
+});

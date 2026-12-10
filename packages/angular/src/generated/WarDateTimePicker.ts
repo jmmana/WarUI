@@ -315,6 +315,14 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  weekStrip?: boolean | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
   backdrop?: boolean | undefined;
   closeOnBackdropClick?: boolean | undefined;
   zIndex?: number | undefined;
@@ -805,6 +813,20 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly scrollPolicy = input<'reposition' | 'close' | 'block' | undefined>();
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
+  readonly weekStrip = input<boolean | undefined>();
+  readonly comparison = input<boolean | undefined>();
+  readonly comparisonMode = input<
+    'previousPeriod' | 'previousYear' | 'custom' | undefined
+  >();
+  readonly comparisonAlign = input<'date' | 'weekday' | undefined>();
+  readonly comparisonValue = input<
+    { start: string; end: string } | undefined
+  >();
+  readonly comparisonLabel = input<string | undefined>();
+  readonly comparisonInputLayout = input<
+    'inline' | 'stacked' | 'hidden' | undefined
+  >();
+  readonly comparisonSeparator = input<string | undefined>();
   readonly backdrop = input<boolean | undefined>();
   readonly closeOnBackdropClick = input<boolean | undefined>();
   readonly zIndex = input<number | undefined>();
@@ -1498,6 +1520,27 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (popupAnimation !== undefined) control.popupAnimation = popupAnimation;
       const modalPopup = this.modalPopup();
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
+      const weekStrip = this.weekStrip();
+      if (weekStrip !== undefined) control.weekStrip = weekStrip;
+      const comparison = this.comparison();
+      if (comparison !== undefined) control.comparison = comparison;
+      const comparisonMode = this.comparisonMode();
+      if (comparisonMode !== undefined) control.comparisonMode = comparisonMode;
+      const comparisonAlign = this.comparisonAlign();
+      if (comparisonAlign !== undefined)
+        control.comparisonAlign = comparisonAlign;
+      const comparisonValue = this.comparisonValue();
+      if (comparisonValue !== undefined)
+        control.comparisonValue = comparisonValue;
+      const comparisonLabel = this.comparisonLabel();
+      if (comparisonLabel !== undefined)
+        control.comparisonLabel = comparisonLabel;
+      const comparisonInputLayout = this.comparisonInputLayout();
+      if (comparisonInputLayout !== undefined)
+        control.comparisonInputLayout = comparisonInputLayout;
+      const comparisonSeparator = this.comparisonSeparator();
+      if (comparisonSeparator !== undefined)
+        control.comparisonSeparator = comparisonSeparator;
       const backdrop = this.backdrop();
       if (backdrop !== undefined) control.backdrop = backdrop;
       const closeOnBackdropClick = this.closeOnBackdropClick();

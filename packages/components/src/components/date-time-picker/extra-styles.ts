@@ -13,6 +13,18 @@ export const extraStyles = css`
     border-radius: 0;
   }
 
+  .cell[data-comparison] {
+    background: var(
+      --war-comparison-bg,
+      color-mix(in srgb, var(--war-color-primary) 18%, transparent)
+    );
+    text-decoration: underline dotted;
+  }
+
+  .cell[data-comparison][data-range] {
+    outline: 1px dashed currentcolor;
+  }
+
   .cell[data-range='start'] {
     border-start-end-radius: 0;
     border-end-end-radius: 0;

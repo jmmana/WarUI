@@ -102,8 +102,7 @@ async function open(id: string) {
     show,
   };
 }
-const popupBox = (c: Awaited<ReturnType<typeof open>>) =>
-  c.$('[part=popup]');
+const popupBox = (c: Awaited<ReturnType<typeof open>>) => c.$('[part=popup]');
 
 test('A03-F14 arrow renders when showArrow is on', async () => {
   const c = await open('DATE-A03-F14');

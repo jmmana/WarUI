@@ -9,6 +9,14 @@ const timeOnly = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+const cmp = {
+  selection: 'range',
+  defaultValue: undefined,
+  defaultRangeValue: { start: '2024-03-11', end: '2024-03-17' },
+  viewDate: 1710460800000,
+  today: 1710460800000,
+};
+
 export const batch2Demos: Record<string, Feature> = {
   'DATE-A07-F05': {
     title: 'Milliseconds column',
@@ -29,7 +37,7 @@ export const batch2Demos: Record<string, Feature> = {
     props: timeOnly({
       hourCycle: 'h12',
       format: 'hh:mm a',
-            lenient: true,
+      lenient: true,
       allowTyping: true,
       defaultValue: '2024-03-15T14:30',
     }),
@@ -74,5 +82,76 @@ export const batch2Demos: Record<string, Feature> = {
       viewDate: 1710460800000,
       today: 1710460800000,
     },
+  },
+  'DATE-A04-F07': {
+    title: 'Week view strip',
+    behaviour:
+      'Only the week of the focused day is shown; Previous and Next step by seven days.',
+    props: {
+      weekStrip: true,
+      defaultValue: undefined,
+      viewDate: 1710460800000,
+      today: 1710460800000,
+      weekStartsOn: 1,
+    },
+  },
+  'DATE-A06-F19': {
+    title: 'Comparison range: previous period',
+    behaviour:
+      'With comparison on, the 7 days before the picked range are derived and marked; comparison-change is logged.',
+    props: { ...cmp, comparison: true },
+    setup: (h) =>
+      h.el.addEventListener('war-comparison-change', (e) => {
+        h.log(`comparison ${JSON.stringify((e as CustomEvent).detail)}`);
+      }),
+  },
+  'DATE-A06-F20': {
+    title: 'Comparison modes: previous period, previous year, custom',
+    behaviour:
+      'previousYear with align=date shifts both ends back one calendar year; the buttons switch mode and alignment.',
+    props: {
+      ...cmp,
+      comparison: true,
+      comparisonMode: 'previousYear',
+      comparisonAlign: 'date',
+    },
+    setup: (h) => {
+      h.button('weekday', () => {
+        h.el.comparisonAlign = 'weekday';
+      });
+      h.button('custom', () => {
+        h.el.comparisonMode = 'custom';
+        h.el.comparisonValue = { start: '2024-03-01', end: '2024-03-03' };
+      });
+    },
+  },
+  'DATE-A06-F21': {
+    title: 'Comparison range styling and overlap',
+    behaviour:
+      'The custom comparison overlaps the primary range: overlapping days expose the day-overlap part; colour comes from --war-comparison-bg.',
+    props: {
+      ...cmp,
+      comparison: true,
+      comparisonMode: 'custom',
+      comparisonValue: { start: '2024-03-08', end: '2024-03-11' },
+    },
+  },
+  'DATE-A06-F22': {
+    title: 'Comparison range input display and labelling',
+    behaviour:
+      'The derived comparison is printed under the field with a custom label; layout can be inline, stacked or hidden.',
+    props: {
+      ...cmp,
+      comparison: true,
+      comparisonLabel: 'Versus',
+      comparisonInputLayout: 'stacked',
+      comparisonSeparator: ' to ',
+    },
+  },
+  'DATE-A06-F25': {
+    title: 'RTL and locale-aware range presentation',
+    behaviour:
+      'With an Arabic locale and dir=rtl the grid and range band flow right-to-left.',
+    props: { ...cmp, locale: 'ar', dir: 'rtl' },
   },
 };
