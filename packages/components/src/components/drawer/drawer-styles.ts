@@ -8,6 +8,11 @@ export const drawerStyles = css`
     display: flex;
     flex: none;
   }
+  :host([keyboard-aware]) .panel {
+    max-block-size: 100vh;
+    max-block-size: 100dvh;
+    max-block-size: var(--war-visual-viewport-height, 100dvh);
+  }
   .root {
     position: fixed;
     inset: 0;
