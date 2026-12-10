@@ -11,3 +11,4 @@ export {
   type WarGridSystemCell,
   type WarGridSystemLayout,
 } from './war-grid-system.js';
+export { warGridSystemTestUtils } from './grid-system-testing.js';
