@@ -65,3 +65,43 @@ describe('print pagination', () => {
     expect(paged.hasAttribute('data-paginate')).toBe(true);
   });
 });
+
+describe('print layout', () => {
+  it('writes an @page rule, a fitted chart, a semantic table with a repeating head and the legend', async () => {
+    const chart = await mount({
+      data: many,
+      series: [{ key: 'sales', label: 'Sales' }],
+      print: {
+        orientation: 'landscape',
+        fit: 'page',
+        includeDataTable: true,
+        includeLegend: true,
+        pageBreak: 'before-table',
+      },
+    });
+    const html = chart.printMarkup();
+    expect(html).toContain('@page{size:landscape}');
+    expect(html).toContain('max-height:90vh');
+    expect(html).toContain('<thead><tr><th scope="col">');
+    expect(html).toContain('thead{display:table-header-group}');
+    expect(html).toContain('<th scope="row">c0</th>');
+    expect(html).toContain('break-before:page');
+    expect(html).toContain('class="legend"');
+    const plain = await mount({
+      data: many,
+      print: { includeTitle: false, pageBreak: 'avoid' },
+    });
+    expect(plain.printMarkup()).not.toContain('<h1>');
+    expect(plain.printMarkup()).not.toContain('<table>');
+    expect(plain.printMarkup()).toContain('break-inside:avoid');
+  });
+  it('the table comes from the same rows as the CSV', async () => {
+    const chart = await mount({
+      data: many,
+      print: { includeDataTable: true },
+    });
+    const html = chart.printMarkup();
+    const rowsInTable = (html.match(/<th scope="row">/g) ?? []).length;
+    expect(rowsInTable).toBe(chart.toCSV().split('\r\n').length - 1);
+  });
+});

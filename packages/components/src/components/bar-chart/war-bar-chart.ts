@@ -62,6 +62,8 @@ import {
   autoRows,
   pageCaption,
   pageRanges,
+  printDocument,
+  printHtml,
   printPages,
   type WarBarChartPrint,
 } from './bar-chart-print.js';
@@ -1755,6 +1757,33 @@ export class WarBarChart extends WarElement {
   }
   /** Print pagination: pages, repeated axes and legends, captions. */
   declare print: WarBarChartPrint | undefined;
+  /** The isolated print document for the current `print` options. */
+  printMarkup(): string {
+    const options = this.print ?? {};
+    const rows = this.exportRows();
+    const table = options.includeDataTable
+      ? {
+          head: this.header(),
+          rows: rows.map((row) => [
+            row.category,
+            ...row.values.map((v) => (v === null ? '' : this.format(v))),
+          ]),
+        }
+      : undefined;
+    const legend = options.includeLegend
+      ? this.seriesList.map((_, i) => ({
+          label: this.seriesLabel(i),
+          color: this.seriesColor(i),
+        }))
+      : undefined;
+    return printHtml(
+      options,
+      this.toSVG(),
+      this.exportOptions?.title ?? this.label,
+      table,
+      legend,
+    );
+  }
   /** One SVG per printed page, all on the value scale of the whole chart. */
   async getPrintPages(): Promise<{ svg: string; caption: string }[]> {
     const options = this.print ?? {};
@@ -2142,6 +2171,8 @@ export class WarBarChart extends WarElement {
         );
       else if (format === 'print' && this.print?.paginate)
         printPages(await this.getPrintPages(), this.label);
+      else if (format === 'print' && this.print)
+        printDocument(this.printMarkup());
       else if (format === 'print') printSvg(this.toSVG(), this.label);
       else if (format === 'share') {
         const file = new File([await this.toBlob('png')], name('png'), {
