@@ -201,8 +201,147 @@ export const diffSpecs: CodeViewSpec[] = [
   ),
 ];
 
+const alias =
+  "SELECT v.total, c.nombre\nFROM ventas v\nJOIN clientes c ON c.id = v.cliente_id\nWHERE v.fecha > 'v' -- v";
+
+export const annotationSpecs: CodeViewSpec[] = [
+  spec(
+    'CODEV-A22-F07',
+    'Line widgets',
+    '`lineWidgets` puts host content (text or a node the host created) under a line, for example an estimated row count under the JOIN. Widgets are not part of the code text: copy, search and line numbers ignore them.',
+    'The widget sits under its line; the copied text and the search count do not change.',
+    'SELECT a\nFROM t\nJOIN u ON u.id = t.id',
+    async (el) => {
+      const f: string[] = [];
+      const node = document.createElement('em');
+      node.textContent = 'host node';
+      el['lineWidgets'] = [
+        { line: 3, content: 'Estimated rows: 120' },
+        { line: 1, content: node },
+        { line: 9, content: 'outside' },
+      ];
+      await tick(el);
+      const w = qa(el, '.line-widget');
+      if (w.length !== 2) f.push(`widgets ${w.length}`);
+      const third = q(el, '.line[data-line="3"]')!;
+      if (
+        third.nextElementSibling?.textContent?.trim() !== 'Estimated rows: 120'
+      )
+        f.push('not under line 3');
+      if (!w[0]?.querySelector('em')) f.push('node not placed');
+      if (el['copyText']('visible') !== el['code']) f.push('copy changed');
+      if (el['find']('Estimated') !== 0) f.push('search sees the widget');
+      if (qa(el, '.line').length !== 3) f.push('widget counted as a line');
+      el['lineWidgets'] = [
+        { line: 2, content: '<img src=x onerror=alert(1)>' },
+      ];
+      await tick(el);
+      if (q(el, '.line-widget img')) f.push('text parsed as html');
+      return f;
+    },
+    { searchable: true },
+  ),
+  spec(
+    'CODEV-A22-F08',
+    'Inlay hints',
+    '`inlayHints` draws host hints (such as a column type) inline, small and dimmed. They come from CSS content, so they are never in the text, the selection, the copy or the search, and they are hidden from screen readers unless `announce-inlay-hints` is set. `show-inlay-hints` turns them off without re-tokenizing.',
+    'Hints appear between the tokens, never enter the code text and toggle off.',
+    'SELECT fecha, total FROM ventas',
+    async (el) => {
+      const f: string[] = [];
+      el['inlayHints'] = [
+        { line: 1, column: 14, label: ': date' },
+        { line: 1, column: 21, label: ': money' },
+      ];
+      await tick(el);
+      const hints = qa(el, '.inlay');
+      if (hints.length !== 2) f.push(`hints ${hints.length}`);
+      if (hints[0]?.getAttribute('data-hint') !== ': date') f.push('label');
+      if (hints.some((h) => h.textContent !== '')) f.push('hint has text');
+      if (hints.some((h) => h.getAttribute('aria-hidden') !== 'true'))
+        f.push('not hidden from assistive technology');
+      if (textOf(el) !== el['code']) f.push('hint changed the text');
+      if (el['find'](': date') !== 0) f.push('search found a hint');
+      const rev = el['getTokens']().length;
+      el['showInlayHints'] = false;
+      await tick(el);
+      if (qa(el, '.inlay').length) f.push('toggle off');
+      if (el['getTokens']().length !== rev) f.push('re-tokenized');
+      el['showInlayHints'] = true;
+      el['announceInlayHints'] = true;
+      await tick(el);
+      if (q(el, '.inlay')?.getAttribute('role') !== 'img') f.push('announce');
+      return f;
+    },
+    { searchable: true },
+  ),
+  spec(
+    'CODEV-A22-F09',
+    'Occurrence highlighting',
+    'With `occurrence-highlight`, hovering or focusing an identifier or alias marks every use of the same name (compared without quotes and letter case) with an outline and an underline. Strings and comments are skipped. The match is by name; it does not resolve scopes.',
+    'All uses of `v` are marked; the string and the comment are not.',
+    alias,
+    async (el) => {
+      const f: string[] = [];
+      const n = el['highlightOccurrences']('v');
+      await tick(el);
+      const marks = qa(el, 'mark.m-occ');
+      if (n !== 4 || marks.length !== 4)
+        f.push(`marks ${marks.length} of ${n}`);
+      if (marks.some((m) => m.textContent !== 'v')) f.push('wrong text marked');
+      if (marks.some((m) => m.closest('.t-string, .t-comment')))
+        f.push('string or comment marked');
+      if (!cssOf(el).includes('text-decoration:underline'))
+        f.push('no non-colour cue');
+      const tok = qa(el, '.t-identifier').find((t) => t.textContent === 'c')!;
+      tok.dispatchEvent(new Event('mouseover', { bubbles: true }));
+      await tick(el);
+      if (qa(el, 'mark.m-occ').some((m) => m.textContent !== 'c'))
+        f.push('hover did not switch');
+      if (el['highlightOccurrences'](null) !== 0) f.push('clear');
+      await tick(el);
+      if (qa(el, 'mark.m-occ').length) f.push('marks left');
+      return f;
+    },
+    { occurrenceHighlight: true },
+  ),
+  spec(
+    'CODEV-A22-F10',
+    'Numbered callouts',
+    '`callouts` marks lines with numbered buttons at the line end and lists the explanations under the code in the same order. A marker focuses its legend item and the legend button goes back. The numbers are drawn by CSS and are not copied.',
+    'Numbers follow the line order, match the legend and move focus both ways.',
+    'SELECT a\nFROM t\nWHERE x = 1\nORDER BY a',
+    async (el) => {
+      const f: string[] = [];
+      el['callouts'] = [
+        { line: 4, label: 'Sort' },
+        { line: 1, label: 'Columns' },
+        { line: 3, label: 'Filter' },
+      ];
+      await tick(el);
+      const markers = qa(el, '.callout-marker');
+      if (markers.map((m) => m.dataset['n']).join() !== '1,2,3')
+        f.push('marker numbers');
+      const legend = qa(el, '.callout-legend li').map(
+        (l) => l.querySelector('.callout-text')?.textContent,
+      );
+      if (legend.join() !== 'Columns,Filter,Sort') f.push(`legend ${legend}`);
+      if (markers[0]?.closest('.line')?.getAttribute('data-line') !== '1')
+        f.push('marker on wrong line');
+      if (el['copyText']('visible') !== el['code']) f.push('copy changed');
+      if (textOf(el) !== el['code']) f.push('markers in the text');
+      markers[1]!.click();
+      if (root(el).activeElement?.id !== 'cl-2') f.push('no focus on legend');
+      q<HTMLButtonElement>(el, '#cl-2 .callout-back')!.click();
+      if (root(el).activeElement?.id !== 'co-2') f.push('no focus back');
+      return f;
+    },
+  ),
+];
+
 export const p2Specs: CodeViewSpec[] = [
   ...diffSpecs,
+  ...annotationSpecs,
   spec(
     'CODEV-A23-F04',
     'Case, whole-word and regex options',

@@ -46,6 +46,23 @@ type TokenOverlay = codeView.TokenOverlay;
 
 export type WarCodeViewCopySourceExtra = 'markdown';
 
+export interface WarCodeViewLineWidget {
+  /** 1-based line the widget sits under. */
+  line: number;
+  /** Text, or a node created by the host. Never parsed as HTML. */
+  content: string | Node;
+}
+export interface WarCodeViewInlayHint {
+  line: number;
+  /** 1-based column the hint is drawn before. */
+  column: number;
+  label: string;
+}
+export interface WarCodeViewCallout {
+  line: number;
+  label: string;
+}
+
 export interface WarCodeViewAnnotation {
   /** 1-based line. */
   line: number;
@@ -162,6 +179,10 @@ interface Seg {
   ann?: { message: string; kind: string };
 }
 
+const occurrenceCategory = /^(identifier|qualifier)/;
+const occurrenceKey = (text: string): string =>
+  text.replace(/^["`[]|["`\]]$/g, '').toLowerCase();
+
 const rtlChars = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
 
 const hostileChars =
@@ -257,6 +278,13 @@ export class WarCodeView extends WarElement {
     searchTerms: { attribute: false },
     highlightTerm: { type: String, attribute: 'highlight-term' },
     annotations: { attribute: false },
+    lineWidgets: { attribute: false },
+    inlayHints: { attribute: false },
+    showInlayHints: { type: Boolean, attribute: 'show-inlay-hints' },
+    announceInlayHints: { type: Boolean, attribute: 'announce-inlay-hints' },
+    occurrenceHighlight: { type: Boolean, attribute: 'occurrence-highlight' },
+    callouts: { attribute: false },
+    _occ: { state: true },
     hoverProvider: { attribute: false },
     compareTo: { attribute: false },
     diffLayout: { type: String, attribute: 'diff-layout', reflect: true },
@@ -337,6 +365,13 @@ export class WarCodeView extends WarElement {
   declare searchTerms: readonly string[];
   declare highlightTerm: string;
   declare annotations: readonly WarCodeViewAnnotation[];
+  declare lineWidgets: readonly WarCodeViewLineWidget[];
+  declare inlayHints: readonly WarCodeViewInlayHint[];
+  declare showInlayHints: boolean;
+  declare announceInlayHints: boolean;
+  declare occurrenceHighlight: boolean;
+  declare callouts: readonly WarCodeViewCallout[];
+  declare _occ: string;
   declare hoverProvider: WarCodeViewHoverProvider | undefined;
   declare compareTo: string | null | undefined;
   declare diffLayout: 'inline' | 'split';
@@ -439,6 +474,13 @@ export class WarCodeView extends WarElement {
     this.diffLayout = 'inline';
     this.diffIgnore = '';
     this.diffContext = 0;
+    this.lineWidgets = [];
+    this.inlayHints = [];
+    this.showInlayHints = true;
+    this.announceInlayHints = false;
+    this.occurrenceHighlight = false;
+    this.callouts = [];
+    this._occ = '';
     this.formatDiff = false;
     this._diffOpen = new Set();
     this.theme = '';
@@ -741,7 +783,7 @@ export class WarCodeView extends WarElement {
   }
   private marks = new Map<
     number,
-    { start: number; end: number; kind: 'hit' | 'term' | 'xhl' }[]
+    { start: number; end: number; kind: 'hit' | 'term' | 'xhl' | 'occ' }[]
   >();
 
   get matchCount(): number {
@@ -825,11 +867,11 @@ export class WarCodeView extends WarElement {
       this._matchIndex = this.hits.length ? 0 : -1;
     const marks = new Map<
       number,
-      { start: number; end: number; kind: 'hit' | 'term' | 'xhl' }[]
+      { start: number; end: number; kind: 'hit' | 'term' | 'xhl' | 'occ' }[]
     >();
     const add = (
       list: readonly codeView.SearchMatch[],
-      kind: 'hit' | 'term' | 'xhl',
+      kind: 'hit' | 'term' | 'xhl' | 'occ',
     ): void => {
       for (const m of list) {
         const arr = marks.get(m.line) ?? [];
@@ -841,6 +883,18 @@ export class WarCodeView extends WarElement {
       add(findMatches(lines, String(term), { wholeWord: true }), 'term');
     if (this.highlightTerm)
       add(findMatches(lines, this.highlightTerm, { wholeWord: true }), 'xhl');
+    if (this.occurrenceHighlight && this._occ) {
+      const occ: codeView.SearchMatch[] = [];
+      this.tokenCache.lines.forEach((toks, li) => {
+        for (const t of toks)
+          if (occurrenceCategory.test(t.category)) {
+            const text = lines[li]?.slice(t.start, t.end) ?? '';
+            if (occurrenceKey(text) === this._occ)
+              occ.push({ line: li + 1, start: t.start, end: t.end });
+          }
+      });
+      add(occ, 'occ');
+    }
     add(this.hits, 'hit');
     this.marks = marks;
     this._rev++;
@@ -1732,6 +1786,68 @@ export class WarCodeView extends WarElement {
     return segs;
   }
 
+  /** Callouts sorted by line, numbered in that order (CODEV-A22-F10). */
+  private calloutList(): { n: number; line: number; label: string }[] {
+    return (this.callouts ?? [])
+      .map((c, k) => ({ c, k }))
+      .filter(
+        ({ c }) =>
+          c &&
+          Math.floor(Number(c.line)) >= 1 &&
+          Math.floor(Number(c.line)) <= this.rawLines.length,
+      )
+      .sort((a, b) => a.c.line - b.c.line || a.k - b.k)
+      .slice(0, 99)
+      .map(({ c }, i) => ({
+        n: i + 1,
+        line: Math.floor(Number(c.line)),
+        label: String(c.label ?? '').slice(0, 500),
+      }));
+  }
+
+  private focusCallout(id: string): void {
+    this.renderRoot.querySelector<HTMLElement>(`#${id}`)?.focus();
+  }
+
+  /** Segments of a line with host inlay hints drawn between them; hints are never part of the text (CODEV-A22-F08). */
+  private segmentsWithHints(
+    i: number,
+  ): (TemplateResult | string | (string | TemplateResult)[])[] {
+    const segs = this.segments(i);
+    const hints = this.showInlayHints
+      ? (this.inlayHints ?? [])
+          .filter((h) => h && Math.floor(Number(h.line)) === i + 1)
+          .slice(0, 50)
+          .sort((a, b) => a.column - b.column)
+      : [];
+    if (!hints.length) return segs.map((x) => this.renderSeg(x));
+    const hint = (label: string): TemplateResult =>
+      this.announceInlayHints
+        ? html`<span
+            class="inlay"
+            part="inlay"
+            role="img"
+            aria-label=${label}
+            data-hint=${label}
+          ></span>`
+        : html`<span
+            class="inlay"
+            part="inlay"
+            aria-hidden="true"
+            data-hint=${label}
+          ></span>`;
+    const out: (TemplateResult | string | (string | TemplateResult)[])[] = [];
+    let h = 0;
+    for (const seg of segs) {
+      while (h < hints.length && hints[h]!.column - 1 <= seg.start)
+        out.push(hint(String(hints[h++]!.label ?? '').slice(0, 80)));
+      out.push(this.renderSeg(seg));
+    }
+    while (h < hints.length)
+      out.push(hint(String(hints[h++]!.label ?? '').slice(0, 80)));
+    return out;
+  }
+
   private renderSeg(
     s: Seg,
   ): TemplateResult | string | (string | TemplateResult)[] {
@@ -1801,7 +1917,7 @@ export class WarCodeView extends WarElement {
     const m = this.msg;
     const side = this.diffRows && this.diffLayout === 'split' ? row : undefined;
     const text = html`<span class="text" part="text"
-      >${this.segments(i).map((x) => this.renderSeg(x))}${
+      >${this.segmentsWithHints(i)}${
         cut
           ? html`<button
               type="button"
@@ -1829,7 +1945,11 @@ export class WarCodeView extends WarElement {
       class="text empty-side"
       aria-hidden="true"
     ></span>`;
-    return html`<div
+    const widgets = (this.lineWidgets ?? [])
+      .filter((w) => w && Math.floor(Number(w.line)) === n)
+      .slice(0, 50);
+    const callouts = this.calloutList().filter((c) => c.line === n);
+    const lineRow = html`<div
       class="line"
       part=${`line${highlighted ? ' line-highlight' : ''}${worst ? ` line-${worst}` : ''}${kind ? ` line-${kind}` : ''}`}
       data-line=${n}
@@ -1847,8 +1967,26 @@ export class WarCodeView extends WarElement {
           title=${title ?? nothing}
         ></span
       ></span>
-      ${srPrefix}${side ? (side.kind === 'added' ? html`${empty}${text}` : side.kind === 'removed' ? html`${text}${empty}` : html`${text}${dup}`) : text}
+      ${srPrefix}${side ? (side.kind === 'added' ? html`${empty}${text}` : side.kind === 'removed' ? html`${text}${empty}` : html`${text}${dup}`) : text}${callouts.map(
+        (c) =>
+          html`<button
+            type="button"
+            class="callout-marker"
+            part="callout"
+            id=${`co-${c.n}`}
+            data-n=${c.n}
+            aria-label=${formatCodeView(m.calloutMarker, { n: c.n })}
+            @click=${() => this.focusCallout(`cl-${c.n}`)}
+          ></button>`,
+      )}
     </div>`;
+    if (!widgets.length) return lineRow;
+    return html`${lineRow}${widgets.map(
+      (w) =>
+        html`<div class="line-widget" part="line-widget" data-widget-line=${n}>
+          ${w.content instanceof Node ? w.content : String(w.content ?? '')}
+        </div>`,
+    )}`;
   }
 
   private onKeydown(event: KeyboardEvent): void {
@@ -1951,7 +2089,31 @@ export class WarCodeView extends WarElement {
     this.emit('code-view-identifier-click', info);
   }
 
+  /** Highlights every occurrence of an identifier (by name); `null` clears it (CODEV-A22-F09). */
+  highlightOccurrences(name: string | null): number {
+    const key = name ? occurrenceKey(name) : '';
+    if (key === this._occ) return this.occurrences();
+    this._occ = key;
+    this.rebuildMarks();
+    return this.occurrences();
+  }
+
+  private occurrences(): number {
+    return this.marks.size
+      ? [...this.marks.values()].reduce(
+          (n, l) => n + l.filter((m) => m.kind === 'occ').length,
+          0,
+        )
+      : 0;
+  }
+
   private onCodeOver(e: Event): void {
+    if (this.occurrenceHighlight) {
+      const t = this.tokenFromEvent(e);
+      this.highlightOccurrences(
+        t && occurrenceCategory.test(t.category) ? t.text : null,
+      );
+    }
     if (!this.hoverProvider && !this.schema) return;
     const info = this.tokenFromEvent(e);
     if (!info) return;
@@ -2323,6 +2485,8 @@ export class WarCodeView extends WarElement {
           data-layout=${this.diffRows ? this.diffLayout : nothing}
           @click=${(e: Event) => this.onCodeClick(e)}
           @mouseover=${(e: Event) => this.onCodeOver(e)}
+          @focusin=${(e: Event) => this.onCodeOver(e)}
+          @mouseleave=${() => this.occurrenceHighlight && this.highlightOccurrences(null)}
         >
           ${
             blank
@@ -2403,6 +2567,31 @@ export class WarCodeView extends WarElement {
           ? html`<ul class="sr-only" aria-label="Annotations">
               ${this.annList.map((a) => html`<li>Line ${a.line}: ${a.message}</li>`)}
             </ul>`
+          : nothing
+      }
+      ${
+        this.calloutList().length
+          ? html`<ol
+              class="callout-legend"
+              part="callout-legend"
+              aria-label=${m.calloutLegend}
+            >
+              ${this.calloutList().map(
+                (c) =>
+                  html`<li id=${`cl-${c.n}`} tabindex="-1" data-n=${c.n}>
+                    <span class="callout-text">${c.label}</span>
+                    <button
+                      type="button"
+                      class="callout-back"
+                      part="button"
+                      aria-label=${formatCodeView(m.calloutBack, { n: c.n })}
+                      @click=${() => this.focusCallout(`co-${c.n}`)}
+                    >
+                      ↑
+                    </button>
+                  </li>`,
+              )}
+            </ol>`
           : nothing
       }
       ${this.caption ? html`<div class="caption" part="caption">${this.caption}</div>` : nothing}
