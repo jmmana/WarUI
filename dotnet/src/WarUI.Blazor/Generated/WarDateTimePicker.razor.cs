@@ -243,6 +243,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ParseRangeValue { get; set; }
     [Parameter] public JsonElement? TouchDragDelay { get; set; }
     [Parameter] public JsonElement? AutoNavigateDelay { get; set; }
+    [Parameter] public string? StartName { get; set; }
+    [Parameter] public string? EndName { get; set; }
+    [Parameter] public JsonElement? KeywordTokens { get; set; }
+    [Parameter] public JsonElement? HistoryLimit { get; set; }
     [Parameter] public JsonElement? ShiftExtend { get; set; }
     [Parameter] public JsonElement? EdgeDrag { get; set; }
     [Parameter] public JsonElement? RangeAnnouncements { get; set; }
@@ -513,6 +517,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["start-name"] = StartName,
+        ["end-name"] = EndName,
         ["panel-orientation"] = PanelOrientation,
         ["year-order"] = YearOrder,
         ["default-start-time"] = DefaultStartTime,
@@ -793,6 +799,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["parseRangeValue"] = ParseRangeValue,
             ["touchDragDelay"] = TouchDragDelay,
             ["autoNavigateDelay"] = AutoNavigateDelay,
+            ["startName"] = StartName,
+            ["endName"] = EndName,
+            ["keywordTokens"] = KeywordTokens,
+            ["historyLimit"] = HistoryLimit,
             ["shiftExtend"] = ShiftExtend,
             ["edgeDrag"] = EdgeDrag,
             ["rangeAnnouncements"] = RangeAnnouncements,

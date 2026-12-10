@@ -330,6 +330,12 @@ type NativeElement = HTMLElement & {
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  startName?: string | undefined;
+  endName?: string | undefined;
+  keywordTokens?:
+    | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
+    | undefined;
+  historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
@@ -835,6 +841,13 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly touchDragDelay = input<number | undefined>();
   readonly autoNavigateDelay = input<number | null | undefined>();
+  readonly startName = input<string | undefined>();
+  readonly endName = input<string | undefined>();
+  readonly keywordTokens = input<
+    | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
+    | undefined
+  >();
+  readonly historyLimit = input<number | undefined>();
   readonly shiftExtend = input<boolean | undefined>();
   readonly edgeDrag = input<boolean | undefined>();
   readonly rangeAnnouncements = input<boolean | undefined>();
@@ -1553,6 +1566,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const autoNavigateDelay = this.autoNavigateDelay();
       if (autoNavigateDelay !== undefined)
         control.autoNavigateDelay = autoNavigateDelay;
+      const startName = this.startName();
+      if (startName !== undefined) control.startName = startName;
+      const endName = this.endName();
+      if (endName !== undefined) control.endName = endName;
+      const keywordTokens = this.keywordTokens();
+      if (keywordTokens !== undefined) control.keywordTokens = keywordTokens;
+      const historyLimit = this.historyLimit();
+      if (historyLimit !== undefined) control.historyLimit = historyLimit;
       const shiftExtend = this.shiftExtend();
       if (shiftExtend !== undefined) control.shiftExtend = shiftExtend;
       const edgeDrag = this.edgeDrag();

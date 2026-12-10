@@ -328,6 +328,12 @@ type NativeElement = HTMLElement & {
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  startName?: string | undefined;
+  endName?: string | undefined;
+  keywordTokens?:
+    | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
+    | undefined;
+  historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
@@ -677,6 +683,10 @@ export interface WarDateTimePickerProps extends Omit<
   | 'parseRangeValue'
   | 'touchDragDelay'
   | 'autoNavigateDelay'
+  | 'startName'
+  | 'endName'
+  | 'keywordTokens'
+  | 'historyLimit'
   | 'shiftExtend'
   | 'edgeDrag'
   | 'rangeAnnouncements'
@@ -1093,6 +1103,12 @@ export interface WarDateTimePickerProps extends Omit<
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  startName?: string | undefined;
+  endName?: string | undefined;
+  keywordTokens?:
+    | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
+    | undefined;
+  historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
@@ -1507,6 +1523,10 @@ export const WarDateTimePicker = forwardRef<
     parseRangeValue,
     touchDragDelay,
     autoNavigateDelay,
+    startName,
+    endName,
+    keywordTokens,
+    historyLimit,
     shiftExtend,
     edgeDrag,
     rangeAnnouncements,
@@ -1928,6 +1948,10 @@ export const WarDateTimePicker = forwardRef<
     if (touchDragDelay !== undefined) node.touchDragDelay = touchDragDelay;
     if (autoNavigateDelay !== undefined)
       node.autoNavigateDelay = autoNavigateDelay;
+    if (startName !== undefined) node.startName = startName;
+    if (endName !== undefined) node.endName = endName;
+    if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;
+    if (historyLimit !== undefined) node.historyLimit = historyLimit;
     if (shiftExtend !== undefined) node.shiftExtend = shiftExtend;
     if (edgeDrag !== undefined) node.edgeDrag = edgeDrag;
     if (rangeAnnouncements !== undefined)

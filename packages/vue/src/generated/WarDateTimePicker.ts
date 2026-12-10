@@ -325,6 +325,12 @@ type NativeElement = HTMLElement & {
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  startName?: string | undefined;
+  endName?: string | undefined;
+  keywordTokens?:
+    | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
+    | undefined;
+  historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
@@ -1051,6 +1057,18 @@ export const WarDateTimePicker = defineComponent({
     autoNavigateDelay: {
       type: null as unknown as PropType<number | null | undefined>,
     },
+    startName: { type: null as unknown as PropType<string | undefined> },
+    endName: { type: null as unknown as PropType<string | undefined> },
+    keywordTokens: {
+      type: null as unknown as PropType<
+        | Record<
+            string,
+            WarDateTimePickerRange | (() => WarDateTimePickerRange)
+          >
+        | undefined
+      >,
+    },
+    historyLimit: { type: null as unknown as PropType<number | undefined> },
     shiftExtend: { type: null as unknown as PropType<boolean | undefined> },
     edgeDrag: { type: null as unknown as PropType<boolean | undefined> },
     rangeAnnouncements: {
@@ -1773,6 +1791,12 @@ export const WarDateTimePicker = defineComponent({
           node.touchDragDelay = props.touchDragDelay;
         if (props.autoNavigateDelay !== undefined)
           node.autoNavigateDelay = props.autoNavigateDelay;
+        if (props.startName !== undefined) node.startName = props.startName;
+        if (props.endName !== undefined) node.endName = props.endName;
+        if (props.keywordTokens !== undefined)
+          node.keywordTokens = props.keywordTokens;
+        if (props.historyLimit !== undefined)
+          node.historyLimit = props.historyLimit;
         if (props.shiftExtend !== undefined)
           node.shiftExtend = props.shiftExtend;
         if (props.edgeDrag !== undefined) node.edgeDrag = props.edgeDrag;

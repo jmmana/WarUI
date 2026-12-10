@@ -724,6 +724,10 @@ export class WarDateTimePicker extends WarElement {
     reselectMode: { attribute: 'reselect-mode' },
     touchDragDelay: { type: Number, attribute: 'touch-drag-delay' },
     autoNavigateDelay: { type: Number, attribute: 'auto-navigate-delay' },
+    startName: { attribute: 'start-name' },
+    endName: { attribute: 'end-name' },
+    keywordTokens: { attribute: false },
+    historyLimit: { type: Number, attribute: 'history-limit' },
     shiftExtend: { type: Boolean, attribute: 'shift-extend' },
     edgeDrag: { type: Boolean, attribute: 'edge-drag' },
     rangeAnnouncements: { type: Boolean, attribute: 'range-announcements' },
@@ -1408,6 +1412,17 @@ export class WarDateTimePicker extends WarElement {
   declare autoNavigateDelay: number | null | undefined;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
+  /** Form field names for the two ends; the range is then submitted as two entries. */
+  declare startName: string | undefined;
+  declare endName: string | undefined;
+  /** Typed keywords (e.g. `today`) mapped to a range or a function that builds one. */
+  declare keywordTokens:
+    | Record<string, WarDateTimePickerRange | (() => WarDateTimePickerRange)>
+    | undefined;
+  /** How many range edits undo() can step back through (default 50). */
+  declare historyLimit: number | undefined;
+  private past: WarDateTimePickerRange[] = [];
+  private future: WarDateTimePickerRange[] = [];
   /** Shift plus an arrow extends a range from an anchor day. */
   declare shiftExtend: boolean | undefined;
   /** Dragging the start or end cell of a complete range moves only that edge. */
@@ -2678,7 +2693,12 @@ export class WarDateTimePicker extends WarElement {
   }
 
   /** Stores a range chosen by the user and announces it. */
-  private applyRange(range: WarDateTimePickerRange): void {
+  private applyRange(range: WarDateTimePickerRange, history = true): void {
+    if (history) {
+      this.past.push({ ...(this.rangeValue ?? EMPTY_RANGE) });
+      this.past = this.past.slice(-(this.historyLimit ?? 50));
+      this.future = [];
+    }
     this.internalRange = true;
     this.rangeValue = range;
     this.rangeProblem = undefined;
@@ -3038,6 +3058,11 @@ export class WarDateTimePicker extends WarElement {
       this.applyRange(EMPTY_RANGE);
       return;
     }
+    const token = this.keywordTokens?.[text.trim().toLowerCase()];
+    if (token) {
+      this.applyRange(typeof token === 'function' ? token() : { ...token });
+      return;
+    }
     const separator = (this.rangeSeparator ?? ' – ').trim();
     const parts = text.split(separator === '-' ? ' - ' : separator);
     const days = parts.map((part) => {
@@ -3107,6 +3132,24 @@ export class WarDateTimePicker extends WarElement {
     if (!range) return false;
     this.rangeValue = range;
     this.lastEmitted = { ...range };
+    return true;
+  }
+
+  /** Steps back through range edits; false when there is nothing to undo. */
+  undo(): boolean {
+    const prev = this.past.pop();
+    if (!prev) return false;
+    this.future.push({ ...(this.rangeValue ?? EMPTY_RANGE) });
+    this.applyRange(prev, false);
+    return true;
+  }
+
+  /** Re-applies an undone range edit. */
+  redo(): boolean {
+    const next = this.future.pop();
+    if (!next) return false;
+    this.past.push({ ...(this.rangeValue ?? EMPTY_RANGE) });
+    this.applyRange(next, false);
     return true;
   }
 
@@ -4503,7 +4546,12 @@ export class WarDateTimePicker extends WarElement {
     const empty = days ? !days.length : range ? !range.start : model.isEmpty;
     if (this.off || this.name === '' || (empty && this.emptySubmit === 'omit'))
       internals.setFormValue(null);
-    else if (this.relativeValue) internals.setFormValue(this.relativeValue);
+    else if (range && (this.startName || this.endName)) {
+      const data = new FormData();
+      data.append(this.startName ?? `${this.name}-start`, range.start ?? '');
+      data.append(this.endName ?? `${this.name}-end`, range.end ?? '');
+      internals.setFormValue(data);
+    } else if (this.relativeValue) internals.setFormValue(this.relativeValue);
     else if (this.serializeForm)
       internals.setFormValue(
         this.serializeForm(days ?? range ?? (empty ? null : model.value)),
@@ -5269,6 +5317,23 @@ export class WarDateTimePicker extends WarElement {
   private readonly onKeydown = (event: KeyboardEvent): void => {
     const model = this.model;
     if (this.off || !model) return;
+    if (
+      this.selection === 'range' &&
+      !this.locked &&
+      (event.ctrlKey || event.metaKey)
+    ) {
+      const k = event.key.toLowerCase();
+      const done =
+        k === 'z'
+          ? event.shiftKey
+            ? this.redo()
+            : this.undo()
+          : k === 'y' && this.redo();
+      if (done || k === 'z' || k === 'y') {
+        event.preventDefault();
+        return;
+      }
+    }
     const editable = !this.locked && this.inputEditable && this.allowTyping;
     const opens =
       !this.readonly &&
