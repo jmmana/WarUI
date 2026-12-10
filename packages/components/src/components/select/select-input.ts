@@ -4,6 +4,17 @@ import { add } from './select-multi.js';
 import { CREATE } from './select-types.js';
 import { SelectPopup } from './select-popup.js';
 
+const listActions: Record<string, string> = {
+  ArrowDown: 'moveNext',
+  ArrowUp: 'movePrevious',
+  PageDown: 'pageDown',
+  PageUp: 'pageUp',
+  Home: 'first',
+  End: 'last',
+  Enter: 'choose',
+  Escape: 'close',
+};
+
 /** Internal layer of `war-select`. */
 export abstract class SelectInput extends SelectPopup {
   protected choose(
@@ -98,6 +109,25 @@ export abstract class SelectInput extends SelectPopup {
       return;
     }
     if (inSearch && ['Home', 'End', ' '].includes(key)) return;
+    const action = listActions[key];
+    if (
+      action &&
+      !this.emit(
+        'key-action',
+        {
+          action,
+          key,
+          ctrlKey: event.ctrlKey,
+          shiftKey: event.shiftKey,
+          altKey: event.altKey,
+          metaKey: event.metaKey,
+        },
+        { cancelable: true },
+      )
+    ) {
+      event.preventDefault();
+      return;
+    }
     if (key === 'Escape') {
       event.stopPropagation();
       this.hide('escape');

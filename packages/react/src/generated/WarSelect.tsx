@@ -338,6 +338,12 @@ type NativeElement = HTMLElement & {
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
   scrollBehavior?: 'reposition' | 'close' | 'block';
   hideWhenClipped?: boolean;
   pendingTimeout?: number;
@@ -608,6 +614,9 @@ export interface WarSelectProps extends Omit<
   | 'density'
   | 'mobileMode'
   | 'mobileBreakpoint'
+  | 'outsideIgnore'
+  | 'returnFocus'
+  | 'loadOnOpen'
   | 'scrollBehavior'
   | 'hideWhenClipped'
   | 'pendingTimeout'
@@ -640,6 +649,7 @@ export interface WarSelectProps extends Omit<
   | 'onTypeahead'
   | 'onFilter'
   | 'onPlacementChange'
+  | 'onKeyAction'
   | 'onLoadStart'
   | 'onRequest'
   | 'onLoadMore'
@@ -967,6 +977,12 @@ export interface WarSelectProps extends Omit<
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
   scrollBehavior?: 'reposition' | 'close' | 'block';
   hideWhenClipped?: boolean;
   pendingTimeout?: number;
@@ -1029,6 +1045,16 @@ export interface WarSelectProps extends Omit<
   onFilter?: (event: CustomEvent<{ query: string; count: number }>) => void;
   onPlacementChange?: (
     event: CustomEvent<{ placement: 'top' | 'bottom' }>,
+  ) => void;
+  onKeyAction?: (
+    event: CustomEvent<{
+      action: string;
+      key: string;
+      ctrlKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+      metaKey: boolean;
+    }>,
   ) => void;
   onLoadStart?: (event: CustomEvent<{ query: string }>) => void;
   onRequest?: (
@@ -1364,6 +1390,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       density,
       mobileMode,
       mobileBreakpoint,
+      outsideIgnore,
+      returnFocus,
+      loadOnOpen,
       scrollBehavior,
       hideWhenClipped,
       pendingTimeout,
@@ -1396,6 +1425,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onTypeahead,
       onFilter,
       onPlacementChange,
+      onKeyAction,
       onLoadStart,
       onRequest,
       onLoadMore,
@@ -1763,6 +1793,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (mobileMode !== undefined) node.mobileMode = mobileMode;
       if (mobileBreakpoint !== undefined)
         node.mobileBreakpoint = mobileBreakpoint;
+      if (outsideIgnore !== undefined) node.outsideIgnore = outsideIgnore;
+      if (returnFocus !== undefined) node.returnFocus = returnFocus;
+      if (loadOnOpen !== undefined) node.loadOnOpen = loadOnOpen;
       if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
       if (hideWhenClipped !== undefined) node.hideWhenClipped = hideWhenClipped;
       if (pendingTimeout !== undefined) node.pendingTimeout = pendingTimeout;
@@ -1921,6 +1954,19 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         );
       };
       node.addEventListener('war-placement-change', handleonPlacementChange);
+      const handleonKeyAction = (event: Event) => {
+        onKeyAction?.(
+          event as CustomEvent<{
+            action: string;
+            key: string;
+            ctrlKey: boolean;
+            shiftKey: boolean;
+            altKey: boolean;
+            metaKey: boolean;
+          }>,
+        );
+      };
+      node.addEventListener('war-key-action', handleonKeyAction);
       const handleonLoadStart = (event: Event) => {
         onLoadStart?.(event as CustomEvent<{ query: string }>);
       };
@@ -2157,6 +2203,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
           'war-placement-change',
           handleonPlacementChange,
         );
+        node.removeEventListener('war-key-action', handleonKeyAction);
         node.removeEventListener('war-load-start', handleonLoadStart);
         node.removeEventListener('war-request', handleonRequest);
         node.removeEventListener('war-load-more', handleonLoadMore);

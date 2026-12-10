@@ -36,7 +36,11 @@ export abstract class SelectPopup extends SelectQuery {
     window.addEventListener('touchmove', this.onBlockScroll, {
       passive: false,
     });
-    if (this.loader && !this.warmed) this.load(this.appliedQuery);
+    const kept =
+      this.loadOnOpen === 'once' &&
+      this.loaded !== undefined &&
+      !this.loadFailed;
+    if (this.loader && !this.warmed && !kept) this.load(this.appliedQuery);
     this.warmed = false;
     if (this.searching)
       void this.updateComplete.then(() =>
@@ -58,7 +62,14 @@ export abstract class SelectPopup extends SelectQuery {
   }
 
   protected readonly onOutside = (event: Event): void => {
-    if (!event.composedPath().includes(this)) this.hide('outside');
+    const path = event.composedPath();
+    if (path.includes(this)) return;
+    const ignored = this.outsideIgnore.some((entry) =>
+      typeof entry === 'string'
+        ? path.some((node) => node instanceof Element && node.matches(entry))
+        : path.includes(entry),
+    );
+    if (!ignored) this.hide('outside');
   };
 
   protected readonly onScroll = (event: Event): void => {

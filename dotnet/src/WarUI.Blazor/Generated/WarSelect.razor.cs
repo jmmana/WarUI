@@ -18,6 +18,7 @@ public sealed record WarSelectDismissDetail([property: JsonPropertyName("reason"
 public sealed record WarSelectActionDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("query")] string Query);
 public sealed record WarSelectTypeaheadDetail([property: JsonPropertyName("buffer")] string Buffer);
 public sealed record WarSelectFilterDetail([property: JsonPropertyName("query")] string Query, [property: JsonPropertyName("count")] double Count);
+public sealed record WarSelectKeyActionDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("ctrlKey")] bool CtrlKey, [property: JsonPropertyName("shiftKey")] bool ShiftKey, [property: JsonPropertyName("altKey")] bool AltKey, [property: JsonPropertyName("metaKey")] bool MetaKey);
 public sealed record WarSelectLoadStartDetail([property: JsonPropertyName("query")] string Query);
 public sealed record WarSelectLoadMoreDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("count")] double Count);
 public sealed record WarSelectBeforeCreateDetail([property: JsonPropertyName("text")] string Text);
@@ -298,6 +299,9 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public JsonElement? OutsideIgnore { get; set; }
+    [Parameter] public JsonElement? ReturnFocus { get; set; }
+    [Parameter] public string? LoadOnOpen { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
     [Parameter] public bool? HideWhenClipped { get; set; }
     [Parameter] public double? PendingTimeout { get; set; }
@@ -330,6 +334,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarSelectTypeaheadDetail> OnTypeahead { get; set; }
     [Parameter] public EventCallback<WarSelectFilterDetail> OnFilter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPlacementChange { get; set; }
+    [Parameter] public EventCallback<WarSelectKeyActionDetail> OnKeyAction { get; set; }
     [Parameter] public EventCallback<WarSelectLoadStartDetail> OnLoadStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public EventCallback<WarSelectLoadMoreDetail> OnLoadMore { get; set; }
@@ -537,6 +542,7 @@ public partial class WarSelect : IAsyncDisposable
         ["density"] = Density,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["load-on-open"] = LoadOnOpen,
         ["scroll-behavior"] = ScrollBehavior,
         ["hide-when-clipped"] = HideWhenClipped,
         ["pending-timeout"] = PendingTimeout,
@@ -579,6 +585,7 @@ public partial class WarSelect : IAsyncDisposable
                 ["war-typeahead"] = nameof(ReceiveOnTypeahead),
                 ["war-filter"] = nameof(ReceiveOnFilter),
                 ["war-placement-change"] = nameof(ReceiveOnPlacementChange),
+                ["war-key-action"] = nameof(ReceiveOnKeyAction),
                 ["war-load-start"] = nameof(ReceiveOnLoadStart),
                 ["war-request"] = nameof(ReceiveOnRequest),
                 ["war-load-more"] = nameof(ReceiveOnLoadMore),
@@ -881,6 +888,9 @@ public partial class WarSelect : IAsyncDisposable
             ["density"] = Density,
             ["mobileMode"] = MobileMode,
             ["mobileBreakpoint"] = MobileBreakpoint,
+            ["outsideIgnore"] = OutsideIgnore,
+            ["returnFocus"] = ReturnFocus,
+            ["loadOnOpen"] = LoadOnOpen,
             ["scrollBehavior"] = ScrollBehavior,
             ["hideWhenClipped"] = HideWhenClipped,
             ["pendingTimeout"] = PendingTimeout,
@@ -1059,6 +1069,12 @@ public partial class WarSelect : IAsyncDisposable
     public async Task ReceiveOnPlacementChange(JsonElement detail)
     {
         await OnPlacementChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKeyAction(WarSelectKeyActionDetail detail)
+    {
+        await OnKeyAction.InvokeAsync(detail);
     }
 
     [JSInvokable]

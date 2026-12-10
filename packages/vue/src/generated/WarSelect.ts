@@ -335,6 +335,12 @@ type NativeElement = HTMLElement & {
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
   scrollBehavior?: 'reposition' | 'close' | 'block';
   hideWhenClipped?: boolean;
   pendingTimeout?: number;
@@ -945,6 +951,17 @@ export const WarSelect = defineComponent({
       type: null as unknown as PropType<'dropdown' | 'sheet' | 'fullscreen'>,
     },
     mobileBreakpoint: Number,
+    outsideIgnore: {
+      type: null as unknown as PropType<readonly (string | Element)[]>,
+    },
+    returnFocus: {
+      type: null as unknown as PropType<
+        | boolean
+        | HTMLElement
+        | ((reason: string) => HTMLElement | null | undefined)
+      >,
+    },
+    loadOnOpen: { type: null as unknown as PropType<'always' | 'once'> },
     scrollBehavior: {
       type: null as unknown as PropType<'reposition' | 'close' | 'block'>,
     },
@@ -1020,6 +1037,16 @@ export const WarSelect = defineComponent({
       event instanceof CustomEvent,
     'placement-change': (event: CustomEvent<{ placement: 'top' | 'bottom' }>) =>
       event instanceof CustomEvent,
+    'key-action': (
+      event: CustomEvent<{
+        action: string;
+        key: string;
+        ctrlKey: boolean;
+        shiftKey: boolean;
+        altKey: boolean;
+        metaKey: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
     'load-start': (event: CustomEvent<{ query: string }>) =>
       event instanceof CustomEvent,
     request: (
@@ -1550,6 +1577,11 @@ export const WarSelect = defineComponent({
         if (props.mobileMode !== undefined) node.mobileMode = props.mobileMode;
         if (props.mobileBreakpoint !== undefined)
           node.mobileBreakpoint = props.mobileBreakpoint;
+        if (props.outsideIgnore !== undefined)
+          node.outsideIgnore = props.outsideIgnore;
+        if (props.returnFocus !== undefined)
+          node.returnFocus = props.returnFocus;
+        if (props.loadOnOpen !== undefined) node.loadOnOpen = props.loadOnOpen;
         if (props.scrollBehavior !== undefined)
           node.scrollBehavior = props.scrollBehavior;
         if (props.hideWhenClipped !== undefined)
@@ -1697,6 +1729,18 @@ export const WarSelect = defineComponent({
             event: CustomEvent<{ placement: 'top' | 'bottom' }>,
           ) => {
             emit('placement-change', event);
+          },
+          'on:war-key-action': (
+            event: CustomEvent<{
+              action: string;
+              key: string;
+              ctrlKey: boolean;
+              shiftKey: boolean;
+              altKey: boolean;
+              metaKey: boolean;
+            }>,
+          ) => {
+            emit('key-action', event);
           },
           'on:war-load-start': (event: CustomEvent<{ query: string }>) => {
             emit('load-start', event);

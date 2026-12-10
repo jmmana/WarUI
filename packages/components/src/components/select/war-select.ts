@@ -83,6 +83,7 @@ export type {
  * @fires {CustomEvent<{ buffer: string }>} war-typeahead - The type-ahead word changed.
  * @fires {CustomEvent<{ query: string, count: number }>} war-filter - Local filtering ran.
  * @fires {CustomEvent<{ placement: 'top' | 'bottom' }>} war-placement-change - The list flipped to the other side of the trigger.
+ * @fires {CustomEvent<{ action: string, key: string, ctrlKey: boolean, shiftKey: boolean, altKey: boolean, metaKey: boolean }>} war-key-action - Cancelable, before a list key such as ArrowDown or Home acts.
  * @fires {CustomEvent<{ query: string }>} war-load-start - The loader was called.
  * @fires {CustomEvent<{ stage: string, query: string, duration: number, attempt: number, count?: number, error?: unknown }>} war-request - A loader request changed stage: start, success, error, cancel, cache-hit, retry or revalidate.
  * @fires {CustomEvent<{ page: number, count: number }>} war-load-more - A further page arrived.
@@ -241,6 +242,7 @@ export class WarSelect extends SelectPersist {
     );
     if (!allowed) return;
     this.open = false;
+    this.closeReason = reason;
     this.takeQuery(reason);
     this.settleDraft(reason);
     this.apply(false);

@@ -340,6 +340,12 @@ type NativeElement = HTMLElement & {
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
   scrollBehavior?: 'reposition' | 'close' | 'block';
   hideWhenClipped?: boolean;
   pendingTimeout?: number;
@@ -388,6 +394,7 @@ type NativeElement = HTMLElement & {
       (war-typeahead)="handleonTypeahead($event)"
       (war-filter)="handleonFilter($event)"
       (war-placement-change)="handleonPlacementChange($event)"
+      (war-key-action)="handleonKeyAction($event)"
       (war-load-start)="handleonLoadStart($event)"
       (war-request)="handleonRequest($event)"
       (war-load-more)="handleonLoadMore($event)"
@@ -777,6 +784,11 @@ export class WarSelect implements ControlValueAccessor {
   readonly density = input<'default' | 'compact' | 'comfortable'>();
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
+  readonly outsideIgnore = input<readonly (string | Element)[]>();
+  readonly returnFocus = input<
+    boolean | HTMLElement | ((reason: string) => HTMLElement | null | undefined)
+  >();
+  readonly loadOnOpen = input<'always' | 'once'>();
   readonly scrollBehavior = input<'reposition' | 'close' | 'block'>();
   readonly hideWhenClipped = input<boolean>();
   readonly pendingTimeout = input<number>();
@@ -829,6 +841,16 @@ export class WarSelect implements ControlValueAccessor {
     output<CustomEvent<{ query: string; count: number }>>();
   readonly placementChange =
     output<CustomEvent<{ placement: 'top' | 'bottom' }>>();
+  readonly keyAction = output<
+    CustomEvent<{
+      action: string;
+      key: string;
+      ctrlKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+      metaKey: boolean;
+    }>
+  >();
   readonly loadStart = output<CustomEvent<{ query: string }>>();
   readonly request = output<
     CustomEvent<{
@@ -1488,6 +1510,12 @@ export class WarSelect implements ControlValueAccessor {
       const mobileBreakpoint = this.mobileBreakpoint();
       if (mobileBreakpoint !== undefined)
         control.mobileBreakpoint = mobileBreakpoint;
+      const outsideIgnore = this.outsideIgnore();
+      if (outsideIgnore !== undefined) control.outsideIgnore = outsideIgnore;
+      const returnFocus = this.returnFocus();
+      if (returnFocus !== undefined) control.returnFocus = returnFocus;
+      const loadOnOpen = this.loadOnOpen();
+      if (loadOnOpen !== undefined) control.loadOnOpen = loadOnOpen;
       const scrollBehavior = this.scrollBehavior();
       if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
       const hideWhenClipped = this.hideWhenClipped();
@@ -1725,6 +1753,19 @@ export class WarSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ placement: 'top' | 'bottom' }>;
 
     this.placementChange.emit(customEvent);
+  }
+
+  protected handleonKeyAction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      action: string;
+      key: string;
+      ctrlKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+      metaKey: boolean;
+    }>;
+
+    this.keyAction.emit(customEvent);
   }
 
   protected handleonLoadStart(event: Event): void {

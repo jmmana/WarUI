@@ -43,6 +43,8 @@ export abstract class SelectQuery extends SelectSource {
 
   /** The first load started before the list opened. */
   protected warmed = false;
+  /** Why the list closed last. */
+  protected closeReason = 'api';
 
   protected get searching(): boolean {
     return this.searchable || this.creatable || this.freeText;

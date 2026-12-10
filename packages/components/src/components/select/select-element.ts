@@ -154,6 +154,9 @@ export abstract class SelectElement extends WarElement {
     mobileMode: { attribute: 'mobile-mode' },
     mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
     scrollBehavior: { attribute: 'scroll-behavior' },
+    outsideIgnore: { attribute: false },
+    returnFocus: { attribute: false },
+    loadOnOpen: { attribute: 'load-on-open' },
     hideWhenClipped: { type: Boolean, attribute: 'hide-when-clipped' },
     hostLabel: { attribute: 'aria-label' },
     labelledBy: { attribute: 'aria-labelledby' },
@@ -358,6 +361,15 @@ export abstract class SelectElement extends WarElement {
   declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen';
   declare mobileBreakpoint: number;
   /** What page scrolling does while the list is open. */
+  /** Elements or selectors whose clicks do not count as outside. */
+  declare outsideIgnore: readonly (string | Element)[];
+  /** Where focus goes after the list closes: true (trigger), false, an element or a function. */
+  declare returnFocus:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  /** `once` keeps the first loaded list instead of loading on every open. */
+  declare loadOnOpen: 'always' | 'once';
   declare scrollBehavior: 'reposition' | 'close' | 'block';
   /** Closes the list when scrolling clips the trigger out of view. */
   declare hideWhenClipped: boolean;
@@ -528,6 +540,9 @@ export abstract class SelectElement extends WarElement {
       mobileMode: 'dropdown',
       mobileBreakpoint: 640,
       scrollBehavior: 'reposition',
+      outsideIgnore: [],
+      returnFocus: true,
+      loadOnOpen: 'always',
       hideWhenClipped: false,
       notice: '',
       expandedTags: false,

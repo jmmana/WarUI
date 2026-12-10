@@ -165,7 +165,11 @@ export abstract class SelectBehaviour extends SelectDisplay {
 
   protected override focusTrigger(): void {
     this.returning = true;
-    super.focusTrigger();
+    const rule = this.returnFocus;
+    if (this.shown || rule === true) super.focusTrigger();
+    else if (typeof rule === 'function')
+      (rule(this.closeReason) ?? undefined)?.focus();
+    else if (rule) rule.focus();
     this.returning = false;
   }
 
