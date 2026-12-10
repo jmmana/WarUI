@@ -33,6 +33,7 @@ export type { WarDateTimePickerYearRange } from './header-dropdowns.js';
 export type {
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
+  WarDateTimePickerPeriodCellContext,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
 } from './cell-content.js';

@@ -10,6 +10,19 @@ export interface WarDateTimePickerCellContext {
   isSelected: boolean;
   isDisabled: boolean;
   isAdjacent: boolean;
+  /** Where the day sits in the picked range (range selection only). */
+  rangePosition?: 'start' | 'middle' | 'end';
+  locale: string;
+  dir: 'ltr' | 'rtl';
+}
+
+/** What a month or year cell template receives. */
+export interface WarDateTimePickerPeriodCellContext {
+  view: 'month' | 'year';
+  date: Date;
+  label: string;
+  isCurrent: boolean;
+  isSelected: boolean;
 }
 
 export interface WarDateTimePickerBadge {

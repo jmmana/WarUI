@@ -14,6 +14,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerPeriodCellContext,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -449,6 +450,10 @@ type NativeElement = HTMLElement & {
   slotStyles?: Record<string, string> | undefined;
   renderDayCell?:
     ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
+  renderYearCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
   getCellDescription?:
     ((context: WarDateTimePickerCellContext) => string) | undefined;
   dayBadges?: WarDateTimePickerBadge[] | undefined;
@@ -819,6 +824,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'classNames'
   | 'slotStyles'
   | 'renderDayCell'
+  | 'renderMonthCell'
+  | 'renderYearCell'
   | 'getCellDescription'
   | 'dayBadges'
   | 'badgeMax'
@@ -1264,6 +1271,10 @@ export interface WarDateTimePickerProps extends Omit<
   slotStyles?: Record<string, string> | undefined;
   renderDayCell?:
     ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
+  renderYearCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
   getCellDescription?:
     ((context: WarDateTimePickerCellContext) => string) | undefined;
   dayBadges?: WarDateTimePickerBadge[] | undefined;
@@ -1699,6 +1710,8 @@ export const WarDateTimePicker = forwardRef<
     classNames,
     slotStyles,
     renderDayCell,
+    renderMonthCell,
+    renderYearCell,
     getCellDescription,
     dayBadges,
     badgeMax,
@@ -2167,6 +2180,8 @@ export const WarDateTimePicker = forwardRef<
     if (classNames !== undefined) node.classNames = classNames;
     if (slotStyles !== undefined) node.slotStyles = slotStyles;
     if (renderDayCell !== undefined) node.renderDayCell = renderDayCell;
+    if (renderMonthCell !== undefined) node.renderMonthCell = renderMonthCell;
+    if (renderYearCell !== undefined) node.renderYearCell = renderYearCell;
     if (getCellDescription !== undefined)
       node.getCellDescription = getCellDescription;
     if (dayBadges !== undefined) node.dayBadges = dayBadges;

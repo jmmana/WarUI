@@ -367,6 +367,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public JsonElement? SlotStyles { get; set; }
     [Parameter] public JsonElement? RenderDayCell { get; set; }
+    [Parameter] public JsonElement? RenderMonthCell { get; set; }
+    [Parameter] public JsonElement? RenderYearCell { get; set; }
     [Parameter] public JsonElement? GetCellDescription { get; set; }
     [Parameter] public JsonElement? DayBadges { get; set; }
     [Parameter] public JsonElement? BadgeMax { get; set; }
@@ -959,6 +961,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["classNames"] = ClassNames,
             ["slotStyles"] = SlotStyles,
             ["renderDayCell"] = RenderDayCell,
+            ["renderMonthCell"] = RenderMonthCell,
+            ["renderYearCell"] = RenderYearCell,
             ["getCellDescription"] = GetCellDescription,
             ["dayBadges"] = DayBadges,
             ["badgeMax"] = BadgeMax,

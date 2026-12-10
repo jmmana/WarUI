@@ -164,6 +164,7 @@ import {
   cellMarks,
   type WarDateTimePickerBadge,
   type WarDateTimePickerCellContext,
+  type WarDateTimePickerPeriodCellContext,
   type WarDateTimePickerIndicator,
   type WarDateTimePickerIndicatorCategory,
 } from './cell-content.js';
@@ -590,6 +591,8 @@ export class WarDateTimePicker extends WarElement {
     slotStyles: { attribute: false },
     dayStyle: { attribute: false },
     renderDayCell: { attribute: false },
+    renderMonthCell: { attribute: false },
+    renderYearCell: { attribute: false },
     getCellDescription: { attribute: false },
     dayBadges: { attribute: false },
     badgeMax: { type: Number, attribute: 'badge-max' },
@@ -1894,6 +1897,12 @@ export class WarDateTimePicker extends WarElement {
   declare renderDayCell:
     ((context: WarDateTimePickerCellContext) => unknown) | undefined;
   /** Extra accessible description of a day, such as its price. */
+  /** Replaces the content of a month cell in the month view. */
+  declare renderMonthCell:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
+  /** Replaces the content of a year cell in the year view. */
+  declare renderYearCell:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
   declare getCellDescription:
     ((context: WarDateTimePickerCellContext) => string) | undefined;
   declare dayBadges: WarDateTimePickerBadge[] | undefined;
@@ -6188,6 +6197,9 @@ export class WarDateTimePicker extends WarElement {
             isSelected: selected,
             isDisabled: disabled || !!reason,
             isAdjacent: outside,
+            ...(ranged?.part ? { rangePosition: ranged.part } : {}),
+            locale: this.formatLocale ?? 'en',
+            dir: this.direction,
           }
         : undefined;
     const described = [
@@ -6262,7 +6274,7 @@ export class WarDateTimePicker extends WarElement {
         this.pickCell(view, wall, event);
       }}
     >
-      ${this.cellBody(label, context, view === 'day' ? isoDay(wall) : undefined)}${marks?.content}${
+      ${this.periodBody(view, wall, label, selected, today) ?? this.cellBody(label, context, view === 'day' ? isoDay(wall) : undefined)}${marks?.content}${
         view === 'day' && this.secondaryCalendar
           ? html`<span class="second" aria-hidden="true"
               >${otherCalendarDay(wall, this.secondaryCalendar, this.textLocale)}</span
@@ -6270,6 +6282,33 @@ export class WarDateTimePicker extends WarElement {
           : nothing
       }
     </button>`;
+  }
+
+  private periodBody(
+    view: ViewName,
+    wall: number,
+    label: string,
+    isSelected: boolean,
+    isCurrent: boolean,
+  ): unknown {
+    const render =
+      view === 'month'
+        ? this.renderMonthCell
+        : view === 'year'
+          ? this.renderYearCell
+          : undefined;
+    if (!render) return undefined;
+    try {
+      return render({
+        view: view as 'month' | 'year',
+        date: new Date(wall),
+        label,
+        isCurrent,
+        isSelected,
+      });
+    } catch {
+      return undefined;
+    }
   }
 
   private cellBody(

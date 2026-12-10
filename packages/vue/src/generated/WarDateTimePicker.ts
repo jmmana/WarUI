@@ -13,6 +13,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerPeriodCellContext,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -446,6 +447,10 @@ type NativeElement = HTMLElement & {
   slotStyles?: Record<string, string> | undefined;
   renderDayCell?:
     ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
+  renderYearCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
   getCellDescription?:
     ((context: WarDateTimePickerCellContext) => string) | undefined;
   dayBadges?: WarDateTimePickerBadge[] | undefined;
@@ -1341,6 +1346,16 @@ export const WarDateTimePicker = defineComponent({
         ((context: WarDateTimePickerCellContext) => unknown) | undefined
       >,
     },
+    renderMonthCell: {
+      type: null as unknown as PropType<
+        ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined
+      >,
+    },
+    renderYearCell: {
+      type: null as unknown as PropType<
+        ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined
+      >,
+    },
     getCellDescription: {
       type: null as unknown as PropType<
         ((context: WarDateTimePickerCellContext) => string) | undefined
@@ -2042,6 +2057,10 @@ export const WarDateTimePicker = defineComponent({
         if (props.slotStyles !== undefined) node.slotStyles = props.slotStyles;
         if (props.renderDayCell !== undefined)
           node.renderDayCell = props.renderDayCell;
+        if (props.renderMonthCell !== undefined)
+          node.renderMonthCell = props.renderMonthCell;
+        if (props.renderYearCell !== undefined)
+          node.renderYearCell = props.renderYearCell;
         if (props.getCellDescription !== undefined)
           node.getCellDescription = props.getCellDescription;
         if (props.dayBadges !== undefined) node.dayBadges = props.dayBadges;

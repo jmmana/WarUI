@@ -24,6 +24,7 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerPeriodCellContext,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -451,6 +452,10 @@ type NativeElement = HTMLElement & {
   slotStyles?: Record<string, string> | undefined;
   renderDayCell?:
     ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  renderMonthCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
+  renderYearCell?:
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined;
   getCellDescription?:
     ((context: WarDateTimePickerCellContext) => string) | undefined;
   dayBadges?: WarDateTimePickerBadge[] | undefined;
@@ -1003,6 +1008,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly slotStyles = input<Record<string, string> | undefined>();
   readonly renderDayCell = input<
     ((context: WarDateTimePickerCellContext) => unknown) | undefined
+  >();
+  readonly renderMonthCell = input<
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined
+  >();
+  readonly renderYearCell = input<
+    ((context: WarDateTimePickerPeriodCellContext) => unknown) | undefined
   >();
   readonly getCellDescription = input<
     ((context: WarDateTimePickerCellContext) => string) | undefined
@@ -1874,6 +1885,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (slotStyles !== undefined) control.slotStyles = slotStyles;
       const renderDayCell = this.renderDayCell();
       if (renderDayCell !== undefined) control.renderDayCell = renderDayCell;
+      const renderMonthCell = this.renderMonthCell();
+      if (renderMonthCell !== undefined)
+        control.renderMonthCell = renderMonthCell;
+      const renderYearCell = this.renderYearCell();
+      if (renderYearCell !== undefined) control.renderYearCell = renderYearCell;
       const getCellDescription = this.getCellDescription();
       if (getCellDescription !== undefined)
         control.getCellDescription = getCellDescription;
