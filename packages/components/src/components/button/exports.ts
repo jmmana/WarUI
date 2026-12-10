@@ -93,10 +93,14 @@ export {
   waitForButtonIdle,
 } from './button-testing.js';
 export {
+  buildThemeCss,
   delegateWarButtons,
+  warTailwindPreset,
   warTokens,
   warVar,
   type WarButtonTokenPath,
+  type WarButtonThemeDefinition,
+  type WarTailwindPreset,
 } from './button-tooling.js';
 export {
   BUTTON_STRINGS,

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { clickWarButtonAndAwaitIdle } from './button-testing.js';
 import { buttonIconCount, hasButtonIcon } from './button-icons.js';
+import { buildThemeCss, warTailwindPreset } from './button-tooling.js';
 import { WarButton } from './war-button.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -57,4 +58,37 @@ test('A11-F12 failing loader emits one icon-error and leaves the space', async (
       ?.querySelector('[part=icon]')
       ?.hasAttribute('data-icon-pending'),
   ).toBe(true);
+});
+
+test('A10-F20 a theme compiles to static custom properties for each selector style', () => {
+  const theme = {
+    name: 'brand',
+    tokens: { fill: 'var(--brand)', radius: '0.5rem' },
+    dark: { fill: 'var(--brand-dark)' },
+  };
+  const root = buildThemeCss(theme);
+  expect(root).toContain(':root {');
+  expect(root).toContain('--war-button-fill: var(--brand);');
+  expect(root).toContain('@media (prefers-color-scheme: dark)');
+  expect(buildThemeCss(theme, { selector: 'data-attribute' })).toContain(
+    "[data-war-theme='brand'] {",
+  );
+  expect(
+    buildThemeCss(theme, { selector: 'class', includeDark: false }),
+  ).not.toContain('@media');
+  expect(buildThemeCss({ name: 'x', tokens: {} })).toBe('');
+});
+
+test('A10-F17 the Tailwind preset maps tokens and adds attribute variants', () => {
+  const preset = warTailwindPreset(['danger']);
+  expect(preset.theme.extend.colors['war-primary']).toBe(
+    'var(--war-color-primary)',
+  );
+  const variants = new Map<string, string>();
+  preset.plugins[0]!({
+    addVariant: (name, selector) => variants.set(name, selector),
+  });
+  expect(variants.get('war-loading')).toBe("&[data-war-state='loading']");
+  expect(variants.get('war-intent-danger')).toBe("&[intent='danger']");
+  expect(variants.has('war-intent-info')).toBe(false);
 });
