@@ -27,3 +27,13 @@ export type {
   WarDrawerDragRegion,
   WarDrawerSwipeDetail,
 } from './drawer-swipe.js';
+export {
+  createDrawer,
+  createDrawerMachine,
+  type WarDrawerHeadless,
+  type WarDrawerHeadlessOptions,
+  type WarDrawerMachine,
+  type WarDrawerMachineEvent,
+  type WarDrawerMachineSnapshot,
+  type WarDrawerMachineState,
+} from './drawer-machine.js';
