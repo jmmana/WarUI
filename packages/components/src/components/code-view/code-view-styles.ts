@@ -328,6 +328,48 @@ export const codeViewStyles = css`
   mark.m-xhl {
     background: var(--war-color-info-container);
   }
+  mark.m-occ {
+    background: var(--war-color-info-container);
+    outline: 1px solid var(--war-color-info);
+    text-decoration: underline;
+  }
+  .line-widget {
+    padding: var(--war-space-xs, 0.25rem) var(--war-space-sm, 0.5rem);
+    margin-inline-start: var(--war-code-view-gutter-width, 3rem);
+    border-inline-start: 2px solid var(--war-color-border-subtle);
+    font-family: var(--war-font-family-sans, inherit);
+    font-size: var(--war-font-size-sm, 0.875rem);
+    white-space: normal;
+  }
+  .inlay::before {
+    content: attr(data-hint);
+    font-size: 0.8em;
+    font-style: italic;
+    margin-inline: 0.25em;
+    padding-inline: 0.25em;
+    border: 1px dotted var(--war-color-border-subtle);
+    border-radius: 2px;
+    color: var(--war-code-view-gutter-color, var(--war-color-neutral));
+    user-select: none;
+  }
+  .callout-marker {
+    margin-inline-start: var(--war-space-sm, 0.5rem);
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .callout-marker::before {
+    content: attr(data-n);
+  }
+  .callout-legend {
+    margin: 0;
+    padding: var(--war-space-sm, 0.5rem) var(--war-space-lg, 1.5rem);
+    font-size: var(--war-font-size-sm, 0.875rem);
+  }
+  .callout-legend li:focus {
+    outline: 2px solid var(--war-color-focus-ring);
+  }
   mark.m-term {
     background: var(--war-color-neutral-container);
   }
