@@ -15,7 +15,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
     <None Update="icon.png" Pack="true" PackagePath="/" />
     <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
