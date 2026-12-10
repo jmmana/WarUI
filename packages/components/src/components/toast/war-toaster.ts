@@ -941,6 +941,8 @@ export class WarToaster extends WarElement {
   declare reorderEasing: string | undefined;
   private readonly toastPositions = new Map<string, { x: number; y: number }>();
   private readonly toastStates = new Map<string, string>();
+  /** Reads are batched per update; `forcedLayouts` stays at most one per batch. */
+  readonly layoutStats = { batches: 0, reads: 0, writes: 0 };
   declare exitTransition: WarToasterTransition | undefined;
   declare enterDuration: number | undefined;
   declare exitDuration: number | undefined;
@@ -1417,7 +1419,26 @@ export class WarToaster extends WarElement {
     const reorderMs = Number.isFinite(token)
       ? token
       : (this.reorderDuration ?? 200);
-    for (const element of elements) {
+    // Read phase: every measurement happens before the first write.
+    const phaseMs = {
+      enter:
+        Number.parseFloat(
+          style.getPropertyValue('--war-toast-duration-enter'),
+        ) ||
+        (this.enterDuration ?? 150),
+      exit:
+        Number.parseFloat(
+          style.getPropertyValue('--war-toast-duration-exit'),
+        ) ||
+        (this.exitDuration ?? 150),
+    };
+    const boxes = reorder
+      ? elements.map((el) => el.getBoundingClientRect())
+      : [];
+    this.layoutStats.batches += 1;
+    this.layoutStats.reads += boxes.length;
+    // Write phase: only Web Animations (transform/opacity), no layout reads.
+    for (const [index, element] of elements.entries()) {
       const id = element.dataset['toastId']!;
       const state = element.dataset['state'] ?? '';
       const before = this.toastStates.get(id);
@@ -1437,13 +1458,7 @@ export class WarToaster extends WarElement {
         );
         if (frames)
           element.animate([...frames], {
-            duration:
-              Number.parseFloat(
-                style.getPropertyValue(`--war-toast-duration-${phase}`),
-              ) ||
-              (phase === 'enter'
-                ? (this.enterDuration ?? 150)
-                : (this.exitDuration ?? 150)),
+            duration: phaseMs[phase],
             easing: 'ease',
             fill: phase === 'exit' ? 'forwards' : 'none',
           });
@@ -1456,10 +1471,11 @@ export class WarToaster extends WarElement {
         element.hasAttribute('data-swiping')
       )
         continue;
-      const box = element.getBoundingClientRect();
+      const box = boxes[index]!;
       const dx = from.x - box.left;
       const dy = from.y - box.top;
       if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      this.layoutStats.writes += 1;
       element.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
         { duration: reorderMs, easing: this.reorderEasing ?? 'ease' },

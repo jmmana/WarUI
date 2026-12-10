@@ -248,3 +248,40 @@ export {
   type WarToasterObscureStrategy,
   type WarToastRect,
 } from './toast-focus.js';
+export {
+  scheduleToastTask,
+  yieldToMain,
+  runInChunks,
+  type WarToastTaskPriority,
+  type WarToastChunkOptions,
+} from './toast-scheduler.js';
+export { createToastPool, type WarToastPool } from './toast-pool.js';
+export {
+  mountToasterLazily,
+  type WarToastLazyOptions,
+  type WarToastLazyMount,
+} from './toast-lazy.js';
+export {
+  renderToastHtml,
+  hydrateServerToasts,
+  type WarToastServerMessage,
+} from './toast-ssr.js';
+export {
+  startToastPerfMonitor,
+  type WarToastPerfSample,
+  type WarToastPerfMonitor,
+  type WarToastPerfOptions,
+} from './toast-perf.js';
+export {
+  runToastBenchmark,
+  checkToastBenchmark,
+  TOAST_BENCHMARK_THRESHOLDS,
+  type WarToastBenchmarkScenario,
+  type WarToastBenchmarkResult,
+  type WarToastBenchmarkThresholds,
+} from './toast-benchmark.js';
+export {
+  toastSizeBudget,
+  toastSizeFor,
+  type WarToastModuleBudget,
+} from './toast-budget.js';
