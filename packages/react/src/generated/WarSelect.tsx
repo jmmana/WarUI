@@ -274,6 +274,8 @@ type NativeElement = HTMLElement & {
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
+  floatingLabel?: boolean;
+  reserveMessage?: boolean;
   stickyGroups?: boolean;
   multiple?: boolean;
   maxSelected?: number;
@@ -546,6 +548,8 @@ export interface WarSelectProps extends Omit<
   | 'status'
   | 'labelPosition'
   | 'fullWidth'
+  | 'floatingLabel'
+  | 'reserveMessage'
   | 'stickyGroups'
   | 'multiple'
   | 'maxSelected'
@@ -879,6 +883,8 @@ export interface WarSelectProps extends Omit<
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
+  floatingLabel?: boolean;
+  reserveMessage?: boolean;
   stickyGroups?: boolean;
   multiple?: boolean;
   maxSelected?: number;
@@ -1265,6 +1271,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       status,
       labelPosition,
       fullWidth,
+      floatingLabel,
+      reserveMessage,
       stickyGroups,
       multiple,
       maxSelected,
@@ -1643,6 +1651,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (status !== undefined) node.status = status;
       if (labelPosition !== undefined) node.labelPosition = labelPosition;
       if (fullWidth !== undefined) node.fullWidth = fullWidth;
+      if (floatingLabel !== undefined) node.floatingLabel = floatingLabel;
+      if (reserveMessage !== undefined) node.reserveMessage = reserveMessage;
       if (stickyGroups !== undefined) node.stickyGroups = stickyGroups;
       if (multiple !== undefined) node.multiple = multiple;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;
