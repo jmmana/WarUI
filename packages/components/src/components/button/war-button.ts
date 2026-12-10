@@ -35,7 +35,11 @@ import {
   firstStrongDirection,
   localeDirection,
 } from './button-intl.js';
-import { renderButtonStartGraphic } from './button-icons.js';
+import {
+  hasButtonIcon,
+  registerButtonIcons,
+  renderButtonStartGraphic,
+} from './button-icons.js';
 import {
   buttonContentStyles,
   buttonLiveRegion,
@@ -547,6 +551,7 @@ export class WarButton extends WarElement {
     iconGap: { attribute: 'icon-gap' },
     iconMirror: { type: Boolean, attribute: 'icon-mirror' },
     iconStates: { type: Object, attribute: 'icon-states' },
+    iconLoader: { attribute: false },
     iconPressed: { attribute: 'icon-pressed' },
     descriptionPlacement: {
       attribute: 'description-placement',
@@ -837,6 +842,26 @@ export class WarButton extends WarElement {
   declare iconMirror: boolean;
   /** Icons per state: `default`, `pressed`, `loading`, `success`, `error`. */
   declare iconStates: Record<string, string> | undefined;
+  /** Fetches the SVG path data of an icon name that is not registered yet. */
+  declare iconLoader: ((name: string) => Promise<string>) | undefined;
+  private readonly iconRequests = new Set<string>();
+
+  private awaitingIcon(name: string | undefined): boolean {
+    return !!name && !!this.iconLoader && !hasButtonIcon(name);
+  }
+
+  private requestIcon(name: string | undefined): void {
+    if (!name || !this.iconLoader || hasButtonIcon(name)) return;
+    if (this.iconRequests.has(name)) return;
+    this.iconRequests.add(name);
+    this.iconLoader(name).then(
+      (path) => {
+        registerButtonIcons({ [name]: path });
+        this.requestUpdate();
+      },
+      (error: unknown) => this.emit('icon-error', { name, error }),
+    );
+  }
   declare iconPressed: string | undefined;
   declare descriptionPlacement: 'below' | 'hidden' | undefined;
   declare describeDescription: boolean;
@@ -2992,11 +3017,15 @@ export class WarButton extends WarElement {
   }
 
   private wrapIcon(graphic: unknown, name: string | undefined): unknown {
-    if (graphic === nothing || !name) return graphic;
+    if (!name) return graphic;
+    const pending =
+      graphic === nothing && !!this.iconLoader && !hasButtonIcon(name);
+    if (graphic === nothing && !pending) return graphic;
     const decorative = this.iconDecorative;
     return html`<span
       part="icon"
       data-icon=${name}
+      ?data-icon-pending=${pending}
       ?data-icon-mirror=${this.iconMirror}
       role=${ifDefined(decorative ? undefined : 'img')}
       aria-label=${ifDefined(decorative ? undefined : this.iconLabel)}
@@ -3386,6 +3415,8 @@ export class WarButton extends WarElement {
       this.startIcon ??
       (shorthandEnd ? undefined : this.icon);
     const endName = this.iconEnd ?? (shorthandEnd ? this.icon : undefined);
+    this.requestIcon(startName);
+    this.requestIcon(endName);
     const startGraphic = this.hasStartSlot
       ? nothing
       : this.avatarName !== undefined || this.avatarSrc
@@ -3405,11 +3436,22 @@ export class WarButton extends WarElement {
           : this.iconSprite
             ? renderButtonSvgSprite(this.iconSprite)
             : this.wrapIcon(
-                renderButtonStartGraphic(startName, this.intentIcon, intent),
+                renderButtonStartGraphic(
+                  this.awaitingIcon(startName) ? undefined : startName,
+                  this.intentIcon && !this.awaitingIcon(startName),
+                  intent,
+                ),
                 startName,
               );
     const endGraphic = endName
-      ? this.wrapIcon(renderButtonStartGraphic(endName, false, intent), endName)
+      ? this.wrapIcon(
+          renderButtonStartGraphic(
+            this.awaitingIcon(endName) ? undefined : endName,
+            false,
+            intent,
+          ),
+          endName,
+        )
       : nothing;
 
     const candidates =
