@@ -3,11 +3,11 @@ import { warResizableBoxExample } from '../../lib/resizable-box-example.js';
 export default warResizableBoxExample(
   'RESI-A05-F12',
   'Dev-mode accessibility warning for unlabeled or unbounded boxes',
-  'getDiagnostics lists configuration problems as data, and the same problems are reported once in development.',
+  'getConfigDiagnostics lists configuration problems as data, and the same problems are reported once in development.',
   {
     setup: ({ s, log, button }) => {
       const show = () => {
-        const found = s.getDiagnostics();
+        const found = s.getConfigDiagnostics();
         log(
           found.length
             ? found.map((d) => `${d.code}: ${d.message}`).join('\n')
@@ -25,6 +25,6 @@ export default warResizableBoxExample(
         log(`war-dev-warning ${(event as CustomEvent).detail.code}`),
       );
     },
-    code: 'box.getDiagnostics(); // [{ code: "no-label", message: "..." }]',
+    code: 'box.getConfigDiagnostics(); // [{ code: "no-label", message: "..." }]',
   },
 );

@@ -104,14 +104,18 @@ it('A05-F12 diagnostics name an unlabeled, unbounded box and report them once', 
   );
   document.body.append(box);
   await box.updateComplete;
-  expect(box.getDiagnostics().map((d) => d.code)).toContain('no-label');
-  expect(box.getDiagnostics().map((d) => d.code)).toContain('no-bounds');
+  expect(box.getConfigDiagnostics().map((d) => d.code)).toContain('no-label');
+  expect(box.getConfigDiagnostics().map((d) => d.code)).toContain('no-bounds');
   expect(seen).toContain('no-label');
   const good = await make(document.body, {
     label: 'Preview',
     minWidth: 120,
     maxWidth: 600,
   });
-  expect(good.getDiagnostics().map((d) => d.code)).not.toContain('no-label');
-  expect(good.getDiagnostics().map((d) => d.code)).not.toContain('no-bounds');
+  expect(good.getConfigDiagnostics().map((d) => d.code)).not.toContain(
+    'no-label',
+  );
+  expect(good.getConfigDiagnostics().map((d) => d.code)).not.toContain(
+    'no-bounds',
+  );
 });

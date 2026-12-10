@@ -201,11 +201,14 @@ export class WarResizableBox extends WarKitElement {
   }
 
   private readonly applyProvider = (): void => {
-    const values = ratingProviderValues(this) as Record<string, unknown>;
+    const values = ratingProviderValues(this) as unknown as Record<
+      string,
+      unknown
+    >;
     this.applyingProvider = true;
     for (const key of PROVIDED) {
       if (this.explicit.has(key) || values[key] === undefined) continue;
-      (this as Record<string, unknown>)[key] = values[key];
+      (this as unknown as Record<string, unknown>)[key] = values[key];
     }
     this.applyingProvider = false;
   };
@@ -267,7 +270,7 @@ export class WarResizableBox extends WarKitElement {
   private warnedDiagnostics = false;
 
   /** Accessibility and usage problems of this configuration, as data. */
-  getDiagnostics(): WarResizableBoxDiagnostic[] {
+  getConfigDiagnostics(): WarResizableBoxDiagnostic[] {
     const found: WarResizableBoxDiagnostic[] = [];
     if (!this.label)
       found.push({
@@ -298,7 +301,7 @@ export class WarResizableBox extends WarKitElement {
   protected override updated(changed: PropertyValues): void {
     if (!this.warnedDiagnostics && this.hasUpdated) {
       this.warnedDiagnostics = true;
-      for (const diagnostic of this.getDiagnostics()) {
+      for (const diagnostic of this.getConfigDiagnostics()) {
         devWarn('war-resizable-box', diagnostic.message);
         this.send('dev-warning', diagnostic);
       }
