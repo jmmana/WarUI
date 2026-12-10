@@ -1055,7 +1055,7 @@ function formatOne(
 }
 
 /** Like {@link formatSql} but reports whether anything was formatted and why not. */
-export function tryFormatSql(
+function tryFormatSqlCore(
   text: string,
   options: FormatSqlOptions = {},
 ): FormatSqlResult {
@@ -1122,6 +1122,64 @@ export function tryFormatSql(
 }
 
 /** Formats SQL in the owner's style. Never throws; returns the input unchanged when it cannot format safely. */
+const offMarker =
+  /^[ \t]*(?:--[ \t]*warfmt:off|\/\*[ \t]*warfmt:off[ \t]*\*\/)[ \t]*$/i;
+const onMarker =
+  /^[ \t]*(?:--[ \t]*warfmt:on|\/\*[ \t]*warfmt:on[ \t]*\*\/)[ \t]*$/i;
+
+/**
+ * Formats SQL; regions between `-- warfmt:off` and `-- warfmt:on` (also as block comments, on their own
+ * line) are kept exactly as written, markers included (CODEV-A11-F14).
+ */
+export function tryFormatSql(
+  text: string,
+  options: FormatSqlOptions = {},
+): FormatSqlResult {
+  if (typeof text !== 'string' || !/warfmt:off/i.test(text))
+    return tryFormatSqlCore(text, options);
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  const chunks: { keep: boolean; lines: string[] }[] = [];
+  let cur: { keep: boolean; lines: string[] } = { keep: false, lines: [] };
+  for (const line of lines) {
+    if (!cur.keep && offMarker.test(line)) {
+      chunks.push(cur);
+      cur = { keep: true, lines: [line] };
+    } else if (cur.keep && onMarker.test(line)) {
+      cur.lines.push(line);
+      chunks.push(cur);
+      cur = { keep: false, lines: [] };
+    } else cur.lines.push(line);
+  }
+  chunks.push(cur);
+  let formatted = 0;
+  let skipped = 0;
+  let reason: FormatFailure | undefined;
+  const parts: string[] = [];
+  for (const c of chunks) {
+    const raw = c.lines.join(eol);
+    if (c.keep || !/\S/.test(raw)) {
+      if (c.keep || parts.length) parts.push(raw);
+      continue;
+    }
+    const r = tryFormatSqlCore(raw, options);
+    formatted += r.formatted;
+    skipped += r.skipped;
+    if (!r.ok) {
+      reason ??= r.reason;
+      parts.push(raw);
+    } else parts.push(r.text.replace(/\s+$/, ''));
+  }
+  const out = parts.join(eol);
+  return {
+    ok: !reason,
+    text: out,
+    ...(reason ? { reason } : {}),
+    formatted,
+    skipped,
+  };
+}
+
 export function formatSql(
   text: string,
   options: FormatSqlOptions = {},

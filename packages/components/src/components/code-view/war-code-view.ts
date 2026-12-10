@@ -284,6 +284,17 @@ export class WarCodeView extends WarElement {
     announceInlayHints: { type: Boolean, attribute: 'announce-inlay-hints' },
     occurrenceHighlight: { type: Boolean, attribute: 'occurrence-highlight' },
     callouts: { attribute: false },
+    showWhitespace: {
+      type: Boolean,
+      attribute: 'show-whitespace',
+      reflect: true,
+    },
+    streamingCaret: { type: Boolean, attribute: 'streaming-caret' },
+    motion: { type: String },
+    lineSelect: { type: Boolean, attribute: 'line-select' },
+    inspect: { type: Boolean, reflect: true },
+    _sel: { state: true },
+    _inspected: { state: true },
     _occ: { state: true },
     hoverProvider: { attribute: false },
     compareTo: { attribute: false },
@@ -371,6 +382,13 @@ export class WarCodeView extends WarElement {
   declare announceInlayHints: boolean;
   declare occurrenceHighlight: boolean;
   declare callouts: readonly WarCodeViewCallout[];
+  declare showWhitespace: boolean;
+  declare streamingCaret: boolean;
+  declare motion: string;
+  declare lineSelect: boolean;
+  declare inspect: boolean;
+  declare _sel: readonly [number, number] | null;
+  declare _inspected: string;
   declare _occ: string;
   declare hoverProvider: WarCodeViewHoverProvider | undefined;
   declare compareTo: string | null | undefined;
@@ -480,6 +498,13 @@ export class WarCodeView extends WarElement {
     this.announceInlayHints = false;
     this.occurrenceHighlight = false;
     this.callouts = [];
+    this.showWhitespace = false;
+    this.streamingCaret = false;
+    this.motion = 'auto';
+    this.lineSelect = false;
+    this.inspect = false;
+    this._sel = null;
+    this._inspected = '';
     this._occ = '';
     this.formatDiff = false;
     this._diffOpen = new Set();
@@ -641,9 +666,13 @@ export class WarCodeView extends WarElement {
   }
 
   /** Copies the text chosen by `copy-source` to the clipboard. Resolves `false` when blocked or failed. */
-  async copy(): Promise<boolean> {
+  async copy(
+    options: { lines?: readonly [number, number] } = {},
+  ): Promise<boolean> {
     const source = this.copySource;
-    let text = this.copyText(source);
+    let text = options.lines
+      ? this.linesText(options.lines)
+      : this.copyText(source);
     if (this.copyTransform) {
       try {
         text = String(this.copyTransform(text, source));
@@ -671,6 +700,39 @@ export class WarCodeView extends WarElement {
     clearTimeout(this.copyTimer);
     if (ok) this.copyTimer = setTimeout(() => (this._copied = false), 2000);
     return ok;
+  }
+
+  /** The shown lines from `a` to `b` (1-based, inclusive), joined with line feeds. */
+  private linesText([a, b]: readonly [number, number]): string {
+    const lo = Math.max(1, Math.min(a, b));
+    const hi = Math.min(this.rawLines.length, Math.max(a, b));
+    return stripInvisible(this.rawLines.slice(lo - 1, hi).join('\n'));
+  }
+
+  /** Selected line range (1-based), or null; set by clicking line numbers with `line-select`. */
+  get selectedLines(): readonly [number, number] | null {
+    return this._sel;
+  }
+
+  /** Copies the lines selected in the gutter. */
+  copySelectedLines(): Promise<boolean> {
+    return this._sel ? this.copy({ lines: this._sel }) : Promise.resolve(false);
+  }
+
+  private onGutterClick(e: MouseEvent): void {
+    if (!this.lineSelect) return;
+    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+      '.gutter',
+    );
+    const line = Number(el?.closest<HTMLElement>('.line')?.dataset['line']);
+    if (!el || !Number.isFinite(line)) return;
+    const anchor = this._sel ? this._sel[0] : line;
+    const range: readonly [number, number] =
+      e.shiftKey && this._sel
+        ? [Math.min(anchor, line), Math.max(anchor, line)]
+        : [line, line];
+    this._sel = range;
+    this.emit('code-view-line-click', { line, range, shift: e.shiftKey });
   }
 
   /** Text that `copy()` would write for a source; hidden and bidirectional characters are never copied. */
@@ -1689,6 +1751,21 @@ export class WarCodeView extends WarElement {
     }
   }
 
+  /** Wraps spaces and tabs in spans drawn by CSS; the characters themselves stay in the text (CODEV-A01-F14). */
+  private whitespace(value: string): (string | TemplateResult)[] | string {
+    if (!/[ \t]/.test(value)) return this.text(value);
+    return value
+      .split(/([ \t]+)/)
+      .filter((x) => x !== '')
+      .map((x) =>
+        /^[ \t]/.test(x)
+          ? html`<span class=${x[0] === '\t' ? 'ws ws-tab' : 'ws ws-space'}
+              >${x}</span
+            >`
+          : this.text(x),
+      ) as (string | TemplateResult)[];
+  }
+
   private text(value: string): (string | TemplateResult)[] | string {
     if (!hostileChars.test(value)) return value;
     const out: (string | TemplateResult)[] = [];
@@ -1851,7 +1928,9 @@ export class WarCodeView extends WarElement {
   private renderSeg(
     s: Seg,
   ): TemplateResult | string | (string | TemplateResult)[] {
-    const body = this.text(s.text);
+    const body = this.showWhitespace
+      ? this.whitespace(s.text)
+      : this.text(s.text);
     const shown =
       (s.cat === 'string' || s.cat === 'comment') && rtlChars.test(s.text)
         ? html`<bdi>${body}</bdi>`
@@ -1873,6 +1952,7 @@ export class WarCodeView extends WarElement {
         part=${`token token-${s.cat}`}
         data-s=${s.start}
         data-m=${schema ?? nothing}
+        data-mods=${this.inspect && s.mods?.length ? s.mods.join(' ') : nothing}
         >${shown}</span
       >`;
     if (s.ann)
@@ -1953,6 +2033,8 @@ export class WarCodeView extends WarElement {
       class="line"
       part=${`line${highlighted ? ' line-highlight' : ''}${worst ? ` line-${worst}` : ''}${kind ? ` line-${kind}` : ''}`}
       data-line=${n}
+      data-caret=${this.streaming && this.streamingCaret && this.motion !== 'none' && n === this.rawLines.length ? '' : nothing}
+      data-selected=${this._sel && n >= this._sel[0] && n <= this._sel[1] ? '' : nothing}
       data-mark=${kind ?? nothing}
       data-diff=${row?.kind ?? nothing}
       ?data-highlight=${highlighted}
@@ -2108,6 +2190,12 @@ export class WarCodeView extends WarElement {
   }
 
   private onCodeOver(e: Event): void {
+    if (this.inspect) {
+      const el = (e.target as HTMLElement | null)?.closest?.('[data-s]');
+      const cls = el ? [...el.classList].find((c) => c.startsWith('t-')) : '';
+      const mods = el?.getAttribute('data-mods');
+      this._inspected = cls ? `${cls.slice(2)}${mods ? ` (${mods})` : ''}` : '';
+    }
     if (this.occurrenceHighlight) {
       const t = this.tokenFromEvent(e);
       this.highlightOccurrences(
@@ -2483,7 +2571,12 @@ export class WarCodeView extends WarElement {
           part="code"
           dir="ltr"
           data-layout=${this.diffRows ? this.diffLayout : nothing}
-          @click=${(e: Event) => this.onCodeClick(e)}
+          data-ws=${this.showWhitespace ? '' : nothing}
+          data-line-select=${this.lineSelect ? '' : nothing}
+          @click=${(e: Event) => {
+            this.onGutterClick(e as MouseEvent);
+            this.onCodeClick(e);
+          }}
           @mouseover=${(e: Event) => this.onCodeOver(e)}
           @focusin=${(e: Event) => this.onCodeOver(e)}
           @mouseleave=${() => this.occurrenceHighlight && this.highlightOccurrences(null)}
@@ -2592,6 +2685,37 @@ export class WarCodeView extends WarElement {
                   </li>`,
               )}
             </ol>`
+          : nothing
+      }
+      ${
+        this._sel
+          ? html`<div class="sel-bar" part="sel-bar">
+              <button
+                type="button"
+                part="button"
+                @click=${() => void this.copySelectedLines()}
+              >
+                ${formatCodeView(m.copyLines, { a: this._sel[0], b: this._sel[1] })}
+              </button>
+            </div>`
+          : nothing
+      }
+      ${
+        this.inspect
+          ? html`<div class="inspector" part="inspector" role="status">
+                ${this._inspected || '-'}
+              </div>
+              <ul class="legend" part="legend">
+                ${[
+                  ...new Set(
+                    this.tokenCache.lines.flat().map((t) => t.category),
+                  ),
+                ]
+                  .filter((c) => c !== 'text')
+                  .map(
+                    (c) => html`<li><span class=${`t-${c}`}>${c}</span></li>`,
+                  )}
+              </ul>`
           : nothing
       }
       ${this.caption ? html`<div class="caption" part="caption">${this.caption}</div>` : nothing}

@@ -80,6 +80,11 @@ type NativeElement = HTMLElement & {
   announceInlayHints?: boolean;
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
+  showWhitespace?: boolean;
+  streamingCaret?: boolean;
+  motion?: string;
+  lineSelect?: boolean;
+  inspect?: boolean;
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
@@ -153,6 +158,11 @@ export interface WarCodeViewProps extends Omit<
   | 'announceInlayHints'
   | 'occurrenceHighlight'
   | 'callouts'
+  | 'showWhitespace'
+  | 'streamingCaret'
+  | 'motion'
+  | 'lineSelect'
+  | 'inspect'
   | 'hoverProvider'
   | 'compareTo'
   | 'diffLayout'
@@ -234,6 +244,11 @@ export interface WarCodeViewProps extends Omit<
   announceInlayHints?: boolean;
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
+  showWhitespace?: boolean;
+  streamingCaret?: boolean;
+  motion?: string;
+  lineSelect?: boolean;
+  inspect?: boolean;
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
@@ -318,6 +333,11 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       announceInlayHints,
       occurrenceHighlight,
       callouts,
+      showWhitespace,
+      streamingCaret,
+      motion,
+      lineSelect,
+      inspect,
       hoverProvider,
       compareTo,
       diffLayout,
@@ -411,6 +431,11 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       if (occurrenceHighlight !== undefined)
         node.occurrenceHighlight = occurrenceHighlight;
       if (callouts !== undefined) node.callouts = callouts;
+      if (showWhitespace !== undefined) node.showWhitespace = showWhitespace;
+      if (streamingCaret !== undefined) node.streamingCaret = streamingCaret;
+      if (motion !== undefined) node.motion = motion;
+      if (lineSelect !== undefined) node.lineSelect = lineSelect;
+      if (inspect !== undefined) node.inspect = inspect;
       if (hoverProvider !== undefined) node.hoverProvider = hoverProvider;
       if (compareTo !== undefined) node.compareTo = compareTo;
       if (diffLayout !== undefined) node.diffLayout = diffLayout;

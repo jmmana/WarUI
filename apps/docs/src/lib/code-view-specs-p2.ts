@@ -1,5 +1,8 @@
 /** P2 specs for SQL: search options, extra diagnostics, diff, copy and annotation features. */
-import { tokenize } from '../../../../packages/core/src/code-view/index.js';
+import {
+  tokenize,
+  tryFormatSql,
+} from '../../../../packages/core/src/code-view/index.js';
 import {
   textOf,
   tick,
@@ -473,7 +476,161 @@ export const dialectSpecs: CodeViewSpec[] = [
   ),
 ];
 
+export const viewSpecs: CodeViewSpec[] = [
+  spec(
+    'CODEV-A11-F14',
+    'Formatter ignore regions',
+    'Lines `-- warfmt:off` and `-- warfmt:on` (also as `/* warfmt:off */` blocks) mark a region the formatter keeps exactly as written, markers and whitespace included. The rest of the script is formatted.',
+    'The aligned VALUES block stays as typed; the statements around it are formatted.',
+    "select a,b from t where x=1;\n-- warfmt:off\ninsert into t values (1,   'a'),\n                     (22,  'bb');\n-- warfmt:on\nselect c from u where y=2",
+    (el) => {
+      const f: string[] = [];
+      const r = tryFormatSql(el['code'] as string);
+      const keep =
+        "-- warfmt:off\ninsert into t values (1,   'a'),\n                     (22,  'bb');\n-- warfmt:on";
+      if (!r.text.includes(keep)) f.push('ignored region changed');
+      if (!/SELECT\s+a,/.test(r.text)) f.push('rest not formatted');
+      if (!/SELECT\s+c/.test(r.text)) f.push('tail not formatted');
+      if (!r.ok) f.push('not ok');
+      const open = tryFormatSql('select 1;\n/* warfmt:off */\nselect   2;');
+      if (!open.text.endsWith('/* warfmt:off */\nselect   2;'))
+        f.push('unclosed region');
+      const plain = tryFormatSql('select 1 -- warfmt:off');
+      if (plain.text.includes('\n-- warfmt:off\n')) f.push('inline marker');
+      return f;
+    },
+    { formatted: true },
+  ),
+  spec(
+    'CODEV-A01-F10',
+    'Monospace font stack and ligatures',
+    'The font comes from `--war-code-view-font-family`, falling back to the WarUI monospace token. Ligatures are off unless `--war-code-view-font-ligatures` says otherwise, so `!=` and `<=` keep their shape.',
+    'The styles read both tokens and ligatures default to none.',
+    'SELECT a FROM t WHERE a <= 1 AND b != 2',
+    (el) => {
+      const f: string[] = [];
+      const css = cssOf(el);
+      if (!css.includes('--war-code-view-font-family')) f.push('font token');
+      if (!css.includes('--war-font-family-mono')) f.push('theme mono token');
+      if (
+        !/font-variant-ligatures:\s*var\(\s*--war-code-view-font-ligatures,\s*none/.test(
+          css.replace(/\\n/g, ' '),
+        )
+      )
+        f.push('ligatures default');
+      return f;
+    },
+  ),
+  spec(
+    'CODEV-A01-F14',
+    'Visible whitespace',
+    '`show-whitespace` draws spaces, tabs and line ends as faint marks through CSS only. The text keeps its real characters, so copy, selection and search see the original whitespace.',
+    'Marks appear for spaces and tabs; the text and the copy are unchanged.',
+    'SELECT\ta  ,b \nFROM t',
+    (el) => {
+      const f: string[] = [];
+      if (!q(el, '.code')?.hasAttribute('data-ws')) f.push('no marker');
+      if (!qa(el, '.ws-space').length) f.push('no space marks');
+      if (qa(el, '.ws-tab').length !== 1) f.push('tab marks');
+      if (textOf(el) !== el['code']) f.push('text changed');
+      if (el['copyText']('visible') !== el['code']) f.push('copy changed');
+      if (!cssOf(el).includes('--war-code-view-whitespace-color'))
+        f.push('colour token');
+      return f;
+    },
+    { showWhitespace: true },
+  ),
+  spec(
+    'CODEV-A18-F06',
+    'Streaming caret',
+    '`streaming-caret` shows a caret after the last line while text is arriving. It is a CSS pseudo-element, never text, and it disappears when the stream ends. `motion="none"` hides it; reduced motion makes it static.',
+    'The caret sits on the last line during the stream and is gone afterwards.',
+    '',
+    async (el) => {
+      const f: string[] = [];
+      el['append']('SELECT 1\nFROM t');
+      el['flush']();
+      await tick(el);
+      const last = qa(el, '.line').pop();
+      if (!last?.hasAttribute('data-caret')) f.push('no caret while streaming');
+      if (textOf(el) !== 'SELECT 1\nFROM t') f.push('caret in the text');
+      el['motion'] = 'none';
+      await tick(el);
+      if (q(el, '[data-caret]')) f.push('motion none');
+      el['motion'] = 'auto';
+      el['endStream']();
+      await tick(el);
+      if (q(el, '[data-caret]')) f.push('caret after the end');
+      if (!cssOf(el).includes('prefers-reduced-motion'))
+        f.push('reduced motion');
+      return f;
+    },
+    { streaming: true, streamingCaret: true },
+  ),
+  spec(
+    'CODEV-A15-F08',
+    'Copy a line or range from the gutter',
+    'With `line-select`, clicking a line number selects the line and Shift+click extends the range. `copy({lines: [a, b]})` and the Copy lines button copy exactly those lines. `war-code-view-line-click` reports each click.',
+    'Selecting lines 2 to 3 copies exactly those two lines.',
+    'SELECT a\nFROM t\nWHERE x = 1\nORDER BY a',
+    async (el) => {
+      const f: string[] = [];
+      const events: Array<Record<string, unknown>> = [];
+      el.addEventListener('war-code-view-line-click', (e) =>
+        events.push((e as CustomEvent).detail),
+      );
+      const gutter = (n: number) => q(el, `.line[data-line="${n}"] .gutter`)!;
+      gutter(2).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await tick(el);
+      if (el['selectedLines']?.join() !== '2,2') f.push('single select');
+      gutter(3).dispatchEvent(
+        new MouseEvent('click', { bubbles: true, shiftKey: true }),
+      );
+      await tick(el);
+      if (el['selectedLines']?.join() !== '2,3') f.push('range select');
+      if (qa(el, '.line[data-selected]').length !== 2) f.push('marks');
+      if (events.length !== 2 || events[1]?.['shift'] !== true)
+        f.push('events');
+      const seen: string[] = [];
+      el.addEventListener('war-code-view-copy', (e) => {
+        seen.push((e as CustomEvent).detail.text);
+        e.preventDefault();
+      });
+      await el['copySelectedLines']();
+      if (seen[0] !== 'FROM t\nWHERE x = 1') f.push(`copied ${seen[0]}`);
+      await el['copy']({ lines: [4, 9] });
+      if (seen[1] !== 'ORDER BY a') f.push('range clamp');
+      if (!q(el, '.sel-bar button')) f.push('no copy button');
+      return f;
+    },
+    { lineSelect: true, lineNumbers: true },
+  ),
+  spec(
+    'CODEV-A03-F18',
+    'Category legend and token inspector',
+    '`inspect` shows the category and modifiers of the token under the pointer or focus and lists the categories present in the code, drawn in the active theme. It is for theme authors and contributors.',
+    'Hovering a token names its category; the legend lists the categories used.',
+    'SELECT a FROM t',
+    async (el) => {
+      const f: string[] = [];
+      const t = qa(el, '.t-identifier').find((n) => n.textContent === 't')!;
+      t.dispatchEvent(new Event('mouseover', { bubbles: true }));
+      await tick(el);
+      const text = q(el, '.inspector')?.textContent?.trim() ?? '';
+      if (!text.startsWith('identifier') || !text.includes('table'))
+        f.push(`inspector "${text}"`);
+      const legend = qa(el, '.legend li').map((n) => n.textContent?.trim());
+      if (!legend.includes('keyword-dml') || !legend.includes('identifier'))
+        f.push(`legend ${legend}`);
+      if (!q(el, '.inspector')?.getAttribute('role')) f.push('no role');
+      return f;
+    },
+    { inspect: true },
+  ),
+];
+
 export const p2Specs: CodeViewSpec[] = [
+  ...viewSpecs,
   ...dialectSpecs,
   ...diffSpecs,
   ...annotationSpecs,
