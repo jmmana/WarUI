@@ -11,6 +11,11 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
 import {
+  runTransforms,
+  type TransformResult,
+  type WarBarChartTransform,
+} from './bar-chart-pipeline.js';
+import {
   layoutLabels,
   paintContrast,
   percentages,
@@ -385,6 +390,7 @@ export class WarBarChart extends WarElement {
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
     waterfall: { attribute: false },
     maxItems: { type: Number, attribute: 'max-items' },
+    transforms: { attribute: false },
     limits: { attribute: false },
     stackOffset: { attribute: 'stack-offset' },
     fillMissing: { attribute: 'fill-missing' },
@@ -603,6 +609,10 @@ export class WarBarChart extends WarElement {
   declare streaming: WarBarChartStreaming | undefined;
   /** Sliding window: appended data never keeps more than this many records. */
   declare maxItems: number | undefined;
+  /** Ordered steps (filter, sort, topN, pivot, unpivot) applied before the chart reads the data. */
+  declare transforms: WarBarChartTransform[] | undefined;
+  private transformed: TransformResult | undefined;
+  private transformError = '';
   /** How live updates are coalesced into renders. */
   declare liveRender: WarBarChartLiveRender | undefined;
   /** Live re-sorting, bar-race style. */
@@ -2673,7 +2683,15 @@ export class WarBarChart extends WarElement {
   }
 
   /** Rows after filtering, grouping, sorting and normalising. */
-  getProcessedData(): WarBarChartRow[] {
+  getProcessedData(): WarBarChartRow[];
+  /** Records after the transform step `stage` (0 is the raw input). */
+  getProcessedData(options: { stage: number }): Record<string, unknown>[];
+  getProcessedData(options?: { stage: number }) {
+    if (options) {
+      this.process();
+      const stages = this.transformed?.stages ?? [];
+      return stages[Math.min(options.stage, stages.length - 1)] ?? [];
+    }
     return this.process().rows;
   }
 
@@ -2684,6 +2702,22 @@ export class WarBarChart extends WarElement {
     // Hostile input is cut before the pipeline reads it.
     if (cap !== undefined && Array.isArray(data) && data.length > cap)
       data = data.slice(0, Math.max(0, cap));
+    this.transformed = undefined;
+    if (this.transforms?.length && Array.isArray(data)) {
+      this.transformed = runTransforms(
+        data as Record<string, unknown>[],
+        this.transforms,
+      );
+      data = this.transformed.data;
+      const failure = this.transformed.error;
+      const key = failure
+        ? `${failure.stage}:${failure.type}:${failure.message}`
+        : '';
+      if (key !== this.transformError) {
+        this.transformError = key;
+        if (failure) this.emit('transform-error', failure);
+      }
+    }
     return processData({
       data,
       categoryKey: this.level?.categoryKey ?? this.categoryKey,

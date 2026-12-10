@@ -50,6 +50,7 @@ import type {
   WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
+  WarBarChartTransform,
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
   WarBarChartViewport,
@@ -71,6 +72,7 @@ type NativeElement = HTMLElement & {
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
   maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -249,6 +251,7 @@ export interface WarBarChartProps extends Omit<
   | 'pipeline'
   | 'streaming'
   | 'maxItems'
+  | 'transforms'
   | 'liveRender'
   | 'race'
   | 'playback'
@@ -433,6 +436,7 @@ export interface WarBarChartProps extends Omit<
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
   maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -657,6 +661,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       pipeline,
       streaming,
       maxItems,
+      transforms,
       liveRender,
       race,
       playback,
@@ -851,6 +856,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (pipeline !== undefined) node.pipeline = pipeline;
       if (streaming !== undefined) node.streaming = streaming;
       if (maxItems !== undefined) node.maxItems = maxItems;
+      if (transforms !== undefined) node.transforms = transforms;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
       if (playback !== undefined) node.playback = playback;

@@ -58,6 +58,7 @@ import type {
   WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
+  WarBarChartTransform,
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
   WarBarChartViewport,
@@ -70,6 +71,7 @@ type NativeElement = HTMLElement & {
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
   maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -304,6 +306,7 @@ export class WarBarChart {
   readonly pipeline = input<WarBarChartDataPipeline | undefined>();
   readonly streaming = input<WarBarChartStreaming | undefined>();
   readonly maxItems = input<number | undefined>();
+  readonly transforms = input<WarBarChartTransform[] | undefined>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
   readonly playback = input<WarBarChartPlayback | undefined>();
@@ -561,6 +564,8 @@ export class WarBarChart {
       if (streaming !== undefined) control.streaming = streaming;
       const maxItems = this.maxItems();
       if (maxItems !== undefined) control.maxItems = maxItems;
+      const transforms = this.transforms();
+      if (transforms !== undefined) control.transforms = transforms;
       const liveRender = this.liveRender();
       if (liveRender !== undefined) control.liveRender = liveRender;
       const race = this.race();
