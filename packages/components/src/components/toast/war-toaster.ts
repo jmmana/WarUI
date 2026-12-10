@@ -196,6 +196,11 @@ export class WarToaster extends WarElement {
     enterDuration: { type: Number, attribute: 'enter-duration' },
     exitDuration: { type: Number, attribute: 'exit-duration' },
     motion: { type: String, reflect: true },
+    reducedMotion: { type: String, attribute: 'reduced-motion' },
+    reducedMotionDurationMultiplier: {
+      type: Number,
+      attribute: 'reduced-motion-duration-multiplier',
+    },
     swipe: { type: Boolean, reflect: true },
     swipeDirections: { type: String, attribute: 'swipe-directions' },
     swipeThreshold: { type: Number, attribute: 'swipe-threshold' },
@@ -651,6 +656,10 @@ export class WarToaster extends WarElement {
   declare enterDuration: number | undefined;
   declare exitDuration: number | undefined;
   declare motion: WarToasterMotion;
+  /** `auto` follows prefers-reduced-motion; the countdown then moves in steps. */
+  declare reducedMotion: 'auto' | 'always' | 'never' | undefined;
+  /** Multiplies finite durations while reduced motion is active. */
+  declare reducedMotionDurationMultiplier: number | undefined;
   declare swipe: boolean;
   /** Space separated; defaults to the side the region is anchored to. */
   declare swipeDirections: string | undefined;
@@ -765,6 +774,8 @@ export class WarToaster extends WarElement {
       normalizeText: this.normalizeText,
       enterDuration: this.enterDuration,
       exitDuration: this.exitDuration,
+      reducedMotion: this.reducedMotion,
+      reducedMotionDurationMultiplier: this.reducedMotionDurationMultiplier,
     };
     for (const key of Object.keys(config) as (keyof WarToasterConfig)[])
       if (config[key] === undefined) delete config[key];
@@ -1066,7 +1077,11 @@ export class WarToaster extends WarElement {
     if (this.progress === 'none' || !Number.isFinite(toast.duration))
       return nothing;
     const remaining = this.bound?.getRemaining(toast.id) ?? 0;
-    const left = Math.round((remaining / toast.duration) * 100);
+    const exact = (remaining / toast.duration) * 100;
+    // Reduced motion: the countdown moves in 25% steps instead of smoothly.
+    const left = this.bound?.isReducedMotion()
+      ? Math.min(100, Math.ceil(exact / 25) * 25)
+      : Math.round(exact);
     return html`<span
       part="progress"
       aria-hidden="true"
