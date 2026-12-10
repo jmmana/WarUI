@@ -12,3 +12,4 @@ export {
   type WarGridSystemLayout,
 } from './war-grid-system.js';
 export { warGridSystemTestUtils } from './grid-system-testing.js';
+export { mountGridSystem } from './grid-system-mount.js';
