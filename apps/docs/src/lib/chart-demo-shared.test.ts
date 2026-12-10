@@ -5,8 +5,6 @@ import { funnelExamples } from './funnel-chart-demos.js';
 import { radarExamples } from './radar-chart-demos.js';
 import { sunburstExamples } from './sunburst-demos.js';
 import { treemapExamples } from './treemap-demos.js';
-import { sunburstExamples } from './sunburst-demos.js';
-import { treemapExamples } from './treemap-demos.js';
 
 afterEach(() => document.body.replaceChildren());
 
