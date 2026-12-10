@@ -15,6 +15,7 @@ import type {
   WarImageComparerPair,
   WarImageComparerResult,
   WarImageDiffSource,
+  WarTileSource,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
