@@ -65,6 +65,7 @@ type NativeElement = HTMLElement & {
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
   urlSync?: '' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -79,6 +80,8 @@ type NativeElement = HTMLElement & {
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -166,6 +169,7 @@ export interface WarStepperProps extends Omit<
   | 'stateClasses'
   | 'summary'
   | 'urlSync'
+  | 'serverUrl'
   | 'urlParam'
   | 'historyMode'
   | 'router'
@@ -180,6 +184,8 @@ export interface WarStepperProps extends Omit<
   | 'warnUnsaved'
   | 'unstyled'
   | 'debug'
+  | 'warningLevel'
+  | 'suppress'
   | 'label'
   | 'locale'
   | 'messages'
@@ -276,6 +282,7 @@ export interface WarStepperProps extends Omit<
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
   urlSync?: '' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -290,6 +297,8 @@ export interface WarStepperProps extends Omit<
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -390,6 +399,7 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       stateClasses,
       summary,
       urlSync,
+      serverUrl,
       urlParam,
       historyMode,
       router,
@@ -404,6 +414,8 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       warnUnsaved,
       unstyled,
       debug,
+      warningLevel,
+      suppress,
       label,
       locale,
       messages,
@@ -513,6 +525,7 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       if (stateClasses !== undefined) node.stateClasses = stateClasses;
       if (summary !== undefined) node.summary = summary;
       if (urlSync !== undefined) node.urlSync = urlSync;
+      if (serverUrl !== undefined) node.serverUrl = serverUrl;
       if (urlParam !== undefined) node.urlParam = urlParam;
       if (historyMode !== undefined) node.historyMode = historyMode;
       if (router !== undefined) node.router = router;
@@ -527,6 +540,8 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       if (warnUnsaved !== undefined) node.warnUnsaved = warnUnsaved;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (debug !== undefined) node.debug = debug;
+      if (warningLevel !== undefined) node.warningLevel = warningLevel;
+      if (suppress !== undefined) node.suppress = suppress;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
       if (messages !== undefined) node.messages = messages;
