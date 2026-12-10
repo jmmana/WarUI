@@ -1,4 +1,4 @@
-import { createPresetStore } from '@warlockcode/warui-core';
+import { createDashboardPresetStore as createPresetStore } from '@warlockcode/warui-core';
 import { dashboardExample, docPanels, geometryMap, lines, miniGeometry, sel } from '../../lib/dashboard-demo.js';
 
 const store = () => createPresetStore({

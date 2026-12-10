@@ -1,4 +1,4 @@
-import { serializeLayout, stringifyLayout } from '@warlockcode/warui-core';
+import { serializeLayout, stringifyDashboardLayout as stringifyLayout } from '@warlockcode/warui-core';
 import { dashboardExample, lines, pre, toggle } from '../../lib/dashboard-demo.js';
 
 const items = [{ id: 'counter', x: 0, y: 0, w: 4, h: 2 }, { id: 'chart', x: 4, y: 0, w: 4, h: 2 }, { id: 'notes', x: 8, y: 0, w: 4, h: 2 }];

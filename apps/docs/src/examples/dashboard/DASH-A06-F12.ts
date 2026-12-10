@@ -1,4 +1,4 @@
-import { layoutFacets, serializeLayout, stringifyLayout, type LayoutFacet } from '@warlockcode/warui-core';
+import { layoutFacets, serializeLayout, stringifyDashboardLayout as stringifyLayout, type LayoutFacet } from '@warlockcode/warui-core';
 import { dashboardExample, lines, pre, toggle } from '../../lib/dashboard-demo.js';
 
 const items = [

@@ -1,4 +1,4 @@
-import { saveRemote, serializeLayout, stringifyLayout, type RemoteBackend } from '@warlockcode/warui-core';
+import { saveRemote, serializeLayout, stringifyDashboardLayout as stringifyLayout, type RemoteBackend } from '@warlockcode/warui-core';
 import { dashboardExample, docItems, editedPanels, lines, sel, statusLine } from '../../lib/dashboard-demo.js';
 
 export default dashboardExample({

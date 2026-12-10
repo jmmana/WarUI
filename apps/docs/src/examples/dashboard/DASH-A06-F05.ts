@@ -1,4 +1,4 @@
-import { createLayoutStore, type ChangeMeta, type ChangePhase, type ChangeReason } from '@warlockcode/warui-core';
+import { createLayoutStore, type ChangeMeta, type ChangePhase, type DashboardChangeReason as ChangeReason } from '@warlockcode/warui-core';
 import { dashboardExample, docItems, lines, sel } from '../../lib/dashboard-demo.js';
 
 const reasons: ChangeReason[] = ['drag', 'resize', 'api', 'preset', 'reset', 'sync'];

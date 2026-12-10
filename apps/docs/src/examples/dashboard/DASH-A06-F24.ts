@@ -1,4 +1,4 @@
-import { resetBreakpointLayout, setBreakpointLayout, stringifyLayout, type LayoutDocument } from '@warlockcode/warui-core';
+import { resetBreakpointLayout, setBreakpointLayout, stringifyDashboardLayout as stringifyLayout, type LayoutDocument } from '@warlockcode/warui-core';
 import { dashboardExample, docPanels, editedPanels, pre, sel } from '../../lib/dashboard-demo.js';
 
 export default dashboardExample({

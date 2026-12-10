@@ -1,4 +1,4 @@
-import { diffLayouts, summarizeDiff } from '@warlockcode/warui-core';
+import { diffDashboardLayouts as diffLayouts, summarizeDiff } from '@warlockcode/warui-core';
 import { dashboardExample, docPanels, editedPanels, lines, sel } from '../../lib/dashboard-demo.js';
 
 export default dashboardExample({

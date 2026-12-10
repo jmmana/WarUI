@@ -1,4 +1,4 @@
-import { restoreLayout, stringifyLayout, serializeLayout } from '@warlockcode/warui-core';
+import { restoreLayout, stringifyDashboardLayout as stringifyLayout, serializeLayout } from '@warlockcode/warui-core';
 import { dashboardExample, docItems, geometryMap, miniGeometry, statusLine } from '../../lib/dashboard-demo.js';
 
 const sample = stringifyLayout(serializeLayout(docItems).document);

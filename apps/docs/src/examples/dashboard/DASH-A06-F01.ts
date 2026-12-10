@@ -1,4 +1,4 @@
-import { serializeLayout, stringifyLayout } from '@warlockcode/warui-core';
+import { serializeLayout, stringifyDashboardLayout as stringifyLayout } from '@warlockcode/warui-core';
 import { dashboardExample, docItems, pre, toggle } from '../../lib/dashboard-demo.js';
 
 export default dashboardExample({
