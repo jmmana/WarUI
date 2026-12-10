@@ -66,6 +66,38 @@ type NativeElement = HTMLElement & {
   groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
   loadingText?: string;
   errorText?: string;
+  loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
+  openOnFocus?: boolean;
+  clickToggle?: boolean;
+  selectOnTab?: boolean;
+  iconField?: string | undefined;
+  metaField?: string | undefined;
+  dividers?: boolean;
+  headerText?: string;
+  footerText?: string;
+  disabledReasonField?: string | undefined;
+  truncate?: boolean;
+  popupPlacement?: 'bottom' | 'top';
+  listWidth?: 'match' | 'auto' | 'min';
+  inputRateMode?: 'debounce' | 'throttle';
+  throttleEdges?: 'both' | 'leading' | 'trailing';
+  retryText?: string;
+  retryAttempts?: number;
+  retryBaseMs?: number;
+  timeoutMs?: number;
+  cancelOnClose?: boolean;
+  adaptiveDebounce?:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  pageSize?: number;
+  loadMode?: 'scroll' | 'button';
+  loadThreshold?: number;
+  loadMoreText?: string;
+  loadingMoreText?: string;
+  endText?: string;
+  showTotal?: boolean;
+  dedupeKey?: ((item: unknown) => unknown) | undefined;
 };
 
 export const WarAutocomplete = defineComponent({
@@ -162,10 +194,60 @@ export const WarAutocomplete = defineComponent({
     },
     loadingText: String,
     errorText: String,
+    loadingDelay: Number,
+    listMaxHeight: { type: null as unknown as PropType<number | undefined> },
+    popupGap: { type: null as unknown as PropType<number | undefined> },
+    openOnFocus: { type: Boolean, default: undefined },
+    clickToggle: { type: Boolean, default: undefined },
+    selectOnTab: { type: Boolean, default: undefined },
+    iconField: { type: null as unknown as PropType<string | undefined> },
+    metaField: { type: null as unknown as PropType<string | undefined> },
+    dividers: { type: Boolean, default: undefined },
+    headerText: String,
+    footerText: String,
+    disabledReasonField: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    truncate: { type: Boolean, default: undefined },
+    popupPlacement: { type: null as unknown as PropType<'bottom' | 'top'> },
+    listWidth: { type: null as unknown as PropType<'match' | 'auto' | 'min'> },
+    inputRateMode: {
+      type: null as unknown as PropType<'debounce' | 'throttle'>,
+    },
+    throttleEdges: {
+      type: null as unknown as PropType<'both' | 'leading' | 'trailing'>,
+    },
+    retryText: String,
+    retryAttempts: Number,
+    retryBaseMs: Number,
+    timeoutMs: Number,
+    cancelOnClose: { type: Boolean, default: undefined },
+    adaptiveDebounce: {
+      type: null as unknown as PropType<
+        { minMs: number; maxMs: number; factor?: number } | undefined
+      >,
+    },
+    pageSize: Number,
+    loadMode: { type: null as unknown as PropType<'scroll' | 'button'> },
+    loadThreshold: Number,
+    loadMoreText: String,
+    loadingMoreText: String,
+    endText: String,
+    showTotal: { type: Boolean, default: undefined },
+    dedupeKey: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
   },
   emits: {
     'virtual-range': (
       event: CustomEvent<{ startIndex: number; endIndex: number }>,
+    ) => event instanceof CustomEvent,
+    'loading-change': (event: CustomEvent<{ loading: boolean }>) =>
+      event instanceof CustomEvent,
+    request: (
+      event: CustomEvent<{ phase: string; query: string; ok?: boolean }>,
     ) => event instanceof CustomEvent,
     change: (event: CustomEvent<{ value: unknown; reason: string }>) =>
       event instanceof CustomEvent,
@@ -252,6 +334,53 @@ export const WarAutocomplete = defineComponent({
         if (props.loadingText !== undefined)
           node.loadingText = props.loadingText;
         if (props.errorText !== undefined) node.errorText = props.errorText;
+        if (props.loadingDelay !== undefined)
+          node.loadingDelay = props.loadingDelay;
+        if (props.listMaxHeight !== undefined)
+          node.listMaxHeight = props.listMaxHeight;
+        if (props.popupGap !== undefined) node.popupGap = props.popupGap;
+        if (props.openOnFocus !== undefined)
+          node.openOnFocus = props.openOnFocus;
+        if (props.clickToggle !== undefined)
+          node.clickToggle = props.clickToggle;
+        if (props.selectOnTab !== undefined)
+          node.selectOnTab = props.selectOnTab;
+        if (props.iconField !== undefined) node.iconField = props.iconField;
+        if (props.metaField !== undefined) node.metaField = props.metaField;
+        if (props.dividers !== undefined) node.dividers = props.dividers;
+        if (props.headerText !== undefined) node.headerText = props.headerText;
+        if (props.footerText !== undefined) node.footerText = props.footerText;
+        if (props.disabledReasonField !== undefined)
+          node.disabledReasonField = props.disabledReasonField;
+        if (props.truncate !== undefined) node.truncate = props.truncate;
+        if (props.popupPlacement !== undefined)
+          node.popupPlacement = props.popupPlacement;
+        if (props.listWidth !== undefined) node.listWidth = props.listWidth;
+        if (props.inputRateMode !== undefined)
+          node.inputRateMode = props.inputRateMode;
+        if (props.throttleEdges !== undefined)
+          node.throttleEdges = props.throttleEdges;
+        if (props.retryText !== undefined) node.retryText = props.retryText;
+        if (props.retryAttempts !== undefined)
+          node.retryAttempts = props.retryAttempts;
+        if (props.retryBaseMs !== undefined)
+          node.retryBaseMs = props.retryBaseMs;
+        if (props.timeoutMs !== undefined) node.timeoutMs = props.timeoutMs;
+        if (props.cancelOnClose !== undefined)
+          node.cancelOnClose = props.cancelOnClose;
+        if (props.adaptiveDebounce !== undefined)
+          node.adaptiveDebounce = props.adaptiveDebounce;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.loadMode !== undefined) node.loadMode = props.loadMode;
+        if (props.loadThreshold !== undefined)
+          node.loadThreshold = props.loadThreshold;
+        if (props.loadMoreText !== undefined)
+          node.loadMoreText = props.loadMoreText;
+        if (props.loadingMoreText !== undefined)
+          node.loadingMoreText = props.loadingMoreText;
+        if (props.endText !== undefined) node.endText = props.endText;
+        if (props.showTotal !== undefined) node.showTotal = props.showTotal;
+        if (props.dedupeKey !== undefined) node.dedupeKey = props.dedupeKey;
       },
       { flush: 'post' },
     );
@@ -266,6 +395,16 @@ export const WarAutocomplete = defineComponent({
             event: CustomEvent<{ startIndex: number; endIndex: number }>,
           ) => {
             emit('virtual-range', event);
+          },
+          'on:war-loading-change': (
+            event: CustomEvent<{ loading: boolean }>,
+          ) => {
+            emit('loading-change', event);
+          },
+          'on:war-request': (
+            event: CustomEvent<{ phase: string; query: string; ok?: boolean }>,
+          ) => {
+            emit('request', event);
           },
           'on:war-change': (
             event: CustomEvent<{ value: unknown; reason: string }>,

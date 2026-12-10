@@ -187,6 +187,35 @@ type NativeElement = HTMLElement & {
   groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
   loadingText?: string;
   errorText?: string;
+  loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
+  clickToggle?: boolean;
+  selectOnTab?: boolean;
+  metaField?: string | undefined;
+  dividers?: boolean;
+  headerText?: string;
+  footerText?: string;
+  disabledReasonField?: string | undefined;
+  truncate?: boolean;
+  popupPlacement?: 'bottom' | 'top';
+  listWidth?: 'match' | 'auto' | 'min';
+  inputRateMode?: 'debounce' | 'throttle';
+  throttleEdges?: 'both' | 'leading' | 'trailing';
+  retryText?: string;
+  retryAttempts?: number;
+  retryBaseMs?: number;
+  timeoutMs?: number;
+  cancelOnClose?: boolean;
+  adaptiveDebounce?:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  pageSize?: number;
+  loadMode?: 'scroll' | 'button';
+  loadThreshold?: number;
+  loadingMoreText?: string;
+  endText?: string;
+  showTotal?: boolean;
+  dedupeKey?: ((item: unknown) => unknown) | undefined;
 };
 
 @Component({
@@ -220,6 +249,8 @@ type NativeElement = HTMLElement & {
       (war-removed)="handleonRemoved($event)"
       (war-warning)="handleonWarning($event)"
       (war-virtual-range)="handleonVirtualRange($event)"
+      (war-loading-change)="handleonLoadingChange($event)"
+      (war-request)="handleonRequest($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='toggle-icon']"></ng-content>
@@ -426,6 +457,36 @@ export class WarComboBox implements ControlValueAccessor {
   >();
   readonly loadingText = input<string>();
   readonly errorText = input<string>();
+  readonly loadingDelay = input<number>();
+  readonly listMaxHeight = input<number | undefined>();
+  readonly popupGap = input<number | undefined>();
+  readonly clickToggle = input<boolean>();
+  readonly selectOnTab = input<boolean>();
+  readonly metaField = input<string | undefined>();
+  readonly dividers = input<boolean>();
+  readonly headerText = input<string>();
+  readonly footerText = input<string>();
+  readonly disabledReasonField = input<string | undefined>();
+  readonly truncate = input<boolean>();
+  readonly popupPlacement = input<'bottom' | 'top'>();
+  readonly listWidth = input<'match' | 'auto' | 'min'>();
+  readonly inputRateMode = input<'debounce' | 'throttle'>();
+  readonly throttleEdges = input<'both' | 'leading' | 'trailing'>();
+  readonly retryText = input<string>();
+  readonly retryAttempts = input<number>();
+  readonly retryBaseMs = input<number>();
+  readonly timeoutMs = input<number>();
+  readonly cancelOnClose = input<boolean>();
+  readonly adaptiveDebounce = input<
+    { minMs: number; maxMs: number; factor?: number } | undefined
+  >();
+  readonly pageSize = input<number>();
+  readonly loadMode = input<'scroll' | 'button'>();
+  readonly loadThreshold = input<number>();
+  readonly loadingMoreText = input<string>();
+  readonly endText = input<string>();
+  readonly showTotal = input<boolean>();
+  readonly dedupeKey = input<((item: unknown) => unknown) | undefined>();
   readonly change = output<CustomEvent<{ value: unknown; reason: string }>>();
   readonly input = output<CustomEvent<{ text: string; reason: string }>>();
   readonly filterChange =
@@ -446,6 +507,9 @@ export class WarComboBox implements ControlValueAccessor {
   readonly warning = output<CustomEvent<{ code: string; message: string }>>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
+  readonly loadingChange = output<CustomEvent<{ loading: boolean }>>();
+  readonly request =
+    output<CustomEvent<{ phase: string; query: string; ok?: boolean }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -768,6 +832,65 @@ export class WarComboBox implements ControlValueAccessor {
       if (loadingText !== undefined) control.loadingText = loadingText;
       const errorText = this.errorText();
       if (errorText !== undefined) control.errorText = errorText;
+      const loadingDelay = this.loadingDelay();
+      if (loadingDelay !== undefined) control.loadingDelay = loadingDelay;
+      const listMaxHeight = this.listMaxHeight();
+      if (listMaxHeight !== undefined) control.listMaxHeight = listMaxHeight;
+      const popupGap = this.popupGap();
+      if (popupGap !== undefined) control.popupGap = popupGap;
+      const clickToggle = this.clickToggle();
+      if (clickToggle !== undefined) control.clickToggle = clickToggle;
+      const selectOnTab = this.selectOnTab();
+      if (selectOnTab !== undefined) control.selectOnTab = selectOnTab;
+      const metaField = this.metaField();
+      if (metaField !== undefined) control.metaField = metaField;
+      const dividers = this.dividers();
+      if (dividers !== undefined) control.dividers = dividers;
+      const headerText = this.headerText();
+      if (headerText !== undefined) control.headerText = headerText;
+      const footerText = this.footerText();
+      if (footerText !== undefined) control.footerText = footerText;
+      const disabledReasonField = this.disabledReasonField();
+      if (disabledReasonField !== undefined)
+        control.disabledReasonField = disabledReasonField;
+      const truncate = this.truncate();
+      if (truncate !== undefined) control.truncate = truncate;
+      const popupPlacement = this.popupPlacement();
+      if (popupPlacement !== undefined) control.popupPlacement = popupPlacement;
+      const listWidth = this.listWidth();
+      if (listWidth !== undefined) control.listWidth = listWidth;
+      const inputRateMode = this.inputRateMode();
+      if (inputRateMode !== undefined) control.inputRateMode = inputRateMode;
+      const throttleEdges = this.throttleEdges();
+      if (throttleEdges !== undefined) control.throttleEdges = throttleEdges;
+      const retryText = this.retryText();
+      if (retryText !== undefined) control.retryText = retryText;
+      const retryAttempts = this.retryAttempts();
+      if (retryAttempts !== undefined) control.retryAttempts = retryAttempts;
+      const retryBaseMs = this.retryBaseMs();
+      if (retryBaseMs !== undefined) control.retryBaseMs = retryBaseMs;
+      const timeoutMs = this.timeoutMs();
+      if (timeoutMs !== undefined) control.timeoutMs = timeoutMs;
+      const cancelOnClose = this.cancelOnClose();
+      if (cancelOnClose !== undefined) control.cancelOnClose = cancelOnClose;
+      const adaptiveDebounce = this.adaptiveDebounce();
+      if (adaptiveDebounce !== undefined)
+        control.adaptiveDebounce = adaptiveDebounce;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const loadMode = this.loadMode();
+      if (loadMode !== undefined) control.loadMode = loadMode;
+      const loadThreshold = this.loadThreshold();
+      if (loadThreshold !== undefined) control.loadThreshold = loadThreshold;
+      const loadingMoreText = this.loadingMoreText();
+      if (loadingMoreText !== undefined)
+        control.loadingMoreText = loadingMoreText;
+      const endText = this.endText();
+      if (endText !== undefined) control.endText = endText;
+      const showTotal = this.showTotal();
+      if (showTotal !== undefined) control.showTotal = showTotal;
+      const dedupeKey = this.dedupeKey();
+      if (dedupeKey !== undefined) control.dedupeKey = dedupeKey;
     });
   }
 
@@ -901,5 +1024,21 @@ export class WarComboBox implements ControlValueAccessor {
     }>;
 
     this.virtualRange.emit(customEvent);
+  }
+
+  protected handleonLoadingChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ loading: boolean }>;
+
+    this.loadingChange.emit(customEvent);
+  }
+
+  protected handleonRequest(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      phase: string;
+      query: string;
+      ok?: boolean;
+    }>;
+
+    this.request.emit(customEvent);
   }
 }
