@@ -26,3 +26,12 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export {
+  warChartTestUtils,
+  resolveWarChart,
+  type WarChartAction,
+  type WarChartFramework,
+  type WarChartHandle,
+  type WarChartTestUtils,
+} from '../chart-kit/chart-test-utils.js';
+export type { WarChartWritingMode } from '../chart-kit/chart-types.js';

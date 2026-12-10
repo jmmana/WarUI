@@ -13,6 +13,9 @@ export const en = {
   toastActionFailed: 'The action failed.',
   toastRepeated: '{count} times',
   toastQueued: '{count} more waiting',
+  toastShowMore: 'Show more',
+  toastShowLess: 'Show less',
+  toastProgress: 'Progress',
 } as const;
 
 export const es = {
@@ -30,4 +33,7 @@ export const es = {
   toastActionFailed: 'La acción falló.',
   toastRepeated: '{count} veces',
   toastQueued: '{count} más en espera',
+  toastShowMore: 'Mostrar más',
+  toastShowLess: 'Mostrar menos',
+  toastProgress: 'Progreso',
 } as const;
