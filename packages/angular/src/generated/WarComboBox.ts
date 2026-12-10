@@ -103,6 +103,13 @@ type NativeElement = HTMLElement & {
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  styleInjection?: 'adopted' | 'nonce-style-element' | 'none';
+  nonce?: string;
+  inputMode?: string;
+  enterKeyHint?: string;
+  mobilePopupPlacement?: 'auto' | 'above' | 'fullscreen-sheet';
+  touchSelectThreshold?: number;
+  keyboardInset?: number;
   defaultOpen?: boolean;
   ssrRenderPopup?: boolean;
   preserveEarlyInput?: boolean;
@@ -385,6 +392,15 @@ export class WarComboBox implements ControlValueAccessor {
   readonly plugins = input<readonly WarComboBoxPlugin[]>();
   readonly devtools = input<boolean>();
   readonly debugLabel = input<string>();
+  readonly styleInjection = input<'adopted' | 'nonce-style-element' | 'none'>();
+  readonly nonce = input<string>();
+  readonly inputMode = input<string>();
+  readonly enterKeyHint = input<string>();
+  readonly mobilePopupPlacement = input<
+    'auto' | 'above' | 'fullscreen-sheet'
+  >();
+  readonly touchSelectThreshold = input<number>();
+  readonly keyboardInset = input<number>();
   readonly defaultOpen = input<boolean>();
   readonly ssrRenderPopup = input<boolean>();
   readonly preserveEarlyInput = input<boolean>();
@@ -731,6 +747,22 @@ export class WarComboBox implements ControlValueAccessor {
       if (devtools !== undefined) control.devtools = devtools;
       const debugLabel = this.debugLabel();
       if (debugLabel !== undefined) control.debugLabel = debugLabel;
+      const styleInjection = this.styleInjection();
+      if (styleInjection !== undefined) control.styleInjection = styleInjection;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
+      const inputMode = this.inputMode();
+      if (inputMode !== undefined) control.inputMode = inputMode;
+      const enterKeyHint = this.enterKeyHint();
+      if (enterKeyHint !== undefined) control.enterKeyHint = enterKeyHint;
+      const mobilePopupPlacement = this.mobilePopupPlacement();
+      if (mobilePopupPlacement !== undefined)
+        control.mobilePopupPlacement = mobilePopupPlacement;
+      const touchSelectThreshold = this.touchSelectThreshold();
+      if (touchSelectThreshold !== undefined)
+        control.touchSelectThreshold = touchSelectThreshold;
+      const keyboardInset = this.keyboardInset();
+      if (keyboardInset !== undefined) control.keyboardInset = keyboardInset;
       const defaultOpen = this.defaultOpen();
       if (defaultOpen !== undefined) control.defaultOpen = defaultOpen;
       const ssrRenderPopup = this.ssrRenderPopup();

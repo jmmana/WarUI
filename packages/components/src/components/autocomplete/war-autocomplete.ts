@@ -1324,12 +1324,16 @@ export class WarAutocomplete extends WarElement {
   ) {
     const isActive = active?.id === option.id;
     return html`<div
-      style=${ifDefined(
+      style=${styleMap(
         position
           ? position.height === undefined
-            ? 'box-sizing:border-box'
-            : `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
-          : undefined,
+            ? { boxSizing: 'border-box' }
+            : {
+                blockSize: `${position.height}px`,
+                boxSizing: 'border-box',
+                overflow: 'hidden',
+              }
+          : {},
       )}
       aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}

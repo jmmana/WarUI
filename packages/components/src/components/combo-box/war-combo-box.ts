@@ -28,6 +28,7 @@ import {
   type WarComboBoxState,
   type WarComboBoxStateReducer,
 } from './combo-extend.js';
+import { supports } from './combo-platform.js';
 import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
 import type { TreeRow } from '@warlockcode/warui-core';
@@ -314,6 +315,13 @@ export class WarComboBox extends WarAutocomplete {
     devtools: { type: Boolean },
     debugLabel: { attribute: 'debug-label' },
     getOptionId: { attribute: false },
+    styleInjection: { attribute: 'style-injection' },
+    nonce: {},
+    inputMode: { attribute: 'input-mode' },
+    enterKeyHint: { attribute: 'enter-key-hint' },
+    mobilePopupPlacement: { attribute: 'mobile-popup-placement' },
+    touchSelectThreshold: { type: Number, attribute: 'touch-select-threshold' },
+    keyboardInset: { type: Number, attribute: 'keyboard-inset' },
     defaultOpen: { type: Boolean, attribute: 'default-open' },
     ssrRenderPopup: { type: Boolean, attribute: 'ssr-render-popup' },
     preserveEarlyInput: { type: Boolean, attribute: 'preserve-early-input' },
@@ -489,6 +497,19 @@ export class WarComboBox extends WarAutocomplete {
   /** Records events, reducer diffs and middleware traces locally for `inspect()`. */
   declare devtools: boolean;
   declare debugLabel: string;
+  /** `adopted` (default), `nonce-style-element` or `none`: how the stylesheet reaches the shadow root. */
+  declare styleInjection: 'adopted' | 'nonce-style-element' | 'none';
+  /** CSP nonce for the style element when `styleInjection` is `nonce-style-element`. */
+  declare nonce: string;
+  /** Virtual keyboard type: `text`, `search`, `numeric`... */
+  declare inputMode: string;
+  declare enterKeyHint: string;
+  /** Where the popup goes on small screens. */
+  declare mobilePopupPlacement: 'auto' | 'above' | 'fullscreen-sheet';
+  /** Finger travel in pixels above which a touch is a scroll, not a selection. */
+  declare touchSelectThreshold: number;
+  /** Height of the on-screen keyboard, when the browser does not report it. */
+  declare keyboardInset: number;
   /** Opens the popup when the element first renders. */
   declare defaultOpen: boolean;
   /** Includes the open popup in server output when `defaultOpen` is set. */
@@ -714,6 +735,13 @@ export class WarComboBox extends WarAutocomplete {
     this.devtools = false;
     this.debugLabel = '';
     this.getOptionId = undefined;
+    this.styleInjection = 'adopted';
+    this.nonce = '';
+    this.inputMode = '';
+    this.enterKeyHint = '';
+    this.mobilePopupPlacement = 'auto';
+    this.touchSelectThreshold = 10;
+    this.keyboardInset = 0;
     this.defaultOpen = false;
     this.ssrRenderPopup = false;
     this.preserveEarlyInput = true;
@@ -1100,6 +1128,7 @@ export class WarComboBox extends WarAutocomplete {
         rows: this.renderRoot.querySelectorAll('[role=option]').length,
       });
     this.commitChanged = 0;
+    this.applyMobileAttributes();
     this.resolveMissing();
     this.measureRows();
     this.watchPopup();
@@ -1310,12 +1339,23 @@ export class WarComboBox extends WarAutocomplete {
       this.positionSheet(list);
       return;
     }
-    const small =
-      this.mobileMode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
+    const mode =
+      this.mobilePopupPlacement === 'fullscreen-sheet'
+        ? 'fullscreen'
+        : this.mobileMode;
+    const small = mode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
+    const viewport = Math.max(
+      0,
+      (view.visualViewport?.height ?? view.innerHeight) - this.keyboardInset,
+    );
     const popover = list as HTMLElement & {
       showPopover?: () => void;
     };
-    if (this.strategy === 'top-layer' && popover.showPopover) {
+    if (
+      this.strategy === 'top-layer' &&
+      popover.showPopover &&
+      supports('popover', view)
+    ) {
       list.setAttribute('popover', 'manual');
       if (!list.matches(':popover-open')) popover.showPopover();
     }
@@ -1326,13 +1366,11 @@ export class WarComboBox extends WarAutocomplete {
         position: 'fixed',
         left: '0',
         right: '0',
-        bottom: '0',
-        top: this.mobileMode === 'fullscreen' ? '0' : 'auto',
+        top: mode === 'fullscreen' ? '0' : 'auto',
         width: 'auto',
+        bottom: `${this.keyboardInset}px`,
         maxHeight:
-          this.mobileMode === 'fullscreen'
-            ? 'none'
-            : `${Math.round((view.visualViewport?.height ?? view.innerHeight) * 0.6)}px`,
+          mode === 'fullscreen' ? 'none' : `${Math.round(viewport * 0.6)}px`,
         margin: '0',
       });
       return;
@@ -1349,7 +1387,7 @@ export class WarComboBox extends WarAutocomplete {
       top: 0,
       left: 0,
       width: view.innerWidth,
-      height: view.visualViewport?.height ?? view.innerHeight,
+      height: viewport,
     };
     if (
       this.closeWhenHidden &&
@@ -1364,7 +1402,11 @@ export class WarComboBox extends WarAutocomplete {
       { width: list.offsetWidth, height: natural },
       bounds,
       {
-        side: this.placement,
+        side:
+          this.mobilePopupPlacement === 'above' &&
+          view.innerWidth < this.mobileBreakpoint
+            ? 'top'
+            : this.placement,
         align: this.align,
         offset: this.offset,
         flip: !this.noFlip,
@@ -2386,7 +2428,8 @@ export class WarComboBox extends WarAutocomplete {
           ? html`<div part="columns" role="presentation">
               ${this.columns.map(
                 (c) =>
-                  html`<span style="flex:${c.width ? `0 0 ${c.width}` : '1'}"
+                  html`<span
+                    style=${styleMap({ flex: c.width ? `0 0 ${c.width}` : '1' })}
                     >${c.header}</span
                   >`,
               )}
@@ -2826,7 +2869,94 @@ export class WarComboBox extends WarAutocomplete {
     this.emit('hydrated', { preserved: typed ? early.text : '' });
   }
 
+  private applyMobileAttributes(): void {
+    const input = this.input;
+    if (!input) return;
+    for (const [name, value] of [
+      ['inputmode', this.inputMode],
+      ['enterkeyhint', this.enterKeyHint],
+    ] as const)
+      if (value) input.setAttribute(name, value);
+      else input.removeAttribute(name);
+  }
+
+  private touch: { x: number; y: number; moved: number } | undefined;
+
+  private watchTouch(): void {
+    const root = this.renderRoot;
+    root.addEventListener(
+      'pointerdown',
+      (e) => {
+        const p = e as PointerEvent;
+        this.touch =
+          p.pointerType === 'touch'
+            ? { x: p.clientX, y: p.clientY, moved: 0 }
+            : undefined;
+      },
+      true,
+    );
+    root.addEventListener(
+      'pointermove',
+      (e) => {
+        const p = e as PointerEvent;
+        if (this.touch)
+          this.touch.moved = Math.max(
+            this.touch.moved,
+            Math.hypot(p.clientX - this.touch.x, p.clientY - this.touch.y),
+          );
+      },
+      true,
+    );
+    root.addEventListener(
+      'click',
+      (e) => {
+        if (this.touch && this.touch.moved > this.touchSelectThreshold) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+        this.touch = undefined;
+      },
+      true,
+    );
+  }
+
+  private injectStyles(): void {
+    const root = this.renderRoot as ShadowRoot;
+    if (this.styleInjection === 'adopted' || !root.adoptedStyleSheets) return;
+    const sheets = [...root.adoptedStyleSheets];
+    root.adoptedStyleSheets = [];
+    if (this.styleInjection === 'nonce-style-element') {
+      const style = this.ownerDocument.createElement('style');
+      if (this.nonce) style.nonce = this.nonce;
+      style.textContent = sheets
+        .flatMap((s) => [...s.cssRules].map((r) => r.cssText))
+        .join('\n');
+      root.prepend(style);
+    }
+  }
+
+  /** What a strict Content Security Policy cares about, for the docs panel and tests. */
+  cspReport(): {
+    adoptedSheets: number;
+    styleElements: number;
+    nonceStyleElements: number;
+  } {
+    const root = this.renderRoot as ShadowRoot | undefined;
+    if (!root)
+      return { adoptedSheets: 0, styleElements: 0, nonceStyleElements: 0 };
+    const styles = [...root.querySelectorAll('style')];
+    return {
+      adoptedSheets: root.adoptedStyleSheets?.length ?? 0,
+      styleElements: styles.length,
+      nonceStyleElements: styles.filter(
+        (s) => s.nonce || s.hasAttribute('nonce'),
+      ).length,
+    };
+  }
+
   protected override firstUpdated(): void {
+    this.watchTouch();
+    this.injectStyles();
     this.foldEarlyInput();
     this.renderRoot.addEventListener(
       'scroll',
@@ -2962,7 +3092,8 @@ export class WarComboBox extends WarAutocomplete {
       return html`<span part="row"
         >${box}${this.columns.map(
           (c) =>
-            html`<span style="flex:${c.width ? `0 0 ${c.width}` : '1'}"
+            html`<span
+              style=${styleMap({ flex: c.width ? `0 0 ${c.width}` : '1' })}
               >${text(field(item, c.field) ?? '')}</span
             >`,
         )}</span

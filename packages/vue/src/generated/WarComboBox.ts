@@ -98,6 +98,13 @@ type NativeElement = HTMLElement & {
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  styleInjection?: 'adopted' | 'nonce-style-element' | 'none';
+  nonce?: string;
+  inputMode?: string;
+  enterKeyHint?: string;
+  mobilePopupPlacement?: 'auto' | 'above' | 'fullscreen-sheet';
+  touchSelectThreshold?: number;
+  keyboardInset?: number;
   defaultOpen?: boolean;
   ssrRenderPopup?: boolean;
   preserveEarlyInput?: boolean;
@@ -424,6 +431,19 @@ export const WarComboBox = defineComponent({
     },
     devtools: { type: Boolean, default: undefined },
     debugLabel: String,
+    styleInjection: {
+      type: null as unknown as PropType<
+        'adopted' | 'nonce-style-element' | 'none'
+      >,
+    },
+    nonce: String,
+    inputMode: String,
+    enterKeyHint: String,
+    mobilePopupPlacement: {
+      type: null as unknown as PropType<'auto' | 'above' | 'fullscreen-sheet'>,
+    },
+    touchSelectThreshold: Number,
+    keyboardInset: Number,
     defaultOpen: { type: Boolean, default: undefined },
     ssrRenderPopup: { type: Boolean, default: undefined },
     preserveEarlyInput: { type: Boolean, default: undefined },
@@ -803,6 +823,18 @@ export const WarComboBox = defineComponent({
         if (props.plugins !== undefined) node.plugins = props.plugins;
         if (props.devtools !== undefined) node.devtools = props.devtools;
         if (props.debugLabel !== undefined) node.debugLabel = props.debugLabel;
+        if (props.styleInjection !== undefined)
+          node.styleInjection = props.styleInjection;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
+        if (props.enterKeyHint !== undefined)
+          node.enterKeyHint = props.enterKeyHint;
+        if (props.mobilePopupPlacement !== undefined)
+          node.mobilePopupPlacement = props.mobilePopupPlacement;
+        if (props.touchSelectThreshold !== undefined)
+          node.touchSelectThreshold = props.touchSelectThreshold;
+        if (props.keyboardInset !== undefined)
+          node.keyboardInset = props.keyboardInset;
         if (props.defaultOpen !== undefined)
           node.defaultOpen = props.defaultOpen;
         if (props.ssrRenderPopup !== undefined)

@@ -103,6 +103,13 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public bool? Devtools { get; set; }
     [Parameter] public string? DebugLabel { get; set; }
+    [Parameter] public string? StyleInjection { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public string? MobilePopupPlacement { get; set; }
+    [Parameter] public double? TouchSelectThreshold { get; set; }
+    [Parameter] public double? KeyboardInset { get; set; }
     [Parameter] public bool? DefaultOpen { get; set; }
     [Parameter] public bool? SsrRenderPopup { get; set; }
     [Parameter] public bool? PreserveEarlyInput { get; set; }
@@ -315,6 +322,13 @@ public partial class WarComboBox : IAsyncDisposable
         ["mobile-breakpoint"] = MobileBreakpoint,
         ["devtools"] = Devtools,
         ["debug-label"] = DebugLabel,
+        ["style-injection"] = StyleInjection,
+        ["nonce"] = Nonce,
+        ["input-mode"] = InputMode,
+        ["enter-key-hint"] = EnterKeyHint,
+        ["mobile-popup-placement"] = MobilePopupPlacement,
+        ["touch-select-threshold"] = TouchSelectThreshold,
+        ["keyboard-inset"] = KeyboardInset,
         ["default-open"] = DefaultOpen,
         ["ssr-render-popup"] = SsrRenderPopup,
         ["preserve-early-input"] = PreserveEarlyInput,
@@ -534,6 +548,13 @@ public partial class WarComboBox : IAsyncDisposable
             ["plugins"] = Plugins,
             ["devtools"] = Devtools,
             ["debugLabel"] = DebugLabel,
+            ["styleInjection"] = StyleInjection,
+            ["nonce"] = Nonce,
+            ["inputMode"] = InputMode,
+            ["enterKeyHint"] = EnterKeyHint,
+            ["mobilePopupPlacement"] = MobilePopupPlacement,
+            ["touchSelectThreshold"] = TouchSelectThreshold,
+            ["keyboardInset"] = KeyboardInset,
             ["defaultOpen"] = DefaultOpen,
             ["ssrRenderPopup"] = SsrRenderPopup,
             ["preserveEarlyInput"] = PreserveEarlyInput,

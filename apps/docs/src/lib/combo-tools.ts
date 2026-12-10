@@ -6,7 +6,14 @@ import {
   SCENARIOS,
   WarComboBoxHarness,
   WarComboBoxPage,
+  CAPABILITIES,
+  SUPPORTED_BROWSERS,
   auditCombo,
+  defineWarComboBox,
+  forceFallback,
+  getPlatformCapabilities,
+  registeredComboBoxes,
+  type Capability,
   domDriver,
   pageObjectCode,
   runScenario,
@@ -286,5 +293,84 @@ export function idInspector(
   };
   wrap.append(button(doc, 'Re-render and compare ids', fill), table);
   queueMicrotask(() => void fill());
+  return wrap;
+}
+
+/** Capability table with one force-fallback checkbox per feature. */
+export function capabilityTable(doc: Document, box: WarComboBox): HTMLElement {
+  const wrap = doc.createElement('div');
+  const table = doc.createElement('table');
+  const forced = new Set<Capability>();
+  const draw = () => {
+    forceFallback([...forced]);
+    const caps = getPlatformCapabilities();
+    table.replaceChildren();
+    for (const cap of CAPABILITIES) {
+      const row = table.insertRow();
+      row.insertCell().textContent = cap;
+      row.insertCell().textContent = caps[cap].detected
+        ? 'detected'
+        : 'missing';
+      row.insertCell().textContent = caps[cap].active;
+      const cell = row.insertCell();
+      const box = doc.createElement('input');
+      box.type = 'checkbox';
+      box.checked = forced.has(cap);
+      box.setAttribute('aria-label', `Force fallback for ${cap}`);
+      box.addEventListener('change', () => {
+        if (box.checked) forced.add(cap);
+        else forced.delete(cap);
+        draw();
+      });
+      cell.append(box);
+    }
+  };
+  draw();
+  const out = el(doc, 'output');
+  out.setAttribute('data-panel', '');
+  const browsers = el(
+    doc,
+    'p',
+    `Supported: ${SUPPORTED_BROWSERS.map((b) => `${b.name} ${b.min}+`).join(', ')}`,
+  );
+  wrap.append(
+    table,
+    button(doc, 'Run self-test', async () => {
+      const harness = WarComboBoxHarness.find(box);
+      await harness.open();
+      await harness.selectByLabel(box.options[0] as string);
+      out.textContent = `selected: ${harness.getSelectedLabels().join(', ')}`;
+    }),
+    out,
+    browsers,
+  );
+  return wrap;
+}
+
+/** Registry inspector for two simulated builds and a refused name clash. */
+export function coexistencePanel(doc: Document): HTMLElement {
+  const wrap = doc.createElement('div');
+  const out = el(doc, 'output');
+  out.setAttribute('data-panel', '');
+  const tags = ['mf-v2-combo', 'mf-v3-combo'];
+  tags.forEach((tag, i) =>
+    defineWarComboBox(tag, { idNamespace: `v${i + 2}` }),
+  );
+  const mount = () => {
+    for (const tag of tags) {
+      const box = doc.createElement(tag) as WarComboBox;
+      box.options = ['One', 'Two'];
+      box.label = tag;
+      wrap.append(box);
+    }
+    out.textContent = JSON.stringify(registeredComboBoxes());
+  };
+  wrap.append(
+    button(doc, 'Mount both builds', mount),
+    button(doc, 'Try a clashing tag name', () => {
+      out.textContent = JSON.stringify(defineWarComboBox('war-combo-box'));
+    }),
+    out,
+  );
   return wrap;
 }

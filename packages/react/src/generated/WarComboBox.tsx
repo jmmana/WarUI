@@ -101,6 +101,13 @@ type NativeElement = HTMLElement & {
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  styleInjection?: 'adopted' | 'nonce-style-element' | 'none';
+  nonce?: string;
+  inputMode?: string;
+  enterKeyHint?: string;
+  mobilePopupPlacement?: 'auto' | 'above' | 'fullscreen-sheet';
+  touchSelectThreshold?: number;
+  keyboardInset?: number;
   defaultOpen?: boolean;
   ssrRenderPopup?: boolean;
   preserveEarlyInput?: boolean;
@@ -323,6 +330,13 @@ export interface WarComboBoxProps extends Omit<
   | 'plugins'
   | 'devtools'
   | 'debugLabel'
+  | 'styleInjection'
+  | 'nonce'
+  | 'inputMode'
+  | 'enterKeyHint'
+  | 'mobilePopupPlacement'
+  | 'touchSelectThreshold'
+  | 'keyboardInset'
   | 'defaultOpen'
   | 'ssrRenderPopup'
   | 'preserveEarlyInput'
@@ -560,6 +574,13 @@ export interface WarComboBoxProps extends Omit<
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  styleInjection?: 'adopted' | 'nonce-style-element' | 'none';
+  nonce?: string;
+  inputMode?: string;
+  enterKeyHint?: string;
+  mobilePopupPlacement?: 'auto' | 'above' | 'fullscreen-sheet';
+  touchSelectThreshold?: number;
+  keyboardInset?: number;
   defaultOpen?: boolean;
   ssrRenderPopup?: boolean;
   preserveEarlyInput?: boolean;
@@ -817,6 +838,13 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       plugins,
       devtools,
       debugLabel,
+      styleInjection,
+      nonce,
+      inputMode,
+      enterKeyHint,
+      mobilePopupPlacement,
+      touchSelectThreshold,
+      keyboardInset,
       defaultOpen,
       ssrRenderPopup,
       preserveEarlyInput,
@@ -1066,6 +1094,15 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (plugins !== undefined) node.plugins = plugins;
       if (devtools !== undefined) node.devtools = devtools;
       if (debugLabel !== undefined) node.debugLabel = debugLabel;
+      if (styleInjection !== undefined) node.styleInjection = styleInjection;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (inputMode !== undefined) node.inputMode = inputMode;
+      if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
+      if (mobilePopupPlacement !== undefined)
+        node.mobilePopupPlacement = mobilePopupPlacement;
+      if (touchSelectThreshold !== undefined)
+        node.touchSelectThreshold = touchSelectThreshold;
+      if (keyboardInset !== undefined) node.keyboardInset = keyboardInset;
       if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
       if (ssrRenderPopup !== undefined) node.ssrRenderPopup = ssrRenderPopup;
       if (preserveEarlyInput !== undefined)

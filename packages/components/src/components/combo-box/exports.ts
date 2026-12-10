@@ -58,3 +58,17 @@ export {
   type Scenario,
   type ScenarioCategory,
 } from './combo-conformance.js';
+export {
+  CAPABILITIES,
+  SUPPORTED_BROWSERS,
+  forceFallback,
+  getPlatformCapabilities,
+  supports,
+  type Capability,
+  type CapabilityReport,
+} from './combo-platform.js';
+export {
+  defineWarComboBox,
+  registeredComboBoxes,
+  type DefineOptions,
+} from './combo-coexist.js';

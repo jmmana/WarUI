@@ -284,6 +284,13 @@ export const comboBoxStyles = css`
   :host([unstyled]) [part='listbox'] {
     background: var(--war-color-surface);
   }
+  :host([test-mode]) *,
+  :host([test-mode]) *::before,
+  :host([test-mode]) *::after {
+    animation: none !important;
+    transition: none !important;
+    caret-color: transparent !important;
+  }
   [part='sheet-handle'] {
     inline-size: 2.5rem;
     block-size: 0.25rem;
