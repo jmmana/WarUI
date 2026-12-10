@@ -1,5 +1,6 @@
 import { css, html, nothing, type CSSResultGroup } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { literal, html as shtml, unsafeStatic } from 'lit/static-html.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { formatMessage, type Message } from '@warlockcode/warui-core';
@@ -113,6 +114,9 @@ const icons: Record<WarToastType, string> = {
  * @csspart severity - The type name, when `severity-label` is set.
  * @csspart toast - One toast; carries `data-type`, `data-state` and `data-toast-id`.
  * @csspart title - The message.
+ * @csspart avatar - Image or Node before the text.
+ * @csspart expand - Show more or less control for clamped text.
+ * @csspart task-progress - Determinate task progress.
  * @csspart description - The secondary text.
  * @csspart action - The action button.
  * @csspart close - The close button.
@@ -403,6 +407,65 @@ export class WarToaster extends WarElement {
       :host(:not([unstyled])) [data-type='error'] {
         --tone: var(--war-toast-error-accent, var(--war-color-danger));
       }
+      [data-variant-style='subtle'] {
+        background: color-mix(
+          in srgb,
+          var(--tone) 12%,
+          var(--war-color-surface)
+        );
+        border-color: transparent;
+      }
+      [data-variant-style='outlined'] {
+        background: transparent;
+        box-shadow: none;
+      }
+      [data-variant-style='filled'] {
+        background: var(--tone);
+        color: var(--war-color-surface);
+      }
+      [part='avatar'] {
+        flex: none;
+        inline-size: 2rem;
+        block-size: 2rem;
+        border-radius: 50%;
+        object-fit: cover;
+        overflow: hidden;
+      }
+      [data-lines]:not([data-expanded]) [part='description'] {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        -webkit-line-clamp: var(--_lines);
+        line-clamp: var(--_lines);
+      }
+      [data-lines='1'] {
+        --_lines: 1;
+      }
+      [data-lines='2'] {
+        --_lines: 2;
+      }
+      [data-lines='3'] {
+        --_lines: 3;
+      }
+      [data-lines='4'] {
+        --_lines: 4;
+      }
+      [data-lines='5'] {
+        --_lines: 5;
+      }
+      [data-lines='6'] {
+        --_lines: 6;
+      }
+      [part='expand'] {
+        margin-block-start: var(--war-space-xs, 0.25rem);
+      }
+      [part='task-progress'] {
+        display: block;
+        inline-size: 100%;
+        block-size: 0.375rem;
+        margin-block-start: var(--war-space-xs, 0.25rem);
+        accent-color: var(--tone);
+      }
       [part='title'] {
         font-weight: var(--war-toast-title-font-weight, inherit);
       }
@@ -605,6 +668,7 @@ export class WarToaster extends WarElement {
 
   private swiping?: Swipe;
   private readonly focusedAlerts = new Set<string>();
+  private readonly expanded = new Set<string>();
   private readonly actionState = new Map<string, ActionState>();
   private ticker?: ReturnType<typeof setInterval>;
   private readonly localize = new LocalizeController(this);
@@ -1188,9 +1252,51 @@ export class WarToaster extends WarElement {
             >${this.text(type)}:</span
           >`
         : nothing;
+    const tag =
+      toast.titleTag && toast.titleTag !== 'div'
+        ? unsafeStatic(toast.titleTag)
+        : literal`div`;
     // prettier-ignore
-    return html`<div part="title" dir="auto" class=${names?.title ?? ''} id="${toast.id}-title">${severity}${toast.message}</div>
-      ${toast.description ? html`<div part="description" dir="auto" class=${names?.description ?? ''}>${toast.description}</div>` : nothing}`;
+    return html`${shtml`<${tag} part="title" dir="auto" class=${names?.title ?? ''} id="${toast.id}-title">${severity}${toast.message}</${tag}>`}
+      ${toast.description ? html`<div part="description" dir="auto" id="${toast.id}-desc" class=${names?.description ?? ''}>${toast.description}</div>` : nothing}`;
+  }
+
+  private renderExtras(toast: WarToastSnapshot) {
+    const value = toast.progressValue;
+    const expanded = this.expanded.has(toast.id);
+    return html`${
+      value === null || value === undefined
+        ? nothing
+        : html`<progress
+            part="task-progress"
+            max="100"
+            .value=${value}
+            aria-label=${this.text('toastProgress')}
+          ></progress>`
+    }${
+      toast.expandable && toast.lines
+        ? html`<button
+            part="expand"
+            type="button"
+            aria-expanded=${expanded ? 'true' : 'false'}
+            @click=${() => {
+              if (expanded) this.expanded.delete(toast.id);
+              else this.expanded.add(toast.id);
+              this.requestUpdate();
+            }}
+          >
+            ${this.text(expanded ? 'toastShowLess' : 'toastShowMore')}
+          </button>`
+        : nothing
+    }`;
+  }
+
+  private renderAvatar(toast: WarToastSnapshot) {
+    const avatar = toast.avatar;
+    if (!avatar) return nothing;
+    return typeof avatar === 'string'
+      ? html`<img part="avatar" src=${avatar} alt="" />`
+      : html`<span part="avatar" aria-hidden="true">${avatar}</span>`;
   }
 
   private renderToast(toast: WarToastSnapshot, depth: number, index: number) {
@@ -1215,6 +1321,12 @@ export class WarToaster extends WarElement {
       role=${role}
       aria-atomic="true"
       aria-labelledby=${toast.role ? `${toast.id}-title` : nothing}
+      aria-describedby=${toast.role && toast.description ? `${toast.id}-desc` : nothing}
+      dir=${toast.dir ?? nothing}
+      lang=${toast.lang ?? nothing}
+      data-variant-style=${toast.variant ?? nothing}
+      data-lines=${toast.lines ? Math.min(6, Math.max(1, Math.round(toast.lines))) : nothing}
+      ?data-expanded=${this.expanded.has(toast.id)}
       data-position=${this.position}
       data-index=${index}
       ?data-front=${depth === 0}
@@ -1238,9 +1350,11 @@ export class WarToaster extends WarElement {
       @keydown=${(event: KeyboardEvent) => this.onToastKey(event, toast)}
       @click=${(event: MouseEvent) => this.onBodyClick(event, toast)}
     >
+      ${this.renderAvatar(toast)}
       ${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}
       <div class="body">
-        ${this.renderText(toast)} ${this.renderInput(toast)}
+        ${this.renderText(toast)} ${this.renderExtras(toast)}
+        ${this.renderInput(toast)}
         ${
           failed
             ? html`<div part="error">

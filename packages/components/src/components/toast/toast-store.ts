@@ -34,6 +34,39 @@ export type WarToastPauseSource = 'api' | 'hover' | 'focus' | 'page' | 'blur';
 export type WarToastActionDismiss = 'always' | 'never' | 'after-resolve';
 export type WarToastCloseButton = 'always' | 'auto' | 'hover' | 'never';
 export type WarToastActionDuration = 'none' | 'extend' | 'persistent';
+export type WarToastVariant = 'filled' | 'subtle' | 'outlined';
+export type WarToastTitleTag =
+  'div' | 'strong' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+const TYPES: readonly WarToastType[] = [
+  'neutral',
+  'info',
+  'success',
+  'warning',
+  'error',
+  'loading',
+];
+
+function clampProgress(value: number | null | undefined) {
+  if (value === undefined || value === null || Number.isNaN(value))
+    return value === null ? null : undefined;
+  return Math.min(100, Math.max(0, value));
+}
+
+const warnedTypes = new Set<string>();
+
+/** Case-insensitive; an unknown type falls back to `neutral` with one warning. */
+function normalizeType(value: unknown): WarToastType {
+  if (value === undefined || value === null || value === '') return 'neutral';
+  const key = typeof value === 'string' ? value : '';
+  const found = TYPES.find((t) => t === key.toLowerCase());
+  if (found) return found;
+  if (!warnedTypes.has(key || typeof value)) {
+    warnedTypes.add(key || typeof value);
+    devWarn('war-toaster', `Unknown toast type "${key || typeof value}"; using "neutral".`);
+  }
+  return 'neutral';
+}
 
 export interface WarToastAction {
   id: string;
@@ -96,6 +129,22 @@ export interface WarToastOptions {
   /** `alertdialog` moves focus to the first action. */
   role?: 'alertdialog';
   closeLabel?: string;
+  /** `filled` (default), `subtle` tint or `outlined` border only. */
+  variant?: WarToastVariant;
+  /** Element used for the title; only the semantics change. */
+  titleTag?: WarToastTitleTag;
+  /** Image URL or Node shown before the text. */
+  avatar?: string | Node;
+  /** Clamp the description to this many lines (1 to 6). */
+  lines?: number;
+  /** Adds a Show more / Show less control for clamped text. */
+  expandable?: boolean;
+  /** Determinate task progress from 0 to 100; `null` removes the bar. */
+  progressValue?: number | null;
+  /** Text direction of this toast; defaults to the page. */
+  dir?: 'ltr' | 'rtl' | 'auto';
+  /** Language of this toast, for mixed-language pages. */
+  lang?: string;
   className?: string;
   /** Inline CSS, for example token overrides. */
   style?: string;
@@ -141,6 +190,14 @@ export interface WarToastSnapshot {
   readonly politeness?: 'polite' | 'assertive';
   readonly role?: 'alertdialog';
   readonly closeLabel?: string;
+  readonly variant?: WarToastVariant;
+  readonly titleTag?: WarToastTitleTag;
+  readonly avatar?: string | Node;
+  readonly lines?: number;
+  readonly expandable?: boolean;
+  readonly progressValue?: number | null;
+  readonly dir?: 'ltr' | 'rtl' | 'auto';
+  readonly lang?: string;
   readonly className?: string;
   readonly style?: string;
   readonly groups: readonly string[];
@@ -373,7 +430,7 @@ class ToasterStore {
       const next = `war-toast-${++sequence}`;
       if (!this.items.has(next)) id = next;
     }
-    const type = options.type ?? 'neutral';
+    const type = normalizeType(options.type);
     let resolve!: (close: WarToastClose) => void;
     const closed = new Promise<WarToastClose>((done) => (resolve = done));
     const snapshot: WarToastSnapshot = Object.freeze({
@@ -393,6 +450,14 @@ class ToasterStore {
       politeness: options.politeness,
       role: options.role,
       closeLabel: options.closeLabel,
+      variant: options.variant,
+      titleTag: options.titleTag,
+      avatar: options.avatar,
+      lines: options.lines,
+      expandable: options.expandable,
+      progressValue: clampProgress(options.progressValue),
+      dir: options.dir,
+      lang: options.lang,
       className: options.className,
       style: options.style,
       groups: groupsOf(options.group),
@@ -462,7 +527,7 @@ class ToasterStore {
     const item = this.items.get(id);
     if (!item) return false;
     const previous = item.snapshot;
-    const type = patch.type ?? previous.type;
+    const type = patch.type ? normalizeType(patch.type) : previous.type;
     const retime = patch.duration !== undefined || type !== previous.type;
     item.options = { ...item.options, ...patch };
     const next: WarToastSnapshot = {
@@ -483,6 +548,17 @@ class ToasterStore {
       politeness: patch.politeness ?? previous.politeness,
       role: patch.role ?? previous.role,
       closeLabel: patch.closeLabel ?? previous.closeLabel,
+      variant: patch.variant ?? previous.variant,
+      titleTag: patch.titleTag ?? previous.titleTag,
+      avatar: 'avatar' in patch ? patch.avatar : previous.avatar,
+      lines: 'lines' in patch ? patch.lines : previous.lines,
+      expandable: patch.expandable ?? previous.expandable,
+      progressValue:
+        'progressValue' in patch
+          ? clampProgress(patch.progressValue)
+          : previous.progressValue,
+      dir: patch.dir ?? previous.dir,
+      lang: patch.lang ?? previous.lang,
       className: patch.className ?? previous.className,
       style: patch.style ?? previous.style,
       duration: retime
