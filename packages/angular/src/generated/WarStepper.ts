@@ -64,6 +64,7 @@ type NativeElement = HTMLElement & {
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
   urlSync?: '' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -78,6 +79,8 @@ type NativeElement = HTMLElement & {
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -190,6 +193,7 @@ export class WarStepper {
   readonly stateClasses = input<Record<string, string> | null>();
   readonly summary = input<boolean>();
   readonly urlSync = input<'' | 'query' | 'hash' | 'path'>();
+  readonly serverUrl = input<string>();
   readonly urlParam = input<string>();
   readonly historyMode = input<'push' | 'replace'>();
   readonly router = input<WarStepperRouter | null>();
@@ -206,6 +210,8 @@ export class WarStepper {
   readonly warnUnsaved = input<boolean>();
   readonly unstyled = input<boolean>();
   readonly debug = input<boolean>();
+  readonly warningLevel = input<'silent' | 'warn' | 'error' | 'throw'>();
+  readonly suppress = input<string[] | undefined>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -355,6 +361,8 @@ export class WarStepper {
       if (summary !== undefined) control.summary = summary;
       const urlSync = this.urlSync();
       if (urlSync !== undefined) control.urlSync = urlSync;
+      const serverUrl = this.serverUrl();
+      if (serverUrl !== undefined) control.serverUrl = serverUrl;
       const urlParam = this.urlParam();
       if (urlParam !== undefined) control.urlParam = urlParam;
       const historyMode = this.historyMode();
@@ -383,6 +391,10 @@ export class WarStepper {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const debug = this.debug();
       if (debug !== undefined) control.debug = debug;
+      const warningLevel = this.warningLevel();
+      if (warningLevel !== undefined) control.warningLevel = warningLevel;
+      const suppress = this.suppress();
+      if (suppress !== undefined) control.suppress = suppress;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();
