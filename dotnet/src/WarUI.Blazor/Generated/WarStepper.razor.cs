@@ -60,6 +60,7 @@ public partial class WarStepper : IAsyncDisposable
     [Parameter] public JsonElement? StateClasses { get; set; }
     [Parameter] public bool? Summary { get; set; }
     [Parameter] public JsonElement? UrlSync { get; set; }
+    [Parameter] public string? ServerUrl { get; set; }
     [Parameter] public string? UrlParam { get; set; }
     [Parameter] public string? HistoryMode { get; set; }
     [Parameter] public JsonElement? Router { get; set; }
@@ -74,6 +75,8 @@ public partial class WarStepper : IAsyncDisposable
     [Parameter] public bool? WarnUnsaved { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public bool? Debug { get; set; }
+    [Parameter] public string? WarningLevel { get; set; }
+    [Parameter] public JsonElement? Suppress { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -157,6 +160,7 @@ public partial class WarStepper : IAsyncDisposable
         ["vertical-below"] = VerticalBelow,
         ["virtualize"] = Virtualize,
         ["summary"] = Summary,
+        ["server-url"] = ServerUrl,
         ["url-param"] = UrlParam,
         ["history-mode"] = HistoryMode,
         ["title-sync"] = TitleSync,
@@ -167,6 +171,7 @@ public partial class WarStepper : IAsyncDisposable
         ["warn-unsaved"] = WarnUnsaved,
         ["unstyled"] = Unstyled,
         ["debug"] = Debug,
+        ["warning-level"] = WarningLevel,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -265,6 +270,7 @@ public partial class WarStepper : IAsyncDisposable
             ["stateClasses"] = StateClasses,
             ["summary"] = Summary,
             ["urlSync"] = UrlSync,
+            ["serverUrl"] = ServerUrl,
             ["urlParam"] = UrlParam,
             ["historyMode"] = HistoryMode,
             ["router"] = Router,
@@ -279,6 +285,8 @@ public partial class WarStepper : IAsyncDisposable
             ["warnUnsaved"] = WarnUnsaved,
             ["unstyled"] = Unstyled,
             ["debug"] = Debug,
+            ["warningLevel"] = WarningLevel,
+            ["suppress"] = Suppress,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,
