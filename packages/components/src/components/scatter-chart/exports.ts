@@ -7,7 +7,11 @@ export {
   type WarScatterStats,
   type WarScatterView,
 } from './war-scatter-chart.js';
-export type { WarScatterScale, WarScatterTrend } from './scatter-math.js';
+export type {
+  WarScatterBreak,
+  WarScatterScale,
+  WarScatterTrend,
+} from './scatter-math.js';
 export {
   registerChartLocale,
   warChartLocales,
@@ -27,3 +31,4 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export { warScatterTestKit } from './framework-test-kit.js';

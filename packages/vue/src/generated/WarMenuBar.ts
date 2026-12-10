@@ -45,6 +45,12 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   numberingSystem?: string;
   testId?: string;
+  brand?: string;
+  palette?: string;
+  inputMode?: 'auto' | 'touch' | 'pointer';
+  gestures?: boolean;
+  swipeThreshold?: number;
+  lazyMenus?: boolean;
   clock?: (() => number) | undefined;
 };
 
@@ -112,6 +118,14 @@ export const WarMenuBar = defineComponent({
     pseudoLocale: { type: Boolean, default: undefined },
     numberingSystem: String,
     testId: String,
+    brand: String,
+    palette: String,
+    inputMode: {
+      type: null as unknown as PropType<'auto' | 'touch' | 'pointer'>,
+    },
+    gestures: { type: Boolean, default: undefined },
+    swipeThreshold: Number,
+    lazyMenus: { type: Boolean, default: undefined },
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
   },
   emits: {
@@ -182,6 +196,13 @@ export const WarMenuBar = defineComponent({
         if (props.numberingSystem !== undefined)
           node.numberingSystem = props.numberingSystem;
         if (props.testId !== undefined) node.testId = props.testId;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
+        if (props.gestures !== undefined) node.gestures = props.gestures;
+        if (props.swipeThreshold !== undefined)
+          node.swipeThreshold = props.swipeThreshold;
+        if (props.lazyMenus !== undefined) node.lazyMenus = props.lazyMenus;
         if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },

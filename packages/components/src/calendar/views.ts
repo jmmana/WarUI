@@ -6,6 +6,7 @@ import {
   type WeekNumberSettings,
 } from './month.js';
 import { formatTime, slotCount } from './time-grid.js';
+import { decorateMonth, decorateTimeGrid, type EventViewOptions } from './event-render.js';
 
 /** DOM builders and date maths for the WarCalendar month, week and day views. */
 
@@ -22,6 +23,8 @@ export interface ViewContext {
   readonly title: string;
   /** Instance id; prefixes the generated DOM ids. */
   readonly id: string;
+  /** Events and event rendering options; omitted when the calendar has none. */
+  readonly eventView?: EventViewOptions;
   /** Month view settings; defaults match the plain Sunday-first grid. */
   readonly month?: MonthContext;
 }
@@ -282,6 +285,16 @@ export function buildMonth(doc: Document, ctx: ViewContext): HTMLElement {
       .querySelector<HTMLElement>('td[data-date]')
       ?.setAttribute('tabindex', '0');
   }
+  if (ctx.eventView) {
+    decorateMonth({
+      doc,
+      table,
+      options: ctx.eventView,
+      today: ctx.today,
+      outsideOf: (iso) =>
+        table.querySelector(`[data-date="${iso}"]`)?.classList.contains('war-calendar__day--outside') ?? false,
+    });
+  }
   return table;
 }
 
@@ -343,6 +356,17 @@ export function buildTimeGrid(doc: Document, ctx: ViewContext): HTMLElement {
       row.append(cell);
     }
     grid.append(row);
+  }
+  if (ctx.eventView) {
+    decorateTimeGrid({
+      doc,
+      grid,
+      days,
+      slotMinutes: ctx.slotMinutes,
+      slotHeight: ctx.slotHeight,
+      options: ctx.eventView,
+      view: ctx.view === 'day' ? 'day' : 'week',
+    });
   }
   return grid;
 }

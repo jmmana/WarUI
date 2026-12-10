@@ -1,4 +1,5 @@
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
+import { exportTokens, themes } from '@warlockcode/warui-themes';
 import { defineWarElement } from '../../base/registration.js';
 import { niceTicks } from '../bar-chart/bar-chart-layout.js';
 import {
@@ -26,12 +27,31 @@ import {
   inside,
   mean,
   scale,
+  withBreaks,
+  type WarScatterBreak,
   type WarScatterScale,
   type WarScatterTrend,
   type XY,
 } from './scatter-math.js';
 
 export type WarScatterShape = WarSparklineShape | 'cross';
+
+function luminance(hex: string | undefined): number | null {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex ?? '');
+  if (!m) return null;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1]!.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** WCAG contrast ratio of two hex colours, or null when they are not plain hex. */
+function contrast(a: string | undefined, b: string | undefined): number | null {
+  const [x, y] = [luminance(a), luminance(b)];
+  if (x === null || y === null) return null;
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 
 export interface WarScatterSeries {
   name: string;
@@ -138,6 +158,11 @@ export class WarScatterChart extends WarChartElement {
     view: { attribute: false },
     invertX: { type: Boolean, attribute: 'invert-x' },
     invertY: { type: Boolean, attribute: 'invert-y' },
+    axisBreaks: { attribute: false },
+    nonce: { type: String },
+    writingMode: { type: String, attribute: 'writing-mode' },
+    textLineHeight: { type: String, attribute: 'text-line-height' },
+    breakLabel: { type: String, attribute: 'break-label' },
     xTitle: { type: String, attribute: 'x-title' },
     yTitle: { type: String, attribute: 'y-title' },
     y2Title: { type: String, attribute: 'y2-title' },
@@ -187,6 +212,18 @@ export class WarScatterChart extends WarChartElement {
   declare view: WarScatterView | undefined;
   declare invertX: boolean;
   declare invertY: boolean;
+  /** Ranges skipped on an axis; a mark is drawn at each cut. */
+  declare axisBreaks: WarScatterBreak[];
+  /** Nonce for any style element the page's content policy asks for. */
+  declare nonce: string;
+  /** Writing mode of the text parts; the plot itself stays horizontal. */
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  /** Line height for tall scripts, any CSS value. */
+  declare textLineHeight: string;
+  /** Every n-th point is drawn: 1 means all points in view. */
+  detailStep = 1;
+  /** Announcement of a cut; `{axis}`, `{from}` and `{to}` are replaced. */
+  declare breakLabel: string;
   declare xTitle: string;
   declare yTitle: string;
   declare y2Title: string;
@@ -259,6 +296,11 @@ export class WarScatterChart extends WarChartElement {
     this.yType = 'linear';
     this.invertX = false;
     this.invertY = false;
+    this.axisBreaks = [];
+    this.nonce = '';
+    this.writingMode = 'horizontal-tb';
+    this.textLineHeight = '';
+    this.breakLabel = 'Scale cut on the {axis} axis: {from} to {to} is skipped';
     this.xTitle = '';
     this.yTitle = '';
     this.y2Title = '';
@@ -614,8 +656,14 @@ export class WarScatterChart extends WarChartElement {
     const out: SVGTemplateResult[] = [];
     const line = (x1: number, y1: number, x2: number, y2_: number) =>
       svg`<line class="grid-line" x1=${x1} y1=${y1} x2=${x2} y2=${y2_}></line>`;
-    const xs = this.ticks(this.xType, f.xDomain, box.width < 360 ? 4 : 6);
-    const ys = this.ticks(this.yType, f.yDomain, 5);
+    const cut = (axis: 'x' | 'y', t: number) =>
+      this.axisBreaks.some((b) => b.axis === axis && t > b.from && t < b.to);
+    const xs = this.ticks(
+      this.xType,
+      f.xDomain,
+      box.width < 360 ? 4 : 6,
+    ).filter((t) => !cut('x', t));
+    const ys = this.ticks(this.yType, f.yDomain, 5).filter((t) => !cut('y', t));
     if (this.bands)
       ys.forEach((tick, i) => {
         if (i % 2 || ys[i + 1] === undefined) return;
@@ -645,8 +693,27 @@ export class WarScatterChart extends WarChartElement {
             )
           : ''
       }
+      ${this.axisBreaks.map((b) => {
+        const vertical = b.axis === 'x';
+        const at = (vertical ? f.x : f.y).to(b.from);
+        const note = this.breakLabel
+          .replace('{axis}', b.axis)
+          .replace('{from}', this.formatValue(b.from))
+          .replace('{to}', this.formatValue(b.to));
+        return svg`<g part="axis-break" role="img" aria-label=${note}>
+          <title>${note}</title>
+          ${
+            vertical
+              ? svg`<path d="M${at - 4} ${f.bottom - 5}l8 -4M${at - 4} ${f.bottom + 1}l8 -4" style="stroke:var(--war-color-on-surface);fill:none"></path>`
+              : svg`<path d="M${f.left - 5} ${at + 4}l8 -4M${f.left - 1} ${at + 4}l8 -4" style="stroke:var(--war-color-on-surface);fill:none"></path>`
+          }</g>`;
+      })}
       <text x=${(f.left + f.right) / 2} y=${box.height - 3} text-anchor="middle">${this.xTitle}</text>
-      <text transform="translate(11 ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${this.yTitle}</text>
+      ${
+        this.writingMode === 'horizontal-tb'
+          ? svg`<text transform="translate(11 ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${this.yTitle}</text>`
+          : svg`<text class="vertical-title" x="11" y=${(f.top + f.bottom) / 2} text-anchor="middle" dominant-baseline="central" style=${`writing-mode:${this.writingMode}`}>${this.yTitle}</text>`
+      }
       <text transform="translate(${box.width - 4} ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${y2 ? this.y2Title : ''}</text>
     </g>`);
     return out;
@@ -804,15 +871,17 @@ export class WarScatterChart extends WarChartElement {
       bottom,
       xDomain,
       yDomain,
-      x: scale(
+      x: withBreaks(
         this.xType,
         xDomain,
         this.invertX ? [right, left] : [left, right],
+        this.axisBreaks.filter((b) => b.axis === 'x'),
       ),
-      y: scale(
+      y: withBreaks(
         this.yType,
         yDomain,
         this.invertY ? [top, bottom] : [bottom, top],
+        this.axisBreaks.filter((b) => b.axis === 'y'),
       ),
     };
     this.frameBox = f;
@@ -827,8 +896,20 @@ export class WarScatterChart extends WarChartElement {
     const names = [...new Set(this.marks.map((m) => m.series ?? ''))];
     const odd = this.outliers ? this.getOutliers() : [];
     const ranked = [...marks].sort((a, b) => b.y! - a.y!).slice(0, 3);
-    const step = Math.max(1, Math.ceil(marks.length / this.maxPoints));
-    const shown = step > 1 ? marks.filter((_, i) => i % step === 0) : marks;
+    // Level of detail: only the points in view count, so zooming in
+    // brings back the points that an overview skipped.
+    const inView = this.view
+      ? marks.filter(
+          (m) =>
+            m.x! >= Math.min(...xDomain) &&
+            m.x! <= Math.max(...xDomain) &&
+            m.y! >= Math.min(...yDomain) &&
+            m.y! <= Math.max(...yDomain),
+        )
+      : marks;
+    const step = Math.max(1, Math.ceil(inView.length / this.maxPoints));
+    this.detailStep = step;
+    const shown = step > 1 ? inView.filter((_, i) => i % step === 0) : inView;
     const clip = `${this.uid}-clip`;
     const points = this.heatCells
       ? this.heat(marks, f)
@@ -1052,11 +1133,58 @@ export class WarScatterChart extends WarChartElement {
     });
   }
 
+  /** The tokens of the theme in use as CSS custom properties, with contrast data. */
+  exportTokens(scope = ':root'): string {
+    const dark = this.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-color-scheme: dark)',
+    ).matches;
+    const name =
+      this.theme === 'auto' || !this.theme
+        ? dark
+          ? 'dark'
+          : 'light'
+        : this.theme;
+    const css = exportTokens(name, scope);
+    const palette =
+      (themes as Record<string, Record<string, string>>)[name] ?? {};
+    const ratio = contrast(palette['on-surface'], palette['surface']);
+    return ratio
+      ? `/* contrast on-surface on surface: ${ratio.toFixed(2)}:1 */\n${css}`
+      : css;
+  }
+
+  /** What a strict content policy cares about: style elements and attributes. */
+  styleReport(): {
+    styleElements: number;
+    adoptedSheets: number;
+    styleAttributes: number;
+    nonce: string;
+  } {
+    const root = this.renderRoot as ShadowRoot;
+    return {
+      styleElements: root.querySelectorAll('style').length,
+      adoptedSheets: root.adoptedStyleSheets?.length ?? 0,
+      styleAttributes: root.querySelectorAll('[style]').length,
+      nonce: this.nonce,
+    };
+  }
+
   protected override updated(): void {
     const node = this.renderRoot.querySelector<SVGSVGElement>('svg');
     if (node)
       node.style.touchAction =
         this.zoomable || this.brush || this.editablePoints ? 'none' : '';
+    // Only the text parts follow the mode: the plot keeps its geometry so
+    // it is never cut off.
+    const mode = this.writingMode === 'horizontal-tb' ? '' : this.writingMode;
+    for (const part of this.renderRoot.querySelectorAll<HTMLElement>(
+      'figure > :not(.body), button, table, [part="legend"]',
+    ))
+      part.style.writingMode = mode;
+    this.style.lineHeight = this.textLineHeight;
+    if (node) node.style.writingMode = 'horizontal-tb';
+    for (const style of this.renderRoot.querySelectorAll('style'))
+      if (this.nonce) style.setAttribute('nonce', this.nonce);
   }
 }
 

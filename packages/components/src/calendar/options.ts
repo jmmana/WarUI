@@ -3,6 +3,14 @@ import { parseLength } from './length.js';
 import { parseAspectRatio } from './sizing.js';
 import type { DayHeaderFormat, NowInput, WeekNumberRule } from './month.js';
 import { isValidSlotMinutes, parseTime } from './time-grid.js';
+import type {
+  DayCellContext,
+  EventRenderContext,
+  CollisionMode,
+  OverflowMode,
+} from './event-render.js';
+import type { EventApi, EventInput, EventSourceInput } from './events.js';
+import { parseDuration } from './events.js';
 
 /** Option model, defaults and validation for WarCalendar. DOM-free. */
 
@@ -125,6 +133,37 @@ export interface WarCalendarOptions {
   idPrefix?: string;
   printMode?: 'auto' | 'manual';
   printHideToolbar?: boolean;
+  /** Inline events (CALE-A09-F01). */
+  events?: EventInput[];
+  /** Event sources: arrays, functions, JSON feeds, ICS text or adapters. */
+  eventSources?: EventSourceInput[];
+  defaultAllDay?: boolean | null;
+  /** Milliseconds or `'HH:MM'`. */
+  defaultTimedEventDuration?: number | string;
+  /** Days. */
+  defaultAllDayEventDuration?: number;
+  forceEventDuration?: boolean;
+  timeZone?: 'local' | 'UTC';
+  eventDataTransform?: ((raw: EventInput) => EventInput | null | undefined) | null;
+  dateParser?: ((value: string) => Date | number | null | undefined) | null;
+  autoContrastText?: boolean;
+  /** Drop events that share an id and start across sources. */
+  dedupeEvents?: boolean;
+  cacheFetches?: boolean;
+  /** Month: lanes per day before "+n more"; `'auto'` fits the cell height. */
+  maxEventsPerDay?: number | 'auto' | null;
+  overflowMode?: OverflowMode;
+  dayCellContent?: ((context: DayCellContext) => string | Node | null | undefined) | null;
+  dayCellClassNames?: ((context: DayCellContext) => string | string[] | null | undefined) | null;
+  dayCellStyle?: ((context: DayCellContext) => Record<string, string> | null | undefined) | null;
+  eventContent?: ((context: EventRenderContext) => string | Node | null | undefined) | null;
+  eventClick?: ((event: EventApi, element: HTMLElement) => void) | null;
+  eventCollision?: CollisionMode;
+  maxEventColumns?: number | null;
+  eventMinHeight?: number;
+  allDaySlot?: boolean;
+  allDayMaxRows?: number | null;
+  nowIndicator?: boolean;
   /** Show the layout overlay (requires `enableLayoutDebug()` from layout-debug). */
   debugLayout?: boolean;
 }
@@ -203,6 +242,31 @@ const defaults: ResolvedWarCalendarOptions = {
   printMode: 'manual',
   printHideToolbar: true,
   debugLayout: false,
+  events: [],
+  eventSources: [],
+  defaultAllDay: null,
+  defaultTimedEventDuration: 3_600_000,
+  defaultAllDayEventDuration: 1,
+  forceEventDuration: false,
+  timeZone: 'local',
+  eventDataTransform: null,
+  dateParser: null,
+  autoContrastText: true,
+  dedupeEvents: false,
+  cacheFetches: true,
+  maxEventsPerDay: null,
+  overflowMode: 'popover',
+  dayCellContent: null,
+  dayCellClassNames: null,
+  dayCellStyle: null,
+  eventContent: null,
+  eventClick: null,
+  eventCollision: 'side-by-side',
+  maxEventColumns: null,
+  eventMinHeight: 16,
+  allDaySlot: true,
+  allDayMaxRows: null,
+  nowIndicator: false,
 };
 
 export const DEFAULT_OPTIONS: ResolvedWarCalendarOptions = Object.freeze(defaults);
@@ -217,6 +281,8 @@ const oneOf =
 const lengthOrNull: Check = (v) =>
   v === null || parseLength(v) ? ok(v) : 'must be a non-negative number or CSS length';
 const content: Check = (v) => ok(v);
+const fnOrNull: Check = (v) =>
+  v === null || typeof v === 'function' ? ok(v) : 'must be a function or null';
 
 const weekdays =
   (rejectAll: boolean): Check =>
@@ -333,6 +399,40 @@ const CHECKS: Readonly<Record<string, Check>> = {
   printMode: oneOf('auto', 'manual'),
   printHideToolbar: bool,
   debugLayout: bool,
+  events: (v) => (Array.isArray(v) ? ok((v as unknown[]).slice()) : 'must be an array'),
+  eventSources: (v) => (Array.isArray(v) ? ok((v as unknown[]).slice()) : 'must be an array'),
+  defaultAllDay: (v) => (v === null || typeof v === 'boolean' ? ok(v) : 'must be a boolean or null'),
+  defaultTimedEventDuration: (v) => {
+    const ms = parseDuration(v);
+    return ms !== null && ms >= 0 ? ok(ms) : 'must be a non-negative duration (ms or "HH:MM")';
+  },
+  defaultAllDayEventDuration: (v) =>
+    typeof v === 'number' && v >= 1 ? ok(Math.floor(v)) : 'must be a whole number of days, 1 or more',
+  forceEventDuration: bool,
+  timeZone: oneOf('local', 'UTC'),
+  eventDataTransform: fnOrNull,
+  dateParser: fnOrNull,
+  autoContrastText: bool,
+  dedupeEvents: bool,
+  cacheFetches: bool,
+  maxEventsPerDay: (v) =>
+    v === null || v === 'auto' || (typeof v === 'number' && Number.isInteger(v) && v >= 0)
+      ? ok(v)
+      : 'must be null, "auto" or a non-negative integer',
+  overflowMode: oneOf('popover', 'expand', 'scroll'),
+  dayCellContent: fnOrNull,
+  dayCellClassNames: fnOrNull,
+  dayCellStyle: fnOrNull,
+  eventContent: fnOrNull,
+  eventClick: fnOrNull,
+  eventCollision: oneOf('side-by-side', 'cascade', 'stack'),
+  maxEventColumns: (v) =>
+    v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1) ? ok(v) : 'must be null or an integer of 1 or more',
+  eventMinHeight: (v) => (typeof v === 'number' && v >= 0 ? ok(v) : 'must be a non-negative number'),
+  allDaySlot: bool,
+  allDayMaxRows: (v) =>
+    v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 0) ? ok(v) : 'must be null or a non-negative integer',
+  nowIndicator: bool,
   slotHeight: (v) =>
     typeof v === 'number' && Number.isFinite(v) && v > 0 ? ok(v) : 'must be a positive number',
 };

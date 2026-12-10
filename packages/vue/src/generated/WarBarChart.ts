@@ -12,6 +12,7 @@ import type {
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
+  WarBarChartCoerce,
   WarBarChartColorRule,
   WarBarChartCombo,
   WarBarChartContextMenu,
@@ -118,7 +119,8 @@ type NativeElement = HTMLElement & {
   filter?: ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
   aggregate?: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
   nullPolicy?: 'gap' | 'zero' | 'drop';
-  invalidValueMode?: 'gap' | 'zero' | 'throw';
+  invalidValueMode?: 'gap' | 'zero' | 'drop' | 'throw';
+  coerce?: WarBarChartCoerce | undefined;
   sort?: WarBarChartSort | undefined;
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
@@ -345,7 +347,10 @@ export const WarBarChart = defineComponent({
     },
     nullPolicy: { type: null as unknown as PropType<'gap' | 'zero' | 'drop'> },
     invalidValueMode: {
-      type: null as unknown as PropType<'gap' | 'zero' | 'throw'>,
+      type: null as unknown as PropType<'gap' | 'zero' | 'drop' | 'throw'>,
+    },
+    coerce: {
+      type: null as unknown as PropType<WarBarChartCoerce | undefined>,
     },
     sort: { type: null as unknown as PropType<WarBarChartSort | undefined> },
     topN: { type: null as unknown as PropType<WarBarChartTopN | undefined> },
@@ -742,6 +747,7 @@ export const WarBarChart = defineComponent({
         if (props.nullPolicy !== undefined) node.nullPolicy = props.nullPolicy;
         if (props.invalidValueMode !== undefined)
           node.invalidValueMode = props.invalidValueMode;
+        if (props.coerce !== undefined) node.coerce = props.coerce;
         if (props.sort !== undefined) node.sort = props.sort;
         if (props.topN !== undefined) node.topN = props.topN;
         if (props.normalizeTo !== undefined)
