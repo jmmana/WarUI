@@ -317,7 +317,7 @@ export function barLayout(input: {
       vals.length ? Math.min(...vals) : 0,
       vals.length ? Math.max(...vals) : 0,
       input.tickCount,
-      { type: spec.type, min: spec.min, max: spec.max } as WarBarChartValueAxis,
+      { type: spec.type, min: spec.min, max: spec.max },
     );
     return { index: k, spec, ...view };
   });
