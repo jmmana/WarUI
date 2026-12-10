@@ -1,6 +1,7 @@
 import { DEFAULT_BREAKPOINTS, normalizeBreakpoints } from './breakpoints.js';
 import { parseLength } from './length.js';
 import { parseAspectRatio } from './sizing.js';
+import type { DayHeaderFormat, NowInput, WeekNumberRule } from './month.js';
 import { isValidSlotMinutes, parseTime } from './time-grid.js';
 import type {
   DayCellContext,
@@ -47,6 +48,34 @@ export interface WarCalendarOptions {
   view?: 'month' | 'week' | 'day';
   /** Month view only: always render six week rows. */
   fixedWeeks?: boolean;
+  /** Month view: `'fixed'` always renders six weeks, `'dynamic'` only as many as the month needs. Overrides `fixedWeeks`. */
+  weeksMode?: 'fixed' | 'dynamic' | null;
+  /** First weekday (0 = Sunday); `null` uses the locale default. Clamped to 0-6. */
+  firstDay?: number | null;
+  /** BCP 47 tag; `null` uses the runtime locale. Unknown tags fall back to `en-US`. */
+  locale?: string | null;
+  dayHeaderFormat?: DayHeaderFormat;
+  /** Month view: render days of the previous and next month. */
+  showAdjacentDays?: boolean;
+  adjacentDaysStyle?: 'normal' | 'dimmed';
+  /** Weekdays (0 = Sunday) that get the weekend class. */
+  weekendDays?: number[];
+  /** Mark days before today with the past class. */
+  highlightPast?: boolean;
+  /** Overrides the current time; may be a function. */
+  now?: NowInput;
+  weekNumbers?: boolean;
+  weekNumberRule?: WeekNumberRule;
+  /** Used when `weekNumberRule` is `'custom'`; receives the row start date. */
+  weekNumberCalculation?: ((start: Date) => string | number) | null;
+  /** Text placed before each week number, e.g. `'KW '`. */
+  weekNumberFormat?: string;
+  /** Weekdays (0 = Sunday) that are not rendered. Hiding all seven is rejected. */
+  hiddenDays?: number[];
+  weekendsVisible?: boolean;
+  keyboardNavigation?: boolean;
+  /** Shift+PageUp / Shift+PageDown move by a year. */
+  yearJumpKeys?: boolean;
   sizing?: 'fixed' | 'auto' | 'fill' | 'aspect';
   /** Number (px) or CSS length; used by the fixed mode. */
   width?: number | string | null;
@@ -157,6 +186,23 @@ const defaults: ResolvedWarCalendarOptions = {
   renderRegion: null,
   view: 'month',
   fixedWeeks: false,
+  weeksMode: null,
+  firstDay: null,
+  locale: null,
+  dayHeaderFormat: 'short',
+  showAdjacentDays: true,
+  adjacentDaysStyle: 'dimmed',
+  weekendDays: [0, 6],
+  highlightPast: false,
+  now: null,
+  weekNumbers: false,
+  weekNumberRule: 'iso',
+  weekNumberCalculation: null,
+  weekNumberFormat: '',
+  hiddenDays: [],
+  weekendsVisible: true,
+  keyboardNavigation: true,
+  yearJumpKeys: true,
   sizing: 'fill',
   width: 600,
   height: 400,
@@ -238,6 +284,21 @@ const content: Check = (v) => ok(v);
 const fnOrNull: Check = (v) =>
   v === null || typeof v === 'function' ? ok(v) : 'must be a function or null';
 
+const weekdays =
+  (rejectAll: boolean): Check =>
+  (v) => {
+    if (
+      !Array.isArray(v) ||
+      !v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    ) {
+      return 'must be a list of weekdays from 0 to 6';
+    }
+    const unique = [...new Set(v as number[])];
+    return rejectAll && unique.length >= 7
+      ? 'cannot hide all seven weekdays'
+      : ok(unique);
+  };
+
 const CHECKS: Readonly<Record<string, Check>> = {
   label: (v) => ok(String(v)),
   toolbarLabel: (v) => ok(String(v)),
@@ -256,6 +317,37 @@ const CHECKS: Readonly<Record<string, Check>> = {
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
   fixedWeeks: bool,
+  weeksMode: oneOf('fixed', 'dynamic', null),
+  firstDay: (v) =>
+    v === null
+      ? ok(v)
+      : typeof v === 'number' && Number.isFinite(v)
+        ? ok(Math.min(6, Math.max(0, Math.trunc(v))))
+        : 'must be a number from 0 to 6 or null',
+  locale: (v) =>
+    v === null || typeof v === 'string' ? ok(v) : 'must be a string or null',
+  dayHeaderFormat: oneOf('narrow', 'short', 'long'),
+  showAdjacentDays: bool,
+  adjacentDaysStyle: oneOf('normal', 'dimmed'),
+  weekendDays: weekdays(false),
+  highlightPast: bool,
+  now: (v) =>
+    v === null ||
+    typeof v === 'function' ||
+    !Number.isNaN(new Date(v as Date).getTime())
+      ? ok(v)
+      : 'must be a date, timestamp, function or null',
+  weekNumbers: bool,
+  weekNumberRule: oneOf('iso', 'locale', 'custom'),
+  weekNumberCalculation: (v) =>
+    v === null || typeof v === 'function'
+      ? ok(v)
+      : 'must be a function or null',
+  weekNumberFormat: (v) => ok(String(v)),
+  hiddenDays: weekdays(true),
+  weekendsVisible: bool,
+  keyboardNavigation: bool,
+  yearJumpKeys: bool,
   sizing: oneOf('fixed', 'auto', 'fill', 'aspect'),
   width: lengthOrNull,
   height: lengthOrNull,

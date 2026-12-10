@@ -100,4 +100,104 @@ describe('war-org-chart', () => {
     await element.updateComplete;
     expect(box('cto')).not.toBe(box('ceo'));
   });
+
+  it('moves along the tree with the keys', async () => {
+    const element = await mount({ treeKeys: true });
+    const press = (key: string, from: string) =>
+      element
+        .shadowRoot!.querySelector(`.mark[data-key="${from}"]`)!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, composed: true }),
+        );
+    const focused = () =>
+      (element.shadowRoot!.activeElement as SVGGElement | null)?.dataset['key'];
+    press('ArrowDown', 'ceo');
+    await element.updateComplete;
+    expect(focused()).toBe('cto');
+    press('ArrowRight', 'cto');
+    await element.updateComplete;
+    expect(focused()).toBe('cfo');
+    press('ArrowUp', 'cfo');
+    await element.updateComplete;
+    expect(focused()).toBe('ceo');
+    press('+', 'cto');
+    await element.updateComplete;
+    expect(keys(element)).toEqual(['ceo', 'cto', 'cfo']);
+  });
+
+  it('keeps assistants out of the reporting row', async () => {
+    const element = await mount({
+      assistantField: 'assistant',
+      data: [
+        ...data,
+        { id: 'pa', name: 'Pat', parent: 'ceo', assistant: true },
+      ],
+    });
+    expect(keys(element)).toEqual(['ceo', 'cto', 'dev', 'cfo']);
+    expect(element.getAssistants('ceo')).toEqual(['pa']);
+    expect(element.shadowRoot!.textContent).toContain('Assistant: Pat');
+  });
+
+  it('draws a region per group and a summary strip', async () => {
+    const element = await mount({
+      groupField: 'dept',
+      summary: true,
+      data: data.map((d) => ({ ...d, dept: d.id === 'cfo' ? 'Fin' : 'Tech' })),
+    });
+    expect(element.shadowRoot!.querySelectorAll('[part=group]')).toHaveLength(
+      2,
+    );
+    expect(element.getSummary()).toMatchObject({ people: 4, levels: 3 });
+    expect(element.shadowRoot!.querySelector('[part=summary]')).not.toBeNull();
+  });
+
+  it('flags managers without a successor', async () => {
+    const element = await mount({ successors: { ceo: ['cto'] } });
+    expect(element.getSuccessionGaps()).toEqual(['cto']);
+  });
+
+  it('shows details of the selection and walks a tour', async () => {
+    const element = await mount({
+      detailPanel: true,
+      selectionMode: 'single',
+    });
+    element.select('cto');
+    await element.updateComplete;
+    expect(
+      element.shadowRoot!.querySelector('[part=detail]')?.textContent,
+    ).toContain('Reports to Ada Lovelace');
+    element.startTour([{ key: 'ceo' }, { key: 'dev', text: 'Last' }]);
+    await element.updateComplete;
+    expect(element.tourPosition).toEqual({ index: 0, total: 2 });
+    element.stepTour(1);
+    await element.updateComplete;
+    expect(
+      element.shadowRoot!.querySelector('[part=tour]')?.textContent,
+    ).toContain('2 of 2: Last');
+    element.stepTour(1);
+    expect(element.tourPosition).toBeUndefined();
+  });
+
+  it('edits a name in place', async () => {
+    const element = await mount({ inlineEdit: true });
+    element.startEdit('cto');
+    await element.updateComplete;
+    const input =
+      element.shadowRoot!.querySelector<HTMLInputElement>('.inline-edit')!;
+    input.value = 'Grace H';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await element.updateComplete;
+    expect(element.getRecords().find((r) => r['id'] === 'cto')!['name']).toBe(
+      'Grace H',
+    );
+    expect(element.shadowRoot!.querySelector('.inline-edit')).toBeNull();
+  });
+
+  it('exports the tokens it draws with', async () => {
+    const element = await mount();
+    expect(Object.keys(element.exportTokens() as object)).toContain(
+      '--war-color-primary',
+    );
+    expect(element.exportTokens('css')).toMatch(/^:root \{/);
+  });
 });

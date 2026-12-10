@@ -1,4 +1,10 @@
 import { addUnits, monthGrid, wallParts } from '@warlockcode/warui-core';
+import {
+  columnDays,
+  rowWeekNumber,
+  type DayHeaderFormat,
+  type WeekNumberSettings,
+} from './month.js';
 import { formatTime, slotCount } from './time-grid.js';
 import { decorateMonth, decorateTimeGrid, type EventViewOptions } from './event-render.js';
 
@@ -19,7 +25,36 @@ export interface ViewContext {
   readonly id: string;
   /** Events and event rendering options; omitted when the calendar has none. */
   readonly eventView?: EventViewOptions;
+  /** Month view settings; defaults match the plain Sunday-first grid. */
+  readonly month?: MonthContext;
 }
+
+export interface MonthContext {
+  readonly firstDay: number;
+  readonly locale: string | undefined;
+  readonly headerFormat: DayHeaderFormat;
+  readonly showAdjacent: boolean;
+  readonly dimmed: boolean;
+  readonly weekendDays: readonly number[];
+  readonly highlightPast: boolean;
+  readonly weekNumbers: WeekNumberSettings | null;
+  readonly hidden: readonly number[];
+  /** ISO date of the cell that holds the roving tabindex. */
+  readonly focusIso: string | null;
+}
+
+const DEFAULT_MONTH: MonthContext = {
+  firstDay: 0,
+  locale: undefined,
+  headerFormat: 'short',
+  showAdjacent: true,
+  dimmed: true,
+  weekendDays: [0, 6],
+  highlightPast: false,
+  weekNumbers: null,
+  hidden: [],
+  focusIso: null,
+};
 
 /** A wall time is the UTC millisecond value of local date fields (see WarDateTimePicker). */
 const toWall = (date: Date): number =>
@@ -56,15 +91,22 @@ export function viewDays(date: Date, view: CalendarView): Date[] {
   );
 }
 
-export function viewTitle(view: CalendarView, date: Date): string {
+export function viewTitle(
+  view: CalendarView,
+  date: Date,
+  locale?: string,
+): string {
   if (view === 'month') {
-    return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(date);
+    return new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      year: 'numeric',
+    }).format(date);
   }
   if (view === 'day') {
-    return new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(date);
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(date);
   }
   const days = viewDays(date, 'week');
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).formatRange(
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).formatRange(
     days[0] as Date,
     days[6] as Date,
   );
@@ -78,43 +120,170 @@ function styleColumnHead(cell: HTMLElement): void {
   cell.style.cssText = COLUMN_HEAD;
 }
 
+/** Visible range of the month grid: first cell and the day after the last (exclusive). */
+export function monthRange(
+  date: Date,
+  month: MonthContext,
+  fixedWeeks = false,
+): { start: Date; end: Date } {
+  const weeks = monthGrid(date.getFullYear(), date.getMonth() + 1, {
+    weekStartsOn: month.firstDay,
+    fixedWeeks,
+  });
+  const first = weeks[0]?.[0];
+  const last = weeks[weeks.length - 1]?.[6];
+  if (!first || !last) return { start: new Date(date), end: new Date(date) };
+  return {
+    start: new Date(first.year, first.month - 1, first.day),
+    end: new Date(last.year, last.month - 1, last.day + 1),
+  };
+}
+
+const VISUALLY_HIDDEN = {
+  position: 'absolute',
+  'inline-size': '1px',
+  'block-size': '1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  'white-space': 'nowrap',
+};
+
 export function buildMonth(doc: Document, ctx: ViewContext): HTMLElement {
+  const m = ctx.month ?? DEFAULT_MONTH;
   const year = ctx.date.getFullYear();
   const month = ctx.date.getMonth();
+  const days = columnDays(m.firstDay, m.hidden);
+  const weeks = monthGrid(year, month + 1, {
+    weekStartsOn: m.firstDay,
+    fixedWeeks: ctx.fixedWeeks,
+  });
   const table = doc.createElement('table');
   table.className = 'war-calendar__grid';
+  table.setAttribute('role', 'grid');
   table.setAttribute('aria-label', ctx.title);
+  table.setAttribute('aria-rowcount', String(weeks.length + 1));
+  table.setAttribute(
+    'aria-colcount',
+    String(days.length + (m.weekNumbers ? 1 : 0)),
+  );
   table.id = `${ctx.id}-grid`;
   table.style.cssText = 'inline-size:100%;border-collapse:separate;border-spacing:0';
 
-  const short = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-  const long = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+  const format = (weekday: 'narrow' | 'short' | 'long') =>
+    new Intl.DateTimeFormat(m.locale, { weekday });
+  const label = format(m.headerFormat);
+  const long = format('long');
   const headRow = table.createTHead().insertRow();
-  for (let i = 0; i < 7; i += 1) {
-    const day = new Date(2023, 0, 1 + i); // 2023-01-01 is a Sunday
+  if (m.weekNumbers) {
     const th = doc.createElement('th');
     th.scope = 'col';
-    th.textContent = short.format(day);
+    th.className = 'war-calendar__weeknumber-head';
+    const hidden = doc.createElement('span');
+    hidden.textContent = 'Week';
+    for (const [k, v] of Object.entries(VISUALLY_HIDDEN))
+      hidden.style.setProperty(k, v);
+    th.append(hidden);
+    styleColumnHead(th);
+    headRow.append(th);
+  }
+  for (const weekday of days) {
+    const day = new Date(2023, 0, 1 + weekday); // 2023-01-01 is a Sunday
+    const th = doc.createElement('th');
+    th.scope = 'col';
+    th.dataset.weekday = String(weekday);
+    th.textContent = label.format(day);
     th.setAttribute('aria-label', long.format(day));
     styleColumnHead(th);
     headRow.append(th);
   }
 
   const todayIso = isoDate(ctx.today);
+  const full = new Intl.DateTimeFormat(m.locale, { dateStyle: 'full' });
   const tbody = table.createTBody();
-  for (const week of monthGrid(year, month + 1, { weekStartsOn: 0, fixedWeeks: ctx.fixedWeeks })) {
+  const firstOfMonth = isoDate(new Date(year, month, 1));
+  const focusIso =
+    m.focusIso && m.focusIso.slice(0, 7) === firstOfMonth.slice(0, 7)
+      ? m.focusIso
+      : null;
+  for (const week of weeks) {
     const row = tbody.insertRow();
     row.style.setProperty('break-inside', 'avoid');
+    if (m.weekNumbers) {
+      const first = week[0];
+      const th = doc.createElement('th');
+      th.scope = 'row';
+      th.className = 'war-calendar__weeknumber';
+      if (first) {
+        const text = rowWeekNumber(
+          new Date(first.year, first.month - 1, first.day),
+          m.weekNumbers,
+        );
+        th.textContent = text;
+        th.setAttribute(
+          'aria-label',
+          `Week ${text.replace(m.weekNumbers.prefix, '')}`,
+        );
+      }
+      row.append(th);
+    }
     for (const cell of week) {
-      const td = doc.createElement('td');
+      const date = new Date(cell.year, cell.month - 1, cell.day);
+      const weekday = date.getDay();
+      if (m.hidden.includes(weekday)) continue;
       const iso = `${pad(cell.year, 4)}-${pad(cell.month, 2)}-${pad(cell.day, 2)}`;
-      td.className = 'war-calendar__day';
+      const td = doc.createElement('td');
+      td.className = 'war-calendar__day war-cal-day';
+      if (cell.outside) {
+        td.classList.add(
+          'war-calendar__day--outside',
+          'war-cal-day--other-month',
+        );
+        if (m.dimmed) {
+          td.classList.add('war-cal-day--dimmed');
+          td.style.setProperty(
+            'opacity',
+            'var(--war-cal-other-month-opacity, 0.6)',
+          );
+        }
+        if (!m.showAdjacent) {
+          td.setAttribute('role', 'presentation');
+          td.setAttribute('aria-hidden', 'true');
+          td.classList.add('war-cal-day--hidden');
+          row.append(td);
+          continue;
+        }
+      }
+      td.setAttribute('role', 'gridcell');
       td.dataset.date = iso;
       td.textContent = String(cell.day);
-      if (cell.outside) td.classList.add('war-calendar__day--outside');
-      if (iso === todayIso) td.setAttribute('aria-current', 'date');
+      td.setAttribute('aria-label', full.format(date));
+      td.tabIndex =
+        iso ===
+        (focusIso ??
+          (todayIso.slice(0, 7) === iso.slice(0, 7) ? todayIso : firstOfMonth))
+          ? 0
+          : -1;
+      if (m.weekendDays.includes(weekday))
+        td.classList.add('war-cal-day--weekend');
+      if (m.highlightPast && iso < todayIso)
+        td.classList.add('war-cal-day--past');
+      if (iso === todayIso) {
+        td.classList.add('war-cal-day--today');
+        td.setAttribute('aria-current', 'date');
+        td.style.setProperty('font-weight', 'bold');
+        td.style.setProperty(
+          'outline',
+          '2px solid var(--war-cal-today-ring, currentColor)',
+        );
+        td.style.setProperty('outline-offset', '-2px');
+      }
       row.append(td);
     }
+  }
+  if (!table.querySelector('[tabindex="0"]')) {
+    table
+      .querySelector<HTMLElement>('td[data-date]')
+      ?.setAttribute('tabindex', '0');
   }
   if (ctx.eventView) {
     decorateMonth({

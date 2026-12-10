@@ -412,7 +412,7 @@ function monthRows(table: HTMLTableElement): HTMLTableRowElement[] {
 }
 
 function monthCells(row: HTMLTableRowElement): HTMLTableCellElement[] {
-  return Array.from(row.querySelectorAll<HTMLTableCellElement>(':scope > td'));
+  return Array.from(row.querySelectorAll<HTMLTableCellElement>(':scope > td[data-date]'));
 }
 
 const monthInputs = new WeakMap<HTMLTableElement, MonthDecorateInput>();
@@ -429,6 +429,7 @@ export function decorateMonth(input: MonthDecorateInput): void {
   const rows = monthRows(table);
   for (const row of rows) {
     const cells = monthCells(row);
+    if (cells.length === 0) continue;
     const days = cells.map((c) => {
       const [y, m, d] = (c.dataset.date as string).split('-').map(Number) as [number, number, number];
       return new Date(y, m - 1, d);
