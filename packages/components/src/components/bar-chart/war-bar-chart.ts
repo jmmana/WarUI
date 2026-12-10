@@ -513,6 +513,11 @@ export class WarBarChart extends WarElement {
     selectionMode: { attribute: 'selection-mode' },
     selectedKeys: { attribute: false },
     barLabelFormatter: { attribute: false },
+    ariaLabelFormatter: { attribute: false },
+    ariaEncodingSummary: { attribute: false },
+    encodingDescription: { attribute: false },
+    dataTableView: { attribute: false },
+    forcedColors: { attribute: false },
     tableToggle: { type: Boolean, attribute: 'table-toggle' },
     tableSort: { state: true },
     breakpoints: { attribute: false },
@@ -1668,6 +1673,22 @@ export class WarBarChart extends WarElement {
   /** Selected bars as `category|series` keys. */
   declare selectedKeys: string[];
   /** Accessible name of one bar. */
+  /** Fully overrides the accessible name of each bar. */
+  declare ariaLabelFormatter:
+    ((bar: WarBarChartBarEvent) => string) | undefined;
+  /** Adds the encoding (classes, emphasis) to the chart description: `brief` or `verbose`. */
+  declare ariaEncodingSummary: boolean | 'brief' | 'verbose' | undefined;
+  /** Replaces the generated encoding summary. */
+  declare encodingDescription: string | (() => string) | undefined;
+  /** Data table with Class and Emphasis columns when an encoding is active. */
+  declare dataTableView: boolean | undefined;
+  /** How classes stay distinguishable in forced-colors mode; `simulate` forces it for demos. */
+  declare forcedColors:
+    | {
+        strategy?: 'system' | 'patterns' | 'outline' | 'both';
+        simulate?: boolean;
+      }
+    | undefined;
   declare barLabelFormatter: ((bar: WarBarChartBarEvent) => string) | undefined;
   /** Show a button that opens the data table. */
   declare tableToggle: boolean;
@@ -4090,7 +4111,38 @@ export class WarBarChart extends WarElement {
     const describe = (shape: BarShape) =>
       `${this.format(shape.value)} (${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)})`;
     const names = this.seriesList.map((_, i) => this.seriesLabel(i)).join(', ');
-    return `${this.isStacked ? 'Stacked' : 'Grouped'} ${this.direct} bar chart. ${this.rows.length} categories. Series: ${names}. Highest ${describe(byValue.at(-1)!)}. Lowest ${describe(byValue[0]!)}.`;
+    return `${this.isStacked ? 'Stacked' : 'Grouped'} ${this.direct} bar chart. ${this.rows.length} categories. Series: ${names}. Highest ${describe(byValue.at(-1)!)}. Lowest ${describe(byValue[0]!)}.${this.encodingSummary()}`;
+  }
+
+  /** Plain-language summary of the active encoding, e.g. `4 color classes, top 3 highlighted`. */
+  private encodingSummary(): string {
+    const mode = this.ariaEncodingSummary;
+    if (!mode || !this.encoding) return '';
+    if (this.encodingDescription)
+      return ` ${typeof this.encodingDescription === 'function' ? this.encodingDescription() : this.encodingDescription}`;
+    const classes = [
+      ...new Set(
+        [...this.styles_.values()].flatMap((s) => (s.label ? [s.label] : [])),
+      ),
+    ];
+    const parts: string[] = [];
+    if (classes.length)
+      parts.push(
+        `${classes.length} color classes${mode === 'verbose' ? `: ${classes.join(', ')}` : ''}`,
+      );
+    const { top, bottom } = this.encoding;
+    if (top) parts.push(`top ${top.count} highlighted`);
+    if (bottom) parts.push(`bottom ${bottom.count} highlighted`);
+    if (this.encoding.threshold)
+      parts.push(`threshold at ${this.format(this.encoding.threshold.value)}`);
+    return parts.length ? ` Encoding: ${parts.join(', ')}.` : '';
+  }
+
+  private forcedColorsOn(): boolean {
+    return (
+      this.forcedColors?.simulate === true ||
+      Boolean(globalThis.matchMedia?.('(forced-colors: active)').matches)
+    );
   }
 
   private onKeydown(event: KeyboardEvent, shape: BarShape): void {
@@ -4739,9 +4791,29 @@ export class WarBarChart extends WarElement {
       ...this.seriesList.map((_, i) => this.seriesLabel(i)),
     ];
     if (totals) heads.push('Total');
+    const encoded = Boolean(this.dataTableView && this.encoding);
+    if (encoded) heads.push('Class', 'Emphasis');
+    const emphasis = (i: number) => {
+      const own = this.shapes
+        .filter((shape) => shape.category === i)
+        .map((shape) => this.styles_.get(shape.id))
+        .filter((style): style is Encoded => Boolean(style));
+      const classes = [
+        ...new Set(own.flatMap((style) => (style.label ? [style.label] : []))),
+      ].join(', ');
+      const lit = own.some((style) => style.outline);
+      const dim = own.some(
+        (style) => style.opacity !== undefined && style.opacity < 1,
+      );
+      return [
+        classes || '–',
+        lit ? 'highlighted' : dim ? 'de-emphasised' : '–',
+      ];
+    };
     const body = this.rows.map((row, i) => ({
       name: this.categoryText(i),
       cells: totals ? [...row.values, rowTotal(row)] : row.values,
+      extra: encoded ? emphasis(i) : [],
     }));
     const sort = this.tableSort;
     if (sort)
@@ -4785,6 +4857,7 @@ export class WarBarChart extends WarElement {
                 ${row.cells.map(
                   (v) => html`<td>${v === null ? '–' : this.format(v)}</td>`,
                 )}
+                ${row.extra.map((text) => html`<td>${text}</td>`)}
               </tr>`,
           )}
         </tbody>
@@ -5104,7 +5177,14 @@ export class WarBarChart extends WarElement {
     this.styles_ = this.encoding
       ? encodeBars(this.shapes, this.encoding, this.isStacked)
       : new Map<string, Encoded>();
-    if (this.encoding?.patterns) classPatterns(this.styles_);
+    const strategy = this.forcedColors?.strategy ?? 'both';
+    const forced = this.forcedColorsOn() && strategy !== 'system';
+    if (this.encoding?.patterns || (forced && strategy !== 'outline'))
+      classPatterns(this.styles_);
+    if (forced && strategy !== 'patterns')
+      for (const style of this.styles_.values())
+        if (style.label) style.outline = true;
+    this.toggleAttribute('data-forced-colors', this.forcedColorsOn());
     const tier = degradeTier(
       this.shapes.length,
       (this.animation || undefined)?.threshold,
@@ -5537,6 +5617,7 @@ export class WarBarChart extends WarElement {
                   : 'img'
               } data-id=${shape.id}
               aria-label=${
+                this.ariaLabelFormatter?.(this.barEvent(shape)) ??
                 this.barLabelFormatter?.(this.barEvent(shape)) ??
                 `${this.dataLabels?.template ? `${[this.labelText(shape, this.dataLabels, NaN)].flat().join(' ')}. ` : ''}${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}${
                   this.styles_.get(shape.id)?.label
