@@ -28,6 +28,49 @@ export function scale(
   };
 }
 
+export interface WarScatterBreak {
+  axis: 'x' | 'y';
+  /** First skipped value. */
+  from: number;
+  /** Last skipped value. */
+  to: number;
+}
+
+type Mapper = {
+  to: (value: number) => number;
+  from: (pixel: number) => number;
+};
+
+/**
+ * Wraps a linear scale so the skipped ranges take no room: values inside a
+ * break sit on its edge, later values move up by the width of the cut.
+ */
+export function withBreaks(
+  kind: WarScatterScale,
+  domain: XY,
+  range: XY,
+  breaks: readonly WarScatterBreak[],
+): Mapper {
+  const cuts = breaks
+    .filter((b) => b.to > b.from)
+    .sort((a, b) => a.from - b.from);
+  if (!cuts.length || kind !== 'linear') return scale(kind, domain, range);
+  const squash = (v: number) =>
+    cuts.reduce(
+      (sum, b) => sum - (Math.min(Math.max(v, b.from), b.to) - b.from),
+      v,
+    );
+  const inner = scale(kind, [squash(domain[0]), squash(domain[1])], range);
+  return {
+    to: (value) => inner.to(squash(value)),
+    from: (pixel) => {
+      let v = inner.from(pixel);
+      for (const b of cuts) if (v >= squash(b.from)) v += b.to - b.from;
+      return v;
+    },
+  };
+}
+
 export const mean = (values: readonly number[]): number =>
   values.reduce((a, b) => a + b, 0) / (values.length || 1);
 

@@ -44,6 +44,8 @@ type NativeElement = HTMLElement & {
   labels?: 'inside' | 'beside' | 'none';
   labelTemplate?: string;
   labelStages?: string[] | undefined;
+  labelOverflow?: string;
+  leaderLines?: boolean;
   annotations?: { key: string; text: string }[] | undefined;
   bottleneck?: number;
   percentInput?: boolean;
@@ -127,6 +129,8 @@ export interface WarFunnelChartProps extends Omit<
   | 'labels'
   | 'labelTemplate'
   | 'labelStages'
+  | 'labelOverflow'
+  | 'leaderLines'
   | 'annotations'
   | 'bottleneck'
   | 'percentInput'
@@ -220,6 +224,8 @@ export interface WarFunnelChartProps extends Omit<
   labels?: 'inside' | 'beside' | 'none';
   labelTemplate?: string;
   labelStages?: string[] | undefined;
+  labelOverflow?: string;
+  leaderLines?: boolean;
   annotations?: { key: string; text: string }[] | undefined;
   bottleneck?: number;
   percentInput?: boolean;
@@ -317,6 +323,8 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       labels,
       labelTemplate,
       labelStages,
+      labelOverflow,
+      leaderLines,
       annotations,
       bottleneck,
       percentInput,
@@ -420,6 +428,8 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       if (labels !== undefined) node.labels = labels;
       if (labelTemplate !== undefined) node.labelTemplate = labelTemplate;
       if (labelStages !== undefined) node.labelStages = labelStages;
+      if (labelOverflow !== undefined) node.labelOverflow = labelOverflow;
+      if (leaderLines !== undefined) node.leaderLines = leaderLines;
       if (annotations !== undefined) node.annotations = annotations;
       if (bottleneck !== undefined) node.bottleneck = bottleneck;
       if (percentInput !== undefined) node.percentInput = percentInput;
