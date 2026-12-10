@@ -5,7 +5,7 @@ export interface WarToastRect {
   bottom: number;
 }
 
-export type WarToastObscureStrategy = 'reposition' | 'collapse' | 'offset';
+export type WarToasterObscureStrategy = 'reposition' | 'collapse' | 'offset';
 
 /** True when `target` lies entirely inside `region` (WCAG 2.4.11 failure). */
 export function isFullyObscured(

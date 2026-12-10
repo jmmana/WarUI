@@ -25,6 +25,8 @@ describe('touch screen-reader support', () => {
     expect(toaster.shadowRoot!.querySelector('[part="close"]')).not.toBeNull();
   });
   it('adds nothing when swipe is off or the alternative is disabled', async () => {
-    expect((await mount(false, true)).shadowRoot!.querySelector('[part="close"]')).toBeNull();
+    expect(
+      (await mount(false, true)).shadowRoot!.querySelector('[part="close"]'),
+    ).toBeNull();
   });
 });

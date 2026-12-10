@@ -9,11 +9,13 @@ import type {
   WarToasterDensity,
   WarToasterDurationByType,
   WarToasterMotion,
+  WarToasterObscureStrategy,
   WarToasterPauseScope,
   WarToasterPoliteness,
   WarToasterPosition,
   WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterResponsiveRule,
   WarToasterSize,
   WarToasterStackOrder,
   WarToasterTimerStart,
@@ -55,7 +57,7 @@ type NativeElement = HTMLElement & {
   regionLabel?: string | undefined;
   portalTarget?: Element | string | (() => Element | null) | undefined;
   disablePortal?: boolean;
-  responsive?: Record<string, WarToastResponsiveRule> | undefined;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
   breakpoints?: Record<string, number> | undefined;
   fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
@@ -90,7 +92,7 @@ type NativeElement = HTMLElement & {
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
-  obscureStrategy?: WarToastObscureStrategy;
+  obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
@@ -247,7 +249,7 @@ export interface WarToasterProps extends Omit<
   regionLabel?: string | undefined;
   portalTarget?: Element | string | (() => Element | null) | undefined;
   disablePortal?: boolean;
-  responsive?: Record<string, WarToastResponsiveRule> | undefined;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
   breakpoints?: Record<string, number> | undefined;
   fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
@@ -282,7 +284,7 @@ export interface WarToasterProps extends Omit<
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
-  obscureStrategy?: WarToastObscureStrategy;
+  obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;

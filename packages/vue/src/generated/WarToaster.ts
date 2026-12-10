@@ -8,11 +8,13 @@ import type {
   WarToasterDensity,
   WarToasterDurationByType,
   WarToasterMotion,
+  WarToasterObscureStrategy,
   WarToasterPauseScope,
   WarToasterPoliteness,
   WarToasterPosition,
   WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterResponsiveRule,
   WarToasterSize,
   WarToasterStackOrder,
   WarToasterTimerStart,
@@ -53,7 +55,7 @@ type NativeElement = HTMLElement & {
   regionLabel?: string | undefined;
   portalTarget?: Element | string | (() => Element | null) | undefined;
   disablePortal?: boolean;
-  responsive?: Record<string, WarToastResponsiveRule> | undefined;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
   breakpoints?: Record<string, number> | undefined;
   fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
@@ -88,7 +90,7 @@ type NativeElement = HTMLElement & {
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
-  obscureStrategy?: WarToastObscureStrategy;
+  obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
@@ -166,7 +168,7 @@ export const WarToaster = defineComponent({
     disablePortal: { type: Boolean, default: undefined },
     responsive: {
       type: null as unknown as PropType<
-        Record<string, WarToastResponsiveRule> | undefined
+        Record<string, WarToasterResponsiveRule> | undefined
       >,
     },
     breakpoints: {
@@ -213,7 +215,7 @@ export const WarToaster = defineComponent({
     reorderDuration: { type: null as unknown as PropType<number | undefined> },
     avoidFocusObscuring: { type: Boolean, default: undefined },
     obscureStrategy: {
-      type: null as unknown as PropType<WarToastObscureStrategy>,
+      type: null as unknown as PropType<WarToasterObscureStrategy>,
     },
     reorderEasing: { type: null as unknown as PropType<string | undefined> },
     exitTransition: {

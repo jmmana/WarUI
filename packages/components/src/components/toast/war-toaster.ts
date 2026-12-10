@@ -1,11 +1,11 @@
 import {
   isFullyObscured,
   obscureShift,
-  type WarToastObscureStrategy,
+  type WarToasterObscureStrategy,
 } from './toast-focus.js';
 import {
   resolveToastLayout,
-  type WarToastResponsiveRule,
+  type WarToasterResponsiveRule,
 } from './toast-responsive.js';
 import {
   css,
@@ -901,7 +901,7 @@ export class WarToaster extends WarElement {
   declare portalTarget: Element | string | (() => Element | null) | undefined;
   declare disablePortal: boolean;
   private portalling = false;
-  declare responsive: Record<string, WarToastResponsiveRule> | undefined;
+  declare responsive: Record<string, WarToasterResponsiveRule> | undefined;
   declare breakpoints: Record<string, number> | undefined;
   /** Below this viewport width toasts span the full width minus the offsets. */
   declare fullWidthBelow: number | undefined;
@@ -935,7 +935,7 @@ export class WarToaster extends WarElement {
   declare reorderDuration: number | undefined;
   /** Keep the focused element from being fully hidden under the region (WCAG 2.4.11). */
   declare avoidFocusObscuring: boolean;
-  declare obscureStrategy: WarToastObscureStrategy;
+  declare obscureStrategy: WarToasterObscureStrategy;
   private obscureFrame: number | undefined;
   private obscureActive = false;
   declare reorderEasing: string | undefined;

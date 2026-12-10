@@ -1,7 +1,7 @@
 import type { WarToasterPosition } from './war-toaster.js';
 
 /** Per-breakpoint overrides merged over the base toaster configuration. */
-export interface WarToastResponsiveRule {
+export interface WarToasterResponsiveRule {
   position?: WarToasterPosition;
   maxVisible?: number;
   width?: string;
@@ -28,7 +28,7 @@ export interface WarToastResolvedLayout {
  */
 export function resolveToastLayout(
   width: number,
-  responsive: Readonly<Record<string, WarToastResponsiveRule>> | undefined,
+  responsive: Readonly<Record<string, WarToasterResponsiveRule>> | undefined,
   breakpoints: Readonly<Record<string, number>> = DEFAULT_TOAST_BREAKPOINTS,
   fullWidthBelow?: number,
 ): WarToastResolvedLayout {

@@ -17,11 +17,13 @@ import type {
   WarToasterDensity,
   WarToasterDurationByType,
   WarToasterMotion,
+  WarToasterObscureStrategy,
   WarToasterPauseScope,
   WarToasterPoliteness,
   WarToasterPosition,
   WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterResponsiveRule,
   WarToasterSize,
   WarToasterStackOrder,
   WarToasterTimerStart,
@@ -55,7 +57,7 @@ type NativeElement = HTMLElement & {
   regionLabel?: string | undefined;
   portalTarget?: Element | string | (() => Element | null) | undefined;
   disablePortal?: boolean;
-  responsive?: Record<string, WarToastResponsiveRule> | undefined;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
   breakpoints?: Record<string, number> | undefined;
   fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
@@ -90,7 +92,7 @@ type NativeElement = HTMLElement & {
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
-  obscureStrategy?: WarToastObscureStrategy;
+  obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
@@ -179,7 +181,7 @@ export class WarToaster {
   >();
   readonly disablePortal = input<boolean>();
   readonly responsive = input<
-    Record<string, WarToastResponsiveRule> | undefined
+    Record<string, WarToasterResponsiveRule> | undefined
   >();
   readonly breakpoints = input<Record<string, number> | undefined>();
   readonly fullWidthBelow = input<number | undefined>();
@@ -216,7 +218,7 @@ export class WarToaster {
   readonly reorderTransition = input<boolean>();
   readonly reorderDuration = input<number | undefined>();
   readonly avoidFocusObscuring = input<boolean>();
-  readonly obscureStrategy = input<WarToastObscureStrategy>();
+  readonly obscureStrategy = input<WarToasterObscureStrategy>();
   readonly reorderEasing = input<string | undefined>();
   readonly exitTransition = input<WarToasterTransition | undefined>();
   readonly enterDuration = input<number | undefined>();

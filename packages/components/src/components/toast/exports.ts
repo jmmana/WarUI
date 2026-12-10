@@ -227,7 +227,7 @@ export {
 export {
   DEFAULT_TOAST_BREAKPOINTS,
   resolveToastLayout,
-  type WarToastResponsiveRule,
+  type WarToasterResponsiveRule,
   type WarToastResolvedLayout,
 } from './toast-responsive.js';
 export {
@@ -245,6 +245,6 @@ export {
 export {
   isFullyObscured,
   obscureShift,
-  type WarToastObscureStrategy,
+  type WarToasterObscureStrategy,
   type WarToastRect,
 } from './toast-focus.js';
