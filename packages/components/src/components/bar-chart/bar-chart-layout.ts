@@ -1,4 +1,5 @@
 /** Pure geometry of `war-bar-chart`: scales, ticks and bar rectangles. */
+import { customScale } from './bar-chart-scales.js';
 import type {
   WarBarChartCategoryAxis,
   WarBarChartPadding,
@@ -17,6 +18,8 @@ export interface BarShape {
   height: number;
   /** Start of a floating range bar. */
   low?: number;
+  /** Role of a waterfall bar. */
+  kind?: 'increase' | 'decrease' | 'subtotal' | 'total';
 }
 
 type Accessor = string | number | ((datum: unknown) => unknown);
@@ -64,6 +67,13 @@ export function valueTicks(
       (_, i) => 10 ** (first + i),
     );
     return { low: ticks[0]!, high: ticks.at(-1)!, ticks };
+  }
+  const custom = customScale(axis.type)?.({ min, max });
+  if (custom) {
+    const [from, to] = custom.nice?.(min, max) ?? [min, max];
+    const low = axis.min ?? (axis.nice === false ? min : from);
+    const high = axis.max ?? (axis.nice === false ? max : to);
+    return { low, high, ticks: custom.ticks(low, high, count) };
   }
   const span = max - min || 1;
   const extra = span * (axis.padding ?? 0);
@@ -124,6 +134,13 @@ export function barLayout(input: {
   baseline?: number;
   minLength?: number;
   collapse?: boolean;
+  /** Floats each bar from the running total of the first series. */
+  /** Centres stacks: `negative` series extend one way, `positive` the other. */
+  diverge?: {
+    sides: ('negative' | 'neutral' | 'positive' | undefined)[];
+    neutralSplit: boolean;
+  };
+  waterfall?: (datum: unknown) => 'delta' | 'subtotal' | 'total';
 }) {
   const { data, keys, stacks, horizontal, width, height } = input;
   const categoryAxis = input.categoryAxis ?? {};
@@ -144,7 +161,27 @@ export function barLayout(input: {
     const raw = readPath(datum, key);
     return raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
   };
+  let running = base;
   data.forEach((datum, category) => {
+    if (input.waterfall) {
+      const value = read(datum, keys[0]!);
+      if (!Number.isFinite(value)) return;
+      const role = input.waterfall(datum);
+      const from = role === 'delta' ? running : base;
+      const to = role === 'delta' ? running + value : running;
+      running = to;
+      values.push(from, to);
+      spans.push({
+        id: `${category}-0`,
+        category,
+        series: 0,
+        datum,
+        value: role === 'delta' ? value : to,
+        kind: role === 'delta' ? (value < 0 ? 'decrease' : 'increase') : role,
+      });
+      ranges.push([from, to]);
+      return;
+    }
     const up: number[] = [];
     const down: number[] = [];
     const order = keys.map((_, i) => i);
@@ -155,10 +192,44 @@ export function barLayout(input: {
         (a, b) => sign * (read(datum, keys[a]!) - read(datum, keys[b]!)),
       );
     }
+    const side = input.diverge;
+    const neutral = side
+      ? order.reduce(
+          (sum, i) =>
+            side.sides[i] === 'neutral'
+              ? sum + (read(datum, keys[i]!) || 0)
+              : sum,
+          0,
+        )
+      : 0;
+    // Neutral responses straddle the centre, or sit to its right.
+    const reach = { negative: 0, positive: 0, neutral: 0 };
+    if (side?.neutralSplit) {
+      reach.negative = -neutral / 2;
+      reach.positive = neutral / 2;
+      reach.neutral = -neutral / 2;
+    } else reach.positive = neutral;
     for (const series of order) {
       const value = read(datum, keys[series]!);
       if (!Number.isFinite(value)) continue;
       const slot = slotOf[series]!;
+      if (side) {
+        const role = side.sides[series] ?? 'positive';
+        const from = reach[role];
+        const to =
+          role === 'negative' ? from - Math.abs(value) : from + Math.abs(value);
+        reach[role] = to;
+        values.push(from, to);
+        spans.push({
+          id: `${category}-${series}`,
+          category,
+          series,
+          datum,
+          value,
+        });
+        ranges.push([from, to]);
+        continue;
+      }
       const stacked = stacks[series] !== undefined;
       const lowKey = input.lowKeys?.[series];
       let from = base;
@@ -249,7 +320,9 @@ export function barLayout(input: {
     width: Math.max(0, width - left - endRoom - (pad.right ?? 0)),
     height: Math.max(0, height - top - bottomRoom - (pad.bottom ?? 0)),
   };
-  const unit = (v: number) => (log ? Math.log10(Math.max(v, low)) : v);
+  const custom = customScale(valueAxis.type)?.({ min: low, max: high });
+  const unit = (v: number) =>
+    custom ? custom.map(v) : log ? Math.log10(Math.max(v, low)) : v;
   const scale = (value: number) => {
     let share = (unit(value) - unit(low)) / (unit(high) - unit(low));
     if (valueAxis.reverse) share = 1 - share;
