@@ -2857,6 +2857,29 @@ export class WarDateTimePicker extends WarElement {
     return true;
   }
 
+  /** Applies a selection that an async before-selection-change handler approved. */
+  private applyConfirmed(
+    value: unknown,
+    mode: WarDateTimePickerSelection,
+    source: WarDateTimePickerSelectionSource,
+  ): void {
+    if (mode === 'range') this.applyRange(value as WarDateTimePickerRange);
+    else if (mode === 'multiple')
+      this.writeDates(cleanDays(value as string[]), source);
+    else if (typeof value === 'string') {
+      const wall = dayWall(value);
+      if (wall === undefined) return;
+      this.skipVet = true;
+      try {
+        this.pickCell('day', wall);
+      } finally {
+        this.skipVet = false;
+      }
+    }
+  }
+
+  private skipVet = false;
+
   /** Runs `war-before-selection-change`; undefined means vetoed. */
   private vetted(
     value: unknown,
@@ -2864,6 +2887,7 @@ export class WarDateTimePicker extends WarElement {
     mode: WarDateTimePickerSelection = this.selection ?? 'single',
   ): { value: unknown } | undefined {
     const result = { value };
+    if (this.skipVet) return result;
     const detail: WarDateTimePickerBeforeSelection = {
       value,
       source,
@@ -2871,10 +2895,27 @@ export class WarDateTimePicker extends WarElement {
       setValue: (next) => {
         result.value = next;
       },
+      waitUntil: (pending) => {
+        waiting = pending;
+      },
     };
-    return this.emit('before-selection-change', detail, { cancelable: true })
-      ? result
-      : undefined;
+    let waiting: Promise<boolean | void> | undefined;
+    const allowed = this.emit('before-selection-change', detail, {
+      cancelable: true,
+    });
+    if (!allowed) return undefined;
+    if (!waiting) return result;
+    this.setAttribute('data-confirming', '');
+    void waiting.then(
+      (ok) => {
+        this.removeAttribute('data-confirming');
+        if (ok !== false) this.applyConfirmed(result.value, mode, source);
+      },
+      () => {
+        this.removeAttribute('data-confirming');
+      },
+    );
+    return undefined;
   }
 
   private writeDates(

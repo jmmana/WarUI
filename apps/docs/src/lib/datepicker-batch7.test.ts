@@ -110,12 +110,18 @@ test('A21-F09 source attribution', async () => {
   expect(c.log()).toContain('source api');
 });
 
-test('A21-F16 weekend clicks are vetoed', async () => {
+test('A21-F16 change waits for confirmation', async () => {
   const c = await open('DATE-A21-F16');
-  await c.tap(c.day('2024-03-16'));
+  await c.tap(c.day('2024-03-20'));
   expect(c.el.getValue()).toBe('2024-03-15');
-  await c.tap(c.day('2024-03-18'));
-  expect(c.el.getValue()).toBe('2024-03-18');
+  expect(c.el.hasAttribute('data-confirming')).toBe(true);
+  await c.button('Reject');
+  expect(c.el.getValue()).toBe('2024-03-15');
+  expect(c.el.hasAttribute('data-confirming')).toBe(false);
+  await c.tap(c.day('2024-03-21'));
+  await c.button('Approve');
+  await c.settle();
+  expect(c.el.getValue()).toBe('2024-03-21');
 });
 
 test('A21-F18 and F25 record events', async () => {

@@ -30,16 +30,24 @@ export const batch7Demos: Record<string, Feature> = {
     },
   },
   'DATE-A21-F16': {
-    title: 'Before-change confirmation',
+    title: 'Async before-change confirmation',
     behaviour:
-      'before-selection-change is cancelable: this handler refuses weekends, so those clicks change nothing.',
+      'Click a day: the change is held (data-confirming) until you press Approve or Reject; Reject leaves the value alone.',
     props: base,
-    setup: (h) =>
+    setup: (h) => {
+      let settle: ((ok: boolean) => void) | undefined;
       h.el.addEventListener('war-before-selection-change', (e) => {
-        const v = String((e as CustomEvent<{ value: unknown }>).detail.value);
-        const day = new Date(`${v.slice(0, 10)}T00:00:00Z`).getUTCDay();
-        if (day === 0 || day === 6) e.preventDefault();
-      }),
+        (
+          e as CustomEvent<{ waitUntil: (p: Promise<boolean>) => void }>
+        ).detail.waitUntil(
+          new Promise<boolean>((resolve) => {
+            settle = resolve;
+          }),
+        );
+      });
+      h.button('Approve', () => settle?.(true));
+      h.button('Reject', () => settle?.(false));
+    },
   },
   'DATE-A21-F18': {
     title: 'Documented event ordering',

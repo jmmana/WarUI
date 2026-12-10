@@ -9,6 +9,8 @@ export interface WarDateTimePickerBeforeSelection {
   source: WarDateTimePickerSelectionSource;
   mode: WarDateTimePickerSelection;
   setValue: (value: unknown) => void;
+  /** Holds the change until the promise settles; a result of false cancels it. */
+  waitUntil: (pending: Promise<boolean | void>) => void;
 }
 
 /** Valid calendar days without duplicates, keeping the given order. */
