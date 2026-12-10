@@ -18,6 +18,7 @@ import type {
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
+  WarDateTimePickerEndBoundary,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -29,6 +30,7 @@ import type {
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
+  WarDateTimePickerRangeAdapter,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReselectMode,
   WarDateTimePickerReversePolicy,
@@ -38,6 +40,7 @@ import type {
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
+  WarDateTimePickerValueShape,
   WarDateTimePickerYearRange,
   WarDateTimePickerZoneFallback,
   WarDateTimePickerZoneMessageKey,
@@ -319,6 +322,12 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -806,6 +815,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
   readonly reversePolicy = input<WarDateTimePickerReversePolicy | undefined>();
+  readonly valueShape = input<WarDateTimePickerValueShape | undefined>();
+  readonly endBoundary = input<WarDateTimePickerEndBoundary | undefined>();
+  readonly rangeAdapter = input<
+    'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined
+  >();
+  readonly formatRangeValue = input<
+    ((range: WarDateTimePickerRange) => unknown) | undefined
+  >();
+  readonly parseRangeValue = input<
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined
+  >();
   readonly reselectMode = input<WarDateTimePickerReselectMode | undefined>();
   readonly activeEdgeAdvance = input<
     WarDateTimePickerEdgeAdvance | undefined
@@ -1501,6 +1521,18 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
       const reversePolicy = this.reversePolicy();
       if (reversePolicy !== undefined) control.reversePolicy = reversePolicy;
+      const valueShape = this.valueShape();
+      if (valueShape !== undefined) control.valueShape = valueShape;
+      const endBoundary = this.endBoundary();
+      if (endBoundary !== undefined) control.endBoundary = endBoundary;
+      const rangeAdapter = this.rangeAdapter();
+      if (rangeAdapter !== undefined) control.rangeAdapter = rangeAdapter;
+      const formatRangeValue = this.formatRangeValue();
+      if (formatRangeValue !== undefined)
+        control.formatRangeValue = formatRangeValue;
+      const parseRangeValue = this.parseRangeValue();
+      if (parseRangeValue !== undefined)
+        control.parseRangeValue = parseRangeValue;
       const reselectMode = this.reselectMode();
       if (reselectMode !== undefined) control.reselectMode = reselectMode;
       const activeEdgeAdvance = this.activeEdgeAdvance();

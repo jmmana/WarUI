@@ -134,9 +134,21 @@ export type {
   WarDateTimePickerReselectMode,
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerIncompleteOnClose,
+  WarDateTimePickerValueShape,
+  WarDateTimePickerEndBoundary,
+  WarDateTimePickerRangeAdapter,
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
 };
+import {
+  rangeInput,
+  rangeOutput,
+  sameRange as sameRangeValue,
+  type RangeShapeOptions,
+  type WarDateTimePickerEndBoundary,
+  type WarDateTimePickerRangeAdapter,
+  type WarDateTimePickerValueShape,
+} from './range-shape.js';
 import { AvailabilityStore } from './availability.js';
 import {
   commandFor,
@@ -710,6 +722,11 @@ export class WarDateTimePicker extends WarElement {
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
     reversePolicy: { attribute: 'reverse-policy' },
     reselectMode: { attribute: 'reselect-mode' },
+    valueShape: { attribute: 'value-shape' },
+    endBoundary: { attribute: 'end-boundary' },
+    rangeAdapter: { attribute: false },
+    formatRangeValue: { attribute: false },
+    parseRangeValue: { attribute: false },
     activeEdgeAdvance: { attribute: 'active-edge-advance' },
     closeOnComplete: { type: Boolean, attribute: 'close-on-complete' },
     allowOpenStart: { type: Boolean, attribute: 'allow-open-start' },
@@ -1366,6 +1383,19 @@ export class WarDateTimePicker extends WarElement {
   declare modalPopup: boolean | undefined;
   declare reversePolicy: WarDateTimePickerReversePolicy | undefined;
   /** What a click does once a range is complete: restart, move the nearest edge, or extend outwards. */
+  /** External range shape: `{ start, end }` or `[start, end]`. */
+  declare valueShape: WarDateTimePickerValueShape | undefined;
+  /** `exclusive` reports the day after the last selected day as the end. */
+  declare endBoundary: WarDateTimePickerEndBoundary | undefined;
+  /** Converts ISO days to the consumer's date type: `iso`, `date` or a custom adapter. */
+  declare rangeAdapter:
+    'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  declare formatRangeValue:
+    ((range: WarDateTimePickerRange) => unknown) | undefined;
+  declare parseRangeValue:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  private lastEmitted: WarDateTimePickerRange | undefined;
+  private internalRange = false;
   declare reselectMode: WarDateTimePickerReselectMode | undefined;
   /** After an edge is set: toggle to the other edge, stay on it, or follow the natural order. */
   declare activeEdgeAdvance: WarDateTimePickerEdgeAdvance | undefined;
@@ -2566,14 +2596,20 @@ export class WarDateTimePicker extends WarElement {
 
   /** Stores a range chosen by the user and announces it. */
   private applyRange(range: WarDateTimePickerRange): void {
+    this.internalRange = true;
     this.rangeValue = range;
     this.rangeProblem = undefined;
     this.typedRangeBad = false;
     this.markDirty();
-    this.emit('range-change', {
-      value: { ...range },
-      complete: !!(range.start && range.end),
-    });
+    if (sameRangeValue(range, this.lastEmitted)) {
+      this.syncForm();
+      return;
+    }
+    this.lastEmitted = { ...range };
+    const complete = !!(range.start && range.end);
+    const output = this.getRangeOutput();
+    this.emit('range-change', { value: { ...range }, complete, output });
+    if (complete) this.emit('range-commit', { value: { ...range }, output });
     this.syncForm();
   }
 
@@ -2952,6 +2988,33 @@ export class WarDateTimePicker extends WarElement {
       return false;
     }
     this.applyRange(range);
+    return true;
+  }
+
+  private rangeShapeOptions(): RangeShapeOptions {
+    return {
+      shape: this.valueShape,
+      boundary: this.endBoundary,
+      adapter: this.rangeAdapter,
+      format: this.formatRangeValue,
+      parse: this.parseRangeValue,
+    };
+  }
+
+  /** The range in the shape, end boundary and date type the consumer configured. */
+  getRangeOutput(): unknown {
+    return rangeOutput(
+      this.rangeValue ?? EMPTY_RANGE,
+      this.rangeShapeOptions(),
+    );
+  }
+
+  /** Sets the range from a value in the configured shape; false when it cannot be read. */
+  setRangeOutput(raw: unknown): boolean {
+    const range = rangeInput(raw, this.rangeShapeOptions());
+    if (!range) return false;
+    this.rangeValue = range;
+    this.lastEmitted = { ...range };
     return true;
   }
 
@@ -3658,6 +3721,17 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('rangeValue') && this.selection === 'range') {
+      if (this.internalRange) this.internalRange = false;
+      else if (changed.get('rangeValue') !== undefined || this.hasUpdated) {
+        const was = changed.get('rangeValue') === undefined;
+        if (this.hasUpdated && was !== (this.rangeValue === undefined))
+          this.warnOnce(
+            'range-controlled',
+            'WarDateTimePicker: rangeValue switched between controlled and uncontrolled.',
+          );
+      }
+    }
     this.syncPanels();
     if (changed.has('mobileBreakpoint') || changed.has('mobileQuery'))
       if (this.isConnected) this.syncMedia();

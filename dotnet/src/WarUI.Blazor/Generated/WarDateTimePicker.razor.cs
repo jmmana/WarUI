@@ -236,6 +236,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
     [Parameter] public JsonElement? ReversePolicy { get; set; }
+    [Parameter] public JsonElement? ValueShape { get; set; }
+    [Parameter] public JsonElement? EndBoundary { get; set; }
+    [Parameter] public JsonElement? RangeAdapter { get; set; }
+    [Parameter] public JsonElement? FormatRangeValue { get; set; }
+    [Parameter] public JsonElement? ParseRangeValue { get; set; }
     [Parameter] public JsonElement? ReselectMode { get; set; }
     [Parameter] public JsonElement? ActiveEdgeAdvance { get; set; }
     [Parameter] public JsonElement? CloseOnComplete { get; set; }
@@ -775,6 +780,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
             ["reversePolicy"] = ReversePolicy,
+            ["valueShape"] = ValueShape,
+            ["endBoundary"] = EndBoundary,
+            ["rangeAdapter"] = RangeAdapter,
+            ["formatRangeValue"] = FormatRangeValue,
+            ["parseRangeValue"] = ParseRangeValue,
             ["reselectMode"] = ReselectMode,
             ["activeEdgeAdvance"] = ActiveEdgeAdvance,
             ["closeOnComplete"] = CloseOnComplete,

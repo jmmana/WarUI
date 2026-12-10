@@ -8,6 +8,7 @@ import type {
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
+  WarDateTimePickerEndBoundary,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -19,6 +20,7 @@ import type {
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
+  WarDateTimePickerRangeAdapter,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReselectMode,
   WarDateTimePickerReversePolicy,
@@ -28,6 +30,7 @@ import type {
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
+  WarDateTimePickerValueShape,
   WarDateTimePickerYearRange,
   WarDateTimePickerZoneFallback,
   WarDateTimePickerZoneMessageKey,
@@ -317,6 +320,12 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -654,6 +663,11 @@ export interface WarDateTimePickerProps extends Omit<
   | 'popupAnimation'
   | 'modalPopup'
   | 'reversePolicy'
+  | 'valueShape'
+  | 'endBoundary'
+  | 'rangeAdapter'
+  | 'formatRangeValue'
+  | 'parseRangeValue'
   | 'reselectMode'
   | 'activeEdgeAdvance'
   | 'closeOnComplete'
@@ -1058,6 +1072,12 @@ export interface WarDateTimePickerProps extends Omit<
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -1460,6 +1480,11 @@ export const WarDateTimePicker = forwardRef<
     popupAnimation,
     modalPopup,
     reversePolicy,
+    valueShape,
+    endBoundary,
+    rangeAdapter,
+    formatRangeValue,
+    parseRangeValue,
     reselectMode,
     activeEdgeAdvance,
     closeOnComplete,
@@ -1868,6 +1893,12 @@ export const WarDateTimePicker = forwardRef<
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
     if (reversePolicy !== undefined) node.reversePolicy = reversePolicy;
+    if (valueShape !== undefined) node.valueShape = valueShape;
+    if (endBoundary !== undefined) node.endBoundary = endBoundary;
+    if (rangeAdapter !== undefined) node.rangeAdapter = rangeAdapter;
+    if (formatRangeValue !== undefined)
+      node.formatRangeValue = formatRangeValue;
+    if (parseRangeValue !== undefined) node.parseRangeValue = parseRangeValue;
     if (reselectMode !== undefined) node.reselectMode = reselectMode;
     if (activeEdgeAdvance !== undefined)
       node.activeEdgeAdvance = activeEdgeAdvance;

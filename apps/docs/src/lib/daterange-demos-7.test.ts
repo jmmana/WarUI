@@ -56,3 +56,25 @@ test('incompleteOnClose single-day completes a lone start', async () => {
   el.hide();
   expect(el.rangeValue).toEqual({ start: '2024-03-12', end: '2024-03-12' });
 });
+
+test('the value can be reported as a tuple, exclusive and as Dates', async () => {
+  const el = await open('DATE-A02-F02');
+  await click(el, '2024-03-10', '2024-03-14');
+  expect(el.getRangeOutput()).toEqual(['2024-03-10', '2024-03-14']);
+  el.endBoundary = 'exclusive';
+  expect(el.getRangeOutput()).toEqual(['2024-03-10', '2024-03-15']);
+  el.rangeAdapter = 'date';
+  const out = el.getRangeOutput() as unknown as Date[];
+  expect(out[1]).toBeInstanceOf(Date);
+  expect(el.setRangeOutput([out[0], out[1]])).toBe(true);
+  expect(el.rangeValue).toEqual({ start: '2024-03-10', end: '2024-03-14' });
+});
+
+test('commit fires once per complete range and duplicates are suppressed', async () => {
+  const el = await open('DATE-A02-F09');
+  const seen: string[] = [];
+  el.addEventListener('war-range-change', () => seen.push('change'));
+  el.addEventListener('war-range-commit', () => seen.push('commit'));
+  await click(el, '2024-03-10', '2024-03-14');
+  expect(seen).toEqual(['change', 'change', 'commit']);
+});

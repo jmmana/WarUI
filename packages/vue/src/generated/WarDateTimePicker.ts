@@ -7,6 +7,7 @@ import type {
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
+  WarDateTimePickerEndBoundary,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -18,6 +19,7 @@ import type {
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
+  WarDateTimePickerRangeAdapter,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReselectMode,
   WarDateTimePickerReversePolicy,
@@ -27,6 +29,7 @@ import type {
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
+  WarDateTimePickerValueShape,
   WarDateTimePickerYearRange,
   WarDateTimePickerZoneFallback,
   WarDateTimePickerZoneMessageKey,
@@ -314,6 +317,12 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  valueShape?: WarDateTimePickerValueShape | undefined;
+  endBoundary?: WarDateTimePickerEndBoundary | undefined;
+  rangeAdapter?: 'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined;
+  formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
+  parseRangeValue?:
+    ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -1004,6 +1013,31 @@ export const WarDateTimePicker = defineComponent({
     reversePolicy: {
       type: null as unknown as PropType<
         WarDateTimePickerReversePolicy | undefined
+      >,
+    },
+    valueShape: {
+      type: null as unknown as PropType<
+        WarDateTimePickerValueShape | undefined
+      >,
+    },
+    endBoundary: {
+      type: null as unknown as PropType<
+        WarDateTimePickerEndBoundary | undefined
+      >,
+    },
+    rangeAdapter: {
+      type: null as unknown as PropType<
+        'iso' | 'date' | WarDateTimePickerRangeAdapter | undefined
+      >,
+    },
+    formatRangeValue: {
+      type: null as unknown as PropType<
+        ((range: WarDateTimePickerRange) => unknown) | undefined
+      >,
+    },
+    parseRangeValue: {
+      type: null as unknown as PropType<
+        ((raw: unknown) => WarDateTimePickerRange | null) | undefined
       >,
     },
     reselectMode: {
@@ -1705,6 +1739,15 @@ export const WarDateTimePicker = defineComponent({
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
         if (props.reversePolicy !== undefined)
           node.reversePolicy = props.reversePolicy;
+        if (props.valueShape !== undefined) node.valueShape = props.valueShape;
+        if (props.endBoundary !== undefined)
+          node.endBoundary = props.endBoundary;
+        if (props.rangeAdapter !== undefined)
+          node.rangeAdapter = props.rangeAdapter;
+        if (props.formatRangeValue !== undefined)
+          node.formatRangeValue = props.formatRangeValue;
+        if (props.parseRangeValue !== undefined)
+          node.parseRangeValue = props.parseRangeValue;
         if (props.reselectMode !== undefined)
           node.reselectMode = props.reselectMode;
         if (props.activeEdgeAdvance !== undefined)

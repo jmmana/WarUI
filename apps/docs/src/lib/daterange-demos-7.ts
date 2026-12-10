@@ -1,4 +1,5 @@
 import type { Feature } from './datetime-feature.js';
+import type { Harness } from './datetime-example.js';
 
 const today = 1710460800000; // 2024-03-15, a Friday
 const range = (extra: Record<string, unknown> = {}) => ({
@@ -8,6 +9,14 @@ const range = (extra: Record<string, unknown> = {}) => ({
   today,
   ...extra,
 });
+const log = (h: Harness, ...names: string[]) => {
+  for (const name of names)
+    h.el.addEventListener(`war-${name}`, (e) => {
+      h.log(
+        `${name} ${JSON.stringify((e as CustomEvent).detail.output ?? (e as CustomEvent).detail)}`,
+      );
+    });
+};
 const picked = { start: '2024-03-10', end: '2024-03-20' };
 
 export const rangeDemos7: Record<string, Feature> = {
@@ -66,5 +75,75 @@ export const rangeDemos7: Record<string, Feature> = {
         });
       h.button('Open', () => h.el.show());
     },
+  },
+  // ---- A02 value model ----------------------------------------------------
+  'DATE-A02-F02': {
+    title: 'Tuple value shape [start, end]',
+    behaviour:
+      'With valueShape = tuple the change event carries output as [start, end] instead of { start, end }.',
+    props: range({ valueShape: 'tuple' }),
+    setup: (h) => log(h, 'range-change'),
+  },
+  'DATE-A02-F07': {
+    title: 'Controlled/uncontrolled mode switch detection',
+    behaviour:
+      'Set rangeValue from the buttons after mounting an uncontrolled picker: a development warning is logged once to the console.',
+    props: range({ defaultRangeValue: picked }),
+    setup: (h) => {
+      h.button('Switch to controlled', () => {
+        h.el.rangeValue = undefined;
+      });
+    },
+  },
+  'DATE-A02-F09': {
+    title: 'Separate commit event',
+    behaviour:
+      'range-change fires after the first click too; range-commit only fires once both ends are chosen.',
+    props: range(),
+    setup: (h) => log(h, 'range-change', 'range-commit'),
+  },
+  'DATE-A02-F11': {
+    title: 'Value equality and duplicate suppression',
+    behaviour:
+      'Re-applying the same range emits no second event: choose 10-14 March twice and only one change is logged.',
+    props: range(),
+    setup: (h) => log(h, 'range-change'),
+  },
+  'DATE-A02-F13': {
+    title: 'Inclusive versus exclusive end semantics',
+    behaviour:
+      'With endBoundary = exclusive, 10-14 March reports end 2024-03-15 (half-open interval).',
+    props: range({ endBoundary: 'exclusive' }),
+    setup: (h) => log(h, 'range-change'),
+  },
+  'DATE-A02-F15': {
+    title: 'Date adapter interface (native Date)',
+    behaviour:
+      'With rangeAdapter = date the output holds native Date objects instead of strings.',
+    props: range({ rangeAdapter: 'date' }),
+    setup: (h) => log(h, 'range-change'),
+  },
+  'DATE-A02-F16': {
+    title: 'ISO string adapter',
+    behaviour: 'With rangeAdapter = iso values travel as ISO 8601 strings.',
+    props: range({ rangeAdapter: 'iso' }),
+    setup: (h) => log(h, 'range-change'),
+  },
+  'DATE-A02-F23': {
+    title: 'Custom value transform (parseRangeValue / formatRangeValue)',
+    behaviour:
+      'The output is a compact string like 20240310-20240314 produced by formatRangeValue; setRangeOutput reads it back.',
+    props: range({
+      formatRangeValue: (r: { start: string | null; end: string | null }) =>
+        `${(r.start ?? '').replaceAll('-', '')}-${(r.end ?? '').replaceAll('-', '')}`,
+    }),
+    setup: (h) => log(h, 'range-change'),
+  },
+  'DATE-A02-F25': {
+    title: 'Event ordering and batching guarantees',
+    behaviour:
+      'One user action emits range-change then range-commit, never the reverse, and nothing is emitted on mount.',
+    props: range(),
+    setup: (h) => log(h, 'range-change', 'range-commit'),
   },
 };
