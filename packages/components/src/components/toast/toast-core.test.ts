@@ -129,3 +129,90 @@ describe('testing helpers', () => {
     expect(clock.pending).toBe(0);
   });
 });
+
+describe('content safety', () => {
+  const make = (config = {}) =>
+    createToaster({
+      id: `safe${++n}`,
+      bufferBeforeMount: false,
+      ...config,
+    });
+  const unsafe =
+    '<b>bold</b> <a href="javascript:alert(1)" onclick="x()">x</a><img src=x onerror=alert(1)><script>alert(1)</script>';
+
+  it('keeps text mode literal', () => {
+    const store = make();
+    store.show(unsafe);
+    expect(store.getSnapshot()[0]?.message).toBe(unsafe);
+  });
+
+  it('sanitizes html mode with the allowlist and reports what it removed', () => {
+    const store = make();
+    const seen: unknown[] = [];
+    store.onSecurity((e) => seen.push(e));
+    store.show(unsafe, { contentMode: 'html' });
+    const node = store.getSnapshot()[0]?.message as HTMLElement;
+    expect(node.querySelector('b')?.textContent).toBe('bold');
+    expect(node.querySelector('script, img')).toBeNull();
+    expect(node.querySelector('a')?.hasAttribute('href')).toBe(false);
+    expect(node.querySelector('a')?.hasAttribute('onclick')).toBe(false);
+    expect(seen).toMatchObject([
+      { type: 'sanitized', detail: expect.arrayContaining(['<script>']) },
+    ]);
+  });
+
+  it('refuses html mode when the sanitizer is disabled', () => {
+    const store = make();
+    const seen: string[] = [];
+    store.onSecurity((e) => seen.push(e.type));
+    store.show('<b>x</b>', { contentMode: 'html', sanitize: null });
+    expect(store.getSnapshot()[0]?.message).toBe('<b>x</b>');
+    expect(seen).toEqual(['sanitize-missing']);
+  });
+
+  it('falls back to text when a custom sanitizer throws', () => {
+    const onSanitizeError = vi.fn();
+    const store = make({ onSanitizeError });
+    const seen: string[] = [];
+    store.onSecurity((e) => seen.push(e.type));
+    store.show('<i>x</i>', {
+      contentMode: 'html',
+      sanitize: () => {
+        throw new Error('boom');
+      },
+    });
+    expect(store.getSnapshot()[0]?.message).toBe('<i>x</i>');
+    expect(onSanitizeError).toHaveBeenCalledOnce();
+    expect(seen).toEqual(['sanitize-error']);
+  });
+
+  it('still allowlists the output of a custom sanitizer', () => {
+    const store = make();
+    store.show('x', {
+      contentMode: 'html',
+      sanitize: (html) => `<em>${html}</em><script>1</script>`,
+    });
+    const node = store.getSnapshot()[0]?.message as HTMLElement;
+    expect(node.innerHTML).toBe('<em>x</em>');
+  });
+
+  it('blocks unsafe action links', () => {
+    const store = make();
+    const seen: string[] = [];
+    store.onSecurity((e) => seen.push(String(e.detail)));
+    store.show('x', {
+      actions: [
+        { id: 'a', label: 'Bad', href: ' jav\tascript:alert(1)' },
+        { id: 'b', label: 'Good', href: 'https://example.com' },
+        { id: 'c', label: 'Local', href: '/docs' },
+      ],
+    });
+    const actions = store.getSnapshot()[0]?.actions;
+    expect(actions?.map((a) => a.href)).toEqual([
+      undefined,
+      'https://example.com',
+      '/docs',
+    ]);
+    expect(seen).toEqual([' jav\tascript:alert(1)']);
+  });
+});

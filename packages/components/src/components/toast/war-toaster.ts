@@ -118,7 +118,11 @@ const icons: Record<WarToastType, string> = {
  * @csspart expand - Show more or less control for clamped text.
  * @csspart task-progress - Determinate task progress.
  * @csspart description - The secondary text.
- * @csspart action - The action button.
+ * @csspart action - The action button or link.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitized - HTML content lost pieces to the allowlist.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitize-error - A custom sanitizer failed; the text is shown.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitize-missing - HTML mode was asked without a sanitizer; text is shown.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-blocked-url - An action link used a blocked scheme.
  * @csspart close - The close button.
  * @csspart progress - The countdown indicator.
  * @csspart input - The reply field.
@@ -587,7 +591,14 @@ export class WarToaster extends WarElement {
         font-weight: bold;
         margin-inline-end: 0.25em;
       }
-      button {
+      button,
+      a[part='action'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        padding-inline: var(--war-space-sm);
+        box-sizing: border-box;
         font: inherit;
         color: inherit;
         background: transparent;
@@ -799,6 +810,12 @@ export class WarToaster extends WarElement {
     this.bound = store;
     this.release = [
       store.subscribe(() => this.requestUpdate()),
+      store.onSecurity((event) =>
+        this.emit(`toast-${event.type}`, {
+          id: event.id,
+          detail: event.detail,
+        }),
+      ),
       store.on('removed', (event) =>
         this.emit('toast-removed', {
           id: event.id,
@@ -1009,6 +1026,17 @@ export class WarToaster extends WarElement {
       ${actions.map((action) => {
         const busy = state?.busy === action.id;
         const failed = state?.failed === action.id;
+        if (action.href)
+          return html`<a
+            part="action"
+            class=${this.classNames?.action ?? ''}
+            data-action=${action.id}
+            data-variant=${action.variant ?? nothing}
+            href=${action.href}
+            rel="noopener noreferrer"
+            @click=${() => this.act(toast, action)}
+            >${action.label}</a
+          >`;
         return html`<button
           part="action"
           class=${this.classNames?.action ?? ''}

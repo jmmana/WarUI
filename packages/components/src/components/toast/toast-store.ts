@@ -1,4 +1,20 @@
 import { devWarn } from '../../base/dev-warn.js';
+import {
+  DEFAULT_SCHEMES,
+  isSafeUrl,
+  sanitizeHtml,
+  type WarToastSanitizer,
+} from './toast-security.js';
+
+export type WarToastContentMode = 'text' | 'html';
+export type WarToastSecurityEventType =
+  'sanitized' | 'sanitize-missing' | 'sanitize-error' | 'blocked-url';
+export interface WarToastSecurityEvent {
+  type: WarToastSecurityEventType;
+  /** Removed pieces, the error or the blocked URL. */
+  detail: unknown;
+  id?: string;
+}
 
 export type WarToastType =
   'neutral' | 'info' | 'success' | 'warning' | 'error' | 'loading';
@@ -87,6 +103,8 @@ export interface WarToastAction {
   loadingLabel?: string;
   /** Ask for a second click; a string replaces the confirm label. */
   confirm?: boolean | string;
+  /** Renders a link. Only `allowedUrlSchemes` and relative URLs are kept. */
+  href?: string;
   /** Key that runs the action while focus is inside the toast. */
   key?: string;
 }
@@ -114,6 +132,10 @@ export interface WarToastOptions {
   id?: string;
   type?: WarToastType;
   description?: WarToastContent;
+  /** `html` passes string content through the allowlist sanitizer. */
+  contentMode?: WarToastContentMode;
+  /** Your sanitizer for `html` mode; `null` is refused and shows text. */
+  sanitize?: WarToastSanitizer | null;
   /** Milliseconds. `0` or `Infinity` keeps the toast until it is dismissed. */
   duration?: number;
   /** `null` hides the icon; a string or Node replaces it. */
@@ -284,6 +306,15 @@ export interface WarToastTimingStep {
 }
 
 export interface WarToasterConfig {
+  /** Default content mode. Text is never parsed as HTML. */
+  contentMode: WarToastContentMode;
+  sanitize?: WarToastSanitizer;
+  /** Called when a custom sanitizer throws; the content is shown as text. */
+  onSanitizeError?: (error: unknown) => void;
+  /** URL schemes allowed in action links. */
+  allowedUrlSchemes: readonly string[];
+  /** Name of the Trusted Types policy used when parsing markup. */
+  trustedTypesPolicyName?: string;
   /** Injectable timers. Defaults to the global ones. */
   clock?: WarToastClock;
   /** Called for every timer start, pause, resume, reset and timeout. */
@@ -372,6 +403,8 @@ const defaults: WarToasterConfig = {
   maxMessageLength: 0,
   normalizeText: true,
   debugTiming: false,
+  contentMode: 'text',
+  allowedUrlSchemes: DEFAULT_SCHEMES,
   reducedMotion: 'never',
   reducedMotionDurationMultiplier: 1,
 };
@@ -430,6 +463,88 @@ class ToasterStore {
     this.config = { ...defaults, ...config };
   }
 
+  private securityListeners = new Set<(event: WarToastSecurityEvent) => void>();
+
+  /** Listen for sanitizer and URL decisions. Returns the unsubscribe function. */
+  onSecurity(listener: (event: WarToastSecurityEvent) => void): () => void {
+    this.securityListeners.add(listener);
+    return () => this.securityListeners.delete(listener);
+  }
+
+  private secure(
+    type: WarToastSecurityEventType,
+    detail: unknown,
+    id?: string,
+  ): void {
+    for (const listener of this.securityListeners)
+      try {
+        listener({ type, detail, id });
+      } catch (error) {
+        devWarn('war-toast', `a security listener failed (${String(error)}).`);
+      }
+  }
+
+  /** Turns string content into safe nodes when `contentMode` is `html`. */
+  private prepare(
+    content: WarToastContent,
+    options: WarToastOptions,
+  ): WarToastContent {
+    const mode = options.contentMode ?? this.config.contentMode;
+    if (mode !== 'html' || typeof content !== 'string') return content;
+    const custom =
+      options.sanitize !== undefined ? options.sanitize : this.config.sanitize;
+    if (custom === null) {
+      this.secure('sanitize-missing', content, options.id);
+      devWarn('war-toast', 'html mode needs a sanitizer; showing text.');
+      return content;
+    }
+    try {
+      let markup = content;
+      if (custom) {
+        const output = custom(content);
+        if (typeof output !== 'string') {
+          if (!(output instanceof Node))
+            throw new TypeError('a sanitizer returns a string or a Node');
+          return output;
+        }
+        markup = output;
+      }
+      const { node, removed } = sanitizeHtml(markup, {
+        trustedTypesPolicyName: this.config.trustedTypesPolicyName,
+        allowedSchemes: this.config.allowedUrlSchemes,
+      });
+      if (removed.length) this.secure('sanitized', removed, options.id);
+      return node;
+    } catch (error) {
+      this.secure('sanitize-error', error, options.id);
+      this.config.onSanitizeError?.(error);
+      devWarn(
+        'war-toast',
+        `the sanitizer failed (${String(error)}); showing text.`,
+      );
+      return content;
+    }
+  }
+
+  /** Drops `href` values whose scheme is not allowed. */
+  private vetActions(options: WarToastPatch): WarToastPatch {
+    const vet = (action: WarToastAction | undefined) => {
+      if (
+        !action?.href ||
+        isSafeUrl(action.href, this.config.allowedUrlSchemes)
+      )
+        return action;
+      this.secure('blocked-url', action.href, options.id);
+      devWarn('war-toast', `blocked the action link "${action.href}".`);
+      return { ...action, href: undefined };
+    };
+    if (!options.action && !options.actions) return options;
+    const next = { ...options };
+    if (options.action) next.action = vet(options.action);
+    if (options.actions) next.actions = options.actions.map((a) => vet(a)!);
+    return next;
+  }
+
   private traces = new Map<string, WarToastTimingStep[]>();
   private lastTrace: WarToastTimingStep[] = [];
 
@@ -484,11 +599,15 @@ class ToasterStore {
     message: WarToastContent,
     options: WarToastOptions = {},
   ): WarToastHandle {
-    message = cleanToastText(message, this.config);
+    options = this.vetActions(options);
+    message = this.prepare(cleanToastText(message, this.config), options);
     if (options.description !== undefined)
       options = {
         ...options,
-        description: cleanToastText(options.description, this.config),
+        description: this.prepare(
+          cleanToastText(options.description, this.config),
+          options,
+        ),
       };
     const existing = options.id ? this.items.get(options.id) : undefined;
     if (existing) {
@@ -617,6 +736,13 @@ class ToasterStore {
   update(id: string, patch: WarToastPatch): boolean {
     const item = this.items.get(id);
     if (!item) return false;
+    patch = this.vetActions({ ...patch, id });
+    delete patch.id;
+    const mode = { ...item.options, ...patch };
+    if (typeof patch.message === 'string')
+      patch = { ...patch, message: this.prepare(patch.message, mode) };
+    if (typeof patch.description === 'string')
+      patch = { ...patch, description: this.prepare(patch.description, mode) };
     const previous = item.snapshot;
     const type = patch.type ? normalizeType(patch.type) : previous.type;
     const retime = patch.duration !== undefined || type !== previous.type;

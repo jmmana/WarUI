@@ -21,6 +21,16 @@ export {
   type WarToasterQueueOverflow,
 } from './war-toaster.js';
 export {
+  DEFAULT_ATTRIBUTES,
+  DEFAULT_SCHEMES,
+  DEFAULT_TAGS,
+  isSafeUrl,
+  sanitizeHtml,
+  type WarSanitizePolicy,
+  type WarSanitizeResult,
+  type WarToastSanitizer,
+} from './toast-security.js';
+export {
   advanceToastTimers,
   createVirtualClock,
   flushToasts,
@@ -37,6 +47,9 @@ export {
   type WarToastActionDismiss,
   type WarToastActionDuration,
   type WarToastClock,
+  type WarToastContentMode,
+  type WarToastSecurityEvent,
+  type WarToastSecurityEventType,
   type WarToastCloseButton,
   type WarToastTimerEvent,
   type WarToastTimerEventType,
