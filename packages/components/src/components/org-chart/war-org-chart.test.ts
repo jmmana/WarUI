@@ -195,9 +195,9 @@ describe('war-org-chart', () => {
 
   it('exports the tokens it draws with', async () => {
     const element = await mount();
-    expect(Object.keys(element.exportTokens() as object)).toContain(
+    expect(Object.keys(element.exportChartTokens() as object)).toContain(
       '--war-color-primary',
     );
-    expect(element.exportTokens('css')).toMatch(/^:root \{/);
+    expect(element.exportChartTokens('css')).toMatch(/^:root \{/);
   });
 });
