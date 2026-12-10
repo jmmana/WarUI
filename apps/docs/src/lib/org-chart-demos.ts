@@ -843,6 +843,140 @@ const demos: Record<string, ChartDemo> = {
       'The legend explains the colours and hides a whole category when clicked.',
     props: { colorBy: 'dept', legend: 'end' },
   },
+  'A01-F05': {
+    expected:
+      'The assistant sits on the executive card instead of taking a place in the reporting row.',
+    props: {
+      assistantField: 'assistant',
+      data: [
+        ...people,
+        person('pa', 'Ann Assistant', 'Assistant', 'ceo', 'Executive', 60, {
+          assistant: true,
+        }),
+      ],
+      nodeHeight: 72,
+    },
+    controls: [check('on', 'Assistants on the card', true)],
+    from: (v) => ({ assistantField: v.on ? 'assistant' : '' }),
+    setup: ({ element, panel }) =>
+      void watch(element, panel('getAssistants(ceo)'), () =>
+        element.getAssistants('ceo').join(', '),
+      ),
+  },
+  'A01-F06': {
+    expected:
+      'Nodes of one department sit inside a labelled region; the region follows when people move.',
+    props: { groupField: 'dept' },
+    controls: [check('on', 'Group by department', true)],
+    from: (v) => ({ groupField: v.on ? 'dept' : '' }),
+  },
+  'A04-F07': {
+    expected:
+      'Tab to a node, then Up goes to the manager, Down to the first report, Left and Right to peers, Home to the top, + opens or closes the branch.',
+    props: { treeKeys: true },
+    setup: ({ element, button, panel }) => {
+      panel('Keys').textContent =
+        'Arrows follow the reporting lines. Home: top. +: expand or collapse. Enter: select.';
+      button('Focus the CEO', () => element.focusItem('ceo'));
+    },
+  },
+  'A04-F12': {
+    expected:
+      'A guided tour visits the chosen people one by one, centring each and announcing the note.',
+    setup: ({ element, button, panel }) => {
+      const steps = [
+        { key: 'ceo', text: 'The CEO leads three divisions' },
+        { key: 'cto', text: 'Engineering is the largest' },
+        { key: 'eng2', text: 'This team has an open role' },
+      ];
+      watch(
+        element,
+        panel('Position'),
+        () => JSON.stringify(element.tourPosition ?? 'not started'),
+        ['war-tour-step'],
+      );
+      button('Start tour', () => element.startTour(steps));
+      button('Previous', () => element.stepTour(-1));
+      button('Next', () => element.stepTour(1));
+      button('End', () => element.endTour());
+    },
+  },
+  'A05-F03': {
+    expected:
+      'Double click a node or press F2 to edit its name in place; Enter saves, Escape cancels.',
+    props: { inlineEdit: true },
+    setup: ({ element, button, panel }) => {
+      log(element, panel('Events'), ['war-change']);
+      button('Edit Grace Hopper', () => element.startEdit('cto'));
+    },
+  },
+  'A06-F04': {
+    expected:
+      'Selecting a person opens a details panel with their manager and reports.',
+    props: {
+      detailPanel: true,
+      selectionMode: 'single',
+      fields: ['dept'],
+      height: 360,
+    },
+    setup: ({ element, button }) =>
+      button('Select Linus Torvalds', () => element.select('eng1')),
+  },
+  'A06-F10': {
+    expected:
+      'A strip above the chart shows people, vacancies, levels and the widest span, and follows edits.',
+    props: { summary: true },
+    setup: ({ element, button, panel }) => {
+      watch(element, panel('getSummary()'), () => element.getSummary(), [
+        'war-change',
+      ]);
+      button('Add a hire', () =>
+        element.add({ name: 'New hire', title: 'Developer' }, 'eng2'),
+      );
+    },
+  },
+  'A06-F11': {
+    expected:
+      'Managers with nobody named as successor are flagged; named successors appear on the card.',
+    props: {
+      successors: { ceo: ['cto'], cto: ['eng1'] },
+      nodeHeight: 72,
+    },
+    setup: ({ element, panel }) =>
+      void watch(element, panel('getSuccessionGaps()'), () =>
+        element.getSuccessionGaps().join(', '),
+      ),
+  },
+  'A08-F12': {
+    expected:
+      'The theme tokens the chart draws with are read as an object or a CSS block. The chart sets no inline script and needs no nonce.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('exportChartTokens()');
+      button(
+        'As an object',
+        () =>
+          (out.textContent = JSON.stringify(
+            element.exportChartTokens(),
+            null,
+            1,
+          )),
+      );
+      button(
+        'As CSS',
+        () => (out.textContent = element.exportChartTokens('css')),
+      );
+    },
+  },
+  'A10-F02': {
+    expected:
+      'The React wrapper takes data as a prop and exposes the element through ref; the same chart renders here.',
+    props: { treeKeys: true },
+  },
+  'A10-F04': {
+    expected:
+      'The Vue wrapper binds data and options as props and re-renders when they change; the same chart renders here.',
+    props: { treeKeys: true },
+  },
 };
 
 export const orgExamples = chartExamples(

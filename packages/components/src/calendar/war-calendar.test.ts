@@ -295,7 +295,10 @@ describe('CALE-A01-F03 region visibility', () => {
     calendar.setOptions({ showToolbar: false });
     calendar.flush();
     const body = calendar.getRegionElement('body');
-    expect(document.activeElement).toBe(body);
+    // The first focusable element of the body is the grid's roving-tabindex cell.
+    expect(document.activeElement).toBe(
+      body?.querySelector('td[tabindex="0"]'),
+    );
     expect(body?.querySelector('[aria-live="polite"]')?.textContent).toBe(
       'Toolbar region hidden',
     );
