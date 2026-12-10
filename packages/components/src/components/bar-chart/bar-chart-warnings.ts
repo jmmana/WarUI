@@ -52,8 +52,14 @@ export const stability: Readonly<
 export interface ConflictInput {
   layout?: string;
   stacked?: boolean;
-  valueAxis?: { type?: string; max?: number; min?: number };
+  valueAxis?: {
+    type?: string;
+    max?: number;
+    min?: number;
+    breaks?: { from: number; to: number }[];
+  };
   barPadding?: number;
+  breaks?: { from: number; to: number }[];
   label?: string;
   ariaLabelledby?: string;
 }
@@ -102,6 +108,15 @@ export function conflicts(o: ConflictInput): WarWarning[] {
           clamped: Math.min(1, Math.max(0, o.barPadding)),
         },
       ),
+    );
+  const sorted = [...(o.valueAxis?.breaks ?? [])].sort(
+    (a, b) => a.from - b.from,
+  );
+  if (sorted.some((b, i) => i > 0 && b.from <= sorted[i - 1]!.to))
+    out.push(
+      make('BARC-W005', 'valueAxis.breaks overlap and were merged.', {
+        breaks: sorted,
+      }),
     );
   if (!o.label && !o.ariaLabelledby)
     out.push(
@@ -265,7 +280,10 @@ export interface SecurityReport {
   library: { name: string; license: string; version: string };
   sanitizer: 'none' | 'custom';
   unsafeOptions: { option: string; severity: 'high' }[];
-  networkAccess: 'none' | 'remote-source';
+  /** The chart itself never opens a connection. */
+  networkAccess: 'none';
+  /** True when a `remote` source is configured; its fetch is the host's. */
+  remoteSource: boolean;
   storage: boolean;
   privacyMode: boolean;
   limits: Record<string, number> | null;
@@ -285,7 +303,8 @@ export function securityReport(
     library: { name: buildInfo.name, license: buildInfo.license, version },
     sanitizer: typeof options.sanitizer === 'function' ? 'custom' : 'none',
     unsafeOptions,
-    networkAccess: options.remote ? 'remote-source' : 'none',
+    networkAccess: 'none',
+    remoteSource: Boolean(options.remote),
     storage: Boolean(options.stateOptions),
     privacyMode: Boolean(options.privacyMode),
     limits: (options.limits as Record<string, number> | undefined) ?? null,

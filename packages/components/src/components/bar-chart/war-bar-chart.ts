@@ -1735,6 +1735,33 @@ export class WarBarChart extends WarElement {
   }
   private domainOverride: [number, number] | undefined;
   private domainHeld: [number, number] | undefined;
+  private domainAnim:
+    | { ms: number; ratio: number; origin: number; horizontal: boolean }
+    | undefined;
+  /** Bars and tick labels ease from the old domain to the new one. */
+  private playDomainTransition(): void {
+    const job = this.domainAnim;
+    this.domainAnim = undefined;
+    if (!job || !Number.isFinite(job.ratio) || job.ratio === 1) return;
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const origin = job.horizontal ? `${job.origin}px 0` : `0 ${job.origin}px`;
+    const from = job.horizontal
+      ? `scale(${job.ratio}, 1)`
+      : `scale(1, ${job.ratio})`;
+    for (const bar of this.shadowRoot?.querySelectorAll('.bar') ?? [])
+      if (typeof bar.animate === 'function')
+        bar.animate(
+          [
+            { transform: from, transformOrigin: origin },
+            { transform: 'none', transformOrigin: origin },
+          ],
+          { duration: job.ms, easing: 'ease-out' },
+        );
+    for (const tick of this.shadowRoot?.querySelectorAll('.value-tick') ?? [])
+      if (typeof tick.animate === 'function')
+        tick.animate([{ opacity: 0 }, { opacity: 1 }], { duration: job.ms });
+  }
   private domainReason = 'data';
   private domainNow: [number, number] = [0, 0];
   private domainTicks: number[] = [];
@@ -3074,6 +3101,7 @@ export class WarBarChart extends WarElement {
         this.emit('toolbar-state-change', JSON.parse(state));
       }
     }
+    this.playDomainTransition();
     this.live.sync();
     this.live.slide();
     this.perf.finish();
@@ -4242,6 +4270,18 @@ export class WarBarChart extends WarElement {
       this.domainReason = 'data';
       this.domainNow = domainNow;
       this.domainTicks = [...ticks];
+      const ms = this.valueAxis?.transitionDuration ?? 0;
+      const simple = !this.valueAxis?.type || this.valueAxis.type === 'linear';
+      this.domainAnim =
+        !first && ms > 0 && simple && !breaks.length
+          ? {
+              ms,
+              ratio:
+                (domainNow[1] - domainNow[0]) / (previous[1] - previous[0]),
+              origin: scale(Math.max(domainNow[0], Math.min(0, domainNow[1]))),
+              horizontal,
+            }
+          : undefined;
       if (!first)
         queueMicrotask(() =>
           this.emit('value-domain-change', {

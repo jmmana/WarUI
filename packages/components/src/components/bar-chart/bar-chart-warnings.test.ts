@@ -132,3 +132,18 @@ describe('experimental opt-in', () => {
     expect(quiet).not.toHaveBeenCalled();
   });
 });
+
+describe('break merge warning', () => {
+  it('warns when breaks overlap', () => {
+    const w = conflicts({
+      label: 'x',
+      valueAxis: {
+        breaks: [
+          { from: 1, to: 5 },
+          { from: 3, to: 9 },
+        ],
+      },
+    });
+    expect(w.map((x) => x.code)).toEqual(['BARC-W005']);
+  });
+});

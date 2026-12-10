@@ -140,3 +140,24 @@ describe('axis breaks in the chart', () => {
     expect(ticks.some((t) => t > 100 && t < 900)).toBe(false);
   });
 });
+
+describe('domain transition', () => {
+  it('animates bars and ticks when the domain changes', async () => {
+    const calls: number[] = [];
+    const proto = Element.prototype as unknown as { animate?: unknown };
+    const old = proto.animate;
+    proto.animate = (_k: unknown, o: { duration: number }) => (
+      calls.push(o.duration),
+      {}
+    );
+    try {
+      const chart = await mount({ valueAxis: { transitionDuration: 250 } });
+      calls.length = 0;
+      chart.data = [{ month: 'Jan', sales: 900 }];
+      await chart.updateComplete;
+      expect(calls).toContain(250);
+    } finally {
+      proto.animate = old;
+    }
+  });
+});
