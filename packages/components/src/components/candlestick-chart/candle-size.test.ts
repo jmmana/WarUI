@@ -1,22 +1,36 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { gzipSync } from 'node:zlib';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { build } from 'vite';
+
+// vite and node are loaded without static imports so the node typings do not
+// leak into the browser-typed component program (typecheck would break).
+type ViteBuild = (options: unknown) => Promise<unknown>;
+const viteId = 'vite';
 
 const here = (file: string) =>
-  fileURLToPath(new URL(file, import.meta.url)).replaceAll('\\', '/');
+  new URL(file, import.meta.url).pathname.replaceAll('\\', '/');
+
+async function gzipLength(text: string): Promise<number> {
+  const stream = new Blob([text])
+    .stream()
+    .pipeThrough(new CompressionStream('gzip'));
+  return (await new Response(stream).arrayBuffer()).byteLength;
+}
 
 /** Bundles one import choice the way an app would and measures it. */
 async function size(code: string): Promise<{ min: number; gzip: number }> {
-  const dir = mkdtempSync(join(tmpdir(), 'war-size-'));
-  const entry = join(dir, 'entry.ts');
-  writeFileSync(entry, code);
+  const { build } = (await import(/* @vite-ignore */ viteId)) as {
+    build: ViteBuild;
+  };
+  const entry = 'war-size-entry.ts';
   const result = await build({
     logLevel: 'silent',
     configFile: false,
+    plugins: [
+      {
+        name: 'war-size-entry',
+        resolveId: (id: string) => (id.endsWith(entry) ? id : null),
+        load: (id: string) => (id.endsWith(entry) ? code : null),
+      },
+    ],
     build: {
       write: false,
       minify: true,
@@ -27,7 +41,7 @@ async function size(code: string): Promise<{ min: number; gzip: number }> {
     output: { code: string }[];
   };
   const text = out.output.map((o) => o.code).join('');
-  return { min: text.length, gzip: gzipSync(text).length };
+  return { min: text.length, gzip: await gzipLength(text) };
 }
 
 /**

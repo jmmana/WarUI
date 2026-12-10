@@ -5,6 +5,7 @@ import {
   type CandleWorkerRequest,
 } from './candle-worker-core.js';
 import { WarCandlestickChart } from './war-candlestick-chart.js';
+import type { WarCandlestickChartIndicator } from './candle-indicators.js';
 
 export const data = Array.from({ length: 40 }, (_, i) => {
   const base = 100 + i + (i % 3);
@@ -288,7 +289,7 @@ describe('worker computation (CAND-A11-F06)', () => {
       },
     };
   }
-  const indicators = () => [
+  const indicators = (): WarCandlestickChartIndicator[] => [
     { type: 'sma', period: 5, id: 'a' },
     { type: 'rsi', period: 5, id: 'b' },
   ];
