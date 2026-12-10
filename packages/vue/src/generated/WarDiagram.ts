@@ -151,6 +151,9 @@ type NativeElement = HTMLElement & {
   preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
   showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
   edges?: DiagramConnector[];
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
@@ -339,6 +342,11 @@ export const WarDiagram = defineComponent({
     preserveLayoutOnUpdate: { type: Boolean, default: undefined },
     layout: { type: null as unknown as PropType<DiagramLayoutOptions> },
     showTypes: { type: Boolean, default: undefined },
+    groupPadding: Number,
+    showGroupBorder: { type: Boolean, default: undefined },
+    collapsedSize: {
+      type: null as unknown as PropType<{ width: number; height: number }>,
+    },
     edges: { type: null as unknown as PropType<DiagramConnector[]> },
     options: {
       type: null as unknown as PropType<Record<string, unknown> | undefined>,
@@ -612,6 +620,12 @@ export const WarDiagram = defineComponent({
           node.preserveLayoutOnUpdate = props.preserveLayoutOnUpdate;
         if (props.layout !== undefined) node.layout = props.layout;
         if (props.showTypes !== undefined) node.showTypes = props.showTypes;
+        if (props.groupPadding !== undefined)
+          node.groupPadding = props.groupPadding;
+        if (props.showGroupBorder !== undefined)
+          node.showGroupBorder = props.showGroupBorder;
+        if (props.collapsedSize !== undefined)
+          node.collapsedSize = props.collapsedSize;
         if (props.edges !== undefined) node.edges = props.edges;
         if (props.options !== undefined) node.options = props.options;
         if (props.nodes !== undefined) node.nodes = props.nodes;
