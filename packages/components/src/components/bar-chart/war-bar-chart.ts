@@ -61,6 +61,17 @@ import {
 } from './bar-chart-axis.js';
 import { renderGrid, type Geometry } from './bar-chart-annotations.js';
 import { AnnotationController } from './bar-chart-annotation-control.js';
+import { registerScale, symlogScale } from './bar-chart-scales.js';
+import {
+  applyLimits,
+  cleanOptions,
+  type LimitHit,
+} from './bar-chart-safety.js';
+import {
+  waterfallColor,
+  waterfallConnectors,
+  waterfallRole,
+} from './bar-chart-waterfall.js';
 import type {
   WarBarChartAnnotation,
   WarBarChartAnnotationMode,
@@ -149,6 +160,8 @@ import type {
   WarBarChartZoom,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
+  WarBarChartLimits,
+  WarBarChartWaterfall,
   WarBarChartBreakpoint,
   WarBarChartColorRule,
   WarBarChartHover,
@@ -247,6 +260,8 @@ const json = {
  * @cssprop --war-barchart-bar-fill - Fill of the first series.
  * @cssprop --war-barchart-bar-fill-negative - Fill of negative bars.
  * @cssprop --war-barchart-background - Background of the chart.
+ * @fires war-limit-exceeded - Input was cut by `limits`; detail has `limits`.
+ * @fires war-options-ignored - Unsafe or unknown option keys; detail has `keys`.
  * @fires war-data-warning - Values that are not numbers; detail has `warnings`.
  * @attr {string} layout - `grouped`, `stacked`, `percent` or `overlapped`.
  * @attr {number} corner-radius - Radius of the bar corners.
@@ -374,6 +389,11 @@ export class WarBarChart extends WarElement {
     baseline: { type: Number },
     baselineLine: { attribute: false },
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
+    waterfall: { attribute: false },
+    limits: { attribute: false },
+    stackOffset: { attribute: 'stack-offset' },
+    fillMissing: { attribute: 'fill-missing' },
+    neutralSplit: { type: Boolean, attribute: 'neutral-split' },
     stackLabels: { attribute: false },
     stackOrder: { attribute: 'stack-order' },
     collapseEmptySlots: { type: Boolean, attribute: 'collapse-empty-slots' },
@@ -913,6 +933,9 @@ export class WarBarChart extends WarElement {
     this.notes.restore(state);
   }
 
+  /** Adds a value scale usable as `valueAxis.type`. */
+  static registerScale = registerScale;
+
   /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
   declare data: unknown;
   /** Series to draw; empty draws the single `valueKey` series. */
@@ -923,6 +946,8 @@ export class WarBarChart extends WarElement {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -972,7 +997,18 @@ export class WarBarChart extends WarElement {
   /** Show the processed data as a table. */
   declare showDataTable: boolean;
   /** How the series share a category. */
-  declare layout: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  declare layout:
+    'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  /** Caps on points, series and label length against hostile input. */
+  declare limits: WarBarChartLimits | undefined;
+  /** What a missing series value becomes: a gap, a zero, or no slot. */
+  declare fillMissing: 'gap' | 'zero' | 'collapse';
+  /** `centered` diverges `series.divergeSide` stacks around zero. */
+  declare stackOffset: 'none' | 'centered';
+  /** Splits the neutral segment of a centred stack across the centre. */
+  declare neutralSplit: boolean;
+  /** Colours, totals and connectors of `layout='waterfall'`. */
+  declare waterfall: WarBarChartWaterfall | undefined;
   /** Width divided by height; overrides `height`. */
   declare aspectRatio: number | undefined;
   /** Smallest height when `aspectRatio` is set. */
@@ -1136,6 +1172,9 @@ export class WarBarChart extends WarElement {
   private warnings: unknown[] = [];
   private diagnostics: DataDiagnostic[] = [];
   private warned = '';
+  private inputRows = 0;
+  private limitHits: LimitHit[] = [];
+  private limited = '';
   private observer: ResizeObserver | undefined;
 
   /** Motion options; `false` disables every animation. */
@@ -1603,18 +1642,22 @@ export class WarBarChart extends WarElement {
   ): void {
     const known = WarBarChart.properties as Record<string, unknown>;
     const self = this as unknown as Record<string, unknown>;
+    const ignored: string[] = [];
+    options = cleanOptions(options, ignored);
     if (mode === 'replace')
       for (const [key, value] of this.initialOptions)
         if (!(key in options)) self[key] = value;
     for (const [key, value] of Object.entries(options)) {
       if (!Object.hasOwn(known, key)) {
         console.warn(`war-bar-chart: unknown option "${key}"`);
+        ignored.push(key);
         continue;
       }
       if (!this.initialOptions.has(key))
         this.initialOptions.set(key, self[key]);
       self[key] = value;
     }
+    if (ignored.length) this.emit('options-ignored', { keys: ignored });
     this.emit('options-change', { keys: Object.keys(options), mode });
   }
 
@@ -2237,6 +2280,11 @@ export class WarBarChart extends WarElement {
     this.zeroValueDisplay = 'none';
     this.baseline = 0;
     this.stackTotals = false;
+    this.waterfall = undefined;
+    this.stackOffset = 'none';
+    this.limits = undefined;
+    this.fillMissing = 'gap';
+    this.neutralSplit = true;
     this.stackOrder = 'none';
     this.collapseEmptySlots = false;
     this.nullPolicy = 'gap';
@@ -2638,8 +2686,14 @@ export class WarBarChart extends WarElement {
   }
 
   private process() {
+    let data = this.perf.prepare(this.driller.data);
+    const cap = this.limits?.maxDataPoints;
+    this.inputRows = Array.isArray(data) ? data.length : 0;
+    // Hostile input is cut before the pipeline reads it.
+    if (cap !== undefined && Array.isArray(data) && data.length > cap)
+      data = data.slice(0, Math.max(0, cap));
     return processData({
-      data: this.perf.prepare(this.driller.data),
+      data,
       categoryKey: this.level?.categoryKey ?? this.categoryKey,
       valueKey: this.level?.valueKey ?? this.valueKey,
       series: this.series ?? [],
@@ -2649,7 +2703,7 @@ export class WarBarChart extends WarElement {
       categoryOrder: this.categoryOrder,
       filter: this.filter,
       aggregate: this.aggregate,
-      nullPolicy: this.nullPolicy,
+      nullPolicy: this.fillMissing === 'zero' ? 'zero' : this.nullPolicy,
       invalidValueMode: this.invalidValueMode,
       coerce: this.coerce,
       sort: this.sort,
@@ -2670,7 +2724,23 @@ export class WarBarChart extends WarElement {
     this.editor.seed();
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
     if (changed.has('data') && this.driller.depth) this.driller.refresh();
-    const { rows, series, warnings, diagnostics } = this.process();
+    const processed = this.process();
+    const { warnings, diagnostics } = processed;
+    let { rows, series } = processed;
+    this.limitHits = [];
+    if (this.limits) {
+      const limited = applyLimits(rows, series.length, this.limits);
+      rows = limited.rows;
+      series = series.slice(0, limited.series);
+      this.limitHits = limited.hits;
+      const cap = this.limits.maxDataPoints;
+      if (cap !== undefined && this.inputRows > cap)
+        this.limitHits.unshift({
+          limit: 'maxDataPoints',
+          max: cap,
+          actual: this.inputRows,
+        });
+    }
     if (this.localeSort) {
       const collator = new Intl.Collator(this.tongue || undefined, {
         numeric: true,
@@ -2754,6 +2824,12 @@ export class WarBarChart extends WarElement {
     if (position) this.dataset.legend = position;
     else delete this.dataset.legend;
     paintContrast(this.renderRoot, this.dataLabels?.minContrastRatio);
+    const hit = JSON.stringify(this.limitHits);
+    if (hit !== this.limited) {
+      this.limited = hit;
+      if (this.limitHits.length)
+        this.emit('limit-exceeded', { limits: this.limitHits });
+    }
     const warned = JSON.stringify(this.warnings);
     if (warned !== this.warned) {
       this.warned = warned;
@@ -2915,6 +2991,7 @@ export class WarBarChart extends WarElement {
   }
 
   private colorOf(shape: BarShape): string {
+    if (shape.kind) return waterfallColor(shape.kind, this.waterfall ?? {});
     const encoded = this.styles_.get(shape.id)?.color;
     if (encoded) return encoded;
     const own =
@@ -3048,16 +3125,28 @@ export class WarBarChart extends WarElement {
       );
       const value =
         found?.value ?? this.rows[shape.category]!.values[series] ?? null;
+      const raw =
+        options.showRaw && this.shareMode !== 'none' && !this.seriesField
+          ? Number(
+              readPath(
+                this.rows[shape.category]!.datum,
+                this.seriesList[series]!.key,
+              ),
+            )
+          : NaN;
+      const own = found
+        ? sign
+          ? format(found.value)
+          : this.tooltipValue(found)
+        : value === null
+          ? '–'
+          : format(value);
       return {
         label: this.seriesLabel(series),
         value,
-        text: found
-          ? sign
-            ? format(found.value)
-            : this.tooltipValue(found)
-          : value === null
-            ? '–'
-            : format(value),
+        text: Number.isFinite(raw)
+          ? `${own} (${new Intl.NumberFormat(this.locale || undefined).format(raw)})`
+          : own,
         color: found ? this.colorOf(found) : this.seriesColor(series),
       };
     };
@@ -3092,14 +3181,17 @@ export class WarBarChart extends WarElement {
         rows,
       });
     else if (options.template)
-      body = fillTemplate(options.template, {
-        category: this.heading(shape.category),
-        series: own.label,
-        value: own.text,
-        rows: rows
-          .map((r) => `${r.label}: ${r.text}`.replace(/[<&]/g, ''))
-          .join('<br>'),
-      });
+      body = fillTemplate(
+        options.template.slice(0, this.limits?.maxTemplateLength ?? Infinity),
+        {
+          category: this.heading(shape.category),
+          series: own.label,
+          value: own.text,
+          rows: rows
+            .map((r) => `${r.label}: ${r.text}`.replace(/[<&]/g, ''))
+            .join('<br>'),
+        },
+      );
     else
       body = renderTooltipBody(
         this.heading(shape.category),
@@ -3770,6 +3862,17 @@ export class WarBarChart extends WarElement {
                 readPath((row as WarBarChartRow).datum, s.lowKey!),
         ),
         stackOrder: this.stackOrder,
+        diverge:
+          this.stackOffset === 'centered' && this.isStacked
+            ? {
+                sides: visible.map((s) => s.divergeSide),
+                neutralSplit: this.neutralSplit,
+              }
+            : undefined,
+        waterfall:
+          this.layout === 'waterfall'
+            ? (datum) => waterfallRole(datum, this.waterfall ?? {})
+            : undefined,
         categoryAxis: categoryOptions,
         categoryEnd: labelEnd && horizontal,
         categoryTop: labelEnd && !horizontal,
@@ -3786,7 +3889,7 @@ export class WarBarChart extends WarElement {
         maxWidth: this.barMaxWidth,
         baseline: this.baseline,
         minLength: this.minBarLength,
-        collapse: this.collapseEmptySlots,
+        collapse: this.collapseEmptySlots || this.fillMissing === 'collapse',
         horizontal,
         width,
         height,
@@ -4252,6 +4355,20 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
+        ${
+          this.layout === 'waterfall' && this.waterfall?.connectors
+            ? svg`<g class="connectors" aria-hidden="true">${waterfallConnectors(
+                this.shapes,
+                horizontal,
+              ).map(
+                (l) =>
+                  svg`<line x1=${l.x1} y1=${l.y1} x2=${l.x2} y2=${l.y2}
+                    stroke="var(--war-color-text-muted, currentColor)"
+                    stroke-width="1"
+                    stroke-dasharray=${this.waterfall?.connectorDash ?? nothing}></line>`,
+              )}</g>`
+            : nothing
+        }
         ${overlay('above')}
         ${
           this.adapt?.hides('dataLabels')
@@ -4342,3 +4459,5 @@ declare global {
     'war-bar-chart': WarBarChart;
   }
 }
+
+registerScale('symlog', symlogScale);

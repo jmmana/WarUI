@@ -27,6 +27,7 @@ import type {
   WarBarChartHover,
   WarBarChartInteraction,
   WarBarChartLegend,
+  WarBarChartLimits,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
   WarBarChartMessages,
@@ -52,6 +53,7 @@ import type {
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
   WarBarChartViewport,
+  WarBarChartWaterfall,
   WarBarChartZoom,
 } from '@warlockcode/warui';
 import {
@@ -89,6 +91,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -121,7 +125,12 @@ type NativeElement = HTMLElement & {
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
-  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  limits?: WarBarChartLimits | undefined;
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  stackOffset?: 'none' | 'centered';
+  neutralSplit?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -296,6 +305,8 @@ export const WarBarChart = defineComponent({
           stack?: string;
           /** Field of the start value, which makes floating range bars. */
           lowKey?: WarBarChartAccessor;
+          /** Side of the centre of a `stackOffset='centered'` stack. */
+          divergeSide?: 'negative' | 'neutral' | 'positive';
           /** Texture that tells the series apart without color. */
           pattern?: 'diagonal' | 'dots' | 'horizontal';
           /** False starts the series hidden. */
@@ -351,8 +362,19 @@ export const WarBarChart = defineComponent({
     showDataTable: { type: Boolean, default: undefined },
     layout: {
       type: null as unknown as PropType<
-        'grouped' | 'stacked' | 'percent' | 'overlapped'
+        'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall'
       >,
+    },
+    limits: {
+      type: null as unknown as PropType<WarBarChartLimits | undefined>,
+    },
+    fillMissing: {
+      type: null as unknown as PropType<'gap' | 'zero' | 'collapse'>,
+    },
+    stackOffset: { type: null as unknown as PropType<'none' | 'centered'> },
+    neutralSplit: { type: Boolean, default: undefined },
+    waterfall: {
+      type: null as unknown as PropType<WarBarChartWaterfall | undefined>,
     },
     aspectRatio: { type: null as unknown as PropType<number | undefined> },
     minHeight: { type: null as unknown as PropType<number | undefined> },
@@ -650,6 +672,10 @@ export const WarBarChart = defineComponent({
     'plugin-error': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'limit-exceeded': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'options-ignored': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'animation-start': (event: CustomEvent<unknown>) =>
@@ -729,6 +755,14 @@ export const WarBarChart = defineComponent({
         if (props.showDataTable !== undefined)
           node.showDataTable = props.showDataTable;
         if (props.layout !== undefined) node.layout = props.layout;
+        if (props.limits !== undefined) node.limits = props.limits;
+        if (props.fillMissing !== undefined)
+          node.fillMissing = props.fillMissing;
+        if (props.stackOffset !== undefined)
+          node.stackOffset = props.stackOffset;
+        if (props.neutralSplit !== undefined)
+          node.neutralSplit = props.neutralSplit;
+        if (props.waterfall !== undefined) node.waterfall = props.waterfall;
         if (props.aspectRatio !== undefined)
           node.aspectRatio = props.aspectRatio;
         if (props.minHeight !== undefined) node.minHeight = props.minHeight;
@@ -969,6 +1003,12 @@ export const WarBarChart = defineComponent({
           },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);
+          },
+          'on:war-limit-exceeded': (event: CustomEvent<unknown>) => {
+            emit('limit-exceeded', event);
+          },
+          'on:war-options-ignored': (event: CustomEvent<unknown>) => {
+            emit('options-ignored', event);
           },
           'on:war-data-warning': (event: CustomEvent<unknown>) => {
             emit('data-warning', event);

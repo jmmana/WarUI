@@ -28,6 +28,7 @@ import type {
   WarBarChartHover,
   WarBarChartInteraction,
   WarBarChartLegend,
+  WarBarChartLimits,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
   WarBarChartMessages,
@@ -53,6 +54,7 @@ import type {
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
   WarBarChartViewport,
+  WarBarChartWaterfall,
   WarBarChartZoom,
 } from '@warlockcode/warui';
 import {
@@ -92,6 +94,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -124,7 +128,12 @@ type NativeElement = HTMLElement & {
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
-  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  limits?: WarBarChartLimits | undefined;
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  stackOffset?: 'none' | 'centered';
+  neutralSplit?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -273,6 +282,11 @@ export interface WarBarChartProps extends Omit<
   | 'normalizeTo'
   | 'showDataTable'
   | 'layout'
+  | 'limits'
+  | 'fillMissing'
+  | 'stackOffset'
+  | 'neutralSplit'
+  | 'waterfall'
   | 'aspectRatio'
   | 'minHeight'
   | 'maxHeight'
@@ -398,6 +412,8 @@ export interface WarBarChartProps extends Omit<
   | 'onRenderComplete'
   | 'onPluginError'
   | 'onResize'
+  | 'onLimitExceeded'
+  | 'onOptionsIgnored'
   | 'onDataWarning'
   | 'onAnimationStart'
   | 'onAnimationEnd'
@@ -440,6 +456,8 @@ export interface WarBarChartProps extends Omit<
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -472,7 +490,12 @@ export interface WarBarChartProps extends Omit<
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
-  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  limits?: WarBarChartLimits | undefined;
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  stackOffset?: 'none' | 'centered';
+  neutralSplit?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -609,6 +632,8 @@ export interface WarBarChartProps extends Omit<
   onRenderComplete?: (event: CustomEvent<unknown>) => void;
   onPluginError?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
+  onLimitExceeded?: (event: CustomEvent<unknown>) => void;
+  onOptionsIgnored?: (event: CustomEvent<unknown>) => void;
   onDataWarning?: (event: CustomEvent<unknown>) => void;
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
   onAnimationEnd?: (event: CustomEvent<unknown>) => void;
@@ -665,6 +690,11 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       normalizeTo,
       showDataTable,
       layout,
+      limits,
+      fillMissing,
+      stackOffset,
+      neutralSplit,
+      waterfall,
       aspectRatio,
       minHeight,
       maxHeight,
@@ -790,6 +820,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       onRenderComplete,
       onPluginError,
       onResize,
+      onLimitExceeded,
+      onOptionsIgnored,
       onDataWarning,
       onAnimationStart,
       onAnimationEnd,
@@ -854,6 +886,11 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (normalizeTo !== undefined) node.normalizeTo = normalizeTo;
       if (showDataTable !== undefined) node.showDataTable = showDataTable;
       if (layout !== undefined) node.layout = layout;
+      if (limits !== undefined) node.limits = limits;
+      if (fillMissing !== undefined) node.fillMissing = fillMissing;
+      if (stackOffset !== undefined) node.stackOffset = stackOffset;
+      if (neutralSplit !== undefined) node.neutralSplit = neutralSplit;
+      if (waterfall !== undefined) node.waterfall = waterfall;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (minHeight !== undefined) node.minHeight = minHeight;
       if (maxHeight !== undefined) node.maxHeight = maxHeight;
@@ -1078,6 +1115,14 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         onResize?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-resize', handleonResize);
+      const handleonLimitExceeded = (event: Event) => {
+        onLimitExceeded?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-limit-exceeded', handleonLimitExceeded);
+      const handleonOptionsIgnored = (event: Event) => {
+        onOptionsIgnored?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-options-ignored', handleonOptionsIgnored);
       const handleonDataWarning = (event: Event) => {
         onDataWarning?.(event as CustomEvent<unknown>);
       };
@@ -1174,6 +1219,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         node.removeEventListener('war-render-complete', handleonRenderComplete);
         node.removeEventListener('war-plugin-error', handleonPluginError);
         node.removeEventListener('war-resize', handleonResize);
+        node.removeEventListener('war-limit-exceeded', handleonLimitExceeded);
+        node.removeEventListener('war-options-ignored', handleonOptionsIgnored);
         node.removeEventListener('war-data-warning', handleonDataWarning);
         node.removeEventListener('war-animation-start', handleonAnimationStart);
         node.removeEventListener('war-animation-end', handleonAnimationEnd);
