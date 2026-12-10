@@ -57,6 +57,7 @@ import {
   type WarningLevel as WarBarChartWarningLevel,
   type WarningSuppression as WarBarChartWarningSuppression,
 } from './bar-chart-warnings.js';
+import * as demo from './bar-chart-demo.js';
 import { createStyleElement, trustedHtml } from './bar-chart-csp.js';
 import {
   buildDataTable,
@@ -1619,6 +1620,8 @@ export class WarBarChart extends WarElement {
     return buildDataTable(this.layoutInput());
   }
 
+  /** Demo control schema, code generator and shareable URL state. */
+  static demo = demo;
   /** Style element carrying the nonce, or undefined when injection is off. */
   static createStyle = createStyleElement;
   /** Tooltip markup as a Trusted Types value, or a text fallback result. */
