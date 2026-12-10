@@ -11,7 +11,7 @@ const QUERY = '(prefers-reduced-motion: reduce)';
  * the OS setting is respected); `none` disables every animation.
  */
 export function resolveMotionLevel(
-  motion: ChatMotionPreference | string | null | undefined,
+  motion: string | null | undefined,
   prefersReduced: boolean,
 ): ChatMotionLevel {
   if (motion === 'full' || motion === 'reduced' || motion === 'none') return motion;

@@ -12,7 +12,7 @@ import {
 class Probe extends LitElement {
   static override properties = { motion: { reflect: true } };
   declare motion: string;
-  readonly ctl = new ChatMotionController(this as never);
+  readonly ctl = new ChatMotionController(this);
   constructor() {
     super();
     this.motion = 'auto';
@@ -50,7 +50,7 @@ describe('motion preference (CHAT-A02-F11)', () => {
     const media = fakeMedia(false);
     const el = document.createElement('war-motion-probe') as Probe;
     const seen: string[] = [];
-    el.addEventListener('war-chat-motion-change', (e) => seen.push((e as CustomEvent).detail.level));
+    el.addEventListener('war-chat-motion-change', (e) => seen.push((e as CustomEvent<{ level: string }>).detail.level));
     document.body.append(el);
     await el.updateComplete;
     expect(el.getAttribute('data-motion')).toBe('full');

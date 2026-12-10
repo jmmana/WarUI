@@ -28,7 +28,7 @@ describe('war-chat-launcher (CHAT-A10-F07)', () => {
     expect(dialog(el).hidden).toBe(true);
     expect(el.contains(chat)).toBe(true);
     const events: boolean[] = [];
-    el.addEventListener('war-chat-open-change', (e) => events.push((e as CustomEvent).detail.open));
+    el.addEventListener('war-chat-open-change', (e) => events.push((e as CustomEvent<{ open: boolean }>).detail.open));
     btn(el).click();
     await el.updateComplete;
     expect(el.open).toBe(true);

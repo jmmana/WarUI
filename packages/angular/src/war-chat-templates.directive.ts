@@ -74,7 +74,9 @@ type NativeChat = HTMLElement & Partial<Record<Slot, Record<string, Renderer>>>;
 })
 export class WarChatTemplatesDirective implements OnDestroy {
   private readonly templates = contentChildren(WarChatTemplateDirective);
-  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly host = inject(
+    ElementRef as unknown as ProviderToken<ElementRef<HTMLElement>>,
+  );
   private readonly container = inject(ViewContainerRef);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly views = new Map<
@@ -90,7 +92,7 @@ export class WarChatTemplatesDirective implements OnDestroy {
   }
 
   private apply(list: readonly WarChatTemplateDirective[]): void {
-    const chat = (this.host.nativeElement as HTMLElement).querySelector(
+    const chat = this.host.nativeElement.querySelector(
       'war-chat',
     ) as NativeChat | null;
     if (!chat) return;
