@@ -2325,6 +2325,25 @@ export class WarBarChart extends WarElement {
     this.emit('group-toggle', { path, collapsed });
   }
 
+  /** Plain-language description of the value axis: scale, domain, unit and reversal. */
+  describeValueAxis(): string {
+    const axis = this.valueAxis ?? {};
+    if (axis.ariaDescription) return axis.ariaDescription;
+    const type = axis.type ?? 'linear';
+    const kind =
+      type === 'log'
+        ? 'logarithmic base 10'
+        : type === 'linear'
+          ? 'linear'
+          : type;
+    const say = axis.ariaTickFormatter ?? ((v: number) => this.format(v));
+    const [min, max] = this.domainNow;
+    const unit = axis.title ? ` ${axis.title}` : '';
+    const parts = [`Value axis, ${kind}, ${say(min)} to ${say(max)}${unit}.`];
+    if (axis.reverse) parts.push('Reversed.');
+    return parts.join(' ');
+  }
+
   private axisSummary(): string {
     if (!this.rows.length) return '';
     const title = this.categoryAxis?.title;
@@ -4640,6 +4659,7 @@ export class WarBarChart extends WarElement {
           : nothing
       }
       <p class="sr axis-summary">${this.axisSummary()}</p>
+      <p class="sr value-axis-summary">${this.describeValueAxis()}</p>
       <p class="sr data-summary">
         ${this.perf.summary(this.rows.map(rowTotal))}
       </p>

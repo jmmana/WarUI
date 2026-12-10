@@ -81,3 +81,20 @@ describe('domainMode', () => {
     expect(seen[0]).toMatchObject({ reason: 'data', previous: [0, 100] });
   });
 });
+
+describe('value axis description', () => {
+  it('describes scale, domain, unit and reversal, and honours an override', async () => {
+    const chart = await mount({
+      valueAxis: { title: 'US dollars', reverse: true },
+    });
+    expect(chart.describeValueAxis()).toMatch(
+      /^Value axis, linear, 0 to \S+ US dollars\. Reversed\.$/,
+    );
+    expect(
+      chart.shadowRoot!.querySelector('.value-axis-summary')!.textContent,
+    ).toBe(chart.describeValueAxis());
+    chart.valueAxis = { ariaDescription: 'Custom words' };
+    await chart.updateComplete;
+    expect(chart.describeValueAxis()).toBe('Custom words');
+  });
+});
