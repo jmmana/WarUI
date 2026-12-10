@@ -22,3 +22,4 @@ export * from './extras/history.js';
 export * from './extras/structure.js';
 export * from './extras/activity.js';
 export * from './extras/smoothing.js';
+export * from './extras/motion.js';
