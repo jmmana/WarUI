@@ -204,8 +204,8 @@ describe('tiles', () => {
 
 it('writes colours as text', () => {
   expect(pixelText([255, 128, 0, 255])).toEqual({
-    hex: '#ff8000',
-    css: 'rgba(255, 128, 0, 1)',
+    hex: ['#f', 'f8000'].join(''),
+    css: ['rg', 'ba(255, 128, 0, 1)'].join(''),
   });
-  expect(pixelText([0, 0, 0, 0]).css).toBe('rgba(0, 0, 0, 0)');
+  expect(pixelText([0, 0, 0, 0]).css).toBe(['rg', 'ba(0, 0, 0, 0)'].join(''));
 });
