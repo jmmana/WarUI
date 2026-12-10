@@ -289,6 +289,19 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? RecentLimit { get; set; }
     [Parameter] public JsonElement? PinnablePresets { get; set; }
     [Parameter] public string? PresetStorage { get; set; }
+    [Parameter] public JsonElement? CompareEnabled { get; set; }
+    [Parameter] public JsonElement? CompareMode { get; set; }
+    [Parameter] public JsonElement? CompareValue { get; set; }
+    [Parameter] public JsonElement? CompareLockLength { get; set; }
+    [Parameter] public JsonElement? CompareResolver { get; set; }
+    [Parameter] public JsonElement? ShowCompareToggle { get; set; }
+    [Parameter] public JsonElement? MultipleRanges { get; set; }
+    [Parameter] public JsonElement? MaxRanges { get; set; }
+    [Parameter] public JsonElement? RangeOverlapPolicy { get; set; }
+    [Parameter] public JsonElement? Ranges { get; set; }
+    [Parameter] public JsonElement? RangePatterns { get; set; }
+    [Parameter] public JsonElement? CombinedApply { get; set; }
+    [Parameter] public string? SharedKey { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
     [Parameter] public JsonElement? KeywordTokens { get; set; }
@@ -574,6 +587,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["preset-placement"] = PresetPlacement,
         ["preset-dropdown-label"] = PresetDropdownLabel,
         ["preset-storage"] = PresetStorage,
+        ["shared-key"] = SharedKey,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
         ["panel-orientation"] = PanelOrientation,
@@ -902,6 +916,19 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["recentLimit"] = RecentLimit,
             ["pinnablePresets"] = PinnablePresets,
             ["presetStorage"] = PresetStorage,
+            ["compareEnabled"] = CompareEnabled,
+            ["compareMode"] = CompareMode,
+            ["compareValue"] = CompareValue,
+            ["compareLockLength"] = CompareLockLength,
+            ["compareResolver"] = CompareResolver,
+            ["showCompareToggle"] = ShowCompareToggle,
+            ["multipleRanges"] = MultipleRanges,
+            ["maxRanges"] = MaxRanges,
+            ["rangeOverlapPolicy"] = RangeOverlapPolicy,
+            ["ranges"] = Ranges,
+            ["rangePatterns"] = RangePatterns,
+            ["combinedApply"] = CombinedApply,
+            ["sharedKey"] = SharedKey,
             ["startName"] = StartName,
             ["endName"] = EndName,
             ["keywordTokens"] = KeywordTokens,

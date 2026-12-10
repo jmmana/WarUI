@@ -4,6 +4,7 @@ import type {
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
+  WarDateTimePickerCompareMode,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
@@ -16,7 +17,9 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerOverlapPolicy,
   WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
@@ -390,6 +393,24 @@ type NativeElement = HTMLElement & {
   recentLimit?: number | undefined;
   pinnablePresets?: boolean | undefined;
   presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  showCompareToggle?: boolean | undefined;
+  multipleRanges?: boolean | undefined;
+  maxRanges?: number | undefined;
+  rangeOverlapPolicy?: WarDateTimePickerOverlapPolicy | undefined;
+  ranges?: WarDateTimePickerNamedRange[] | undefined;
+  rangePatterns?: boolean | undefined;
+  combinedApply?: boolean | undefined;
+  sharedKey?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1249,6 +1270,47 @@ export const WarDateTimePicker = defineComponent({
     recentLimit: { type: null as unknown as PropType<number | undefined> },
     pinnablePresets: { type: null as unknown as PropType<boolean | undefined> },
     presetStorage: { type: null as unknown as PropType<string | undefined> },
+    compareEnabled: { type: null as unknown as PropType<boolean | undefined> },
+    compareMode: {
+      type: null as unknown as PropType<
+        WarDateTimePickerCompareMode | undefined
+      >,
+    },
+    compareValue: {
+      type: null as unknown as PropType<
+        { start: string; end: string } | undefined
+      >,
+    },
+    compareLockLength: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    compareResolver: {
+      type: null as unknown as PropType<
+        | ((primary: { start: string; end: string }) => {
+            start: string;
+            end: string;
+          } | null)
+        | undefined
+      >,
+    },
+    showCompareToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    multipleRanges: { type: null as unknown as PropType<boolean | undefined> },
+    maxRanges: { type: null as unknown as PropType<number | undefined> },
+    rangeOverlapPolicy: {
+      type: null as unknown as PropType<
+        WarDateTimePickerOverlapPolicy | undefined
+      >,
+    },
+    ranges: {
+      type: null as unknown as PropType<
+        WarDateTimePickerNamedRange[] | undefined
+      >,
+    },
+    rangePatterns: { type: null as unknown as PropType<boolean | undefined> },
+    combinedApply: { type: null as unknown as PropType<boolean | undefined> },
+    sharedKey: { type: null as unknown as PropType<string | undefined> },
     startName: { type: null as unknown as PropType<string | undefined> },
     endName: { type: null as unknown as PropType<string | undefined> },
     keywordTokens: {
@@ -2068,6 +2130,29 @@ export const WarDateTimePicker = defineComponent({
           node.pinnablePresets = props.pinnablePresets;
         if (props.presetStorage !== undefined)
           node.presetStorage = props.presetStorage;
+        if (props.compareEnabled !== undefined)
+          node.compareEnabled = props.compareEnabled;
+        if (props.compareMode !== undefined)
+          node.compareMode = props.compareMode;
+        if (props.compareValue !== undefined)
+          node.compareValue = props.compareValue;
+        if (props.compareLockLength !== undefined)
+          node.compareLockLength = props.compareLockLength;
+        if (props.compareResolver !== undefined)
+          node.compareResolver = props.compareResolver;
+        if (props.showCompareToggle !== undefined)
+          node.showCompareToggle = props.showCompareToggle;
+        if (props.multipleRanges !== undefined)
+          node.multipleRanges = props.multipleRanges;
+        if (props.maxRanges !== undefined) node.maxRanges = props.maxRanges;
+        if (props.rangeOverlapPolicy !== undefined)
+          node.rangeOverlapPolicy = props.rangeOverlapPolicy;
+        if (props.ranges !== undefined) node.ranges = props.ranges;
+        if (props.rangePatterns !== undefined)
+          node.rangePatterns = props.rangePatterns;
+        if (props.combinedApply !== undefined)
+          node.combinedApply = props.combinedApply;
+        if (props.sharedKey !== undefined) node.sharedKey = props.sharedKey;
         if (props.startName !== undefined) node.startName = props.startName;
         if (props.endName !== undefined) node.endName = props.endName;
         if (props.keywordTokens !== undefined)

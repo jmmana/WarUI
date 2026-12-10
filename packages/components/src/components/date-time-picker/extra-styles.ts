@@ -1,6 +1,52 @@
 import { css } from 'lit';
 
 export const extraStyles = css`
+  .cell[data-compare] {
+    background: var(
+      --war-drp-range-comparison-color,
+      color-mix(in srgb, currentcolor 22%, transparent)
+    );
+    border-radius: 0;
+  }
+
+  .cell[data-extra] {
+    background: var(
+      --war-drp-range-extra-color,
+      color-mix(in srgb, currentcolor 18%, transparent)
+    );
+  }
+
+  .cell[data-overlap] {
+    background: var(
+      --war-drp-range-overlap-color,
+      color-mix(in srgb, currentcolor 36%, transparent)
+    );
+    outline: 1px dashed currentcolor;
+  }
+
+  .cell[data-pattern][data-compare] {
+    background-image: repeating-linear-gradient(
+      45deg,
+      currentcolor 0 1px,
+      transparent 1px 5px
+    );
+  }
+
+  [part='compare'],
+  [part='combined-actions'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+  }
+
+  [part='range-list'] {
+    margin: 0;
+    padding: 0 0.5rem;
+    list-style: none;
+  }
+
   [part='range-time'] {
     display: flex;
     flex-wrap: wrap;

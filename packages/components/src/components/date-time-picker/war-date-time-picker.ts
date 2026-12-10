@@ -132,6 +132,9 @@ export type {
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerReselectMode,
+  WarDateTimePickerCompareMode,
+  WarDateTimePickerNamedRange,
+  WarDateTimePickerOverlapPolicy,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerRangeTimes,
   WarDateTimePickerTimeViolation,
@@ -186,6 +189,17 @@ import {
   type WarDateTimePickerErrorDisplay,
   type WarDateTimePickerValidateOn,
 } from './range-bounds.js';
+import {
+  addToRanges,
+  comparisonFor,
+  days as spanOfDays,
+  parseCombined,
+  sameDay,
+  serializeCombined,
+  type WarDateTimePickerCompareMode,
+  type WarDateTimePickerNamedRange,
+  type WarDateTimePickerOverlapPolicy,
+} from './range-compare.js';
 import { AvailabilityStore } from './availability.js';
 import {
   commandFor,
@@ -810,6 +824,19 @@ export class WarDateTimePicker extends WarElement {
     recentLimit: { type: Number, attribute: 'recent-limit' },
     pinnablePresets: { type: Boolean, attribute: 'pinnable-presets' },
     presetStorage: { attribute: 'preset-storage' },
+    compareEnabled: { type: Boolean, attribute: 'compare-enabled' },
+    compareMode: { attribute: 'compare-mode' },
+    compareValue: { attribute: false },
+    compareLockLength: { type: Boolean, attribute: 'compare-lock-length' },
+    compareResolver: { attribute: false },
+    showCompareToggle: { type: Boolean, attribute: 'show-compare-toggle' },
+    multipleRanges: { type: Boolean, attribute: 'multiple-ranges' },
+    maxRanges: { type: Number, attribute: 'max-ranges' },
+    rangeOverlapPolicy: { attribute: 'range-overlap-policy' },
+    ranges: { attribute: false },
+    rangePatterns: { type: Boolean, attribute: 'range-patterns' },
+    combinedApply: { type: Boolean, attribute: 'combined-apply' },
+    sharedKey: { attribute: 'shared-key' },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
     keywordTokens: { attribute: false },
@@ -1587,6 +1614,34 @@ export class WarDateTimePicker extends WarElement {
   private pinned: string[] = [];
   private recent: string[] = [];
   private narrowPresets = false;
+  /** Adds a secondary comparison range next to the primary one. */
+  declare compareEnabled: boolean | undefined;
+  declare compareMode: WarDateTimePickerCompareMode | undefined;
+  /** The comparison range when compareMode is `custom`. */
+  declare compareValue: { start: string; end: string } | undefined;
+  /** A custom comparison keeps the length of the primary range. */
+  declare compareLockLength: boolean | undefined;
+  /** Computes the comparison range yourself (fiscal calendars and the like). */
+  declare compareResolver:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  declare showCompareToggle: boolean | undefined;
+  /** Several independent ranges instead of one. */
+  declare multipleRanges: boolean | undefined;
+  declare maxRanges: number | undefined;
+  declare rangeOverlapPolicy: WarDateTimePickerOverlapPolicy | undefined;
+  declare ranges: WarDateTimePickerNamedRange[] | undefined;
+  /** Adds hatching so ranges differ without relying on colour. */
+  declare rangePatterns: boolean | undefined;
+  /** Combined edits wait for applyCombined() / cancelCombined(). */
+  declare combinedApply: boolean | undefined;
+  /** Pickers with the same key share one combined value. */
+  declare sharedKey: string | undefined;
+  private comparePicking: string | undefined;
+  private combinedSnapshot: string | undefined;
   /** Form field names for the two ends; the range is then submitted as two entries. */
   declare startName: string | undefined;
   declare endName: string | undefined;
@@ -3026,6 +3081,7 @@ export class WarDateTimePicker extends WarElement {
 
   /** Stores a range chosen by the user and announces it. */
   private applyRange(range: WarDateTimePickerRange, history = true): void {
+    if (history) this.beginCombined();
     if (history) {
       this.past.push({ ...(this.rangeValue ?? EMPTY_RANGE) });
       this.past = this.past.slice(-(this.historyLimit ?? 50));
@@ -3122,6 +3178,12 @@ export class WarDateTimePicker extends WarElement {
     const edited = this.activeEnd;
     this.activeEnd = advanceEdge(this.activeEdgeAdvance, edited);
     this.applyRange(checked.value as WarDateTimePickerRange);
+    if (this.multipleRanges && result.range.end) {
+      const done = { start: result.range.start!, end: result.range.end };
+      if (this.addRange(done))
+        this.applyRange({ start: null, end: null }, false);
+      return;
+    }
     if (result.range.end && (this.closeOnSelect || this.closeOnComplete))
       this.hide();
   }
@@ -3639,6 +3701,360 @@ export class WarDateTimePicker extends WarElement {
       DEFAULT_VIOLATION_MESSAGES[code] ??
       code
     );
+  }
+
+  /** The comparison range for the current primary range, or undefined. */
+  getComparisonRange(): { start: string; end: string } | undefined {
+    const r = this.rangeValue;
+    if (!this.compareEnabled || !r?.start || !r.end) return undefined;
+    const primary = { start: r.start, end: r.end };
+    if (this.compareResolver) return this.compareResolver(primary) ?? undefined;
+    return comparisonFor(
+      this.compareMode ?? 'previous-period',
+      primary,
+      this.compareValue,
+      this.compareLockLength,
+    );
+  }
+
+  /** One object holding the primary range, comparison, mode and extra ranges. */
+  getCombinedValue(): {
+    primary: WarDateTimePickerRange | undefined;
+    comparison: { start: string; end: string } | undefined;
+    mode: WarDateTimePickerCompareMode | undefined;
+    ranges: WarDateTimePickerNamedRange[];
+  } {
+    return {
+      primary: this.rangeValue ? { ...this.rangeValue } : undefined,
+      comparison: this.getComparisonRange(),
+      mode: this.compareEnabled
+        ? (this.compareMode ?? 'previous-period')
+        : undefined,
+      ranges: (this.ranges ?? []).map((r) => ({ ...r })),
+    };
+  }
+
+  /** The combined value as JSON text. */
+  serializeCombined(): string {
+    return serializeCombined(this.getCombinedValue());
+  }
+
+  /** Restores a combined value from JSON text; false when it cannot be read. */
+  parseCombinedValue(text: string): boolean {
+    const v = parseCombined(text) as
+      ReturnType<WarDateTimePicker['getCombinedValue']> | undefined;
+    if (!v || typeof v !== 'object') return false;
+    if (v.primary) this.rangeValue = { ...v.primary };
+    this.compareEnabled = !!v.mode;
+    if (v.mode) {
+      this.compareMode = v.mode;
+      if (v.mode === 'custom' && v.comparison) this.compareValue = v.comparison;
+    }
+    this.ranges = v.ranges ?? [];
+    this.emitCombined('api');
+    return true;
+  }
+
+  private beginCombined(): void {
+    if (this.combinedApply && !this.combinedSnapshot)
+      this.combinedSnapshot = this.serializeCombined();
+  }
+
+  private emitCombined(reason: string): void {
+    const value = this.getCombinedValue();
+    this.emit('combined-change', { reason, value });
+    if (this.rangeAnnouncements)
+      this.live = this.getComparisonSummary() ?? reason;
+    if (this.sharedKey && reason !== 'shared')
+      globalThis.dispatchEvent?.(
+        new CustomEvent('war-range-shared', {
+          detail: {
+            key: this.sharedKey,
+            from: this,
+            text: this.serializeCombined(),
+          },
+        }),
+      );
+    this.requestUpdate();
+  }
+
+  private readonly onShared = (event: Event): void => {
+    const d = (
+      event as CustomEvent<{ key: string; from: unknown; text: string }>
+    ).detail;
+    if (d.key !== this.sharedKey || d.from === this) return;
+    const v = parseCombined(d.text) as ReturnType<
+      WarDateTimePicker['getCombinedValue']
+    >;
+    if (!v) return;
+    if (v.primary) this.rangeValue = { ...v.primary };
+    this.compareEnabled = !!v.mode;
+    if (v.mode) this.compareMode = v.mode;
+    this.ranges = v.ranges ?? [];
+    this.emitCombined('shared');
+  };
+
+  /** Switches the comparison on or off, or picks its mode (and custom range). */
+  setComparison(
+    value: WarDateTimePickerCompareMode | { start: string; end: string } | null,
+  ): void {
+    this.beginCombined();
+    if (value === null) this.compareEnabled = false;
+    else if (typeof value === 'string') {
+      this.compareEnabled = true;
+      this.compareMode = value;
+    } else {
+      this.compareEnabled = true;
+      this.compareMode = 'custom';
+      this.compareValue = value;
+    }
+    this.emitCombined(value === null ? 'comparison-off' : 'comparison');
+  }
+
+  /** Adds a range to the list; false when the limit or overlap policy refuses it. */
+  addRange(range: WarDateTimePickerNamedRange): boolean {
+    this.beginCombined();
+    const violation = rangeViolation(range, this.rangeRules());
+    if (violation && violation !== 'incomplete') {
+      this.emit('range-invalid', { reason: violation, day: range.end });
+      return false;
+    }
+    const next = addToRanges(
+      this.ranges ?? [],
+      range,
+      this.rangeOverlapPolicy ?? 'merge',
+      this.maxRanges,
+    );
+    if (!next) {
+      this.emit('range-invalid', { reason: 'range-limit', day: range.end });
+      return false;
+    }
+    this.ranges = next;
+    this.emitCombined('range-added');
+    return true;
+  }
+
+  removeRange(index: number): boolean {
+    this.beginCombined();
+    const list = [...(this.ranges ?? [])];
+    if (index < 0 || index >= list.length) return false;
+    list.splice(index, 1);
+    this.ranges = list;
+    this.emitCombined('range-removed');
+    return true;
+  }
+
+  updateRange(
+    index: number,
+    patch: Partial<WarDateTimePickerNamedRange>,
+  ): boolean {
+    const list = [...(this.ranges ?? [])];
+    const cur = list[index];
+    if (!cur) return false;
+    list[index] = { ...cur, ...patch };
+    this.ranges = list;
+    this.emitCombined('range-updated');
+    return true;
+  }
+
+  /** Moves a range within the list (reordering labels). */
+  moveRange(from: number, to: number): boolean {
+    this.beginCombined();
+    const list = [...(this.ranges ?? [])];
+    if (!list[from] || to < 0 || to >= list.length) return false;
+    list.splice(to, 0, ...list.splice(from, 1));
+    this.ranges = list;
+    this.emitCombined('range-moved');
+    return true;
+  }
+
+  clearRanges(): void {
+    this.beginCombined();
+    this.ranges = [];
+    this.emitCombined('ranges-cleared');
+  }
+
+  /** One line describing the primary range and its comparison. */
+  getComparisonSummary(): string | undefined {
+    const r = this.rangeValue;
+    if (!r?.start || !r.end) return undefined;
+    const c = this.getComparisonRange();
+    const base = `${this.formatDay(r.start)} – ${this.formatDay(r.end)} (${spanOfDays(r.start, r.end)} days)`;
+    return c
+      ? `${base} vs ${this.formatDay(c.start)} – ${this.formatDay(c.end)}`
+      : base;
+  }
+
+  /** Confirms the pending combined edits (combinedApply). */
+  applyCombined(): void {
+    this.combinedSnapshot = undefined;
+    this.emitCombined('apply');
+  }
+
+  /** Discards combined edits made since they began (combinedApply). */
+  cancelCombined(): void {
+    if (this.combinedSnapshot) this.parseCombinedValue(this.combinedSnapshot);
+    this.combinedSnapshot = undefined;
+    this.emitCombined('cancel');
+  }
+
+  private commitCompareText(text: string): void {
+    const sep = (this.rangeSeparator ?? ' – ').trim();
+    const parts = text
+      .split(sep === '-' ? ' - ' : sep)
+      .map((t) => this.parseText(t));
+    const [a, b] = parts.map((p) =>
+      typeof p === 'object' && 'wall' in p ? isoDay(p.wall) : null,
+    );
+    if (!a || !b) {
+      this.emit('range-invalid', { reason: 'bad-input', day: text });
+      return;
+    }
+    this.setComparison(a <= b ? { start: a, end: b } : { start: b, end: a });
+  }
+
+  private renderCompare() {
+    if (this.selection !== 'range') return nothing;
+    const c = this.getComparisonRange();
+    const mode = this.compareMode ?? 'previous-period';
+    const modes: WarDateTimePickerCompareMode[] = [
+      'previous-period',
+      'previous-year',
+      'weekday-aligned',
+      'week-aligned-year',
+      'custom',
+    ];
+    return html`${
+      this.showCompareToggle || this.compareEnabled
+        ? html`<div part="compare">
+            <label
+              ><input
+                type="checkbox"
+                part="compare-toggle"
+                .checked=${!!this.compareEnabled}
+                @change=${(e: Event) => {
+                  this.compareEnabled = (e.target as HTMLInputElement).checked;
+                  this.emitCombined('toggle');
+                }}
+              />
+              Compare</label
+            >
+            ${
+              this.compareEnabled
+                ? html`<select
+                      part="compare-mode"
+                      aria-label="Comparison mode"
+                      @change=${(e: Event) => {
+                        this.compareMode = (e.target as HTMLSelectElement)
+                          .value as WarDateTimePickerCompareMode;
+                        this.emitCombined('mode');
+                      }}
+                    >
+                      ${modes.map(
+                        (m) =>
+                          html`<option value=${m} ?selected=${m === mode}>
+                            ${m}
+                          </option>`,
+                      )}
+                    </select>
+                    ${
+                      mode === 'custom'
+                        ? html`<input
+                            part="compare-input"
+                            aria-label="Comparison range"
+                            .value=${this.compareValue ? `${this.formatDay(this.compareValue.start)}${this.rangeSeparator ?? ' – '}${this.formatDay(this.compareValue.end)}` : ''}
+                            @change=${(e: Event) => {
+                              this.commitCompareText(
+                                (e.target as HTMLInputElement).value,
+                              );
+                            }}
+                          />`
+                        : nothing
+                    }
+                    <span part="compare-legend">
+                      <i part="legend-primary"></i> Selected
+                      <i part="legend-comparison"></i>
+                      ${c ? `${this.formatDay(c.start)} – ${this.formatDay(c.end)}` : 'Comparison'}
+                    </span>
+                    <span part="compare-summary"
+                      >${this.getComparisonSummary() ?? ''}</span
+                    >`
+                : nothing
+            }
+          </div>`
+        : nothing
+    }${
+      this.multipleRanges || this.ranges?.length
+        ? html`<ul part="range-list" aria-label="Ranges">
+            ${(this.ranges ?? []).map(
+              (r, i) =>
+                html`<li part="range-item" data-index=${i}>
+                  <span
+                    >${r.label ?? `${this.formatDay(r.start)} – ${this.formatDay(r.end)}`}</span
+                  >
+                  <button
+                    type="button"
+                    part="range-up"
+                    aria-label="Move up"
+                    ?disabled=${i === 0}
+                    @click=${() => this.moveRange(i, i - 1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    part="range-remove"
+                    aria-label=${`Remove range ${i + 1}`}
+                    @click=${() => this.removeRange(i)}
+                  >
+                    ×
+                  </button>
+                </li>`,
+            )}
+          </ul>`
+        : nothing
+    }${
+      this.combinedApply
+        ? html`<div part="combined-actions">
+            <button
+              type="button"
+              part="combined-apply"
+              @click=${() => this.applyCombined()}
+            >
+              Apply
+            </button>
+            <button
+              type="button"
+              part="combined-cancel"
+              @click=${() => this.cancelCombined()}
+            >
+              Cancel
+            </button>
+          </div>`
+        : nothing
+    }`;
+  }
+
+  /** Where a day sits relative to the comparison and extra ranges. */
+  private compareMarks(day: string): {
+    compare?: string;
+    extra: boolean;
+    overlap: boolean;
+  } {
+    const c = this.getComparisonRange();
+    const compare =
+      c && day >= c.start && day <= c.end
+        ? day === c.start
+          ? 'start'
+          : day === c.end
+            ? 'end'
+            : 'middle'
+        : undefined;
+    const extra = (this.ranges ?? []).some(
+      (r) => day >= r.start && day <= r.end,
+    );
+    const overlap = !!compare && sameDay(this.rangeValue, day);
+    return { compare, extra, overlap };
   }
 
   /** Chooses which end of a range the next click edits. */
@@ -4417,6 +4833,7 @@ export class WarDateTimePicker extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    globalThis.addEventListener?.('war-range-shared', this.onShared);
     this.addEventListener('focusout', this.onFocusOut);
     this.addEventListener('invalid', this.onHostInvalid);
     this.syncMedia();
@@ -4443,6 +4860,7 @@ export class WarDateTimePicker extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    globalThis.removeEventListener?.('war-range-shared', this.onShared);
     this.scrollCleanup?.();
     this.scrollCleanup = undefined;
     this.back.sync(false);
@@ -6839,6 +7257,12 @@ export class WarDateTimePicker extends WarElement {
       view === 'day' && this.selection === 'range'
         ? this.rangePosition(wall)
         : undefined;
+    const markers =
+      view === 'day' &&
+      this.selection === 'range' &&
+      (this.compareEnabled || this.ranges?.length)
+        ? this.compareMarks(isoDay(wall))
+        : undefined;
     const rangeName =
       ranged?.part === 'start'
         ? (this.startLabel ?? 'range start')
@@ -6924,6 +7348,10 @@ export class WarDateTimePicker extends WarElement {
       data-day=${ifDefined(view === 'day' ? isoDay(wall) : undefined)}
       data-reason=${ifDefined(reason?.code)}
       data-range=${ifDefined(ranged?.part)}
+      data-compare=${ifDefined(markers?.compare)}
+      ?data-extra=${markers?.extra}
+      ?data-overlap=${markers?.overlap}
+      ?data-pattern=${this.rangePatterns}
       ?data-preview=${ranged?.preview}
       @focus=${() => {
         this.previewRange(view, wall);

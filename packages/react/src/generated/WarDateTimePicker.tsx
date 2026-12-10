@@ -5,6 +5,7 @@ import type {
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
+  WarDateTimePickerCompareMode,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
@@ -17,7 +18,9 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerOverlapPolicy,
   WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
@@ -393,6 +396,24 @@ type NativeElement = HTMLElement & {
   recentLimit?: number | undefined;
   pinnablePresets?: boolean | undefined;
   presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  showCompareToggle?: boolean | undefined;
+  multipleRanges?: boolean | undefined;
+  maxRanges?: number | undefined;
+  rangeOverlapPolicy?: WarDateTimePickerOverlapPolicy | undefined;
+  ranges?: WarDateTimePickerNamedRange[] | undefined;
+  rangePatterns?: boolean | undefined;
+  combinedApply?: boolean | undefined;
+  sharedKey?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -794,6 +815,19 @@ export interface WarDateTimePickerProps extends Omit<
   | 'recentLimit'
   | 'pinnablePresets'
   | 'presetStorage'
+  | 'compareEnabled'
+  | 'compareMode'
+  | 'compareValue'
+  | 'compareLockLength'
+  | 'compareResolver'
+  | 'showCompareToggle'
+  | 'multipleRanges'
+  | 'maxRanges'
+  | 'rangeOverlapPolicy'
+  | 'ranges'
+  | 'rangePatterns'
+  | 'combinedApply'
+  | 'sharedKey'
   | 'startName'
   | 'endName'
   | 'keywordTokens'
@@ -1273,6 +1307,24 @@ export interface WarDateTimePickerProps extends Omit<
   recentLimit?: number | undefined;
   pinnablePresets?: boolean | undefined;
   presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  showCompareToggle?: boolean | undefined;
+  multipleRanges?: boolean | undefined;
+  maxRanges?: number | undefined;
+  rangeOverlapPolicy?: WarDateTimePickerOverlapPolicy | undefined;
+  ranges?: WarDateTimePickerNamedRange[] | undefined;
+  rangePatterns?: boolean | undefined;
+  combinedApply?: boolean | undefined;
+  sharedKey?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1739,6 +1791,19 @@ export const WarDateTimePicker = forwardRef<
     recentLimit,
     pinnablePresets,
     presetStorage,
+    compareEnabled,
+    compareMode,
+    compareValue,
+    compareLockLength,
+    compareResolver,
+    showCompareToggle,
+    multipleRanges,
+    maxRanges,
+    rangeOverlapPolicy,
+    ranges,
+    rangePatterns,
+    combinedApply,
+    sharedKey,
     startName,
     endName,
     keywordTokens,
@@ -2222,6 +2287,22 @@ export const WarDateTimePicker = forwardRef<
     if (recentLimit !== undefined) node.recentLimit = recentLimit;
     if (pinnablePresets !== undefined) node.pinnablePresets = pinnablePresets;
     if (presetStorage !== undefined) node.presetStorage = presetStorage;
+    if (compareEnabled !== undefined) node.compareEnabled = compareEnabled;
+    if (compareMode !== undefined) node.compareMode = compareMode;
+    if (compareValue !== undefined) node.compareValue = compareValue;
+    if (compareLockLength !== undefined)
+      node.compareLockLength = compareLockLength;
+    if (compareResolver !== undefined) node.compareResolver = compareResolver;
+    if (showCompareToggle !== undefined)
+      node.showCompareToggle = showCompareToggle;
+    if (multipleRanges !== undefined) node.multipleRanges = multipleRanges;
+    if (maxRanges !== undefined) node.maxRanges = maxRanges;
+    if (rangeOverlapPolicy !== undefined)
+      node.rangeOverlapPolicy = rangeOverlapPolicy;
+    if (ranges !== undefined) node.ranges = ranges;
+    if (rangePatterns !== undefined) node.rangePatterns = rangePatterns;
+    if (combinedApply !== undefined) node.combinedApply = combinedApply;
+    if (sharedKey !== undefined) node.sharedKey = sharedKey;
     if (startName !== undefined) node.startName = startName;
     if (endName !== undefined) node.endName = endName;
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;

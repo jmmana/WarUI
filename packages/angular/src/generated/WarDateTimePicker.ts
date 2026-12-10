@@ -15,6 +15,7 @@ import type {
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
   WarDateTimePickerCollisionPadding,
+  WarDateTimePickerCompareMode,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
@@ -27,7 +28,9 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerNamedRange,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerOverlapPolicy,
   WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
@@ -395,6 +398,24 @@ type NativeElement = HTMLElement & {
   recentLimit?: number | undefined;
   pinnablePresets?: boolean | undefined;
   presetStorage?: string | undefined;
+  compareEnabled?: boolean | undefined;
+  compareMode?: WarDateTimePickerCompareMode | undefined;
+  compareValue?: { start: string; end: string } | undefined;
+  compareLockLength?: boolean | undefined;
+  compareResolver?:
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined;
+  showCompareToggle?: boolean | undefined;
+  multipleRanges?: boolean | undefined;
+  maxRanges?: number | undefined;
+  rangeOverlapPolicy?: WarDateTimePickerOverlapPolicy | undefined;
+  ranges?: WarDateTimePickerNamedRange[] | undefined;
+  rangePatterns?: boolean | undefined;
+  combinedApply?: boolean | undefined;
+  sharedKey?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -981,6 +1002,27 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly recentLimit = input<number | undefined>();
   readonly pinnablePresets = input<boolean | undefined>();
   readonly presetStorage = input<string | undefined>();
+  readonly compareEnabled = input<boolean | undefined>();
+  readonly compareMode = input<WarDateTimePickerCompareMode | undefined>();
+  readonly compareValue = input<{ start: string; end: string } | undefined>();
+  readonly compareLockLength = input<boolean | undefined>();
+  readonly compareResolver = input<
+    | ((primary: { start: string; end: string }) => {
+        start: string;
+        end: string;
+      } | null)
+    | undefined
+  >();
+  readonly showCompareToggle = input<boolean | undefined>();
+  readonly multipleRanges = input<boolean | undefined>();
+  readonly maxRanges = input<number | undefined>();
+  readonly rangeOverlapPolicy = input<
+    WarDateTimePickerOverlapPolicy | undefined
+  >();
+  readonly ranges = input<WarDateTimePickerNamedRange[] | undefined>();
+  readonly rangePatterns = input<boolean | undefined>();
+  readonly combinedApply = input<boolean | undefined>();
+  readonly sharedKey = input<string | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
   readonly keywordTokens = input<
@@ -1814,6 +1856,36 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.pinnablePresets = pinnablePresets;
       const presetStorage = this.presetStorage();
       if (presetStorage !== undefined) control.presetStorage = presetStorage;
+      const compareEnabled = this.compareEnabled();
+      if (compareEnabled !== undefined) control.compareEnabled = compareEnabled;
+      const compareMode = this.compareMode();
+      if (compareMode !== undefined) control.compareMode = compareMode;
+      const compareValue = this.compareValue();
+      if (compareValue !== undefined) control.compareValue = compareValue;
+      const compareLockLength = this.compareLockLength();
+      if (compareLockLength !== undefined)
+        control.compareLockLength = compareLockLength;
+      const compareResolver = this.compareResolver();
+      if (compareResolver !== undefined)
+        control.compareResolver = compareResolver;
+      const showCompareToggle = this.showCompareToggle();
+      if (showCompareToggle !== undefined)
+        control.showCompareToggle = showCompareToggle;
+      const multipleRanges = this.multipleRanges();
+      if (multipleRanges !== undefined) control.multipleRanges = multipleRanges;
+      const maxRanges = this.maxRanges();
+      if (maxRanges !== undefined) control.maxRanges = maxRanges;
+      const rangeOverlapPolicy = this.rangeOverlapPolicy();
+      if (rangeOverlapPolicy !== undefined)
+        control.rangeOverlapPolicy = rangeOverlapPolicy;
+      const ranges = this.ranges();
+      if (ranges !== undefined) control.ranges = ranges;
+      const rangePatterns = this.rangePatterns();
+      if (rangePatterns !== undefined) control.rangePatterns = rangePatterns;
+      const combinedApply = this.combinedApply();
+      if (combinedApply !== undefined) control.combinedApply = combinedApply;
+      const sharedKey = this.sharedKey();
+      if (sharedKey !== undefined) control.sharedKey = sharedKey;
       const startName = this.startName();
       if (startName !== undefined) control.startName = startName;
       const endName = this.endName();
