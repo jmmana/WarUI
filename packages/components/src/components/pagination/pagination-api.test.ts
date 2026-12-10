@@ -74,7 +74,7 @@ test('cursor history is bounded and can be reset', async () => {
   const element = await add({ 'max-cursor-history': '2' });
   element.hasMore = true;
   element.dataSource = ({ page }) =>
-    Promise.resolve({ nextCursor: `t${page + 1}`, hasMore: true });
+    Promise.resolve({ items: [], nextCursor: `t${page + 1}`, hasMore: true });
   await element.updateComplete;
   for (let n = 0; n < 4; n++) {
     element.next();
