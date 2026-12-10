@@ -38,6 +38,8 @@ export interface WarBarChartAxisLabels {
   /** Largest angle `rotate` may use, in degrees. Default 45. */
   maxRotation?: number;
   maxWidth?: number;
+  /** Most lines a wrapped label uses. Default 3. */
+  maxLines?: number;
   /** False shows the whole label instead of cutting it. Default true. */
   truncate?: boolean;
   /** The first and last label stay visible when others are hidden. */
