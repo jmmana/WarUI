@@ -1,10 +1,3 @@
-import { afterEach, describe, expect, test } from 'vitest';
-import { pieExamples } from './pie-chart-demos.js';
-
-afterEach(() => document.body.replaceChildren());
-
-async function open(id: string, values: Record<string, string | boolean> = {}) {
-  const example = pieExamples[id]!;
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { Example } from './examples.js';
 import { pieExamples } from './pie-chart-demos.js';
@@ -21,7 +14,6 @@ async function open(id: string, values: Record<string, string | boolean> = {}) {
     example.controls.map((c) => [c.name, c.default!]),
   );
   await example.render(target, { ...defaults, ...values });
-  const chart = target.querySelector('war-pie-chart') as HTMLElement & {
   const chart = target.querySelector(example.element!) as HTMLElement & {
     updateComplete: Promise<unknown>;
   };
@@ -35,7 +27,6 @@ async function open(id: string, values: Record<string, string | boolean> = {}) {
   return { chart, target, buttons, panel };
 }
 
-describe('shared chart examples on the pie chart', () => {
 describe.each([
   ['pie', pieExamples],
   ['sunburst', sunburstExamples],
@@ -63,7 +54,6 @@ describe.each([
     async (id) => {
       const { chart, buttons, panel } = await open(id);
       const state = () =>
-        panel(`${pieExamples[id]!.expectedBehavior.split(':')[0]} state`);
         panel(`${pieExamples_[id]!.expectedBehavior.split(':')[0]} state`);
       buttons('Host sets the first two').click();
       await chart.updateComplete;
