@@ -48,15 +48,15 @@ export interface CodeViewSpec {
   check?: (el: CodeViewEl) => Promise<string[]> | string[];
 }
 
-const tick = (el: CodeViewEl) => el.updateComplete.then(() => undefined);
-const textOf = (el: CodeViewEl): string =>
+export const tick = (el: CodeViewEl) => el.updateComplete.then(() => undefined);
+export const textOf = (el: CodeViewEl): string =>
   [...el.shadowRoot!.querySelectorAll('.line .text')]
     .map((n) => n.textContent ?? '')
     .join('\n');
-const lineNodes = (el: CodeViewEl): HTMLElement[] => [
+export const lineNodes = (el: CodeViewEl): HTMLElement[] => [
   ...el.shadowRoot!.querySelectorAll<HTMLElement>('.line'),
 ];
-const spans = (el: CodeViewEl, cat: string): string[] =>
+export const spans = (el: CodeViewEl, cat: string): string[] =>
   [...el.shadowRoot!.querySelectorAll(`.t-${cat}`)].map(
     (n) => n.textContent ?? '',
   );
@@ -89,7 +89,7 @@ export function expectTokens(
   return failures;
 }
 
-const sql = (
+export const sql = (
   id: string,
   title: string,
   description: string,

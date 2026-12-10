@@ -1,6 +1,6 @@
 import type { Example } from './examples.js';
+import { allCodeViewSpecs as codeViewSpecs } from './code-view-specs-p1.js';
 import {
-  codeViewSpecs,
   runSpec,
   type CodeViewEl,
   type CodeViewSpec,

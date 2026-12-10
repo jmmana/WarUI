@@ -562,7 +562,10 @@ describe('CODEV-A26 and A19 delivery', () => {
     expect(files.length).toBeGreaterThanOrEqual(80);
     for (const [path, src] of files) {
       const id = path.split('/').pop()!.replace('.ts', '');
-      expect(src).toContain(`featureId: '${id}'`);
+      expect(
+        src.includes(`featureId: '${id}'`) ||
+          src.includes(`codeViewExamples['${id}']`),
+      ).toBe(true);
       expect(src).not.toMatch(/\sstyle=|#[0-9a-f]{6}/i);
     }
   });

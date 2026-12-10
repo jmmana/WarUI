@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
+import { allCodeViewSpecs as codeViewSpecs } from '../../../../../apps/docs/src/lib/code-view-specs-p1.js';
 import {
-  codeViewSpecs,
   runSpec,
   type CodeViewEl,
 } from '../../../../../apps/docs/src/lib/code-view-specs.js';
@@ -9,7 +9,7 @@ import { WarCodeView } from './war-code-view.js';
 
 afterEach(() => document.body.replaceChildren());
 
-describe('WarCodeView features A01 to A06', () => {
+describe('WarCodeView features', () => {
   for (const spec of codeViewSpecs) {
     it(`${spec.id} ${spec.title}`, async () => {
       const el = new WarCodeView() as unknown as CodeViewEl;

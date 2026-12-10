@@ -42,3 +42,4 @@ export {
   type ValidateResult,
 } from './validate.js';
 export { parseLineRanges, type LineRange } from './lines.js';
+export * from './extras.js';

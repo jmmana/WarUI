@@ -543,7 +543,17 @@ export function tokenizeSqlLine(
         category = 'keyword-dml';
       } else if (vocab.general.has(upper) && !followedByDot) {
         category = 'keyword';
-      } else if (vocab.types.has(upper) && !followedByDot) {
+      } else if (
+        vocab.types.has(upper) &&
+        !followedByDot &&
+        !(
+          !followedByParen &&
+          /(?:\bselect(?:\s+(?:distinct|all))?|,)\s*$/i.test(
+            line.slice(0, i),
+          ) &&
+          (nextCh === ',' || /^\s*(?:from|as)\b/i.test(line.slice(j)))
+        )
+      ) {
         category = 'type';
       } else if (vocab.aggregate.has(upper) || vocab.scalar.has(upper)) {
         category = 'identifier';
