@@ -13,11 +13,13 @@ import type {
   WarOrgChartChildLayout,
   WarOrgChartConnectorStyle,
   WarOrgChartFilterMode,
+  WarOrgChartKeymap,
   WarOrgChartLink,
   WarOrgChartOrientation,
   WarOrgChartParentAlign,
   WarOrgChartRule,
   WarOrgChartShape,
+  WarOrgChartSummaryItem,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -79,6 +81,16 @@ type NativeElement = HTMLElement & {
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
   searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
   height?: number;
@@ -212,6 +224,26 @@ export const WarOrgChart = defineComponent({
     },
     filterMode: { type: null as unknown as PropType<WarOrgChartFilterMode> },
     searchFields: { type: null as unknown as PropType<string[]> },
+    treeKeys: { type: Boolean, default: undefined },
+    keymap: {
+      type: null as unknown as PropType<Partial<WarOrgChartKeymap> | undefined>,
+    },
+    assistantField: String,
+    groupField: String,
+    summary: { type: Boolean, default: undefined },
+    summaryItems: {
+      type: null as unknown as PropType<WarOrgChartSummaryItem[] | undefined>,
+    },
+    successors: {
+      type: null as unknown as PropType<Record<string, string[]> | undefined>,
+    },
+    detailPanel: { type: Boolean, default: undefined },
+    detailTemplate: {
+      type: null as unknown as PropType<
+        ((record: unknown) => string[]) | undefined
+      >,
+    },
+    inlineEdit: { type: Boolean, default: undefined },
     labelField: String,
     legend: { type: null as unknown as PropType<WarChartLegendPosition> },
     height: Number,
@@ -309,6 +341,7 @@ export const WarOrgChart = defineComponent({
     'data-error': (event: CustomEvent) => event instanceof CustomEvent,
     load: (event: CustomEvent) => event instanceof CustomEvent,
     'frame-change': (event: CustomEvent) => event instanceof CustomEvent,
+    'tour-step': (event: CustomEvent) => event instanceof CustomEvent,
     'theme-change': (event: CustomEvent) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -386,6 +419,20 @@ export const WarOrgChart = defineComponent({
         if (props.filterMode !== undefined) node.filterMode = props.filterMode;
         if (props.searchFields !== undefined)
           node.searchFields = props.searchFields;
+        if (props.treeKeys !== undefined) node.treeKeys = props.treeKeys;
+        if (props.keymap !== undefined) node.keymap = props.keymap;
+        if (props.assistantField !== undefined)
+          node.assistantField = props.assistantField;
+        if (props.groupField !== undefined) node.groupField = props.groupField;
+        if (props.summary !== undefined) node.summary = props.summary;
+        if (props.summaryItems !== undefined)
+          node.summaryItems = props.summaryItems;
+        if (props.successors !== undefined) node.successors = props.successors;
+        if (props.detailPanel !== undefined)
+          node.detailPanel = props.detailPanel;
+        if (props.detailTemplate !== undefined)
+          node.detailTemplate = props.detailTemplate;
+        if (props.inlineEdit !== undefined) node.inlineEdit = props.inlineEdit;
         if (props.labelField !== undefined) node.labelField = props.labelField;
         if (props.legend !== undefined) node.legend = props.legend;
         if (props.height !== undefined) node.height = props.height;
@@ -493,6 +540,9 @@ export const WarOrgChart = defineComponent({
           },
           'on:war-frame-change': (event: CustomEvent) => {
             emit('frame-change', event);
+          },
+          'on:war-tour-step': (event: CustomEvent) => {
+            emit('tour-step', event);
           },
           'on:war-theme-change': (event: CustomEvent) => {
             emit('theme-change', event);

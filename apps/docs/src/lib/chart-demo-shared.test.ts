@@ -5,12 +5,23 @@ afterEach(() => document.body.replaceChildren());
 
 async function open(id: string, values: Record<string, string | boolean> = {}) {
   const example = pieExamples[id]!;
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import type { Example } from './examples.js';
+import { pieExamples } from './pie-chart-demos.js';
+import { sunburstExamples } from './sunburst-demos.js';
+
+afterEach(() => document.body.replaceChildren());
+
+let pieExamples_: Record<string, Example> = pieExamples;
+async function open(id: string, values: Record<string, string | boolean> = {}) {
+  const example = pieExamples_[id]!;
   const target = document.body.appendChild(document.createElement('div'));
   const defaults = Object.fromEntries(
     example.controls.map((c) => [c.name, c.default!]),
   );
   await example.render(target, { ...defaults, ...values });
   const chart = target.querySelector('war-pie-chart') as HTMLElement & {
+  const chart = target.querySelector(example.element!) as HTMLElement & {
     updateComplete: Promise<unknown>;
   };
   await chart.updateComplete;
@@ -24,6 +35,13 @@ async function open(id: string, values: Record<string, string | boolean> = {}) {
 }
 
 describe('shared chart examples on the pie chart', () => {
+describe.each([
+  ['pie', pieExamples],
+  ['sunburst', sunburstExamples],
+])('shared chart examples on the %s chart', (_name, examples) => {
+  beforeEach(() => {
+    pieExamples_ = examples;
+  });
   test('A08-F12 exports every token as text', async () => {
     const { buttons, panel } = await open('A08-F12');
     buttons('Export tokens').click();
@@ -44,6 +62,7 @@ describe('shared chart examples on the pie chart', () => {
       const { chart, buttons, panel } = await open(id);
       const state = () =>
         panel(`${pieExamples[id]!.expectedBehavior.split(':')[0]} state`);
+        panel(`${pieExamples_[id]!.expectedBehavior.split(':')[0]} state`);
       buttons('Host sets the first two').click();
       await chart.updateComplete;
       expect(JSON.parse(state().textContent!).selected).toHaveLength(2);

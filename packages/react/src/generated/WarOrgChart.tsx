@@ -14,11 +14,13 @@ import type {
   WarOrgChartChildLayout,
   WarOrgChartConnectorStyle,
   WarOrgChartFilterMode,
+  WarOrgChartKeymap,
   WarOrgChartLink,
   WarOrgChartOrientation,
   WarOrgChartParentAlign,
   WarOrgChartRule,
   WarOrgChartShape,
+  WarOrgChartSummaryItem,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -82,6 +84,16 @@ type NativeElement = HTMLElement & {
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
   searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
   height?: number;
@@ -189,6 +201,16 @@ export interface WarOrgChartProps extends Omit<
   | 'filters'
   | 'filterMode'
   | 'searchFields'
+  | 'treeKeys'
+  | 'keymap'
+  | 'assistantField'
+  | 'groupField'
+  | 'summary'
+  | 'summaryItems'
+  | 'successors'
+  | 'detailPanel'
+  | 'detailTemplate'
+  | 'inlineEdit'
   | 'labelField'
   | 'legend'
   | 'height'
@@ -252,6 +274,7 @@ export interface WarOrgChartProps extends Omit<
   | 'onDataError'
   | 'onLoad'
   | 'onFrameChange'
+  | 'onTourStep'
   | 'onThemeChange'
   | 'headerContent'
   | 'footerContent'
@@ -307,6 +330,16 @@ export interface WarOrgChartProps extends Omit<
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
   searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
   height?: number;
@@ -370,6 +403,7 @@ export interface WarOrgChartProps extends Omit<
   onDataError?: (event: CustomEvent) => void;
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
+  onTourStep?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
   footerContent?: ReactNode;
@@ -429,6 +463,16 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       filters,
       filterMode,
       searchFields,
+      treeKeys,
+      keymap,
+      assistantField,
+      groupField,
+      summary,
+      summaryItems,
+      successors,
+      detailPanel,
+      detailTemplate,
+      inlineEdit,
       labelField,
       legend,
       height,
@@ -492,6 +536,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       onDataError,
       onLoad,
       onFrameChange,
+      onTourStep,
       onThemeChange,
       headerContent,
       footerContent,
@@ -558,6 +603,16 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       if (filters !== undefined) node.filters = filters;
       if (filterMode !== undefined) node.filterMode = filterMode;
       if (searchFields !== undefined) node.searchFields = searchFields;
+      if (treeKeys !== undefined) node.treeKeys = treeKeys;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (assistantField !== undefined) node.assistantField = assistantField;
+      if (groupField !== undefined) node.groupField = groupField;
+      if (summary !== undefined) node.summary = summary;
+      if (summaryItems !== undefined) node.summaryItems = summaryItems;
+      if (successors !== undefined) node.successors = successors;
+      if (detailPanel !== undefined) node.detailPanel = detailPanel;
+      if (detailTemplate !== undefined) node.detailTemplate = detailTemplate;
+      if (inlineEdit !== undefined) node.inlineEdit = inlineEdit;
       if (labelField !== undefined) node.labelField = labelField;
       if (legend !== undefined) node.legend = legend;
       if (height !== undefined) node.height = height;
@@ -654,6 +709,10 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
         onFrameChange?.(event as CustomEvent);
       };
       node.addEventListener('war-frame-change', handleonFrameChange);
+      const handleonTourStep = (event: Event) => {
+        onTourStep?.(event as CustomEvent);
+      };
+      node.addEventListener('war-tour-step', handleonTourStep);
       const handleonThemeChange = (event: Event) => {
         onThemeChange?.(event as CustomEvent);
       };
@@ -673,6 +732,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
         node.removeEventListener('war-data-error', handleonDataError);
         node.removeEventListener('war-load', handleonLoad);
         node.removeEventListener('war-frame-change', handleonFrameChange);
+        node.removeEventListener('war-tour-step', handleonTourStep);
         node.removeEventListener('war-theme-change', handleonThemeChange);
       };
     });

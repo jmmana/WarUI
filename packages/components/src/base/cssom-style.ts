@@ -38,7 +38,7 @@ class CssomStyleDirective extends Directive {
   }
 
   override update(part: AttributePart, [info]: [CssomStyleInfo]) {
-    const style = (part.element).style;
+    const style = part.element.style;
     for (const name of this.applied)
       if (info[name] === undefined || info[name] === null) {
         style.removeProperty(name);
@@ -54,3 +54,26 @@ class CssomStyleDirective extends Directive {
 }
 
 export const cssomStyle = directive(CssomStyleDirective);
+
+/** Splits CSS text such as `fill:red;stroke:var(--a, 1px)` into properties. */
+export function parseCssText(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  let depth = 0;
+  let current = '';
+  const flush = () => {
+    const at = current.indexOf(':');
+    if (at > 0) out[current.slice(0, at).trim()] = current.slice(at + 1).trim();
+    current = '';
+  };
+  for (const char of text) {
+    if (char === '(') depth++;
+    if (char === ')') depth--;
+    if (char === ';' && depth === 0) flush();
+    else current += char;
+  }
+  flush();
+  return out;
+}
+
+/** `cssomStyle` for CSS text, so existing style strings avoid the attribute. */
+export const cssomText = (text: string) => cssomStyle(parseCssText(text));

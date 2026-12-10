@@ -572,7 +572,7 @@ export abstract class WarChartElement extends WarElement {
     return this.visible().map((m) => this.detail(m));
   }
 
-  private say(message: string): void {
+  protected say(message: string): void {
     this.announcement = message;
   }
 
@@ -1233,6 +1233,7 @@ export abstract class WarChartElement extends WarElement {
           : nothing
       }
       <slot name="header"></slot>
+      <slot name="toolbar"></slot>
       ${
         this.drillPath.length
           ? html`<nav class="crumbs" part="breadcrumb">
