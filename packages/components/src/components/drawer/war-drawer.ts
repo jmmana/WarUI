@@ -44,6 +44,8 @@ export interface WarDrawerOptions {
   props?: Partial<WarDrawer>;
   /** Where to append the element; defaults to `document.body`. */
   parent?: HTMLElement;
+  /** `shared` mounts every service drawer in one lazily created host that is removed with the last drawer. */
+  portalHost?: 'shared' | 'own';
 }
 export interface WarDrawerRef {
   readonly element: WarDrawer;
@@ -162,6 +164,9 @@ const outcome = (
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-start - Cancelable; a swipe is about to move the drawer.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-move - Live drag progress.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-end - The pointer was released.
+ * @fires {CustomEvent<{scrollTop: number}>} war-scroll-end - The body was scrolled to its end.
+ * @fires {CustomEvent<{open: boolean}>} war-hydrated - A drawer that starts open finished its first open without replaying the animation.
+ * @fires {CustomEvent<{duration: number, velocity: number}>} war-settle - `velocity-settle` chose the duration of the finishing motion.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-cancel - The swipe was interrupted.
  * @cssprop --war-drawer-width - Default width of side drawers.
  * @cssprop --war-drawer-height - Default height of top and bottom drawers.
@@ -258,6 +263,12 @@ export class WarDrawer extends WarElement {
     directionSource: { attribute: 'direction-source' },
     directionSelector: { attribute: 'direction-selector' },
     a11yWarnings: { attribute: 'a11y-warnings' },
+    velocitySettle: { type: Boolean, attribute: 'velocity-settle' },
+    scrolledToEnd: {
+      type: Boolean,
+      attribute: 'scrolled-to-end',
+      reflect: true,
+    },
     testId: { attribute: 'test-id' },
   };
 
@@ -355,6 +366,10 @@ export class WarDrawer extends WarElement {
   declare a11yWarnings: 'warn' | 'off';
   /** Prefix of the test ids written on every part. */
   declare testId: string;
+  /** After a swipe, finish the motion in a time derived from the release velocity. */
+  declare velocitySettle: boolean;
+  /** The body is scrolled to its end (or does not scroll at all). */
+  declare scrolledToEnd: boolean;
 
   /** Attribute that receives the test ids. */
   static testIdAttribute = 'data-testid';
@@ -370,7 +385,9 @@ export class WarDrawer extends WarElement {
       if (next.content !== undefined) element.replaceChildren(next.content);
     };
     update(options);
-    (options.parent ?? document.body).append(element);
+    if (options.portalHost === 'shared' && !options.parent)
+      WarDrawer.acquireHost().append(element);
+    else (options.parent ?? document.body).append(element);
     const closed = new Promise<WarDrawerResult>((resolve) => {
       element.addEventListener('war-after-close', (event) => {
         if (event.target !== element) return;
@@ -378,6 +395,7 @@ export class WarDrawer extends WarElement {
           event as CustomEvent<WarDrawerLifecycleDetail>
         ).detail;
         element.remove();
+        WarDrawer.releaseHost();
         resolve({ reason, result });
       });
     });
@@ -391,6 +409,47 @@ export class WarDrawer extends WarElement {
   }
 
   private published = '';
+
+  /** Number of `war-drawer-host` elements in the document. */
+  static hostCount(): number {
+    return document.querySelectorAll('war-drawer-host').length;
+  }
+
+  private static acquireHost(): HTMLElement {
+    return (
+      document.querySelector<HTMLElement>('war-drawer-host') ??
+      document.body.appendChild(document.createElement('war-drawer-host'))
+    );
+  }
+
+  private static releaseHost(): void {
+    const host = document.querySelector('war-drawer-host');
+    if (host && !host.childElementCount) host.remove();
+  }
+
+  private settleTimer = 0;
+
+  /** Shorten the next transition to the time the release velocity needs (80 to 400 ms). */
+  private settleBy(remaining: number, velocity: number): void {
+    const speed = Math.max(Math.abs(velocity), 0.2);
+    const ms = Math.round(Math.min(400, Math.max(80, remaining / speed)));
+    this.style.setProperty('--war-drawer-duration', `${ms}ms`);
+    this.style.setProperty('--war-drawer-exit-duration', `${ms}ms`);
+    clearTimeout(this.settleTimer);
+    this.settleTimer = window.setTimeout(() => {
+      this.style.removeProperty('--war-drawer-duration');
+      this.style.removeProperty('--war-drawer-exit-duration');
+    }, ms + 60);
+    this.emit('settle', { duration: ms, velocity });
+  }
+
+  private onBodyScroll = (event: Event): void => {
+    const body = event.currentTarget as HTMLElement;
+    const end = body.scrollHeight - body.clientHeight - body.scrollTop <= 1;
+    if (end === this.scrolledToEnd) return;
+    this.scrolledToEnd = end;
+    if (end) this.emit('scroll-end', { scrollTop: body.scrollTop });
+  };
 
   /** Add or replace built-in text, for example `registerMessages('fr', {drawerClose: 'Fermer'})`. */
   static registerMessages(
@@ -464,6 +523,8 @@ export class WarDrawer extends WarElement {
     this.viewportGutter = '';
     this.label = '';
     this.closeLabel = '';
+    this.velocitySettle = false;
+    this.scrolledToEnd = false;
     this.noCloseButton = false;
     this.noEscapeClose = false;
     this.noBackdropClose = false;
@@ -547,6 +608,9 @@ export class WarDrawer extends WarElement {
       close: (detail) =>
         void drawer.request(false, 'swipe', 'user', { ...detail }),
       snap: (index) => drawer.snapTo(index),
+      settle: (remaining, velocity) => {
+        if (drawer.velocitySettle) drawer.settleBy(remaining, velocity);
+      },
     });
     // A nested drawer reports its state through this one.
     this.addEventListener('war-state-change', (event) => {
@@ -1209,13 +1273,23 @@ export class WarDrawer extends WarElement {
       );
   }
 
+  private measureScrollEnd = (): void => {
+    const body = this.renderRoot.querySelector<HTMLElement>('.body');
+    if (!body) return;
+    this.scrolledToEnd =
+      body.scrollHeight - body.clientHeight - body.scrollTop <= 1;
+  };
+
   protected override firstUpdated(): void {
     this.mounted = true;
+    this.measureScrollEnd();
     this.warnConfiguration();
     this.onHash();
     if (this.persistKey) this.loadSize();
     if ((this.defaultOpen || this.open) && this.mode !== 'permanent')
-      void this.request(true, 'initial', 'prop');
+      void this.request(true, 'initial', 'prop').then(() =>
+        this.emit('hydrated', { open: this.open }),
+      );
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -1624,7 +1698,9 @@ export class WarDrawer extends WarElement {
               </button>`
         }
       </header>
-      <div class="body" part="body"><slot></slot></div>
+      <div class="body" part="body" @scroll=${this.onBodyScroll}>
+        <slot @slotchange=${this.measureScrollEnd}></slot>
+      </div>
       ${
         this.loading
           ? html`<div part="loading" class="loading" role="status">

@@ -91,6 +91,8 @@ type NativeElement = HTMLElement & {
   directionSelector?: string;
   a11yWarnings?: 'warn' | 'off';
   testId?: string;
+  velocitySettle?: boolean;
+  scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
 
@@ -118,6 +120,9 @@ type NativeElement = HTMLElement & {
       (war-swipe-start)="handleonSwipeStart($event)"
       (war-swipe-move)="handleonSwipeMove($event)"
       (war-swipe-end)="handleonSwipeEnd($event)"
+      (war-scroll-end)="handleonScrollEnd($event)"
+      (war-hydrated)="handleonHydrated($event)"
+      (war-settle)="handleonSettle($event)"
       (war-swipe-cancel)="handleonSwipeCancel($event)"
     >
       <ng-content></ng-content>
@@ -190,6 +195,8 @@ export class WarDrawer {
   readonly directionSelector = input<string>();
   readonly a11yWarnings = input<'warn' | 'off'>();
   readonly testId = input<string>();
+  readonly velocitySettle = input<boolean>();
+  readonly scrolledToEnd = input<boolean>();
   readonly bodyScroll = input<number>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly contentDestroyed = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -207,6 +214,10 @@ export class WarDrawer {
   readonly swipeStart = output<CustomEvent<WarDrawerSwipeDetail>>();
   readonly swipeMove = output<CustomEvent<WarDrawerSwipeDetail>>();
   readonly swipeEnd = output<CustomEvent<WarDrawerSwipeDetail>>();
+  readonly scrollEnd = output<CustomEvent<{ scrollTop: number }>>();
+  readonly hydrated = output<CustomEvent<{ open: boolean }>>();
+  readonly settle =
+    output<CustomEvent<{ duration: number; velocity: number }>>();
   readonly swipeCancel = output<CustomEvent<WarDrawerSwipeDetail>>();
   readonly openChange = output<boolean>();
 
@@ -348,6 +359,10 @@ export class WarDrawer {
       if (a11yWarnings !== undefined) control.a11yWarnings = a11yWarnings;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
+      const velocitySettle = this.velocitySettle();
+      if (velocitySettle !== undefined) control.velocitySettle = velocitySettle;
+      const scrolledToEnd = this.scrolledToEnd();
+      if (scrolledToEnd !== undefined) control.scrolledToEnd = scrolledToEnd;
       const bodyScroll = this.bodyScroll();
       if (bodyScroll !== undefined) control.bodyScroll = bodyScroll;
     });
@@ -451,6 +466,27 @@ export class WarDrawer {
     const customEvent = event as CustomEvent<WarDrawerSwipeDetail>;
 
     this.swipeEnd.emit(customEvent);
+  }
+
+  protected handleonScrollEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{ scrollTop: number }>;
+
+    this.scrollEnd.emit(customEvent);
+  }
+
+  protected handleonHydrated(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean }>;
+
+    this.hydrated.emit(customEvent);
+  }
+
+  protected handleonSettle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      duration: number;
+      velocity: number;
+    }>;
+
+    this.settle.emit(customEvent);
   }
 
   protected handleonSwipeCancel(event: Event): void {

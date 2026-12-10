@@ -89,6 +89,8 @@ type NativeElement = HTMLElement & {
   directionSelector?: string;
   a11yWarnings?: 'warn' | 'off';
   testId?: string;
+  velocitySettle?: boolean;
+  scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
 
@@ -168,6 +170,8 @@ export const WarDrawer = defineComponent({
     directionSelector: String,
     a11yWarnings: { type: null as unknown as PropType<'warn' | 'off'> },
     testId: String,
+    velocitySettle: { type: Boolean, default: undefined },
+    scrolledToEnd: { type: Boolean, default: undefined },
     bodyScroll: Number,
   },
   emits: {
@@ -202,6 +206,12 @@ export const WarDrawer = defineComponent({
     'swipe-move': (event: CustomEvent<WarDrawerSwipeDetail>) =>
       event instanceof CustomEvent,
     'swipe-end': (event: CustomEvent<WarDrawerSwipeDetail>) =>
+      event instanceof CustomEvent,
+    'scroll-end': (event: CustomEvent<{ scrollTop: number }>) =>
+      event instanceof CustomEvent,
+    hydrated: (event: CustomEvent<{ open: boolean }>) =>
+      event instanceof CustomEvent,
+    settle: (event: CustomEvent<{ duration: number; velocity: number }>) =>
       event instanceof CustomEvent,
     'swipe-cancel': (event: CustomEvent<WarDrawerSwipeDetail>) =>
       event instanceof CustomEvent,
@@ -303,6 +313,10 @@ export const WarDrawer = defineComponent({
         if (props.a11yWarnings !== undefined)
           node.a11yWarnings = props.a11yWarnings;
         if (props.testId !== undefined) node.testId = props.testId;
+        if (props.velocitySettle !== undefined)
+          node.velocitySettle = props.velocitySettle;
+        if (props.scrolledToEnd !== undefined)
+          node.scrolledToEnd = props.scrolledToEnd;
         if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
       },
       { flush: 'post' },
@@ -384,6 +398,17 @@ export const WarDrawer = defineComponent({
           },
           'on:war-swipe-end': (event: CustomEvent<WarDrawerSwipeDetail>) => {
             emit('swipe-end', event);
+          },
+          'on:war-scroll-end': (event: CustomEvent<{ scrollTop: number }>) => {
+            emit('scroll-end', event);
+          },
+          'on:war-hydrated': (event: CustomEvent<{ open: boolean }>) => {
+            emit('hydrated', event);
+          },
+          'on:war-settle': (
+            event: CustomEvent<{ duration: number; velocity: number }>,
+          ) => {
+            emit('settle', event);
           },
           'on:war-swipe-cancel': (event: CustomEvent<WarDrawerSwipeDetail>) => {
             emit('swipe-cancel', event);
