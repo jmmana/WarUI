@@ -25,3 +25,4 @@ export * from './extras/smoothing.js';
 export * from './extras/motion.js';
 export * from './extras/blocks.js';
 export * from './extras/step-tree.js';
+export * from './extras/launcher.js';
