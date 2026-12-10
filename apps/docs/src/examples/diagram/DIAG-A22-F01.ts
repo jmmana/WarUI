@@ -7,7 +7,7 @@ export default createDiagramFeatureExample({
   description: 'animation.enabled switches every WarDiagram animation on or off; isAnimationEnabled() reports the effective state.',
   expectedBehavior:
     'With animations enabled, Shuffle layout glides the nodes to their new positions. With animations disabled they jump at once. Toggling while a tween runs snaps it to its target.',
-  controls: [{ name: 'enabled', label: 'animation.enabled', type: 'boolean', default: true }],
+  controls: [{ name: 'enabled', label: 'animation.enabled', type: 'checkbox', default: true }],
   setup(element, values, target) {
     const el = lab(element);
     loadFlow(el, 12);

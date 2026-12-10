@@ -10,7 +10,7 @@ export default createDiagramFeatureExample({
     'Overriding one category changes only that category; the table shows the resolved duration and easing of all six. Inherit restores the global values.',
   controls: [
     { name: 'category', label: 'Category', type: 'select', default: 'hover', options: selectOptions([...DIAGRAM_MOTION_CATEGORIES]) },
-    { name: 'override', label: 'Override', type: 'boolean', default: true },
+    { name: 'override', label: 'Override', type: 'checkbox', default: true },
     { name: 'duration', label: 'Duration (ms)', type: 'number', default: 80, min: 0, max: 2000 },
   ],
   setup(element, values, target) {

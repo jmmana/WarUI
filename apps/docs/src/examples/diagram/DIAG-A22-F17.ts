@@ -6,7 +6,7 @@ export default createDiagramFeatureExample({
   title: 'Reduced-motion preference handling',
   description: 'With prefers-reduced-motion: reduce every animation is replaced by an instant state change, unless respectReducedMotion is false.',
   expectedBehavior: 'The readout shows whether the OS asks for reduced motion and the effective state; isAnimationEnabled() follows the preference live.',
-  controls: [{ name: 'respect', label: 'respectReducedMotion', type: 'boolean', default: true }],
+  controls: [{ name: 'respect', label: 'respectReducedMotion', type: 'checkbox', default: true }],
   setup(element, values, target) {
     const el = lab(element);
     loadFlow(el, 6);
