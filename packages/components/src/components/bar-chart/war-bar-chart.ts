@@ -1644,6 +1644,8 @@ export class WarBarChart extends WarElement {
     return { ...this.plotBox };
   }
   private domainOverride: [number, number] | undefined;
+  private domainHeld: [number, number] | undefined;
+  private domainReason = 'data';
   private domainNow: [number, number] = [0, 0];
   private domainTicks: number[] = [];
   private domainReported = '';
@@ -1673,12 +1675,15 @@ export class WarBarChart extends WarElement {
     )
       return false;
     this.domainOverride = [min, max];
+    this.domainReason = 'api';
     this.requestUpdate();
     return true;
   }
   resetValueDomain(axisId = 'value'): void {
     if (axisId !== 'value') return;
     this.domainOverride = undefined;
+    this.domainHeld = undefined;
+    this.domainReason = 'api';
     this.requestUpdate();
   }
   /** Value at a pixel position of the value axis, honouring log and custom scales. */
@@ -4063,6 +4068,19 @@ export class WarBarChart extends WarElement {
           ),
       });
     let layout = compute();
+    const domainMode = this.valueAxis?.domainMode;
+    const held = this.domainHeld;
+    if (domainMode && domainMode !== 'auto' && held && !this.domainOverride) {
+      const next: [number, number] =
+        domainMode === 'locked'
+          ? held
+          : [Math.min(held[0], layout.low), Math.max(held[1], layout.high)];
+      if (next[0] !== layout.low || next[1] !== layout.high) {
+        valueAxis = { ...valueAxis, min: next[0], max: next[1], nice: false };
+        layout = compute();
+      }
+    }
+    this.domainHeld = [layout.low, layout.high];
     if (!horizontal) {
       const height = plan.height;
       plan = planAxis(texts, categoryOptions, layout.band, horizontal);
@@ -4099,13 +4117,18 @@ export class WarBarChart extends WarElement {
     if (domainKey !== this.domainReported) {
       const first = this.domainReported === '';
       this.domainReported = domainKey;
+      const previous = this.domainNow;
+      const reason = this.domainReason;
+      this.domainReason = 'data';
       this.domainNow = domainNow;
       this.domainTicks = [...ticks];
       if (!first)
         queueMicrotask(() =>
           this.emit('value-domain-change', {
             axisId: 'value',
-            domain: domainNow,
+            previous,
+            next: domainNow,
+            reason,
           }),
         );
     }

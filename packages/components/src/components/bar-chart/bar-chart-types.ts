@@ -122,6 +122,10 @@ export interface WarBarChartValueAxis {
   negativeColor?: string;
   /** Width of the linear zone around zero of the `symlog` scale. Default 1. */
   symlogConstant?: number;
+  /** `auto` follows the data, `grow-only` never shrinks, `locked` keeps the current domain. */
+  domainMode?: 'auto' | 'grow-only' | 'locked';
+  /** Length of the domain animation in ms. 0 or reduced motion: instant. */
+  transitionDuration?: number;
 }
 
 export interface WarBarChartPadding {

@@ -41,3 +41,43 @@ describe('programmatic scale API', () => {
     expect(seen).toHaveLength(1);
   });
 });
+
+describe('domainMode', () => {
+  const rows = (v: number) => [
+    { month: 'a', sales: v },
+    { month: 'b', sales: v / 2 },
+  ];
+  it('grow-only never shrinks and locked keeps the domain', async () => {
+    const grow = await mount({
+      data: rows(100),
+      valueAxis: { domainMode: 'grow-only' },
+    });
+    const first = grow.getValueScale()!.domain[1];
+    grow.data = rows(10);
+    await grow.updateComplete;
+    expect(grow.getValueScale()!.domain[1]).toBe(first);
+    grow.data = rows(1000);
+    await grow.updateComplete;
+    expect(grow.getValueScale()!.domain[1]).toBeGreaterThanOrEqual(1000);
+    const locked = await mount({
+      data: rows(100),
+      valueAxis: { domainMode: 'locked' },
+    });
+    const kept = locked.getValueScale()!.domain[1];
+    locked.data = rows(1000);
+    await locked.updateComplete;
+    expect(locked.getValueScale()!.domain[1]).toBe(kept);
+  });
+  it('reports previous, next and reason once per change', async () => {
+    const chart = await mount({ data: rows(100) });
+    const seen: { reason: string; previous: number[]; next: number[] }[] = [];
+    chart.addEventListener('war-value-domain-change', (e) =>
+      seen.push((e as CustomEvent).detail),
+    );
+    chart.data = rows(1000);
+    await chart.updateComplete;
+    await Promise.resolve();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ reason: 'data', previous: [0, 100] });
+  });
+});
