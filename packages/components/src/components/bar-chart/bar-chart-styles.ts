@@ -273,7 +273,7 @@ export const barChartStyles = css`
     transition: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .bar {
+    :host(:not([data-motion-always])) .bar {
       animation: none;
       transition: none;
     }

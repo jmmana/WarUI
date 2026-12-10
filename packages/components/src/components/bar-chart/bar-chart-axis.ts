@@ -59,12 +59,36 @@ export interface AxisPlan {
 }
 
 /** Decides how the labels are laid out for a band of `band` pixels. */
+/** Folds the grouped `labels` settings into the flat axis options. */
+export function labelOptions(
+  axis: WarBarChartCategoryAxis,
+): WarBarChartCategoryAxis {
+  const l = axis.labels;
+  if (!l) return axis;
+  const overlap =
+    l.strategies ??
+    (l.overflow === 'rotate'
+      ? ['rotate' as const]
+      : l.overflow === 'hide'
+        ? ['hide' as const]
+        : undefined);
+  return {
+    ...axis,
+    ...(overlap && { overlap }),
+    ...(l.overflow === 'wrap' && { wrap: true }),
+    ...(l.minGap !== undefined && { minGap: l.minGap }),
+    ...(l.maxWidth !== undefined && { maxWidth: l.maxWidth }),
+    ...(l.truncate === false && { maxWidth: undefined }),
+  };
+}
+
 export function planAxis(
   texts: readonly string[],
-  axis: WarBarChartCategoryAxis,
+  options: WarBarChartCategoryAxis,
   band: number,
   horizontal: boolean,
 ): AxisPlan {
+  const axis = labelOptions(options);
   const gap = axis.minGap ?? 4;
   const limit = axis.maxWidth
     ? Math.max(1, Math.floor(axis.maxWidth / CHAR))
@@ -104,7 +128,7 @@ export function planAxis(
         }
       } else if (next === 'rotate') {
         if (band >= LINE + gap) {
-          rotation = -45;
+          rotation = -(options.labels?.maxRotation ?? 45);
           break;
         }
       } else {
@@ -113,6 +137,10 @@ export function planAxis(
         break;
       }
     }
+  }
+  if (options.labels?.stickyEdges) {
+    hidden.delete(0);
+    hidden.delete(texts.length - 1);
   }
   const tallest = Math.max(1, ...lines.map((l) => l.length));
   const height = rotation
@@ -323,7 +351,9 @@ export function renderCategoryAxis(c: AxisContext) {
               transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}
               text-anchor=${anchor}
               dominant-baseline=${horizontal ? 'middle' : 'auto'}>${
-                clipped ? svg`<title>${full}</title>` : nothing
+                clipped && axis.labels?.tooltip !== false
+                  ? svg`<title>${full}</title>`
+                  : nothing
               }${content}</text>`
           : svg`<g class=${state} part="tick" data-category=${name}
               data-index=${i} tabindex=${tab} role=${role}

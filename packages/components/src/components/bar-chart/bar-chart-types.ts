@@ -28,7 +28,26 @@ export interface WarBarChartRow {
   values: (number | null)[];
 }
 
+/** Label settings grouped as the zoom docs describe them. */
+export interface WarBarChartAxisLabels {
+  /** What labels do when they do not fit: `wrap`, `truncate`, `rotate` or `hide`. */
+  overflow?: 'wrap' | 'truncate' | 'rotate' | 'hide';
+  /** Same as `overlap`: strategies tried in order. */
+  strategies?: ('wrap' | 'stagger' | 'rotate' | 'hide')[];
+  minGap?: number;
+  /** Largest angle `rotate` may use, in degrees. Default 45. */
+  maxRotation?: number;
+  maxWidth?: number;
+  /** False shows the whole label instead of cutting it. Default true. */
+  truncate?: boolean;
+  /** The first and last label stay visible when others are hidden. */
+  stickyEdges?: boolean;
+  /** Cut labels show their full text on hover. Default true. */
+  tooltip?: boolean;
+}
+
 export interface WarBarChartCategoryAxis {
+  labels?: WarBarChartAxisLabels;
   paddingInner?: number;
   paddingOuter?: number;
   reverse?: boolean;
@@ -466,6 +485,18 @@ export interface WarBarChartZoom {
   follow?: boolean;
   /** Only emit events; the `viewport` property is set by the host. */
   controlled?: boolean;
+  /** Round the viewport to whole categories. Default true; false keeps fractions. */
+  snap?: boolean;
+  /** `nearest` rounds, `outward` keeps everything inside the range, `inward` only whole categories. */
+  snapMode?: 'nearest' | 'outward' | 'inward';
+  /** False moves bars straight to the snapped viewport without easing. Default true. */
+  snapAnimation?: boolean;
+  /** How long viewport changes ease, in ms. 0 or reduced motion: instant. */
+  animation?: {
+    duration?: number;
+    easing?: string;
+    respectReducedMotion?: boolean;
+  };
 }
 
 export interface WarBarChartDrilldown {

@@ -113,6 +113,7 @@ import {
 import {
   axisGroups,
   collapseRows,
+  labelOptions,
   planAxis,
   renderCategoryAxis,
   responsiveAxis,
@@ -1028,6 +1029,18 @@ export class WarBarChart extends WarElement {
     this.requestUpdate();
   }
   private suppressClick = false;
+  private zoomJump = false;
+  /** Motion of a render caused by zooming: `zoom.animation` overrides the update timing. */
+  private zoomMotion() {
+    const own = this.zoomOptions?.animation;
+    if (!this.zoomJump || !own || !this.animation) return this.animation;
+    return {
+      ...this.animation,
+      updateDuration: own.duration ?? this.animation.updateDuration,
+      easing: own.easing ?? this.animation.easing,
+    };
+  }
+  private zoomKey = '';
   /** Tap, long press and scroll tolerance of touch input. */
   declare touch: WarBarChartTouch | undefined;
   private lastPointer: 'mouse' | 'touch' | 'pen' | 'keyboard' = 'mouse';
@@ -2645,6 +2658,7 @@ export class WarBarChart extends WarElement {
         return chart().viewport;
       },
       set viewport(view) {
+        chart().zoomJump = true;
         chart().viewport = view;
       },
       get total() {
@@ -2655,6 +2669,9 @@ export class WarBarChart extends WarElement {
       },
       get mirrored() {
         return chart().mirrored;
+      },
+      get reversed() {
+        return Boolean(chart().categoryAxis?.reverse);
       },
       announce: (key: string) => this.announce(key),
       emit: (name: string, detail: unknown) => this.emit(name, detail),
@@ -3614,7 +3631,7 @@ export class WarBarChart extends WarElement {
       : rows;
     const { start, end } = this.zoomer.view;
     this.rows = this.zoomer.enabled
-      ? this.allRows.slice(start, end)
+      ? this.allRows.slice(Math.floor(start), Math.ceil(end))
       : this.allRows;
     this.items = series;
     this.warnings = warnings;
@@ -3667,6 +3684,11 @@ export class WarBarChart extends WarElement {
       }
     }
     this.syncPortal();
+    this.toggleAttribute(
+      'data-motion-always',
+      this.zoomOptions?.animation?.respectReducedMotion === false,
+    );
+    this.zoomJump = false;
     this.playDomainTransition();
     this.runMotion();
     if (this.layoutIssues.length) this.checkWarnings();
@@ -4719,7 +4741,9 @@ export class WarBarChart extends WarElement {
       this.measured || this.responsive?.initialSize?.width || 600;
     const width = this.width || Math.max(80, measured - beside - rail);
     const height = this.boxHeight;
-    const categoryAxis = responsiveAxis(this.categoryAxis ?? {}, width);
+    const categoryAxis = labelOptions(
+      responsiveAxis(this.categoryAxis ?? {}, width),
+    );
     let valueAxis = this.valueAxis ?? {};
     if (this.zoomer.enabled && this.zoom?.autoFitValue === false) {
       const all = this.allRows.flatMap((row) =>
@@ -5054,7 +5078,9 @@ export class WarBarChart extends WarElement {
       if (this.raiseOnHover || [...z.values()].some(Boolean))
         drawn.sort((a, b) => rank(a) - rank(b));
     }
-    const still = this.noAnimation || this.perf.still(this.shapes.length);
+    const jump = this.zoomOptions?.snapAnimation === false && this.zoomJump;
+    const still =
+      this.noAnimation || jump || this.perf.still(this.shapes.length);
     const collision = this.pipeline?.labelCollision;
     const labelled = collision
       ? visibleLabels(
@@ -5400,7 +5426,7 @@ export class WarBarChart extends WarElement {
                 this.interaction?.cursor?.bar ??
                 ''
               };fill:${this.fillOf(shape)};${this.barLook(shape)}${barMotion({
-                options: still ? false : this.animation,
+                options: still ? false : this.zoomMotion(),
                 series: (
                   this.seriesList[shape.series] as {
                     animation?: WarBarChartAnimation;
