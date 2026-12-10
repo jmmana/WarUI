@@ -1055,13 +1055,13 @@ export class WarAutocomplete extends WarElement {
       const fn = this.filterFn;
       const all = this.optionModel.options.filter((o) => fn(o, query));
       this.totalMatches = all.length;
-      return this.maxResults !== undefined
+      return (this.maxResults ?? 0) > 0
         ? all.slice(0, this.maxResults)
         : all;
     }
     let hits = this.engine.search(query).hits;
     this.totalMatches = hits.length;
-    if (this.maxResults !== undefined) hits = hits.slice(0, this.maxResults);
+    if ((this.maxResults ?? 0) > 0) hits = hits.slice(0, this.maxResults);
     const labelField = (this.searchFields ?? ['label']).indexOf('label');
     for (const hit of hits)
       if (labelField >= 0 && hit.field === labelField && hit.ranges.length > 0)
