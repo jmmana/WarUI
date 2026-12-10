@@ -1,6 +1,7 @@
 import { css, html, nothing, type CSSResultGroup } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { literal, html as shtml, unsafeStatic } from 'lit/static-html.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { formatMessage, type Message } from '@warlockcode/warui-core';
@@ -10,7 +11,9 @@ import {
   type WarToastAction,
   type WarToastActionDismiss,
   type WarToastActionDuration,
+  type WarToastActionHelpers,
   type WarToastCloseButton,
+  type WarToastRenderContext,
   type WarToasterStore,
   type WarToasterConfig,
   type WarToastOverflow,
@@ -297,6 +300,17 @@ export class WarToaster extends WarElement {
       }
       :host([click-through]) :is(button, input) {
         pointer-events: auto;
+      }
+      [data-headless] {
+        background: none;
+        border: 0;
+        padding: 0;
+        box-shadow: none;
+        display: block;
+      }
+      [part='header'],
+      [part='footer'] {
+        font-size: var(--war-font-size-sm);
       }
       .actions {
         display: flex;
@@ -929,6 +943,8 @@ export class WarToaster extends WarElement {
   private act(toast: WarToastSnapshot, action: WarToastAction): void {
     const state = this.actionState.get(toast.id);
     if (state?.busy === action.id) return;
+    if (!action.confirm || state?.confirm === action.id)
+      this.store.notifyAction(toast.id, action.id);
     if (action.confirm && state?.confirm !== action.id) {
       this.setActionState(toast.id, { confirm: action.id });
       void this.updateComplete.then(() =>
@@ -996,6 +1012,10 @@ export class WarToaster extends WarElement {
       ...(toast.action ? [toast.action] : []),
       ...(toast.actions ?? []),
     ];
+    if (toast.renderActions) {
+      const custom = this.customActions(toast);
+      return custom ? html`<div class="actions">${custom}</div>` : nothing;
+    }
     if (!actions.length) return nothing;
     const state = this.actionState.get(toast.id);
     const confirming = actions.find((a) => a.id === state?.confirm);
@@ -1147,6 +1167,13 @@ export class WarToaster extends WarElement {
   }
 
   private onBodyClick(event: MouseEvent, toast: WarToastSnapshot): void {
+    const closer = event
+      .composedPath()
+      .find(
+        (node) =>
+          node instanceof HTMLElement && node.hasAttribute('data-toast-close'),
+      );
+    if (closer) return this.close(toast.id, 'user');
     if (!(toast.dismissOnClick ?? this.dismissOnClick)) return;
     const onControl = event
       .composedPath()
@@ -1342,8 +1369,137 @@ export class WarToaster extends WarElement {
       : html`<span part="avatar" aria-hidden="true">${avatar}</span>`;
   }
 
+  private roleFor(toast: WarToastSnapshot): string {
+    const politeness =
+      toast.politeness ??
+      this.politenessMap?.[toast.type as WarToastType] ??
+      (toast.type === 'error' ? 'assertive' : 'polite');
+    return toast.role ?? (politeness === 'assertive' ? 'alert' : 'status');
+  }
+
+  private rendered = new Map<
+    string,
+    { snapshot: WarToastSnapshot; node: Node | null }
+  >();
+
+  private context(toast: WarToastSnapshot): WarToastRenderContext {
+    const store = this.store;
+    const ids = {
+      root: toast.id,
+      title: `${toast.id}-title`,
+      description: `${toast.id}-desc`,
+    };
+    return {
+      toast,
+      data: toast.data,
+      type: toast.type,
+      state: toast.state,
+      remainingMs: store.getRemaining(toast.id) ?? 0,
+      paused: toast.state === 'paused',
+      ids,
+      titleId: ids.title,
+      dismiss: (reason = 'user') => store.dismiss(toast.id, { reason }),
+      update: (patch) => store.update(toast.id, patch),
+      pauseTimer: () => store.pause(toast.id, 'api'),
+      resumeTimer: () => store.resume(toast.id, 'api'),
+      runAction: (id) => {
+        const action = [toast.action, ...(toast.actions ?? [])].find(
+          (a) => a?.id === id,
+        );
+        if (action) this.act(toast, action);
+      },
+      getRootProps: () => ({
+        role: this.roleFor(toast),
+        'aria-atomic': 'true',
+        'data-toast-id': toast.id,
+      }),
+      getCloseProps: () => ({
+        type: 'button',
+        'aria-label': toast.closeLabel ?? this.text('toastClose'),
+        'data-toast-close': '',
+      }),
+    };
+  }
+
+  /** Output of `render`, kept until the toast changes. */
+  private renderedContent(toast: WarToastSnapshot): Node | null {
+    const cached = this.rendered.get(toast.id);
+    if (cached?.snapshot === toast) return cached.node;
+    let node: Node | null = null;
+    try {
+      const output = toast.render?.(this.context(toast));
+      if (typeof output === 'string')
+        node = this.ownerDocument.createTextNode(output);
+      else if (output) node = output;
+    } catch (error) {
+      devWarn('war-toast', `a render function failed (${String(error)}).`);
+    }
+    if (
+      node instanceof Element &&
+      toast.headless &&
+      !node.hasAttribute('role')
+    ) {
+      devWarn(
+        'war-toast',
+        'a headless render did not apply getRootProps(); added the live-region role.',
+      );
+      node.setAttribute('role', this.roleFor(toast));
+      node.setAttribute('aria-atomic', 'true');
+    }
+    this.rendered.set(toast.id, { snapshot: toast, node });
+    return node;
+  }
+
+  private customActions(toast: WarToastSnapshot): Node | null {
+    const key = `${toast.id}:actions`;
+    const cached = this.rendered.get(key);
+    if (cached?.snapshot === toast) return cached.node;
+    const find = (id: string) =>
+      [toast.action, ...(toast.actions ?? [])].find((a) => a?.id === id);
+    const helpers: WarToastActionHelpers = {
+      bindAction: (element, actionId) => {
+        const action = find(actionId);
+        if (!action) {
+          devWarn('war-toast', `no action "${actionId}" to bind.`);
+          return () => undefined;
+        }
+        const run = () => this.act(toast, action);
+        element.addEventListener('click', run);
+        element.dataset['action'] = actionId;
+        return () => element.removeEventListener('click', run);
+      },
+      getActionProps: (actionId) => ({
+        type: 'button',
+        'data-action': actionId,
+        ...(find(actionId)?.key
+          ? { 'aria-keyshortcuts': find(actionId)!.key! }
+          : {}),
+      }),
+    };
+    let node: Node | null = null;
+    try {
+      node = toast.renderActions?.(this.context(toast), helpers) ?? null;
+    } catch (error) {
+      devWarn('war-toast', `renderActions failed (${String(error)}).`);
+    }
+    if (
+      node instanceof Element &&
+      !node.querySelector('[data-action]') &&
+      !node.hasAttribute('data-action')
+    )
+      devWarn(
+        'war-toast',
+        'renderActions did not bind any action; use helpers.bindAction().',
+      );
+    this.rendered.set(key, { snapshot: toast, node });
+    return node;
+  }
+
   private renderToast(toast: WarToastSnapshot, depth: number, index: number) {
-    const icon = toast.icon === null ? null : (toast.icon ?? icons[toast.type]);
+    const icon =
+      toast.icon === null
+        ? null
+        : (toast.icon ?? icons[toast.type as WarToastType]);
     const closeMode = toast.closeButton ?? this.closeButton;
     const hasClose =
       closeMode !== 'never' &&
@@ -1351,18 +1507,16 @@ export class WarToaster extends WarElement {
         !Number.isFinite(toast.duration) ||
         !(toast.action || toast.actions?.length));
     const failed = this.actionState.get(toast.id)?.failed;
-    const politeness =
-      toast.politeness ??
-      this.politenessMap?.[toast.type] ??
-      (toast.type === 'error' ? 'assertive' : 'polite');
-    const role =
-      toast.role ?? (politeness === 'assertive' ? 'alert' : 'status');
+    const role = this.roleFor(toast);
+    const content = toast.render ? this.renderedContent(toast) : undefined;
+    const headless = Boolean(toast.headless && content);
     const names = this.classNames;
     return html`<div
       part="toast"
       class=${[names?.toast, toast.className].filter(Boolean).join(' ')}
-      role=${role}
-      aria-atomic="true"
+      role=${headless ? nothing : role}
+      aria-atomic=${headless ? nothing : 'true'}
+      ?data-headless=${headless}
       aria-labelledby=${toast.role ? `${toast.id}-title` : nothing}
       aria-describedby=${toast.role && toast.description ? `${toast.id}-desc` : nothing}
       dir=${toast.dir ?? nothing}
@@ -1393,10 +1547,27 @@ export class WarToaster extends WarElement {
       @keydown=${(event: KeyboardEvent) => this.onToastKey(event, toast)}
       @click=${(event: MouseEvent) => this.onBodyClick(event, toast)}
     >
+      ${headless ? content : this.renderFrame(toast, content, icon, hasClose, failed, closeMode)}
+    </div>`;
+  }
+
+  private renderFrame(
+    toast: WarToastSnapshot,
+    content: Node | null | undefined,
+    icon: unknown,
+    hasClose: boolean,
+    failed: string | undefined,
+    closeMode: string,
+  ) {
+    const names = this.classNames;
+    return html`
       ${this.renderAvatar(toast)}
       ${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}
       <div class="body">
-        ${this.renderText(toast)} ${this.renderExtras(toast)}
+        ${toast.header ? html`<div part="header">${toast.header}</div>` : nothing}
+        ${content ? html`<div part="content">${content}</div>` : this.renderText(toast)}
+        ${content ? nothing : this.renderExtras(toast)}
+        ${toast.footer ? html`<div part="footer">${toast.footer}</div>` : nothing}
         ${this.renderInput(toast)}
         ${
           failed
@@ -1442,7 +1613,7 @@ export class WarToaster extends WarElement {
           : nothing
       }
       ${this.renderProgress(toast)}
-    </div>`;
+    `;
   }
 
   override render() {
@@ -1451,6 +1622,9 @@ export class WarToaster extends WarElement {
     const waiting = all.length - shown.length;
     const newest = shown.length - 1;
     const depths = new Map(shown.map((toast, i) => [toast.id, newest - i]));
+    const live = new Set(shown.map((toast) => toast.id));
+    for (const key of this.rendered.keys())
+      if (!live.has(key.split(':')[0]!)) this.rendered.delete(key);
     if (this.newestOnTop()) shown.reverse();
     return html`<div
       part="region"

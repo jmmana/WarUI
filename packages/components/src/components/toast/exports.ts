@@ -40,6 +40,21 @@ export {
   type WarToastVirtualClock,
 } from './toast-testing.js';
 export {
+  getRegisteredTypes,
+  getTemplate,
+  registerTemplate,
+  registerType,
+  unregisterTemplate,
+  unregisterType,
+  type WarToastActionHelpers,
+  type WarToastActionsRenderer,
+  type WarToastEventMap,
+  type WarToastRenderContext,
+  type WarToastRenderer,
+  type WarToastTypeDefinition,
+  type WarToastTypeName,
+} from './toast-store.js';
+export {
   createToaster,
   toast,
   toastFor,

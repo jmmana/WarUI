@@ -6,6 +6,8 @@ import {
   type WarToastSanitizer,
 } from './toast-security.js';
 
+/** A built-in type or one added with `registerType()`. */
+export type WarToastTypeName = WarToastType | (string & {});
 export type WarToastContentMode = 'text' | 'html';
 export type WarToastSecurityEventType =
   'sanitized' | 'sanitize-missing' | 'sanitize-error' | 'blocked-url';
@@ -31,6 +33,9 @@ export type WarToastDismissReason =
   | 'cancelled'
   | 'unmount'
   | (string & {});
+/** Each event name with the payload its listeners get. */
+export type WarToastEventMap = Record<WarToastEventName, WarToastEvent>;
+
 export type WarToastEventName =
   | 'queued'
   | 'entering'
@@ -40,7 +45,8 @@ export type WarToastEventName =
   | 'exiting'
   | 'removed'
   | 'updated'
-  | 'deduplicated';
+  | 'deduplicated'
+  | 'action';
 /** Plain text is never parsed as HTML; pass a Node for rich content. */
 export type WarToastContent = string | Node;
 export type WarToastDedupeStrategy = 'ignore' | 'replace' | 'count';
@@ -53,6 +59,53 @@ export type WarToastActionDuration = 'none' | 'extend' | 'persistent';
 export type WarToastVariant = 'filled' | 'subtle' | 'outlined';
 export type WarToastTitleTag =
   'div' | 'strong' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+export interface WarToastTypeDefinition {
+  /** Custom properties for this type; `tone` is the accent colour. */
+  tokens?: Record<string, string>;
+  icon?: string;
+  politeness?: 'polite' | 'assertive';
+  /** Default duration in milliseconds; `0` or `Infinity` stays until closed. */
+  duration?: number;
+  /** Variants this type supports; informational for pickers. */
+  appearances?: readonly WarToastVariant[];
+}
+
+const customTypes = new Map<string, WarToastTypeDefinition>();
+
+/** Adds a semantic type that works like the built-in ones. */
+export function registerType(
+  name: string,
+  definition: WarToastTypeDefinition,
+): void {
+  if (TYPES.includes(name as WarToastType)) {
+    devWarn(
+      'war-toast',
+      `"${name}" is a built-in type and cannot be replaced.`,
+    );
+    return;
+  }
+  customTypes.set(name, Object.freeze({ ...definition }));
+}
+
+export function unregisterType(name: string): boolean {
+  return customTypes.delete(name);
+}
+
+export function getRegisteredTypes(): readonly string[] {
+  return [...customTypes.keys()];
+}
+
+function tokenStyle(tokens: Record<string, string> | undefined): string {
+  if (!tokens) return '';
+  return Object.entries(tokens)
+    .filter(([, value]) => !/[;{}]/.test(value))
+    .map(
+      ([key, value]) =>
+        `${key === 'tone' ? '--tone' : key.startsWith('--') ? key : `--${key}`}:${value}`,
+    )
+    .join(';');
+}
 
 const TYPES: readonly WarToastType[] = [
   'neutral',
@@ -72,11 +125,12 @@ function clampProgress(value: number | null | undefined) {
 const warnedTypes = new Set<string>();
 
 /** Case-insensitive; an unknown type falls back to `neutral` with one warning. */
-function normalizeType(value: unknown): WarToastType {
+function normalizeType(value: unknown): WarToastTypeName {
   if (value === undefined || value === null || value === '') return 'neutral';
   const key = typeof value === 'string' ? value : '';
   const found = TYPES.find((t) => t === key.toLowerCase());
   if (found) return found;
+  if (customTypes.has(key)) return key;
   if (!warnedTypes.has(key || typeof value)) {
     warnedTypes.add(key || typeof value);
     devWarn(
@@ -85,6 +139,61 @@ function normalizeType(value: unknown): WarToastType {
     );
   }
   return 'neutral';
+}
+
+/** What a render function or template receives. */
+export interface WarToastRenderContext<TData = unknown> {
+  toast: WarToastSnapshot;
+  data: TData;
+  type: WarToastTypeName;
+  state: WarToastState;
+  remainingMs: number;
+  paused: boolean;
+  ids: { root: string; title: string; description: string };
+  titleId: string;
+  dismiss(reason?: string): boolean;
+  update(patch: WarToastPatch): boolean;
+  pauseTimer(): void;
+  resumeTimer(): void;
+  runAction(id: string): void;
+  /** Attributes a headless root needs: role, aria-atomic and the toast id. */
+  getRootProps(): Record<string, string>;
+  getCloseProps(): Record<string, string>;
+}
+
+/** Returns the content to show; a string is text, never HTML. */
+export type WarToastRenderer<TData = unknown> = (
+  context: WarToastRenderContext<TData>,
+) => Node | string | null | undefined;
+
+export interface WarToastActionHelpers {
+  /** Makes your own element behave like a built-in action button. */
+  bindAction(element: HTMLElement, actionId: string): () => void;
+  /** Attributes for your own element: type, data-action, aria-keyshortcuts. */
+  getActionProps(actionId: string): Record<string, string>;
+}
+
+export type WarToastActionsRenderer = (
+  context: WarToastRenderContext,
+  helpers: WarToastActionHelpers,
+) => Node | null | undefined;
+
+const templates = new Map<string, WarToastRenderer>();
+
+/** Names a render function so `template: 'name'` can reuse it. */
+export function registerTemplate(
+  name: string,
+  renderer: WarToastRenderer,
+): void {
+  templates.set(name, renderer);
+}
+
+export function unregisterTemplate(name: string): boolean {
+  return templates.delete(name);
+}
+
+export function getTemplate(name: string): WarToastRenderer | undefined {
+  return templates.get(name);
 }
 
 export interface WarToastAction {
@@ -130,8 +239,19 @@ export interface WarToastHookContext {
 
 export interface WarToastOptions {
   id?: string;
-  type?: WarToastType;
+  type?: WarToastTypeName;
   description?: WarToastContent;
+  /** Replaces the text with what this returns; the frame stays. */
+  render?: WarToastRenderer;
+  /** `render` becomes the whole toast; the toast keeps timing, swipe and announcements. */
+  headless?: boolean;
+  /** Name of a template from `registerTemplate()`, or a render function. */
+  template?: string | WarToastRenderer;
+  /** Your own action area, built with the helpers. */
+  renderActions?: WarToastActionsRenderer;
+  /** Content above the text and below it. */
+  header?: WarToastContent;
+  footer?: WarToastContent;
   /** `html` passes string content through the allowlist sanitizer. */
   contentMode?: WarToastContentMode;
   /** Your sanitizer for `html` mode; `null` is refused and shows text. */
@@ -202,7 +322,12 @@ export interface WarToastSnapshot {
   readonly id: string;
   readonly message: WarToastContent;
   readonly description?: WarToastContent;
-  readonly type: WarToastType;
+  readonly render?: WarToastRenderer;
+  readonly headless?: boolean;
+  readonly renderActions?: WarToastActionsRenderer;
+  readonly header?: WarToastContent;
+  readonly footer?: WarToastContent;
+  readonly type: WarToastTypeName;
   readonly state: WarToastState;
   readonly duration: number;
   readonly icon?: WarToastContent | null;
@@ -241,6 +366,8 @@ export interface WarToastEvent {
   previous?: WarToastSnapshot;
   dedupeKey?: string;
   strategy?: WarToastDedupeStrategy;
+  /** For `action` events: the id of the action that ran. */
+  actionId?: string;
 }
 
 export interface WarToastClose {
@@ -526,6 +653,18 @@ class ToasterStore {
     }
   }
 
+  private rendererFor(options: WarToastPatch): WarToastRenderer | undefined {
+    if (options.render) return options.render;
+    const template = options.template;
+    if (typeof template === 'function') return template;
+    if (typeof template === 'string') {
+      const found = templates.get(template);
+      if (!found) devWarn('war-toast', `no template named "${template}".`);
+      return found;
+    }
+    return undefined;
+  }
+
   /** Drops `href` values whose scheme is not allowed. */
   private vetActions(options: WarToastPatch): WarToastPatch {
     const vet = (action: WarToastAction | undefined) => {
@@ -640,23 +779,29 @@ class ToasterStore {
       if (!this.items.has(next)) id = next;
     }
     const type = normalizeType(options.type);
+    const definition = customTypes.get(type);
     let resolve!: (close: WarToastClose) => void;
     const closed = new Promise<WarToastClose>((done) => (resolve = done));
     const snapshot: WarToastSnapshot = Object.freeze({
       id,
       message,
       description: options.description,
+      render: this.rendererFor(options),
+      headless: options.headless,
+      renderActions: options.renderActions,
+      header: options.header,
+      footer: options.footer,
       type,
       state: 'queued',
       duration: this.durationFor(type, options, message),
-      icon: options.icon,
+      icon: options.icon ?? definition?.icon,
       action: options.action,
       actions: options.actions,
       data: options.data,
       input: options.input,
       closeButton: options.closeButton,
       dismissOnClick: options.dismissOnClick,
-      politeness: options.politeness,
+      politeness: options.politeness ?? definition?.politeness,
       role: options.role,
       closeLabel: options.closeLabel,
       variant: options.variant,
@@ -668,7 +813,10 @@ class ToasterStore {
       dir: options.dir,
       lang: options.lang,
       className: options.className,
-      style: options.style,
+      style:
+        [tokenStyle(definition?.tokens), options.style]
+          .filter(Boolean)
+          .join(';') || undefined,
       groups: groupsOf(options.group),
       priority: options.priority ?? 0,
       count: 1,
@@ -759,6 +907,14 @@ class ToasterStore {
       priority: patch.priority ?? previous.priority,
       actions: 'actions' in patch ? patch.actions : previous.actions,
       data: 'data' in patch ? patch.data : previous.data,
+      render:
+        'render' in patch || 'template' in patch
+          ? this.rendererFor(patch)
+          : previous.render,
+      headless: patch.headless ?? previous.headless,
+      renderActions: patch.renderActions ?? previous.renderActions,
+      header: 'header' in patch ? patch.header : previous.header,
+      footer: 'footer' in patch ? patch.footer : previous.footer,
       input: 'input' in patch ? patch.input : previous.input,
       closeButton: patch.closeButton ?? previous.closeButton,
       dismissOnClick: patch.dismissOnClick ?? previous.dismissOnClick,
@@ -959,17 +1115,63 @@ class ToasterStore {
     return () => this.subscribers.delete(listener);
   }
 
-  on(
-    name: WarToastEventName,
-    listener: (event: WarToastEvent) => void,
+  /** Like `on`, but runs once. */
+  once<K extends WarToastEventName>(
+    name: K,
+    listener: (event: WarToastEventMap[K]) => void,
+  ): () => void {
+    const off = this.on(name, (event) => {
+      off();
+      listener(event);
+    });
+    return off;
+  }
+
+  /** Called with the close reason when any toast is removed. */
+  onDismissed(
+    listener: (
+      event: WarToastEvent & { reason: WarToastDismissReason },
+    ) => void,
+  ): () => void {
+    return this.on('removed', (event) =>
+      listener({ ...event, reason: event.reason ?? 'api' }),
+    );
+  }
+
+  /** Called when a toast action runs. */
+  onAction(
+    listener: (event: WarToastEvent & { actionId: string }) => void,
+  ): () => void {
+    return this.on('action', (event) =>
+      listener({ ...event, actionId: event.actionId ?? '' }),
+    );
+  }
+
+  /** Tells listeners an action ran. Regions call this; it changes nothing else. */
+  notifyAction(id: string, actionId: string): void {
+    const item = this.items.get(id);
+    if (item) this.fire('action', item, item.snapshot.state, { actionId });
+  }
+
+  on<K extends WarToastEventName>(
+    name: K,
+    listener: (event: WarToastEventMap[K]) => void,
   ): () => void {
     const set = this.listeners.get(name) ?? new Set();
-    this.listeners.set(name, set.add(listener));
+    this.listeners.set(
+      name,
+      set.add(listener as (event: WarToastEvent) => void),
+    );
     return () => this.off(name, listener);
   }
 
-  off(name: WarToastEventName, listener: (event: WarToastEvent) => void): void {
-    this.listeners.get(name)?.delete(listener);
+  off<K extends WarToastEventName>(
+    name: K,
+    listener: (event: WarToastEventMap[K]) => void,
+  ): void {
+    this.listeners
+      .get(name)
+      ?.delete(listener as (event: WarToastEvent) => void);
   }
 
   promise<T>(
@@ -1065,7 +1267,7 @@ class ToasterStore {
   }
 
   private durationFor(
-    type: WarToastType,
+    type: WarToastTypeName,
     options: WarToastOptions,
     message: WarToastContent,
   ): number {
@@ -1077,7 +1279,8 @@ class ToasterStore {
     };
     note('requested', duration ?? Number.NaN);
     let fallback =
-      this.config.durationByType[type] ??
+      this.config.durationByType[type as WarToastType] ??
+      customTypes.get(type)?.duration ??
       (type === 'loading' ? Infinity : this.config.defaultDuration);
     note('type', fallback);
     if (readingSpeed > 0) {
@@ -1418,6 +1621,9 @@ export type WarToastApi = Shortcut & {
     | 'subscribe'
     | 'on'
     | 'off'
+    | 'once'
+    | 'onDismissed'
+    | 'onAction'
     | 'promise'
   >;
 
@@ -1458,6 +1664,9 @@ export function toastFor(toasterId = 'default'): WarToastApi {
     'subscribe',
     'on',
     'off',
+    'once',
+    'onDismissed',
+    'onAction',
     'promise',
   ] as const)
     api[name] = (...args: unknown[]) => {
