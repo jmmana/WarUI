@@ -124,6 +124,10 @@ export function barLayout(input: {
   /** Stack name per series; `undefined` places the series side by side. */
   stacks: readonly (string | undefined)[];
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
+  /** Stack a series overlays: it takes that stack's slot and adds nothing to its totals. */
+  overlays?: readonly (string | undefined)[];
+  /** Share of the slot a series fills, centred on it. */
+  widthRatios?: readonly (number | undefined)[];
   horizontal: boolean;
   /** Category labels of horizontal bars sit on the right. */
   categoryEnd?: boolean;
@@ -174,7 +178,10 @@ export function barLayout(input: {
   const slots: string[] = [];
   const slotOf = stacks.map((stack, i) => {
     const axis = input.axisIndex?.[i] ?? -1;
-    const name = stack === undefined ? `series:${i}` : `stack:${stack}@${axis}`;
+    const over = input.overlays?.[i];
+    const target = over ?? stack;
+    const name =
+      target === undefined ? `series:${i}` : `stack:${target}@${axis}`;
     if (!slots.includes(name)) slots.push(name);
     return slots.indexOf(name);
   });
@@ -256,7 +263,8 @@ export function barLayout(input: {
         ranges.push([from, to]);
         continue;
       }
-      const stacked = stacks[series] !== undefined;
+      const stacked =
+        stacks[series] !== undefined && input.overlays?.[series] === undefined;
       const lowKey = input.lowKeys?.[series];
       let from = base;
       let to = value;
@@ -598,9 +606,13 @@ export function barLayout(input: {
     const { offset, thickness } = place(span.category, slotOf[span.series]!);
     const near = Math.min(a, b);
     const size = Math.abs(a - b);
+    const ratio = input.widthRatios?.[span.series];
+    const fit = ratio === undefined ? 1 : Math.max(0, Math.min(1, ratio));
+    const across = thickness * fit;
+    const start = offset + (thickness - across) / 2;
     return horizontal
-      ? { ...span, x: near, y: offset, width: size, height: thickness }
-      : { ...span, x: offset, y: near, width: thickness, height: size };
+      ? { ...span, x: near, y: start, width: size, height: across }
+      : { ...span, x: start, y: near, width: across, height: size };
   });
   const stackTotals = totals.map((t) => {
     const { offset, thickness } = place(t.category, t.slot);

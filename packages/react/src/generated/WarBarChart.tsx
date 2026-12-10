@@ -143,6 +143,10 @@ type NativeElement = HTMLElement & {
     type?: WarBarChartSeriesType;
     color?: string;
     stack?: string;
+    /** `overlay` draws the series over the stack named by `stack`, without adding to its totals. */
+    layoutRole?: 'grouped' | 'stacked' | 'overlay';
+    /** Share (0 to 1) of the slot the series fills, centred on it. */
+    widthRatio?: number;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
     /** Side of the centre of a `stackOffset='centered'` stack. */
@@ -607,6 +611,10 @@ export interface WarBarChartProps extends Omit<
     type?: WarBarChartSeriesType;
     color?: string;
     stack?: string;
+    /** `overlay` draws the series over the stack named by `stack`, without adding to its totals. */
+    layoutRole?: 'grouped' | 'stacked' | 'overlay';
+    /** Share (0 to 1) of the slot the series fills, centred on it. */
+    widthRatio?: number;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
     /** Side of the centre of a `stackOffset='centered'` stack. */

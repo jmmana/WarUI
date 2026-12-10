@@ -1647,6 +1647,18 @@ export class WarBarChart extends WarElement {
   }
 
   private modeWarned = new Set<string>();
+  /** Warns once about a series whose layout role cannot be honoured. */
+  private roleWarning(series: string, why: string): void {
+    const tag = `role:${series}:${why}`;
+    if (this.modeWarned.has(tag)) return;
+    this.modeWarned.add(tag);
+    this.emit('warning', {
+      code: 'BARC-W010',
+      message: `Series "${series}": ${why}.`,
+      level: 'warn',
+    });
+  }
+
   private modeWarning(mode: string, why: string): void {
     const tag = `${mode}:${why}`;
     if (this.modeWarned.has(tag)) return;
@@ -1669,6 +1681,10 @@ export class WarBarChart extends WarElement {
     type?: WarBarChartSeriesType;
     color?: string;
     stack?: string;
+    /** `overlay` draws the series over the stack named by `stack`, without adding to its totals. */
+    layoutRole?: 'grouped' | 'stacked' | 'overlay';
+    /** Share (0 to 1) of the slot the series fills, centred on it. */
+    widthRatio?: number;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
     /** Side of the centre of a `stackOffset='centered'` stack. */
@@ -5770,6 +5786,21 @@ export class WarBarChart extends WarElement {
       const id = s.valueAxisId;
       return id === undefined ? -1 : axisIds.indexOf(id);
     });
+    for (const s of visible) {
+      if (s.layoutRole !== 'overlay') continue;
+      const name = s.label ?? (typeof s.key === 'string' ? s.key : 'series');
+      if (s.stack === undefined)
+        this.roleWarning(name, 'an overlay needs `stack` to name its target');
+      else if (
+        !visible.some(
+          (o) => o !== s && o.stack === s.stack && o.layoutRole !== 'overlay',
+        )
+      )
+        this.roleWarning(
+          name,
+          `no stacked series in group "${s.stack}" to overlay`,
+        );
+    }
     const compute = () =>
       barLayout({
         data: this.rows,
@@ -5777,8 +5808,18 @@ export class WarBarChart extends WarElement {
           (i) => (row: unknown) => (row as WarBarChartRow).values[i],
         ),
         stacks: visible.map((s) =>
-          this.isStacked ? (s.stack ?? '') : undefined,
+          s.layoutRole === 'overlay'
+            ? (s.stack ?? '')
+            : s.layoutRole === 'grouped'
+              ? undefined
+              : this.isStacked || s.layoutRole === 'stacked'
+                ? (s.stack ?? '')
+                : undefined,
         ),
+        overlays: visible.map((s) =>
+          s.layoutRole === 'overlay' ? (s.stack ?? '') : undefined,
+        ),
+        widthRatios: visible.map((s) => s.widthRatio),
         lowKeys: visible.map((s) =>
           s.lowKey === undefined
             ? undefined
