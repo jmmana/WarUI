@@ -91,6 +91,11 @@ import {
   type WarDateTimePickerShorthands,
 } from './text-formats.js';
 import {
+  advanceEdge,
+  reselectRange,
+  type WarDateTimePickerEdgeAdvance,
+  type WarDateTimePickerIncompleteOnClose,
+  type WarDateTimePickerReselectMode,
   rangeSummaryText,
   type WarDateTimePickerRangeValidator,
   type WarDateTimePickerReversePolicy,
@@ -126,6 +131,9 @@ export type {
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
+  WarDateTimePickerReselectMode,
+  WarDateTimePickerEdgeAdvance,
+  WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
 };
@@ -701,6 +709,11 @@ export class WarDateTimePicker extends WarElement {
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
     reversePolicy: { attribute: 'reverse-policy' },
+    reselectMode: { attribute: 'reselect-mode' },
+    activeEdgeAdvance: { attribute: 'active-edge-advance' },
+    closeOnComplete: { type: Boolean, attribute: 'close-on-complete' },
+    allowOpenStart: { type: Boolean, attribute: 'allow-open-start' },
+    incompleteOnClose: { attribute: 'incomplete-on-close' },
     showRangeEnds: { type: Boolean, attribute: 'show-range-ends' },
     noSameDay: { type: Boolean, attribute: 'no-same-day' },
     rangeMonths: { type: Number, attribute: 'range-months' },
@@ -1352,6 +1365,16 @@ export class WarDateTimePicker extends WarElement {
   declare popupAnimation: 'fade' | 'scale' | 'slide' | undefined;
   declare modalPopup: boolean | undefined;
   declare reversePolicy: WarDateTimePickerReversePolicy | undefined;
+  /** What a click does once a range is complete: restart, move the nearest edge, or extend outwards. */
+  declare reselectMode: WarDateTimePickerReselectMode | undefined;
+  /** After an edge is set: toggle to the other edge, stay on it, or follow the natural order. */
+  declare activeEdgeAdvance: WarDateTimePickerEdgeAdvance | undefined;
+  /** Closes the popup once both ends are set (alias of closeOnSelect for ranges). */
+  declare closeOnComplete: boolean | undefined;
+  /** Lets the end be chosen first, giving an open-start range. */
+  declare allowOpenStart: boolean | undefined;
+  /** Closing with only a start: keep it, revert to the last full range, or make it a one-day range. */
+  declare incompleteOnClose: WarDateTimePickerIncompleteOnClose | undefined;
   declare showRangeEnds: boolean | undefined;
   declare noSameDay: boolean | undefined;
   declare rangeMonths: number | undefined;
@@ -2561,6 +2584,30 @@ export class WarDateTimePicker extends WarElement {
     const current = this.rangeValue ?? EMPTY_RANGE;
     const day = isoDay(wall);
     const reversed = !!current.start && !current.end && day < current.start;
+    if (this.allowOpenStart && this.activeEnd === 'end' && !current.start) {
+      const open = { start: null, end: day };
+      const vet = this.vetted(open, source, 'range');
+      if (!vet) return;
+      this.hoverWall = undefined;
+      this.activeEnd = advanceEdge(this.activeEdgeAdvance, 'end');
+      this.applyRange(vet.value as WarDateTimePickerRange);
+      return;
+    }
+    if (current.start && current.end && !this.activeEnd && this.reselectMode) {
+      const moved = reselectRange(
+        { start: current.start, end: current.end },
+        day,
+        this.reselectMode,
+      );
+      if (moved && !rangeViolation(moved, this.rangeRules())) {
+        const vet = this.vetted(moved, source, 'range');
+        if (!vet) return;
+        this.hoverWall = undefined;
+        this.applyRange(vet.value as WarDateTimePickerRange);
+        if (this.closeOnSelect || this.closeOnComplete) this.hide();
+        return;
+      }
+    }
     if (reversed && this.reversePolicy === 'restart') {
       this.applyRange({ start: day, end: null });
       return;
@@ -2584,9 +2631,11 @@ export class WarDateTimePicker extends WarElement {
     const checked = this.vetted(result.range, source, 'range');
     if (!checked) return;
     this.hoverWall = undefined;
-    this.activeEnd = undefined;
+    const edited = this.activeEnd;
+    this.activeEnd = advanceEdge(this.activeEdgeAdvance, edited);
     this.applyRange(checked.value as WarDateTimePickerRange);
-    if (result.range.end && this.closeOnSelect) this.hide();
+    if (result.range.end && (this.closeOnSelect || this.closeOnComplete))
+      this.hide();
   }
 
   private get multiple(): boolean {
@@ -2904,6 +2953,11 @@ export class WarDateTimePicker extends WarElement {
     }
     this.applyRange(range);
     return true;
+  }
+
+  /** Chooses which end of a range the next click edits. */
+  setActiveEdge(edge: 'start' | 'end' | undefined): void {
+    this.activeEnd = edge;
   }
 
   clearRange(): void {
@@ -3820,7 +3874,22 @@ export class WarDateTimePicker extends WarElement {
     )
       return;
     if (options.commit === false) this.model?.revert();
+    this.settleIncompleteRange();
     this.open = false;
+  }
+
+  private lastFullRange: WarDateTimePickerRange | undefined;
+
+  /** Applies `incompleteOnClose` when the panel closes with only a start. */
+  private settleIncompleteRange(): void {
+    const r = this.rangeValue;
+    if (this.selection !== 'range' || !this.incompleteOnClose || !r) return;
+    if (r.start && r.end) this.lastFullRange = { ...r };
+    if (!r.start || r.end) return;
+    if (this.incompleteOnClose === 'single-day')
+      this.applyRange({ start: r.start, end: r.start });
+    else if (this.incompleteOnClose === 'revert')
+      this.applyRange(this.lastFullRange ?? { start: null, end: null });
   }
 
   /** True while the panel is showing. */

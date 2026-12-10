@@ -7,8 +7,10 @@ import type {
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
+  WarDateTimePickerEdgeAdvance,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
+  WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
@@ -18,6 +20,7 @@ import type {
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
+  WarDateTimePickerReselectMode,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
@@ -314,6 +317,11 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -646,6 +654,11 @@ export interface WarDateTimePickerProps extends Omit<
   | 'popupAnimation'
   | 'modalPopup'
   | 'reversePolicy'
+  | 'reselectMode'
+  | 'activeEdgeAdvance'
+  | 'closeOnComplete'
+  | 'allowOpenStart'
+  | 'incompleteOnClose'
   | 'showRangeEnds'
   | 'noSameDay'
   | 'rangeMonths'
@@ -1045,6 +1058,11 @@ export interface WarDateTimePickerProps extends Omit<
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -1442,6 +1460,11 @@ export const WarDateTimePicker = forwardRef<
     popupAnimation,
     modalPopup,
     reversePolicy,
+    reselectMode,
+    activeEdgeAdvance,
+    closeOnComplete,
+    allowOpenStart,
+    incompleteOnClose,
     showRangeEnds,
     noSameDay,
     rangeMonths,
@@ -1845,6 +1868,13 @@ export const WarDateTimePicker = forwardRef<
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
     if (reversePolicy !== undefined) node.reversePolicy = reversePolicy;
+    if (reselectMode !== undefined) node.reselectMode = reselectMode;
+    if (activeEdgeAdvance !== undefined)
+      node.activeEdgeAdvance = activeEdgeAdvance;
+    if (closeOnComplete !== undefined) node.closeOnComplete = closeOnComplete;
+    if (allowOpenStart !== undefined) node.allowOpenStart = allowOpenStart;
+    if (incompleteOnClose !== undefined)
+      node.incompleteOnClose = incompleteOnClose;
     if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
     if (noSameDay !== undefined) node.noSameDay = noSameDay;
     if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;

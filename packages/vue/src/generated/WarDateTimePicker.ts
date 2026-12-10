@@ -6,8 +6,10 @@ import type {
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
+  WarDateTimePickerEdgeAdvance,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
+  WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
@@ -17,6 +19,7 @@ import type {
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
+  WarDateTimePickerReselectMode,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
@@ -311,6 +314,11 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -998,6 +1006,23 @@ export const WarDateTimePicker = defineComponent({
         WarDateTimePickerReversePolicy | undefined
       >,
     },
+    reselectMode: {
+      type: null as unknown as PropType<
+        WarDateTimePickerReselectMode | undefined
+      >,
+    },
+    activeEdgeAdvance: {
+      type: null as unknown as PropType<
+        WarDateTimePickerEdgeAdvance | undefined
+      >,
+    },
+    closeOnComplete: { type: null as unknown as PropType<boolean | undefined> },
+    allowOpenStart: { type: null as unknown as PropType<boolean | undefined> },
+    incompleteOnClose: {
+      type: null as unknown as PropType<
+        WarDateTimePickerIncompleteOnClose | undefined
+      >,
+    },
     showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
     noSameDay: { type: null as unknown as PropType<boolean | undefined> },
     rangeMonths: { type: null as unknown as PropType<number | undefined> },
@@ -1680,6 +1705,16 @@ export const WarDateTimePicker = defineComponent({
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
         if (props.reversePolicy !== undefined)
           node.reversePolicy = props.reversePolicy;
+        if (props.reselectMode !== undefined)
+          node.reselectMode = props.reselectMode;
+        if (props.activeEdgeAdvance !== undefined)
+          node.activeEdgeAdvance = props.activeEdgeAdvance;
+        if (props.closeOnComplete !== undefined)
+          node.closeOnComplete = props.closeOnComplete;
+        if (props.allowOpenStart !== undefined)
+          node.allowOpenStart = props.allowOpenStart;
+        if (props.incompleteOnClose !== undefined)
+          node.incompleteOnClose = props.incompleteOnClose;
         if (props.showRangeEnds !== undefined)
           node.showRangeEnds = props.showRangeEnds;
         if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;

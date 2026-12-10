@@ -17,8 +17,10 @@ import type {
   WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
+  WarDateTimePickerEdgeAdvance,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
+  WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerIndicator,
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
@@ -28,6 +30,7 @@ import type {
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
+  WarDateTimePickerReselectMode,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
@@ -316,6 +319,11 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  reselectMode?: WarDateTimePickerReselectMode | undefined;
+  activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
+  closeOnComplete?: boolean | undefined;
+  allowOpenStart?: boolean | undefined;
+  incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -798,6 +806,15 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
   readonly reversePolicy = input<WarDateTimePickerReversePolicy | undefined>();
+  readonly reselectMode = input<WarDateTimePickerReselectMode | undefined>();
+  readonly activeEdgeAdvance = input<
+    WarDateTimePickerEdgeAdvance | undefined
+  >();
+  readonly closeOnComplete = input<boolean | undefined>();
+  readonly allowOpenStart = input<boolean | undefined>();
+  readonly incompleteOnClose = input<
+    WarDateTimePickerIncompleteOnClose | undefined
+  >();
   readonly showRangeEnds = input<boolean | undefined>();
   readonly noSameDay = input<boolean | undefined>();
   readonly rangeMonths = input<number | undefined>();
@@ -1484,6 +1501,19 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
       const reversePolicy = this.reversePolicy();
       if (reversePolicy !== undefined) control.reversePolicy = reversePolicy;
+      const reselectMode = this.reselectMode();
+      if (reselectMode !== undefined) control.reselectMode = reselectMode;
+      const activeEdgeAdvance = this.activeEdgeAdvance();
+      if (activeEdgeAdvance !== undefined)
+        control.activeEdgeAdvance = activeEdgeAdvance;
+      const closeOnComplete = this.closeOnComplete();
+      if (closeOnComplete !== undefined)
+        control.closeOnComplete = closeOnComplete;
+      const allowOpenStart = this.allowOpenStart();
+      if (allowOpenStart !== undefined) control.allowOpenStart = allowOpenStart;
+      const incompleteOnClose = this.incompleteOnClose();
+      if (incompleteOnClose !== undefined)
+        control.incompleteOnClose = incompleteOnClose;
       const showRangeEnds = this.showRangeEnds();
       if (showRangeEnds !== undefined) control.showRangeEnds = showRangeEnds;
       const noSameDay = this.noSameDay();
