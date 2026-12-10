@@ -94,7 +94,7 @@ export function registerWarCodeViewTheme(
 }
 
 export type WarCodeViewCopySource =
-  'visible' | 'raw' | 'formatted' | 'markdown';
+  'visible' | 'raw' | 'formatted' | 'markdown' | 'before' | 'after';
 export type WarCodeViewStatus = 'unchecked' | 'checking' | 'valid' | 'issues';
 
 export interface WarCodeViewHighlightContext {
@@ -261,6 +261,9 @@ export class WarCodeView extends WarElement {
     compareTo: { attribute: false },
     diffLayout: { type: String, attribute: 'diff-layout', reflect: true },
     diffIgnore: { type: String, attribute: 'diff-ignore' },
+    diffContext: { type: Number, attribute: 'diff-context' },
+    formatDiff: { type: Boolean, attribute: 'format-diff', reflect: true },
+    _diffOpen: { state: true },
     theme: { type: String, reflect: true },
     density: { type: String, reflect: true },
     variant: { type: String, reflect: true },
@@ -338,6 +341,9 @@ export class WarCodeView extends WarElement {
   declare compareTo: string | null | undefined;
   declare diffLayout: 'inline' | 'split';
   declare diffIgnore: string;
+  declare diffContext: number;
+  declare formatDiff: boolean;
+  declare _diffOpen: ReadonlySet<number>;
   declare theme: string;
   declare density: string;
   declare variant: string;
@@ -432,6 +438,9 @@ export class WarCodeView extends WarElement {
     this.annotations = [];
     this.diffLayout = 'inline';
     this.diffIgnore = '';
+    this.diffContext = 0;
+    this.formatDiff = false;
+    this._diffOpen = new Set();
     this.theme = '';
     this.density = '';
     this.variant = '';
@@ -630,6 +639,9 @@ export class WarCodeView extends WarElement {
   private copyRaw(source: WarCodeViewCopySource): string {
     if (source === 'markdown')
       return toMarkdownFence(this.visible, this.langDef.id);
+    if (source === 'after') return this.visible;
+    if (source === 'before')
+      return this.fmtDiffInfo?.original ?? this.compareTo ?? this.visible;
     if (source === 'raw') return this.code || this._child;
     if (source === 'formatted') {
       const r = tryFormatSql(this.code, this.sqlOptions());
@@ -964,6 +976,7 @@ export class WarCodeView extends WarElement {
       'trimBlankLines',
       'compareTo',
       'diffIgnore',
+      'formatDiff',
       'maxLines',
       'overlays',
       'schema',
@@ -1007,6 +1020,116 @@ export class WarCodeView extends WarElement {
   private detectedFor: string | undefined;
   private appliedTheme: string[] = [];
   private diffRows: DiffLine[] | undefined;
+  private fmtDiffInfo: { original: string; unchanged: boolean } | null = null;
+  private hunkAt = -1;
+
+  /** True when two texts have the same tokens apart from spacing and letter case (CODEV-A24-F09). */
+  private sameTokens(a: string, b: string): boolean {
+    const opts = { language: this.langDef.id, dialect: this.dialect };
+    const seq = (t: string): string[] =>
+      codeView
+        .tokenize(t, opts)
+        .map((k) => t.slice(k.start, k.end).trim().toLowerCase())
+        .filter((x) => x !== '');
+    const x = seq(a);
+    const y = seq(b);
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  }
+
+  /** Shows the original against the formatted text with a token check; false when SQL formatting is not available. */
+  showFormatDiff(): boolean {
+    if (this.langDef.family !== 'sql') return false;
+    this.formatDiff = true;
+    return true;
+  }
+
+  /** Whether the last format diff changed only spacing and letter case; `null` outside the format diff. */
+  get formatDiffTokensUnchanged(): boolean | null {
+    return this.fmtDiffInfo ? this.fmtDiffInfo.unchanged : null;
+  }
+
+  /** Counts of added and removed lines when a comparison is shown. */
+  get diffSummary(): { added: number; removed: number } | null {
+    if (!this.diffRows) return null;
+    return {
+      added: this.diffRows.filter((r) => r.kind === 'added').length,
+      removed: this.diffRows.filter((r) => r.kind === 'removed').length,
+    };
+  }
+
+  private hunkStarts(): number[] {
+    const out: number[] = [];
+    (this.diffRows ?? []).forEach((r, i) => {
+      if (
+        r.kind !== 'same' &&
+        (i === 0 || this.diffRows![i - 1]!.kind === 'same')
+      )
+        out.push(i);
+    });
+    return out;
+  }
+
+  /** 1-based index of the change last visited, 0 before any navigation. */
+  get currentChange(): number {
+    return this.hunkAt + 1;
+  }
+
+  /** Moves to the next change (wraps); expands a collapsed run that hides it. */
+  nextChange(): boolean {
+    return this.stepChange(1);
+  }
+
+  previousChange(): boolean {
+    return this.stepChange(-1);
+  }
+
+  private stepChange(delta: number): boolean {
+    const hunks = this.hunkStarts();
+    if (!hunks.length) return false;
+    const n = hunks.length;
+    this.hunkAt =
+      this.hunkAt < 0
+        ? delta > 0
+          ? 0
+          : n - 1
+        : (((this.hunkAt + delta) % n) + n) % n;
+    const row = hunks[this.hunkAt]!;
+    const gap = this.gapOf(row);
+    if (gap !== undefined) this._diffOpen = new Set([...this._diffOpen, gap]);
+    this.live.announce(
+      formatCodeView(this.msg.matchPosition, { i: this.hunkAt + 1, n }),
+    );
+    void this.updateComplete.then(() => this.scrollToLine(row + 1));
+    return true;
+  }
+
+  /** Start of the collapsed unchanged run that hides row `i`, if any. */
+  private gapOf(i: number): number | undefined {
+    return this.diffGaps().find((g) => i >= g.start && i < g.end)?.start;
+  }
+
+  /** Unchanged runs longer than the context on both sides (CODEV-A24-F07). */
+  private diffGaps(): { start: number; end: number }[] {
+    const rows = this.diffRows;
+    const ctx = Math.floor(Number(this.diffContext)) || 0;
+    if (!rows || ctx <= 0) return [];
+    const out: { start: number; end: number }[] = [];
+    let i = 0;
+    while (i < rows.length) {
+      if (rows[i]!.kind !== 'same') {
+        i++;
+        continue;
+      }
+      let j = i;
+      while (j < rows.length && rows[j]!.kind === 'same') j++;
+      const start = i === 0 ? i : i + ctx;
+      const end = j === rows.length ? j : j - ctx;
+      if (end - start >= 2 && !this._diffOpen.has(start))
+        out.push({ start, end });
+      i = j;
+    }
+    return out;
+  }
   private hiddenLines = 0;
   private lineStarts: number[] = [];
   private pinned = true;
@@ -1136,8 +1259,10 @@ export class WarCodeView extends WarElement {
       if (apply) this.autoDef = resolveLanguage(d.language, d.dialect);
       this.langDef = this.autoDef;
     }
+    const original = text;
+    this.fmtDiffInfo = null;
     if (
-      this.formatted &&
+      (this.formatted || this.formatDiff) &&
       !this.streaming &&
       !this.noAutoFormat &&
       this.langDef.family === 'sql'
@@ -1151,6 +1276,11 @@ export class WarCodeView extends WarElement {
       if (r.ok) {
         text = r.text;
         formattedNow = true;
+        if (this.formatDiff)
+          this.fmtDiffInfo = {
+            original,
+            unchanged: this.sameTokens(original, text),
+          };
       }
     } else if (this.formatted && !this.streaming && !this.noAutoFormat) {
       result = { formatted: true, ok: false, reason: 'not-sql' };
@@ -1168,8 +1298,9 @@ export class WarCodeView extends WarElement {
 
     let lines = splitLines(text);
     this.diffRows = undefined;
-    if (typeof this.compareTo === 'string') {
-      const rows = diffLines(this.compareTo, text, {
+    const base = this.fmtDiffInfo ? this.fmtDiffInfo.original : this.compareTo;
+    if (typeof base === 'string') {
+      const rows = diffLines(base, text, {
         ignoreWhitespace: /whitespace/.test(this.diffIgnore),
         ignoreCase: /case/.test(this.diffIgnore),
       });
@@ -1691,6 +1822,9 @@ export class WarCodeView extends WarElement {
             >${row.kind === 'added' ? m.diffAdded : m.diffRemoved}:
           </span>`
         : nothing;
+    const dup = html`<span class="text split-dup" aria-hidden="true"
+      >${this.segments(i).map((x) => this.renderSeg(x))}</span
+    >`;
     const empty = html`<span
       class="text empty-side"
       aria-hidden="true"
@@ -1713,12 +1847,18 @@ export class WarCodeView extends WarElement {
           title=${title ?? nothing}
         ></span
       ></span>
-      ${srPrefix}${side ? (side.kind === 'added' ? html`${empty}${text}` : side.kind === 'removed' ? html`${text}${empty}` : html`${text}${text}`) : text}
+      ${srPrefix}${side ? (side.kind === 'added' ? html`${empty}${text}` : side.kind === 'removed' ? html`${text}${empty}` : html`${text}${dup}`) : text}
     </div>`;
   }
 
   private onKeydown(event: KeyboardEvent): void {
     const mod = event.ctrlKey || event.metaKey;
+    if (event.key === 'F7' && this.diffRows && !this.noShortcuts) {
+      event.preventDefault();
+      if (event.shiftKey) this.previousChange();
+      else this.nextChange();
+      return;
+    }
     if (event.key === 'F8' && this.merged.length) {
       event.preventDefault();
       if (event.shiftKey) this.previousProblem();
@@ -2052,6 +2192,16 @@ export class WarCodeView extends WarElement {
       { length: Math.max(0, to - from) },
       (_, k) => from + k,
     );
+    const gaps = virtual ? [] : this.diffGaps();
+    const items: Array<
+      { line: number } | { gap: { start: number; end: number } }
+    > = [];
+    for (const i of indexes) {
+      const g = gaps.find((x) => i >= x.start && i < x.end);
+      if (!g) items.push({ line: i });
+      else if (i === g.start) items.push({ gap: g });
+    }
+    const summary = this.diffSummary;
     return html`<div
       class="base"
       part="base"
@@ -2067,6 +2217,16 @@ export class WarCodeView extends WarElement {
               ${this.fileName ? html`<span class="file-name" part="file-name">${this.fileName}</span>` : nothing}
               ${this.showCount ? html`<span class="count" part="count">${countText(m, total, loc, 'linesOne', 'lines')}</span>` : nothing}
               <slot name="header-start"></slot>
+              ${
+                summary
+                  ? html`<span
+                        class="diff-summary"
+                        part="diff-summary"
+                        aria-label=${formatCodeView(m.diffSummary, summary)}
+                        >+${summary.added} -${summary.removed}</span
+                      >${this.fmtDiffInfo ? html`<span class="diff-badge" part="status diff-badge" role="status">${this.fmtDiffInfo.unchanged ? m.tokensUnchanged : m.tokensChanged}</span>` : nothing}`
+                  : nothing
+              }
               <span class="spacer"></span>
               ${
                 checks
@@ -2149,6 +2309,7 @@ export class WarCodeView extends WarElement {
         class="scroller"
         part="scroller"
         id="scroller"
+        data-diff-layout=${this.diffRows ? this.diffLayout : nothing}
         role=${this.inline ? nothing : 'region'}
         aria-label=${this.inline ? nothing : region}
         tabindex=${this.inline ? nothing : '0'}
@@ -2169,9 +2330,27 @@ export class WarCodeView extends WarElement {
                   ${this.placeholder || m.emptyCode}
                 </div>`
               : html`${virtual ? html`<div class="vtop" aria-hidden="true"></div>` : nothing}${repeat(
-                  indexes,
-                  (i) => i,
-                  (i) => this.renderLine(i),
+                  items,
+                  (it) => ('line' in it ? it.line : `gap${it.gap.start}`),
+                  (it) =>
+                    'line' in it
+                      ? this.renderLine(it.line)
+                      : html`<div class="diff-gap" part="diff-gap">
+                          <button
+                            type="button"
+                            part="button"
+                            @click=${() => {
+                              this._diffOpen = new Set([
+                                ...this._diffOpen,
+                                it.gap.start,
+                              ]);
+                            }}
+                          >
+                            ${formatCodeView(m.showUnchanged, {
+                              n: it.gap.end - it.gap.start,
+                            })}
+                          </button>
+                        </div>`,
                 )}${virtual ? html`<div class="vbottom" aria-hidden="true"></div>` : nothing}`
           }
         </div>

@@ -41,7 +41,168 @@ const spec = (
 const statusSql =
   "SELECT status FROM orders -- status check\nWHERE note = 'status' AND status = 1\nORDER BY status";
 
+const cssOf = (el: CodeViewEl): string =>
+  JSON.stringify(
+    ([] as unknown[])
+      .concat((el.constructor as unknown as { styles: unknown }).styles)
+      .map((st) => (st as { cssText?: string }).cssText ?? ''),
+  );
+const longOld = Array.from({ length: 30 }, (_, i) => `select ${i} from t;`);
+const longNew = [...longOld];
+longNew[3] = 'select 3 as changed from t;';
+longNew[25] = 'select 25 as other from t;';
+
+export const diffSpecs: CodeViewSpec[] = [
+  spec(
+    'CODEV-A24-F03',
+    'Side-by-side layout',
+    '`diff-layout="split"` shows both sides in aligned columns: removed lines on the left with a filler on the right, added lines the other way round. Below a container width of 36rem the layout falls back to inline through a container query.',
+    'Rows keep both columns; the narrow fallback is part of the styles.',
+    'select a, b\nfrom t\nwhere x = 1',
+    async (el) => {
+      const f: string[] = [];
+      el['compareTo'] = 'select a\nfrom t\nwhere x = 1';
+      await tick(el);
+      const code = q(el, '.code')!;
+      if (code.getAttribute('data-layout') !== 'split') f.push('not split');
+      const rows = qa(el, '.line');
+      const added = rows.find((r) => r.dataset['diff'] === 'added');
+      const removed = rows.find((r) => r.dataset['diff'] === 'removed');
+      if (!added?.querySelector('.empty-side')) f.push('no filler on added');
+      if (!removed?.querySelector('.empty-side'))
+        f.push('no filler on removed');
+      const same = rows.find((r) => r.dataset['diff'] === 'same')!;
+      if (same.querySelectorAll('.text').length !== 2)
+        f.push('same row misses a side');
+      if (!cssOf(el).includes('@container (max-width: 36rem)'))
+        f.push('no narrow fallback');
+      if (q(el, '.scroller')?.getAttribute('data-diff-layout') !== 'split')
+        f.push('no container marker');
+      return f;
+    },
+    { diffLayout: 'split' },
+  ),
+  spec(
+    'CODEV-A24-F07',
+    'Collapse unchanged regions',
+    '`diff-context` collapses unchanged runs longer than the context into a "Show N unchanged lines" button; the full text stays available to search and copy.',
+    'Two changes in 30 lines leave only the lines around them; expanding a run shows its lines.',
+    longNew.join('\n'),
+    async (el) => {
+      const f: string[] = [];
+      el['compareTo'] = longOld.join('\n');
+      await tick(el);
+      const gaps = qa<HTMLButtonElement>(el, '.diff-gap button');
+      if (gaps.length !== 2) f.push(`gaps ${gaps.length}`);
+      const shown = qa(el, '.line').length;
+      if (shown >= 30) f.push(`${shown} rows shown`);
+      if (!gaps[0]?.textContent?.match(/\d+ unchanged/))
+        f.push('no count in the button');
+      if (el['find']('select 10 ') !== 1) f.push('search lost hidden text');
+      if (!(el['getText']() as string).includes('select 10 from t'))
+        f.push('text lost');
+      gaps[0]!.click();
+      await tick(el);
+      if (qa(el, '.diff-gap').length !== 1) f.push('expand did not remove gap');
+      if (qa(el, '.line').length <= shown) f.push('expand showed no lines');
+      return f;
+    },
+    { diffContext: 2 },
+  ),
+  spec(
+    'CODEV-A24-F08',
+    'Change navigation and summary',
+    'The header shows `+added -removed`; `nextChange()` and `previousChange()` move between changes, wrap around and open a collapsed run that hides the change. F7 and Shift+F7 do the same.',
+    'The summary matches the diff and navigation cycles through the changes.',
+    longNew.join('\n'),
+    async (el) => {
+      const f: string[] = [];
+      el['compareTo'] = longOld.join('\n');
+      await tick(el);
+      const sum = q(el, '.diff-summary')?.textContent?.trim();
+      if (sum !== '+2 -2') f.push(`summary ${sum}`);
+      const s = el['diffSummary'];
+      if (s?.added !== 2 || s.removed !== 2) f.push('summary getter');
+      const seq: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        if (!el['nextChange']()) f.push('nextChange false');
+        await tick(el);
+        seq.push(el['currentChange']);
+      }
+      if (seq.join() !== '1,2,1') f.push(`order ${seq.join()}`);
+      if (!qa(el, '.line').some((n) => n.textContent?.includes('as changed')))
+        f.push('first change hidden');
+      el['nextChange']();
+      await tick(el);
+      if (!qa(el, '.line').some((n) => n.textContent?.includes('as other')))
+        f.push('second change not revealed');
+      if (!el['previousChange']() || el['currentChange'] !== 1)
+        f.push('previous');
+      q(el, '.scroller')!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'F7',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      if (el['currentChange'] !== 2) f.push('F7');
+      return f;
+    },
+    { diffContext: 1 },
+  ),
+  spec(
+    'CODEV-A24-F09',
+    'Formatter diff',
+    '`showFormatDiff()` (or the `format-diff` attribute) shows the original against the formatted text and a badge that says whether the tokens are the same apart from spacing and letter case. It does nothing outside SQL.',
+    'Only spacing and case change; the badge says so.',
+    'select a,b from t where x=1',
+    async (el) => {
+      const f: string[] = [];
+      if (!el['showFormatDiff']()) f.push('not available for sql');
+      await tick(el);
+      if (!qa(el, '.line[data-diff]').length) f.push('no diff rows');
+      if (el['formatDiffTokensUnchanged'] !== true) f.push('tokens differ');
+      if (!q(el, '.diff-badge')?.textContent?.includes('unchanged'))
+        f.push('no badge');
+      if (el['copyText']('before') !== el['code']) f.push('before text');
+      if (!/SELECT/.test(el['getText']() as string)) f.push('not formatted');
+      el['language'] = 'text';
+      await tick(el);
+      if (el['showFormatDiff']() !== false) f.push('text must refuse');
+      return f;
+    },
+  ),
+  spec(
+    'CODEV-A24-F11',
+    'Copy before or after',
+    '`copy-source` accepts `before` and `after`: the copied text is exactly the original or the shown text, without diff markers or line numbers. `war-code-view-copy` reports the side.',
+    'Each side copies exactly; the event names it.',
+    'select a, b\nfrom t',
+    async (el) => {
+      const f: string[] = [];
+      el['compareTo'] = 'select a\nfrom t';
+      await tick(el);
+      if (el['copyText']('before') !== 'select a\nfrom t') f.push('before');
+      if (el['copyText']('after') !== 'select a, b\nfrom t') f.push('after');
+      if (/^[+-]|\d\s/.test(el['copyText']('after'))) f.push('markers');
+      const seen: string[] = [];
+      el.addEventListener('war-code-view-copy', (e) => {
+        seen.push((e as CustomEvent).detail.source);
+        e.preventDefault();
+      });
+      el['copySource'] = 'before';
+      await el['copy']();
+      el['copySource'] = 'after';
+      await el['copy']();
+      if (seen.join() !== 'before,after') f.push(`events ${seen.join()}`);
+      return f;
+    },
+    { lineNumbers: true },
+  ),
+];
+
 export const p2Specs: CodeViewSpec[] = [
+  ...diffSpecs,
   spec(
     'CODEV-A23-F04',
     'Case, whole-word and regex options',

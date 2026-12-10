@@ -49,6 +49,10 @@ export interface WarCodeViewMessages {
   emptyCode: string;
   diffAdded: string;
   diffRemoved: string;
+  showUnchanged: string;
+  diffSummary: string;
+  tokensUnchanged: string;
+  tokensChanged: string;
   detected: string;
   linesOne: string;
   formatWhenComplete: string;
@@ -107,6 +111,10 @@ const en: WarCodeViewMessages = {
   emptyCode: 'No code to show.',
   diffAdded: 'Added line',
   diffRemoved: 'Removed line',
+  showUnchanged: 'Show {n} unchanged lines',
+  diffSummary: '{added} added, {removed} removed',
+  tokensUnchanged: 'Tokens unchanged (only spacing and letter case differ)',
+  tokensChanged: 'Tokens changed',
   detected: 'Language detected: {language}',
   linesOne: '1 line',
   formatWhenComplete: 'Available when the code is complete',
@@ -166,6 +174,10 @@ const es: WarCodeViewMessages = {
   emptyCode: 'No hay codigo que mostrar.',
   diffAdded: 'Linea agregada',
   diffRemoved: 'Linea eliminada',
+  showUnchanged: 'Mostrar {n} lineas sin cambios',
+  diffSummary: '{added} agregadas, {removed} eliminadas',
+  tokensUnchanged: 'Tokens sin cambios (solo difieren espacios y mayusculas)',
+  tokensChanged: 'Tokens cambiados',
   detected: 'Lenguaje detectado: {language}',
   linesOne: '1 linea',
   formatWhenComplete: 'Disponible cuando el codigo esta completo',
