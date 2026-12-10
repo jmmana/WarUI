@@ -111,12 +111,32 @@ export function publicTypeImport(element: ElementModel): string {
           ...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? []),
         ].sort()
       : [];
+  // WarDockManager types are named WarDock*; layout types come from core as Dock*.
+  const dockComponentTypes =
+    prefix === 'WarDockManager'
+      ? [
+          ...new Set(
+            (source.match(/\bWarDock(?!Manager)[A-Z][A-Za-z0-9_]*\b/g) ?? []).filter(
+              (name) => !componentTypes.includes(name),
+            ),
+          ),
+        ].sort()
+      : [];
+  componentTypes.push(...dockComponentTypes);
+  componentTypes.sort();
+  const dockTypes =
+    prefix === 'WarDockManager'
+      ? [...new Set(source.match(/\bDock[A-Z][A-Za-z0-9_]*\b/g) ?? [])].sort()
+      : [];
   return [
     componentTypes.length
       ? `import type { ${componentTypes.join(', ')} } from '@warlockcode/warui';`
       : '',
     diagramTypes.length
       ? `import type { ${diagramTypes.join(', ')} } from '@warlockcode/warui-core';`
+      : '',
+    dockTypes.length
+      ? `import type { ${dockTypes.join(', ')} } from '@warlockcode/warui-core';`
       : '',
   ]
     .filter(Boolean)
