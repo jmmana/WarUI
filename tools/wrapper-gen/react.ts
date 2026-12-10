@@ -4,14 +4,32 @@ import {
   type ElementModel,
 } from './model.ts';
 
+/** Elements whose React wrapper reports the text through onValueChange. */
+const VALUE_CHANGE_EVENTS: Readonly<Record<string, string>> = {
+  'war-text-area': 'war-change',
+};
+
 /** Generates a React wrapper whose public surface comes from the manifest. */
-export function renderReact(element: ElementModel): string {
+export function renderReact(source: ElementModel): string {
+  const element: ElementModel = VALUE_CHANGE_EVENTS[source.tag]
+    ? {
+        ...source,
+        events: source.events.filter(
+          ({ callback }) => callback !== 'onValueChange',
+        ),
+      }
+    : source;
   const properties = element.properties.map(
     ({ name, type }) => `  ${name}?: ${type};`,
   );
   const events = element.events.map(
     ({ callback, type }) => `  ${callback}?: (event: ${type}) => void;`,
   );
+  const valueEvent = VALUE_CHANGE_EVENTS[element.tag];
+  if (valueEvent)
+    events.push(
+      `  /** Called with the new text on every edit, for controlled forms. */\n  onValueChange?: (value: string) => void;`,
+    );
   const slots = element.slots
     .filter((name) => name !== '' && name !== 'default')
     .map((name) => ({
@@ -25,6 +43,7 @@ export function renderReact(element: ElementModel): string {
   const keys = [
     ...element.properties.map(({ name }) => name),
     ...element.events.map(({ callback }) => callback),
+    ...(valueEvent ? ['onValueChange'] : []),
     ...slots.map(({ prop }) => prop),
   ];
   const omitted =
@@ -57,19 +76,27 @@ export function renderReact(element: ElementModel): string {
       return `      const handle${callback} = (event: Event) => {\n        ${callback}?.(${argument});${valueSync}\n      };\n      node.addEventListener(${JSON.stringify(name)}, handle${callback});`;
     })
     .join('\n');
-  const cleanup = element.events
-    .map(
+  const valueListener = valueEvent
+    ? `\n      const handleValueChange = (event: Event) => {\n        const detail = (event as CustomEvent<{ value?: string }>).detail;\n        onValueChange?.(detail?.value ?? node.value ?? '');\n      };\n      node.addEventListener(${JSON.stringify(valueEvent)}, handleValueChange);`
+    : '';
+  const cleanup = [
+    ...(valueEvent
+      ? [
+          `        node.removeEventListener(${JSON.stringify(valueEvent)}, handleValueChange);`,
+        ]
+      : []),
+    ...element.events.map(
       ({ name, callback }) =>
         `        node.removeEventListener(${JSON.stringify(name)}, handle${callback});`,
-    )
-    .join('\n');
+    ),
+  ].join('\n');
   const slotChildren = slots
     .map(
       ({ name, prop }) =>
         `      ${prop} !== undefined ? createElement('span', { slot: ${JSON.stringify(name)}, style: { display: 'contents' } }, ${prop}) : null,`,
     )
     .join('\n');
-  const sync = [assign, listeners].filter(Boolean).join('\n');
+  const sync = [assign, listeners + valueListener].filter(Boolean).join('\n');
   const destructure =
     keys.length > 0
       ? `{ ${[...keys.map((key) => (key === 'for' ? 'for: forTarget' : key)), ...(slots.length > 0 ? ['children'] : [])].join(', ')}, ...attributes }`
