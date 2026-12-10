@@ -231,3 +231,4 @@ export {
 } from './labels.js';
 export * from './animation.js';
 export * from './i18n.js';
+export * from './label-text.js';

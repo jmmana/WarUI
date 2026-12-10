@@ -28,6 +28,7 @@ export interface DiagramLabElement extends DiagramExampleElement {
   };
   getToken(name: string): string;
   select(ids: readonly string[]): void;
+  getConnectorRoute?(id: string): { points?: { x: number; y: number }[] } | undefined;
 }
 
 export const lab = (element: HTMLElement): DiagramLabElement => element as DiagramLabElement;
