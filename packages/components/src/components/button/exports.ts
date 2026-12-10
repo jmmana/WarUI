@@ -41,7 +41,12 @@ export {
   type WarButtonContrastWarning,
   type WarButtonIntentPalette,
 } from './button-colors.js';
-export { BUTTON_INTENT_ICONS } from './button-icons.js';
+export {
+  BUTTON_INTENT_ICONS,
+  buttonIconCount,
+  hasButtonIcon,
+  registerButtonIcons,
+} from './button-icons.js';
 export {
   BUTTON_CONTENT_ALIGNS,
   BUTTON_DENSITIES,
@@ -79,6 +84,8 @@ export {
   type WarButtonA11yIssue,
   type WarButtonContrastResult,
   expectButtonState,
+  clickWarButtonAndAwaitIdle,
+  type WarButtonLoadingFlow,
   verifyWarButtonToggle,
   type WarButtonToggleCheck,
   findWarButton,
@@ -86,10 +93,14 @@ export {
   waitForButtonIdle,
 } from './button-testing.js';
 export {
+  buildThemeCss,
   delegateWarButtons,
+  warTailwindPreset,
   warTokens,
   warVar,
   type WarButtonTokenPath,
+  type WarButtonThemeDefinition,
+  type WarTailwindPreset,
 } from './button-tooling.js';
 export {
   BUTTON_STRINGS,
