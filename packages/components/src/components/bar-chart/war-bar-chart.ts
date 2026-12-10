@@ -233,6 +233,7 @@ import type {
   WarBarChartLegendItem,
   WarBarChartCategoryAxis,
   WarBarChartDataLabels,
+  WarBarChartLabelStyle,
   WarBarChartStackLabels,
   WarBarChartPadding,
   WarBarChartValueAxis,
@@ -3810,7 +3811,10 @@ export class WarBarChart extends WarElement {
     const position = this.legend && this.legendOptions.position;
     if (position) this.dataset.legend = position;
     else delete this.dataset.legend;
-    paintContrast(this.renderRoot, this.dataLabels?.minContrastRatio);
+    paintContrast(
+      this.renderRoot,
+      this.dataLabels?.contrastTarget ?? this.dataLabels?.minContrastRatio,
+    );
     const hit = JSON.stringify(this.limitHits);
     if (hit !== this.limited) {
       this.limited = hit;
@@ -4420,7 +4424,11 @@ export class WarBarChart extends WarElement {
   }
 
   /** Chart options overridden by the series and then by the datum. */
-  private labelOptions(shape: BarShape): WarBarChartDataLabels | undefined {
+  private labelOptions(
+    shape: BarShape,
+  ):
+    | (Omit<WarBarChartDataLabels, 'style'> & { style?: WarBarChartLabelStyle })
+    | undefined {
     const series = this.seriesList[shape.series]?.dataLabels;
     const own = (shape.datum as { dataLabels?: WarBarChartDataLabels } | null)
       ?.dataLabels;
@@ -4430,13 +4438,40 @@ export class WarBarChart extends WarElement {
       series === true ? undefined : series,
       own,
     ].reduce<WarBarChartDataLabels | undefined>(
-      (base, next) =>
-        next
-          ? { ...base, ...next, style: { ...base?.style, ...next.style } }
-          : base,
+      (base, next) => {
+        if (!next) return base;
+        const fn = typeof next.style === 'function' ? next.style : undefined;
+        const flat = typeof next.style === 'function' ? undefined : next.style;
+        const baseFlat =
+          typeof base?.style === 'function' ? undefined : base?.style;
+        return {
+          ...base,
+          ...next,
+          style: fn ?? { ...baseFlat, ...flat },
+        };
+      },
       this.showValues || this.dataLabels ? {} : undefined,
     );
-    return merged?.enabled === false ? undefined : merged;
+    if (merged && typeof merged.style === 'function') {
+      const own = merged.style(shape.datum, {
+        value: shape.value,
+        series: this.seriesLabel(shape.series),
+        category: this.categoryText(shape.category),
+      });
+      merged.style = own ?? {};
+    }
+    if (merged?.autoContrast !== undefined) {
+      const flat = (merged.style ?? {}) as WarBarChartLabelStyle;
+      merged.style =
+        merged.autoContrast && !flat.color ? { ...flat, color: 'auto' } : flat;
+    }
+    return merged?.enabled === false
+      ? undefined
+      : (merged as
+          | (Omit<WarBarChartDataLabels, 'style'> & {
+              style?: WarBarChartLabelStyle;
+            })
+          | undefined);
   }
 
   private labelText(

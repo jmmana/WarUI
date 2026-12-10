@@ -185,6 +185,14 @@ export interface WarBarChartBaselineLine {
   dash?: string;
 }
 
+export interface WarBarChartLabelStyle {
+  fontSize?: string;
+  fontWeight?: string;
+  /** `auto` picks the theme color that contrasts best with the bar. */
+  color?: string;
+  background?: string;
+}
+
 export interface WarBarChartDataLabels {
   /** `count` rolls the number from the old value, `position` slides the label. */
   animate?: 'count' | 'position' | 'none';
@@ -231,13 +239,17 @@ export interface WarBarChartDataLabels {
     /** Share of the stack, or of the series when not stacked. */
     percent: number;
   }) => string | string[];
-  style?: {
-    fontSize?: string;
-    fontWeight?: string;
-    /** `auto` picks the theme color that contrasts best with the bar. */
-    color?: string;
-    background?: string;
-  };
+  /** Per-label look; a function receives the datum and returns overrides for that label. */
+  style?:
+    | WarBarChartLabelStyle
+    | ((
+        datum: unknown,
+        context: { value: number; series: string; category: string },
+      ) => WarBarChartLabelStyle | undefined);
+  /** Picks the label color that contrasts best with its bar. Same as `style.color: 'auto'`. */
+  autoContrast?: boolean;
+  /** Contrast ratio the labels aim for (4.5 or 7). Same as `minContrastRatio`. */
+  contrastTarget?: number;
   /** Hide the labels of bars shorter than this, in pixels. */
   minBarLength?: number;
   rotation?: number;
