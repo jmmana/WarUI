@@ -82,3 +82,9 @@ export {
 export { createManualClock } from './bar-chart-motion.js';
 export type { ManualClock } from './bar-chart-motion.js';
 export type { WarBarChartCoerce } from './bar-chart-data.js';
+export { CellChartList } from './bar-chart-cells.js';
+export type {
+  CellChartOptions,
+  CellChartParams,
+  CellChartRender,
+} from './bar-chart-cells.js';
