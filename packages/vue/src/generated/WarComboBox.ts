@@ -140,7 +140,7 @@ type NativeElement = HTMLElement & {
   frameBudgetMs?: number;
   chunkSize?: number;
   filterWorker?: boolean;
-  workerFactory?: (() => WorkerLike) | undefined;
+  workerFactory?: (() => Worker) | undefined;
   autoItemHeight?: boolean;
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
@@ -496,7 +496,7 @@ export const WarComboBox = defineComponent({
     chunkSize: Number,
     filterWorker: { type: Boolean, default: undefined },
     workerFactory: {
-      type: null as unknown as PropType<(() => WorkerLike) | undefined>,
+      type: null as unknown as PropType<(() => Worker) | undefined>,
     },
     autoItemHeight: { type: Boolean, default: undefined },
     estimatedItemHeight: Number,

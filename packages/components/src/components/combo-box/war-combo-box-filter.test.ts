@@ -188,7 +188,7 @@ it('COMB-A11-F10 the combo box filters in the worker and falls back on failure',
   const box = await make((b) => {
     b.options = cities;
     b.filterWorker = true;
-    b.workerFactory = () => fake;
+    b.workerFactory = () => fake as unknown as Worker;
     b.addEventListener('war-worker-error', (e) =>
       errors.push((e as CustomEvent<{ message: string }>).detail.message),
     );

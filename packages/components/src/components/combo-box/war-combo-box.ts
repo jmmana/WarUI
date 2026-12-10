@@ -33,7 +33,6 @@ import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
 import type { TreeRow } from '@warlockcode/warui-core';
 import { FastFilter, type FastConfig } from './combo-fast.js';
-import type { WorkerLike } from './combo-filter.js';
 import { RowLayout, rowsOf, type VirtualRow } from './combo-virtual.js';
 import {
   applyClassNames,
@@ -562,7 +561,7 @@ export class WarComboBox extends WarAutocomplete {
   declare chunkSize: number;
   /** Filters in a Web Worker. Needs `workerFactory`. */
   declare filterWorker: boolean;
-  declare workerFactory: (() => WorkerLike) | undefined;
+  declare workerFactory: (() => Worker) | undefined;
   /** Virtual rows take their natural height and are measured after rendering. */
   declare autoItemHeight: boolean;
   /** Height used for rows that are not measured yet. Defaults to `itemHeight`. */

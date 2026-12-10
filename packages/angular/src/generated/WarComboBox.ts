@@ -145,7 +145,7 @@ type NativeElement = HTMLElement & {
   frameBudgetMs?: number;
   chunkSize?: number;
   filterWorker?: boolean;
-  workerFactory?: (() => WorkerLike) | undefined;
+  workerFactory?: (() => Worker) | undefined;
   autoItemHeight?: boolean;
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
@@ -440,7 +440,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly frameBudgetMs = input<number>();
   readonly chunkSize = input<number>();
   readonly filterWorker = input<boolean>();
-  readonly workerFactory = input<(() => WorkerLike) | undefined>();
+  readonly workerFactory = input<(() => Worker) | undefined>();
   readonly autoItemHeight = input<boolean>();
   readonly estimatedItemHeight = input<number>();
   readonly estimateItemHeight = input<

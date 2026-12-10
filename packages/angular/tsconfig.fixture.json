@@ -10,6 +10,7 @@
     "src/generated/WarFixture.ts",
     "src/generated/WarTabs.ts",
     "src/generated/WarAlertDialog.ts",
-    "src/generated/WarModal.ts"
+    "src/generated/WarModal.ts",
+    "src/generated/WarComboBox.ts"
   ]
 }

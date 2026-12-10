@@ -72,3 +72,31 @@ export {
   registeredComboBoxes,
   type DefineOptions,
 } from './combo-coexist.js';
+export {
+  createWarComboBox,
+  type HeadlessConfig,
+  type HeadlessOption,
+  type HeadlessState,
+  type WarComboBoxCore,
+} from './combo-headless.js';
+export {
+  typedComboBox,
+  type InferValue,
+  type ItemRenderContext,
+  type WarComboBoxHandle,
+  type WarComboBoxProps,
+} from './combo-types.js';
+export {
+  bindComboBox,
+  comboBox,
+  createWarComboBoxSignals,
+  type BindingHandlers,
+  type BindingParams,
+  type ComboElement,
+  type CreateSignal,
+} from './combo-bindings.js';
+export {
+  optionsFromTransferOrLoader,
+  readTransfer,
+  writeTransfer,
+} from './combo-transfer.js';
