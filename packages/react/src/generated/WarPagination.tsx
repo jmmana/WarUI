@@ -2,6 +2,7 @@
 import '@warlockcode/warui/components/pagination/war-pagination';
 import type {
   WarPaginationBeforeChange,
+  WarPaginationBigNumeric,
   WarPaginationBreakpoint,
   WarPaginationClampPolicy,
   WarPaginationController,
@@ -137,9 +138,9 @@ type NativeElement = HTMLElement & {
   minPageSize?: number;
   maxCursorHistory?: number | undefined;
   numericMode?: 'number' | 'bigint';
-  bigTotal?: BigNumeric | undefined;
-  bigPage?: BigNumeric | undefined;
-  bigPageSize?: BigNumeric | undefined;
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
   controller?: WarPaginationController | undefined;
   retries?: number;
   retryDelay?: number;
@@ -407,9 +408,9 @@ export interface WarPaginationProps extends Omit<
   minPageSize?: number;
   maxCursorHistory?: number | undefined;
   numericMode?: 'number' | 'bigint';
-  bigTotal?: BigNumeric | undefined;
-  bigPage?: BigNumeric | undefined;
-  bigPageSize?: BigNumeric | undefined;
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
   controller?: WarPaginationController | undefined;
   retries?: number;
   retryDelay?: number;

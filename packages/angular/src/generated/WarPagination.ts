@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import type {
   WarPaginationBeforeChange,
+  WarPaginationBigNumeric,
   WarPaginationBreakpoint,
   WarPaginationClampPolicy,
   WarPaginationController,
@@ -136,9 +137,9 @@ type NativeElement = HTMLElement & {
   minPageSize?: number;
   maxCursorHistory?: number | undefined;
   numericMode?: 'number' | 'bigint';
-  bigTotal?: BigNumeric | undefined;
-  bigPage?: BigNumeric | undefined;
-  bigPageSize?: BigNumeric | undefined;
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
   controller?: WarPaginationController | undefined;
   retries?: number;
   retryDelay?: number;
@@ -313,9 +314,9 @@ export class WarPagination {
   readonly minPageSize = input<number>();
   readonly maxCursorHistory = input<number | undefined>();
   readonly numericMode = input<'number' | 'bigint'>();
-  readonly bigTotal = input<BigNumeric | undefined>();
-  readonly bigPage = input<BigNumeric | undefined>();
-  readonly bigPageSize = input<BigNumeric | undefined>();
+  readonly bigTotal = input<WarPaginationBigNumeric | undefined>();
+  readonly bigPage = input<WarPaginationBigNumeric | undefined>();
+  readonly bigPageSize = input<WarPaginationBigNumeric | undefined>();
   readonly controller = input<WarPaginationController | undefined>();
   readonly retries = input<number>();
   readonly retryDelay = input<number>();

@@ -113,6 +113,8 @@ const NAMES = {
   last: 'paginationLast',
 } as const;
 
+export type WarPaginationBigNumeric = BigNumeric;
+
 /**
  * Numbered page navigation.
  *
@@ -447,9 +449,9 @@ export class WarPagination extends WarElement {
   declare maxCursorHistory: number | undefined;
   /** `bigint` keeps totals beyond 2^53 exact through `bigTotal`. */
   declare numericMode: 'number' | 'bigint';
-  declare bigTotal: BigNumeric | undefined;
-  declare bigPage: BigNumeric | undefined;
-  declare bigPageSize: BigNumeric | undefined;
+  declare bigTotal: WarPaginationBigNumeric | undefined;
+  declare bigPage: WarPaginationBigNumeric | undefined;
+  declare bigPageSize: WarPaginationBigNumeric | undefined;
   /** A shared state holder that keeps several pagers in sync. */
   declare controller: WarPaginationController | undefined;
   declare retries: number;
