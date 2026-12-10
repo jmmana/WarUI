@@ -123,6 +123,7 @@ const icons: Record<WarToastType, string> = {
  * @csspart task-progress - Determinate task progress.
  * @csspart description - The secondary text.
  * @csspart action - The action button or link.
+ * @fires {CustomEvent<{theme:string}>} war-toast-theme-resolved - The theme in effect changed (for example the system switched to dark).
  * @fires {CustomEvent<{text:string,politeness:string,at:number,toastId?:string}>} war-toast-announce - Text was written to a live region.
  * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitized - HTML content lost pieces to the allowlist.
  * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitize-error - A custom sanitizer failed; the text is shown.
@@ -224,6 +225,12 @@ export class WarToaster extends WarElement {
     batchThreshold: { type: Number, attribute: 'batch-threshold' },
     batchTemplate: { type: String, attribute: 'batch-template' },
     liveUsed: { state: true },
+    theme: { type: String, reflect: true },
+    themeTransition: {
+      type: Boolean,
+      attribute: 'theme-transition',
+      reflect: true,
+    },
     politenessMap: { attribute: false },
     classNames: { attribute: false },
   };
@@ -231,421 +238,440 @@ export class WarToaster extends WarElement {
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
-      :host {
-        --_block: calc(
-          var(
-              --war-toaster-offset-block,
-              var(--war-toaster-offset, var(--war-space-md))
-            ) +
-            var(--war-toaster-safe-area-block, env(safe-area-inset-bottom, 0px))
-        );
-        --_inline: var(
-          --war-toaster-offset-inline,
-          var(--war-toaster-offset, var(--war-space-md))
-        );
-        position: fixed;
-        z-index: var(--war-toaster-z-index, 1100);
-        inset-block-end: var(--_block);
-        inset-inline-end: var(--_inline);
-        inline-size: min(24rem, calc(100vw - 2 * var(--war-space-md)));
-        pointer-events: none;
-      }
-      :host([position^='top']) {
-        --_block: calc(
-          var(
-              --war-toaster-offset-block,
-              var(--war-toaster-offset, var(--war-space-md))
-            ) +
-            var(--war-toaster-safe-area-block, env(safe-area-inset-top, 0px))
-        );
-        inset-block: var(--_block) auto;
-      }
-      :host([position^='middle']) {
-        inset-block: 50% auto;
-        translate: 0 -50%;
-      }
-      :host([position$='start']) {
-        inset-inline: var(--_inline) auto;
-      }
-      :host([position$='center']) {
-        inset-inline: 0;
-        margin-inline: auto;
-      }
-      :host([contained]) {
-        position: absolute;
-        inline-size: min(24rem, calc(100% - 2 * var(--war-space-md)));
-      }
-      :host(:popover-open) {
-        position: fixed;
-        inset: auto;
-        inset-block-end: var(--_block);
-        inset-inline-end: var(--_inline);
-        margin: 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        overflow: visible;
-      }
-      [part='region'] {
-        display: flex;
-        flex-direction: column;
-        gap: var(--war-toaster-gap, var(--war-space-sm));
-      }
-      :host([collapsed]) [part='region']:not(:hover, :focus-within) {
-        display: grid;
-        gap: 0;
-      }
-      :host([collapsed])
-        [part='region']:not(:hover, :focus-within)
+      /* Author CSS outside these layers always wins, whatever its specificity. */
+      @layer warui.reset, warui.structural, warui.theme, warui.components;
+      @layer warui.components {
+        :host {
+          --_block: calc(
+            var(
+                --war-toaster-offset-block,
+                var(--war-toaster-offset, var(--war-space-md))
+              ) +
+              var(
+                --war-toaster-safe-area-block,
+                env(safe-area-inset-bottom, 0px)
+              )
+          );
+          --_inline: var(
+            --war-toaster-offset-inline,
+            var(--war-toaster-offset, var(--war-space-md))
+          );
+          position: fixed;
+          z-index: var(--war-toaster-z-index, 1100);
+          inset-block-end: var(--_block);
+          inset-inline-end: var(--_inline);
+          inline-size: min(24rem, calc(100vw - 2 * var(--war-space-md)));
+          pointer-events: none;
+        }
+        :host([position^='top']) {
+          --_block: calc(
+            var(
+                --war-toaster-offset-block,
+                var(--war-toaster-offset, var(--war-space-md))
+              ) +
+              var(--war-toaster-safe-area-block, env(safe-area-inset-top, 0px))
+          );
+          inset-block: var(--_block) auto;
+        }
+        :host([position^='middle']) {
+          inset-block: 50% auto;
+          translate: 0 -50%;
+        }
+        :host([position$='start']) {
+          inset-inline: var(--_inline) auto;
+        }
+        :host([position$='center']) {
+          inset-inline: 0;
+          margin-inline: auto;
+        }
+        :host([contained]) {
+          position: absolute;
+          inline-size: min(24rem, calc(100% - 2 * var(--war-space-md)));
+        }
+        :host(:popover-open) {
+          position: fixed;
+          inset: auto;
+          inset-block-end: var(--_block);
+          inset-inline-end: var(--_inline);
+          margin: 0;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          overflow: visible;
+        }
+        [part='region'] {
+          display: flex;
+          flex-direction: column;
+          gap: var(--war-toaster-gap, var(--war-space-sm));
+        }
+        :host([collapsed]) [part='region']:not(:hover, :focus-within) {
+          display: grid;
+          gap: 0;
+        }
+        :host([collapsed])
+          [part='region']:not(:hover, :focus-within)
+          [part~='toast'] {
+          grid-area: 1 / 1;
+          translate: 0 calc(var(--depth) * -0.6rem);
+          scale: calc(1 - var(--depth) * 0.05) 1;
+          z-index: calc(10 - var(--depth));
+        }
+        :host([click-through]) [part~='toast'] {
+          pointer-events: none;
+        }
+        :host([click-through]) :is(button, input) {
+          pointer-events: auto;
+        }
+        .live {
+          position: absolute;
+          inline-size: 1px;
+          block-size: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+        [data-headless] {
+          background: none;
+          border: 0;
+          padding: 0;
+          box-shadow: none;
+          display: block;
+        }
+        [part='header'],
+        [part='footer'] {
+          font-size: var(--war-font-size-sm);
+        }
+        .actions {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: var(--war-space-sm);
+        }
+        :host([action-layout='stacked']) .actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        [data-variant='primary'] {
+          background: var(--war-color-on-surface);
+          color: var(--war-color-surface);
+        }
+        [data-variant='secondary'] {
+          border-color: transparent;
+          text-decoration: underline;
+        }
+        [data-variant='danger'] {
+          color: var(--war-color-danger);
+        }
+        [part='error'] {
+          color: var(--war-color-danger);
+          font-size: var(--war-font-size-sm);
+        }
+        form {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--war-space-sm);
+          margin-block-start: var(--war-space-sm);
+        }
+        [part='input'] {
+          flex: 1;
+          min-inline-size: 8rem;
+          font: inherit;
+          color: inherit;
+          background: var(--war-color-surface);
+          border: var(--war-border-width) solid currentColor;
+          border-radius: var(--war-radius-md);
+          padding-inline: var(--war-space-sm);
+        }
+        [data-close='hover']:not(:hover, :focus-within) [part='close'] {
+          opacity: 0;
+        }
+        [part='title'],
+        [part='description'] {
+          overflow-wrap: anywhere;
+          min-inline-size: 0;
+        }
+        [part='region']:lang(ja),
+        [part='region']:lang(zh),
+        [part='region']:lang(ko) {
+          line-break: strict;
+          word-break: keep-all;
+        }
+        [part='progress'] {
+          font-size: var(--war-font-size-sm);
+        }
+        [data-progress='bar'] {
+          position: absolute;
+          inset-inline-start: 0;
+          inset-block-end: 0;
+          block-size: 0.25rem;
+          background: var(--tone);
+        }
+        [data-progress='ring'] {
+          inline-size: 1rem;
+          block-size: 1rem;
+          border-radius: 50%;
+          background: conic-gradient(
+            var(--tone) calc(var(--left) * 1%),
+            transparent 0
+          );
+          flex: none;
+        }
+        [data-paused][part='progress'] {
+          opacity: 0.45;
+        }
         [part~='toast'] {
-        grid-area: 1 / 1;
-        translate: 0 calc(var(--depth) * -0.6rem);
-        scale: calc(1 - var(--depth) * 0.05) 1;
-        z-index: calc(10 - var(--depth));
-      }
-      :host([click-through]) [part~='toast'] {
-        pointer-events: none;
-      }
-      :host([click-through]) :is(button, input) {
-        pointer-events: auto;
-      }
-      .live {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-      [data-headless] {
-        background: none;
-        border: 0;
-        padding: 0;
-        box-shadow: none;
-        display: block;
-      }
-      [part='header'],
-      [part='footer'] {
-        font-size: var(--war-font-size-sm);
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--war-space-sm);
-      }
-      :host([action-layout='stacked']) .actions {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      [data-variant='primary'] {
-        background: var(--war-color-on-surface);
-        color: var(--war-color-surface);
-      }
-      [data-variant='secondary'] {
-        border-color: transparent;
-        text-decoration: underline;
-      }
-      [data-variant='danger'] {
-        color: var(--war-color-danger);
-      }
-      [part='error'] {
-        color: var(--war-color-danger);
-        font-size: var(--war-font-size-sm);
-      }
-      form {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--war-space-sm);
-        margin-block-start: var(--war-space-sm);
-      }
-      [part='input'] {
-        flex: 1;
-        min-inline-size: 8rem;
-        font: inherit;
-        color: inherit;
-        background: var(--war-color-surface);
-        border: var(--war-border-width) solid currentColor;
-        border-radius: var(--war-radius-md);
-        padding-inline: var(--war-space-sm);
-      }
-      [data-close='hover']:not(:hover, :focus-within) [part='close'] {
-        opacity: 0;
-      }
-      [part='title'],
-      [part='description'] {
-        overflow-wrap: anywhere;
-        min-inline-size: 0;
-      }
-      [part='region']:lang(ja),
-      [part='region']:lang(zh),
-      [part='region']:lang(ko) {
-        line-break: strict;
-        word-break: keep-all;
-      }
-      [part='progress'] {
-        font-size: var(--war-font-size-sm);
-      }
-      [data-progress='bar'] {
-        position: absolute;
-        inset-inline-start: 0;
-        inset-block-end: 0;
-        block-size: 0.25rem;
-        background: var(--tone);
-      }
-      [data-progress='ring'] {
-        inline-size: 1rem;
-        block-size: 1rem;
-        border-radius: 50%;
-        background: conic-gradient(
-          var(--tone) calc(var(--left) * 1%),
-          transparent 0
-        );
-        flex: none;
-      }
-      [data-paused][part='progress'] {
-        opacity: 0.45;
-      }
-      [part~='toast'] {
-        --_x: 0px;
-        --_y: 0.5rem;
-        --_scale: 1;
-        pointer-events: auto;
-        position: relative;
-        display: flex;
-        align-items: flex-start;
-        gap: var(--war-space-sm);
-        transition:
-          opacity var(--war-toast-duration-enter, 150ms)
-            var(--war-toast-easing-enter, ease),
-          translate var(--war-toast-duration-enter, 150ms)
-            var(--war-toast-easing-enter, ease),
-          scale var(--war-toast-duration-enter, 150ms)
-            var(--war-toast-easing-enter, ease);
-      }
-      :host(:not([unstyled])) [part~='toast'] {
-        --tone: var(--war-toast-accent, var(--war-color-on-surface));
-        padding: var(--war-toast-padding, var(--war-space-md));
-        font-family: var(--war-toast-font-family, inherit);
-        background: var(--war-toast-bg, var(--war-color-surface));
-        color: var(--war-toast-fg, var(--war-color-on-surface));
-        border: var(--war-border-width) solid var(--tone);
-        border-inline-start-width: 0.3rem;
-        border-radius: var(--war-toast-radius, var(--war-radius-md));
-        box-shadow: var(--war-toast-shadow, var(--war-elevation-md));
-      }
-      :host(:not([unstyled])) [data-type='info'] {
-        --tone: var(--war-toast-info-accent, var(--war-color-info));
-      }
-      :host(:not([unstyled])) [data-type='success'] {
-        --tone: var(--war-toast-success-accent, var(--war-color-success));
-      }
-      :host(:not([unstyled])) [data-type='warning'] {
-        --tone: var(--war-toast-warning-accent, var(--war-color-warning));
-      }
-      :host(:not([unstyled])) [data-type='error'] {
-        --tone: var(--war-toast-error-accent, var(--war-color-danger));
-      }
-      [data-variant-style='subtle'] {
-        background: color-mix(
-          in srgb,
-          var(--tone) 12%,
-          var(--war-color-surface)
-        );
-        border-color: transparent;
-      }
-      [data-variant-style='outlined'] {
-        background: transparent;
-        box-shadow: none;
-      }
-      [data-variant-style='filled'] {
-        background: var(--tone);
-        color: var(--war-color-surface);
-      }
-      [part='avatar'] {
-        flex: none;
-        inline-size: 2rem;
-        block-size: 2rem;
-        border-radius: 50%;
-        object-fit: cover;
-        overflow: hidden;
-      }
-      [data-lines]:not([data-expanded]) [part='description'] {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        -webkit-line-clamp: var(--_lines);
-        line-clamp: var(--_lines);
-      }
-      [data-lines='1'] {
-        --_lines: 1;
-      }
-      [data-lines='2'] {
-        --_lines: 2;
-      }
-      [data-lines='3'] {
-        --_lines: 3;
-      }
-      [data-lines='4'] {
-        --_lines: 4;
-      }
-      [data-lines='5'] {
-        --_lines: 5;
-      }
-      [data-lines='6'] {
-        --_lines: 6;
-      }
-      [part='expand'] {
-        margin-block-start: var(--war-space-xs, 0.25rem);
-      }
-      [part='task-progress'] {
-        display: block;
-        inline-size: 100%;
-        block-size: 0.375rem;
-        margin-block-start: var(--war-space-xs, 0.25rem);
-        accent-color: var(--tone);
-      }
-      [part='title'] {
-        font-weight: var(--war-toast-title-font-weight, inherit);
-      }
-      :host([size='sm']) [part~='toast'] {
-        font-size: var(--war-font-size-sm);
-      }
-      :host([size='lg']) [part~='toast'] {
-        font-size: var(--war-font-size-lg, 1.125rem);
-      }
-      :host([size='lg']) {
-        inline-size: min(30rem, calc(100vw - 2 * var(--war-space-md)));
-      }
-      :host([size='sm']) {
-        inline-size: min(18rem, calc(100vw - 2 * var(--war-space-md)));
-      }
-      :host([density='compact']:not([unstyled])) [part~='toast'] {
-        padding: var(--war-space-xs, 0.25rem) var(--war-space-sm);
-      }
-      :host([density='spacious']:not([unstyled])) [part~='toast'] {
-        padding: var(--war-space-lg, 1.5rem);
-      }
-      :host([position^='top']) [part~='toast'] {
-        --_y: -0.5rem;
-      }
-      :host([position$='end']) [part~='toast'] {
-        --_x: 100%;
-        --_y: 0px;
-      }
-      :host([position$='start']) [part~='toast'] {
-        --_x: -100%;
-        --_y: 0px;
-      }
-      :host([position$='end']) [part~='toast']:dir(rtl) {
-        --_x: -100%;
-      }
-      :host([position$='start']) [part~='toast']:dir(rtl) {
-        --_x: 100%;
-      }
-      :host([transition='fade']) [part~='toast'],
-      :host([transition='scale']) [part~='toast'],
-      :host([transition='none']) [part~='toast'] {
-        --_x: 0px;
-        --_y: 0px;
-      }
-      :host([transition='scale']) [part~='toast'] {
-        --_scale: 0.8;
-      }
-      [data-state='exiting'] {
-        opacity: 0;
-        translate: var(--_x) var(--_y);
-        scale: var(--_scale);
-        transition-duration: var(--war-toast-duration-exit, 150ms);
-        transition-timing-function: var(--war-toast-easing-exit, ease);
-      }
-      :host([exit-transition='fade']) [data-state='exiting'] {
-        translate: none;
-        scale: 1;
-      }
-      :host([exit-transition='scale']) [data-state='exiting'] {
-        translate: none;
-        scale: 0.8;
-      }
-      @starting-style {
-        [part~='toast'] {
+          --_x: 0px;
+          --_y: 0.5rem;
+          --_scale: 1;
+          pointer-events: auto;
+          position: relative;
+          display: flex;
+          align-items: flex-start;
+          gap: var(--war-space-sm);
+          transition:
+            opacity var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            translate var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            scale var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease);
+        }
+        :host(:not([unstyled])) [part~='toast'] {
+          --tone: var(--war-toast-accent, var(--war-color-on-surface));
+          padding: var(--war-toast-padding, var(--war-space-md));
+          font-family: var(--war-toast-font-family, inherit);
+          background: var(--war-toast-bg, var(--war-color-surface));
+          color: var(--war-toast-fg, var(--war-color-on-surface));
+          border: var(--war-border-width) solid var(--tone);
+          border-inline-start-width: 0.3rem;
+          border-radius: var(--war-toast-radius, var(--war-radius-md));
+          box-shadow: var(--war-toast-shadow, var(--war-elevation-md));
+        }
+        :host(:not([unstyled])) [data-type='info'] {
+          --tone: var(--war-toast-info-accent, var(--war-color-info));
+        }
+        :host(:not([unstyled])) [data-type='success'] {
+          --tone: var(--war-toast-success-accent, var(--war-color-success));
+        }
+        :host(:not([unstyled])) [data-type='warning'] {
+          --tone: var(--war-toast-warning-accent, var(--war-color-warning));
+        }
+        :host(:not([unstyled])) [data-type='error'] {
+          --tone: var(--war-toast-error-accent, var(--war-color-danger));
+        }
+        [data-variant-style='subtle'] {
+          background: color-mix(
+            in srgb,
+            var(--tone) 12%,
+            var(--war-color-surface)
+          );
+          border-color: transparent;
+        }
+        [data-variant-style='outlined'] {
+          background: transparent;
+          box-shadow: none;
+        }
+        [data-variant-style='filled'] {
+          background: var(--tone);
+          color: var(--war-color-surface);
+        }
+        [part='avatar'] {
+          flex: none;
+          inline-size: 2rem;
+          block-size: 2rem;
+          border-radius: 50%;
+          object-fit: cover;
+          overflow: hidden;
+        }
+        [data-lines]:not([data-expanded]) [part='description'] {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          -webkit-line-clamp: var(--_lines);
+          line-clamp: var(--_lines);
+        }
+        [data-lines='1'] {
+          --_lines: 1;
+        }
+        [data-lines='2'] {
+          --_lines: 2;
+        }
+        [data-lines='3'] {
+          --_lines: 3;
+        }
+        [data-lines='4'] {
+          --_lines: 4;
+        }
+        [data-lines='5'] {
+          --_lines: 5;
+        }
+        [data-lines='6'] {
+          --_lines: 6;
+        }
+        [part='expand'] {
+          margin-block-start: var(--war-space-xs, 0.25rem);
+        }
+        [part='task-progress'] {
+          display: block;
+          inline-size: 100%;
+          block-size: 0.375rem;
+          margin-block-start: var(--war-space-xs, 0.25rem);
+          accent-color: var(--tone);
+        }
+        [part='title'] {
+          font-weight: var(--war-toast-title-font-weight, inherit);
+        }
+        :host([size='sm']) [part~='toast'] {
+          font-size: var(--war-font-size-sm);
+        }
+        :host([size='lg']) [part~='toast'] {
+          font-size: var(--war-font-size-lg, 1.125rem);
+        }
+        :host([size='lg']) {
+          inline-size: min(30rem, calc(100vw - 2 * var(--war-space-md)));
+        }
+        :host([size='sm']) {
+          inline-size: min(18rem, calc(100vw - 2 * var(--war-space-md)));
+        }
+        :host([density='compact']:not([unstyled])) [part~='toast'] {
+          padding: var(--war-space-xs, 0.25rem) var(--war-space-sm);
+        }
+        :host([density='spacious']:not([unstyled])) [part~='toast'] {
+          padding: var(--war-space-lg, 1.5rem);
+        }
+        :host([position^='top']) [part~='toast'] {
+          --_y: -0.5rem;
+        }
+        :host([position$='end']) [part~='toast'] {
+          --_x: 100%;
+          --_y: 0px;
+        }
+        :host([position$='start']) [part~='toast'] {
+          --_x: -100%;
+          --_y: 0px;
+        }
+        :host([position$='end']) [part~='toast']:dir(rtl) {
+          --_x: -100%;
+        }
+        :host([position$='start']) [part~='toast']:dir(rtl) {
+          --_x: 100%;
+        }
+        :host([theme-transition]) [part~='toast'] {
+          transition:
+            opacity var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            translate var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            scale var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            background-color var(--war-toast-duration-theme, 200ms) ease,
+            color var(--war-toast-duration-theme, 200ms) ease,
+            border-color var(--war-toast-duration-theme, 200ms) ease;
+        }
+        :host([transition='fade']) [part~='toast'],
+        :host([transition='scale']) [part~='toast'],
+        :host([transition='none']) [part~='toast'] {
+          --_x: 0px;
+          --_y: 0px;
+        }
+        :host([transition='scale']) [part~='toast'] {
+          --_scale: 0.8;
+        }
+        [data-state='exiting'] {
           opacity: 0;
           translate: var(--_x) var(--_y);
           scale: var(--_scale);
+          transition-duration: var(--war-toast-duration-exit, 150ms);
+          transition-timing-function: var(--war-toast-easing-exit, ease);
         }
-      }
-      :host([transition='none']) [part~='toast'],
-      :host([motion='reduce']) [part~='toast'] {
-        transition: none;
-      }
-      :host([swipe]) [part~='toast'] {
-        touch-action: none;
-      }
-      [part~='toast'][data-swiping] {
-        transition: none;
-      }
-      :focus-visible {
-        outline: 2px solid
-          var(--war-toast-focus-ring-color, var(--war-color-focus));
-        outline-offset: 2px;
-      }
-      @media (forced-colors: active) {
-        [part~='toast'] {
-          border: 2px solid CanvasText;
+        :host([exit-transition='fade']) [data-state='exiting'] {
+          translate: none;
+          scale: 1;
         }
-      }
-      [part='icon'] {
-        color: var(--tone);
-      }
-      [data-type='loading'] [part='icon'] {
-        display: inline-block;
-        animation: spin 1s linear infinite;
-      }
-      @keyframes spin {
-        to {
-          rotate: 360deg;
+        :host([exit-transition='scale']) [data-state='exiting'] {
+          translate: none;
+          scale: 0.8;
         }
-      }
-      .body {
-        flex: 1;
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
-      }
-      [part='description'] {
-        font-size: var(
-          --war-toast-description-font-size,
-          var(--war-font-size-sm)
-        );
-      }
-      .severity {
-        font-weight: bold;
-        margin-inline-end: 0.25em;
-      }
-      button,
-      a[part='action'] {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        text-decoration: none;
-        padding-inline: var(--war-space-sm);
-        box-sizing: border-box;
-        font: inherit;
-        color: inherit;
-        background: transparent;
-        border: var(--war-border-width) solid currentColor;
-        border-radius: var(--war-radius-md);
-        cursor: pointer;
-        min-block-size: 1.75rem;
-        min-inline-size: 1.75rem;
-      }
-      [part='close'] {
-        border-color: transparent;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        :host(:not([motion='full'])) [part~='toast'],
-        :host(:not([motion='full'])) [data-type='loading'] [part='icon'] {
+        @starting-style {
+          [part~='toast'] {
+            opacity: 0;
+            translate: var(--_x) var(--_y);
+            scale: var(--_scale);
+          }
+        }
+        :host([transition='none']) [part~='toast'],
+        :host([motion='reduce']) [part~='toast'] {
           transition: none;
-          animation: none;
+        }
+        :host([swipe]) [part~='toast'] {
+          touch-action: none;
+        }
+        [part~='toast'][data-swiping] {
+          transition: none;
+        }
+        :focus-visible {
+          outline: 2px solid
+            var(--war-toast-focus-ring-color, var(--war-color-focus));
+          outline-offset: 2px;
+        }
+        @media (forced-colors: active) {
+          [part~='toast'] {
+            border: 2px solid CanvasText;
+          }
+        }
+        [part='icon'] {
+          color: var(--tone);
+        }
+        [data-type='loading'] [part='icon'] {
+          display: inline-block;
+          animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+          to {
+            rotate: 360deg;
+          }
+        }
+        .body {
+          flex: 1;
+          min-inline-size: 0;
+          overflow-wrap: anywhere;
+        }
+        [part='description'] {
+          font-size: var(
+            --war-toast-description-font-size,
+            var(--war-font-size-sm)
+          );
+        }
+        .severity {
+          font-weight: bold;
+          margin-inline-end: 0.25em;
+        }
+        button,
+        a[part='action'] {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          text-decoration: none;
+          padding-inline: var(--war-space-sm);
+          box-sizing: border-box;
+          font: inherit;
+          color: inherit;
+          background: transparent;
+          border: var(--war-border-width) solid currentColor;
+          border-radius: var(--war-radius-md);
+          cursor: pointer;
+          min-block-size: 1.75rem;
+          min-inline-size: 1.75rem;
+        }
+        [part='close'] {
+          border-color: transparent;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          :host(:not([motion='full'])) [part~='toast'],
+          :host(:not([motion='full'])) [data-type='loading'] [part='icon'] {
+            transition: none;
+            animation: none;
+          }
         }
       }
     `,
@@ -725,6 +751,15 @@ export class WarToaster extends WarElement {
   declare batchThreshold: number | undefined;
   declare batchTemplate: string | undefined;
   declare liveUsed: boolean;
+  /**
+   * `light`, `dark` or `high-contrast` pin the theme on this toaster through
+   * `data-war-theme`; `auto` (default) follows the page and the system
+   * (prefers-color-scheme and prefers-contrast).
+   */
+  declare theme: string;
+  /** Crossfade colours when the theme changes. */
+  declare themeTransition: boolean;
+  private resolved = '';
   declare politenessMap: WarToasterPoliteness | undefined;
   declare classNames: WarToasterClassNames | undefined;
 
@@ -769,6 +804,8 @@ export class WarToaster extends WarElement {
     this.unstyled = false;
     this.severityLabel = false;
     this.liveRegions = 'off';
+    this.theme = 'auto';
+    this.themeTransition = false;
     this.liveUsed = false;
   }
 
@@ -780,6 +817,17 @@ export class WarToaster extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.bind();
+    const system = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)']
+      .map((query) =>
+        typeof matchMedia === 'function' ? matchMedia(query) : undefined,
+      )
+      .filter((media): media is MediaQueryList => media !== undefined);
+    const onSystem = () => this.applyTheme();
+    for (const media of system) media.addEventListener?.('change', onSystem);
+    this.disposables.add(() => {
+      for (const media of system)
+        media.removeEventListener?.('change', onSystem);
+    });
     const doc = this.ownerDocument;
     const visibility = () => {
       if (this.noPauseOnPageHidden) return;
@@ -917,7 +965,32 @@ export class WarToaster extends WarElement {
     this.bound = undefined;
   }
 
+  /** Changes the theme at runtime; toasts and timers are not touched. */
+  setTheme(theme: string): void {
+    this.theme = theme;
+  }
+
+  /** The theme in effect, with `auto` resolved from the system settings. */
+  get resolvedTheme(): string {
+    if (this.theme !== 'auto') return this.theme;
+    const media = (query: string) =>
+      typeof matchMedia === 'function' && matchMedia(query).matches;
+    if (media('(prefers-contrast: more)')) return 'high-contrast';
+    return media('(prefers-color-scheme: dark)') ? 'dark' : 'light';
+  }
+
+  private applyTheme(): void {
+    if (this.theme === 'auto') this.removeAttribute('data-war-theme');
+    else this.setAttribute('data-war-theme', this.theme);
+    const resolved = this.resolvedTheme;
+    if (resolved !== this.resolved) {
+      this.resolved = resolved;
+      this.emit('toast-theme-resolved', { theme: resolved });
+    }
+  }
+
   protected override updated(): void {
+    this.applyTheme();
     this.focusAlerts();
     for (const [name, value] of [
       ['--war-toast-duration-enter', this.enterDuration],

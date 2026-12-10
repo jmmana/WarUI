@@ -46,6 +46,17 @@ export {
   type WarToastVirtualClock,
 } from './toast-testing.js';
 export {
+  toastContrastRatio,
+  defineToastTheme,
+  getDefinedToastThemes,
+  toastThemeFromJson,
+  toastThemeToCss,
+  toastThemeToJson,
+  validateToastTheme,
+  type WarToastThemeCheck,
+  type WarToastThemeTokens,
+} from './toast-theme.js';
+export {
   captureAnnouncements,
   composeAnnouncement,
   createAnnouncementRecorder,

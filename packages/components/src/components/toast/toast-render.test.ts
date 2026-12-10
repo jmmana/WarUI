@@ -153,7 +153,9 @@ describe('custom types and typed events', () => {
     expect(toast.getAttribute('data-type')).toBe('security');
     expect(toast.getAttribute('role')).toBe('alert');
     expect(q('[part=icon]')?.textContent?.trim()).toBe('S');
-    expect(toast.getAttribute('style')).toContain('--tone:var(--war-color-danger)');
+    expect(toast.getAttribute('style')).toContain(
+      '--tone:var(--war-color-danger)',
+    );
     expect(store.getSnapshot()[0]?.duration).toBe(Infinity);
     unregisterType('security');
   });
