@@ -276,6 +276,10 @@ export interface WarToasterConfig {
   bypassPriority: number;
   /** Most toasts that may wait; the oldest waiting one is dropped. */
   maxQueued: number;
+  /** Longest text kept, in characters; `0` keeps everything. */
+  maxMessageLength: number;
+  /** Remove bidirectional overrides and invisible characters from text. */
+  normalizeText: boolean;
 }
 
 export interface WarToastDismissAllOptions {
@@ -320,7 +324,28 @@ const defaults: WarToasterConfig = {
   timerStart: 'visible',
   bypassPriority: Infinity,
   maxQueued: Infinity,
+  maxMessageLength: 0,
+  normalizeText: true,
 };
+
+// Bidi embeddings/overrides/isolates, zero-width and other invisible format characters.
+const INVISIBLE =
+  /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u00AD]/g;
+
+/** Strips invisible and bidirectional control characters, then trims to a length. */
+export function cleanToastText(
+  text: WarToastContent,
+  config: Pick<WarToasterConfig, 'maxMessageLength' | 'normalizeText'>,
+): WarToastContent {
+  if (typeof text !== 'string') return text;
+  let result = config.normalizeText ? text.replace(INVISIBLE, '') : text;
+  const max = config.maxMessageLength;
+  if (max > 0 && result.length > max) {
+    // Cut on a code point so an emoji is never split in half.
+    result = `${[...result].slice(0, Math.max(0, max - 1)).join('')}…`;
+  }
+  return result;
+}
 
 const instances = new Map<string, ToasterStore>();
 let sequence = 0;
@@ -369,6 +394,12 @@ class ToasterStore {
     message: WarToastContent,
     options: WarToastOptions = {},
   ): WarToastHandle {
+    message = cleanToastText(message, this.config);
+    if (options.description !== undefined)
+      options = {
+        ...options,
+        description: cleanToastText(options.description, this.config),
+      };
     const existing = options.id ? this.items.get(options.id) : undefined;
     if (existing) {
       this.upsert(existing, { ...options, message });

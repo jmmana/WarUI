@@ -257,6 +257,24 @@ export function urlRouter(
   };
 }
 
+/** Reads the step from a request URL on a server, where there is no window. Writing does nothing. */
+export function serverUrlRouter(
+  url: string,
+  mode: 'query' | 'hash' | 'path',
+  param: string,
+): WarStepperRouter {
+  const parsed = new URL(url, 'http://localhost');
+  return {
+    read() {
+      if (mode === 'query') return parsed.searchParams.get(param);
+      if (mode === 'hash') return parsed.hash.slice(1) || null;
+      const match = new RegExp(`/${param}/([^/]+)/?$`).exec(parsed.pathname);
+      return match?.[1] ?? null;
+    },
+    write() {},
+  };
+}
+
 /** Turns data rows with any of the common key names into steps. */
 export function warStepperRowsAdapter(rows: unknown): WarStepperStep[] {
   return (rows as Record<string, unknown>[]).map((row) => {
