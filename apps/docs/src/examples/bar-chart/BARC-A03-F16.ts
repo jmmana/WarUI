@@ -39,8 +39,12 @@ export default barChartExample({
       const doc = target.ownerDocument;
       const select = doc.createElement('select');
       select.setAttribute('aria-label', 'Year');
-      for (const year of Object.keys(byYear))
-        select.append(new Option(year, year));
+      for (const year of Object.keys(byYear)) {
+        const option = doc.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        select.append(option);
+      }
       select.value = '2024';
       const load = () =>
         (chart.remote = {
