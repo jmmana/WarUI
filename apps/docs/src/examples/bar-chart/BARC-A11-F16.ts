@@ -8,6 +8,14 @@ export default barChartExample({
   code: '  categoryAxis: { labels: { truncate: true, tooltip: true, stickyEdges: true } }',
   props: {
     data: days,
-    zoom: { enabled: true, visibleCategories: 10 }, categoryAxis: { labels: { maxWidth: 40, truncate: true, tooltip: true, stickyEdges: true } },
+    zoom: { enabled: true, visibleCategories: 10 },
+    categoryAxis: {
+      labels: {
+        maxWidth: 40,
+        truncate: true,
+        tooltip: true,
+        stickyEdges: true,
+      },
+    },
   },
 });
