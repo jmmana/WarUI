@@ -8,6 +8,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarAccordionGuard,
+  WarAccordionPersistence,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   expandMode?: 'single' | 'multiple';

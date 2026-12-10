@@ -8,7 +8,12 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarAccordionItemMount } from '@warlockcode/warui';
+import type {
+  WarAccordionContentRenderer,
+  WarAccordionItemMount,
+  WarAccordionLoadState,
+  WarAccordionLoader,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   value?: string;
