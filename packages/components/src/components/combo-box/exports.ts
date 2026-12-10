@@ -100,3 +100,9 @@ export {
   readTransfer,
   writeTransfer,
 } from './combo-transfer.js';
+export {
+  FilterCache,
+  filterLabels,
+  foldText,
+  type FastMode,
+} from './combo-filter.js';

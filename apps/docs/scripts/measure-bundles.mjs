@@ -86,6 +86,7 @@ const components = [
   'tour',
   'gauge',
   'alert-dialog',
+  'combo-box',
 ];
 const sizes = {
   measuredWith: `esbuild, minified, ES modules, tree-shaken`,
@@ -118,6 +119,28 @@ sizes.variants['masked-input'] = {
 sizes.variants['sidebar'] = {
   loader: await measure(
     `import { loadSidebar } from '${comp}/sidebar/sidebar-tooling'; loadSidebar();`,
+  ),
+};
+// Standalone WarComboBox modules: what each one costs when imported on its own.
+sizes.variants['combo-box'] = {
+  core: await measure(eager('combo-box')),
+  headless: await measure(
+    `import { createWarComboBox } from '${comp}/combo-box/combo-headless'; console.log(createWarComboBox);`,
+  ),
+  'worker-filter': await measure(
+    `import { FilterWorkerClient } from '${comp}/combo-box/combo-filter'; console.log(FilterWorkerClient);`,
+  ),
+  fuzzy: await measure(
+    `import { filterLabels } from '${comp}/combo-box/combo-filter'; console.log(filterLabels);`,
+  ),
+  bindings: await measure(
+    `import { bindComboBox } from '${comp}/combo-box/combo-bindings'; console.log(bindComboBox);`,
+  ),
+  harness: await measure(
+    `import { WarComboBoxHarness } from '${comp}/combo-box/combo-harness'; console.log(WarComboBoxHarness);`,
+  ),
+  transfer: await measure(
+    `import { readTransfer } from '${comp}/combo-box/combo-transfer'; console.log(readTransfer);`,
   ),
 };
 mkdirSync(`${root}src/data`, { recursive: true });
