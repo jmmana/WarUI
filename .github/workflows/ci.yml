@@ -19,7 +19,7 @@ env:
 
 jobs:
   # Chooses where the work runs. Our own runners (WarlockServer) take the job when at
-  # most LIMIT other CI runs are active (LIMIT 0 = never; 3 since 2026-12-09, server load is ~6); otherwise, and for forks, it overflows to the
+  # most LIMIT other CI runs are active (LIMIT 0 = never; 5 since 2026-12-09: 3 server runners + 1 Windows PC); otherwise, and for forks, it overflows to the
   # free GitHub-hosted runners (public repository: standard runners cost nothing).
   pick:
     name: pick runner
@@ -36,7 +36,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           FORK: ${{ github.event.pull_request.head.repo.fork }}
-          LIMIT: "3"
+          LIMIT: "5"
         run: |
           own='["self-hosted","warui"]'
           hosted='["ubuntu-latest"]'

@@ -233,3 +233,8 @@ export {
 export * from './transform.js';
 
 export * from './ports.js';
+export * from './animation.js';
+export * from './i18n.js';
+export * from './label-text.js';
+export * from './theming.js';
+export * from './anchors.js';

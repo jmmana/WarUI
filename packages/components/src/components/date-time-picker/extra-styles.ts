@@ -45,6 +45,39 @@ export const extraStyles = css`
     flex-basis: 100%;
   }
 
+  [part='chips'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [part='chip'],
+  [part='chips-more'] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid currentcolor;
+    border-radius: 999px;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.875em;
+  }
+
+  [part='chip-remove'] {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    min-inline-size: 1.25rem;
+  }
+
+  .slots [part='slot-duration'] {
+    opacity: 0.7;
+  }
+
   @media (forced-colors: active) {
     .cell[data-range],
     .cell[data-preview] {

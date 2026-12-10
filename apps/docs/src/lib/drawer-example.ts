@@ -49,6 +49,11 @@ const EVENTS = [
   'war-swipe-start',
   'war-swipe-end',
   'war-swipe-cancel',
+  'war-scroll-end',
+  'war-hydrated',
+  'war-settle',
+  'war-content-loaded',
+  'war-content-error',
 ];
 
 export function drawerDemo(demo: DrawerDemo): Example {

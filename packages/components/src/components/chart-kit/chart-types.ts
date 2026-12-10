@@ -60,6 +60,10 @@ export interface WarChartMessages {
   retry: string;
   featureLoading: string;
   featureError: string;
+  zoomIn: string;
+  zoomOut: string;
+  resetView: string;
+  overview: string;
   legend: string;
   showTable: string;
   hideTable: string;

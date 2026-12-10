@@ -1,17 +1,22 @@
+import { addReadout, addTable, lab, loadFlow, selectOptions } from '../../lib/diagram-lab.js';
 import { createDiagramFeatureExample } from '../../lib/diagram-example.js';
 
 export default createDiagramFeatureExample({
   featureId: 'DIAG-A25-F05',
-  title: 'Overriding design tokens with CSS',
-  description: 'Any --war-diagram-* token can be overridden from outside the component.',
-  expectedBehavior: 'Change a colour: nodes, selection and connectors take the new value without touching the component.',
+  title: 'Overriding design tokens',
+  description: 'Any --war-diagram-* token can be overridden on one diagram with setTokens(); values that could inject CSS are rejected.',
+  expectedBehavior: 'Changing the radius or stroke restyles this diagram only; an unsafe value is reported as rejected and nothing is applied for it.',
   controls: [
-    { name: 'nodeFill', label: 'Node fill', type: 'text', default: '#ffe9b3' },
-    { name: 'stroke', label: 'Node outline', type: 'text', default: '#a05a00' }
+    { name: 'radius', label: 'node-radius', type: 'text', default: '12px' },
+    { name: 'value', label: 'Raw value', type: 'text', default: 'url(x)' },
   ],
   setup(element, values, target) {
-    const el = element as unknown as Record<string, unknown> & HTMLElement;
-    el.style.setProperty('--war-diagram-node-fill', String(values.nodeFill));
-    el.style.setProperty('--war-diagram-node-stroke', String(values.stroke));
+    const el = lab(element);
+    loadFlow(el, 6);
+    const rejected = el.extras.setTokens({ 'node-radius': String(values.radius), 'edge-width': String(values.value) });
+    const out = addReadout(target);
+    setTimeout(() => {
+      out.textContent = 'node-radius = ' + el.getToken('node-radius') + '; rejected: ' + (rejected.join(', ') || 'none');
+    });
   },
 });
