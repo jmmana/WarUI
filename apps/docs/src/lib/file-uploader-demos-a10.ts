@@ -28,23 +28,6 @@ export const demosA10: Record<string, Demo> = {
             ?.addFiles([sample('angular.txt')]);
         },
       },
-    ],
-    // The Angular app lives in its own module: it loads the built wrapper
-    // package, which unit tests of this file must not need.
-    setup: async (context) =>
-      (await import('./file-uploader-angular.js')).setup(context),
-    sources: {
-      angular: `import { Component } from '@angular/core';
-import { WarFileUploader } from '@warlockcode/warui-angular';
-
-@Component({
-  selector: 'example-root',
-  imports: [WarFileUploader],
-  template: \`<war-file-uploader-angular label="Attachments" [multiple]="true" (filesAdd)="add($event)" />\`,
-})
-export class Example {
-  add(event: CustomEvent<unknown>) {}
-}`,
       {
         label: 'Finish the uploads (updates the form)',
         run: ({ target }) => {
