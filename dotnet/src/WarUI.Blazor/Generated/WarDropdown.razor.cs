@@ -188,6 +188,9 @@ public partial class WarDropdown : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public double? SafeAreaPadding { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<WarDropdownSelectDetail> OnSelect { get; set; }
     [Parameter] public EventCallback<WarDropdownChangeDetail> OnChange { get; set; }
@@ -340,6 +343,8 @@ public partial class WarDropdown : IAsyncDisposable
         ["pseudo-locale"] = PseudoLocale,
         ["writing-mode"] = WritingMode,
         ["test-id"] = TestId,
+        ["safe-area"] = SafeArea,
+        ["safe-area-padding"] = SafeAreaPadding,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -536,6 +541,9 @@ public partial class WarDropdown : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
             ["testId"] = TestId,
+            ["boundary"] = Boundary,
+            ["safeArea"] = SafeArea,
+            ["safeAreaPadding"] = SafeAreaPadding,
             ["clock"] = Clock,
         });
     }

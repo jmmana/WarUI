@@ -113,6 +113,13 @@ import type {
   ZoneMessageKey,
 } from './zones.js';
 import { expressInstant } from './zones.js';
+import {
+  durationLabel,
+  minutesOf,
+  snapWall,
+  timeSlots,
+  type WarDateTimePickerStepRounding,
+} from './time-view.js';
 export type {
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,
@@ -459,6 +466,22 @@ export class WarDateTimePicker extends WarElement {
     quarterLabelFormatter: { attribute: false },
     decadeLabelFormatter: { attribute: false },
     secondStep: { type: Number, attribute: 'second-step' },
+    hourStep: { type: Number, attribute: 'hour-step' },
+    showMilliseconds: { type: Boolean, attribute: 'show-milliseconds' },
+    millisecondStep: { type: Number, attribute: 'millisecond-step' },
+    stepRounding: { attribute: 'step-rounding' },
+    showNowButton: { type: Boolean, attribute: 'show-now-button' },
+    nowLabel: { attribute: 'now-label' },
+    nowRounding: { attribute: 'now-rounding' },
+    timeView: { attribute: 'time-view' },
+    listInterval: { type: Number, attribute: 'list-interval' },
+    listStart: { attribute: 'list-start' },
+    listEnd: { attribute: 'list-end' },
+    durationFrom: { attribute: 'duration-from' },
+    timePanelPosition: { attribute: 'time-panel-position' },
+    showChips: { type: Boolean, attribute: 'show-chips' },
+    chipLimit: { type: Number, attribute: 'chip-limit' },
+    chipText: { attribute: false },
     autoAdvanceToTime: { type: Boolean, attribute: 'auto-advance-to-time' },
     showInput: { type: Boolean, attribute: 'show-input' },
     mobilePresentation: { attribute: 'mobile-presentation' },
@@ -1135,6 +1158,35 @@ export class WarDateTimePicker extends WarElement {
     ((quarter: number, wall: number) => string) | undefined;
   declare decadeLabelFormatter: ((startYear: number) => string) | undefined;
   declare secondStep: number;
+  /** Step of the hours column (1, 2, 3, ...). */
+  declare hourStep: number;
+  /** Adds a milliseconds column to the time panel. */
+  declare showMilliseconds: boolean | undefined;
+  /** Step of the milliseconds column. */
+  declare millisecondStep: number;
+  /** How the Now button snaps to the steps. */
+  declare stepRounding: WarDateTimePickerStepRounding;
+  /** Shows a Now button that picks the current time. */
+  declare showNowButton: boolean | undefined;
+  declare nowLabel: string | undefined;
+  /** `step` snaps Now to the minute (or second) step. */
+  declare nowRounding: 'none' | 'step';
+  /** Time panel as scrolling columns or a single list of slots. */
+  declare timeView: 'columns' | 'list';
+  /** Minutes between slots of the `list` time view. */
+  declare listInterval: number;
+  declare listStart: string | undefined;
+  declare listEnd: string | undefined;
+  /** `HH:mm` reference: each list slot shows its duration from it. */
+  declare durationFrom: string | undefined;
+  /** Whether the time panel comes before or after the calendar. */
+  declare timePanelPosition: 'start' | 'end';
+  /** Shows each chosen day of a multiple selection as a removable chip. */
+  declare showChips: boolean | undefined;
+  /** Chips shown before the rest collapse into "+N more". */
+  declare chipLimit: number | undefined;
+  /** Custom chip label for a day (`yyyy-MM-dd`). */
+  declare chipText: ((day: string) => string) | undefined;
   declare autoAdvanceToTime: boolean;
   declare showInput: boolean;
   declare mobilePresentation: 'sheet' | 'fullscreen';
@@ -1389,6 +1441,13 @@ export class WarDateTimePicker extends WarElement {
     this.fiscalYearStartMonth = 1;
     this.yearsPerPage = 12;
     this.secondStep = 1;
+    this.hourStep = 1;
+    this.millisecondStep = 100;
+    this.stepRounding = 'nearest';
+    this.nowRounding = 'none';
+    this.timeView = 'columns';
+    this.listInterval = 30;
+    this.timePanelPosition = 'end';
     this.autoAdvanceToTime = true;
     this.showInput = false;
     this.mobilePresentation = 'sheet';
@@ -3097,7 +3156,8 @@ export class WarDateTimePicker extends WarElement {
     const today = this.showTodayButton;
     const clear = this.showClearButton;
     const help = this.shortcutHelp;
-    if (!today && !clear && !help) return nothing;
+    const now = this.showNowButton && this.mode !== 'date';
+    if (!today && !clear && !help && !now) return nothing;
     const wall = this.todayWall();
     return html`<div class="actions" part="actions">
       ${
@@ -3111,6 +3171,20 @@ export class WarDateTimePicker extends WarElement {
               }}
             >
               ${this.todayLabel ?? this.ui('today', this.i18n.message('dtpToday'))}
+            </button>`
+          : nothing
+      }
+      ${
+        now
+          ? html`<button
+              type="button"
+              part="now-button"
+              ?disabled=${this.locked}
+              @click=${() => {
+                this.chooseNow();
+              }}
+            >
+              ${this.nowLabel ?? this.ui('now', 'Now')}
             </button>`
           : nothing
       }
@@ -4055,7 +4129,8 @@ export class WarDateTimePicker extends WarElement {
     return (
       this.showSeconds ||
       this.precision === 'second' ||
-      this.precision === 'millisecond'
+      this.precision === 'millisecond' ||
+      !!this.showMilliseconds
     );
   }
 
@@ -4070,7 +4145,7 @@ export class WarDateTimePicker extends WarElement {
         showSeconds: this.withSeconds,
       });
     const time = `${hour12 ? 'hh' : 'HH'}:mm${this.withSeconds ? ':ss' : ''}${
-      this.precision === 'millisecond' ? '.SSS' : ''
+      this.precision === 'millisecond' || this.showMilliseconds ? '.SSS' : ''
     }${hour12 ? ' a' : ''}`;
     switch (this.mode) {
       case 'date':
@@ -5437,7 +5512,10 @@ export class WarDateTimePicker extends WarElement {
     if (this.commitMode === 'immediate' && this.closeOnSelect) this.hide();
   }
 
-  private pickTime(part: 'hour' | 'minute' | 'second', value: number): void {
+  private pickTime(
+    part: 'hour' | 'minute' | 'second' | 'millisecond',
+    value: number,
+  ): void {
     if (this.locked) return;
     const model = this.api('time');
     const base = this.draft ?? this.selectedWall();
@@ -5446,13 +5524,16 @@ export class WarDateTimePicker extends WarElement {
       hour: base === undefined ? 0 : t.hour,
       minute: base === undefined ? 0 : t.minute,
       second: base === undefined ? 0 : t.second,
-      millisecond: 0,
+      millisecond:
+        base === undefined || !this.showMilliseconds ? 0 : t.millisecond,
       [part]: value,
     };
     if (this.commitMode === 'confirm') {
       const day = startOfDay(base ?? this.nowWall());
       this.draft =
-        day + ((next.hour * 60 + next.minute) * 60 + next.second) * 1000;
+        day +
+        ((next.hour * 60 + next.minute) * 60 + next.second) * 1000 +
+        next.millisecond;
       return;
     }
     const ms = model.completeParts(next);
@@ -6334,11 +6415,14 @@ export class WarDateTimePicker extends WarElement {
           selected:
             t !== undefined && (t.hour % 12 === 0 ? 12 : t.hour % 12) === h,
         }))
-      : Array.from({ length: 24 }, (_, h) => ({
-          label: pad(h),
-          value: h,
-          selected: t?.hour === h,
-        }));
+      : Array.from(
+          { length: Math.ceil(24 / Math.max(1, this.hourStep)) },
+          (_, i) => ({
+            label: pad(i * Math.max(1, this.hourStep)),
+            value: i * Math.max(1, this.hourStep),
+            selected: t?.hour === i * Math.max(1, this.hourStep),
+          }),
+        );
     const minutes = Array.from({ length: Math.ceil(60 / step) }, (_, i) => ({
       label: pad(i * step),
       value: i * step,
@@ -6350,8 +6434,15 @@ export class WarDateTimePicker extends WarElement {
       value: i * sstep,
       selected: t?.second === i * sstep,
     }));
+    const mstep = Math.max(1, this.millisecondStep);
+    const millis = Array.from({ length: Math.ceil(1000 / mstep) }, (_, i) => ({
+      label: String(i * mstep).padStart(3, '0'),
+      value: i * mstep,
+      selected: t?.millisecond === i * mstep,
+    }));
     const pm = t !== undefined && t.hour >= 12;
     const periods = dayPeriods(this.formatLocale);
+    if (this.timeView === 'list') return this.renderSlots(t);
     return html`<div class="time" part="time" role="group" aria-label="Time">
       ${this.column(
         'Hours',
@@ -6383,6 +6474,13 @@ export class WarDateTimePicker extends WarElement {
           : nothing
       }
       ${
+        this.showMilliseconds
+          ? this.column('Milliseconds', millis, (v) => {
+              this.pickTime('millisecond', v);
+            })
+          : nothing
+      }
+      ${
         h12
           ? this.column(
               'Period',
@@ -6402,6 +6500,139 @@ export class WarDateTimePicker extends WarElement {
           : nothing
       }
     </div>`;
+  }
+
+  private slotBlocked(hour: number, minute: number): boolean {
+    const base = this.draft ?? this.selectedWall() ?? this.todayWall();
+    const at = startOfDay(base) + (hour * 60 + minute) * 60_000;
+    const rules = this.constraints();
+    return (
+      timeOptionBlocked(at, 'hour', rules) ||
+      timeOptionBlocked(at, 'minute', rules)
+    );
+  }
+
+  private pickSlot(hour: number, minute: number): void {
+    this.pickTime('hour', hour);
+    this.pickTime('minute', minute);
+  }
+
+  /** Time as one list of slots (`time-view="list"`), optionally with durations. */
+  private renderSlots(t: ReturnType<typeof wallParts> | undefined) {
+    const slots = timeSlots(this.listInterval, this.listStart, this.listEnd);
+    const from = minutesOf(this.durationFrom);
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return html`<div class="time" part="time" role="group" aria-label="Time">
+      <div
+        role="listbox"
+        class="column slots"
+        part="time-list"
+        aria-label="Time slots"
+      >
+        ${slots.map((slot) => {
+          const selected = t?.hour === slot.hour && t.minute === slot.minute;
+          const text = `${pad(slot.hour)}:${pad(slot.minute)}`;
+          return html`<button
+            type="button"
+            role="option"
+            data-slot=${text}
+            aria-selected=${selected ? 'true' : 'false'}
+            ?data-selected=${selected}
+            ?disabled=${this.locked || this.slotBlocked(slot.hour, slot.minute)}
+            @click=${() => {
+              this.pickSlot(slot.hour, slot.minute);
+            }}
+          >
+            ${text}${
+              from === undefined
+                ? nothing
+                : html` <span part="slot-duration"
+                    >(${durationLabel(slot.minutes - from)})</span
+                  >`
+            }
+          </button>`;
+        })}
+      </div>
+    </div>`;
+  }
+
+  /** Picks the current time, snapped to the steps when `nowRounding` is `step`. */
+  private removeChip(day: string): void {
+    if (this.locked) return;
+    const current = cleanDays(this.selectedDates);
+    if (current.length <= (this.minSelections ?? 0)) return;
+    const checked = this.vetted(
+      current.filter((d) => d !== day),
+      'pointer',
+      'multiple',
+    );
+    if (checked)
+      this.writeDates(cleanDays(checked.value as string[]), 'pointer');
+  }
+
+  /** Removable chips for a multiple selection, with a "+N more" summary past `chipLimit`. */
+  private renderChips() {
+    if (!this.showChips || !this.multiple) return nothing;
+    const days = this.getSelectedDates();
+    if (!days.length) return nothing;
+    const limit = this.chipLimit ?? days.length;
+    const shown = days.slice(0, Math.max(0, limit));
+    const hidden = days.length - shown.length;
+    return html`<ul part="chips" aria-label="Selected dates">
+      ${shown.map(
+        (day) =>
+          html`<li part="chip" data-day=${day}>
+            <span part="chip-label"
+              >${this.chipText ? this.chipText(day) : this.formatDay(day)}</span
+            >
+            <button
+              type="button"
+              part="chip-remove"
+              aria-label=${`Remove ${this.formatDay(day)}`}
+              ?disabled=${this.locked}
+              @click=${() => {
+                this.removeChip(day);
+              }}
+            >
+              ×
+            </button>
+          </li>`,
+      )}
+      ${
+        hidden > 0
+          ? html`<li
+              part="chips-more"
+              title=${days
+                .slice(shown.length)
+                .map((d) => this.formatDay(d))
+                .join(', ')}
+            >
+              +${hidden} more
+            </li>`
+          : nothing
+      }
+    </ul>`;
+  }
+
+  private chooseNow(): void {
+    if (this.locked) return;
+    let wall = this.nowWall();
+    if (this.nowRounding === 'step')
+      wall = snapWall(
+        wall,
+        {
+          minute: this.minuteStep ?? 1,
+          second: this.withSeconds ? this.secondStep : undefined,
+        },
+        this.stepRounding,
+      );
+    if (this.commitMode === 'confirm') {
+      this.draft = wall;
+      return;
+    }
+    this.applyWall(wall, 'selection');
+    this.editing = undefined;
+    this.refresh();
   }
 
   private renderSwitcher() {
@@ -6483,14 +6714,23 @@ export class WarDateTimePicker extends WarElement {
       }
       ${this.renderAvailability()}
       ${this.withPresets(
-        html`<div class="body">
+        html`<div class="body" data-time-position=${this.timePanelPosition}>
+          ${
+            hasTime &&
+            this.timePanelPosition === 'start' &&
+            (!both || layout !== 'tabs' || this.tab === 'time')
+              ? this.renderTime()
+              : nothing
+          }
           ${
             hasDate && (!both || layout !== 'tabs' || this.tab === 'date')
               ? this.renderCalendar()
               : nothing
           }
           ${
-            hasTime && (!both || layout !== 'tabs' || this.tab === 'time')
+            hasTime &&
+            this.timePanelPosition !== 'start' &&
+            (!both || layout !== 'tabs' || this.tab === 'time')
               ? this.renderTime()
               : nothing
           }
@@ -6809,7 +7049,8 @@ export class WarDateTimePicker extends WarElement {
         role="group"
         aria-label=${ifDefined(this.label || undefined)}
       >
-        ${this.showInput ? input : nothing} ${this.renderPanel()}
+        ${this.showInput ? input : nothing} ${this.renderChips()}
+        ${this.renderPanel()}
       </div>`;
     return html`${input}
       <div

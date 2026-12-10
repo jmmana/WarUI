@@ -58,3 +58,4 @@ export type {
   WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerZoneMessageKey,
 } from './war-date-time-picker.js';
+export type { WarDateTimePickerStepRounding } from './time-view.js';
