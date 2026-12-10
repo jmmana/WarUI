@@ -2424,7 +2424,12 @@ export class WarBarChart extends WarElement {
       ...this.combo,
       series: [
         ...(this.combo?.series ?? []),
-        ...typed.map(({ index: _index, ...rest }) => rest),
+        ...typed.map((item) => ({
+          type: item.type,
+          key: item.key,
+          label: item.label,
+          color: item.color,
+        })),
       ],
     };
   }

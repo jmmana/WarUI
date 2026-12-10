@@ -62,7 +62,9 @@ describe('series type morph', () => {
     const clock = createManualClock();
     const chart = await mount(base(clock, 'bar'));
     const ended = vi.fn();
-    chart.addEventListener('war-animation-end', () => ended());
+    chart.addEventListener('war-animation-end', () => {
+      ended();
+    });
     chart.series = [{ key: 'sales', label: 'Sales', type: 'scatter' }];
     await chart.updateComplete;
     await vi.dynamicImportSettled();
@@ -82,7 +84,9 @@ describe('series type morph', () => {
     const clock = createManualClock();
     const chart = await mount(base(clock, 'bar'));
     const ended = vi.fn();
-    chart.addEventListener('war-animation-end', () => ended());
+    chart.addEventListener('war-animation-end', () => {
+      ended();
+    });
     chart.series = [{ key: 'sales', label: 'Sales', type: 'line' }];
     await chart.updateComplete;
     clock.tick(200);
@@ -110,7 +114,9 @@ describe('series type morph', () => {
     const clock = createManualClock();
     const chart = await mount(base(clock, 'bar'));
     const ended = vi.fn();
-    chart.addEventListener('war-animation-end', () => ended());
+    chart.addEventListener('war-animation-end', () => {
+      ended();
+    });
     chart.series = [{ key: 'sales', label: 'Sales', type: 'line' }];
     await chart.updateComplete;
     expect(ghosts(chart)).toHaveLength(0);
@@ -122,7 +128,9 @@ describe('series type morph', () => {
       animation: { morph: false, duration: 200 },
     });
     const ended = vi.fn();
-    chart.addEventListener('war-animation-end', () => ended());
+    chart.addEventListener('war-animation-end', () => {
+      ended();
+    });
     chart.series = [{ key: 'sales', label: 'Sales', type: 'line' }];
     await chart.updateComplete;
     await vi.waitFor(() => expect(ended).toHaveBeenCalledTimes(1));

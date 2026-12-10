@@ -23,7 +23,7 @@ describe('localized export', () => {
     await chart.updateComplete;
     const button = chart.shadowRoot!.querySelector('.war-toolbar button')!;
     expect(
-      button.textContent!.trim() + (button.getAttribute('aria-label') ?? ''),
+      button.textContent.trim() + (button.getAttribute('aria-label') ?? ''),
     ).toContain('Image PNG');
     await chart.exportChart('json').catch(() => undefined);
     expect(chart.notice).toBe('Exporté');
@@ -31,9 +31,9 @@ describe('localized export', () => {
   it('a locale without a message falls back to English and reports it once', async () => {
     const seen = vi.fn();
     const chart = await mount({ ...rows, locale: 'ja-JP' });
-    chart.addEventListener('war-message-missing', (e) =>
-      seen((e as CustomEvent<{ key: string }>).detail.key),
-    );
+    chart.addEventListener('war-message-missing', (e) => {
+      seen((e as CustomEvent<{ key: string }>).detail.key);
+    });
     await chart.exportChart('json').catch(() => undefined);
     await chart.exportChart('json').catch(() => undefined);
     expect(chart.notice).toBe('Exported');

@@ -540,7 +540,7 @@ export function buildPdf(input: PdfInput): Uint8Array {
       ? { table: next++, rows: [] as number[], cells: [] as number[][] }
       : undefined;
   if (tableIds && options.table) {
-    for (const _ of [options.table.head, ...options.table.rows]) {
+    for (let r = 0; r <= options.table.rows.length; r++) {
       tableIds.rows.push(next++);
       tableIds.cells.push(options.table.head.map(() => next++));
     }
