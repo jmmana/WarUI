@@ -947,6 +947,15 @@ const demos: Record<string, ChartDemo> = {
         element.getSuccessionGaps().join(', '),
       ),
   },
+  'A02-F11': {
+    expected:
+      'The chart switches between rows and rings around the root; connectors become straight lines on rings.',
+    props: { layoutMode: 'radial' },
+    setup: ({ element, button }) => {
+      button('Tree', () => (element.layoutMode = 'tree'));
+      button('Radial', () => (element.layoutMode = 'radial'));
+    },
+  },
   'A02-F12': {
     expected:
       'The chart is split into overlapping pages for the chosen paper; Fit puts it on one page.',

@@ -92,6 +92,7 @@ type NativeElement = HTMLElement & {
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
   actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -248,6 +249,7 @@ export const WarOrgChart = defineComponent({
     actions: {
       type: null as unknown as PropType<WarOrgChartAction[] | undefined>,
     },
+    layoutMode: { type: null as unknown as PropType<'tree' | 'radial'> },
     inlineEdit: { type: Boolean, default: undefined },
     labelField: String,
     legend: { type: null as unknown as PropType<WarChartLegendPosition> },
@@ -438,6 +440,7 @@ export const WarOrgChart = defineComponent({
         if (props.detailTemplate !== undefined)
           node.detailTemplate = props.detailTemplate;
         if (props.actions !== undefined) node.actions = props.actions;
+        if (props.layoutMode !== undefined) node.layoutMode = props.layoutMode;
         if (props.inlineEdit !== undefined) node.inlineEdit = props.inlineEdit;
         if (props.labelField !== undefined) node.labelField = props.labelField;
         if (props.legend !== undefined) node.legend = props.legend;

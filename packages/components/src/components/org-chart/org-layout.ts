@@ -26,6 +26,8 @@ export interface OrgLayoutOptions {
   size: (node: WarOrgChartNode) => { width: number; height: number };
   kids: (node: WarOrgChartNode) => WarOrgChartNode[];
   padding: number;
+  /** Place the levels on rings around the root instead of in rows. */
+  radial?: boolean;
 }
 
 export interface OrgLayout {
@@ -167,7 +169,44 @@ export function layoutOrgChart(
       stacked: slot.stacked,
     };
   });
+  if (o.radial) return radialize(placed, all, levels, o);
   return { placed, width, height };
+}
+
+/** Moves a laid-out tree onto rings: the level is the radius, the cross position is the angle. */
+function radialize(
+  placed: WarOrgChartPlaced[],
+  slots: Slot[],
+  levels: number[],
+  o: OrgLayoutOptions,
+): OrgLayout {
+  const vertical =
+    o.orientation === 'top-down' || o.orientation === 'bottom-up';
+  const centre = (p: WarOrgChartPlaced): number =>
+    vertical ? p.x + p.width / 2 : p.y + p.height / 2;
+  const crossStart = Math.min(...placed.map(centre));
+  const crossEnd = Math.max(...placed.map(centre));
+  const spread = Math.max(1, crossEnd - crossStart);
+  const ring =
+    Math.max(...placed.map((p) => Math.max(p.width, p.height))) + o.levelGap;
+  const depth = levels.length - 1;
+  const radius = Math.max(0, depth) * ring;
+  const size = (radius + ring / 2) * 2 + o.padding * 2;
+  const mid = size / 2;
+  const moved = placed.map((p, i) => {
+    const level = slots[i]!.level;
+    const angle =
+      ((centre(p) - crossStart) / spread) *
+      (Math.PI * 2 * (1 - 1 / (placed.length + 1)));
+    const r = level * ring;
+    return {
+      ...p,
+      stacked: false,
+      x: mid + r * Math.cos(angle) - p.width / 2,
+      y: mid + r * Math.sin(angle) - p.height / 2,
+    };
+  });
+  return { placed: moved, width: size, height: size };
 }
 
 /** Path of the connector between a parent and one child. */

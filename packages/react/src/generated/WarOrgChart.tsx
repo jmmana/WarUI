@@ -95,6 +95,7 @@ type NativeElement = HTMLElement & {
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
   actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -213,6 +214,7 @@ export interface WarOrgChartProps extends Omit<
   | 'detailPanel'
   | 'detailTemplate'
   | 'actions'
+  | 'layoutMode'
   | 'inlineEdit'
   | 'labelField'
   | 'legend'
@@ -343,6 +345,7 @@ export interface WarOrgChartProps extends Omit<
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
   actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -477,6 +480,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       detailPanel,
       detailTemplate,
       actions,
+      layoutMode,
       inlineEdit,
       labelField,
       legend,
@@ -618,6 +622,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       if (detailPanel !== undefined) node.detailPanel = detailPanel;
       if (detailTemplate !== undefined) node.detailTemplate = detailTemplate;
       if (actions !== undefined) node.actions = actions;
+      if (layoutMode !== undefined) node.layoutMode = layoutMode;
       if (inlineEdit !== undefined) node.inlineEdit = inlineEdit;
       if (labelField !== undefined) node.labelField = labelField;
       if (legend !== undefined) node.legend = legend;

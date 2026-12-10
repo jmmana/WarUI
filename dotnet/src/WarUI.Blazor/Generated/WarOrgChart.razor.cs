@@ -78,6 +78,7 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public bool? DetailPanel { get; set; }
     [Parameter] public JsonElement? DetailTemplate { get; set; }
     [Parameter] public JsonElement? Actions { get; set; }
+    [Parameter] public string? LayoutMode { get; set; }
     [Parameter] public bool? InlineEdit { get; set; }
     [Parameter] public string? LabelField { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
@@ -185,6 +186,7 @@ public partial class WarOrgChart : IAsyncDisposable
         ["group-field"] = GroupField,
         ["summary"] = Summary,
         ["detail-panel"] = DetailPanel,
+        ["layout-mode"] = LayoutMode,
         ["inline-edit"] = InlineEdit,
         ["label-field"] = LabelField,
         ["height"] = Height,
@@ -305,6 +307,7 @@ public partial class WarOrgChart : IAsyncDisposable
             ["detailPanel"] = DetailPanel,
             ["detailTemplate"] = DetailTemplate,
             ["actions"] = Actions,
+            ["layoutMode"] = LayoutMode,
             ["inlineEdit"] = InlineEdit,
             ["labelField"] = LabelField,
             ["legend"] = Legend,

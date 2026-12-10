@@ -242,6 +242,7 @@ export class WarOrgChart extends WarChartElement {
     successors: { attribute: false },
     detailPanel: { type: Boolean, attribute: 'detail-panel' },
     actions: { attribute: false },
+    layoutMode: { attribute: 'layout-mode' },
     detailTemplate: { attribute: false },
     inlineEdit: { type: Boolean, attribute: 'inline-edit' },
     editing: { state: true },
@@ -329,6 +330,8 @@ export class WarOrgChart extends WarChartElement {
   declare detailTemplate: ((record: unknown) => string[]) | undefined;
   /** Contact shortcuts: each reads a field of the record and becomes a link such as `mailto:`. */
   declare actions: WarOrgChartAction[] | undefined;
+  /** `tree` (default) draws levels in rows; `radial` puts them on rings around the root. */
+  declare layoutMode: 'tree' | 'radial';
   /** Double click or F2 on a node edits its name in place. */
   declare inlineEdit: boolean;
   declare private editing: string;
@@ -403,6 +406,7 @@ export class WarOrgChart extends WarChartElement {
     this.groupField = '';
     this.summary = false;
     this.detailPanel = false;
+    this.layoutMode = 'tree';
     this.inlineEdit = false;
     this.editing = '';
     this.tourIndex = -1;
@@ -1448,7 +1452,9 @@ export class WarOrgChart extends WarChartElement {
     const node = this.node(key);
     if (!node) return [];
     return (this.actions ?? []).flatMap((action) => {
-      const value = String(field(node.raw, action.field) ?? '').trim();
+      const raw = field(node.raw, action.field);
+      const value =
+        typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : '';
       if (!value) return [];
       const href = action.href
         ? action.href(value)
@@ -1486,6 +1492,7 @@ export class WarOrgChart extends WarChartElement {
         size: (n) => this.sizeOf(n),
         kids: (n) => this.shownKids(n, base).filter((k) => keys.has(k.key)),
         padding: 24,
+        radial: this.layoutMode === 'radial',
       },
     );
     this.layout = layout;
@@ -1548,7 +1555,7 @@ export class WarOrgChart extends WarChartElement {
         .map((k) => {
           const child = at.get(k.key)!;
           const hot = lit.includes(p.node.key) && lit.includes(k.key);
-          return svg`<path part="connector" aria-hidden="true" d=${connectorPath(p, child, this.connectorStyle, this.orientation, rtl)}
+          return svg`<path part="connector" aria-hidden="true" d=${connectorPath(p, child, this.layoutMode === 'radial' ? 'straight' : this.connectorStyle, this.orientation, rtl)}
             style="fill:none;stroke:${hot ? 'var(--war-color-primary)' : 'var(--war-color-border)'};stroke-width:${hot ? 3 : 1.5}"></path>`;
         }),
     );

@@ -81,3 +81,15 @@ it('A10-F12 test utilities set data, interact and read state', async () => {
     'No node',
   );
 });
+
+it('A02-F11 radial layout puts the root in the middle and children on a ring', async () => {
+  const chart = await mount({ layoutMode: 'radial' });
+  const items = chart.shadowRoot!.querySelectorAll('.mark');
+  expect(items.length).toBe(3);
+  const root = chart.getPrintPages({ fit: true })[0]!;
+  expect(root.width).toBe(root.height);
+  chart.layoutMode = 'tree';
+  await chart.updateComplete;
+  const tree = chart.getPrintPages({ fit: true })[0]!;
+  expect(tree.width).not.toBe(root.width);
+});

@@ -116,6 +116,7 @@ export const titles: Record<string, string> = {
   'A04-F12': 'Presentation and tour mode',
   'A05-F03': 'Inline editing',
   'A06-F04': 'Detail side panel',
+  'A02-F11': 'Orthogonal and radial layouts',
   'A02-F12': 'Page breaks and printing layout',
   'A06-F12': 'Contact and action shortcuts',
   'A10-F12': 'Testing utilities per framework',

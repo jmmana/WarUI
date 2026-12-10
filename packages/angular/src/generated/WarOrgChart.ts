@@ -94,6 +94,7 @@ type NativeElement = HTMLElement & {
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
   actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -246,6 +247,7 @@ export class WarOrgChart {
     ((record: unknown) => string[]) | undefined
   >();
   readonly actions = input<WarOrgChartAction[] | undefined>();
+  readonly layoutMode = input<'tree' | 'radial'>();
   readonly inlineEdit = input<boolean>();
   readonly labelField = input<string>();
   readonly legend = input<WarChartLegendPosition>();
@@ -448,6 +450,8 @@ export class WarOrgChart {
       if (detailTemplate !== undefined) control.detailTemplate = detailTemplate;
       const actions = this.actions();
       if (actions !== undefined) control.actions = actions;
+      const layoutMode = this.layoutMode();
+      if (layoutMode !== undefined) control.layoutMode = layoutMode;
       const inlineEdit = this.inlineEdit();
       if (inlineEdit !== undefined) control.inlineEdit = inlineEdit;
       const labelField = this.labelField();
