@@ -52,7 +52,7 @@ const fire = (target: EventTarget, type: string, init: MouseEventInit = {}): voi
 
 describe('CALE-A13-F01, F09 and F10 create from a slot, defaults and validation', () => {
   it('opens a prefilled editor when a day is clicked and creates the event', () => {
-    const c = make({ newEventDefaults: { title: 'Meeting', color: '#123456' } });
+    const c = make({ newEventDefaults: { title: 'Meeting', color: 'var(--war-cal-test-color)' } });
     const created = record(c, 'eventcreate');
     day('2024-02-20').click();
     expect(dialog()?.getAttribute('role')).toBe('dialog');
@@ -62,7 +62,7 @@ describe('CALE-A13-F01, F09 and F10 create from a slot, defaults and validation'
     expect(dialog()).toBeNull();
     expect(created).toHaveLength(1);
     expect(created[0]?.event.title).toBe('Meeting');
-    expect(created[0]?.event.color).toBe('#123456');
+    expect(created[0]?.event.color).toBe('var(--war-cal-test-color)');
     expect(c.getEvents().some((e) => e.title === 'Meeting')).toBe(true);
   });
 

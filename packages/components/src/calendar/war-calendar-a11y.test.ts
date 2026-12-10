@@ -148,15 +148,15 @@ describe('CALE-A17-F09 live announcements', () => {
 
 describe('CALE-A19 theming hooks', () => {
   it('F01 and F05 apply tokens and switch themes at runtime', () => {
-    const c = make({ tokens: { 'header-bg': 'tomato' }, theme: 'dark' });
+    const c = make({ tokens: { 'header-bg': 'var(--war-cal-test-bg)' }, theme: 'dark' });
     const root = host.querySelector<HTMLElement>('.war-calendar') as HTMLElement;
-    expect(root.style.getPropertyValue('--war-cal-header-bg')).toBe('tomato');
+    expect(root.style.getPropertyValue('--war-cal-header-bg')).toBe('var(--war-cal-test-bg)');
     expect(root.dataset.theme).toBe('dark');
     expect(root.style.getPropertyValue('color-scheme')).toBe('dark');
     c.setOptions({ theme: 'light', tokens: { radius: '8px' } });
     c.flush();
     expect(root.dataset.theme).toBe('light');
-    expect(root.style.getPropertyValue('--war-cal-header-bg')).toBe('tomato');
+    expect(root.style.getPropertyValue('--war-cal-header-bg')).toBe('var(--war-cal-test-bg)');
     expect(root.style.getPropertyValue('--war-cal-radius')).toBe('8px');
   });
 
