@@ -103,7 +103,7 @@ import {
   type DiagramShapeRegistry,
   type DiagramViewportState,
 } from '@warlockcode/warui-core';
-import { DiagramExtras, type DiagramExtrasHost } from './war-diagram-extras.js';
+import { DiagramExtras } from './war-diagram-extras.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -1038,7 +1038,7 @@ export class WarDiagram extends WarElement {
   declare showMessageKeys: boolean;
   declare textDirection: DiagramTextDirectionOption;
   /** Animation, localisation and direction services. */
-  readonly extras = new DiagramExtras(this as unknown as DiagramExtrasHost);
+  readonly extras = new DiagramExtras(this);
   /** Turns on the single tab stop, roving focus and arrow-key navigation. */
   declare a11yEnabled: boolean;
   /** `first`, `last-focused` or the id of the node that receives Tab focus. */

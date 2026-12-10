@@ -42,8 +42,8 @@ export const DIAGRAM_EASING_PRESETS: Readonly<Record<DiagramEasingPreset, Diagra
 
 export type DiagramEasingFn = (t: number) => number;
 
+/** A preset name (see DiagramEasingPreset), `'inherit'`, or a bezier / steps object. */
 export type DiagramEasingSpec =
-  | DiagramEasingPreset
   | string
   | { bezier: DiagramBezier }
   | { steps: number };
@@ -122,7 +122,7 @@ export function easingToCss(spec: DiagramEasingSpec | undefined): string {
 export interface DiagramCategoryAnimation {
   /** `'inherit'` (or leaving the field out) uses the global value. */
   duration?: number | 'inherit';
-  easing?: DiagramEasingSpec | 'inherit';
+  easing?: DiagramEasingSpec;
 }
 
 export interface DiagramAnimationConfig {
