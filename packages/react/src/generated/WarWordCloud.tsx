@@ -50,6 +50,7 @@ type NativeElement = HTMLElement & {
   minWeight?: number;
   spiral?: WarWordCloudSpiral;
   padding?: number;
+  collisionMode?: 'box' | 'hull';
   rotationMode?: WarWordCloudRotation;
   angles?: number[] | undefined;
   rotationProbability?: number;
@@ -148,6 +149,7 @@ export interface WarWordCloudProps extends Omit<
   | 'minWeight'
   | 'spiral'
   | 'padding'
+  | 'collisionMode'
   | 'rotationMode'
   | 'angles'
   | 'rotationProbability'
@@ -237,6 +239,7 @@ export interface WarWordCloudProps extends Omit<
   | 'onFrameChange'
   | 'onThemeChange'
   | 'headerContent'
+  | 'toolbarContent'
   | 'footerContent'
 > {
   words?: WarWordCloudWord[] | undefined;
@@ -256,6 +259,7 @@ export interface WarWordCloudProps extends Omit<
   minWeight?: number;
   spiral?: WarWordCloudSpiral;
   padding?: number;
+  collisionMode?: 'box' | 'hull';
   rotationMode?: WarWordCloudRotation;
   angles?: number[] | undefined;
   rotationProbability?: number;
@@ -345,6 +349,7 @@ export interface WarWordCloudProps extends Omit<
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
+  toolbarContent?: ReactNode;
   footerContent?: ReactNode;
 }
 
@@ -368,6 +373,7 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       minWeight,
       spiral,
       padding,
+      collisionMode,
       rotationMode,
       angles,
       rotationProbability,
@@ -457,6 +463,7 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       onFrameChange,
       onThemeChange,
       headerContent,
+      toolbarContent,
       footerContent,
       children,
       ...attributes
@@ -486,6 +493,7 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       if (minWeight !== undefined) node.minWeight = minWeight;
       if (spiral !== undefined) node.spiral = spiral;
       if (padding !== undefined) node.padding = padding;
+      if (collisionMode !== undefined) node.collisionMode = collisionMode;
       if (rotationMode !== undefined) node.rotationMode = rotationMode;
       if (angles !== undefined) node.angles = angles;
       if (rotationProbability !== undefined)
@@ -636,6 +644,13 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
             'span',
             { slot: 'header', style: { display: 'contents' } },
             headerContent,
+          )
+        : null,
+      toolbarContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'toolbar', style: { display: 'contents' } },
+            toolbarContent,
           )
         : null,
       footerContent !== undefined
