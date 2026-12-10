@@ -196,6 +196,7 @@ export class WarToaster extends WarElement {
     pauseOnBlur: { type: Boolean, attribute: 'pause-on-blur' },
     pauseScope: { type: String, attribute: 'pause-scope' },
     hotkey: { type: String },
+    regionLabel: { type: String, attribute: 'region-label' },
     responsive: { attribute: false },
     portalTarget: { attribute: false },
     disablePortal: { type: Boolean, attribute: 'disable-portal' },
@@ -764,7 +765,8 @@ export class WarToaster extends WarElement {
   declare progress: WarToasterProgress;
   declare pauseOnBlur: boolean;
   declare pauseScope: WarToasterPauseScope;
-  declare hotkey: string | undefined;
+  declare hotkey: string | null | undefined;
+  declare regionLabel: string | undefined;
   /** Per-breakpoint overrides (position, maxVisible, width) merged smallest to largest. */
   /** Where the region is mounted: an element, a selector or a function; body by default when set but unresolvable. */
   declare portalTarget: Element | string | (() => Element | null) | undefined;
@@ -881,6 +883,7 @@ export class WarToaster extends WarElement {
     this.pauseScope = 'toast';
     this.stackOrder = 'auto';
     this.collapsed = false;
+    this.hotkey = 'F8';
     this.contained = false;
     this.topLayer = false;
     this.counterMax = 99;
@@ -946,6 +949,8 @@ export class WarToaster extends WarElement {
     }
     super.connectedCallback();
     this.bind();
+    WarToaster.regions.add(this);
+    this.disposables.add(() => WarToaster.regions.delete(this));
     const system = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)']
       .map((query) =>
         typeof matchMedia === 'function' ? matchMedia(query) : undefined,
@@ -1206,19 +1211,72 @@ export class WarToaster extends WarElement {
       event.shiftKey === parts.includes('shift') &&
       event.metaKey === parts.includes('meta');
     if (!matches) return;
-    if (this.shadowRoot?.activeElement) {
+    const regions = [...WarToaster.regions].filter(
+      (region) => region.isConnected && region.hotkey,
+    );
+    if (regions[0] !== this) return;
+    const current = regions.findIndex((region) => region.hasFocusWithin());
+    if (current >= 0) {
       event.preventDefault();
-      this.origin?.focus();
+      const withToasts = regions.filter((region) => region.hasFocusable());
+      const next =
+        withToasts[
+          (withToasts.indexOf(regions[current]!) + 1) % withToasts.length
+        ];
+      if (next && next !== regions[current] && next.focusRegion()) {
+        next.origin = regions[current]!.origin;
+        return;
+      }
+      regions[current]!.origin?.focus();
       return;
     }
-    const toasts = this.shadowRoot?.querySelectorAll('[part="toast"]') ?? [];
-    const target = [...toasts]
-      .at(this.newestOnTop() ? 0 : -1)
-      ?.querySelector<HTMLElement>('button, input');
+    const candidates = regions.filter((region) => region.hasFocusable());
+    const target = candidates.at(-1);
     if (!target) return;
     event.preventDefault();
-    this.origin = this.ownerDocument.activeElement as HTMLElement;
+    const previous = this.ownerDocument.activeElement as HTMLElement;
+    if (target.focusRegion()) target.origin = previous;
+  }
+
+  private static readonly regions = new Set<WarToaster>();
+
+  private hasFocusWithin(): boolean {
+    try {
+      return !!this.shadowRoot?.activeElement;
+    } catch {
+      return false;
+    }
+  }
+
+  private hasFocusable(): boolean {
+    return (
+      (this.shadowRoot?.querySelectorAll('[part="toast"]').length ?? 0) > 0
+    );
+  }
+
+  override focus(): void {
+    this.focusRegion();
+  }
+
+  /** Move focus into the newest toast of this region, expanding a collapsed stack. Returns false when empty. */
+  focusRegion(): boolean {
+    const toasts = [
+      ...(this.shadowRoot?.querySelectorAll('[part="toast"]') ?? []),
+    ];
+    const target = toasts
+      .at(this.newestOnTop() ? 0 : -1)
+      ?.querySelector<HTMLElement>('button, input');
+    if (!target) return false;
+    if (this.collapsed) this.collapsed = false;
     target.focus();
+    this.dispatchEvent(
+      new CustomEvent('war-toaster-region-focus', {
+        bubbles: true,
+        composed: true,
+        detail: { label: this.regionLabel ?? null },
+      }),
+    );
+    return true;
   }
 
   private newestOnTop(): boolean {
@@ -2023,7 +2081,7 @@ export class WarToaster extends WarElement {
     return html`<div
       part="region"
       role="region"
-      aria-label=${this.getAttribute('aria-label') ?? this.text('toastRegion')}
+      aria-label=${this.regionLabel ?? this.getAttribute('aria-label') ?? this.text('toastRegion')}
       lang=${this.localize.locale}
       dir=${this.localize.direction}
     >
