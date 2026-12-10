@@ -12,6 +12,7 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -24,6 +25,7 @@ import type {
   WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
   WarDateTimePickerZoneFallback,
+  WarDateTimePickerZoneMessageKey,
   WarDateTimePickerZoneProvider,
 } from '@warlockcode/warui';
 import {
@@ -263,7 +265,7 @@ type NativeElement = HTMLElement & {
   valueMode?: WarDateTimePickerValueMode | undefined;
   timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
   showOffsetLabel?: boolean | undefined;
-  offsetLabelFormat?: OffsetLabelFormat | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
   showZoneSelector?: boolean | undefined;
   zoneChoices?: readonly string[] | undefined;
   zoneSearch?: boolean | undefined;
@@ -279,7 +281,8 @@ type NativeElement = HTMLElement & {
   offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
   announceAdjustments?: boolean | undefined;
   announcementVerbosity?: 'terse' | 'verbose' | undefined;
-  zoneMessages?: Partial<Record<ZoneMessageKey, string>> | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   parsePreview?: boolean | undefined;
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
@@ -867,7 +870,9 @@ export const WarDateTimePicker = defineComponent({
     },
     showOffsetLabel: { type: null as unknown as PropType<boolean | undefined> },
     offsetLabelFormat: {
-      type: null as unknown as PropType<OffsetLabelFormat | undefined>,
+      type: null as unknown as PropType<
+        WarDateTimePickerOffsetLabelFormat | undefined
+      >,
     },
     showZoneSelector: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -930,7 +935,7 @@ export const WarDateTimePicker = defineComponent({
     },
     zoneMessages: {
       type: null as unknown as PropType<
-        Partial<Record<ZoneMessageKey, string>> | undefined
+        Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined
       >,
     },
     parsePreview: { type: null as unknown as PropType<boolean | undefined> },

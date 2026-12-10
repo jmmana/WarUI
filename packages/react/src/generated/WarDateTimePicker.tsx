@@ -13,6 +13,7 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -25,6 +26,7 @@ import type {
   WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
   WarDateTimePickerZoneFallback,
+  WarDateTimePickerZoneMessageKey,
   WarDateTimePickerZoneProvider,
 } from '@warlockcode/warui';
 import {
@@ -266,7 +268,7 @@ type NativeElement = HTMLElement & {
   valueMode?: WarDateTimePickerValueMode | undefined;
   timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
   showOffsetLabel?: boolean | undefined;
-  offsetLabelFormat?: OffsetLabelFormat | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
   showZoneSelector?: boolean | undefined;
   zoneChoices?: readonly string[] | undefined;
   zoneSearch?: boolean | undefined;
@@ -282,7 +284,8 @@ type NativeElement = HTMLElement & {
   offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
   announceAdjustments?: boolean | undefined;
   announcementVerbosity?: 'terse' | 'verbose' | undefined;
-  zoneMessages?: Partial<Record<ZoneMessageKey, string>> | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   parsePreview?: boolean | undefined;
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
@@ -964,7 +967,7 @@ export interface WarDateTimePickerProps extends Omit<
   valueMode?: WarDateTimePickerValueMode | undefined;
   timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
   showOffsetLabel?: boolean | undefined;
-  offsetLabelFormat?: OffsetLabelFormat | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
   showZoneSelector?: boolean | undefined;
   zoneChoices?: readonly string[] | undefined;
   zoneSearch?: boolean | undefined;
@@ -980,7 +983,8 @@ export interface WarDateTimePickerProps extends Omit<
   offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
   announceAdjustments?: boolean | undefined;
   announcementVerbosity?: 'terse' | 'verbose' | undefined;
-  zoneMessages?: Partial<Record<ZoneMessageKey, string>> | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   parsePreview?: boolean | undefined;
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;

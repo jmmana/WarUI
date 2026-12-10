@@ -254,6 +254,9 @@ function isoParts(text: string): ParsedParts | undefined {
   };
 }
 
+export type WarDateTimePickerOffsetLabelFormat = OffsetLabelFormat;
+export type WarDateTimePickerZoneMessageKey = ZoneMessageKey;
+
 /**
  * Date and time picker. This area provides the value model: controlled and uncontrolled values,
  * value types, normalization, commit workflow, invalid state and form participation.
@@ -1224,7 +1227,7 @@ export class WarDateTimePicker extends WarElement {
   declare valueMode: WarDateTimePickerValueMode | undefined;
   declare timeZoneFallback: WarDateTimePickerZoneFallback | undefined;
   declare showOffsetLabel: boolean | undefined;
-  declare offsetLabelFormat: OffsetLabelFormat | undefined;
+  declare offsetLabelFormat: WarDateTimePickerOffsetLabelFormat | undefined;
   declare showZoneSelector: boolean | undefined;
   declare zoneChoices: readonly string[] | undefined;
   declare zoneSearch: boolean | undefined;
@@ -1241,7 +1244,8 @@ export class WarDateTimePicker extends WarElement {
   declare offsetLabelRounding: 'round' | 'truncate' | 'seconds' | undefined;
   declare announceAdjustments: boolean | undefined;
   declare announcementVerbosity: 'terse' | 'verbose' | undefined;
-  declare zoneMessages: Partial<Record<ZoneMessageKey, string>> | undefined;
+  declare zoneMessages:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   /** The IANA zone dates are shown in, after aliases and the fallback. */
   get resolvedDisplayTimeZone(): string {
     return this.zones.displayZone();

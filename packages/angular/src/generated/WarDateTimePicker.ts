@@ -23,6 +23,7 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -35,6 +36,7 @@ import type {
   WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
   WarDateTimePickerZoneFallback,
+  WarDateTimePickerZoneMessageKey,
   WarDateTimePickerZoneProvider,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
@@ -268,7 +270,7 @@ type NativeElement = HTMLElement & {
   valueMode?: WarDateTimePickerValueMode | undefined;
   timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
   showOffsetLabel?: boolean | undefined;
-  offsetLabelFormat?: OffsetLabelFormat | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
   showZoneSelector?: boolean | undefined;
   zoneChoices?: readonly string[] | undefined;
   zoneSearch?: boolean | undefined;
@@ -284,7 +286,8 @@ type NativeElement = HTMLElement & {
   offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
   announceAdjustments?: boolean | undefined;
   announcementVerbosity?: 'terse' | 'verbose' | undefined;
-  zoneMessages?: Partial<Record<ZoneMessageKey, string>> | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   parsePreview?: boolean | undefined;
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
@@ -720,7 +723,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
     WarDateTimePickerZoneFallback | undefined
   >();
   readonly showOffsetLabel = input<boolean | undefined>();
-  readonly offsetLabelFormat = input<OffsetLabelFormat | undefined>();
+  readonly offsetLabelFormat = input<
+    WarDateTimePickerOffsetLabelFormat | undefined
+  >();
   readonly showZoneSelector = input<boolean | undefined>();
   readonly zoneChoices = input<readonly string[] | undefined>();
   readonly zoneSearch = input<boolean | undefined>();
@@ -747,7 +752,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly announceAdjustments = input<boolean | undefined>();
   readonly announcementVerbosity = input<'terse' | 'verbose' | undefined>();
   readonly zoneMessages = input<
-    Partial<Record<ZoneMessageKey, string>> | undefined
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined
   >();
   readonly parsePreview = input<boolean | undefined>();
   readonly popupOffset = input<number | undefined>();
