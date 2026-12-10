@@ -1,17 +1,3 @@
 import { warMultiSelectExample } from '../../lib/multi-select-example.js';
 
-export default warMultiSelectExample(
-  'MULT-A16-F17',
-  'Selection Counter and Max-Reached State',
-  'Count mode with max-selected shows the counter and war-limit fires at the limit.',
-  [
-    ['display-mode', 'count'],
-    ['max-selected', '3'],
-    ['count-text', '{n} of 3 selected'],
-  ],
-  {
-    setup: (f) => {
-      f.value = ['Austria', 'Brazil', 'Canada'];
-    },
-  },
-);
+export default warMultiSelectExample('MULT-A16-F17', 'Selection counter and max-reached state', 'With max-selected the field stops at the limit and reports it with war-limit.', [['max-selected', '2']], {});

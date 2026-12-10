@@ -39,3 +39,4 @@ export type {
 export type { WarDateTimePickerCalendarContext } from './calendar-context.js';
 export { missingMessages } from './strings.js';
 export { resolveExpression } from './presets.js';
+export type { WarDateTimePickerStepRounding } from './time-view.js';

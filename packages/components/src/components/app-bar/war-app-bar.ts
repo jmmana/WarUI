@@ -11,7 +11,19 @@ import {
   type WarPopoverFormatters,
 } from '../popover/popover-format.js';
 import '../popover/war-popover.js';
+import {
+  appBarProviderValues,
+  subscribeAppBarConfig,
+} from './app-bar-config.js';
 import { appBarStyles } from './app-bar-styles.js';
+
+/** Properties a `<war-ui-config>` provider can default. */
+const PROVIDED = [
+  'density',
+  'position',
+  'elevateOnScroll',
+  'glassOnScroll',
+] as const;
 
 export interface WarAppBarEntry {
   id: string;
@@ -303,6 +315,36 @@ export class WarAppBar extends WarElement {
   private renders = 0;
   private scrollUpdates = 0;
 
+  /** Properties the page set itself; the provider never overrides them. */
+  private readonly explicit = new Set<string>();
+  private constructed = false;
+  private applyingProvider = false;
+
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: Parameters<WarElement['requestUpdate']>[2],
+  ): void {
+    if (
+      this.constructed &&
+      !this.applyingProvider &&
+      typeof name === 'string' &&
+      PROVIDED.includes(name as (typeof PROVIDED)[number])
+    )
+      this.explicit.add(name);
+    super.requestUpdate(name, oldValue, options);
+  }
+
+  private applyProvider = (): void => {
+    const values = appBarProviderValues(this);
+    this.applyingProvider = true;
+    for (const key of PROVIDED) {
+      if (this.explicit.has(key) || values[key] === undefined) continue;
+      (this as Record<string, unknown>)[key] = values[key];
+    }
+    this.applyingProvider = false;
+  };
+
   constructor() {
     super();
     Object.assign(this, {
@@ -388,6 +430,7 @@ export class WarAppBar extends WarElement {
       dismissed: false,
       active: '',
     } satisfies Partial<Record<string, unknown>>);
+    this.constructed = true;
   }
 
   private get mac(): boolean {
@@ -419,6 +462,8 @@ export class WarAppBar extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.applyProvider();
+    this.disposables.add(subscribeAppBarConfig(this.applyProvider));
     const doc = this.ownerDocument;
     const view = doc.defaultView!;
     const resize = () => {

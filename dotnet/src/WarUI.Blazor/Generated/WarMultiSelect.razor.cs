@@ -74,6 +74,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public bool? CollapsibleGroups { get; set; }
     [Parameter] public bool? GroupCount { get; set; }
+    [Parameter] public string? Locale { get; set; }
     [Parameter] public EventCallback<WarMultiSelectCreateDetail> OnCreate { get; set; }
     [Parameter] public EventCallback<WarMultiSelectVirtualRangeDetail> OnVirtualRange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -132,6 +133,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["reorderable"] = Reorderable,
         ["collapsible-groups"] = CollapsibleGroups,
         ["group-count"] = GroupCount,
+        ["locale"] = Locale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -211,6 +213,7 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["reorderable"] = Reorderable,
             ["collapsibleGroups"] = CollapsibleGroups,
             ["groupCount"] = GroupCount,
+            ["locale"] = Locale,
         });
     }
 

@@ -97,9 +97,13 @@ export function defineListboxExample<T extends HTMLElement>(config: {
               event.preventDefault(),
             );
             button.addEventListener('click', () => {
+              const show = (result: unknown) => {
+                if (result !== undefined)
+                  log.textContent = JSON.stringify(result);
+              };
               const result = run(field);
-              if (result !== undefined)
-                log.textContent = JSON.stringify(result);
+              if (result instanceof Promise) void result.then(show);
+              else show(result);
             });
             bar.append(button, ' ');
           }

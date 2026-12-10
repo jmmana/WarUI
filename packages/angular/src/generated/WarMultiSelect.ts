@@ -66,6 +66,7 @@ type NativeElement = HTMLElement & {
   reorderable?: boolean;
   collapsibleGroups?: boolean;
   groupCount?: boolean;
+  locale?: string;
 };
 
 @Component({
@@ -160,6 +161,7 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly reorderable = input<boolean>();
   readonly collapsibleGroups = input<boolean>();
   readonly groupCount = input<boolean>();
+  readonly locale = input<string>();
   readonly create = output<CustomEvent<{ value: string }>>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
@@ -293,6 +295,8 @@ export class WarMultiSelect implements ControlValueAccessor {
         control.collapsibleGroups = collapsibleGroups;
       const groupCount = this.groupCount();
       if (groupCount !== undefined) control.groupCount = groupCount;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
     });
   }
 

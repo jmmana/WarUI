@@ -61,6 +61,7 @@ type NativeElement = HTMLElement & {
   reorderable?: boolean;
   collapsibleGroups?: boolean;
   groupCount?: boolean;
+  locale?: string;
 };
 
 export const WarMultiSelect = defineComponent({
@@ -151,6 +152,7 @@ export const WarMultiSelect = defineComponent({
     reorderable: { type: Boolean, default: undefined },
     collapsibleGroups: { type: Boolean, default: undefined },
     groupCount: { type: Boolean, default: undefined },
+    locale: String,
   },
   emits: {
     create: (event: CustomEvent<{ value: string }>) =>
@@ -264,6 +266,7 @@ export const WarMultiSelect = defineComponent({
         if (props.collapsibleGroups !== undefined)
           node.collapsibleGroups = props.collapsibleGroups;
         if (props.groupCount !== undefined) node.groupCount = props.groupCount;
+        if (props.locale !== undefined) node.locale = props.locale;
       },
       { flush: 'post' },
     );

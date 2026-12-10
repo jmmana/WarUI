@@ -63,6 +63,7 @@ type NativeElement = HTMLElement & {
   reorderable?: boolean;
   collapsibleGroups?: boolean;
   groupCount?: boolean;
+  locale?: string;
 };
 
 export interface WarMultiSelectProps extends Omit<
@@ -119,6 +120,7 @@ export interface WarMultiSelectProps extends Omit<
   | 'reorderable'
   | 'collapsibleGroups'
   | 'groupCount'
+  | 'locale'
   | 'onCreate'
   | 'onVirtualRange'
   | 'onChange'
@@ -184,6 +186,7 @@ export interface WarMultiSelectProps extends Omit<
   reorderable?: boolean;
   collapsibleGroups?: boolean;
   groupCount?: boolean;
+  locale?: string;
   onCreate?: (event: CustomEvent<{ value: string }>) => void;
   onVirtualRange?: (
     event: CustomEvent<{ startIndex: number; endIndex: number }>,
@@ -261,6 +264,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       reorderable,
       collapsibleGroups,
       groupCount,
+      locale,
       onCreate,
       onVirtualRange,
       onChange,
@@ -337,6 +341,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (collapsibleGroups !== undefined)
         node.collapsibleGroups = collapsibleGroups;
       if (groupCount !== undefined) node.groupCount = groupCount;
+      if (locale !== undefined) node.locale = locale;
       const handleonCreate = (event: Event) => {
         onCreate?.(event as CustomEvent<{ value: string }>);
       };
