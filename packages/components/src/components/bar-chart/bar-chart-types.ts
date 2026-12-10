@@ -346,6 +346,8 @@ export interface WarBarChartLegendItem {
 }
 
 export interface WarBarChartTooltip {
+  /** Mode that picks the bars the tooltip lists; overrides `interaction.mode.tooltip`. */
+  mode?: string;
   trigger?: 'hover' | 'click';
   sort?: 'none' | 'asc' | 'desc';
   /** Series color markers. Default true. */
@@ -414,6 +416,10 @@ export interface WarBarChartTooltipContext {
 }
 
 export interface WarBarChartInteraction {
+  /** Which bars a pointer or keyboard position reaches: `point`, `nearest`, `category` or a registered name. */
+  mode?: string | { hover?: string; tooltip?: string; selection?: string };
+  /** Only bars under the position count in `nearest`. */
+  intersect?: boolean;
   /** CSS cursor over bars and over the empty plot. */
   cursor?: {
     bar?: string;

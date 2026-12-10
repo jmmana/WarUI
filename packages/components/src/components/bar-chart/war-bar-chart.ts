@@ -65,6 +65,14 @@ import {
   type MorphShape,
   type SeriesType,
 } from './bar-chart-morph.js';
+import {
+  customModes,
+  modeFor,
+  modeNames,
+  runMode,
+  type InteractionContext,
+  type InteractionModeFn,
+} from './bar-chart-modes.js';
 import { exportCsvLarge } from './bar-chart-bigexport.js';
 import { buildPdf, rasterise, type WarBarChartPdf } from './bar-chart-pdf.js';
 import {
@@ -1578,6 +1586,73 @@ export class WarBarChart extends WarElement {
 
   /** Adds a value scale usable as `valueAxis.type`. */
   static registerScale = registerScale;
+
+  /** Adds an interaction mode usable as `interaction.mode` or `tooltip.mode`. */
+  static registerInteractionMode(name: string, fn: InteractionModeFn): void {
+    customModes.set(name, fn);
+  }
+  private modeKeys = new Set<string>();
+  private tooltipKeys: string[] = [];
+
+  /** Runs the configured modes at a plot position, for the pointer or the keyboard. */
+  private applyMode(
+    position: { x: number; y: number } | undefined,
+    source: 'pointer' | 'keyboard',
+  ): void {
+    const names = modeNames(this.interaction?.mode, this.tooltipOptions?.mode);
+    if (!names.hover && !names.tooltip) return;
+    const context: InteractionContext = {
+      pointer: position,
+      source,
+      intersect: this.interaction?.intersect === true,
+      horizontal: this.direct === 'horizontal',
+      plot: this.plotBox,
+      shapes: this.shapes.map((shape) => ({
+        key: this.keyOf(shape),
+        category: shape.category,
+        series: shape.series,
+        value: shape.value,
+        x: shape.x,
+        y: shape.y,
+        width: shape.width,
+        height: shape.height,
+      })),
+    };
+    const run = (name: string | undefined) => {
+      const fn = modeFor(name);
+      if (name && !fn) this.modeWarning(name, 'unknown mode');
+      return fn
+        ? runMode(fn, context, (value) =>
+            this.modeWarning(
+              name!,
+              `returned ${typeof value === 'object' ? 'an invalid value' : String(value)}`,
+            ),
+          )
+        : [];
+    };
+    const hover = run(names.hover);
+    const tooltip = names.tooltip === names.hover ? hover : run(names.tooltip);
+    this.modeKeys = new Set(hover);
+    this.tooltipKeys = tooltip;
+    const first = this.shapes.find(
+      (s) => this.keyOf(s) === (tooltip[0] ?? hover[0]),
+    );
+    this.point(first?.id);
+    this.requestUpdate();
+  }
+
+  private modeWarned = new Set<string>();
+  private modeWarning(mode: string, why: string): void {
+    const tag = `${mode}:${why}`;
+    if (this.modeWarned.has(tag)) return;
+    this.modeWarned.add(tag);
+    const warning = {
+      code: 'BARC-W009',
+      message: `Interaction mode "${mode}": ${why}. It was treated as an empty result.`,
+      level: 'warn',
+    };
+    this.emit('warning', warning);
+  }
 
   /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
   declare data: unknown;
@@ -4051,6 +4126,41 @@ export class WarBarChart extends WarElement {
         return;
       }
     }
+    const picker = modeFor(modeNames(this.interaction?.mode).selection);
+    if (picker) {
+      const keys = runMode(
+        picker,
+        {
+          pointer: {
+            x: shape.x + shape.width / 2,
+            y: shape.y + shape.height / 2,
+          },
+          source: 'pointer',
+          intersect: this.interaction?.intersect === true,
+          horizontal: this.direct === 'horizontal',
+          plot: this.plotBox,
+          shapes: this.shapes.map((s) => ({
+            key: this.keyOf(s),
+            category: s.category,
+            series: s.series,
+            value: s.value,
+            x: s.x,
+            y: s.y,
+            width: s.width,
+            height: s.height,
+          })),
+        },
+        (value) =>
+          this.modeWarning(
+            String(modeNames(this.interaction?.mode).selection),
+            `returned ${typeof value === 'object' ? 'an invalid value' : String(value)}`,
+          ),
+      );
+      if (keys.length) {
+        this.setSelection(keys);
+        return;
+      }
+    }
     this.anchor = detail.category;
     if (this.selectedKeys.includes(detail.key)) this.deselect(detail.key);
     else if (
@@ -4752,6 +4862,10 @@ export class WarBarChart extends WarElement {
     event.preventDefault();
     if (!next) return;
     const previous = this.active;
+    this.applyMode(
+      { x: next.x + next.width / 2, y: next.y + next.height / 2 },
+      'keyboard',
+    );
     this.active = next.id;
     this.hovered = next.id;
     this.renderRoot
@@ -4826,6 +4940,21 @@ export class WarBarChart extends WarElement {
           this.format(v),
         ),
       ];
+    }
+    if (this.tooltipKeys.length) {
+      const picked = this.tooltipKeys.flatMap((key) => {
+        const found = this.shapes.find((s) => this.keyOf(s) === key);
+        return found ? [found] : [];
+      });
+      const spread = new Set(picked.map((s) => s.category)).size > 1;
+      rows = picked.map((s) => ({
+        label: spread
+          ? `${this.categoryText(s.category)} · ${this.seriesLabel(s.series)}`
+          : this.seriesLabel(s.series),
+        value: s.value,
+        text: this.tooltipValue(s),
+        color: this.colorOf(s),
+      }));
     }
     const extra = options.maxRows ? rows.length - options.maxRows : 0;
     if (extra > 0) rows = rows.slice(0, options.maxRows);
@@ -5977,6 +6106,11 @@ export class WarBarChart extends WarElement {
             });
           }
           this.pickPainted(event, 'hover');
+          const box = (event.currentTarget as Element).getBoundingClientRect();
+          this.applyMode(
+            { x: event.clientX - box.left, y: event.clientY - box.top },
+            'pointer',
+          );
         }}
         @pointerup=${(event: PointerEvent) => {
           this.touchEvent(event, 'up');
@@ -6214,6 +6348,7 @@ export class WarBarChart extends WarElement {
                     : ''
                 }`
               }
+              data-hit=${this.modeKeys.has(this.keyOf(shape)) ? '' : nothing}
               aria-pressed=${
                 this.selectionMode === 'none'
                   ? nothing

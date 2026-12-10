@@ -32,6 +32,10 @@ export const barChartStyles = css`
   :host([data-morphing]) .overlays {
     opacity: 0;
   }
+  .bar[data-hit] {
+    stroke: var(--war-color-on-surface);
+    stroke-width: 2;
+  }
   .visually-hidden {
     position: absolute;
     inline-size: 1px;
