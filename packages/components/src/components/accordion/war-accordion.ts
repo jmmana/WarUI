@@ -3,6 +3,16 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { accordionStyles } from './accordion-styles.js';
+import {
+  findRanges,
+  queryTerms,
+  textMatches,
+  textNodes,
+  unwrap,
+  wrapRanges,
+  type WarAccordionMatchMode,
+  type WarAccordionMatchOptions,
+} from './accordion-search.js';
 import { WarAccordionItem } from './war-accordion-item.js';
 
 export type WarAccordionExpandMode = 'single' | 'multiple';
@@ -10,8 +20,21 @@ export type WarAccordionOverflowPolicy =
   'close-oldest' | 'close-newest' | 'block';
 export type WarAccordionModeChangeStrategy =
   'keep-first' | 'keep-last-opened' | 'keep-focused' | 'collapse-all';
+export type WarAccordionSearchScope = 'header' | 'content' | 'both';
+export type WarAccordionAutoExpand = 'none' | 'content' | 'all';
+export type WarAccordionFilterCombine = 'and' | 'or';
+export type WarAccordionFilterPredicate = (
+  item: WarAccordionItem,
+  data: WarAccordionData,
+  query: string,
+) => boolean;
 export type WarAccordionSource =
-  'user' | 'api' | 'mode-change' | 'hash' | 'storage';
+  | 'user'
+  | 'api'
+  | 'mode-change'
+  | 'search'
+  | 'hash'
+  | 'storage';
 export type WarAccordionErrorCode =
   'item-not-found' | 'blocked-by-limit' | 'not-collapsible' | 'guard-failed';
 export type WarAccordionGuard = (
@@ -98,6 +121,43 @@ export class WarAccordion extends WarElement {
     loading: { type: Boolean, reflect: true },
     skeletonCount: { type: Number, attribute: 'skeleton-count' },
     count: { state: true },
+    searchable: { type: Boolean },
+    searchQuery: { type: String, attribute: 'search-query' },
+    searchPlaceholder: { type: String, attribute: 'search-placeholder' },
+    searchScope: { type: String, attribute: 'search-scope' },
+    searchContentSelector: {
+      type: String,
+      attribute: 'search-content-selector',
+    },
+    searchTextExtractor: { attribute: false },
+    highlightMatches: { type: Boolean, attribute: 'highlight-matches' },
+    highlightClass: { type: String, attribute: 'highlight-class' },
+    highlightTag: { type: String, attribute: 'highlight-tag' },
+    activeHighlightClass: { type: String, attribute: 'active-highlight-class' },
+    autoExpandMatches: { type: String, attribute: 'auto-expand-matches' },
+    restoreExpandedOnClear: {
+      type: Boolean,
+      attribute: 'restore-expanded-on-clear',
+    },
+    maxAutoExpanded: { type: Number, attribute: 'max-auto-expanded' },
+    caseSensitive: { type: Boolean, attribute: 'case-sensitive' },
+    ignoreDiacritics: { type: Boolean, attribute: 'ignore-diacritics' },
+    wholeWord: { type: Boolean, attribute: 'whole-word' },
+    matchMode: { type: String, attribute: 'match-mode' },
+    searchDebounce: { type: Number, attribute: 'search-debounce' },
+    minSearchLength: { type: Number, attribute: 'min-search-length' },
+    locale: { type: String },
+    announceResults: { type: Boolean, attribute: 'announce-results' },
+    noResultsText: { type: String, attribute: 'no-results-text' },
+    resultSummaryTemplate: { attribute: false },
+    matchNavigation: { type: Boolean, attribute: 'match-navigation' },
+    wrapMatches: { type: Boolean, attribute: 'wrap-matches' },
+    activeMatchIndex: { type: Number, attribute: 'active-match-index' },
+    filterPredicate: { attribute: false },
+    filterCombine: { type: String, attribute: 'filter-combine' },
+    matchCount: { state: true },
+    visibleCount: { state: true },
+    announcement: { state: true },
   };
   static override styles = [WarElement.styles, accordionStyles];
 
@@ -137,6 +197,53 @@ export class WarAccordion extends WarElement {
   declare loading: boolean;
   declare skeletonCount: number;
   declare protected count: number;
+  /** Shows a search field above the items. */
+  declare searchable: boolean;
+  declare searchQuery: string;
+  declare searchPlaceholder: string;
+  declare searchScope: WarAccordionSearchScope;
+  /** Limits the content search to descendants matching this selector. */
+  declare searchContentSelector: string;
+  /** Returns the text searched for an item and a scope, instead of the DOM text. */
+  declare searchTextExtractor?: (
+    item: WarAccordionItem,
+    scope: 'header' | 'content',
+  ) => string;
+  declare highlightMatches: boolean;
+  declare highlightClass: string;
+  declare highlightTag: string;
+  declare activeHighlightClass: string;
+  declare autoExpandMatches: WarAccordionAutoExpand;
+  declare restoreExpandedOnClear: boolean;
+  /** Maximum number of items opened by a search; 0 means no limit. */
+  declare maxAutoExpanded: number;
+  declare caseSensitive: boolean;
+  declare ignoreDiacritics: boolean;
+  declare wholeWord: boolean;
+  declare matchMode: WarAccordionMatchMode;
+  /** Milliseconds between the last keystroke and the filter pass. */
+  declare searchDebounce: number;
+  declare minSearchLength: number;
+  declare locale: string;
+  declare announceResults: boolean;
+  declare noResultsText: string;
+  /** Builds the result summary from the counts. */
+  declare resultSummaryTemplate?: (counts: {
+    visible: number;
+    total: number;
+    matches: number;
+  }) => string;
+  declare matchNavigation: boolean;
+  /** Wraps next and previous around the ends of the match list. */
+  declare wrapMatches: boolean;
+  declare activeMatchIndex: number;
+  declare filterPredicate?: WarAccordionFilterPredicate;
+  declare filterCombine: WarAccordionFilterCombine;
+  /** Highlighted occurrences, read only. */
+  declare matchCount: number;
+  /** Items shown after filtering, read only. */
+  declare visibleCount: number;
+  declare protected announcement: string;
 
   /** Opened values, oldest first. */
   #order: string[] = [];
@@ -163,6 +270,34 @@ export class WarAccordion extends WarElement {
     this.loading = false;
     this.skeletonCount = 3;
     this.count = 0;
+    this.searchable = false;
+    this.searchQuery = '';
+    this.searchPlaceholder = 'Search';
+    this.searchScope = 'header';
+    this.searchContentSelector = '';
+    this.highlightMatches = false;
+    this.highlightClass = 'war-accordion-match';
+    this.highlightTag = 'mark';
+    this.activeHighlightClass = 'war-accordion-match-active';
+    this.autoExpandMatches = 'none';
+    this.restoreExpandedOnClear = false;
+    this.maxAutoExpanded = 0;
+    this.caseSensitive = false;
+    this.ignoreDiacritics = false;
+    this.wholeWord = false;
+    this.matchMode = 'contains';
+    this.searchDebounce = 0;
+    this.minSearchLength = 1;
+    this.locale = '';
+    this.announceResults = false;
+    this.noResultsText = 'No results';
+    this.matchNavigation = false;
+    this.wrapMatches = true;
+    this.activeMatchIndex = 0;
+    this.filterCombine = 'and';
+    this.matchCount = 0;
+    this.visibleCount = 0;
+    this.announcement = '';
     this.addEventListener('keydown', this.#navigate);
     this.addEventListener('focusin', (event) => {
       const from = event.composedPath()[0];
@@ -455,6 +590,7 @@ export class WarAccordion extends WarElement {
     source: WarAccordionSource,
   ): WarAccordionResult {
     if (item.expanded === open) return { status: 'unchanged' };
+    if (source === 'user' && this.#snapshot) this.#touched.add(item.value);
     const current = this.getExpanded();
     const refuse = (code: WarAccordionErrorCode): WarAccordionResult => {
       this.emit('error', { code, value: item.value, message: code });
@@ -660,6 +796,10 @@ export class WarAccordion extends WarElement {
     }
   };
 
+  #slotChange = (): void => {
+    this.#sync();
+    this.#runFilter();
+  };
   #restored = false;
 
   #reconcileMode(): void {
@@ -677,6 +817,402 @@ export class WarAccordion extends WarElement {
     this.#apply(keep ? [keep] : [], 'mode-change');
   }
 
+  // ---- search, filter and highlight ----
+
+  #marks: HTMLElement[] = [];
+  #signature = '';
+  #snapshot?: string[];
+  #touched = new Set<string>();
+  #timer?: ReturnType<typeof setTimeout>;
+  #wasActive = false;
+  #lastIds = '';
+  #force: 'query' | 'predicate' | undefined;
+
+  get #matchOptions(): WarAccordionMatchOptions {
+    return {
+      caseSensitive: this.caseSensitive,
+      ignoreDiacritics: this.ignoreDiacritics,
+      wholeWord: this.wholeWord,
+      matchMode: this.matchMode,
+      locale: this.locale || undefined,
+    };
+  }
+
+  #searching(): boolean {
+    const query = this.searchQuery.trim();
+    return query.length > 0 && query.length >= this.minSearchLength;
+  }
+
+  /** Sets the query at once, without the typing debounce. */
+  setSearchQuery(query: string): void {
+    clearTimeout(this.#timer);
+    this.searchQuery = query;
+  }
+
+  /** Empties the query, shows every item again and focuses the field. */
+  clearSearch(): void {
+    this.setSearchQuery('');
+    const input = this.renderRoot?.querySelector('input');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  /** Runs the filter again, for example after the data behind a predicate changed. */
+  refreshFilter(): void {
+    this.#force = 'predicate';
+    this.#signature = '';
+    this.#runFilter();
+  }
+
+  #roots(item: WarAccordionItem, scope: 'header' | 'content'): Element[] {
+    const slots =
+      scope === 'header' ? ['header', 'title', 'subtitle'] : ['panel'];
+    const roots = [...item.children].filter((child) =>
+      slots.includes(child.slot),
+    );
+    if (scope === 'content' && this.searchContentSelector)
+      return roots.flatMap((root) => [
+        ...(root.matches(this.searchContentSelector) ? [root] : []),
+        ...root.querySelectorAll(this.searchContentSelector),
+      ]);
+    return roots;
+  }
+
+  #text(item: WarAccordionItem, scope: 'header' | 'content'): string {
+    if (this.searchTextExtractor) return this.searchTextExtractor(item, scope);
+    const own = scope === 'header' ? item.header : item.content;
+    return [own, ...this.#roots(item, scope).map((root) => root.textContent)]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  #scopes(): Array<'header' | 'content'> {
+    return this.searchScope === 'both'
+      ? ['header', 'content']
+      : [this.searchScope === 'content' ? 'content' : 'header'];
+  }
+
+  #itemMatches(item: WarAccordionItem, scopes = this.#scopes()): boolean {
+    const text = scopes.map((scope) => this.#text(item, scope)).join(' ');
+    return textMatches(text, this.searchQuery, this.#matchOptions);
+  }
+
+  #data(item: WarAccordionItem): WarAccordionData {
+    const entry = (this.items ?? []).find(
+      (candidate) => text(candidate?.value) === item.value,
+    );
+    return entry ?? { ...item.dataset };
+  }
+
+  #visible(item: WarAccordionItem): boolean {
+    const byText = this.#searching();
+    const byPredicate = !!this.filterPredicate;
+    let textOk = true;
+    let predicateOk = true;
+    if (byText) textOk = this.#itemMatches(item);
+    if (byPredicate) {
+      try {
+        predicateOk = this.filterPredicate!(
+          item,
+          this.#data(item),
+          this.searchQuery,
+        );
+      } catch (error) {
+        console.error('war-accordion-list: filterPredicate threw', error);
+        predicateOk = true;
+      }
+    }
+    if (byText && byPredicate)
+      return this.filterCombine === 'or'
+        ? textOk || predicateOk
+        : textOk && predicateOk;
+    return byText ? textOk : byPredicate ? predicateOk : true;
+  }
+
+  #highlight(item: WarAccordionItem, terms: string[]): number {
+    const options = this.#matchOptions;
+    let count = 0;
+    for (const scope of this.#scopes()) {
+      const own = scope === 'header' ? item.header : item.content;
+      if (own) count += findRanges(own, terms, options).length;
+      for (const root of this.#roots(item, scope))
+        for (const node of textNodes(root)) {
+          const ranges = findRanges(node.data, terms, options);
+          if (ranges.length === 0) continue;
+          count += ranges.length;
+          if (!this.highlightMatches) continue;
+          const doc = this.ownerDocument;
+          this.#marks.push(
+            ...wrapRanges(node, ranges, () => {
+              const mark = doc.createElement(this.highlightTag || 'mark');
+              if (this.highlightClass) mark.className = this.highlightClass;
+              return mark;
+            }),
+          );
+        }
+    }
+    return count;
+  }
+
+  #runFilter(): void {
+    const items = this.getItems();
+    const active = this.#searching();
+    const signature = JSON.stringify([
+      this.searchQuery,
+      this.searchScope,
+      this.searchContentSelector,
+      this.highlightMatches,
+      this.highlightClass,
+      this.highlightTag,
+      this.caseSensitive,
+      this.ignoreDiacritics,
+      this.wholeWord,
+      this.matchMode,
+      this.minSearchLength,
+      this.locale,
+      this.autoExpandMatches,
+      this.maxAutoExpanded,
+      this.filterCombine,
+      !!this.filterPredicate,
+      !!this.searchTextExtractor,
+      this.announceResults,
+      items.map((item) => item.value),
+    ]);
+    if (signature === this.#signature && !this.#force) return;
+    this.#signature = signature;
+    const source = this.#force ?? 'query';
+    this.#force = undefined;
+
+    unwrap(this.#marks);
+    this.#marks = [];
+    if (active && !this.#wasActive) {
+      this.#snapshot = this.getExpanded();
+      this.#touched.clear();
+    }
+    let matches = 0;
+    const visible: WarAccordionItem[] = [];
+    const terms = active
+      ? queryTerms(this.searchQuery, this.#matchOptions)
+      : [];
+    for (const item of items) {
+      const show = this.#visible(item);
+      item.hidden = !show;
+      if (!show) continue;
+      visible.push(item);
+      if (active) matches += this.#highlight(item, terms);
+    }
+    this.visibleCount = visible.length;
+    this.matchCount = matches;
+
+    if (active && this.autoExpandMatches !== 'none') {
+      const limit = this.maxAutoExpanded > 0 ? this.maxAutoExpanded : Infinity;
+      const wanted = visible.filter(
+        (item) =>
+          this.autoExpandMatches === 'all' ||
+          this.#itemMatches(item, ['content']),
+      );
+      for (const item of wanted.slice(0, limit))
+        this.#request(item, true, 'search');
+    }
+    if (!active && this.#wasActive) {
+      if (this.restoreExpandedOnClear && this.#snapshot && !this.expanded) {
+        const before = this.#snapshot;
+        this.#apply(
+          items
+            .filter((item) =>
+              this.#touched.has(item.value)
+                ? item.expanded
+                : before.includes(item.value),
+            )
+            .map((item) => item.value),
+          'search',
+        );
+      }
+      this.#snapshot = undefined;
+      this.#touched.clear();
+    }
+    this.#wasActive = active;
+
+    const total = items.length;
+    this.announcement = this.announceResults && active ? this.#summary() : '';
+    this.#markActive(false);
+    const ids = visible.map((item) => item.value);
+    const key = ids.join('\u0000');
+    if (key !== this.#lastIds || source === 'predicate') {
+      this.#lastIds = key;
+      this.emit('filter-change', { ids, total, source });
+    }
+  }
+
+  #summary(): string {
+    const counts = {
+      visible: this.visibleCount,
+      total: this.count,
+      matches: this.matchCount,
+    };
+    if (this.resultSummaryTemplate) return this.resultSummaryTemplate(counts);
+    return `${counts.visible} of ${counts.total} items · ${counts.matches} matches`;
+  }
+
+  /** Highlights live in the light DOM, so their styles join the root node. */
+  #styleHighlights(): void {
+    const root = this.getRootNode();
+    if (!(root instanceof Document || root instanceof ShadowRoot)) return;
+    if (
+      typeof CSSStyleSheet === 'undefined' ||
+      !('replaceSync' in CSSStyleSheet.prototype)
+    )
+      return;
+    const sheet = new CSSStyleSheet();
+    const active = `.${CSS.escape(this.activeHighlightClass)}`;
+    sheet.replaceSync(
+      `${active}{outline:2px solid var(--war-color-focus-ring);outline-offset:1px}`,
+    );
+    if (
+      !root.adoptedStyleSheets.some(
+        (existing) =>
+          existing.cssRules[0]?.cssText === sheet.cssRules[0]?.cssText,
+      )
+    )
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+  }
+
+  #markActive(scroll: boolean): void {
+    if (this.matchNavigation) this.#styleHighlights();
+    const marks = this.#marks;
+    for (const mark of marks) mark.classList.remove(this.activeHighlightClass);
+    const mark = this.matchNavigation
+      ? marks[this.activeMatchIndex]
+      : undefined;
+    if (!mark) return;
+    mark.classList.add(this.activeHighlightClass);
+    if (!scroll) return;
+    const item = mark.closest<WarAccordionItem>('war-accordion-item');
+    if (item) {
+      this.#request(item, true, 'search');
+      void item.updateComplete.then(() =>
+        mark.scrollIntoView({ block: 'center' }),
+      );
+    }
+    this.emit('active-match-change', {
+      index: this.activeMatchIndex,
+      total: marks.length,
+      value: item?.value ?? '',
+    });
+  }
+
+  /** Moves to the next highlighted occurrence; opens its item and scrolls to it. */
+  nextMatch(): void {
+    this.#step(1);
+  }
+
+  prevMatch(): void {
+    this.#step(-1);
+  }
+
+  #step(direction: 1 | -1): void {
+    const total = this.#marks.length;
+    if (total === 0) return;
+    let index = this.activeMatchIndex + direction;
+    if (index < 0 || index >= total) {
+      if (!this.wrapMatches) return;
+      index = (index + total) % total;
+    }
+    this.activeMatchIndex = index;
+    this.#markActive(true);
+  }
+
+  #onSearchInput = (event: Event): void => {
+    const value = (event.target as HTMLInputElement).value;
+    clearTimeout(this.#timer);
+    if (this.searchDebounce > 0)
+      this.#timer = setTimeout(() => {
+        this.searchQuery = value;
+      }, this.searchDebounce);
+    else this.searchQuery = value;
+  };
+
+  #onSearchKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Enter' || !this.matchNavigation) return;
+    event.preventDefault();
+    this.#step(event.shiftKey ? -1 : 1);
+  };
+
+  #renderSearch() {
+    return html`${
+      this.searchable
+        ? html`<div class="search" part="search">
+            <input
+              type="search"
+              part="search-input"
+              .value=${this.searchQuery}
+              placeholder=${this.searchPlaceholder}
+              aria-label=${this.searchPlaceholder}
+              @input=${this.#onSearchInput}
+              @keydown=${this.#onSearchKey}
+            />
+            ${
+              this.matchNavigation
+                ? html`<button
+                      type="button"
+                      part="previous-match"
+                      aria-label="Previous match"
+                      ?disabled=${
+                        !this.#marks.length ||
+                        (!this.wrapMatches && this.activeMatchIndex === 0)
+                      }
+                      @click=${() => this.prevMatch()}
+                    >
+                      ↑</button
+                    ><button
+                      type="button"
+                      part="next-match"
+                      aria-label="Next match"
+                      ?disabled=${
+                        !this.#marks.length ||
+                        (!this.wrapMatches &&
+                          this.activeMatchIndex >= this.#marks.length - 1)
+                      }
+                      @click=${() => this.nextMatch()}
+                    >
+                      ↓
+                    </button>`
+                : nothing
+            }
+          </div>`
+        : nothing
+    }
+    ${
+      this.searchable || this.#searching()
+        ? html`<div
+            class="summary"
+            part="summary"
+            role="status"
+            aria-live=${this.announceResults ? 'polite' : 'off'}
+          >
+            ${this.#searching() ? this.#summary() : ''}
+          </div>`
+        : nothing
+    }
+    ${
+      this.#searching() && this.count > 0 && this.visibleCount === 0
+        ? html`<div class="no-results" part="no-results">
+            <slot name="no-results">${this.noResultsText}</slot>
+            <button type="button" @click=${() => this.clearSearch()}>
+              Clear search
+            </button>
+          </div>`
+        : nothing
+    }`;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('searchQuery') && changed.get('searchQuery') !== undefined)
+      this.activeMatchIndex = 0;
+  }
+
   protected override updated(changed: PropertyValues): void {
     if (
       changed.get('expandMode') === 'multiple' &&
@@ -686,14 +1222,21 @@ export class WarAccordion extends WarElement {
       this.#reconcileMode();
     if (changed.has('items') && this.items)
       this.emit('items-change', { items: this.items });
+    if (changed.has('searchQuery') && changed.get('searchQuery') !== undefined)
+      this.emit('search-change', { query: this.searchQuery });
+    if (changed.has('filterPredicate')) this.#force = 'predicate';
     this.#sync();
+    this.#runFilter();
   }
 
   override render() {
     const data = (this.items ?? []).filter(
       (entry): entry is WarAccordionData => !!entry,
     );
-    return html`<slot @slotchange=${this.#sync}></slot> ${repeat(
+    return html`${this.#renderSearch()}<slot
+        @slotchange=${this.#slotChange}
+      ></slot>
+      ${repeat(
         data,
         (entry, index) => text(entry.value) || index,
         (entry, index) =>
