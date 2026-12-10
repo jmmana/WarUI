@@ -1,44 +1,30 @@
-import { headerRange } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
-
-const source =
-  "import { headerRange } from '@warlockcode/warui-core';\n\nconst ranges = [headerRange(kind, 2, 100, 6)];";
+import { moduleSources } from '../../lib/grid-snippet.js';
+import { mount } from './_element/a12-f04.js';
+import code from './_element/a12-f04.ts?raw';
 
 export default {
   featureId: 'GRID-A12-F04',
   title: 'Header and select-all range selection',
-  description: 'Clicking a header selects a whole column or row.',
+  description:
+    'Ctrl+click a header to select its whole column, Shift to extend, Ctrl+A to select every cell.',
   expectedBehavior:
-    'Each button selects a full column, a full row or everything, and shows the range.',
+    'Ctrl+click Qty: every Qty cell is selected and the total shows. Ctrl+Shift+click Price adds the next column. Ctrl+A selects the whole grid.',
+  status: 'experimental',
   controls: [],
   api: [
     {
-      kind: 'Method',
-      name: 'headerRange',
-      description: 'Clicking a header selects a whole column or row.',
+      kind: 'Property',
+      name: 'spreadsheet.headerSelect',
+      description:
+        'Ctrl/Cmd+click on a header selects the column. On by default.',
+    },
+    {
+      kind: 'Property',
+      name: 'spreadsheet.selectAll',
+      description: 'Ctrl/Cmd+A selects every cell.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: source,
-  },
-  render(target) {
-    const demo = mountGridDemo(target, {
-      grid: createPeopleGrid(20),
-      height: 240,
-    });
-    const out = demo.code('Result');
-    const add = (label: string, run: () => string) =>
-      demo.button(label, () => (out.textContent = `${label}: ${run()}`));
-    for (const [kind, i] of [
-      ['column', 2],
-      ['row', 5],
-      ['all', 0],
-    ] as const)
-      add(kind, () => JSON.stringify(headerRange(kind, i, 100, 6)));
-  },
+  sources: moduleSources(code),
+  render: mount,
 } satisfies Example;
