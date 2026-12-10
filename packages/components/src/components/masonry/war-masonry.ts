@@ -59,6 +59,9 @@ type Animatable = HTMLElement & {
   ) => Animation;
 };
 
+/** Another masonry instance this one mirrors scroll/layout with. */
+export type WarMasonryPeer = WarMasonry;
+
 /**
  * @tag war-masonry
  *
@@ -252,7 +255,7 @@ export class WarMasonry extends WarKitElement {
   declare performanceBudget: number;
   declare scrollAnimation: 'none' | 'reveal' | 'rise';
   declare animationGroup: string;
-  declare syncWith: WarMasonry | null;
+  declare syncWith: WarMasonryPeer | null;
   declare viewTransition: boolean;
   declare viewTransitionName: string;
   declare sharedElement: boolean;

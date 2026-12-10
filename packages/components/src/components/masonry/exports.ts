@@ -10,6 +10,7 @@ export {
   WarMasonry,
   type WarMasonryGeometry,
   type WarMasonryItemData,
+  type WarMasonryPeer,
   type WarMasonrySnapshot,
 } from './war-masonry.js';
 export {

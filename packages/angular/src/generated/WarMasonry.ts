@@ -8,7 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarMasonryItemData } from '@warlockcode/warui';
+import type { WarMasonryItemData, WarMasonryPeer } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   columns?: number;
@@ -76,7 +76,7 @@ type NativeElement = HTMLElement & {
   performanceBudget?: number;
   scrollAnimation?: 'none' | 'reveal' | 'rise';
   animationGroup?: string;
-  syncWith?: WarMasonry | null;
+  syncWith?: WarMasonryPeer | null;
   viewTransition?: boolean;
   viewTransitionName?: string;
   sharedElement?: boolean;
@@ -228,7 +228,7 @@ export class WarMasonry {
   readonly performanceBudget = input<number>();
   readonly scrollAnimation = input<'none' | 'reveal' | 'rise'>();
   readonly animationGroup = input<string>();
-  readonly syncWith = input<WarMasonry | null>();
+  readonly syncWith = input<WarMasonryPeer | null>();
   readonly viewTransition = input<boolean>();
   readonly viewTransitionName = input<string>();
   readonly sharedElement = input<boolean>();
