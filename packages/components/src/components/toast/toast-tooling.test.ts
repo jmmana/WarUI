@@ -55,7 +55,7 @@ describe('warnings', () => {
   it('has a unique message per code and routes to a handler once', () => {
     expect(
       Object.keys(WARNINGS).filter((c) => c.startsWith('WT-W')),
-    ).toHaveLength(12);
+    ).toHaveLength(13);
     const handler = vi.fn();
     configureWarToast({ warnings: handler });
     warnOnce('WT-W001', 'x');

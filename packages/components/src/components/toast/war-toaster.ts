@@ -197,6 +197,8 @@ export class WarToaster extends WarElement {
     pauseScope: { type: String, attribute: 'pause-scope' },
     hotkey: { type: String },
     responsive: { attribute: false },
+    portalTarget: { attribute: false },
+    disablePortal: { type: Boolean, attribute: 'disable-portal' },
     breakpoints: { attribute: false },
     fullWidthBelow: { type: Number, attribute: 'full-width-below' },
     stackOrder: { type: String, attribute: 'stack-order' },
@@ -764,6 +766,10 @@ export class WarToaster extends WarElement {
   declare pauseScope: WarToasterPauseScope;
   declare hotkey: string | undefined;
   /** Per-breakpoint overrides (position, maxVisible, width) merged smallest to largest. */
+  /** Where the region is mounted: an element, a selector or a function; body by default when set but unresolvable. */
+  declare portalTarget: Element | string | (() => Element | null) | undefined;
+  declare disablePortal: boolean;
+  private portalling = false;
   declare responsive: Record<string, WarToastResponsiveRule> | undefined;
   declare breakpoints: Record<string, number> | undefined;
   /** Below this viewport width toasts span the full width minus the offsets. */
@@ -903,7 +909,41 @@ export class WarToaster extends WarElement {
     return createToaster({ id: this.toasterId });
   }
 
+  private resolvePortal(): Element | undefined {
+    const target = this.portalTarget;
+    if (target === undefined || this.disablePortal) return undefined;
+    const doc = this.ownerDocument;
+    const found =
+      typeof target === 'string'
+        ? doc.querySelector(target)
+        : typeof target === 'function'
+          ? target()
+          : target;
+    if (found) return found;
+    warnToast(
+      'WT-W013',
+      `portalTarget ${String(typeof target === 'string' ? target : 'value')} not found.`,
+    );
+    return doc.body;
+  }
+
   override connectedCallback(): void {
+    if (!this.portalling) {
+      const target = this.resolvePortal();
+      if (target && this.parentNode !== target) {
+        this.portalling = true;
+        target.appendChild(this);
+        this.portalling = false;
+        this.dispatchEvent(
+          new CustomEvent('war-toaster-portal-mounted', {
+            bubbles: true,
+            composed: true,
+            detail: { target },
+          }),
+        );
+        return;
+      }
+    }
     super.connectedCallback();
     this.bind();
     const system = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)']
