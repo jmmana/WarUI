@@ -601,6 +601,8 @@ export interface WarBarChartAnimation {
   stack?: { mode?: 'together' | 'sequential'; segmentDelay?: number };
   /** Domain changes of the value axis. */
   axis?: { enabled?: boolean; duration?: number };
+  /** Changing `series[].type` morphs each element; false crossfades instead. */
+  morph?: boolean;
   /** `retarget` (default) starts from the current frame, `queue` waits, `snap` finishes first. */
   interrupt?: 'retarget' | 'queue' | 'snap';
   /** Bars that leave a sliding window slide out instead of vanishing. */

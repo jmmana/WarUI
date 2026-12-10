@@ -57,6 +57,14 @@ import {
   type WarningLevel,
   type WarningSuppression,
 } from './bar-chart-warnings.js';
+import {
+  Morph,
+  barPoly,
+  markerPoly,
+  morphing,
+  type MorphShape,
+  type SeriesType,
+} from './bar-chart-morph.js';
 import { exportCsvLarge } from './bar-chart-bigexport.js';
 import { buildPdf, rasterise, type WarBarChartPdf } from './bar-chart-pdf.js';
 import {
@@ -1577,6 +1585,8 @@ export class WarBarChart extends WarElement {
   declare series: {
     key: WarBarChartAccessor;
     label?: string;
+    /** `bar` (default), `line`, `area` or `scatter`; changing it morphs when `animation.morph` is on. */
+    type?: SeriesType;
     color?: string;
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
@@ -2394,6 +2404,124 @@ export class WarBarChart extends WarElement {
 
   /** Line, area, scatter and marker series over the bars. Loaded on demand. */
   declare combo: WarBarChartCombo | undefined;
+  /** `combo` plus an overlay for every series whose `type` is not `bar`. */
+  private get comboNow(): WarBarChartCombo | undefined {
+    const typed = (this.series ?? []).flatMap((item, i) =>
+      item.type && item.type !== 'bar' && typeof item.key === 'string'
+        ? [
+            {
+              type: item.type,
+              key: item.key,
+              label: item.label ?? item.key,
+              color: item.color,
+              index: i,
+            },
+          ]
+        : [],
+    );
+    if (!typed.length) return this.combo;
+    return {
+      ...this.combo,
+      series: [
+        ...(this.combo?.series ?? []),
+        ...typed.map(({ index: _index, ...rest }) => rest),
+      ],
+    };
+  }
+  private morph = new Morph();
+  private typesNow: SeriesType[] | undefined;
+
+  /** Starts the morph or crossfade for series whose `type` changed. */
+  private checkMorph(): void {
+    const now = (this.series ?? []).map((item) => item.type ?? 'bar');
+    const before = this.typesNow;
+    this.typesNow = now;
+    if (!before) return;
+    const changed = (this.series ?? []).flatMap((_, i) =>
+      (before[i] ?? 'bar') !== now[i] ? [i] : [],
+    );
+    if (!changed.length) return;
+    const options = this.animation;
+    const done = () => {
+      this.removeAttribute('data-morphing');
+      this.emit('animation-end', {
+        kind: 'morph',
+        series: changed.map((i) => this.seriesLabel(i)),
+      });
+    };
+    const svgRoot = this.renderRoot.querySelector('svg');
+    const ms = options === false ? 0 : (options?.duration ?? 400);
+    const reduced =
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ===
+      true;
+    if (!svgRoot || ms === 0 || reduced || this.noAnimation) {
+      this.morph.cancel();
+      done();
+      return;
+    }
+    const bars = morphing(before, now);
+    if (options && options.morph === false) {
+      this.morph.cancel();
+      const targets = [...this.renderRoot.querySelectorAll('.bar, .overlays')];
+      const runs = targets
+        .map((node) =>
+          this.motion.play(node, [{ opacity: 0 }, { opacity: 1 }], {
+            duration: ms,
+            easing: 'ease-out',
+          }),
+        )
+        .filter((run): run is Animation => Boolean(run));
+      void Promise.all(
+        runs.map((run) => run.finished.catch(() => undefined)),
+      ).then(done);
+      if (!runs.length) done();
+      return;
+    }
+    if (!bars.length) {
+      // line, area and scatter change into each other: a crossfade of the overlays.
+      const run = this.renderRoot.querySelector('.overlays');
+      const played =
+        run &&
+        this.motion.play(run, [{ opacity: 0 }, { opacity: 1 }], {
+          duration: ms,
+        });
+      if (played) void played.finished.catch(() => undefined).then(done);
+      else done();
+      return;
+    }
+    const horizontal = this.direct === 'horizontal';
+    const shapes: MorphShape[] = this.shapes
+      .filter((shape) => bars.includes(shape.series))
+      .map((shape) => ({
+        key: `${this.rawCategory(shape.category)}|${shape.series}`,
+        x: shape.x,
+        y: shape.y,
+        width: shape.width,
+        height: shape.height,
+        value: shape.value,
+        color: this.seriesColor(shape.series),
+      }));
+    const forward = (shape: MorphShape) =>
+      now[Number(shape.key.split('|').at(-1))] !== 'bar';
+    this.setAttribute('data-morphing', '');
+    this.morph.run(
+      svgRoot,
+      shapes,
+      (shape) =>
+        forward(shape) ? barPoly(shape) : markerPoly(shape, horizontal),
+      (shape) =>
+        forward(shape) ? markerPoly(shape, horizontal) : barPoly(shape),
+      (progress) => this.motion.tween(ms, progress),
+      () => {
+        done();
+        const overlays = this.renderRoot.querySelector('.overlays');
+        if (overlays)
+          this.motion.play(overlays, [{ opacity: 0 }, { opacity: 1 }], {
+            duration: ms / 2,
+          });
+      },
+    );
+  }
   /** Word-sized bars without axes. Loaded on demand. */
   declare sparkline: boolean | WarBarChartSparkline | undefined;
   /** License of this component. No key is read or needed. */
@@ -2444,7 +2572,7 @@ export class WarBarChart extends WarElement {
     );
     this.lazy(
       'combo',
-      this.combo,
+      this.comboNow,
       () =>
         import('./bar-chart-combo.js').then(({ ComboController }) => {
           this.overlays = new ComboController();
@@ -4184,6 +4312,7 @@ export class WarBarChart extends WarElement {
     )
       this.switchedOrientation(before);
     this.store?.check();
+    this.checkMorph();
     this.access?.rendered();
     this.toggleAttribute('data-sparkline', Boolean(this.sparkline));
     this.toggleAttribute(
@@ -4684,11 +4813,11 @@ export class WarBarChart extends WarElement {
         r.value === null ? { ...r, text: options.nullText ?? r.text } : r,
       );
     let rows = this.tooltipMode === 'shared' ? everyRow : [row(shape.series)];
-    if (this.tooltipMode === 'shared' && this.combo && this.overlays) {
+    if (this.tooltipMode === 'shared' && this.comboNow && this.overlays) {
       const at = this.rows[shape.category]!;
       rows = [
         ...rows,
-        ...this.overlays.rows(this.combo, at, rowTotal(at), (v) =>
+        ...this.overlays.rows(this.comboNow, at, rowTotal(at), (v) =>
           this.format(v),
         ),
       ];
@@ -5168,13 +5297,13 @@ export class WarBarChart extends WarElement {
     };
     const bars = this.seriesList.length;
     const lines =
-      this.overlays && this.combo
-        ? this.combo.series.map((item, i) => ({
+      this.overlays && this.comboNow
+        ? this.comboNow.series.map((item, i) => ({
             value: undefined,
             active: false,
             index: bars + i,
             label: item.label,
-            color: this.overlays!.color(this.combo!, item),
+            color: this.overlays!.color(this.comboNow!, item),
             group: item.legendGroup,
             hidden: this.overlays!.hidden.has(item.label),
           }))
@@ -5344,13 +5473,21 @@ export class WarBarChart extends WarElement {
   }
 
   private barLook(shape: BarShape): string {
+    const type = this.series?.[shape.series]?.type;
+    const hidden =
+      type && type !== 'bar' ? 'opacity:0;pointer-events:none;' : '';
     const style = this.styles_.get(shape.id);
-    if (!style) return '';
-    return [
-      style.opacity === undefined ? '' : `opacity:${style.opacity};`,
-      style.filter ? `filter:${style.filter};` : '',
-      style.outline ? 'stroke:var(--war-color-on-surface);stroke-width:2;' : '',
-    ].join('');
+    if (!style) return hidden;
+    return (
+      hidden +
+      [
+        style.opacity === undefined ? '' : `opacity:${style.opacity};`,
+        style.filter ? `filter:${style.filter};` : '',
+        style.outline
+          ? 'stroke:var(--war-color-on-surface);stroke-width:2;'
+          : '',
+      ].join('')
+    );
   }
 
   private encodingLines(): number[] {
@@ -5439,7 +5576,7 @@ export class WarBarChart extends WarElement {
     if (this.adapt?.hides('valueTitle'))
       valueAxis = { ...valueAxis, title: undefined };
     const horizontal = this.direct === 'horizontal';
-    const combo = this.combo;
+    const combo = this.comboNow;
     const sums = combo ? this.rows.map(rowTotal) : [];
     let secondRoom = false;
     if (combo && this.overlays) {

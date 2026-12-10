@@ -28,6 +28,10 @@ export const barChartStyles = css`
       break-inside: avoid;
     }
   }
+  :host([data-morphing]) .bar,
+  :host([data-morphing]) .overlays {
+    opacity: 0;
+  }
   .visually-hidden {
     position: absolute;
     inline-size: 1px;
