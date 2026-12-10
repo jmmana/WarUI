@@ -331,4 +331,35 @@ describe('war-drawer Back, keyboard, direction and diagnostics', () => {
     await drawer.updateComplete;
     expect(drawer.a11yReport).toEqual(['WAR-DRAWER-A11Y-002']);
   });
+
+  it('reports scrolledToEnd when the body is short', async () => {
+    const drawer = await mount();
+    expect(drawer.scrolledToEnd).toBe(true);
+  });
+
+  it('emits war-hydrated once a default-open drawer is open', async () => {
+    const drawer = document.createElement('war-drawer');
+    drawer.setAttribute('default-open', '');
+    const seen: boolean[] = [];
+    drawer.addEventListener('war-hydrated', (event) =>
+      seen.push((event as CustomEvent<{ open: boolean }>).detail.open),
+    );
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(seen).toEqual([true]);
+  });
+
+  it('keeps one shared host while service drawers exist', async () => {
+    const ctor = customElements.get('war-drawer') as typeof WarDrawer;
+    const a = ctor.create({ portalHost: 'shared' });
+    const b = ctor.create({ portalHost: 'shared' });
+    expect(ctor.hostCount()).toBe(1);
+    await a.close();
+    await a.closed;
+    expect(ctor.hostCount()).toBe(1);
+    await b.close();
+    await b.closed;
+    expect(ctor.hostCount()).toBe(0);
+  });
 });
