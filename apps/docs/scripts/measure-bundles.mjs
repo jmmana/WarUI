@@ -108,6 +108,15 @@ sizes.variants['alert-dialog'] = {
     `import { warAlertDialog } from '${comp}/alert-dialog/alert-dialog-service'; console.log(warAlertDialog);`,
   ),
 };
+// One shape of the gauge instead of both.
+sizes.variants['gauge'] = {
+  radial: await measure(
+    `import { WarGauge } from '${comp}/gauge/radial'; console.log(WarGauge);`,
+  ),
+  linear: await measure(
+    `import { WarGauge } from '${comp}/gauge/linear'; console.log(WarGauge);`,
+  ),
+};
 sizes.variants['masked-input'] = {
   base: await measure(
     `import { WarMaskedInput } from '${comp}/masked-input/war-masked-input'; console.log(WarMaskedInput);`,
