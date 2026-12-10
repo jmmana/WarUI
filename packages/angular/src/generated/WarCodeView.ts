@@ -75,6 +75,8 @@ type NativeElement = HTMLElement & {
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  reading?: string;
+  bracketColors?: boolean;
   showWhitespace?: boolean;
   streamingCaret?: boolean;
   motion?: string;
@@ -181,6 +183,8 @@ export class WarCodeView {
   readonly occurrenceHighlight = input<boolean>();
   readonly callouts = input<readonly WarCodeViewCallout[]>();
   readonly embeddedLanguages = input<readonly codeView.EmbeddedRule[]>();
+  readonly reading = input<string>();
+  readonly bracketColors = input<boolean>();
   readonly showWhitespace = input<boolean>();
   readonly streamingCaret = input<boolean>();
   readonly motion = input<string>();
@@ -326,6 +330,10 @@ export class WarCodeView {
       const embeddedLanguages = this.embeddedLanguages();
       if (embeddedLanguages !== undefined)
         control.embeddedLanguages = embeddedLanguages;
+      const reading = this.reading();
+      if (reading !== undefined) control.reading = reading;
+      const bracketColors = this.bracketColors();
+      if (bracketColors !== undefined) control.bracketColors = bracketColors;
       const showWhitespace = this.showWhitespace();
       if (showWhitespace !== undefined) control.showWhitespace = showWhitespace;
       const streamingCaret = this.streamingCaret();
