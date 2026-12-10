@@ -175,6 +175,6 @@ describe('toaster i18n rendering', () => {
     await settle();
     const bar = q<HTMLElement>('[data-progress=bar]')!;
     expect(bar.getAttribute('data-axis')).toBe('physical');
-    expect(bar.getAttribute('style')).toContain('inline-size:0%');
+    expect(bar.getAttribute('style')).toContain('inline-size: 0%');
   });
 });

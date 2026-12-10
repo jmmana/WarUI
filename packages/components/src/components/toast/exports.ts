@@ -105,12 +105,18 @@ export {
 } from './toast-store.js';
 export {
   createToaster,
+  getToastDebugState,
+  resetWarToast,
   toast,
   toastFor,
   type WarToastAction,
   type WarToastActionDismiss,
   type WarToastActionDuration,
   type WarToastClock,
+  type WarToastDebugState,
+  type WarToastDebugToast,
+  type WarToastLeakReport,
+  type WarToastTestMode,
   type WarToastRestoreConfig,
   type WarToastRestoreRecord,
   type WarToastContentMode,
@@ -145,3 +151,76 @@ export {
   type WarToastType,
   type WarToastVariant,
 } from './toast-store.js';
+export {
+  WARNINGS,
+  configureWarToast,
+  warnOnce,
+  warnToast,
+  setToastDevMode,
+  type WarToastWarningCode,
+  type WarToastWarning,
+  type WarToastWarningMode,
+} from './toast-warnings.js';
+export {
+  DEPRECATIONS,
+  applyCompat,
+  migrationTable,
+  codemodToastSource,
+  type WarToastDeprecation,
+  type WarToastCompatResult,
+} from './toast-deprecations.js';
+export {
+  toBeOpenToast,
+  toHaveToastVariant,
+  toHaveBeenDismissedWith,
+  toHaveAnnounced,
+  warToastMatchers,
+  setupWarToastMatchers,
+} from './toast-matchers.js';
+export {
+  axeScenarios,
+  runToastAxe,
+  type AxeLike,
+  type WarToastAxeOptions,
+  type WarToastAxeScenario,
+  type WarToastAxeResult,
+} from './toast-axe.js';
+export {
+  toastVisualFixtures,
+  fixtureSnapshotName,
+  renderToastFixture,
+  type WarToastFixture,
+} from './toast-fixtures.js';
+export {
+  enableDevOverlay,
+  encodePlayground,
+  decodePlayground,
+  playgroundToCode,
+  playgroundToTest,
+  type WarToastDevOverlay,
+  type WarToastPlaygroundConfig,
+} from './toast-devtools.js';
+export {
+  toastGovernance,
+  toastThreatModel,
+  verifyIntegrity,
+  integrityOf,
+  type WarToastThreat,
+} from './toast-governance.js';
+export {
+  toastAtMatrix,
+  filterMatrix,
+  type WarToastAt,
+  type WarToastBrowser,
+  type WarToastAtResult,
+  type WarToastAtScenario,
+} from './toast-at-matrix.js';
+export {
+  installToastTestHooks,
+  createToastPage,
+  playwrightToastPage,
+  cypressToastPage,
+  mountToaster,
+  type ToastCall,
+  type WarToastPage,
+} from './toast-test-adapters.js';

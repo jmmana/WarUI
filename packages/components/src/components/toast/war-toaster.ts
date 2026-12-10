@@ -1,8 +1,9 @@
 import { css, html, nothing, type CSSResultGroup } from 'lit';
+import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { literal, html as shtml, unsafeStatic } from 'lit/static-html.js';
 import { relativeTimeLabel, shouldMirrorIcon } from './toast-i18n.js';
-import { devWarn } from '../../base/dev-warn.js';
+import { warnToast } from './toast-warnings.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { formatMessage, type Message } from '@warlockcode/warui-core';
@@ -106,6 +107,15 @@ const icons: Record<WarToastType, string> = {
   error: '✕',
   loading: '◌',
 };
+
+/**
+ * Applies declarations through the CSSOM. A `style` attribute written from
+ * markup is blocked by a strict Content-Security-Policy; this is not.
+ */
+function setStyles(element: HTMLElement, declarations: string): void {
+  if (element.style.cssText !== declarations)
+    element.style.cssText = declarations;
+}
 
 /**
  * Region that renders the toasts created with `toast()`.
@@ -1346,13 +1356,18 @@ export class WarToaster extends WarElement {
       data-progress=${this.progress}
       data-axis=${this.progressAxis === 'physical-ltr' ? 'physical' : nothing}
       ?data-paused=${toast.state === 'paused'}
-      style=${
-        this.progress === 'bar'
-          ? `inline-size:${left}%`
-          : this.progress === 'ring'
-            ? `--left:${left}`
-            : ''
-      }
+      ${ref((el) =>
+        el instanceof HTMLElement
+          ? setStyles(
+              el,
+              this.progress === 'bar'
+                ? `inline-size:${left}%`
+                : this.progress === 'ring'
+                  ? `--left:${left}`
+                  : '',
+            )
+          : undefined,
+      )}
       >${this.progress === 'text' ? `${Math.ceil(remaining / 1000)}s` : ''}</span
     >`;
   }
@@ -1688,15 +1703,15 @@ export class WarToaster extends WarElement {
         node = this.ownerDocument.createTextNode(output);
       else if (output) node = output;
     } catch (error) {
-      devWarn('war-toast', `a render function failed (${String(error)}).`);
+      warnToast('WT-W007', `a render function failed (${String(error)}).`);
     }
     if (
       node instanceof Element &&
       toast.headless &&
       !node.hasAttribute('role')
     ) {
-      devWarn(
-        'war-toast',
+      warnToast(
+        'WT-W008',
         'a headless render did not apply getRootProps(); added the live-region role.',
       );
       node.setAttribute('role', this.roleFor(toast));
@@ -1716,7 +1731,7 @@ export class WarToaster extends WarElement {
       bindAction: (element, actionId) => {
         const action = find(actionId);
         if (!action) {
-          devWarn('war-toast', `no action "${actionId}" to bind.`);
+          warnToast('WT-W009', `no action \"${actionId}\" to bind.`);
           return () => undefined;
         }
         const run = () => this.act(toast, action);
@@ -1736,15 +1751,15 @@ export class WarToaster extends WarElement {
     try {
       node = toast.renderActions?.(this.context(toast), helpers) ?? null;
     } catch (error) {
-      devWarn('war-toast', `renderActions failed (${String(error)}).`);
+      warnToast('WT-W007', `renderActions failed (${String(error)}).`);
     }
     if (
       node instanceof Element &&
       !node.querySelector('[data-action]') &&
       !node.hasAttribute('data-action')
     )
-      devWarn(
-        'war-toast',
+      warnToast(
+        'WT-W009',
         'renderActions did not bind any action; use helpers.bindAction().',
       );
     this.rendered.set(key, { snapshot: toast, node });
@@ -1795,7 +1810,11 @@ export class WarToaster extends WarElement {
       data-toast-id=${toast.id}
       data-testid=${`war-toast-${toast.type}`}
       data-close=${closeMode}
-      style="--depth:${depth};${toast.style ?? ''}"
+      ${ref((el) =>
+        el instanceof HTMLElement
+          ? setStyles(el, `--depth:${depth};${toast.style ?? ''}`)
+          : undefined,
+      )}
       @pointerenter=${() => {
         if (!this.noPauseOnHover) this.pause(toast.id, 'hover');
       }}

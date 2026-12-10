@@ -1,4 +1,5 @@
-import { devWarn } from '../../base/dev-warn.js';
+import { applyCompat } from './toast-deprecations.js';
+import { warnToast } from './toast-warnings.js';
 import {
   plainText,
   WarToastHistory,
@@ -33,7 +34,11 @@ import {
 export type WarToastTypeName = WarToastType | (string & {});
 export type WarToastContentMode = 'text' | 'html';
 export type WarToastSecurityEventType =
-  'sanitized' | 'sanitize-missing' | 'sanitize-error' | 'blocked-url';
+  | 'sanitized'
+  | 'sanitize-missing'
+  | 'sanitize-error'
+  | 'blocked-url'
+  | 'deprecated';
 export interface WarToastSecurityEvent {
   type: WarToastSecurityEventType;
   /** Removed pieces, the error or the blocked URL. */
@@ -102,8 +107,8 @@ export function registerType(
   definition: WarToastTypeDefinition,
 ): void {
   if (TYPES.includes(name as WarToastType)) {
-    devWarn(
-      'war-toast',
+    warnToast(
+      'WT-W012',
       `"${name}" is a built-in type and cannot be replaced.`,
     );
     return;
@@ -156,8 +161,8 @@ function normalizeType(value: unknown): WarToastTypeName {
   if (customTypes.has(key)) return key;
   if (!warnedTypes.has(key || typeof value)) {
     warnedTypes.add(key || typeof value);
-    devWarn(
-      'war-toaster',
+    warnToast(
+      'WT-W001',
       `Unknown toast type "${key || typeof value}"; using "neutral".`,
     );
   }
@@ -517,7 +522,37 @@ export interface WarToastRestoreRecord {
   savedAt: number;
 }
 
+export interface WarToastTestMode {
+  /** `instant` and `none` skip enter and exit animations. */
+  animations: 'normal' | 'instant' | 'none';
+  /** Force reduced motion, or follow the system. */
+  reducedMotion: boolean | 'system';
+}
+
+export interface WarToastDebugToast {
+  id: string;
+  state: WarToastState;
+  type: string;
+  pauseReasons: WarToastPauseSource[];
+  remaining: number | undefined;
+}
+
+export interface WarToastDebugState {
+  id: string;
+  toasts: WarToastDebugToast[];
+  queued: number;
+  timers: number;
+  historyEntries: number;
+  announcementsPending: number;
+}
+
 export interface WarToasterConfig {
+  /** Accept renamed options (`timeout`, `closable`, ...) with a deprecation warning. */
+  compat?: boolean;
+  /** Warn about risky options such as inline `style` or `http:` links. */
+  devWarnings?: boolean;
+  /** Makes animations and motion predictable for tests. */
+  testMode?: boolean | Partial<WarToastTestMode>;
   /** Words per minute and characters per second used by `duration: 'auto'`. */
   readingRates?: Partial<WarToastReadingRates>;
   /** Your own reading-time calculation for `duration: 'auto'`. */
@@ -850,7 +885,7 @@ class ToasterStore {
         JSON.stringify(records),
       );
     } catch (error) {
-      devWarn('war-toast', `could not save toasts (${String(error)}).`);
+      warnToast('WT-W011', `could not save toasts (${String(error)}).`);
     }
   }
 
@@ -920,7 +955,7 @@ class ToasterStore {
       try {
         listener({ type, detail, id });
       } catch (error) {
-        devWarn('war-toast', `a security listener failed (${String(error)}).`);
+        warnToast('WT-W011', `a security listener failed (${String(error)}).`);
       }
   }
 
@@ -935,7 +970,7 @@ class ToasterStore {
       options.sanitize !== undefined ? options.sanitize : this.config.sanitize;
     if (custom === null) {
       this.secure('sanitize-missing', content, options.id);
-      devWarn('war-toast', 'html mode needs a sanitizer; showing text.');
+      warnToast('WT-W004', 'html mode needs a sanitizer; showing text.');
       return content;
     }
     try {
@@ -958,12 +993,22 @@ class ToasterStore {
     } catch (error) {
       this.secure('sanitize-error', error, options.id);
       this.config.onSanitizeError?.(error);
-      devWarn(
-        'war-toast',
+      warnToast(
+        'WT-W010',
         `the sanitizer failed (${String(error)}); showing text.`,
       );
       return content;
     }
+  }
+
+  private auditOptions(options: WarToastOptions): void {
+    if (options.style)
+      warnToast('WT-S001', 'the "style" option writes inline styles.');
+    if (options.contentMode === 'html' && options.sanitize)
+      warnToast('WT-S002', 'a custom sanitizer is in use.');
+    for (const action of [options.action, ...(options.actions ?? [])])
+      if (action?.href?.toLowerCase().startsWith('http:'))
+        warnToast('WT-S003', `the action link "${action.href}" is not https.`);
   }
 
   private rendererFor(options: WarToastPatch): WarToastRenderer | undefined {
@@ -972,7 +1017,7 @@ class ToasterStore {
     if (typeof template === 'function') return template;
     if (typeof template === 'string') {
       const found = templates.get(template);
-      if (!found) devWarn('war-toast', `no template named "${template}".`);
+      if (!found) warnToast('WT-W006', `no template named \"${template}\".`);
       return found;
     }
     return undefined;
@@ -987,7 +1032,7 @@ class ToasterStore {
       )
         return action;
       this.secure('blocked-url', action.href, options.id);
-      devWarn('war-toast', `blocked the action link "${action.href}".`);
+      warnToast('WT-W005', `blocked the action link \"${action.href}\".`);
       return { ...action, href: undefined };
     };
     if (!options.action && !options.actions) return options;
@@ -1014,6 +1059,8 @@ class ToasterStore {
 
   /** True when reduced motion is forced or the user prefers it. */
   isReducedMotion(): boolean {
+    const test = this.testMode();
+    if (test && test.reducedMotion !== 'system') return test.reducedMotion;
     const mode = this.config.reducedMotion;
     if (mode === 'always') return true;
     if (mode === 'never') return false;
@@ -1028,8 +1075,46 @@ class ToasterStore {
     return this.traces.get(id) ?? [];
   }
 
+  private testMode(): WarToastTestMode | undefined {
+    const input = this.config.testMode;
+    if (!input) return undefined;
+    return {
+      animations: 'instant',
+      reducedMotion: 'system',
+      ...(input === true ? {} : input),
+    };
+  }
+
   private motionDelay(ms: number): number {
+    const test = this.testMode();
+    if (test && test.animations !== 'normal') return 0;
     return this.isReducedMotion() ? 0 : ms;
+  }
+
+  /** What is on screen, what is waiting and how many timers are running. */
+  getDebugState(): WarToastDebugState {
+    let timers = 0;
+    const toasts: WarToastDebugToast[] = [];
+    for (const item of this.items.values()) {
+      timers += [item.timer, item.phase, item.expiry].filter(
+        (t) => t !== undefined,
+      ).length;
+      toasts.push({
+        id: item.snapshot.id,
+        state: item.snapshot.state,
+        type: item.snapshot.type,
+        pauseReasons: [...item.paused],
+        remaining: this.getRemaining(item.snapshot.id),
+      });
+    }
+    return {
+      id: this.id,
+      toasts,
+      queued: toasts.filter((t) => t.state === 'queued').length,
+      timers,
+      historyEntries: this.history.get().length,
+      announcementsPending: this.announcer.pending,
+    };
   }
 
   private timer(type: WarToastTimerEventType, item: Item): void {
@@ -1062,6 +1147,17 @@ class ToasterStore {
     message: WarToastContent,
     options: WarToastOptions = {},
   ): WarToastHandle {
+    if (this.config.compat) {
+      const result = applyCompat(options as object, (entry) => {
+        warnToast(
+          entry.code,
+          `"${entry.old}" is deprecated since ${entry.since}; use "${entry.replacement}".`,
+        );
+        this.secure('deprecated', entry.old, options.id);
+      });
+      options = result.options;
+    }
+    if (this.config.devWarnings) this.auditOptions(options);
     options = this.vetActions(options);
     message = this.prepare(cleanToastText(message, this.config), options);
     if (options.description !== undefined)
@@ -1662,7 +1758,7 @@ class ToasterStore {
       note('reading', value);
     } else value = duration ?? fallback;
     if (Number.isNaN(value) || value < 0) {
-      devWarn('war-toast', `invalid duration ${value}; using the default.`);
+      warnToast('WT-W002', `invalid duration ${value}; using the default.`);
       value = fallback;
     }
     if (value === 0 || !Number.isFinite(value)) return Infinity;
@@ -1801,7 +1897,7 @@ class ToasterStore {
       done(value, vetoed);
     };
     const fail = (error: unknown) => {
-      devWarn('war-toast', `a hook failed (${String(error)}); continuing.`);
+      warnToast('WT-W003', `a hook failed (${String(error)}); continuing.`);
       finish(undefined);
     };
     const timeout = this.clock.setTimeout(
@@ -1933,7 +2029,7 @@ class ToasterStore {
       try {
         listener(this.event(name, item, from, extra));
       } catch (error) {
-        devWarn('war-toast', `a ${name} listener failed (${String(error)}).`);
+        warnToast('WT-W011', `a ${name} listener failed (${String(error)}).`);
       }
     }
   }
@@ -1950,6 +2046,44 @@ class ToasterStore {
 }
 
 export type WarToasterStore = ToasterStore;
+
+export interface WarToastLeakReport {
+  toasters: number;
+  toasts: number;
+  timers: number;
+  details: WarToastDebugState[];
+}
+
+/** State of every toaster, for debugging and tests. */
+export function getToastDebugState(): WarToastDebugState[] {
+  return [...instances.values()].map((store) => store.getDebugState());
+}
+
+/**
+ * Destroys every toaster and registry entry so the next test starts clean.
+ * With `assertClean` it throws when toasts or timers were left behind.
+ */
+export function resetWarToast(
+  options: { assertClean?: boolean } = {},
+): WarToastLeakReport {
+  const details = getToastDebugState();
+  const report: WarToastLeakReport = {
+    toasters: details.length,
+    toasts: details.reduce((n, d) => n + d.toasts.length, 0),
+    timers: details.reduce((n, d) => n + d.timers, 0),
+    details: details.filter((d) => d.toasts.length || d.timers),
+  };
+  for (const store of [...instances.values()]) store.destroy();
+  instances.clear();
+  customTypes.clear();
+  templates.clear();
+  warnedTypes.clear();
+  if (options.assertClean && (report.toasts || report.timers))
+    throw new Error(
+      `WarToast leak: ${report.toasts} toast(s) and ${report.timers} timer(s) were left behind.`,
+    );
+  return report;
+}
 
 /** Returns the isolated toaster with this id, creating it on first use. */
 export function createToaster(

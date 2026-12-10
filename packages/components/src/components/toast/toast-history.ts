@@ -1,4 +1,4 @@
-import { devWarn } from '../../base/dev-warn.js';
+import { warnToast } from './toast-warnings.js';
 import type { WarToastClock, WarToastSnapshot } from './toast-store.js';
 
 export type WarToastHistoryReason =
@@ -338,7 +338,7 @@ export class WarToastHistory {
       try {
         listener(change);
       } catch (error) {
-        devWarn('war-toast', `a history listener failed (${String(error)}).`);
+        warnToast('WT-W011', `a history listener failed (${String(error)}).`);
       }
     this.config.onUnreadCountChange?.(this.unreadCount);
   }
