@@ -2157,6 +2157,9 @@ function createClass(): CustomElementConstructor {
         ...(this.virtualColumns && {
           columnVirtualization: this.virtualColumns,
         }),
+        // An application page shows the row count, not a keyboard lesson;
+        // `viewOptions.footer: true` brings the hints back.
+        footer: 'range' as const,
         ...merged,
         texts,
         ...(this.calc && { editSource: this.calc.editing }),
