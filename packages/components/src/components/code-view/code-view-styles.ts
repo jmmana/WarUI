@@ -134,7 +134,11 @@ export const codeViewStyles = css`
     min-block-size: 0;
     max-block-size: var(--war-code-view-max-height, none);
     block-size: var(--war-code-view-height, auto);
-    font-family: var(--war-code-view-font);
+    font-family: var(
+      --war-code-view-font-family,
+      var(--war-font-family-mono, var(--war-code-view-font))
+    );
+    font-variant-ligatures: var(--war-code-view-font-ligatures, none);
     font-size: var(
       --war-code-view-font-size,
       var(--war-font-size-sm, 0.875rem)
@@ -369,6 +373,71 @@ export const codeViewStyles = css`
   }
   .callout-legend li:focus {
     outline: 2px solid var(--war-color-focus-ring);
+  }
+  .ws {
+    position: relative;
+  }
+  .ws-space {
+    background-image: radial-gradient(
+      circle at 50% 55%,
+      var(--war-code-view-whitespace-color, var(--war-color-border-subtle))
+        0.07em,
+      transparent 0.09em
+    );
+    background-size: 1ch 1em;
+  }
+  .ws-tab::before {
+    content: '→';
+    position: absolute;
+    inset-inline-start: 0;
+    color: var(
+      --war-code-view-whitespace-color,
+      var(--war-color-border-subtle)
+    );
+    user-select: none;
+  }
+  .code[data-ws] .line .text::after {
+    content: '¶';
+    color: var(
+      --war-code-view-whitespace-color,
+      var(--war-color-border-subtle)
+    );
+    user-select: none;
+  }
+  .line[data-caret] .text::after {
+    content: '';
+    display: inline-block;
+    inline-size: 0.5ch;
+    block-size: 1em;
+    vertical-align: text-bottom;
+    background: currentColor;
+    animation: war-code-view-caret 1s steps(2, start) infinite;
+  }
+  @keyframes war-code-view-caret {
+    to {
+      visibility: hidden;
+    }
+  }
+  .code[data-line-select] .ln {
+    cursor: pointer;
+  }
+  .line[data-selected] {
+    background: var(--war-color-primary-container);
+    outline: 1px solid var(--war-color-focus-ring);
+  }
+  .inspector,
+  .sel-bar {
+    padding: var(--war-space-xs, 0.25rem) var(--war-space-sm, 0.5rem);
+    font-size: var(--war-font-size-xs, 0.75rem);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--war-space-sm, 0.5rem);
+    margin: 0;
+    padding: var(--war-space-xs, 0.25rem) var(--war-space-sm, 0.5rem);
+    list-style: none;
+    font-family: var(--war-code-view-font);
   }
   mark.m-term {
     background: var(--war-color-neutral-container);

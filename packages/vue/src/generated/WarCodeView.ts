@@ -72,6 +72,11 @@ type NativeElement = HTMLElement & {
   announceInlayHints?: boolean;
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
+  showWhitespace?: boolean;
+  streamingCaret?: boolean;
+  motion?: string;
+  lineSelect?: boolean;
+  inspect?: boolean;
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
@@ -175,6 +180,11 @@ export const WarCodeView = defineComponent({
     callouts: {
       type: null as unknown as PropType<readonly WarCodeViewCallout[]>,
     },
+    showWhitespace: { type: Boolean, default: undefined },
+    streamingCaret: { type: Boolean, default: undefined },
+    motion: String,
+    lineSelect: { type: Boolean, default: undefined },
+    inspect: { type: Boolean, default: undefined },
     hoverProvider: {
       type: null as unknown as PropType<WarCodeViewHoverProvider | undefined>,
     },
@@ -291,6 +301,13 @@ export const WarCodeView = defineComponent({
         if (props.occurrenceHighlight !== undefined)
           node.occurrenceHighlight = props.occurrenceHighlight;
         if (props.callouts !== undefined) node.callouts = props.callouts;
+        if (props.showWhitespace !== undefined)
+          node.showWhitespace = props.showWhitespace;
+        if (props.streamingCaret !== undefined)
+          node.streamingCaret = props.streamingCaret;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.lineSelect !== undefined) node.lineSelect = props.lineSelect;
+        if (props.inspect !== undefined) node.inspect = props.inspect;
         if (props.hoverProvider !== undefined)
           node.hoverProvider = props.hoverProvider;
         if (props.compareTo !== undefined) node.compareTo = props.compareTo;

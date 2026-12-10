@@ -68,6 +68,11 @@ public partial class WarCodeView : IAsyncDisposable
     [Parameter] public bool? AnnounceInlayHints { get; set; }
     [Parameter] public bool? OccurrenceHighlight { get; set; }
     [Parameter] public JsonElement? Callouts { get; set; }
+    [Parameter] public bool? ShowWhitespace { get; set; }
+    [Parameter] public bool? StreamingCaret { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? LineSelect { get; set; }
+    [Parameter] public bool? Inspect { get; set; }
     [Parameter] public JsonElement? HoverProvider { get; set; }
     [Parameter] public JsonElement? CompareTo { get; set; }
     [Parameter] public string? DiffLayout { get; set; }
@@ -136,6 +141,11 @@ public partial class WarCodeView : IAsyncDisposable
         ["show-inlay-hints"] = ShowInlayHints,
         ["announce-inlay-hints"] = AnnounceInlayHints,
         ["occurrence-highlight"] = OccurrenceHighlight,
+        ["show-whitespace"] = ShowWhitespace,
+        ["streaming-caret"] = StreamingCaret,
+        ["motion"] = Motion,
+        ["line-select"] = LineSelect,
+        ["inspect"] = Inspect,
         ["diff-layout"] = DiffLayout,
         ["diff-ignore"] = DiffIgnore,
         ["diff-context"] = DiffContext,
@@ -223,6 +233,11 @@ public partial class WarCodeView : IAsyncDisposable
             ["announceInlayHints"] = AnnounceInlayHints,
             ["occurrenceHighlight"] = OccurrenceHighlight,
             ["callouts"] = Callouts,
+            ["showWhitespace"] = ShowWhitespace,
+            ["streamingCaret"] = StreamingCaret,
+            ["motion"] = Motion,
+            ["lineSelect"] = LineSelect,
+            ["inspect"] = Inspect,
             ["hoverProvider"] = HoverProvider,
             ["compareTo"] = CompareTo,
             ["diffLayout"] = DiffLayout,
