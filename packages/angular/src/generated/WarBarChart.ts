@@ -45,6 +45,7 @@ import type {
   WarBarChartPlugin,
   WarBarChartRace,
   WarBarChartReferenceLine,
+  WarBarChartRemote,
   WarBarChartResponsive,
   WarBarChartSchema,
   WarBarChartShape,
@@ -80,6 +81,7 @@ type NativeElement = HTMLElement & {
   schema?: WarBarChartSchema | undefined;
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
+  remote?: WarBarChartRemote | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -322,6 +324,7 @@ export class WarBarChart {
   readonly schema = input<WarBarChartSchema | undefined>();
   readonly validation = input<'off' | 'warn' | 'strict' | undefined>();
   readonly debugPanel = input<boolean>();
+  readonly remote = input<WarBarChartRemote | undefined>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
   readonly playback = input<WarBarChartPlayback | undefined>();
@@ -595,6 +598,8 @@ export class WarBarChart {
       if (validation !== undefined) control.validation = validation;
       const debugPanel = this.debugPanel();
       if (debugPanel !== undefined) control.debugPanel = debugPanel;
+      const remote = this.remote();
+      if (remote !== undefined) control.remote = remote;
       const liveRender = this.liveRender();
       if (liveRender !== undefined) control.liveRender = liveRender;
       const race = this.race();

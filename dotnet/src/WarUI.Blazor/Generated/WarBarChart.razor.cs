@@ -29,6 +29,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Schema { get; set; }
     [Parameter] public string? Validation { get; set; }
     [Parameter] public bool? DebugPanel { get; set; }
+    [Parameter] public JsonElement? Remote { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
     [Parameter] public JsonElement? Playback { get; set; }
@@ -330,6 +331,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["schema"] = Schema,
             ["validation"] = Validation,
             ["debugPanel"] = DebugPanel,
+            ["remote"] = Remote,
             ["liveRender"] = LiveRender,
             ["race"] = Race,
             ["playback"] = Playback,

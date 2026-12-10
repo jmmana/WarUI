@@ -37,6 +37,7 @@ import type {
   WarBarChartPlugin,
   WarBarChartRace,
   WarBarChartReferenceLine,
+  WarBarChartRemote,
   WarBarChartResponsive,
   WarBarChartSchema,
   WarBarChartShape,
@@ -81,6 +82,7 @@ type NativeElement = HTMLElement & {
   schema?: WarBarChartSchema | undefined;
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
+  remote?: WarBarChartRemote | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -267,6 +269,7 @@ export interface WarBarChartProps extends Omit<
   | 'schema'
   | 'validation'
   | 'debugPanel'
+  | 'remote'
   | 'liveRender'
   | 'race'
   | 'playback'
@@ -459,6 +462,7 @@ export interface WarBarChartProps extends Omit<
   schema?: WarBarChartSchema | undefined;
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
+  remote?: WarBarChartRemote | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -691,6 +695,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       schema,
       validation,
       debugPanel,
+      remote,
       liveRender,
       race,
       playback,
@@ -893,6 +898,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (schema !== undefined) node.schema = schema;
       if (validation !== undefined) node.validation = validation;
       if (debugPanel !== undefined) node.debugPanel = debugPanel;
+      if (remote !== undefined) node.remote = remote;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
       if (playback !== undefined) node.playback = playback;

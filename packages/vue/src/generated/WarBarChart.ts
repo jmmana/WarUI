@@ -36,6 +36,7 @@ import type {
   WarBarChartPlugin,
   WarBarChartRace,
   WarBarChartReferenceLine,
+  WarBarChartRemote,
   WarBarChartResponsive,
   WarBarChartSchema,
   WarBarChartShape,
@@ -78,6 +79,7 @@ type NativeElement = HTMLElement & {
   schema?: WarBarChartSchema | undefined;
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
+  remote?: WarBarChartRemote | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -284,6 +286,9 @@ export const WarBarChart = defineComponent({
       type: null as unknown as PropType<'off' | 'warn' | 'strict' | undefined>,
     },
     debugPanel: { type: Boolean, default: undefined },
+    remote: {
+      type: null as unknown as PropType<WarBarChartRemote | undefined>,
+    },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
     },
@@ -749,6 +754,7 @@ export const WarBarChart = defineComponent({
         if (props.schema !== undefined) node.schema = props.schema;
         if (props.validation !== undefined) node.validation = props.validation;
         if (props.debugPanel !== undefined) node.debugPanel = props.debugPanel;
+        if (props.remote !== undefined) node.remote = props.remote;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;
         if (props.race !== undefined) node.race = props.race;
         if (props.playback !== undefined) node.playback = props.playback;

@@ -11,6 +11,10 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
 import {
+  RemoteController,
+  type WarBarChartRemote,
+} from './bar-chart-remote.js';
+import {
   runTransforms,
   typeCategories,
   validateRows,
@@ -401,6 +405,7 @@ export class WarBarChart extends WarElement {
     categoryFormat: { attribute: false },
     categoryUtc: { type: Boolean, attribute: 'category-utc' },
     schema: { attribute: false },
+    remote: { attribute: false },
     validation: {},
     debugPanel: { type: Boolean, attribute: 'debug-panel' },
     limits: { attribute: false },
@@ -637,6 +642,18 @@ export class WarBarChart extends WarElement {
   declare validation: 'off' | 'warn' | 'strict' | undefined;
   /** Shows the data issues grouped by kind under the chart. */
   declare debugPanel: boolean;
+  /** Loads the data from a URL with parameters, debounce and cancellation. */
+  declare remote: WarBarChartRemote | undefined;
+  private fetcher = new RemoteController({
+    setData: (rows) => {
+      this.data = rows;
+    },
+    emit: (name, detail) => void this.emit(name, detail),
+  });
+  /** Cancels the request in flight, if any. */
+  abort(): void {
+    this.fetcher.abort();
+  }
   private dataIssues: DataIssue[] = [];
   private issuesKey = '';
   private transformed: TransformResult | undefined;
@@ -2798,6 +2815,7 @@ export class WarBarChart extends WarElement {
       this.startTable = this.showDataTable;
     }
     this.loadFeatures();
+    if (changed.has('remote')) this.fetcher.configure(this.remote);
     this.look?.apply();
     if (changed.has('stateOptions')) void this.store?.optionsChanged();
     this.perf.start();
