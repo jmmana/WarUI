@@ -211,3 +211,72 @@ export function connectorPath(
     ? `M${ax} ${ay}C${mid} ${ay} ${mid} ${by} ${bx} ${by}`
     : `M${ax} ${ay}H${mid}V${by}H${bx}`;
 }
+
+export type WarOrgChartPaper = 'a4' | 'a3' | 'letter' | 'legal';
+
+/** Paper sizes in CSS pixels at 96 dpi, portrait. */
+const PAPER: Record<WarOrgChartPaper, [number, number]> = {
+  a4: [794, 1123],
+  a3: [1123, 1587],
+  letter: [816, 1056],
+  legal: [816, 1344],
+};
+
+export interface WarOrgChartPage {
+  column: number;
+  row: number;
+  /** Chart area printed on this page. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Splits a chart of `width` by `height` pixels over pages. Neighbouring pages
+ * overlap by `overlap` pixels so a printed poster can be aligned; with
+ * `fit` the whole chart goes on one page.
+ */
+export function printPages(
+  chart: { width: number; height: number },
+  options: {
+    paper?: WarOrgChartPaper;
+    landscape?: boolean;
+    margin?: number;
+    overlap?: number;
+    fit?: boolean;
+  } = {},
+): WarOrgChartPage[] {
+  const [short, long] = PAPER[options.paper ?? 'a4'];
+  const margin = options.margin ?? 24;
+  const overlap = options.overlap ?? 16;
+  const pageWidth = (options.landscape === false ? short : long) - margin * 2;
+  const pageHeight = (options.landscape === false ? long : short) - margin * 2;
+  if (options.fit)
+    return [
+      {
+        column: 0,
+        row: 0,
+        x: 0,
+        y: 0,
+        width: chart.width,
+        height: chart.height,
+      },
+    ];
+  const stepX = Math.max(1, pageWidth - overlap);
+  const stepY = Math.max(1, pageHeight - overlap);
+  const columns = Math.max(1, Math.ceil((chart.width - overlap) / stepX));
+  const rows = Math.max(1, Math.ceil((chart.height - overlap) / stepY));
+  const pages: WarOrgChartPage[] = [];
+  for (let row = 0; row < rows; row += 1)
+    for (let column = 0; column < columns; column += 1)
+      pages.push({
+        column,
+        row,
+        x: column * stepX,
+        y: row * stepY,
+        width: Math.min(pageWidth, chart.width - column * stepX),
+        height: Math.min(pageHeight, chart.height - row * stepY),
+      });
+  return pages;
+}
