@@ -227,6 +227,7 @@ select.wg-editor { cursor: pointer; }
 .wg-cell.is-dirty { box-shadow: inset 3px 0 0 var(--wg-accent); }
 .wg-cell.is-deleted { text-decoration: line-through; opacity: 0.6; }
 .wg-paged .wg-foot > :first-child { visibility: hidden; }
+.wg-paged .wg-foot:has(> [hidden]) { display: none; }
 .wg-pager nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-bg); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .wg-pager button { font: 600 12px/1.2 var(--war-grid-font-family, var(--war-font-family, system-ui, sans-serif)); color: var(--wg-fg); background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 6px; padding: 4px 10px; min-block-size: 28px; cursor: pointer; }
 .wg-pager button:hover:not([aria-disabled='true']) { border-color: var(--wg-accent); background: var(--wg-hover); }
