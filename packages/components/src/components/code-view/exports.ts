@@ -1,5 +1,10 @@
 export {
   WarCodeView,
+  type WarCodeViewAction,
+  type WarCodeViewAnnotation,
+  type WarCodeViewHoverProvider,
+  type WarCodeViewLineMarks,
+  type WarCodeViewTokenInfo,
   type WarCodeViewCopyDetail,
   type WarCodeViewCopySource,
   type WarCodeViewDiagnosticsDetail,
@@ -21,4 +26,6 @@ export {
   tokenStyles as warCodeViewTokenStyles,
   type TokenStyle as WarCodeViewTokenStyle,
 } from './code-view-theme.js';
+export { warCodeViewTestKit } from './code-view-testkit.js';
+export { registerWarCodeViewTheme } from './war-code-view.js';
 export { warCodeViewBundleBudgets } from './bundle-budgets.js';

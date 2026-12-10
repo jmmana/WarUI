@@ -163,6 +163,8 @@ export function validate(
       );
       t0 = t1;
     }
+    if (def.dialect && def.dialect !== 'ansi')
+      dialectChecks(text, tokens, def.dialect, add);
     const diagnostics = sortDiagnostics(out);
     return {
       valid: diagnostics.every((d) => d.severity !== 'error'),
@@ -383,5 +385,64 @@ function checkStatement(
     }
     f.seen.add(w);
     f.rank = Math.max(f.rank, rank);
+  }
+}
+
+/**
+ * Constructs that belong to another dialect than the one the viewer was given (CODEV-A17-F12).
+ * They are warnings: the code may be fine for the database it was written for.
+ */
+function dialectChecks(
+  text: string,
+  tokens: CodeToken[],
+  dialect: string,
+  add: (
+    start: number,
+    end: number,
+    message: string,
+    code: string,
+    severity?: CodeDiagnostic['severity'],
+  ) => void,
+): void {
+  const limitOk =
+    dialect === 'mysql' || dialect === 'sqlite' || dialect === 'plpgsql';
+  for (const t of tokens) {
+    const w = text.slice(t.start, t.end).toUpperCase();
+    if (t.category === 'operator' && w === '::' && dialect !== 'plpgsql')
+      add(
+        t.start,
+        t.end,
+        ':: casts are PostgreSQL syntax; use CAST(x AS type) in this dialect.',
+        'dialect-cast',
+        'warning',
+      );
+    else if (t.category === 'keyword-dml' && w === 'TOP' && dialect !== 'tsql')
+      add(
+        t.start,
+        t.end,
+        'TOP is T-SQL; this dialect uses LIMIT or FETCH FIRST.',
+        'dialect-top',
+        'warning',
+      );
+    else if (t.category === 'keyword-dml' && w === 'LIMIT' && !limitOk)
+      add(
+        t.start,
+        t.end,
+        'LIMIT is not available in this dialect; use TOP, OFFSET/FETCH or ROWNUM.',
+        'dialect-limit',
+        'warning',
+      );
+    else if (
+      w === 'ILIKE' &&
+      dialect !== 'plpgsql' &&
+      t.category !== 'identifier'
+    )
+      add(
+        t.start,
+        t.end,
+        'ILIKE is PostgreSQL only; use LOWER(x) LIKE LOWER(y).',
+        'dialect-ilike',
+        'warning',
+      );
   }
 }
