@@ -397,6 +397,27 @@ export const codeViewStyles = css`
     display: grid;
     grid-template-columns: auto 1fr 1fr;
   }
+  .scroller[data-diff-layout='split'] {
+    container-type: inline-size;
+  }
+  @container (max-width: 36rem) {
+    .code[data-layout='split'] .line {
+      display: flex;
+    }
+    .code[data-layout='split'] .split-dup,
+    .code[data-layout='split'] .empty-side {
+      display: none;
+    }
+  }
+  .diff-gap {
+    padding: var(--war-space-xs, 0.25rem) var(--war-space-sm, 0.5rem);
+    background: var(--war-color-neutral-container);
+  }
+  .diff-summary,
+  .diff-badge {
+    font-size: var(--war-font-size-xs, 0.75rem);
+    white-space: nowrap;
+  }
   .scroller[data-overflow-end] {
     box-shadow: inset -0.75rem 0 0.5rem -0.5rem
       color-mix(in srgb, currentColor 30%, transparent);
