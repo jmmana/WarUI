@@ -2077,6 +2077,17 @@ export class WarBarChart extends WarElement {
 
   /** CSV of the processed data. */
   toCSV(): string {
+    const mode = this.exportOptions?.csv?.valueMode;
+    if (mode === 'locale')
+      return this.exportCSV({
+        localeNumbers: true,
+        delimiter: this.exportOptions?.delimiter ?? ',',
+      });
+    if (mode === 'formatted')
+      return toCsv(this.header(), this.exportRows(), {
+        ...this.exportOptions,
+        numberFormatter: (value) => this.format(value),
+      });
     return toCsv(this.header(), this.exportRows(), this.exportOptions);
   }
   /** CSV with locale numbers, an automatic delimiter and translated headers. */
@@ -3139,14 +3150,33 @@ export class WarBarChart extends WarElement {
 
   /** Text of a built-in string. */
   private text(key: string, values: Record<string, unknown> = {}): string {
-    const text = translate(
-      key,
-      values,
-      this.tongue,
-      this.catalogs,
-      this.messages,
-    );
+    // `messages['export.<key>']` overrides the export strings.
+    const scoped = this.messages?.[`export.${key}`];
+    const overrides =
+      scoped === undefined
+        ? this.messages
+        : { ...this.messages, [key]: scoped };
+    this.checkCatalog(key);
+    const text = translate(key, values, this.tongue, this.catalogs, overrides);
     return this.pseudoLocale ? pseudo(text) : text;
+  }
+
+  private missingKeys = new Set<string>();
+  /** A locale without a message falls back to English; this says so once per key. */
+  private checkCatalog(key: string): void {
+    const locale = this.tongue;
+    const language = locale.split('-')[0]!;
+    if (!locale || language === 'en' || language === 'es') return;
+    const tag = `${locale}:${key}`;
+    const catalog = this.catalogs?.[locale] ?? this.catalogs?.[language];
+    if (this.missingKeys.has(tag) || catalog?.[key] !== undefined) return;
+    if (
+      this.messages?.[key] !== undefined ||
+      this.messages?.[`export.${key}`] !== undefined
+    )
+      return;
+    this.missingKeys.add(tag);
+    this.emit('message-missing', { key, locale });
   }
 
   private announce(key: string, values?: Record<string, unknown>): void {

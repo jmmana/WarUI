@@ -679,6 +679,8 @@ export interface WarBarChartCsvOptions {
 }
 
 export interface WarBarChartExport {
+  /** CSV settings. `valueMode`: `raw` (default), `formatted` (chart format) or `locale` (Intl numbers). */
+  csv?: { valueMode?: 'raw' | 'formatted' | 'locale' };
   /** PDF page setup, metadata, mode and tagging. */
   pdf?: WarBarChartPdf;
   /** Inline fonts as data URLs in SVG exports. */

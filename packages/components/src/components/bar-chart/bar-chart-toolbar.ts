@@ -26,6 +26,7 @@ export interface ToolbarHost extends HTMLElement {
   showDataTable: boolean;
   exportOptions: WarBarChartExport | undefined;
   locale: string | undefined;
+  messages?: Record<string, unknown>;
   readonly renderRoot: HTMLElement | DocumentFragment;
   readonly updateComplete: Promise<unknown>;
   readonly plotDirection: 'vertical' | 'horizontal';
@@ -149,8 +150,12 @@ export class ToolbarController {
 
   private word(key: keyof Words): string {
     const language = (this.host.locale ?? 'en').split('-')[0]!;
+    const scoped = this.host.messages?.[`export.${key}`];
     return (
-      this.options.labels?.[key] ?? (dictionaries[language] ?? english)[key]
+      this.options.labels?.[key] ??
+      (typeof scoped === 'string' ? scoped : undefined) ??
+      (dictionaries[language] ?? english)[key] ??
+      english[key]
     );
   }
 
