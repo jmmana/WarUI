@@ -64,6 +64,7 @@ type NativeElement = HTMLElement & {
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
   urlSync?: '' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -192,6 +193,7 @@ export class WarStepper {
   readonly stateClasses = input<Record<string, string> | null>();
   readonly summary = input<boolean>();
   readonly urlSync = input<'' | 'query' | 'hash' | 'path'>();
+  readonly serverUrl = input<string>();
   readonly urlParam = input<string>();
   readonly historyMode = input<'push' | 'replace'>();
   readonly router = input<WarStepperRouter | null>();
@@ -359,6 +361,8 @@ export class WarStepper {
       if (summary !== undefined) control.summary = summary;
       const urlSync = this.urlSync();
       if (urlSync !== undefined) control.urlSync = urlSync;
+      const serverUrl = this.serverUrl();
+      if (serverUrl !== undefined) control.serverUrl = serverUrl;
       const urlParam = this.urlParam();
       if (urlParam !== undefined) control.urlParam = urlParam;
       const historyMode = this.historyMode();

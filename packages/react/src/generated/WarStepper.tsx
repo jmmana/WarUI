@@ -65,6 +65,7 @@ type NativeElement = HTMLElement & {
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
   urlSync?: '' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -168,6 +169,7 @@ export interface WarStepperProps extends Omit<
   | 'stateClasses'
   | 'summary'
   | 'urlSync'
+  | 'serverUrl'
   | 'urlParam'
   | 'historyMode'
   | 'router'
@@ -280,6 +282,7 @@ export interface WarStepperProps extends Omit<
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
   urlSync?: '' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -396,6 +399,7 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       stateClasses,
       summary,
       urlSync,
+      serverUrl,
       urlParam,
       historyMode,
       router,
@@ -521,6 +525,7 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       if (stateClasses !== undefined) node.stateClasses = stateClasses;
       if (summary !== undefined) node.summary = summary;
       if (urlSync !== undefined) node.urlSync = urlSync;
+      if (serverUrl !== undefined) node.serverUrl = serverUrl;
       if (urlParam !== undefined) node.urlParam = urlParam;
       if (historyMode !== undefined) node.historyMode = historyMode;
       if (router !== undefined) node.router = router;

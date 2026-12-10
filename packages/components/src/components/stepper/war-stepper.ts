@@ -7,6 +7,7 @@ import {
   collapseSteps,
   marker,
   toResult,
+  serverUrlRouter,
   urlRouter,
   type WarStepperContext,
   type WarStepperGuard,
@@ -146,6 +147,7 @@ export class WarStepper extends WarKitElement {
     stateClasses: { type: Object },
     summary: { type: Boolean },
     urlSync: { attribute: 'url-sync' },
+    serverUrl: { attribute: 'server-url' },
     urlParam: { attribute: 'url-param' },
     historyMode: { attribute: 'history-mode' },
     router: { attribute: false },
@@ -207,6 +209,9 @@ export class WarStepper extends WarKitElement {
   declare stateClasses: Record<string, string> | null;
   declare summary: boolean;
   declare urlSync: '' | 'query' | 'hash' | 'path';
+  /** The request URL during server rendering: the first render already shows the step it names. */
+  declare serverUrl: string;
+  private serverApplied = false;
   declare urlParam: string;
   declare historyMode: 'push' | 'replace';
   declare router: WarStepperRouter | null;
@@ -299,6 +304,7 @@ export class WarStepper extends WarKitElement {
     this.urlParam = 'step';
     this.historyMode = 'push';
     this.router = null;
+    this.serverUrl = '';
     this.titleSync = false;
     this.storage = 'local';
     this.redact = [];
@@ -1054,6 +1060,16 @@ export class WarStepper extends WarKitElement {
   protected override willUpdate(changed: PropertyValues = new Map()): void {
     super.willUpdate();
     this.collect();
+    if (this.serverUrl && !this.serverApplied && this.items.length) {
+      this.serverApplied = true;
+      const slug = serverUrlRouter(
+        this.serverUrl,
+        this.urlSync || 'path',
+        this.urlParam,
+      ).read();
+      const index = slug ? this.indexOf(slug) : -1;
+      if (index >= 0 && this.canGoTo(index)) this.activeStep = index;
+    }
     if (this.keep) {
       this.keep = false;
       const index = this.indexOf(this.applied);
