@@ -34,3 +34,8 @@ export {
   type WarStepperLocators,
   type WarStepperStepHandle,
 } from './stepper-testing.js';
+export {
+  createStepperState,
+  type WarStepperState,
+  type WarStepperStateOptions,
+} from './stepper-state.js';
