@@ -14,3 +14,7 @@ export {
   type WarResizableBoxPreset,
   type WarResizableBoxSize,
 } from './war-resizable-box.js';
+export {
+  createResizableBoxDriver,
+  type WarResizableBoxDriver,
+} from './resizable-box-testing.js';

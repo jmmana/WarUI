@@ -328,6 +328,10 @@ export const drawerStyles = css`
     font: inherit;
     cursor: pointer;
   }
+  /* Icons that point along the reading direction flip in right-to-left. */
+  :host(:dir(rtl)) ::slotted([data-war-directional]) {
+    transform: scaleX(-1);
+  }
   .body {
     flex: 1;
     min-block-size: 0;

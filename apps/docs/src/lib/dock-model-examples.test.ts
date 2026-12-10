@@ -6,6 +6,7 @@ const modules = import.meta.glob<{
     render(t: HTMLElement): void;
     sources: { html: string };
   };
+  default: { featureId: string; render(t: HTMLElement): void };
 }>('../examples/dock/*.ts', { eager: true });
 
 describe('WarDockManager model examples', () => {
