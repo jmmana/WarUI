@@ -21,7 +21,10 @@ import type {
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
+  WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
+  WarDateTimePickerZoneFallback,
+  WarDateTimePickerZoneProvider,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -255,6 +258,28 @@ type NativeElement = HTMLElement & {
   formatValue?: ((date: Date, text: string) => string) | undefined;
   headerFormats?: WarDateTimePickerHeaderFormats | undefined;
   zoneDisplay?: 'offset' | 'name' | undefined;
+  displayTimeZone?: string | undefined;
+  valueTimeZone?: string | undefined;
+  valueMode?: WarDateTimePickerValueMode | undefined;
+  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
+  showOffsetLabel?: boolean | undefined;
+  offsetLabelFormat?: OffsetLabelFormat | undefined;
+  showZoneSelector?: boolean | undefined;
+  zoneChoices?: readonly string[] | undefined;
+  zoneSearch?: boolean | undefined;
+  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
+  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
+  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
+  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
+  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
+  preserveInboundFormat?: boolean | undefined;
+  allowZoneInInput?: boolean | undefined;
+  abbreviationMap?: Readonly<Record<string, number>> | undefined;
+  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
+  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
+  announceAdjustments?: boolean | undefined;
+  announcementVerbosity?: 'terse' | 'verbose' | undefined;
+  zoneMessages?: Partial<Record<ZoneMessageKey, string>> | undefined;
   parsePreview?: boolean | undefined;
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
@@ -829,6 +854,84 @@ export const WarDateTimePicker = defineComponent({
     },
     zoneDisplay: {
       type: null as unknown as PropType<'offset' | 'name' | undefined>,
+    },
+    displayTimeZone: { type: null as unknown as PropType<string | undefined> },
+    valueTimeZone: { type: null as unknown as PropType<string | undefined> },
+    valueMode: {
+      type: null as unknown as PropType<WarDateTimePickerValueMode | undefined>,
+    },
+    timeZoneFallback: {
+      type: null as unknown as PropType<
+        WarDateTimePickerZoneFallback | undefined
+      >,
+    },
+    showOffsetLabel: { type: null as unknown as PropType<boolean | undefined> },
+    offsetLabelFormat: {
+      type: null as unknown as PropType<OffsetLabelFormat | undefined>,
+    },
+    showZoneSelector: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    zoneChoices: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    zoneSearch: { type: null as unknown as PropType<boolean | undefined> },
+    zoneGroupBy: {
+      type: null as unknown as PropType<
+        'region' | 'offset' | 'none' | undefined
+      >,
+    },
+    zoneLabelFormatter: {
+      type: null as unknown as PropType<
+        ((id: string, offset: string) => string) | undefined
+      >,
+    },
+    zoneChangePolicy: {
+      type: null as unknown as PropType<
+        'keep-instant' | 'keep-wall' | undefined
+      >,
+    },
+    gapPolicy: {
+      type: null as unknown as PropType<
+        'forward' | 'backward' | 'reject' | undefined
+      >,
+    },
+    overlapPolicy: {
+      type: null as unknown as PropType<
+        'earlier' | 'later' | 'reject' | 'prompt' | undefined
+      >,
+    },
+    preserveInboundFormat: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    allowZoneInInput: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    abbreviationMap: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, number>> | undefined
+      >,
+    },
+    timeZoneProvider: {
+      type: null as unknown as PropType<
+        WarDateTimePickerZoneProvider | undefined
+      >,
+    },
+    offsetLabelRounding: {
+      type: null as unknown as PropType<
+        'round' | 'truncate' | 'seconds' | undefined
+      >,
+    },
+    announceAdjustments: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    announcementVerbosity: {
+      type: null as unknown as PropType<'terse' | 'verbose' | undefined>,
+    },
+    zoneMessages: {
+      type: null as unknown as PropType<
+        Partial<Record<ZoneMessageKey, string>> | undefined
+      >,
     },
     parsePreview: { type: null as unknown as PropType<boolean | undefined> },
     popupOffset: { type: null as unknown as PropType<number | undefined> },
@@ -1447,6 +1550,47 @@ export const WarDateTimePicker = defineComponent({
           node.headerFormats = props.headerFormats;
         if (props.zoneDisplay !== undefined)
           node.zoneDisplay = props.zoneDisplay;
+        if (props.displayTimeZone !== undefined)
+          node.displayTimeZone = props.displayTimeZone;
+        if (props.valueTimeZone !== undefined)
+          node.valueTimeZone = props.valueTimeZone;
+        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
+        if (props.timeZoneFallback !== undefined)
+          node.timeZoneFallback = props.timeZoneFallback;
+        if (props.showOffsetLabel !== undefined)
+          node.showOffsetLabel = props.showOffsetLabel;
+        if (props.offsetLabelFormat !== undefined)
+          node.offsetLabelFormat = props.offsetLabelFormat;
+        if (props.showZoneSelector !== undefined)
+          node.showZoneSelector = props.showZoneSelector;
+        if (props.zoneChoices !== undefined)
+          node.zoneChoices = props.zoneChoices;
+        if (props.zoneSearch !== undefined) node.zoneSearch = props.zoneSearch;
+        if (props.zoneGroupBy !== undefined)
+          node.zoneGroupBy = props.zoneGroupBy;
+        if (props.zoneLabelFormatter !== undefined)
+          node.zoneLabelFormatter = props.zoneLabelFormatter;
+        if (props.zoneChangePolicy !== undefined)
+          node.zoneChangePolicy = props.zoneChangePolicy;
+        if (props.gapPolicy !== undefined) node.gapPolicy = props.gapPolicy;
+        if (props.overlapPolicy !== undefined)
+          node.overlapPolicy = props.overlapPolicy;
+        if (props.preserveInboundFormat !== undefined)
+          node.preserveInboundFormat = props.preserveInboundFormat;
+        if (props.allowZoneInInput !== undefined)
+          node.allowZoneInInput = props.allowZoneInInput;
+        if (props.abbreviationMap !== undefined)
+          node.abbreviationMap = props.abbreviationMap;
+        if (props.timeZoneProvider !== undefined)
+          node.timeZoneProvider = props.timeZoneProvider;
+        if (props.offsetLabelRounding !== undefined)
+          node.offsetLabelRounding = props.offsetLabelRounding;
+        if (props.announceAdjustments !== undefined)
+          node.announceAdjustments = props.announceAdjustments;
+        if (props.announcementVerbosity !== undefined)
+          node.announcementVerbosity = props.announcementVerbosity;
+        if (props.zoneMessages !== undefined)
+          node.zoneMessages = props.zoneMessages;
         if (props.parsePreview !== undefined)
           node.parsePreview = props.parsePreview;
         if (props.popupOffset !== undefined)

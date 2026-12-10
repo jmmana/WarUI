@@ -18,7 +18,6 @@ import {
   commonZones,
   expressInstant,
   formatOffset,
-  offsetMinutes,
   parseZonedValue,
   resolveZoneId,
   searchZones,

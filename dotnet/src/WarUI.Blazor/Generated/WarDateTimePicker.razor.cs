@@ -187,6 +187,28 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? FormatValue { get; set; }
     [Parameter] public JsonElement? HeaderFormats { get; set; }
     [Parameter] public string? ZoneDisplay { get; set; }
+    [Parameter] public string? DisplayTimeZone { get; set; }
+    [Parameter] public string? ValueTimeZone { get; set; }
+    [Parameter] public JsonElement? ValueMode { get; set; }
+    [Parameter] public JsonElement? TimeZoneFallback { get; set; }
+    [Parameter] public JsonElement? ShowOffsetLabel { get; set; }
+    [Parameter] public JsonElement? OffsetLabelFormat { get; set; }
+    [Parameter] public JsonElement? ShowZoneSelector { get; set; }
+    [Parameter] public JsonElement? ZoneChoices { get; set; }
+    [Parameter] public JsonElement? ZoneSearch { get; set; }
+    [Parameter] public string? ZoneGroupBy { get; set; }
+    [Parameter] public JsonElement? ZoneLabelFormatter { get; set; }
+    [Parameter] public string? ZoneChangePolicy { get; set; }
+    [Parameter] public string? GapPolicy { get; set; }
+    [Parameter] public string? OverlapPolicy { get; set; }
+    [Parameter] public JsonElement? PreserveInboundFormat { get; set; }
+    [Parameter] public JsonElement? AllowZoneInInput { get; set; }
+    [Parameter] public JsonElement? AbbreviationMap { get; set; }
+    [Parameter] public JsonElement? TimeZoneProvider { get; set; }
+    [Parameter] public string? OffsetLabelRounding { get; set; }
+    [Parameter] public JsonElement? AnnounceAdjustments { get; set; }
+    [Parameter] public string? AnnouncementVerbosity { get; set; }
+    [Parameter] public JsonElement? ZoneMessages { get; set; }
     [Parameter] public JsonElement? ParsePreview { get; set; }
     [Parameter] public JsonElement? PopupOffset { get; set; }
     [Parameter] public JsonElement? KeepOnOutside { get; set; }
@@ -438,6 +460,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["min-date-time"] = MinDateTime,
         ["max-date-time"] = MaxDateTime,
         ["zone-display"] = ZoneDisplay,
+        ["display-time-zone"] = DisplayTimeZone,
+        ["value-time-zone"] = ValueTimeZone,
+        ["zone-group-by"] = ZoneGroupBy,
+        ["zone-change-policy"] = ZoneChangePolicy,
+        ["gap-policy"] = GapPolicy,
+        ["overlap-policy"] = OverlapPolicy,
+        ["offset-label-rounding"] = OffsetLabelRounding,
+        ["announcement-verbosity"] = AnnouncementVerbosity,
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
@@ -665,6 +695,28 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["formatValue"] = FormatValue,
             ["headerFormats"] = HeaderFormats,
             ["zoneDisplay"] = ZoneDisplay,
+            ["displayTimeZone"] = DisplayTimeZone,
+            ["valueTimeZone"] = ValueTimeZone,
+            ["valueMode"] = ValueMode,
+            ["timeZoneFallback"] = TimeZoneFallback,
+            ["showOffsetLabel"] = ShowOffsetLabel,
+            ["offsetLabelFormat"] = OffsetLabelFormat,
+            ["showZoneSelector"] = ShowZoneSelector,
+            ["zoneChoices"] = ZoneChoices,
+            ["zoneSearch"] = ZoneSearch,
+            ["zoneGroupBy"] = ZoneGroupBy,
+            ["zoneLabelFormatter"] = ZoneLabelFormatter,
+            ["zoneChangePolicy"] = ZoneChangePolicy,
+            ["gapPolicy"] = GapPolicy,
+            ["overlapPolicy"] = OverlapPolicy,
+            ["preserveInboundFormat"] = PreserveInboundFormat,
+            ["allowZoneInInput"] = AllowZoneInInput,
+            ["abbreviationMap"] = AbbreviationMap,
+            ["timeZoneProvider"] = TimeZoneProvider,
+            ["offsetLabelRounding"] = OffsetLabelRounding,
+            ["announceAdjustments"] = AnnounceAdjustments,
+            ["announcementVerbosity"] = AnnouncementVerbosity,
+            ["zoneMessages"] = ZoneMessages,
             ["parsePreview"] = ParsePreview,
             ["popupOffset"] = PopupOffset,
             ["keepOnOutside"] = KeepOnOutside,

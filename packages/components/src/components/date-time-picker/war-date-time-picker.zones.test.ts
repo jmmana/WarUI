@@ -49,7 +49,7 @@ describe('war-date-time-picker zones', () => {
     );
     const seen: unknown[] = [];
     el.addEventListener('war-display-time-zone-change', (e) =>
-      seen.push((e as CustomEvent).detail),
+      seen.push((e as CustomEvent<Record<string, unknown>>).detail),
     );
     const select = part(el, 'zone-select') as unknown as HTMLSelectElement;
     select.value = 'Asia/Tokyo';
@@ -81,7 +81,7 @@ describe('war-date-time-picker zones', () => {
     );
     const seen: Array<Record<string, unknown>> = [];
     el.addEventListener('war-value-change', (e) =>
-      seen.push((e as CustomEvent).detail),
+      seen.push((e as CustomEvent<Record<string, unknown>>).detail),
     );
     const input = part(el, 'input') as HTMLInputElement;
     input.value = '2025-06-02 09:00';
@@ -101,7 +101,7 @@ describe('war-date-time-picker zones', () => {
     const seen: string[] = [];
     el.addEventListener('war-dst-resolved', () => seen.push('resolved'));
     el.addEventListener('war-announce', (e) =>
-      seen.push((e as CustomEvent).detail.message),
+      seen.push((e as CustomEvent<{ message: string }>).detail.message),
     );
     el.pickWallTime(gap);
     await el.updateComplete;

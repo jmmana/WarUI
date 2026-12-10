@@ -3650,7 +3650,7 @@ export class WarDateTimePicker extends WarElement {
       changed.has('displayTimeZone') &&
       changed.get('displayTimeZone') !== undefined
     )
-      this.zones.changed(changed.get('displayTimeZone') as string);
+      this.zones.changed(changed.get('displayTimeZone'));
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.toggleAttribute('data-validating', this.asyncCheck.pending);
     this.loadPack();
