@@ -56,6 +56,16 @@ import {
   type SlotGeometry,
 } from './time-grid.js';
 import {
+  EventStore,
+  parseDuration,
+  type EventApi,
+  type EventInput,
+  type EventRange,
+  type EventSourceInput,
+  type NormalizeSettings,
+} from './events.js';
+import { measureLaneLimit, refitMonthOverflow, type EventViewOptions } from './event-render.js';
+import {
   buildView,
   isTimeGrid,
   isoDate,
@@ -64,6 +74,8 @@ import {
   viewTitle,
 } from './views.js';
 
+export type { EventApi, EventInput, EventSourceInput };
+export { registerSourceAdapter, unregisterSourceAdapter } from './events.js';
 export type {
   RegionContent,
   RegionName,
@@ -87,6 +99,12 @@ export interface WarCalendarEventMap {
   breakpointchange: { from: string | null; to: string };
   optionsresolved: { breakpoint: string | null; options: ResolvedWarCalendarOptions };
   scroll: { top: number; left: number; range: { start: string; end: string } | null };
+  /** Loading started (`true`) or every source finished (`false`). */
+  loading: { loading: boolean };
+  sourcefailure: { sourceId: string; error: unknown; attempt: number; willRetry: boolean };
+  eventsfetched: { sourceId: string; range: EventRange; count: number; cached: boolean };
+  eventclick: { event: EventApi; element: HTMLElement };
+  eventschange: { count: number };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
   /** Fires once per change of the visible range; `end` is exclusive. */
   datesset: { start: Date; end: Date; month: Date };
@@ -243,6 +261,29 @@ export class WarCalendar {
   private readonly disposer = new Disposer();
   private readonly id: string;
   private destroyed = false;
+  private eventVersion = 0;
+  private eventInline: unknown;
+  private eventSourcesSeen: unknown;
+  private eventSettingsKey = '';
+  private readonly store: EventStore = new EventStore({
+    settings: () => this.normalizeSettings(),
+    warn: (message) => this.warnOnce(message),
+    changed: () => {
+      this.eventVersion += 1;
+      if (this.root && !this.destroyed) {
+        this.flush();
+        this.emit('eventschange', { count: this.store.getEvents().length });
+      }
+    },
+    loading: (loading) => {
+      this.root?.toggleAttribute('data-loading', loading);
+      if (loading) this.root?.setAttribute('aria-busy', 'true');
+      else this.root?.removeAttribute('aria-busy');
+      this.emit('loading', { loading });
+    },
+    failure: (info) => this.emit('sourcefailure', info),
+    fetched: (info) => this.emit('eventsfetched', info),
+  });
   private committed: ResolvedWarCalendarOptions;
   private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
   private flushing = false;
@@ -481,6 +522,7 @@ export class WarCalendar {
   }
 
   private teardown(): void {
+    this.store.dispose();
     this.midnight?.cancel();
     this.midnight = undefined;
     this.datesKey = undefined;
@@ -977,6 +1019,7 @@ export class WarCalendar {
     ) as ResolvedWarCalendarOptions;
     const changed = !sameOptions(next, this.resolved);
     this.resolved = Object.freeze(next);
+    this.syncStore();
     return changed;
   }
 
@@ -1305,6 +1348,20 @@ export class WarCalendar {
         o.weekNumberFormat,
         o.hiddenDays,
         o.weekendsVisible,
+        this.eventVersion,
+        o.maxEventsPerDay,
+        o.overflowMode,
+        o.dayCellContent,
+        o.dayCellClassNames,
+        o.dayCellStyle,
+        o.eventContent,
+        o.eventCollision,
+        o.maxEventColumns,
+        o.eventMinHeight,
+        o.allDaySlot,
+        o.allDayMaxRows,
+        o.nowIndicator,
+        o.autoContrastText,
         this.focusIso,
       );
     }
@@ -1316,6 +1373,7 @@ export class WarCalendar {
     if (!root) return;
     this.passes += 1;
     root.setAttribute('aria-label', this.resolved.label);
+    this.store.setRange(this.visibleEventRange());
     const active = root.ownerDocument.activeElement;
     const present: HTMLElement[] = [];
     const changes: WarCalendarEventMap['regionvisibilitychange'][] = [];
@@ -1399,8 +1457,130 @@ export class WarCalendar {
       this.emit('viewchange', { view: view, date: new Date(this.viewDate) });
     }
     this.viewKey = key;
+    if (bodyRebuilt) this.refitEvents();
     this.emitDatesSet();
     this.scheduleMidnight();
+  }
+
+  /** Re-measures the month cells and re-applies the `'auto'` event limit. */
+  private refitEvents(): void {
+    if (this.resolved.view !== 'month' || this.resolved.maxEventsPerDay !== 'auto') return;
+    const table = this.entries.get('body')?.element?.querySelector<HTMLTableElement>('table');
+    if (table) refitMonthOverflow(table, measureLaneLimit(table));
+  }
+
+  private normalizeSettings(): NormalizeSettings {
+    const o = this.resolved;
+    return {
+      defaultAllDay: o.defaultAllDay,
+      defaultTimedEventDuration: parseDuration(o.defaultTimedEventDuration) ?? 3_600_000,
+      defaultAllDayEventDuration: o.defaultAllDayEventDuration,
+      forceEventDuration: o.forceEventDuration,
+      timeZone: o.timeZone,
+      eventDataTransform: o.eventDataTransform,
+      dateParser: o.dateParser,
+    };
+  }
+
+  /** The dates the current view shows, including adjacent-month days. */
+  private visibleEventRange(): EventRange {
+    const d = this.viewDate;
+    const view = this.resolved.view;
+    if (view === 'month') {
+      return monthRange(d, this.monthSettings(), this.weeksFixed());
+    }
+    if (view === 'day') {
+      return { start: new Date(d.getFullYear(), d.getMonth(), d.getDate()), end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) };
+    }
+    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+    return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7) };
+  }
+
+  /** Pushes event options into the store when they changed. */
+  private syncStore(): void {
+    const o = this.resolved;
+    this.store.configure({ dedupe: o.dedupeEvents, cache: o.cacheFetches });
+    const key = JSON.stringify([
+      o.defaultAllDay,
+      o.defaultTimedEventDuration,
+      o.defaultAllDayEventDuration,
+      o.forceEventDuration,
+      o.timeZone,
+    ]);
+    const fns = [o.eventDataTransform, o.dateParser];
+    const settingsChanged = key !== this.eventSettingsKey || fns.some((f, i) => f !== this.eventFns[i]);
+    this.eventSettingsKey = key;
+    this.eventFns = fns;
+    if (o.events !== this.eventInline || settingsChanged) {
+      this.eventInline = o.events;
+      this.store.renormalize(o.events);
+    }
+    if (o.eventSources !== this.eventSourcesSeen) {
+      this.eventSourcesSeen = o.eventSources;
+      this.store.setSources(o.eventSources);
+    }
+  }
+  private eventFns: unknown[] = [];
+
+  /** Events overlapping the visible range (or `range`), normalized, recurrences expanded. */
+  getEvents(range?: EventRange): EventApi[] {
+    return this.store.getEvents(range ?? this.visibleEventRange());
+  }
+  getEventById(id: string | number): EventApi | null {
+    return this.store.getEventById(String(id));
+  }
+  addEvent(input: EventInput): EventApi | null {
+    return this.store.addEvent(input);
+  }
+  updateEvent(id: string | number, patch: Partial<EventInput>): EventApi | null {
+    return this.store.updateEvent(String(id), patch);
+  }
+  removeEvent(id: string | number): boolean {
+    return this.store.removeEvent(String(id));
+  }
+  addEventSource(source: EventSourceInput): string {
+    return this.store.addSource(source);
+  }
+  removeEventSource(id: string): boolean {
+    return this.store.removeSource(id);
+  }
+  getEventSourceIds(): string[] {
+    return this.store.getSourceIds();
+  }
+  setEventSourceVisible(id: string, visible: boolean): void {
+    this.store.setSourceVisible(id, visible);
+  }
+  refetchEvents(sourceId?: string): void {
+    this.store.refetch(sourceId);
+  }
+  get isLoadingEvents(): boolean {
+    return this.store.isLoading();
+  }
+
+  private eventView(): EventViewOptions {
+    const o = this.resolved;
+    return {
+      events: this.store.getEvents(this.visibleEventRange()),
+      autoContrastText: o.autoContrastText,
+      maxEventsPerDay: o.maxEventsPerDay,
+      overflowMode: o.overflowMode,
+      dayCellContent: o.dayCellContent,
+      dayCellClassNames: o.dayCellClassNames,
+      dayCellStyle: o.dayCellStyle,
+      eventContent: o.eventContent,
+      onEventClick: (event, element) => {
+        o.eventClick?.(event, element);
+        this.emit('eventclick', { event, element });
+      },
+      collision: o.eventCollision,
+      maxColumns: o.maxEventColumns,
+      eventMinHeight: o.eventMinHeight,
+      allDaySlot: o.allDaySlot,
+      allDayMaxRows: o.allDayMaxRows,
+      nowIndicator: o.nowIndicator,
+      now: new Date(),
+      locale: undefined,
+    };
   }
 
   private emitDatesSet(): void {
@@ -1659,6 +1839,7 @@ export class WarCalendar {
       slotHeight: this.geometry.slotHeight,
       title: this.title(),
       id: this.id,
+      eventView: this.eventView(),
     });
   }
 

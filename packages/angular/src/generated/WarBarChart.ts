@@ -21,6 +21,7 @@ import type {
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
+  WarBarChartCoerce,
   WarBarChartColorRule,
   WarBarChartCombo,
   WarBarChartContextMenu,
@@ -158,7 +159,8 @@ type NativeElement = HTMLElement & {
   filter?: ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
   aggregate?: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
   nullPolicy?: 'gap' | 'zero' | 'drop';
-  invalidValueMode?: 'gap' | 'zero' | 'throw';
+  invalidValueMode?: 'gap' | 'zero' | 'drop' | 'throw';
+  coerce?: WarBarChartCoerce | undefined;
   sort?: WarBarChartSort | undefined;
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
@@ -435,7 +437,8 @@ export class WarBarChart {
     'sum' | 'mean' | 'count' | 'min' | 'max' | undefined
   >();
   readonly nullPolicy = input<'gap' | 'zero' | 'drop'>();
-  readonly invalidValueMode = input<'gap' | 'zero' | 'throw'>();
+  readonly invalidValueMode = input<'gap' | 'zero' | 'drop' | 'throw'>();
+  readonly coerce = input<WarBarChartCoerce | undefined>();
   readonly sort = input<WarBarChartSort | undefined>();
   readonly topN = input<WarBarChartTopN | undefined>();
   readonly normalizeTo = input<
@@ -743,6 +746,8 @@ export class WarBarChart {
       const invalidValueMode = this.invalidValueMode();
       if (invalidValueMode !== undefined)
         control.invalidValueMode = invalidValueMode;
+      const coerce = this.coerce();
+      if (coerce !== undefined) control.coerce = coerce;
       const sort = this.sort();
       if (sort !== undefined) control.sort = sort;
       const topN = this.topN();

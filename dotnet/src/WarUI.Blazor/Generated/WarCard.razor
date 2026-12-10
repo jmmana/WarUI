@@ -65,3 +65,8 @@
         <span slot="context-menu">@ContextMenuContent</span>
     }
 </war-card>
+
+@if (ValueExpression is { } expression && EditContext is not null)
+{
+    <ValidationMessage For="expression" />
+}

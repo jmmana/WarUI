@@ -20,6 +20,7 @@ export {
   type WarGaugeThresholdDetail,
   type WarGaugeOverflowDetail,
   type WarGaugeLocaleDetail,
+  type WarGaugeRenderer,
 } from './war-gauge.js';
 export {
   createGaugeController,
