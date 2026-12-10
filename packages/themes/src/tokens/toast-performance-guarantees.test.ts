@@ -126,7 +126,7 @@ describe('SSR and worker safe import (A11-F03)', () => {
       'undefined',
     );
     const store =
-      await import('../../../components/src/components/toast/toast-store.ts');
+      await import('../../../components/src/components/toast/toast-store.js');
     const handle = store
       .createToaster({ id: 'ssr' })
       .show('From the server', { duration: 0 });
