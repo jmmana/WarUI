@@ -25,6 +25,12 @@ import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
 
+/** Custom matcher: return true to keep the option for the typed text. */
+export type WarAutocompleteFilterFn = (
+  option: OptionItem<unknown>,
+  query: string,
+) => boolean;
+
 /**
  * Text field with a filtered list of suggestions (WAI-ARIA combobox with a listbox popup).
  * @tag war-autocomplete
@@ -411,7 +417,7 @@ export class WarAutocomplete extends WarElement {
     | undefined;
   /** Replaces the built-in matching: return true to keep the option for the typed text. */
   declare filterFn:
-    ((option: OptionItem<unknown>, query: string) => boolean) | undefined;
+    WarAutocompleteFilterFn | undefined;
   declare normalizer:
     | import('@warlockcode/warui-core').Normalizer
     | readonly import('@warlockcode/warui-core').Normalizer[]

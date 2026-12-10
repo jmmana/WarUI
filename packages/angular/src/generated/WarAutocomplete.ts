@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { WarAutocompleteFilterFn } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -56,8 +57,7 @@ type NativeElement = HTMLElement & {
         b: import('@warlockcode/warui-core').SearchHit<unknown>,
       ) => number)
     | undefined;
-  filterFn?:
-    ((option: OptionItem<unknown>, query: string) => boolean) | undefined;
+  filterFn?: WarAutocompleteFilterFn | undefined;
   normalizer?:
     | import('@warlockcode/warui-core').Normalizer
     | readonly import('@warlockcode/warui-core').Normalizer[]
@@ -179,9 +179,7 @@ export class WarAutocomplete implements ControlValueAccessor {
       ) => number)
     | undefined
   >();
-  readonly filterFn = input<
-    ((option: OptionItem<unknown>, query: string) => boolean) | undefined
-  >();
+  readonly filterFn = input<WarAutocompleteFilterFn | undefined>();
   readonly normalizer = input<
     | import('@warlockcode/warui-core').Normalizer
     | readonly import('@warlockcode/warui-core').Normalizer[]
