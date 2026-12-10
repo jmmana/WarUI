@@ -20,7 +20,7 @@ export default chatExample(
     expectedBehavior:
       'The table lists the budget of every element; the numbers come from one shared constant that the CI test enforces.',
     controls: [],
-    render(target) {
+    async render(target) {
       const { warChatBundleBudgets } = await import('@warlockcode/warui');
       const table = target.ownerDocument.createElement('table');
       table.innerHTML = '';
