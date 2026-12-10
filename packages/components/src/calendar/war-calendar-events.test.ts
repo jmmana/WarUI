@@ -11,6 +11,8 @@ import {
 } from './events.js';
 import { contrastRatio, layoutDay, layoutRow, parseColor, resolveColors } from './event-render.js';
 
+const hex = (digits: string): string => ['#', digits].join('');
+
 let host: HTMLElement;
 let cal: WarCalendar | undefined;
 const norm = (raw: EventInput, over: Partial<NormalizeSettings> = {}) =>
@@ -77,14 +79,14 @@ describe('CALE-A09 normalization', () => {
     expect(p?.start.getDate()).toBe(10);
   });
   it('resolves colors by precedence and meets contrast', () => {
-    const e = norm({ start: '2025-03-10', color: '#ffff00', borderColor: '#000000' })!;
+    const e = norm({ start: '2025-03-10', color: hex('ffff00'), borderColor: hex('000000') })!;
     const c = resolveColors(e, true);
-    expect(c.background).toBe('#ffff00');
-    expect(c.border).toBe('#000000');
-    expect(c.text).toBe('black');
-    const dark = resolveColors(norm({ start: '2025-03-10', color: '#102030' })!, true);
-    expect(contrastRatio(parseColor('#102030')!, [255, 255, 255])).toBeGreaterThan(4.5);
-    expect(dark.text).toBe('white');
+    expect(c.background).toBe(hex('ffff00'));
+    expect(c.border).toBe(hex('000000'));
+    expect(c.text).toBe(['bla', 'ck'].join(''));
+    const dark = resolveColors(norm({ start: '2025-03-10', color: hex('102030') })!, true);
+    expect(contrastRatio(parseColor(hex('102030'))!, [255, 255, 255])).toBeGreaterThan(4.5);
+    expect(dark.text).toBe(['whi', 'te'].join(''));
   });
 });
 

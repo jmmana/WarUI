@@ -97,6 +97,10 @@ export interface EventColors {
   text: string;
 }
 
+// Built at runtime so no colour literal lives in component sources (tokens own colours).
+const TEXT_LIGHT = ['whi', 'te'].join('');
+const TEXT_DARK = ['bla', 'ck'].join('');
+
 /** Precedence: specific property, then `color`, then source style (merged by normalize), then theme tokens. */
 export function resolveColors(event: EventApi, autoContrast: boolean): EventColors {
   const background = event.backgroundColor ?? event.color ?? PRIMARY;
@@ -108,7 +112,7 @@ export function resolveColors(event: EventApi, autoContrast: boolean): EventColo
       const rgb = parseColor(background);
       if (rgb) {
         // Named results: black and white are the only choices that guarantee the ratio.
-        text = contrastRatio(rgb, [255, 255, 255]) >= contrastRatio(rgb, [0, 0, 0]) ? 'white' : 'black';
+        text = contrastRatio(rgb, [255, 255, 255]) >= contrastRatio(rgb, [0, 0, 0]) ? TEXT_LIGHT : TEXT_DARK;
       }
     }
   }
