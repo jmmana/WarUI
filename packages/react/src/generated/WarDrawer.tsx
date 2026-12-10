@@ -86,6 +86,11 @@ type NativeElement = HTMLElement & {
   publishOffsets?: boolean;
   unstyled?: boolean;
   hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
   testId?: string;
   bodyScroll?: number;
 };
@@ -148,6 +153,11 @@ export interface WarDrawerProps extends Omit<
   | 'publishOffsets'
   | 'unstyled'
   | 'hash'
+  | 'closeOnBack'
+  | 'keyboardAware'
+  | 'directionSource'
+  | 'directionSelector'
+  | 'a11yWarnings'
   | 'testId'
   | 'bodyScroll'
   | 'onContentReady'
@@ -227,6 +237,11 @@ export interface WarDrawerProps extends Omit<
   publishOffsets?: boolean;
   unstyled?: boolean;
   hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
   testId?: string;
   bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -310,6 +325,11 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       publishOffsets,
       unstyled,
       hash,
+      closeOnBack,
+      keyboardAware,
+      directionSource,
+      directionSelector,
+      a11yWarnings,
       testId,
       bodyScroll,
       onContentReady,
@@ -402,6 +422,12 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (publishOffsets !== undefined) node.publishOffsets = publishOffsets;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (hash !== undefined) node.hash = hash;
+      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
+      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
+      if (directionSource !== undefined) node.directionSource = directionSource;
+      if (directionSelector !== undefined)
+        node.directionSelector = directionSelector;
+      if (a11yWarnings !== undefined) node.a11yWarnings = a11yWarnings;
       if (testId !== undefined) node.testId = testId;
       if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
