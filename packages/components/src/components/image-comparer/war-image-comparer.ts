@@ -192,7 +192,7 @@ export class WarImageComparer extends WarKitElement {
         padding: 1rem;
         background: color-mix(
           in srgb,
-          var(--war-color-surface, #fff) 96%,
+          var(--war-color-surface, Canvas) 96%,
           transparent
         );
         overflow: auto;
