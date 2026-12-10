@@ -90,6 +90,10 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  autoItemHeight?: boolean;
+  estimatedItemHeight?: number;
+  estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
+  groupHeaderHeight?: number;
   iconField?: string | undefined;
   avatarField?: string | undefined;
   badgeField?: string | undefined;
@@ -361,6 +365,14 @@ export const WarComboBox = defineComponent({
         readonly WarComboBoxColumn[] | undefined
       >,
     },
+    autoItemHeight: { type: Boolean, default: undefined },
+    estimatedItemHeight: Number,
+    estimateItemHeight: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => number) | undefined
+      >,
+    },
+    groupHeaderHeight: Number,
     iconField: { type: null as unknown as PropType<string | undefined> },
     avatarField: { type: null as unknown as PropType<string | undefined> },
     badgeField: { type: null as unknown as PropType<string | undefined> },
@@ -665,6 +677,14 @@ export const WarComboBox = defineComponent({
         if (props.valueTemplate !== undefined)
           node.valueTemplate = props.valueTemplate;
         if (props.columns !== undefined) node.columns = props.columns;
+        if (props.autoItemHeight !== undefined)
+          node.autoItemHeight = props.autoItemHeight;
+        if (props.estimatedItemHeight !== undefined)
+          node.estimatedItemHeight = props.estimatedItemHeight;
+        if (props.estimateItemHeight !== undefined)
+          node.estimateItemHeight = props.estimateItemHeight;
+        if (props.groupHeaderHeight !== undefined)
+          node.groupHeaderHeight = props.groupHeaderHeight;
         if (props.iconField !== undefined) node.iconField = props.iconField;
         if (props.avatarField !== undefined)
           node.avatarField = props.avatarField;

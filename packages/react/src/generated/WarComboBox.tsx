@@ -93,6 +93,10 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  autoItemHeight?: boolean;
+  estimatedItemHeight?: number;
+  estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
+  groupHeaderHeight?: number;
   iconField?: string | undefined;
   avatarField?: string | undefined;
   badgeField?: string | undefined;
@@ -266,6 +270,10 @@ export interface WarComboBoxProps extends Omit<
   | 'emptyTemplate'
   | 'valueTemplate'
   | 'columns'
+  | 'autoItemHeight'
+  | 'estimatedItemHeight'
+  | 'estimateItemHeight'
+  | 'groupHeaderHeight'
   | 'iconField'
   | 'avatarField'
   | 'badgeField'
@@ -459,6 +467,10 @@ export interface WarComboBoxProps extends Omit<
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  autoItemHeight?: boolean;
+  estimatedItemHeight?: number;
+  estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
+  groupHeaderHeight?: number;
   iconField?: string | undefined;
   avatarField?: string | undefined;
   badgeField?: string | undefined;
@@ -667,6 +679,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       emptyTemplate,
       valueTemplate,
       columns,
+      autoItemHeight,
+      estimatedItemHeight,
+      estimateItemHeight,
+      groupHeaderHeight,
       iconField,
       avatarField,
       badgeField,
@@ -872,6 +888,13 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
       if (valueTemplate !== undefined) node.valueTemplate = valueTemplate;
       if (columns !== undefined) node.columns = columns;
+      if (autoItemHeight !== undefined) node.autoItemHeight = autoItemHeight;
+      if (estimatedItemHeight !== undefined)
+        node.estimatedItemHeight = estimatedItemHeight;
+      if (estimateItemHeight !== undefined)
+        node.estimateItemHeight = estimateItemHeight;
+      if (groupHeaderHeight !== undefined)
+        node.groupHeaderHeight = groupHeaderHeight;
       if (iconField !== undefined) node.iconField = iconField;
       if (avatarField !== undefined) node.avatarField = avatarField;
       if (badgeField !== undefined) node.badgeField = badgeField;

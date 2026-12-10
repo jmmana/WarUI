@@ -95,6 +95,10 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  autoItemHeight?: boolean;
+  estimatedItemHeight?: number;
+  estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
+  groupHeaderHeight?: number;
   iconField?: string | undefined;
   avatarField?: string | undefined;
   badgeField?: string | undefined;
@@ -328,6 +332,12 @@ export class WarComboBox implements ControlValueAccessor {
   readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
   readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly autoItemHeight = input<boolean>();
+  readonly estimatedItemHeight = input<number>();
+  readonly estimateItemHeight = input<
+    ((item: unknown, index: number) => number) | undefined
+  >();
+  readonly groupHeaderHeight = input<number>();
   readonly iconField = input<string | undefined>();
   readonly avatarField = input<string | undefined>();
   readonly badgeField = input<string | undefined>();
@@ -613,6 +623,17 @@ export class WarComboBox implements ControlValueAccessor {
       if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
       const columns = this.columns();
       if (columns !== undefined) control.columns = columns;
+      const autoItemHeight = this.autoItemHeight();
+      if (autoItemHeight !== undefined) control.autoItemHeight = autoItemHeight;
+      const estimatedItemHeight = this.estimatedItemHeight();
+      if (estimatedItemHeight !== undefined)
+        control.estimatedItemHeight = estimatedItemHeight;
+      const estimateItemHeight = this.estimateItemHeight();
+      if (estimateItemHeight !== undefined)
+        control.estimateItemHeight = estimateItemHeight;
+      const groupHeaderHeight = this.groupHeaderHeight();
+      if (groupHeaderHeight !== undefined)
+        control.groupHeaderHeight = groupHeaderHeight;
       const iconField = this.iconField();
       if (iconField !== undefined) control.iconField = iconField;
       const avatarField = this.avatarField();

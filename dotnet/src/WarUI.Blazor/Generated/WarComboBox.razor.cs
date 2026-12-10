@@ -98,6 +98,10 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? ValueTemplate { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public bool? AutoItemHeight { get; set; }
+    [Parameter] public double? EstimatedItemHeight { get; set; }
+    [Parameter] public JsonElement? EstimateItemHeight { get; set; }
+    [Parameter] public double? GroupHeaderHeight { get; set; }
     [Parameter] public string? IconField { get; set; }
     [Parameter] public string? AvatarField { get; set; }
     [Parameter] public string? BadgeField { get; set; }
@@ -269,6 +273,9 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["auto-item-height"] = AutoItemHeight,
+        ["estimated-item-height"] = EstimatedItemHeight,
+        ["group-header-height"] = GroupHeaderHeight,
         ["icon-field"] = IconField,
         ["avatar-field"] = AvatarField,
         ["badge-field"] = BadgeField,
@@ -452,6 +459,10 @@ public partial class WarComboBox : IAsyncDisposable
             ["emptyTemplate"] = EmptyTemplate,
             ["valueTemplate"] = ValueTemplate,
             ["columns"] = Columns,
+            ["autoItemHeight"] = AutoItemHeight,
+            ["estimatedItemHeight"] = EstimatedItemHeight,
+            ["estimateItemHeight"] = EstimateItemHeight,
+            ["groupHeaderHeight"] = GroupHeaderHeight,
             ["iconField"] = IconField,
             ["avatarField"] = AvatarField,
             ["badgeField"] = BadgeField,

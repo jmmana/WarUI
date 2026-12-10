@@ -366,7 +366,7 @@ export class WarAutocomplete extends WarElement {
   declare itemHeight: number;
   declare listHeight: number;
   declare overscan: number;
-  declare private listScroll: number;
+  declare protected listScroll: number;
   /** Option field (or function) that names each option's group. Headers are not focusable. */
   declare groupBy:
     string | ((item: unknown) => string | null | undefined) | undefined;
@@ -425,7 +425,7 @@ export class WarAutocomplete extends WarElement {
   private lastRange = '';
   protected readonly matchRanges = new Map<string, [number, number][]>();
   private groupModel: GroupModel<unknown> | undefined;
-  private groupRows: readonly GroupRow<unknown>[] | undefined;
+  protected groupRows: readonly GroupRow<unknown>[] | undefined;
   protected source: AsyncSource<unknown> | undefined;
   private unsubscribeSource: (() => void) | undefined;
   private sourceItems: readonly unknown[] | undefined;
@@ -1111,7 +1111,7 @@ export class WarAutocomplete extends WarElement {
     this.setOpen(false);
   };
 
-  private get virtualActive(): boolean {
+  protected get virtualActive(): boolean {
     return this.virtualScroll && !this.groupRows;
   }
 
@@ -1206,7 +1206,7 @@ export class WarAutocomplete extends WarElement {
     this.listScroll = top;
   }
 
-  private renderVirtual(
+  protected renderVirtual(
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
@@ -1259,17 +1259,19 @@ export class WarAutocomplete extends WarElement {
     return parts;
   }
 
-  private renderOption(
+  protected renderOption(
     option: OptionItem<unknown>,
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
-    position?: { index: number; total: number; height: number },
+    position?: { index: number; total: number; height?: number },
   ) {
     const isActive = active?.id === option.id;
     return html`<div
       style=${ifDefined(
         position
-          ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
+          ? position.height === undefined
+            ? 'box-sizing:border-box'
+            : `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
           : undefined,
       )}
       aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
@@ -1387,7 +1389,7 @@ export class WarAutocomplete extends WarElement {
           aria-multiselectable=${ifDefined(this.listMultiselectable ? 'true' : undefined)}
           ?hidden=${!this.open}
           style=${styleMap(
-            this.virtualScroll && !this.groupRows
+            this.virtualActive
               ? { blockSize: `${this.listHeight}px`, maxBlockSize: 'none' }
               : {},
           )}

@@ -1,4 +1,5 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
 import {
   MultiValueModel,
   tokenize,
@@ -15,6 +16,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
+import { RowLayout, rowsOf, type VirtualRow } from './combo-virtual.js';
 import {
   applyClassNames,
   layered,
@@ -287,6 +289,10 @@ export class WarComboBox extends WarAutocomplete {
     stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
     collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
     selectableGroups: { type: Boolean, attribute: 'selectable-groups' },
+    autoItemHeight: { type: Boolean, attribute: 'auto-item-height' },
+    estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
+    estimateItemHeight: { attribute: false },
+    groupHeaderHeight: { type: Number, attribute: 'group-header-height' },
     sourceOptions: { attribute: false },
     sourceParams: { attribute: false },
     prepareRequest: { attribute: false },
@@ -418,6 +424,14 @@ export class WarComboBox extends WarAutocomplete {
   declare emptyTemplate: ((query: string) => unknown) | undefined;
   declare valueTemplate: ((item: unknown) => unknown) | undefined;
   declare columns: readonly WarComboBoxColumn[] | undefined;
+  /** Virtual rows take their natural height and are measured after rendering. */
+  declare autoItemHeight: boolean;
+  /** Height used for rows that are not measured yet. Defaults to `itemHeight`. */
+  declare estimatedItemHeight: number;
+  /** Predicts the height of a row from its data, before it is measured. */
+  declare estimateItemHeight:
+    ((item: unknown, index: number) => number) | undefined;
+  declare groupHeaderHeight: number;
   declare iconField: string | undefined;
   declare avatarField: string | undefined;
   declare badgeField: string | undefined;
@@ -576,6 +590,10 @@ export class WarComboBox extends WarAutocomplete {
     this.emptyTemplate = undefined;
     this.valueTemplate = undefined;
     this.columns = undefined;
+    this.autoItemHeight = false;
+    this.estimatedItemHeight = 0;
+    this.estimateItemHeight = undefined;
+    this.groupHeaderHeight = 28;
     this.iconField = undefined;
     this.avatarField = undefined;
     this.badgeField = undefined;
@@ -898,6 +916,7 @@ export class WarComboBox extends WarAutocomplete {
     applyClassNames(this.renderRoot, this.classNames, this.warnedClassNames);
     this.runValidator();
     this.resolveMissing();
+    this.measureRows();
     this.watchPopup();
     this.markState();
     this.keepScroll();
@@ -1168,6 +1187,208 @@ export class WarComboBox extends WarAutocomplete {
     };
     this.cleanupPopup = stop;
     this.disposables.add(stop);
+  }
+
+  private layout: RowLayout | undefined;
+  private layoutRows: readonly VirtualRow<OptionItem<unknown>>[] = [];
+  private layoutKey = '';
+  private readonly heightById = new Map<string, number>();
+  private watchWidth: ResizeObserver | undefined;
+  private lastWidth = 0;
+
+  protected override get virtualActive(): boolean {
+    return this.virtualScroll && !this.collapsibleGroups;
+  }
+
+  /** Rows with a measured height (variable-height lists). */
+  get measuredRows(): number {
+    return this.layout?.measuredCount ?? 0;
+  }
+
+  /** Rows currently in the DOM window. */
+  get renderedRows(): number {
+    return this.renderRoot.querySelectorAll('[data-vrow]').length;
+  }
+
+  /** Total height the layout currently assumes for the whole list. */
+  get virtualHeight(): number {
+    return this.layout?.total ?? 0;
+  }
+
+  /** Scrolls the virtual list so the option at this position is at the top. */
+  scrollToIndex(index: number): boolean {
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!this.virtualActive || !this.layout || index < 0) return false;
+    const rows = this.layoutRows;
+    const at = rows.findIndex((r) => r.kind === 'option' && r.option === index);
+    if (at < 0) return false;
+    const top = this.layout.offset(at);
+    this.listScroll = top;
+    if (list) list.scrollTop = top;
+    return true;
+  }
+
+  private rowHeight(row: VirtualRow<OptionItem<unknown>> | undefined): number {
+    if (!row) return this.itemHeight;
+    if (row.kind === 'header') return this.groupHeaderHeight || 28;
+    const known = row.item ? this.heightById.get(row.item.id) : undefined;
+    if (known !== undefined) return known;
+    if (this.estimateItemHeight && row.item)
+      return this.estimateItemHeight(row.item.item, row.option);
+    if (this.estimatedItemHeight > 0) return this.estimatedItemHeight;
+    return this.itemHeight || 32;
+  }
+
+  private virtualLayout(results: readonly OptionItem<unknown>[]): RowLayout {
+    const rows: VirtualRow<OptionItem<unknown>>[] = this.groupRows
+      ? rowsOf<OptionItem<unknown>>(this.groupRows)
+      : results.map((item, option) => ({
+          kind: 'option' as const,
+          option,
+          group: '',
+          item,
+        }));
+    const key = `${this.autoItemHeight}:${this.itemHeight}:${this.estimatedItemHeight}:${this.groupHeaderHeight}`;
+    if (this.layout && this.layoutKey === key && this.sameRows(rows))
+      return this.layout;
+    this.layoutKey = key;
+    this.layoutRows = rows;
+    this.layout = new RowLayout(rows.length, (i) => this.rowHeight(rows[i]));
+    return this.layout;
+  }
+
+  private sameRows(rows: readonly VirtualRow<OptionItem<unknown>>[]): boolean {
+    const old = this.layoutRows;
+    return (
+      old.length === rows.length &&
+      old.every((r, i) => r.item === rows[i]?.item && r.kind === rows[i]?.kind)
+    );
+  }
+
+  protected override renderVirtual(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const layout = this.virtualLayout(results);
+    const rows = this.layoutRows;
+    const overscan = Math.max(0, Math.floor(this.overscan) || 0);
+    const { start, end } = layout.window(
+      this.listScroll,
+      this.listHeight,
+      overscan,
+    );
+    const sticky = this.stickyGroups && this.groupRows;
+    const first = rows[layout.indexAt(this.listScroll)];
+    const fixed = !this.autoItemHeight;
+    return html`${
+        sticky && first?.group
+          ? html`<div
+              part="sticky-wrap"
+              role="presentation"
+              style=${styleMap({
+                position: 'sticky',
+                insetBlockStart: '0',
+                blockSize: '0',
+                zIndex: '1',
+              })}
+            >
+              <div part="sticky-header" role="presentation">
+                ${this.groupTemplate?.(first.group, 0) ?? first.group}
+              </div>
+            </div>`
+          : nothing
+      }
+      <div
+        part="spacer"
+        role="presentation"
+        style=${styleMap({
+          position: 'relative',
+          blockSize: `${layout.total}px`,
+        })}
+      >
+        <div
+          part="window"
+          role="presentation"
+          style=${styleMap({
+            position: 'absolute',
+            insetInline: '0',
+            insetBlockStart: `${layout.offset(start)}px`,
+          })}
+        >
+          ${rows.slice(start, end).map((row, i) =>
+            row.kind === 'header'
+              ? html`<div
+                  part="group-label"
+                  role="presentation"
+                  data-vrow=${start + i}
+                  style=${styleMap({
+                    blockSize: `${this.groupHeaderHeight || 28}px`,
+                    boxSizing: 'border-box',
+                  })}
+                >
+                  ${this.groupTemplate?.(row.group, 0) ?? row.group}
+                </div>`
+              : html`<div
+                  part="virtual-row"
+                  role="presentation"
+                  data-vrow=${start + i}
+                >
+                  ${this.renderOption(row.item!, results, active, {
+                    index: row.option,
+                    total: results.length,
+                    height: fixed ? this.rowHeight(row) : undefined,
+                  })}
+                </div>`,
+          )}
+        </div>
+      </div>`;
+  }
+
+  protected override revealActive(): void {
+    if (!this.virtualActive || this.tracker.index < 0 || !this.layout) return;
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    const at = this.layoutRows.findIndex(
+      (r) => r.kind === 'option' && r.option === this.tracker.index,
+    );
+    if (!list || at < 0) return;
+    const top = this.layout.reveal(at, list.scrollTop, this.listHeight);
+    if (top !== list.scrollTop) list.scrollTop = top;
+    this.listScroll = top;
+  }
+
+  /** Measures the rendered rows once per render and corrects offsets. */
+  private measureRows(): void {
+    const layout = this.layout;
+    if (!layout || !this.autoItemHeight || !this.virtualActive || !this.open)
+      return;
+    let changed = false;
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(
+      '[data-vrow]',
+    )) {
+      const index = Number(el.dataset.vrow);
+      const height = el.offsetHeight;
+      const row = this.layoutRows[index];
+      if (!row || !(height > 0)) continue;
+      if (layout.measure(index, height)) {
+        changed = true;
+        if (row.item) this.heightById.set(row.item.id, height);
+        this.emit('item-measured', { index: row.option, height });
+      }
+    }
+    if (changed) this.requestUpdate();
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (list && !this.watchWidth && typeof ResizeObserver === 'function') {
+      this.watchWidth = new ResizeObserver(() => {
+        const width = list.clientWidth;
+        if (width === this.lastWidth) return;
+        this.lastWidth = width;
+        this.heightById.clear();
+        layout.forget();
+        this.requestUpdate();
+      });
+      this.watchWidth.observe(list);
+      this.disposables.add(() => this.watchWidth?.disconnect());
+    }
   }
 
   protected override optionParts(option: OptionItem<unknown>): string {
