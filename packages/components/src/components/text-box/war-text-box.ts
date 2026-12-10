@@ -4,6 +4,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   applyMask,
+  type CountMode,
   type WarTextBoxMaskTokens,
   normaliseLineEndings,
   count,
@@ -120,6 +121,7 @@ function graphemes(text: string): string[] {
  * the field controlled; otherwise `defaultValue` seeds an uncontrolled field.
  * @tag war-text-box
  * @fires war-submit - Ctrl or Cmd plus Enter, or Enter when `enter-behavior` is `send`. Detail: `{ value }`.
+ * @fires war-count-change - Detail: `{ count, max, mode }`; once per update, so a burst of edits reports once.
  * @fires war-line-count-change - Detail: `{ lines }`.
  * @fires war-height-change - Detail: `{ height }`.
  * @fires war-overflow-change - Detail: `{ overflowing }`.
@@ -297,7 +299,9 @@ export class WarTextBox extends WarElement {
   declare textCase: 'none' | 'upper' | 'lower';
   declare trim: 'none' | 'blur' | 'input';
   declare counter: '' | 'used' | 'remaining';
-  declare countMode: 'character' | 'word' | 'byte';
+  /** Unit of the counter and the limit; `character` and `grapheme` count what a person sees as one. */
+  declare countMode: CountMode;
+  private lastCount = -1;
   declare maxWords: number | undefined;
   declare clearable: boolean;
   declare revealable: boolean;
@@ -1528,6 +1532,14 @@ export class WarTextBox extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     this.sync();
+    if (this.counter && this.lastCount !== this.length) {
+      this.lastCount = this.length;
+      this.emit('count-change', {
+        count: this.length,
+        max: this.countMode === 'word' ? this.maxWords : this.maxLength,
+        mode: this.countMode,
+      });
+    }
     this.asyncRun.update(
       this.text,
       this.asyncValidator,

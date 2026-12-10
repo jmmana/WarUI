@@ -31,7 +31,7 @@ type NativeElement = HTMLElement & {
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: 'character' | 'word' | 'byte';
+  countMode?: CountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -154,6 +154,7 @@ type NativeElement = HTMLElement & {
     <war-text-box
       #control
       (war-submit)="handleonSubmit($event)"
+      (war-count-change)="handleonCountChange($event)"
       (war-line-count-change)="handleonLineCountChange($event)"
       (war-height-change)="handleonHeightChange($event)"
       (war-overflow-change)="handleonOverflowChange($event)"
@@ -187,7 +188,7 @@ export class WarTextBox implements ControlValueAccessor {
   readonly textCase = input<'none' | 'upper' | 'lower'>();
   readonly trim = input<'none' | 'blur' | 'input'>();
   readonly counter = input<'' | 'used' | 'remaining'>();
-  readonly countMode = input<'character' | 'word' | 'byte'>();
+  readonly countMode = input<CountMode>();
   readonly maxWords = input<number | undefined>();
   readonly clearable = input<boolean>();
   readonly revealable = input<boolean>();
@@ -304,6 +305,7 @@ export class WarTextBox implements ControlValueAccessor {
   readonly inlineHint = input<string>();
   readonly value = input<string>();
   readonly submit = output<CustomEvent<unknown>>();
+  readonly countChange = output<CustomEvent<unknown>>();
   readonly lineCountChange = output<CustomEvent<unknown>>();
   readonly heightChange = output<CustomEvent<unknown>>();
   readonly overflowChange = output<CustomEvent<unknown>>();
@@ -592,6 +594,12 @@ export class WarTextBox implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.submit.emit(customEvent);
+  }
+
+  protected handleonCountChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.countChange.emit(customEvent);
   }
 
   protected handleonLineCountChange(event: Event): void {

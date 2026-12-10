@@ -26,7 +26,7 @@ type NativeElement = HTMLElement & {
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: 'character' | 'word' | 'byte';
+  countMode?: CountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -149,9 +149,7 @@ export const WarTextBox = defineComponent({
     textCase: { type: null as unknown as PropType<'none' | 'upper' | 'lower'> },
     trim: { type: null as unknown as PropType<'none' | 'blur' | 'input'> },
     counter: { type: null as unknown as PropType<'' | 'used' | 'remaining'> },
-    countMode: {
-      type: null as unknown as PropType<'character' | 'word' | 'byte'>,
-    },
+    countMode: { type: null as unknown as PropType<CountMode> },
     maxWords: { type: null as unknown as PropType<number | undefined> },
     clearable: { type: Boolean, default: undefined },
     revealable: { type: Boolean, default: undefined },
@@ -338,6 +336,8 @@ export const WarTextBox = defineComponent({
   },
   emits: {
     submit: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'count-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'line-count-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'height-change': (event: CustomEvent<unknown>) =>
@@ -536,6 +536,9 @@ export const WarTextBox = defineComponent({
           ref: control,
           'on:war-submit': (event: CustomEvent<unknown>) => {
             emit('submit', event);
+          },
+          'on:war-count-change': (event: CustomEvent<unknown>) => {
+            emit('count-change', event);
           },
           'on:war-line-count-change': (event: CustomEvent<unknown>) => {
             emit('line-count-change', event);
