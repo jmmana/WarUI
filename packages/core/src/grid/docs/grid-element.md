@@ -274,6 +274,9 @@ recentCommands }`. A state of another version is ignored. With `persistence` it
 is written 300 ms after the last change and read once when the element
 connects. Nothing is sent over the network.
 
+The footer shows the row range. `viewOptions.footer: true` adds the keyboard
+hints (how to edit, select and sort) and `false` removes the footer.
+
 Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-group-change`,
 `war-group-expand-change`, `war-tree-expand-change`, `war-validation-change`,
