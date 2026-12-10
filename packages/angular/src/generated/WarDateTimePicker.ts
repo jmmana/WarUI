@@ -330,6 +330,7 @@ type NativeElement = HTMLElement & {
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -841,6 +842,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly touchDragDelay = input<number | undefined>();
   readonly autoNavigateDelay = input<number | null | undefined>();
+  readonly navigationAnimation = input<'slide' | 'fade' | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
   readonly keywordTokens = input<
@@ -1566,6 +1568,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const autoNavigateDelay = this.autoNavigateDelay();
       if (autoNavigateDelay !== undefined)
         control.autoNavigateDelay = autoNavigateDelay;
+      const navigationAnimation = this.navigationAnimation();
+      if (navigationAnimation !== undefined)
+        control.navigationAnimation = navigationAnimation;
       const startName = this.startName();
       if (startName !== undefined) control.startName = startName;
       const endName = this.endName();

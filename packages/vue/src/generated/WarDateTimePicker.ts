@@ -325,6 +325,7 @@ type NativeElement = HTMLElement & {
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1056,6 +1057,9 @@ export const WarDateTimePicker = defineComponent({
     touchDragDelay: { type: null as unknown as PropType<number | undefined> },
     autoNavigateDelay: {
       type: null as unknown as PropType<number | null | undefined>,
+    },
+    navigationAnimation: {
+      type: null as unknown as PropType<'slide' | 'fade' | undefined>,
     },
     startName: { type: null as unknown as PropType<string | undefined> },
     endName: { type: null as unknown as PropType<string | undefined> },
@@ -1791,6 +1795,8 @@ export const WarDateTimePicker = defineComponent({
           node.touchDragDelay = props.touchDragDelay;
         if (props.autoNavigateDelay !== undefined)
           node.autoNavigateDelay = props.autoNavigateDelay;
+        if (props.navigationAnimation !== undefined)
+          node.navigationAnimation = props.navigationAnimation;
         if (props.startName !== undefined) node.startName = props.startName;
         if (props.endName !== undefined) node.endName = props.endName;
         if (props.keywordTokens !== undefined)

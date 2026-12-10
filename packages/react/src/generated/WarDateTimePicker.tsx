@@ -328,6 +328,7 @@ type NativeElement = HTMLElement & {
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -683,6 +684,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'parseRangeValue'
   | 'touchDragDelay'
   | 'autoNavigateDelay'
+  | 'navigationAnimation'
   | 'startName'
   | 'endName'
   | 'keywordTokens'
@@ -1103,6 +1105,7 @@ export interface WarDateTimePickerProps extends Omit<
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
+  navigationAnimation?: 'slide' | 'fade' | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1523,6 +1526,7 @@ export const WarDateTimePicker = forwardRef<
     parseRangeValue,
     touchDragDelay,
     autoNavigateDelay,
+    navigationAnimation,
     startName,
     endName,
     keywordTokens,
@@ -1948,6 +1952,8 @@ export const WarDateTimePicker = forwardRef<
     if (touchDragDelay !== undefined) node.touchDragDelay = touchDragDelay;
     if (autoNavigateDelay !== undefined)
       node.autoNavigateDelay = autoNavigateDelay;
+    if (navigationAnimation !== undefined)
+      node.navigationAnimation = navigationAnimation;
     if (startName !== undefined) node.startName = startName;
     if (endName !== undefined) node.endName = endName;
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;

@@ -45,3 +45,25 @@ test('keyword tokens become ranges when typed', async () => {
   await el.updateComplete;
   expect(el.rangeValue).toEqual({ start: '2024-03-15', end: '2024-03-15' });
 });
+
+test('navigation can be cancelled and redirected before it happens', async () => {
+  const el = await open('DATE-A05-F25');
+  let calls = 0;
+  el.addEventListener('war-before-navigate', (e) => {
+    calls++;
+    (e as CustomEvent<{ redirectTo: (d: string) => void }>).detail.redirectTo(
+      '2024-01-10',
+    );
+  });
+  el.navigate('next');
+  expect(calls).toBe(1);
+  expect(el.activeDate.getMonth()).toBe(0);
+});
+
+test('month animation marks the calendar for the direction of travel', async () => {
+  const el = await open('DATE-A05-F14');
+  el.navigate('next');
+  await el.updateComplete;
+  const cal = el.shadowRoot!.querySelector('.calendar')!;
+  expect(cal.getAttribute('data-slide')).toMatch(/^next/);
+});

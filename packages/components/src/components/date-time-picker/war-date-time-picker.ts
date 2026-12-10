@@ -724,6 +724,7 @@ export class WarDateTimePicker extends WarElement {
     reselectMode: { attribute: 'reselect-mode' },
     touchDragDelay: { type: Number, attribute: 'touch-drag-delay' },
     autoNavigateDelay: { type: Number, attribute: 'auto-navigate-delay' },
+    navigationAnimation: { attribute: 'navigation-animation' },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
     keywordTokens: { attribute: false },
@@ -1412,6 +1413,10 @@ export class WarDateTimePicker extends WarElement {
   declare autoNavigateDelay: number | null | undefined;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
+  /** Animates month changes: `slide` shows the direction of travel, `fade` cross-fades. Off by default, and off under reduced motion. */
+  declare navigationAnimation: 'slide' | 'fade' | undefined;
+  private slideKey: string | undefined;
+  private slideCount = 0;
   /** Form field names for the two ends; the range is then submitted as two entries. */
   declare startName: string | undefined;
   declare endName: string | undefined;
@@ -2205,7 +2210,7 @@ export class WarDateTimePicker extends WarElement {
     if (!on || !delay || !this.selecting()) return;
     this.autoTimer = setInterval(() => {
       if (!this.selecting()) return this.autoNavigate(direction, false);
-      this.navigate(direction);
+      this.navigate(direction, 'drag');
     }, delay);
   }
 
@@ -3752,7 +3757,10 @@ export class WarDateTimePicker extends WarElement {
   }
 
   /** Moves the panel one page in the current view. */
-  navigate(direction: 'previous' | 'next'): void {
+  navigate(
+    direction: 'previous' | 'next',
+    source: 'button' | 'keyboard' | 'swipe' | 'api' | 'drag' = 'button',
+  ): void {
     const before = this.cursor;
     const sign = direction === 'next' ? 1 : -1;
     const paged =
@@ -3772,6 +3780,28 @@ export class WarDateTimePicker extends WarElement {
       // A month wholly outside min/max has nothing to pick.
       if (this.blocked(month.start, month.end)) this.cursor = before;
     }
+    let redirect: string | undefined;
+    if (
+      !this.emit(
+        'before-navigate',
+        {
+          direction,
+          source,
+          view: this.view,
+          target: isoDay(this.cursor),
+          redirectTo: (day: string) => {
+            redirect = day;
+          },
+        },
+        { cancelable: true },
+      )
+    ) {
+      this.cursor = before;
+      return;
+    }
+    const redirected = redirect === undefined ? undefined : dayWall(redirect);
+    if (redirected !== undefined) this.cursor = this.clampWall(redirected);
+    this.slideKey = `${direction}-${this.slideCount++ % 2}`;
     this.pendingFocus = false;
     this.emit('navigation', { view: this.view, direction });
     this.requestUpdate();
@@ -6622,7 +6652,12 @@ export class WarDateTimePicker extends WarElement {
       year: 'decade',
       decade: 'century',
     };
-    return html`<div class="calendar" part="calendar">
+    return html`<div
+      class="calendar"
+      part="calendar"
+      data-nav=${ifDefined(this.navigationAnimation ? this.navigationAnimation : undefined)}
+      data-slide=${ifDefined(this.navigationAnimation ? this.slideKey : undefined)}
+    >
       <slot name="header"></slot>
       <slot name="navigation"
         ><div class="header">

@@ -45,4 +45,39 @@ export const rangeDemos8: Record<string, Feature> = {
       });
     },
   },
+  // ---- A05 navigation -----------------------------------------------------
+  'DATE-A05-F14': {
+    title: 'Animated month transitions',
+    behaviour:
+      'Month changes slide in the direction of travel (or fade); nothing animates under prefers-reduced-motion.',
+    props: range({ navigationAnimation: 'slide' }),
+    setup: (h) => {
+      for (const kind of ['slide', 'fade'])
+        h.button(`navigationAnimation = ${kind}`, () => {
+          h.el.navigationAnimation = kind as 'slide';
+        });
+    },
+  },
+  'DATE-A05-F25': {
+    title: 'Cancelable navigation events',
+    behaviour:
+      'before-navigate carries source, direction and target; this demo cancels navigation past June 2024 and redirects backwards to today.',
+    props: range(),
+    setup: (h) => {
+      h.el.addEventListener('war-before-navigate', (e) => {
+        const d = (
+          e as CustomEvent<{
+            target: string;
+            source: string;
+            redirectTo: (d: string) => void;
+          }>
+        ).detail;
+        h.log(`${d.source} -> ${d.target}`);
+        if (d.target > '2024-06-30') {
+          e.preventDefault();
+          h.log('blocked');
+        }
+      });
+    },
+  },
 };

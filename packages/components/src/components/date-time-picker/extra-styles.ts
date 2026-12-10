@@ -1,6 +1,47 @@
 import { css } from 'lit';
 
 export const extraStyles = css`
+  @media (prefers-reduced-motion: no-preference) {
+    .calendar[data-nav='slide'][data-slide^='next'] [role='grid'] {
+      animation: war-slide-next-a 180ms ease-out;
+    }
+    .calendar[data-nav='slide'][data-slide^='previous'] [role='grid'] {
+      animation: war-slide-prev-a 180ms ease-out;
+    }
+    .calendar[data-nav='fade'][data-slide] [role='grid'] {
+      animation: war-slide-fade-a 180ms ease-out;
+    }
+    .calendar[data-nav][data-slide$='-1'] [role='grid'] {
+      animation-name: war-slide-b;
+    }
+  }
+
+  @keyframes war-slide-next-a {
+    from {
+      opacity: 0.4;
+      transform: translateX(12%);
+    }
+  }
+
+  @keyframes war-slide-prev-a {
+    from {
+      opacity: 0.4;
+      transform: translateX(-12%);
+    }
+  }
+
+  @keyframes war-slide-fade-a {
+    from {
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes war-slide-b {
+    from {
+      opacity: 0.4;
+    }
+  }
+
   .cell[aria-disabled='true'] {
     opacity: 0.45;
     text-decoration: line-through;

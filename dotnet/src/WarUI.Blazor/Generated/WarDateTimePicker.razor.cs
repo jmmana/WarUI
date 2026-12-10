@@ -243,6 +243,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ParseRangeValue { get; set; }
     [Parameter] public JsonElement? TouchDragDelay { get; set; }
     [Parameter] public JsonElement? AutoNavigateDelay { get; set; }
+    [Parameter] public string? NavigationAnimation { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
     [Parameter] public JsonElement? KeywordTokens { get; set; }
@@ -517,6 +518,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["navigation-animation"] = NavigationAnimation,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
         ["panel-orientation"] = PanelOrientation,
@@ -799,6 +801,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["parseRangeValue"] = ParseRangeValue,
             ["touchDragDelay"] = TouchDragDelay,
             ["autoNavigateDelay"] = AutoNavigateDelay,
+            ["navigationAnimation"] = NavigationAnimation,
             ["startName"] = StartName,
             ["endName"] = EndName,
             ["keywordTokens"] = KeywordTokens,
