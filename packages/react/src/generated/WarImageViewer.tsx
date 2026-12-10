@@ -6,6 +6,7 @@ import type {
   WarImageViewerNote,
   WarImageViewerPermissions,
   WarImageViewerShareInfo,
+  WarTileSource,
 } from '@warlockcode/warui';
 import {
   createElement,

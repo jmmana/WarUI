@@ -14,6 +14,7 @@ import type {
   WarImageViewerNote,
   WarImageViewerPermissions,
   WarImageViewerShareInfo,
+  WarTileSource,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
