@@ -162,4 +162,6 @@ export const titles: Record<string, string> = {
     'Vue 3 `v-model:selected` & Composition API composable (`@warui/vue`)',
   'A08-F03':
     "Angular 17+ standalone component & Signals integration (`@warui/angular`)",
+  'A08-F05':
+    "Blazor Server & Blazor WebAssembly wrapper (`WarUI.Blazor` `<WarWordCloud>`)",
 };
