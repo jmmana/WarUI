@@ -18,6 +18,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarHeatmapCellContext,
   WarHeatmapCombine,
   WarHeatmapCombineFn,
@@ -164,6 +165,9 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 @Component({
@@ -339,6 +343,9 @@ export class WarHeatmap {
   readonly patterns = input<boolean>();
   readonly gradient = input<boolean>();
   readonly exportName = input<string>();
+  readonly writingMode = input<WarChartWritingMode>();
+  readonly lineHeight = input<number | undefined>();
+  readonly lazy = input<boolean>();
   readonly itemClick = output<CustomEvent>();
   readonly itemHover = output<CustomEvent>();
   readonly itemMenu = output<CustomEvent>();
@@ -621,6 +628,12 @@ export class WarHeatmap {
       if (gradient !== undefined) control.gradient = gradient;
       const exportName = this.exportName();
       if (exportName !== undefined) control.exportName = exportName;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
     });
   }
 
