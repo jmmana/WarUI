@@ -35,7 +35,7 @@ export {
   type WarCurrencyFormBinding,
 } from './form-binding.js';
 export {
-  referenceStates,
+  referenceStates as currencyReferenceStates,
   referenceThemes,
   referenceDirections,
   createReferenceFields,
