@@ -154,4 +154,26 @@ export const batch2Demos: Record<string, Feature> = {
       'With an Arabic locale and dir=rtl the grid and range band flow right-to-left.',
     props: { ...cmp, locale: 'ar', dir: 'rtl' },
   },
+  'DATE-A07-F25': {
+    title: 'Programmatic time API and events',
+    behaviour:
+      'setTime("14:45") updates the value and emits time-change; setTime("99:00") emits invalid and does not throw. focusColumn moves focus.',
+    props: {
+      mode: 'datetime',
+      isoFormat: 'local',
+      hourCycle: 'h23',
+      defaultValue: '2024-03-15T10:00',
+      now,
+    },
+    setup: (h) => {
+      for (const name of ['time-change', 'invalid'])
+        h.el.addEventListener(`war-${name}`, (e) => {
+          h.log(`${name} ${JSON.stringify((e as CustomEvent).detail)}`);
+        });
+      h.el.addEventListener('invalid', () => h.log('invalid (native)'));
+      h.button('setTime 14:45', () => void h.el.setTime('14:45'));
+      h.button('setTime 99:00', () => void h.el.setTime('99:00'));
+      h.button('focus Minutes', () => void h.el.focusColumn('minute'));
+    },
+  },
 };

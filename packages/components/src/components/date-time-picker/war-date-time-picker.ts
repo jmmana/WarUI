@@ -1586,6 +1586,38 @@ export class WarDateTimePicker extends WarElement {
     return changed;
   }
 
+  /** Time of day of the value as HH:mm:ss, or null while empty. */
+  getTime(): string | null {
+    const wall = this.selectedWall();
+    if (wall === undefined) return null;
+    const p = wallParts(wall);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${two(p.hour)}:${two(p.minute)}:${two(p.second)}`;
+  }
+
+  /** Sets the time of day from "HH:mm" or "HH:mm:ss". A bad time emits `invalid` and changes nothing. */
+  setTime(time: string): boolean {
+    const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim());
+    const [h, min, sec] = [Number(m?.[1]), Number(m?.[2]), Number(m?.[3] ?? 0)];
+    if (!m || h > 23 || min > 59 || sec > 59) {
+      this.emit('invalid', { reason: 'time', input: time });
+      return false;
+    }
+    const changed = this.enterParts({ hour: h, minute: min, second: sec });
+    if (changed) this.emit('time-change', { time: this.getTime() });
+    return changed;
+  }
+
+  /** Moves focus to the Hours, Minutes or Seconds column. */
+  focusColumn(name: 'hour' | 'minute' | 'second'): boolean {
+    const label = { hour: 'Hours', minute: 'Minutes', second: 'Seconds' }[name];
+    const option = this.renderRoot.querySelector<HTMLElement>(
+      `[role=listbox][aria-label=${label}] [role=option][tabindex="0"], [role=listbox][aria-label=${label}] [role=option]`,
+    );
+    option?.focus();
+    return !!option;
+  }
+
   /** Picks a calendar date as if the user chose it, applying `defaultTime` or the current time. */
   selectDate(date: { year: number; month: number; day: number }): boolean {
     const changed = this.api('selectDate').selectDate(date, 'selection');

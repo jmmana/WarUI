@@ -205,3 +205,15 @@ test('A06-F25 rtl locale renders', async () => {
   expect(c.el.getAttribute('dir') ?? c.el.dir).toBe('rtl');
   expect(c.all('[data-day]').length).toBeGreaterThan(27);
 });
+
+test('A07-F25 setTime, getTime and invalid input', async () => {
+  const c = await open('DATE-A07-F25');
+  expect(c.el.getTime()).toBe('10:00:00');
+  expect(c.el.setTime('14:45')).toBe(true);
+  expect(c.el.getTime()).toBe('14:45:00');
+  expect(c.el.setTime('99:00')).toBe(false);
+  expect(c.el.getTime()).toBe('14:45:00');
+  await c.settle();
+  expect(c.log()).toContain('time-change');
+  expect(c.el.focusColumn('minute')).toBe(true);
+});
