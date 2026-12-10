@@ -20,3 +20,4 @@ export * from './extras/input-tools.js';
 export * from './extras/media.js';
 export * from './extras/history.js';
 export * from './extras/structure.js';
+export * from './extras/activity.js';
