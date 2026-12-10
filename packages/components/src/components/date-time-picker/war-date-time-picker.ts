@@ -700,6 +700,17 @@ export class WarDateTimePicker extends WarElement {
     scrollPolicy: { attribute: 'scroll-policy' },
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
+    backdrop: { type: Boolean },
+    closeOnBackdropClick: {
+      type: Boolean,
+      attribute: 'close-on-backdrop-click',
+    },
+    zIndex: { type: Number, attribute: 'z-index' },
+    showArrow: { type: Boolean, attribute: 'show-arrow' },
+    arrowSize: { type: Number, attribute: 'arrow-size' },
+    maxPopupHeight: { type: Number, attribute: 'max-popup-height' },
+    positionTarget: { attribute: 'position-target' },
+    resizeBehavior: { attribute: 'resize-behavior' },
     reversePolicy: { attribute: 'reverse-policy' },
     showRangeEnds: { type: Boolean, attribute: 'show-range-ends' },
     noSameDay: { type: Boolean, attribute: 'no-same-day' },
@@ -1351,6 +1362,20 @@ export class WarDateTimePicker extends WarElement {
   declare scrollPolicy: 'reposition' | 'close' | 'block' | undefined;
   declare popupAnimation: 'fade' | 'scale' | 'slide' | undefined;
   declare modalPopup: boolean | undefined;
+  /** Dims the page behind the popup and captures outside clicks. */
+  declare backdrop: boolean | undefined;
+  /** With a backdrop, a click on it closes the popup unless set to false. */
+  declare closeOnBackdropClick: boolean | undefined;
+  /** Stacking order of the popup. */
+  declare zIndex: number | undefined;
+  declare showArrow: boolean | undefined;
+  declare arrowSize: number | undefined;
+  /** Largest popup height in pixels; taller content scrolls inside. */
+  declare maxPopupHeight: number | undefined;
+  /** CSS selector of the element the popup aligns to instead of the field. */
+  declare positionTarget: string | undefined;
+  /** What a window resize does to an open popup. */
+  declare resizeBehavior: 'reposition' | 'close' | undefined;
   declare reversePolicy: WarDateTimePickerReversePolicy | undefined;
   declare showRangeEnds: boolean | undefined;
   declare noSameDay: boolean | undefined;
@@ -3545,11 +3570,61 @@ export class WarDateTimePicker extends WarElement {
       onPlacement: (placement: string) => {
         this.emit('placement-change', { placement });
       },
-      dismissPointer: !this.keepOnOutside && !this.modalPopup,
+      arrow: () =>
+        this.showArrow
+          ? (this.renderRoot.querySelector<HTMLElement>('[part=arrow]') ??
+            undefined)
+          : undefined,
+      anchor: () => this.anchorElement(),
+      dismissPointer:
+        !this.keepOnOutside &&
+        !this.modalPopup &&
+        !(this.backdrop && this.closeOnBackdropClick === false),
       dismissEscape: !this.keepOnEscape,
       dismissFocus: !!this.closeOnTabOut,
       ignore: this.outsideIgnore,
     });
+  }
+
+  private anchorElement(): HTMLElement | undefined {
+    const target = this.positionTarget
+      ? (this.ownerDocument.querySelector<HTMLElement>(this.positionTarget) ??
+        undefined)
+      : undefined;
+    return (
+      target ??
+      this.renderRoot.querySelector<HTMLElement>('[part=base]') ??
+      undefined
+    );
+  }
+
+  private resizeCleanup: (() => void) | undefined;
+
+  private syncPopupBox(): void {
+    const box = this.renderRoot.querySelector<HTMLElement>('[part=popup]');
+    if (box) {
+      box.style.zIndex = this.zIndex === undefined ? '' : String(this.zIndex);
+      box.style.maxHeight =
+        this.maxPopupHeight === undefined ? '' : `${this.maxPopupHeight}px`;
+      box.style.overflowY = this.maxPopupHeight === undefined ? '' : 'auto';
+      box.style.setProperty('--_arrow-size', `${this.arrowSize ?? 8}px`);
+    }
+    const active =
+      this.open && this.display === 'popup' && !!this.resizeBehavior;
+    if (!active) {
+      this.resizeCleanup?.();
+      this.resizeCleanup = undefined;
+      return;
+    }
+    if (this.resizeCleanup) return;
+    const win = this.ownerDocument.defaultView;
+    if (!win) return;
+    const onResize = () => {
+      if (this.resizeBehavior === 'close') this.hide();
+      else this.reposition();
+    };
+    win.addEventListener('resize', onResize);
+    this.resizeCleanup = () => win.removeEventListener('resize', onResize);
   }
 
   /** Recomputes the popup position, for layout changes the browser does not report. */
@@ -3757,6 +3832,7 @@ export class WarDateTimePicker extends WarElement {
       this.popup.update();
     this.syncOverlays();
     this.syncScrollPolicy();
+    this.syncPopupBox();
     this.reportOpen();
     if (this.pendingSegmentFocus) {
       this.pendingSegmentFocus = false;
@@ -7057,12 +7133,14 @@ export class WarDateTimePicker extends WarElement {
         part="popup"
         data-animation=${ifDefined(this.popupAnimation)}
         data-modal=${ifDefined(this.modalPopup ? 'true' : undefined)}
+        data-backdrop=${ifDefined(this.backdrop ? 'true' : undefined)}
         aria-modal=${ifDefined(this.modalPopup ? 'true' : undefined)}
         id=${panelId}
         role="dialog"
         aria-label=${this.label || this.ui('choose', 'Choose date')}
         hidden
       >
+        ${this.showArrow ? html`<div part="arrow" aria-hidden="true"></div>` : nothing}
         ${this.open && desktop && !this.native ? this.renderPanel() : nothing}
       </div>
       <dialog

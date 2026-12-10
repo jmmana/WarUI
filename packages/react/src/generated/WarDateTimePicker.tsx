@@ -313,6 +313,14 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
@@ -645,6 +653,14 @@ export interface WarDateTimePickerProps extends Omit<
   | 'scrollPolicy'
   | 'popupAnimation'
   | 'modalPopup'
+  | 'backdrop'
+  | 'closeOnBackdropClick'
+  | 'zIndex'
+  | 'showArrow'
+  | 'arrowSize'
+  | 'maxPopupHeight'
+  | 'positionTarget'
+  | 'resizeBehavior'
   | 'reversePolicy'
   | 'showRangeEnds'
   | 'noSameDay'
@@ -1044,6 +1060,14 @@ export interface WarDateTimePickerProps extends Omit<
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
@@ -1441,6 +1465,14 @@ export const WarDateTimePicker = forwardRef<
     scrollPolicy,
     popupAnimation,
     modalPopup,
+    backdrop,
+    closeOnBackdropClick,
+    zIndex,
+    showArrow,
+    arrowSize,
+    maxPopupHeight,
+    positionTarget,
+    resizeBehavior,
     reversePolicy,
     showRangeEnds,
     noSameDay,
@@ -1844,6 +1876,15 @@ export const WarDateTimePicker = forwardRef<
     if (scrollPolicy !== undefined) node.scrollPolicy = scrollPolicy;
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
+    if (backdrop !== undefined) node.backdrop = backdrop;
+    if (closeOnBackdropClick !== undefined)
+      node.closeOnBackdropClick = closeOnBackdropClick;
+    if (zIndex !== undefined) node.zIndex = zIndex;
+    if (showArrow !== undefined) node.showArrow = showArrow;
+    if (arrowSize !== undefined) node.arrowSize = arrowSize;
+    if (maxPopupHeight !== undefined) node.maxPopupHeight = maxPopupHeight;
+    if (positionTarget !== undefined) node.positionTarget = positionTarget;
+    if (resizeBehavior !== undefined) node.resizeBehavior = resizeBehavior;
     if (reversePolicy !== undefined) node.reversePolicy = reversePolicy;
     if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
     if (noSameDay !== undefined) node.noSameDay = noSameDay;

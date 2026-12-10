@@ -310,6 +310,14 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
@@ -993,6 +1001,18 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<'fade' | 'scale' | 'slide' | undefined>,
     },
     modalPopup: { type: null as unknown as PropType<boolean | undefined> },
+    backdrop: { type: null as unknown as PropType<boolean | undefined> },
+    closeOnBackdropClick: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    zIndex: { type: null as unknown as PropType<number | undefined> },
+    showArrow: { type: null as unknown as PropType<boolean | undefined> },
+    arrowSize: { type: null as unknown as PropType<number | undefined> },
+    maxPopupHeight: { type: null as unknown as PropType<number | undefined> },
+    positionTarget: { type: null as unknown as PropType<string | undefined> },
+    resizeBehavior: {
+      type: null as unknown as PropType<'reposition' | 'close' | undefined>,
+    },
     reversePolicy: {
       type: null as unknown as PropType<
         WarDateTimePickerReversePolicy | undefined
@@ -1678,6 +1698,18 @@ export const WarDateTimePicker = defineComponent({
         if (props.popupAnimation !== undefined)
           node.popupAnimation = props.popupAnimation;
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
+        if (props.backdrop !== undefined) node.backdrop = props.backdrop;
+        if (props.closeOnBackdropClick !== undefined)
+          node.closeOnBackdropClick = props.closeOnBackdropClick;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.showArrow !== undefined) node.showArrow = props.showArrow;
+        if (props.arrowSize !== undefined) node.arrowSize = props.arrowSize;
+        if (props.maxPopupHeight !== undefined)
+          node.maxPopupHeight = props.maxPopupHeight;
+        if (props.positionTarget !== undefined)
+          node.positionTarget = props.positionTarget;
+        if (props.resizeBehavior !== undefined)
+          node.resizeBehavior = props.resizeBehavior;
         if (props.reversePolicy !== undefined)
           node.reversePolicy = props.reversePolicy;
         if (props.showRangeEnds !== undefined)
