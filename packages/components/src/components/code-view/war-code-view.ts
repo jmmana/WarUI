@@ -614,7 +614,10 @@ export class WarCodeView extends WarElement {
     this.lastValidated = text;
     let auto: CodeDiagnostic[] = [];
     if (!this.noBuiltinChecks && this.langDef.family === 'sql')
-      auto = validate(text, { language: this.langDef.id }).diagnostics;
+      auto = validate(text, {
+        language: this.langDef.id,
+        streaming: this.streaming,
+      }).diagnostics;
     if (this.validator) {
       this.validateRunning = true;
       this.requestUpdate();
