@@ -263,6 +263,12 @@ export interface WarBarChartStackLabels {
   style?: { fontSize?: string; fontWeight?: string; color?: string };
 }
 
+/** Keyboard navigation settings. */
+export interface WarBarChartKeyboard {
+  /** `visual` (default) makes the arrows follow the screen; `logical` always moves by data order. */
+  arrowMapping?: 'visual' | 'logical';
+}
+
 export interface WarBarChartLegend {
   /** `start` and `end` mirror in rtl; `left` and `right` are physical and never mirror. */
   position?: 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';

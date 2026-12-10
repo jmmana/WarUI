@@ -241,6 +241,7 @@ import type {
   WarBarChartCategoryAxis,
   WarBarChartCsvOptions,
   WarBarChartDataLabels,
+  WarBarChartKeyboard,
   WarBarChartLabelStyle,
   WarBarChartStackLabels,
   WarBarChartPadding,
@@ -349,6 +350,7 @@ const json = {
  * @fires war-aggregation-change - Detail has `aggregated`, `bucketSize`, `method` and `rows`.
  * @fires war-threshold-change - Detail has `id` and `value`, while a threshold moves.
  * @fires war-threshold-change-end - Detail has `id` and `value`, once per gesture.
+ * @fires war-focused-index-change - Detail has `index`, `series`, `category`, `key` and `previous`.
  * @fires war-viewport-change - Detail has `previous` and `viewport`.
  * @fires war-before-drill-down - Cancel to stay on the level.
  * @fires war-drill-down - Detail has `datum`, `category` and `depth`.
@@ -521,6 +523,7 @@ export class WarBarChart extends WarElement {
     selectedKeys: { attribute: false },
     barLabelFormatter: { attribute: false },
     ariaLabelFormatter: { attribute: false },
+    keyboard: { attribute: false },
     accessibleTable: { type: Boolean, attribute: 'accessible-table' },
     styleMemoKey: { attribute: false },
     incrementalUpdate: { type: Boolean, attribute: 'incremental-update' },
@@ -1740,6 +1743,8 @@ export class WarBarChart extends WarElement {
       },
     };
   }
+  /** Arrow key mapping of the bars. */
+  declare keyboard: WarBarChartKeyboard | undefined;
   /** Keeps a visually hidden data table in the page for assistive technology. */
   declare accessibleTable: boolean;
   /** Fully overrides the accessible name of each bar. */
@@ -4308,7 +4313,14 @@ export class WarBarChart extends WarElement {
     else {
       const move = keys[event.key];
       if (!move) return;
-      const [dc = 0, ds = 0] = move;
+      const [rawDc = 0, ds = 0] = move;
+      // Visual mapping: when the category axis runs backwards on screen, the arrows flip.
+      const backwards =
+        (this.mirrored && !horizontal) !== Boolean(this.categoryAxis?.reverse);
+      const dc =
+        this.keyboard?.arrowMapping === 'logical' || !backwards
+          ? rawDc
+          : -rawDc;
       let category = shape.category + dc;
       let series = shape.series + ds;
       // Skip over missing values.
@@ -4326,11 +4338,20 @@ export class WarBarChart extends WarElement {
     }
     event.preventDefault();
     if (!next) return;
+    const previous = this.active;
     this.active = next.id;
     this.hovered = next.id;
     this.renderRoot
       .querySelector<SVGElement>(`[data-id="${next.id}"]`)
       ?.focus();
+    if (previous !== next.id)
+      this.emit('focused-index-change', {
+        index: next.category,
+        series: this.seriesLabel(next.series),
+        category: this.rawCategory(next.category),
+        key: event.key,
+        previous: shape.category,
+      });
   }
 
   private renderTooltip() {
