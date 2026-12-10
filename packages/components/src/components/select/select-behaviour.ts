@@ -41,6 +41,7 @@ export abstract class SelectBehaviour extends SelectDisplay {
     closedArrowBehavior: { attribute: 'closed-arrow-behavior' },
     enterBehavior: { attribute: 'enter-behavior' },
     closeOnSelect: { type: Boolean, attribute: 'close-on-select' },
+    editLastOnBackspace: { type: Boolean, attribute: 'edit-last-on-backspace' },
     keepTagsOnBackspace: {
       type: Boolean,
       attribute: 'keep-tags-on-backspace',
@@ -66,6 +67,8 @@ export abstract class SelectBehaviour extends SelectDisplay {
   /** What Enter does in a multiple select. */
   declare enterBehavior: 'toggle' | 'toggle-close' | 'close';
   declare closeOnSelect: boolean;
+  /** Backspace on an empty input moves the last chip's text back into it. */
+  declare editLastOnBackspace: boolean;
   declare keepTagsOnBackspace: boolean;
   /** The first Backspace marks the last chip, the second removes it. */
   declare confirmBackspace: boolean;
@@ -102,6 +105,7 @@ export abstract class SelectBehaviour extends SelectDisplay {
       closedArrowBehavior: 'open',
       enterBehavior: 'toggle',
       closeOnSelect: false,
+      editLastOnBackspace: false,
       keepTagsOnBackspace: false,
       confirmBackspace: false,
       tagNavigation: 'tab',
@@ -243,7 +247,12 @@ export abstract class SelectBehaviour extends SelectDisplay {
       return true;
     }
     this.armed = undefined;
-    return super.multipleKey(event, inSearch);
+    const handled = super.multipleKey(event, inSearch);
+    if (this.editLastOnBackspace && inSearch && handled) {
+      event.preventDefault();
+      this.setQuery(this.itemOf(last)?.label ?? str(last));
+    }
+    return handled;
   }
 
   protected override removed(

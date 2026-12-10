@@ -128,6 +128,8 @@ export abstract class SelectElement extends WarElement {
     confirmSelection: { type: Boolean, attribute: 'confirm-selection' },
     creatable: { type: Boolean, reflect: true },
     freeText: { type: Boolean, attribute: 'free-text' },
+    createdBadge: { attribute: 'created-badge' },
+    createdGroup: { attribute: 'created-group' },
     createOnBlur: { type: Boolean, attribute: 'create-on-blur' },
     tokenSeparators: { attribute: 'token-separators' },
     canCreate: { attribute: false },
@@ -151,6 +153,8 @@ export abstract class SelectElement extends WarElement {
     density: { reflect: true },
     mobileMode: { attribute: 'mobile-mode' },
     mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
+    scrollBehavior: { attribute: 'scroll-behavior' },
+    hideWhenClipped: { type: Boolean, attribute: 'hide-when-clipped' },
     hostLabel: { attribute: 'aria-label' },
     labelledBy: { attribute: 'aria-labelledby' },
     describedBy: { attribute: 'aria-describedby' },
@@ -310,6 +314,10 @@ export abstract class SelectElement extends WarElement {
   /** The typed text becomes the value without being an option. */
   declare freeText: boolean;
   declare createOnBlur: boolean;
+  /** Text shown beside options the user created. */
+  declare createdBadge: string;
+  /** Group heading that collects the options the user created. */
+  declare createdGroup: string;
   /** Characters that end a new entry, for example `,;`. */
   declare tokenSeparators: string;
   declare canCreate: ((text: string) => boolean) | undefined;
@@ -349,6 +357,10 @@ export abstract class SelectElement extends WarElement {
   /** Presentation on viewports narrower than `mobileBreakpoint`. */
   declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen';
   declare mobileBreakpoint: number;
+  /** What page scrolling does while the list is open. */
+  declare scrollBehavior: 'reposition' | 'close' | 'block';
+  /** Closes the list when scrolling clips the trigger out of view. */
+  declare hideWhenClipped: boolean;
   /** Longest wait for `detail.waitUntil`; 0 waits for ever. */
   declare pendingTimeout: number;
   declare protected vetoPending: boolean;
@@ -498,6 +510,8 @@ export abstract class SelectElement extends WarElement {
       creatable: false,
       freeText: false,
       createOnBlur: false,
+      createdBadge: '',
+      createdGroup: '',
       tokenSeparators: '',
       minCreateLength: 0,
       maxCreateLength: 0,
@@ -513,6 +527,8 @@ export abstract class SelectElement extends WarElement {
       density: 'default',
       mobileMode: 'dropdown',
       mobileBreakpoint: 640,
+      scrollBehavior: 'reposition',
+      hideWhenClipped: false,
       notice: '',
       expandedTags: false,
       created: [],

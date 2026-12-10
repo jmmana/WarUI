@@ -64,7 +64,8 @@ export abstract class SelectRender extends SelectInput {
       isRecord(item.option) ? read(item.option, accessor, 0) : undefined;
     const icon = extra(this.optionIcon);
     const description = extra(this.optionDescription);
-    const badge = extra(this.optionBadge);
+    const made = this.createdBadge && this.created.includes(item.option);
+    const badge = made ? this.createdBadge : extra(this.optionBadge);
     return html`${
         icon
           ? html`<span part="icon" aria-hidden="true">${icon}</span>`
@@ -83,7 +84,7 @@ export abstract class SelectRender extends SelectInput {
         }</span
       >${
         badge !== undefined && badge !== ''
-          ? html`<span part="badge">${badge}</span>`
+          ? html`<span part="badge" ?data-created=${made}>${badge}</span>`
           : nothing
       }`;
   }

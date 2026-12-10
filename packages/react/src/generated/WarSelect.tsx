@@ -81,6 +81,7 @@ type NativeElement = HTMLElement & {
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
+  editLastOnBackspace?: boolean;
   keepTagsOnBackspace?: boolean;
   confirmBackspace?: boolean;
   tagNavigation?: 'tab' | 'arrows';
@@ -303,6 +304,8 @@ type NativeElement = HTMLElement & {
   creatable?: boolean;
   freeText?: boolean;
   createOnBlur?: boolean;
+  createdBadge?: string;
+  createdGroup?: string;
   tokenSeparators?: string;
   canCreate?: ((text: string) => boolean) | undefined;
   createOption?: ((text: string) => unknown) | undefined;
@@ -335,6 +338,8 @@ type NativeElement = HTMLElement & {
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenClipped?: boolean;
   pendingTimeout?: number;
 };
 
@@ -370,6 +375,7 @@ export interface WarSelectProps extends Omit<
   | 'closedArrowBehavior'
   | 'enterBehavior'
   | 'closeOnSelect'
+  | 'editLastOnBackspace'
   | 'keepTagsOnBackspace'
   | 'confirmBackspace'
   | 'tagNavigation'
@@ -578,6 +584,8 @@ export interface WarSelectProps extends Omit<
   | 'creatable'
   | 'freeText'
   | 'createOnBlur'
+  | 'createdBadge'
+  | 'createdGroup'
   | 'tokenSeparators'
   | 'canCreate'
   | 'createOption'
@@ -600,6 +608,8 @@ export interface WarSelectProps extends Omit<
   | 'density'
   | 'mobileMode'
   | 'mobileBreakpoint'
+  | 'scrollBehavior'
+  | 'hideWhenClipped'
   | 'pendingTimeout'
   | 'onTreeToggle'
   | 'onTreeError'
@@ -629,6 +639,7 @@ export interface WarSelectProps extends Omit<
   | 'onAction'
   | 'onTypeahead'
   | 'onFilter'
+  | 'onPlacementChange'
   | 'onLoadStart'
   | 'onRequest'
   | 'onLoadMore'
@@ -699,6 +710,7 @@ export interface WarSelectProps extends Omit<
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
+  editLastOnBackspace?: boolean;
   keepTagsOnBackspace?: boolean;
   confirmBackspace?: boolean;
   tagNavigation?: 'tab' | 'arrows';
@@ -921,6 +933,8 @@ export interface WarSelectProps extends Omit<
   creatable?: boolean;
   freeText?: boolean;
   createOnBlur?: boolean;
+  createdBadge?: string;
+  createdGroup?: string;
   tokenSeparators?: string;
   canCreate?: ((text: string) => boolean) | undefined;
   createOption?: ((text: string) => unknown) | undefined;
@@ -953,6 +967,8 @@ export interface WarSelectProps extends Omit<
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenClipped?: boolean;
   pendingTimeout?: number;
   onTreeToggle?: (
     event: CustomEvent<{ value: unknown; expanded: boolean }>,
@@ -1011,6 +1027,9 @@ export interface WarSelectProps extends Omit<
   onAction?: (event: CustomEvent<{ id: string; query: string }>) => void;
   onTypeahead?: (event: CustomEvent<{ buffer: string }>) => void;
   onFilter?: (event: CustomEvent<{ query: string; count: number }>) => void;
+  onPlacementChange?: (
+    event: CustomEvent<{ placement: 'top' | 'bottom' }>,
+  ) => void;
   onLoadStart?: (event: CustomEvent<{ query: string }>) => void;
   onRequest?: (
     event: CustomEvent<{
@@ -1112,6 +1131,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       closedArrowBehavior,
       enterBehavior,
       closeOnSelect,
+      editLastOnBackspace,
       keepTagsOnBackspace,
       confirmBackspace,
       tagNavigation,
@@ -1320,6 +1340,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       creatable,
       freeText,
       createOnBlur,
+      createdBadge,
+      createdGroup,
       tokenSeparators,
       canCreate,
       createOption,
@@ -1342,6 +1364,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       density,
       mobileMode,
       mobileBreakpoint,
+      scrollBehavior,
+      hideWhenClipped,
       pendingTimeout,
       onTreeToggle,
       onTreeError,
@@ -1371,6 +1395,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onAction,
       onTypeahead,
       onFilter,
+      onPlacementChange,
       onLoadStart,
       onRequest,
       onLoadMore,
@@ -1453,6 +1478,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.closedArrowBehavior = closedArrowBehavior;
       if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
       if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+      if (editLastOnBackspace !== undefined)
+        node.editLastOnBackspace = editLastOnBackspace;
       if (keepTagsOnBackspace !== undefined)
         node.keepTagsOnBackspace = keepTagsOnBackspace;
       if (confirmBackspace !== undefined)
@@ -1708,6 +1735,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (creatable !== undefined) node.creatable = creatable;
       if (freeText !== undefined) node.freeText = freeText;
       if (createOnBlur !== undefined) node.createOnBlur = createOnBlur;
+      if (createdBadge !== undefined) node.createdBadge = createdBadge;
+      if (createdGroup !== undefined) node.createdGroup = createdGroup;
       if (tokenSeparators !== undefined) node.tokenSeparators = tokenSeparators;
       if (canCreate !== undefined) node.canCreate = canCreate;
       if (createOption !== undefined) node.createOption = createOption;
@@ -1734,6 +1763,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (mobileMode !== undefined) node.mobileMode = mobileMode;
       if (mobileBreakpoint !== undefined)
         node.mobileBreakpoint = mobileBreakpoint;
+      if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+      if (hideWhenClipped !== undefined) node.hideWhenClipped = hideWhenClipped;
       if (pendingTimeout !== undefined) node.pendingTimeout = pendingTimeout;
       const handleonTreeToggle = (event: Event) => {
         onTreeToggle?.(
@@ -1884,6 +1915,12 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         onFilter?.(event as CustomEvent<{ query: string; count: number }>);
       };
       node.addEventListener('war-filter', handleonFilter);
+      const handleonPlacementChange = (event: Event) => {
+        onPlacementChange?.(
+          event as CustomEvent<{ placement: 'top' | 'bottom' }>,
+        );
+      };
+      node.addEventListener('war-placement-change', handleonPlacementChange);
       const handleonLoadStart = (event: Event) => {
         onLoadStart?.(event as CustomEvent<{ query: string }>);
       };
@@ -2116,6 +2153,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.removeEventListener('war-action', handleonAction);
         node.removeEventListener('war-typeahead', handleonTypeahead);
         node.removeEventListener('war-filter', handleonFilter);
+        node.removeEventListener(
+          'war-placement-change',
+          handleonPlacementChange,
+        );
         node.removeEventListener('war-load-start', handleonLoadStart);
         node.removeEventListener('war-request', handleonRequest);
         node.removeEventListener('war-load-more', handleonLoadMore);

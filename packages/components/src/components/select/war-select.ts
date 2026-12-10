@@ -82,6 +82,7 @@ export type {
  * @csspart count - Selected count.
  * @fires {CustomEvent<{ buffer: string }>} war-typeahead - The type-ahead word changed.
  * @fires {CustomEvent<{ query: string, count: number }>} war-filter - Local filtering ran.
+ * @fires {CustomEvent<{ placement: 'top' | 'bottom' }>} war-placement-change - The list flipped to the other side of the trigger.
  * @fires {CustomEvent<{ query: string }>} war-load-start - The loader was called.
  * @fires {CustomEvent<{ stage: string, query: string, duration: number, attempt: number, count?: number, error?: unknown }>} war-request - A loader request changed stage: start, success, error, cancel, cache-hit, retry or revalidate.
  * @fires {CustomEvent<{ page: number, count: number }>} war-load-more - A further page arrived.

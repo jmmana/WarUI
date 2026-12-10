@@ -31,7 +31,11 @@ export abstract class SelectPopup extends SelectQuery {
     document.addEventListener('pointerdown', this.onOutside, true);
     window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('resize', this.place);
-    window.addEventListener('scroll', this.place, true);
+    window.addEventListener('scroll', this.onScroll, true);
+    window.addEventListener('wheel', this.onBlockScroll, { passive: false });
+    window.addEventListener('touchmove', this.onBlockScroll, {
+      passive: false,
+    });
     if (this.loader && !this.warmed) this.load(this.appliedQuery);
     this.warmed = false;
     if (this.searching)
@@ -46,7 +50,9 @@ export abstract class SelectPopup extends SelectQuery {
     document.removeEventListener('pointerdown', this.onOutside, true);
     window.removeEventListener('blur', this.onWindowBlur);
     window.removeEventListener('resize', this.place);
-    window.removeEventListener('scroll', this.place, true);
+    window.removeEventListener('scroll', this.onScroll, true);
+    window.removeEventListener('wheel', this.onBlockScroll);
+    window.removeEventListener('touchmove', this.onBlockScroll);
     this.observer?.disconnect();
     this.observer = undefined;
   }
@@ -54,6 +60,38 @@ export abstract class SelectPopup extends SelectQuery {
   protected readonly onOutside = (event: Event): void => {
     if (!event.composedPath().includes(this)) this.hide('outside');
   };
+
+  protected readonly onScroll = (event: Event): void => {
+    if (event.composedPath().includes(this)) return;
+    if (this.scrollBehavior === 'close') this.hide('scroll');
+    else this.place(event);
+  };
+
+  /** Keeps the page still while the list is open and the policy is `block`. */
+  protected readonly onBlockScroll = (event: Event): void => {
+    if (this.scrollBehavior === 'block' && this.shown)
+      if (!event.composedPath().includes(this)) event.preventDefault();
+  };
+
+  /** True when a scrolling ancestor or the viewport clips the whole trigger. */
+  private triggerClipped(anchor: DOMRect): boolean {
+    const view = document.documentElement;
+    let top = 0;
+    let bottom = view.clientHeight || window.innerHeight;
+    for (let node = this.parentElement; node; node = node.parentElement) {
+      const { overflowY } = getComputedStyle(node);
+      if (overflowY === 'visible' || node === view) continue;
+      const box = node.getBoundingClientRect();
+      top = Math.max(top, box.top);
+      bottom = Math.min(bottom, box.bottom);
+    }
+    return anchor.bottom < top || anchor.top > bottom;
+  }
+
+  /** Recomputes the panel position; call after the layout around it changed. */
+  updatePosition(): void {
+    this.place();
+  }
 
   protected readonly onWindowBlur = (): void => this.hide('blur');
 
@@ -112,6 +150,8 @@ export abstract class SelectPopup extends SelectQuery {
     ];
     const view = document.documentElement;
     const anchor = box.getBoundingClientRect();
+    if (this.hideWhenClipped && this.triggerClipped(anchor))
+      return this.hide('scroll');
     const rtl = this.direction === 'rtl';
     const result = position({
       anchor,
@@ -125,7 +165,11 @@ export abstract class SelectPopup extends SelectQuery {
       offset: this.panelOffset,
       rtl,
     });
-    panel.dataset.side = result.side;
+    if (panel.dataset.side !== result.side) {
+      const previous = panel.dataset.side;
+      panel.dataset.side = result.side;
+      if (previous) this.emit('placement-change', { placement: result.side });
+    }
     if (panel.offsetHeight > result.available) {
       const chrome = panel.offsetHeight - list.offsetHeight;
       list.style.maxBlockSize = `${Math.max(48, result.available - chrome)}px`;

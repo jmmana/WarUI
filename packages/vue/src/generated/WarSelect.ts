@@ -78,6 +78,7 @@ type NativeElement = HTMLElement & {
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
+  editLastOnBackspace?: boolean;
   keepTagsOnBackspace?: boolean;
   confirmBackspace?: boolean;
   tagNavigation?: 'tab' | 'arrows';
@@ -300,6 +301,8 @@ type NativeElement = HTMLElement & {
   creatable?: boolean;
   freeText?: boolean;
   createOnBlur?: boolean;
+  createdBadge?: string;
+  createdGroup?: string;
   tokenSeparators?: string;
   canCreate?: ((text: string) => boolean) | undefined;
   createOption?: ((text: string) => unknown) | undefined;
@@ -332,6 +335,8 @@ type NativeElement = HTMLElement & {
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenClipped?: boolean;
   pendingTimeout?: number;
 };
 
@@ -405,6 +410,7 @@ export const WarSelect = defineComponent({
       type: null as unknown as PropType<'toggle' | 'toggle-close' | 'close'>,
     },
     closeOnSelect: { type: Boolean, default: undefined },
+    editLastOnBackspace: { type: Boolean, default: undefined },
     keepTagsOnBackspace: { type: Boolean, default: undefined },
     confirmBackspace: { type: Boolean, default: undefined },
     tagNavigation: { type: null as unknown as PropType<'tab' | 'arrows'> },
@@ -866,6 +872,8 @@ export const WarSelect = defineComponent({
     creatable: { type: Boolean, default: undefined },
     freeText: { type: Boolean, default: undefined },
     createOnBlur: { type: Boolean, default: undefined },
+    createdBadge: String,
+    createdGroup: String,
     tokenSeparators: String,
     canCreate: {
       type: null as unknown as PropType<
@@ -937,6 +945,10 @@ export const WarSelect = defineComponent({
       type: null as unknown as PropType<'dropdown' | 'sheet' | 'fullscreen'>,
     },
     mobileBreakpoint: Number,
+    scrollBehavior: {
+      type: null as unknown as PropType<'reposition' | 'close' | 'block'>,
+    },
+    hideWhenClipped: { type: Boolean, default: undefined },
     pendingTimeout: Number,
   },
   emits: {
@@ -1005,6 +1017,8 @@ export const WarSelect = defineComponent({
     typeahead: (event: CustomEvent<{ buffer: string }>) =>
       event instanceof CustomEvent,
     filter: (event: CustomEvent<{ query: string; count: number }>) =>
+      event instanceof CustomEvent,
+    'placement-change': (event: CustomEvent<{ placement: 'top' | 'bottom' }>) =>
       event instanceof CustomEvent,
     'load-start': (event: CustomEvent<{ query: string }>) =>
       event instanceof CustomEvent,
@@ -1147,6 +1161,8 @@ export const WarSelect = defineComponent({
           node.enterBehavior = props.enterBehavior;
         if (props.closeOnSelect !== undefined)
           node.closeOnSelect = props.closeOnSelect;
+        if (props.editLastOnBackspace !== undefined)
+          node.editLastOnBackspace = props.editLastOnBackspace;
         if (props.keepTagsOnBackspace !== undefined)
           node.keepTagsOnBackspace = props.keepTagsOnBackspace;
         if (props.confirmBackspace !== undefined)
@@ -1495,6 +1511,10 @@ export const WarSelect = defineComponent({
         if (props.freeText !== undefined) node.freeText = props.freeText;
         if (props.createOnBlur !== undefined)
           node.createOnBlur = props.createOnBlur;
+        if (props.createdBadge !== undefined)
+          node.createdBadge = props.createdBadge;
+        if (props.createdGroup !== undefined)
+          node.createdGroup = props.createdGroup;
         if (props.tokenSeparators !== undefined)
           node.tokenSeparators = props.tokenSeparators;
         if (props.canCreate !== undefined) node.canCreate = props.canCreate;
@@ -1530,6 +1550,10 @@ export const WarSelect = defineComponent({
         if (props.mobileMode !== undefined) node.mobileMode = props.mobileMode;
         if (props.mobileBreakpoint !== undefined)
           node.mobileBreakpoint = props.mobileBreakpoint;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
+        if (props.hideWhenClipped !== undefined)
+          node.hideWhenClipped = props.hideWhenClipped;
         if (props.pendingTimeout !== undefined)
           node.pendingTimeout = props.pendingTimeout;
       },
@@ -1668,6 +1692,11 @@ export const WarSelect = defineComponent({
             event: CustomEvent<{ query: string; count: number }>,
           ) => {
             emit('filter', event);
+          },
+          'on:war-placement-change': (
+            event: CustomEvent<{ placement: 'top' | 'bottom' }>,
+          ) => {
+            emit('placement-change', event);
           },
           'on:war-load-start': (event: CustomEvent<{ query: string }>) => {
             emit('load-start', event);

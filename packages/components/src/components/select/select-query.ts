@@ -212,8 +212,14 @@ export abstract class SelectQuery extends SelectSource {
       this.created.length ? [...source, ...this.created] : source,
     );
     const keep = this.view[this.active];
+    const made = this.createdGroup ? new Set(this.created) : undefined;
     this.items = this.applyAvailability(
-      this.sorted(all, this.unique(collectItems(all, this))),
+      this.sorted(
+        all,
+        this.unique(collectItems(all, this)).map((item) =>
+          made?.has(item.option) ? { ...item, group: this.createdGroup } : item,
+        ),
+      ),
     );
     if (this.multiple) {
       // A lookup table keeps thousands of chosen values fast.

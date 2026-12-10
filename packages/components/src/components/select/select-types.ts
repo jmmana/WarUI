@@ -25,7 +25,8 @@ export interface WarSelectCloseDetail {
     | 'blur'
     | 'trigger'
     | 'api'
-    | 'locked';
+    | 'locked'
+    | 'scroll';
 }
 
 /** Returns an error message, or nothing when the value is acceptable. */

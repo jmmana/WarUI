@@ -65,6 +65,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? ClosedArrowBehavior { get; set; }
     [Parameter] public string? EnterBehavior { get; set; }
     [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public bool? EditLastOnBackspace { get; set; }
     [Parameter] public bool? KeepTagsOnBackspace { get; set; }
     [Parameter] public bool? ConfirmBackspace { get; set; }
     [Parameter] public string? TagNavigation { get; set; }
@@ -273,6 +274,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public bool? Creatable { get; set; }
     [Parameter] public bool? FreeText { get; set; }
     [Parameter] public bool? CreateOnBlur { get; set; }
+    [Parameter] public string? CreatedBadge { get; set; }
+    [Parameter] public string? CreatedGroup { get; set; }
     [Parameter] public string? TokenSeparators { get; set; }
     [Parameter] public JsonElement? CanCreate { get; set; }
     [Parameter] public JsonElement? CreateOption { get; set; }
@@ -295,6 +298,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public bool? HideWhenClipped { get; set; }
     [Parameter] public double? PendingTimeout { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTreeToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTreeError { get; set; }
@@ -324,6 +329,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarSelectActionDetail> OnAction { get; set; }
     [Parameter] public EventCallback<WarSelectTypeaheadDetail> OnTypeahead { get; set; }
     [Parameter] public EventCallback<WarSelectFilterDetail> OnFilter { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPlacementChange { get; set; }
     [Parameter] public EventCallback<WarSelectLoadStartDetail> OnLoadStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public EventCallback<WarSelectLoadMoreDetail> OnLoadMore { get; set; }
@@ -378,6 +384,7 @@ public partial class WarSelect : IAsyncDisposable
         ["closed-arrow-behavior"] = ClosedArrowBehavior,
         ["enter-behavior"] = EnterBehavior,
         ["close-on-select"] = CloseOnSelect,
+        ["edit-last-on-backspace"] = EditLastOnBackspace,
         ["keep-tags-on-backspace"] = KeepTagsOnBackspace,
         ["confirm-backspace"] = ConfirmBackspace,
         ["tag-navigation"] = TagNavigation,
@@ -516,6 +523,8 @@ public partial class WarSelect : IAsyncDisposable
         ["creatable"] = Creatable,
         ["free-text"] = FreeText,
         ["create-on-blur"] = CreateOnBlur,
+        ["created-badge"] = CreatedBadge,
+        ["created-group"] = CreatedGroup,
         ["token-separators"] = TokenSeparators,
         ["min-create-length"] = MinCreateLength,
         ["max-create-length"] = MaxCreateLength,
@@ -528,6 +537,8 @@ public partial class WarSelect : IAsyncDisposable
         ["density"] = Density,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["scroll-behavior"] = ScrollBehavior,
+        ["hide-when-clipped"] = HideWhenClipped,
         ["pending-timeout"] = PendingTimeout,
     };
 
@@ -567,6 +578,7 @@ public partial class WarSelect : IAsyncDisposable
                 ["war-action"] = nameof(ReceiveOnAction),
                 ["war-typeahead"] = nameof(ReceiveOnTypeahead),
                 ["war-filter"] = nameof(ReceiveOnFilter),
+                ["war-placement-change"] = nameof(ReceiveOnPlacementChange),
                 ["war-load-start"] = nameof(ReceiveOnLoadStart),
                 ["war-request"] = nameof(ReceiveOnRequest),
                 ["war-load-more"] = nameof(ReceiveOnLoadMore),
@@ -636,6 +648,7 @@ public partial class WarSelect : IAsyncDisposable
             ["closedArrowBehavior"] = ClosedArrowBehavior,
             ["enterBehavior"] = EnterBehavior,
             ["closeOnSelect"] = CloseOnSelect,
+            ["editLastOnBackspace"] = EditLastOnBackspace,
             ["keepTagsOnBackspace"] = KeepTagsOnBackspace,
             ["confirmBackspace"] = ConfirmBackspace,
             ["tagNavigation"] = TagNavigation,
@@ -844,6 +857,8 @@ public partial class WarSelect : IAsyncDisposable
             ["creatable"] = Creatable,
             ["freeText"] = FreeText,
             ["createOnBlur"] = CreateOnBlur,
+            ["createdBadge"] = CreatedBadge,
+            ["createdGroup"] = CreatedGroup,
             ["tokenSeparators"] = TokenSeparators,
             ["canCreate"] = CanCreate,
             ["createOption"] = CreateOption,
@@ -866,6 +881,8 @@ public partial class WarSelect : IAsyncDisposable
             ["density"] = Density,
             ["mobileMode"] = MobileMode,
             ["mobileBreakpoint"] = MobileBreakpoint,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["hideWhenClipped"] = HideWhenClipped,
             ["pendingTimeout"] = PendingTimeout,
         });
     }
@@ -1036,6 +1053,12 @@ public partial class WarSelect : IAsyncDisposable
     public async Task ReceiveOnFilter(WarSelectFilterDetail detail)
     {
         await OnFilter.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPlacementChange(JsonElement detail)
+    {
+        await OnPlacementChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
