@@ -8,6 +8,9 @@ export default barChartExample({
   code: "  categoryAxis: { labels: { strategies: ['rotate','skip'], maxRotation: 45 } }",
   props: {
     data: days,
-    zoom: { enabled: true, visibleCategories: 14 }, categoryAxis: { labels: { strategies: ['rotate', 'skip'], maxRotation: 45, minGap: 4 } },
+    zoom: { enabled: true, visibleCategories: 14 },
+    categoryAxis: {
+      labels: { strategies: ['rotate', 'skip'], maxRotation: 45, minGap: 4 },
+    },
   },
 });
