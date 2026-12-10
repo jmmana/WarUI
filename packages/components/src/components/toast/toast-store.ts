@@ -7,6 +7,12 @@ import {
   type WarToastHistoryFilter,
 } from './toast-history.js';
 import {
+  createToastFormatters,
+  readingTime,
+  type WarToastFormatters,
+  type WarToastReadingRates,
+} from './toast-i18n.js';
+import {
   composeAnnouncement,
   WarToastAnnouncer,
   type WarToastAnnounceConfig,
@@ -168,6 +174,8 @@ export interface WarToastRenderContext<TData = unknown> {
   paused: boolean;
   ids: { root: string; title: string; description: string };
   titleId: string;
+  /** Number, currency, date, list, unit and relative-time formatting in the toast locale. */
+  formatters: WarToastFormatters;
   dismiss(reason?: string): boolean;
   update(patch: WarToastPatch): boolean;
   pauseTimer(): void;
@@ -269,6 +277,19 @@ export interface WarToastOptions {
   /** Content above the text and below it. */
   header?: WarToastContent;
   footer?: WarToastContent;
+  /** Flip the icon in right-to-left text. `auto` flips arrows and undo only. */
+  iconMirror?: 'auto' | 'always' | 'never';
+  /** Marks a custom icon as directional for `iconMirror: 'auto'`. */
+  iconDirectional?: boolean;
+  /** Direction of the text only; the controls follow `chromeDir`. */
+  contentDir?: 'ltr' | 'rtl' | 'auto';
+  chromeDir?: 'ltr' | 'rtl' | 'auto';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  /** When the thing the toast reports happened; shown as a relative time. */
+  timestamp?: number | Date;
+  showRelativeTime?: boolean;
+  relativeTimeStyle?: 'long' | 'short' | 'narrow';
   /** Replaces the spoken text; the visual content stays as it is. */
   announceText?: string;
   /** Also send a native notification. Needs `notificationBridge`. */
@@ -289,8 +310,8 @@ export interface WarToastOptions {
   contentMode?: WarToastContentMode;
   /** Your sanitizer for `html` mode; `null` is refused and shows text. */
   sanitize?: WarToastSanitizer | null;
-  /** Milliseconds. `0` or `Infinity` keeps the toast until it is dismissed. */
-  duration?: number;
+  /** Milliseconds. `0` or `Infinity` keeps the toast until it is dismissed; `'auto'` uses the reading time of the text. */
+  duration?: number | 'auto';
   /** `null` hides the icon; a string or Node replaces it. */
   icon?: WarToastContent | null;
   action?: WarToastAction;
@@ -355,6 +376,15 @@ export interface WarToastSnapshot {
   readonly id: string;
   readonly message: WarToastContent;
   readonly description?: WarToastContent;
+  readonly iconMirror?: 'auto' | 'always' | 'never';
+  readonly iconDirectional?: boolean;
+  readonly contentDir?: 'ltr' | 'rtl' | 'auto';
+  readonly chromeDir?: 'ltr' | 'rtl' | 'auto';
+  readonly writingMode?: WarToastOptions['writingMode'];
+  readonly textOrientation?: WarToastOptions['textOrientation'];
+  readonly timestamp?: number;
+  readonly showRelativeTime?: boolean;
+  readonly relativeTimeStyle?: 'long' | 'short' | 'narrow';
   readonly render?: WarToastRenderer;
   readonly headless?: boolean;
   readonly renderActions?: WarToastActionsRenderer;
@@ -488,6 +518,14 @@ export interface WarToastRestoreRecord {
 }
 
 export interface WarToasterConfig {
+  /** Words per minute and characters per second used by `duration: 'auto'`. */
+  readingRates?: Partial<WarToastReadingRates>;
+  /** Your own reading-time calculation for `duration: 'auto'`. */
+  computeDuration?: (text: string, language: string) => number;
+  /** Locale for formatters; the region sets it from the page. */
+  locale?: string;
+  /** Override any formatter, for example to route through your i18n library. */
+  formatters?: Partial<WarToastFormatters>;
   /** Live-region queue: gaps, batching, severity prefix. Also `announce: { minIntervalMs, maxBatch, summaryTemplate }`. */
   announce?: Partial<WarToastAnnounceConfig> & {
     minIntervalMs?: number;
@@ -966,6 +1004,14 @@ class ToasterStore {
     return this.config.clock ?? systemClock;
   }
 
+  /** Formatters for the configured locale, with your overrides applied. */
+  get formatters(): WarToastFormatters {
+    return createToastFormatters(
+      this.config.locale ?? 'en',
+      this.config.formatters,
+    );
+  }
+
   /** True when reduced motion is forced or the user prefers it. */
   isReducedMotion(): boolean {
     const mode = this.config.reducedMotion;
@@ -1064,6 +1110,16 @@ class ToasterStore {
       id,
       message,
       description: options.description,
+      iconMirror: options.iconMirror,
+      iconDirectional: options.iconDirectional,
+      contentDir: options.contentDir,
+      chromeDir: options.chromeDir,
+      writingMode: options.writingMode,
+      textOrientation: options.textOrientation,
+      timestamp:
+        options.timestamp === undefined ? undefined : Number(options.timestamp),
+      showRelativeTime: options.showRelativeTime,
+      relativeTimeStyle: options.relativeTimeStyle,
       render: this.rendererFor(options),
       headless: options.headless,
       renderActions: options.renderActions,
@@ -1187,6 +1243,20 @@ class ToasterStore {
       priority: patch.priority ?? previous.priority,
       actions: 'actions' in patch ? patch.actions : previous.actions,
       data: 'data' in patch ? patch.data : previous.data,
+      iconMirror: patch.iconMirror ?? previous.iconMirror,
+      iconDirectional: patch.iconDirectional ?? previous.iconDirectional,
+      contentDir: patch.contentDir ?? previous.contentDir,
+      chromeDir: patch.chromeDir ?? previous.chromeDir,
+      writingMode: patch.writingMode ?? previous.writingMode,
+      textOrientation: patch.textOrientation ?? previous.textOrientation,
+      timestamp:
+        'timestamp' in patch
+          ? patch.timestamp === undefined
+            ? undefined
+            : Number(patch.timestamp)
+          : previous.timestamp,
+      showRelativeTime: patch.showRelativeTime ?? previous.showRelativeTime,
+      relativeTimeStyle: patch.relativeTimeStyle ?? previous.relativeTimeStyle,
       render:
         'render' in patch || 'template' in patch
           ? this.rendererFor(patch)
@@ -1555,7 +1625,7 @@ class ToasterStore {
     const note = (step: WarToastTimingStep['step'], value: number) => {
       if (this.config.debugTiming) trace.push({ step, value });
     };
-    note('requested', duration ?? Number.NaN);
+    note('requested', typeof duration === 'number' ? duration : Number.NaN);
     let fallback =
       this.config.durationByType[type as WarToastType] ??
       customTypes.get(type)?.duration ??
@@ -1576,7 +1646,21 @@ class ToasterStore {
       if (actionDuration === 'extend') fallback += 5000;
       note('action', fallback);
     }
-    let value = options.persistent ? Infinity : (duration ?? fallback);
+    let value: number;
+    if (options.persistent) value = Infinity;
+    else if (duration === 'auto') {
+      const text = [message, options.description]
+        .map((part) =>
+          typeof part === 'string' ? part : (part?.textContent ?? ''),
+        )
+        .join(' ');
+      const language = options.lang ?? this.config.locale ?? 'en';
+      const reading = this.config.computeDuration
+        ? this.config.computeDuration(text, language)
+        : readingTime(text, this.config.readingRates);
+      value = Math.max(reading + 1500, 2000);
+      note('reading', value);
+    } else value = duration ?? fallback;
     if (Number.isNaN(value) || value < 0) {
       devWarn('war-toast', `invalid duration ${value}; using the default.`);
       value = fallback;

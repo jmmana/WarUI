@@ -1,6 +1,7 @@
 import { css, html, nothing, type CSSResultGroup } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { literal, html as shtml, unsafeStatic } from 'lit/static-html.js';
+import { relativeTimeLabel, shouldMirrorIcon } from './toast-i18n.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -226,6 +227,15 @@ export class WarToaster extends WarElement {
     batchTemplate: { type: String, attribute: 'batch-template' },
     liveUsed: { state: true },
     theme: { type: String, reflect: true },
+    progressDirection: { type: String, attribute: 'progress-direction' },
+    progressAxis: { type: String, attribute: 'progress-axis' },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    textOrientation: {
+      type: String,
+      attribute: 'text-orientation',
+      reflect: true,
+    },
+    relativeTimeRefresh: { type: Number, attribute: 'relative-time-refresh' },
     themeTransition: {
       type: Boolean,
       attribute: 'theme-transition',
@@ -405,6 +415,33 @@ export class WarToaster extends WarElement {
           inset-block-end: 0;
           block-size: 0.25rem;
           background: var(--tone);
+        }
+        [data-progress='bar'][data-axis='physical'] {
+          inset-inline-start: auto;
+          left: 0;
+        }
+        :host([writing-mode='vertical-rl']) [part='region'],
+        [data-writing-mode='vertical-rl'] {
+          writing-mode: vertical-rl;
+        }
+        :host([writing-mode='vertical-lr']) [part='region'],
+        [data-writing-mode='vertical-lr'] {
+          writing-mode: vertical-lr;
+        }
+        [data-writing-mode='horizontal-tb'] {
+          writing-mode: horizontal-tb;
+        }
+        :host([text-orientation='upright']) [part='region'],
+        [data-text-orientation='upright'] {
+          text-orientation: upright;
+        }
+        [part='icon'][data-mirror] {
+          scale: -1 1;
+        }
+        [part='timestamp'] {
+          display: block;
+          font-size: var(--war-font-size-sm);
+          opacity: 0.75;
         }
         [data-progress='ring'] {
           inline-size: 1rem;
@@ -757,6 +794,16 @@ export class WarToaster extends WarElement {
    * (prefers-color-scheme and prefers-contrast).
    */
   declare theme: string;
+  /** `drain` empties the countdown; `fill` fills it. */
+  declare progressDirection: 'drain' | 'fill';
+  /** `inline` follows the writing direction; `physical-ltr` always runs left to right. */
+  declare progressAxis: 'inline' | 'physical-ltr';
+  /** Writing mode of the region, for vertical interfaces. */
+  declare writingMode:
+    'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare textOrientation: 'mixed' | 'upright' | 'sideways';
+  /** Milliseconds between updates of relative timestamps. */
+  declare relativeTimeRefresh: number;
   /** Crossfade colours when the theme changes. */
   declare themeTransition: boolean;
   private resolved = '';
@@ -768,6 +815,7 @@ export class WarToaster extends WarElement {
   private readonly expanded = new Set<string>();
   private readonly actionState = new Map<string, ActionState>();
   private ticker?: ReturnType<typeof setInterval>;
+  private stampTicker?: ReturnType<typeof setInterval>;
   private readonly localize = new LocalizeController(this);
   private bound?: WarToasterStore;
   private release: (() => void)[] = [];
@@ -805,6 +853,11 @@ export class WarToaster extends WarElement {
     this.severityLabel = false;
     this.liveRegions = 'off';
     this.theme = 'auto';
+    this.progressDirection = 'drain';
+    this.progressAxis = 'inline';
+    this.writingMode = 'inherit';
+    this.textOrientation = 'mixed';
+    this.relativeTimeRefresh = 30000;
     this.themeTransition = false;
     this.liveUsed = false;
   }
@@ -851,6 +904,8 @@ export class WarToaster extends WarElement {
       doc.removeEventListener('keydown', key);
       clearInterval(this.ticker);
       this.ticker = undefined;
+      clearInterval(this.stampTicker);
+      this.stampTicker = undefined;
       doc.removeEventListener('visibilitychange', visibility);
       this.unbind();
     });
@@ -877,6 +932,7 @@ export class WarToaster extends WarElement {
       normalizeText: this.normalizeText,
       enterDuration: this.enterDuration,
       exitDuration: this.exitDuration,
+      locale: this.localize.locale,
       reducedMotion: this.reducedMotion,
       reducedMotionDurationMultiplier: this.reducedMotionDurationMultiplier,
     };
@@ -1000,6 +1056,18 @@ export class WarToaster extends WarElement {
     if (this.topLayer && this.showPopover && !this.matches(':popover-open')) {
       this.popover = 'manual';
       this.showPopover();
+    }
+    const stamped = (this.bound?.getSnapshot() ?? []).some(
+      (toast) => toast.showRelativeTime && toast.timestamp !== undefined,
+    );
+    if (stamped && this.stampTicker === undefined)
+      this.stampTicker = setInterval(
+        () => this.requestUpdate(),
+        Math.max(250, this.relativeTimeRefresh),
+      );
+    else if (!stamped && this.stampTicker !== undefined) {
+      clearInterval(this.stampTicker);
+      this.stampTicker = undefined;
     }
     const ticking =
       this.progress !== 'none' &&
@@ -1268,13 +1336,15 @@ export class WarToaster extends WarElement {
     const remaining = this.bound?.getRemaining(toast.id) ?? 0;
     const exact = (remaining / toast.duration) * 100;
     // Reduced motion: the countdown moves in 25% steps instead of smoothly.
-    const left = this.bound?.isReducedMotion()
+    const drained = this.bound?.isReducedMotion()
       ? Math.min(100, Math.ceil(exact / 25) * 25)
       : Math.round(exact);
+    const left = this.progressDirection === 'fill' ? 100 - drained : drained;
     return html`<span
       part="progress"
       aria-hidden="true"
       data-progress=${this.progress}
+      data-axis=${this.progressAxis === 'physical-ltr' ? 'physical' : nothing}
       ?data-paused=${toast.state === 'paused'}
       style=${
         this.progress === 'bar'
@@ -1329,8 +1399,31 @@ export class WarToaster extends WarElement {
   }
 
   private directions(): string[] {
-    if (this.swipeDirections) return this.swipeDirections.split(/\s+/);
     const rtl = this.matches(':dir(rtl)');
+    if (this.swipeDirections) {
+      // Logical names follow the writing direction; `toward-edge` is the nearest screen edge.
+      const toward = this.position.endsWith('start')
+        ? rtl
+          ? 'right'
+          : 'left'
+        : this.position.endsWith('end')
+          ? rtl
+            ? 'left'
+            : 'right'
+          : this.position.startsWith('top')
+            ? 'up'
+            : 'down';
+      const map: Record<string, string> = {
+        'inline-end': rtl ? 'left' : 'right',
+        'inline-start': rtl ? 'right' : 'left',
+        'toward-edge': toward,
+        none: '',
+      };
+      return this.swipeDirections
+        .split(/\s+/)
+        .map((token) => map[token] ?? token)
+        .filter(Boolean);
+    }
     if (this.position.endsWith('end')) return [rtl ? 'left' : 'right'];
     if (this.position.endsWith('start')) return [rtl ? 'right' : 'left'];
     return [this.position.startsWith('top') ? 'up' : 'down'];
@@ -1510,6 +1603,27 @@ export class WarToaster extends WarElement {
       : html`<span part="avatar" aria-hidden="true">${avatar}</span>`;
   }
 
+  private renderTimestamp(toast: WarToastSnapshot) {
+    if (!toast.showRelativeTime || toast.timestamp === undefined)
+      return nothing;
+    const now = Date.now();
+    return html`<time
+      part="timestamp"
+      datetime=${new Date(toast.timestamp).toISOString()}
+      title=${new Intl.DateTimeFormat(this.localize.locale, {
+        dateStyle: 'medium',
+        timeStyle: 'medium',
+      }).format(toast.timestamp)}
+      >${relativeTimeLabel(
+        toast.timestamp,
+        now,
+        this.localize.locale,
+        toast.relativeTimeStyle,
+        this.text('toastJustNow'),
+      )}</time
+    >`;
+  }
+
   private roleFor(toast: WarToastSnapshot): string {
     const politeness =
       toast.politeness ??
@@ -1539,6 +1653,7 @@ export class WarToaster extends WarElement {
       paused: toast.state === 'paused',
       ids,
       titleId: ids.title,
+      formatters: store.formatters,
       dismiss: (reason = 'user') => store.dismiss(toast.id, { reason }),
       update: (patch) => store.update(toast.id, patch),
       pauseTimer: () => store.pause(toast.id, 'api'),
@@ -1660,8 +1775,10 @@ export class WarToaster extends WarElement {
       ?data-headless=${headless}
       aria-labelledby=${toast.role ? `${toast.id}-title` : nothing}
       aria-describedby=${toast.role && toast.description ? `${toast.id}-desc` : nothing}
-      dir=${toast.dir ?? nothing}
+      dir=${toast.chromeDir ?? toast.dir ?? nothing}
       lang=${toast.lang ?? nothing}
+      data-writing-mode=${toast.writingMode && toast.writingMode !== 'inherit' ? toast.writingMode : nothing}
+      data-text-orientation=${toast.textOrientation ?? nothing}
       data-variant-style=${toast.variant ?? nothing}
       data-lines=${toast.lines ? Math.min(6, Math.max(1, Math.round(toast.lines))) : nothing}
       ?data-expanded=${this.expanded.has(toast.id)}
@@ -1702,11 +1819,27 @@ export class WarToaster extends WarElement {
     const names = this.classNames;
     return html`
       ${this.renderAvatar(toast)}
-      ${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}
-      <div class="body">
+      ${
+        icon
+          ? html`<span
+              part="icon"
+              aria-hidden="true"
+              ?data-mirror=${shouldMirrorIcon(
+                toast.iconMirror,
+                icon,
+                toast.iconDirectional,
+                (toast.chromeDir ?? toast.dir ?? this.localize.direction) ===
+                  'rtl',
+              )}
+              >${icon}</span
+            >`
+          : nothing
+      }
+      <div class="body" dir=${toast.contentDir ?? nothing}>
         ${toast.header ? html`<div part="header">${toast.header}</div>` : nothing}
         ${content ? html`<div part="content">${content}</div>` : this.renderText(toast)}
         ${content ? nothing : this.renderExtras(toast)}
+        ${this.renderTimestamp(toast)}
         ${toast.footer ? html`<div part="footer">${toast.footer}</div>` : nothing}
         ${this.renderInput(toast)}
         ${

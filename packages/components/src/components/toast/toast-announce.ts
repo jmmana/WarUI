@@ -205,7 +205,7 @@ export function captureAnnouncements(store: WarToasterStore): {
   const recorder = createAnnouncementRecorder(store);
   return {
     records: recorder.entries,
-    stopCapture: recorder.stop,
-    clear: recorder.clear,
+    stopCapture: () => recorder.stop(),
+    clear: () => recorder.clear(),
   };
 }
