@@ -53,9 +53,9 @@ import {
   stability,
   version,
   type SecurityReport,
-  type WarWarning,
-  type WarningLevel,
-  type WarningSuppression,
+  type WarWarning as WarBarChartWarning,
+  type WarningLevel as WarBarChartWarningLevel,
+  type WarningSuppression as WarBarChartWarningSuppression,
 } from './bar-chart-warnings.js';
 import {
   Morph,
@@ -63,7 +63,7 @@ import {
   markerPoly,
   morphing,
   type MorphShape,
-  type SeriesType,
+  type SeriesType as WarBarChartSeriesType,
 } from './bar-chart-morph.js';
 import {
   customModes,
@@ -96,13 +96,13 @@ import {
 import {
   runTransforms,
   thinRecords,
-  type ThinningStrategy,
+  type ThinningStrategy as WarBarChartThinningStrategy,
   typeCategories,
   validateRows,
   type DataIssue,
   type TransformResult,
   type WarBarChartSchema,
-  type TypedCategories,
+  type TypedCategories as WarBarChartTypedCategories,
   type WarBarChartTransform,
 } from './bar-chart-pipeline.js';
 import {
@@ -296,6 +296,13 @@ const json = {
   },
 };
 
+/** CSS results of a (nested) style group as one list. */
+function flatStyles(group: CSSResultGroup): CSSResultOrNative[] {
+  return Array.isArray(group)
+    ? group.flatMap((item) => flatStyles(item))
+    : [group];
+}
+
 /**
  * Bar and column chart drawn as SVG, with no chart library.
  * @tag war-bar-chart
@@ -357,7 +364,7 @@ const json = {
  * @fires war-layout-change - With `responsive`; detail is a `WarBarChartLayoutState`.
  * @csspart bar-selected - A selected bar.
  * @csspart bar-hovered - The bar under the pointer or focus.
- * @fires war-render-complete - After each render.
+ * The `war-render-complete` event fires after each render (exposed to wrappers through the `onRenderComplete` callback property).
  * @fires war-plugin-error - A plugin threw; detail has `id` and `error`.
  * @fires war-resize - The measured width changed; detail has `width`.
  * @cssprop --war-barchart-bar-fill - Fill of the first series.
@@ -403,13 +410,6 @@ const json = {
  * @csspart tooltip - The tooltip.
  * @cssprop --war-bar-chart-color-1 - Color of the first series; likewise up to 6.
  */
-/** CSS results of a (nested) style group as one list. */
-function flatStyles(group: CSSResultGroup): CSSResultOrNative[] {
-  return Array.isArray(group)
-    ? group.flatMap((item) => flatStyles(item))
-    : [group];
-}
-
 export class WarBarChart extends WarElement {
   static override properties = {
     plugins: { attribute: false },
@@ -779,11 +779,11 @@ export class WarBarChart extends WarElement {
   /** Ordered steps (filter, sort, topN, pivot, unpivot) applied before the chart reads the data. */
   declare transforms: WarBarChartTransform[] | undefined;
   /** `date` parses, sorts and formats the category field as dates. */
-  declare categoryType: TypedCategories['categoryType'];
+  declare categoryType: WarBarChartTypedCategories['categoryType'];
   /** Custom parser that overrides the built-in date parsing. */
-  declare categoryParse: TypedCategories['categoryParse'];
+  declare categoryParse: WarBarChartTypedCategories['categoryParse'];
   /** Pattern (YYYY, MM, DD, MMM) or function for date categories. */
-  declare categoryFormat: TypedCategories['categoryFormat'];
+  declare categoryFormat: WarBarChartTypedCategories['categoryFormat'];
   /** Reads and writes dates in UTC (default) or, when false, local time. */
   declare categoryUtc: boolean | undefined;
   /** Field types, required fields and a unique key to check the data against. */
@@ -805,11 +805,11 @@ export class WarBarChart extends WarElement {
     this.fetcher.abort();
   }
   /** Receives every warning; without it warnings go to the console. */
-  declare onWarning: ((warning: WarWarning) => void) | undefined;
+  declare onWarning: ((warning: WarBarChartWarning) => void) | undefined;
   /** `off`, `warn` (default) or `error`, which throws in development builds. */
-  declare warningLevel: WarningLevel | undefined;
+  declare warningLevel: WarBarChartWarningLevel | undefined;
   /** Warning codes to hide; each needs a reason. */
-  declare suppressWarnings: WarningSuppression[] | undefined;
+  declare suppressWarnings: WarBarChartWarningSuppression[] | undefined;
   /** Hides deprecation warnings; the aliases keep working. */
   declare silenceDeprecations: boolean;
   /** @deprecated Since 0.2.0, removed in 1.0.0. Use `cornerRadius`. */
@@ -846,7 +846,7 @@ export class WarBarChart extends WarElement {
   /** Last aggregation outcome. */
   private aggregation_state = '';
   /** What a merged run keeps: its `max`, its `min-max` pair or its `average`. */
-  declare thinningStrategy: ThinningStrategy | undefined;
+  declare thinningStrategy: WarBarChartThinningStrategy | undefined;
   /** Called after each render with its duration and drawn element count. */
   declare onRenderComplete:
     ((stats: { duration: number; elements: number }) => void) | undefined;
@@ -1587,6 +1587,11 @@ export class WarBarChart extends WarElement {
   /** Adds a value scale usable as `valueAxis.type`. */
   static registerScale = registerScale;
 
+  /** The element itself, so a React ref, Vue template ref or Angular directive reaches the same API. */
+  getInstance(): WarBarChart {
+    return this;
+  }
+
   /** Adds an interaction mode usable as `interaction.mode` or `tooltip.mode`. */
   static registerInteractionMode(name: string, fn: InteractionModeFn): void {
     customModes.set(name, fn);
@@ -1625,7 +1630,7 @@ export class WarBarChart extends WarElement {
         ? runMode(fn, context, (value) =>
             this.modeWarning(
               name!,
-              `returned ${typeof value === 'object' ? 'an invalid value' : String(value)}`,
+              `returned ${typeof value === 'string' || typeof value === 'number' ? String(value) : 'an invalid value'}`,
             ),
           )
         : [];
@@ -1661,7 +1666,7 @@ export class WarBarChart extends WarElement {
     key: WarBarChartAccessor;
     label?: string;
     /** `bar` (default), `line`, `area` or `scatter`; changing it morphs when `animation.morph` is on. */
-    type?: SeriesType;
+    type?: WarBarChartSeriesType;
     color?: string;
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
@@ -2509,7 +2514,7 @@ export class WarBarChart extends WarElement {
     };
   }
   private morph = new Morph();
-  private typesNow: SeriesType[] | undefined;
+  private typesNow: WarBarChartSeriesType[] | undefined;
 
   /** Starts the morph or crossfade for series whose `type` changed. */
   private checkMorph(): void {
@@ -4153,7 +4158,7 @@ export class WarBarChart extends WarElement {
         (value) =>
           this.modeWarning(
             String(modeNames(this.interaction?.mode).selection),
-            `returned ${typeof value === 'object' ? 'an invalid value' : String(value)}`,
+            `returned ${typeof value === 'string' || typeof value === 'number' ? String(value) : 'an invalid value'}`,
           ),
       );
       if (keys.length) {

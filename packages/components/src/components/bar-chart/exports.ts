@@ -88,3 +88,26 @@ export type {
   CellChartParams,
   CellChartRender,
 } from './bar-chart-cells.js';
+export type {
+  WarBarChartAggregation,
+  WarBarChartVirtualization,
+} from './bar-chart-aggregate.js';
+export type { WarBarChartBrush } from './bar-chart-brush.js';
+export type {
+  WarBarChartSchema,
+  WarBarChartTransform,
+} from './bar-chart-pipeline.js';
+export type { WarBarChartPdf } from './bar-chart-pdf.js';
+export type { WarBarChartPrint } from './bar-chart-print.js';
+export type { WarBarChartRemote } from './bar-chart-remote.js';
+export type { WarBarChartTouch } from './bar-chart-touch.js';
+export type { SeriesType as WarBarChartSeriesType } from './bar-chart-morph.js';
+export type {
+  ThinningStrategy as WarBarChartThinningStrategy,
+  TypedCategories as WarBarChartTypedCategories,
+} from './bar-chart-pipeline.js';
+export type {
+  WarWarning as WarBarChartWarning,
+  WarningLevel as WarBarChartWarningLevel,
+  WarningSuppression as WarBarChartWarningSuppression,
+} from './bar-chart-warnings.js';
