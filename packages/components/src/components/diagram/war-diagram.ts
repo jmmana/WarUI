@@ -4929,7 +4929,7 @@ export class WarDiagram extends WarElement {
         : choice === 'surface'
           ? view?.getComputedStyle(surface ?? this).getPropertyValue('background-color') || ''
           : (sanitizeDiagramPaint(choice) ?? '');
-    const fill = bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent'
+    const fill = bg && bg !== 'transparent' && !/[,/]\s*0\s*\)$/.test(bg)
       ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${escapeDiagramXml(bg)}"/>`
       : '';
     exportCounter += 1;
