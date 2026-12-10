@@ -161,6 +161,20 @@ export const buttonStyles: CSSResult = css`
     display: contents;
   }
 
+  /* An icon that is still loading keeps its final size, so nothing shifts. */
+  [part='icon'][data-icon-pending] {
+    inline-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    block-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
   [part='intent-icon'] {
     inline-size: var(
       --war-button-icon-size,
