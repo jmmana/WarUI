@@ -1,4 +1,8 @@
-import { codeViewExample, samples } from '../../lib/code-view-example.js';
+import {
+  codeViewExample,
+  logEvents,
+  samples,
+} from '../../lib/code-view-example.js';
 
 export default codeViewExample({
   featureId: 'CODEV-A15-F05',
@@ -12,4 +16,12 @@ export default codeViewExample({
     ['format-toggle', true],
     ['copy-source', 'raw'],
   ],
+  configure(view, target) {
+    logEvents(
+      view,
+      target,
+      ['war-code-view-copy'],
+      (n, d) => `copy event: source ${(d as { source: string }).source}`,
+    );
+  },
 });
