@@ -40,6 +40,11 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-timeline': { property: 'value', event: 'war-value-change' },
 };
 
+/** Elements whose class lives in a module that does not load all of the element. */
+const registrationOverrides: Readonly<Record<string, string>> = {
+  'war-gauge': 'components/gauge/war-gauge',
+};
+
 export interface ElementModel {
   model?: TwoWayModel;
   name: string;
@@ -194,7 +199,7 @@ export function readElements(manifest: Manifest): ElementModel[] {
           ...(twoWayModels[tag] ? { model: twoWayModels[tag] } : {}),
           ...(module.path?.startsWith('src/components/')
             ? {
-                registration: `@warlockcode/warui/${module.path.slice(4).replace(/\.ts$/, '')}`,
+                registration: `@warlockcode/warui/${registrationOverrides[tag] ?? module.path.slice(4).replace(/\.ts$/, '')}`,
               }
             : {}),
           ...(tag === 'war-empty-state'
