@@ -42,6 +42,8 @@ import {
 import { THEME_OPTIONS, parseTheme, serializeTheme } from './heatmap-theme.js';
 import type { CrunchJob, CrunchTask } from './heatmap-crunch.js';
 import type { TileLoader, TileManager } from './heatmap-tiles.js';
+/** Loads one tile of a tiled heatmap. */
+export type WarHeatmapTileLoader = TileLoader;
 
 export type WarHeatmapVariant =
   | 'matrix'
@@ -235,7 +237,7 @@ export class WarHeatmap extends WarChartElement {
   /** Calendar for month and week labels (`islamic`, `persian`, `buddhist`, `japanese`); dates stay absolute. */
   declare calendarSystem: string;
   /** Loads the values of a tile; only tiles near the viewport are requested. `rows` and `columns` give the extent. */
-  declare tileLoader: TileLoader | undefined;
+  declare tileLoader: WarHeatmapTileLoader | undefined;
   declare tileSize: number;
   /** `svg`, `canvas` or `auto` (canvas above `autoThreshold` cells). Canvas paints rectangular cells. */
   declare renderer: 'auto' | 'svg' | 'canvas';
