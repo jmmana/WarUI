@@ -123,6 +123,7 @@ type NativeElement = HTMLElement & {
   iconGap?: string | undefined;
   iconMirror?: boolean;
   iconStates?: Record<string, string> | undefined;
+  iconLoader?: ((name: string) => Promise<string>) | undefined;
   iconPressed?: string | undefined;
   descriptionPlacement?: 'below' | 'hidden' | undefined;
   describeDescription?: boolean;
@@ -455,6 +456,11 @@ export const WarButton = defineComponent({
     iconMirror: { type: Boolean, default: undefined },
     iconStates: {
       type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    iconLoader: {
+      type: null as unknown as PropType<
+        ((name: string) => Promise<string>) | undefined
+      >,
     },
     iconPressed: { type: null as unknown as PropType<string | undefined> },
     descriptionPlacement: {
@@ -858,6 +864,7 @@ export const WarButton = defineComponent({
         if (props.iconGap !== undefined) node.iconGap = props.iconGap;
         if (props.iconMirror !== undefined) node.iconMirror = props.iconMirror;
         if (props.iconStates !== undefined) node.iconStates = props.iconStates;
+        if (props.iconLoader !== undefined) node.iconLoader = props.iconLoader;
         if (props.iconPressed !== undefined)
           node.iconPressed = props.iconPressed;
         if (props.descriptionPlacement !== undefined)
