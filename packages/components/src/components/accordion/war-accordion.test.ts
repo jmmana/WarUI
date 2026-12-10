@@ -306,3 +306,85 @@ describe('war-accordion keyboard and read-only', () => {
     });
   });
 });
+
+describe('war-accordion state, guard and loading', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    sessionStorage.clear();
+  });
+
+  it('reports state, bulk results and errors', async () => {
+    const element = await mount('expand-mode="multiple"');
+    const errors: string[] = [];
+    element.on('error', (e) =>
+      errors.push((e.detail as { code: string }).code),
+    );
+    element.addEventListener('war-before-expand', (e) => {
+      if ((e as CustomEvent<{ value: string }>).detail.value === 'v1')
+        e.preventDefault();
+    });
+    const result = element.expandAll();
+    expect(result).toEqual({ changed: ['v0', 'v2'], blocked: ['v1'] });
+    expect(element.getState().expanded).toEqual(['v0', 'v2']);
+    expect(element.open('zzz').code).toBe('item-not-found');
+    expect(errors).toEqual(['item-not-found']);
+    element.setState(['v1'], { silent: true });
+    expect(element.getExpanded()).toEqual(['v1']);
+    expect(element.toJSON().items).toHaveLength(3);
+  });
+
+  it('waits for an asynchronous guard', async () => {
+    const element = await mount();
+    let allow!: (value: boolean) => void;
+    element.guard = () => new Promise<boolean>((resolve) => (allow = resolve));
+    expect(element.open('v1').status).toBe('pending');
+    expect(element.getItems()[1]!.pending).toBe(true);
+    allow(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(element.getExpanded()).toEqual(['v1']);
+  });
+
+  it('persists and restores open values, and moves items', async () => {
+    const element = await mount('persist-key="k" persist-storage="session"');
+    element.open('v2');
+    expect(sessionStorage.getItem('k')).toBe('["v2"]');
+    expect(element.move('v2', 0).status).toBe('unchanged');
+    expect(element.getItems().map((item) => item.value)).toEqual([
+      'v2',
+      'v0',
+      'v1',
+    ]);
+    document.body.innerHTML = '';
+    const again = await mount('persist-key="k" persist-storage="session"');
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(again.getExpanded()).toEqual(['v2']);
+  });
+
+  it('loads lazily, retries and sanitizes', async () => {
+    const element = await mount('', 1);
+    const item = element.getItems()[0]!;
+    let calls = 0;
+    item.loader = () =>
+      ++calls === 1
+        ? Promise.reject(new Error('x'))
+        : Promise.resolve('Loaded');
+    item.mount = 'unmount';
+    element.open('v0');
+    await settle(element);
+    await new Promise((resolve) => setTimeout(resolve));
+    await item.updateComplete;
+    expect(item.shadowRoot!.querySelector('[role="alert"]')).not.toBeNull();
+    item.retry();
+    await new Promise((resolve) => setTimeout(resolve));
+    await item.updateComplete;
+    expect(item.shadowRoot!.textContent).toContain('Loaded');
+    item.loader = undefined;
+    item.loadState = 'idle';
+    item.contentHtml = '<p onclick="x()">ok</p><script>bad()</script>';
+    await item.updateComplete;
+    const panel = item.shadowRoot!.querySelector('.panel')!;
+    expect(panel.querySelector('script')).toBeNull();
+    expect(panel.querySelector('p')!.hasAttribute('onclick')).toBe(false);
+  });
+});

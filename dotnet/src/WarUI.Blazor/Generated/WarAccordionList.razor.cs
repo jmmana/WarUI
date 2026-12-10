@@ -31,6 +31,14 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? FooterField { get; set; }
     [Parameter] public string? ExpandedField { get; set; }
     [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public bool? HashSync { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public JsonElement? Persistence { get; set; }
+    [Parameter] public JsonElement? Guard { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? SkeletonCount { get; set; }
     [Parameter] public bool? Searchable { get; set; }
     [Parameter] public string? SearchQuery { get; set; }
     [Parameter] public string? SearchPlaceholder { get; set; }
@@ -83,6 +91,12 @@ public partial class WarAccordionList : IAsyncDisposable
         ["footer-field"] = FooterField,
         ["expanded-field"] = ExpandedField,
         ["empty-text"] = EmptyText,
+        ["children-field"] = ChildrenField,
+        ["hash-sync"] = HashSync,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["loading"] = Loading,
+        ["skeleton-count"] = SkeletonCount,
         ["searchable"] = Searchable,
         ["search-query"] = SearchQuery,
         ["search-placeholder"] = SearchPlaceholder,
@@ -142,6 +156,14 @@ public partial class WarAccordionList : IAsyncDisposable
             ["footerField"] = FooterField,
             ["expandedField"] = ExpandedField,
             ["emptyText"] = EmptyText,
+            ["childrenField"] = ChildrenField,
+            ["hashSync"] = HashSync,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["persistence"] = Persistence,
+            ["guard"] = Guard,
+            ["loading"] = Loading,
+            ["skeletonCount"] = SkeletonCount,
             ["searchable"] = Searchable,
             ["searchQuery"] = SearchQuery,
             ["searchPlaceholder"] = SearchPlaceholder,

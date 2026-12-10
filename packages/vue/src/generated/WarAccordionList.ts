@@ -3,8 +3,10 @@ import type {
   WarAccordionAutoExpand,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
+  WarAccordionGuard,
   WarAccordionItem,
   WarAccordionMatchMode,
+  WarAccordionPersistence,
   WarAccordionSearchScope,
 } from '@warlockcode/warui';
 import {
@@ -31,6 +33,14 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  childrenField?: string;
+  hashSync?: boolean;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
   searchable?: boolean;
   searchQuery?: string;
   searchPlaceholder?: string;
@@ -100,6 +110,16 @@ export const WarAccordionList = defineComponent({
     footerField: String,
     expandedField: String,
     emptyText: String,
+    childrenField: String,
+    hashSync: { type: Boolean, default: undefined },
+    persistKey: String,
+    persistStorage: { type: null as unknown as PropType<'local' | 'session'> },
+    persistence: {
+      type: null as unknown as PropType<WarAccordionPersistence | undefined>,
+    },
+    guard: { type: null as unknown as PropType<WarAccordionGuard | undefined> },
+    loading: { type: Boolean, default: undefined },
+    skeletonCount: Number,
     searchable: { type: Boolean, default: undefined },
     searchQuery: String,
     searchPlaceholder: String,
@@ -198,6 +218,18 @@ export const WarAccordionList = defineComponent({
         if (props.expandedField !== undefined)
           node.expandedField = props.expandedField;
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.childrenField !== undefined)
+          node.childrenField = props.childrenField;
+        if (props.hashSync !== undefined) node.hashSync = props.hashSync;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistStorage !== undefined)
+          node.persistStorage = props.persistStorage;
+        if (props.persistence !== undefined)
+          node.persistence = props.persistence;
+        if (props.guard !== undefined) node.guard = props.guard;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.skeletonCount !== undefined)
+          node.skeletonCount = props.skeletonCount;
         if (props.searchable !== undefined) node.searchable = props.searchable;
         if (props.searchQuery !== undefined)
           node.searchQuery = props.searchQuery;

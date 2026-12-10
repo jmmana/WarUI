@@ -4,8 +4,10 @@ import type {
   WarAccordionAutoExpand,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
+  WarAccordionGuard,
   WarAccordionItem,
   WarAccordionMatchMode,
+  WarAccordionPersistence,
   WarAccordionSearchScope,
 } from '@warlockcode/warui';
 import {
@@ -34,6 +36,14 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  childrenField?: string;
+  hashSync?: boolean;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
   searchable?: boolean;
   searchQuery?: string;
   searchPlaceholder?: string;
@@ -89,6 +99,14 @@ export interface WarAccordionListProps extends Omit<
   | 'footerField'
   | 'expandedField'
   | 'emptyText'
+  | 'childrenField'
+  | 'hashSync'
+  | 'persistKey'
+  | 'persistStorage'
+  | 'persistence'
+  | 'guard'
+  | 'loading'
+  | 'skeletonCount'
   | 'searchable'
   | 'searchQuery'
   | 'searchPlaceholder'
@@ -142,6 +160,14 @@ export interface WarAccordionListProps extends Omit<
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  childrenField?: string;
+  hashSync?: boolean;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
   searchable?: boolean;
   searchQuery?: string;
   searchPlaceholder?: string;
@@ -205,6 +231,14 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       footerField,
       expandedField,
       emptyText,
+      childrenField,
+      hashSync,
+      persistKey,
+      persistStorage,
+      persistence,
+      guard,
+      loading,
+      skeletonCount,
       searchable,
       searchQuery,
       searchPlaceholder,
@@ -268,6 +302,14 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (footerField !== undefined) node.footerField = footerField;
       if (expandedField !== undefined) node.expandedField = expandedField;
       if (emptyText !== undefined) node.emptyText = emptyText;
+      if (childrenField !== undefined) node.childrenField = childrenField;
+      if (hashSync !== undefined) node.hashSync = hashSync;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistStorage !== undefined) node.persistStorage = persistStorage;
+      if (persistence !== undefined) node.persistence = persistence;
+      if (guard !== undefined) node.guard = guard;
+      if (loading !== undefined) node.loading = loading;
+      if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
       if (searchable !== undefined) node.searchable = searchable;
       if (searchQuery !== undefined) node.searchQuery = searchQuery;
       if (searchPlaceholder !== undefined)

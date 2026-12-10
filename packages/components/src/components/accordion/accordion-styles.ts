@@ -4,6 +4,31 @@ export const accordionStyles = css`
   :host {
     display: block;
   }
+  .skeleton {
+    block-size: 2.75rem;
+    margin-block-end: var(--war-space-2xs);
+    border-radius: var(--war-radius-sm);
+    background: var(--war-color-surface-subtle);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .empty,
   .no-results {
     padding: var(--war-space-md);
@@ -128,6 +153,38 @@ export const accordionItemStyles = css`
   }
   .panel[hidden] {
     display: none;
+  }
+  .spinner,
+  .error {
+    display: flex;
+    align-items: center;
+    gap: var(--war-space-sm);
+  }
+  .ring {
+    inline-size: var(--war-spinner-size, 1rem);
+    block-size: var(--war-spinner-size, 1rem);
+    border: 2px solid var(--war-color-border);
+    border-block-start-color: var(--war-color-primary);
+    border-radius: var(--war-radius-full);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ring {
+      animation-duration: 3s;
+    }
+  }
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .footer {
     display: flex;
