@@ -239,6 +239,7 @@ import type {
   WarBarChartInteraction,
   WarBarChartLegendItem,
   WarBarChartCategoryAxis,
+  WarBarChartCsvOptions,
   WarBarChartDataLabels,
   WarBarChartLabelStyle,
   WarBarChartStackLabels,
@@ -1975,6 +1976,40 @@ export class WarBarChart extends WarElement {
   toCSV(): string {
     return toCsv(this.header(), this.exportRows(), this.exportOptions);
   }
+  /** CSV with locale numbers, an automatic delimiter and translated headers. */
+  exportCSV(options: WarBarChartCsvOptions = {}): string {
+    const locale = this.tongue || undefined;
+    const decimal =
+      new Intl.NumberFormat(locale)
+        .formatToParts(1.5)
+        .find((p) => p.type === 'decimal')?.value ?? '.';
+    const wanted = options.delimiter ?? 'auto';
+    const delimiter =
+      wanted === 'auto'
+        ? decimal === ','
+          ? ';'
+          : (this.exportOptions?.delimiter ?? ',')
+        : wanted === 'tab'
+          ? '\t'
+          : wanted;
+    const header = options.translateHeaders
+      ? this.header().map((name) => {
+          const found = this.text(`header.${name}`);
+          return found === `header.${name}` ? name : found;
+        })
+      : this.header();
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
+    return toCsv(header, this.exportRows(), {
+      ...this.exportOptions,
+      delimiter,
+      ...(options.localeNumbers
+        ? {
+            numberFormatter: (value: number) => format.format(value),
+            valueFormatter: undefined,
+          }
+        : {}),
+    });
+  }
   /** JSON of the processed data. */
   toJSONText(): string {
     return toJsonText(this.header(), this.exportRows());
@@ -2584,7 +2619,7 @@ export class WarBarChart extends WarElement {
   }
   /** An image in another theme, leaving the chart on screen as it is. */
   exportImage(
-    format: 'png' | 'svg',
+    format: 'png' | 'svg' = 'png',
     options: { theme?: 'light' | 'dark' | 'high-contrast' } = {},
   ): Promise<Blob> {
     const own = this.dataset.warTheme;

@@ -9,6 +9,10 @@ export function toCsv(
   const delimiter = options.delimiter ?? ',';
   const cell = (value: unknown) => {
     if (value === null || value === undefined) return '';
+    if (typeof value === 'number' && options.numberFormatter) {
+      const text = options.numberFormatter(value);
+      return text.includes(delimiter) ? `"${text}"` : text;
+    }
     let text = typeof value === 'number' ? String(value) : `${value as string}`;
     // A leading =, +, - or @ would run as a formula in a spreadsheet.
     if (

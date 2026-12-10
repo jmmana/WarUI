@@ -657,6 +657,16 @@ export type WarBarChartMessages = Record<
   string | Partial<Record<Intl.LDMLPluralRule, string>>
 >;
 
+/** Options of `exportCSV()`. */
+export interface WarBarChartCsvOptions {
+  /** Writes numbers with the chart locale. Default false: raw numbers are safest. */
+  localeNumbers?: boolean;
+  /** `auto` uses `;` when the locale decimal separator is a comma. Default `auto`. */
+  delimiter?: 'auto' | string;
+  /** Headers come from the message catalog (`header.<name>`). */
+  translateHeaders?: boolean;
+}
+
 export interface WarBarChartExport {
   /** False leaves reference lines and annotations out of images. */
   includeAnnotations?: boolean;
@@ -682,6 +692,8 @@ export interface WarBarChartExport {
   /** `visible` exports the zoomed window. Default `all`. */
   scope?: 'all' | 'visible';
   delimiter?: string;
+  /** Writes numbers with this function, for locale numbers. Raw numbers by default. */
+  numberFormatter?: (value: number) => string;
   bom?: boolean;
   escapeFormulas?: boolean;
   /** Text of each value in CSV files. */
