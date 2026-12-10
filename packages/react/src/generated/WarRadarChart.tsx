@@ -26,6 +26,11 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  avoidOverlap?: boolean;
+  axisPriority?: Record<string, number> | undefined;
+  zoom?: number;
+  pan?: [number, number];
+  zoomControls?: boolean;
   indicators?: WarRadarChartIndicator[] | undefined;
   series?: WarRadarChartSeries[] | undefined;
   preset?: string;
@@ -108,6 +113,11 @@ type NativeElement = HTMLElement & {
 
 export interface WarRadarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'avoidOverlap'
+  | 'axisPriority'
+  | 'zoom'
+  | 'pan'
+  | 'zoomControls'
   | 'indicators'
   | 'series'
   | 'preset'
@@ -200,6 +210,11 @@ export interface WarRadarChartProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
+  avoidOverlap?: boolean;
+  axisPriority?: Record<string, number> | undefined;
+  zoom?: number;
+  pan?: [number, number];
+  zoomControls?: boolean;
   indicators?: WarRadarChartIndicator[] | undefined;
   series?: WarRadarChartSeries[] | undefined;
   preset?: string;
@@ -296,6 +311,11 @@ export interface WarRadarChartProps extends Omit<
 export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
   function WarRadarChart(
     {
+      avoidOverlap,
+      axisPriority,
+      zoom,
+      pan,
+      zoomControls,
       indicators,
       series,
       preset,
@@ -398,6 +418,11 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (avoidOverlap !== undefined) node.avoidOverlap = avoidOverlap;
+      if (axisPriority !== undefined) node.axisPriority = axisPriority;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (pan !== undefined) node.pan = pan;
+      if (zoomControls !== undefined) node.zoomControls = zoomControls;
       if (indicators !== undefined) node.indicators = indicators;
       if (series !== undefined) node.series = series;
       if (preset !== undefined) node.preset = preset;
