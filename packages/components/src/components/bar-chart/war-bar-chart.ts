@@ -57,6 +57,7 @@ import {
   type WarningLevel,
   type WarningSuppression,
 } from './bar-chart-warnings.js';
+import { exportCsvLarge } from './bar-chart-bigexport.js';
 import { buildPdf, rasterise, type WarBarChartPdf } from './bar-chart-pdf.js';
 import {
   autoRows,
@@ -362,6 +363,8 @@ const json = {
  * @fires war-threshold-change - Detail has `id` and `value`, while a threshold moves.
  * @fires war-threshold-change-end - Detail has `id` and `value`, once per gesture.
  * @fires war-focused-index-change - Detail has `index`, `series`, `category`, `key` and `previous`.
+ * @fires war-export-progress - Detail has `exportId`, `loaded`, `total` and `phase`.
+ * @fires war-export-cancel - Detail has `exportId`.
  * @fires war-viewport-change - Detail has `previous` and `viewport`.
  * @fires war-before-drill-down - Cancel to stay on the level.
  * @fires war-drill-down - Detail has `datum`, `category` and `depth`.
@@ -2259,6 +2262,41 @@ export class WarBarChart extends WarElement {
     return new Blob([bytes as BlobPart], { type: 'application/pdf' });
   }
 
+  private exports = new Map<string, AbortController>();
+  private exportSerial = 0;
+  /**
+   * Starts a large CSV export that serialises in chunks (or in a worker with
+   * `export.useWorker`), reports `export-progress` and can be cancelled.
+   */
+  startExport(): { exportId: string; result: Promise<Blob> } {
+    const exportId = `export-${++this.exportSerial}`;
+    const controller = new AbortController();
+    this.exports.set(exportId, controller);
+    const result = exportCsvLarge({
+      exportId,
+      header: this.header(),
+      rows: this.exportRows(),
+      options: this.exportOptions ?? {},
+      signal: controller.signal,
+      workerUrl: this.exportOptions?.workerUrl,
+      onProgress: (progress) => this.emit('export-progress', progress),
+    })
+      .then(({ blob }) => blob)
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) this.emit('export-cancel', { exportId });
+        else this.emit('export-error', { format: 'csv', error: String(error) });
+        throw error;
+      })
+      .finally(() => this.exports.delete(exportId));
+    return { exportId, result };
+  }
+  /** Stops a running export; it settles with an AbortError and fires `export-cancel`. */
+  cancelExport(exportId: string): boolean {
+    const controller = this.exports.get(exportId);
+    if (!controller) return false;
+    controller.abort();
+    return true;
+  }
   /** What each export can do here, with the reason for any gap. */
   exportCapabilities(): Record<
     string,
