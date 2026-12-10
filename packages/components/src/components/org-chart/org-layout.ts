@@ -26,6 +26,8 @@ export interface OrgLayoutOptions {
   size: (node: WarOrgChartNode) => { width: number; height: number };
   kids: (node: WarOrgChartNode) => WarOrgChartNode[];
   padding: number;
+  /** Place the levels on rings around the root instead of in rows. */
+  radial?: boolean;
 }
 
 export interface OrgLayout {
@@ -167,7 +169,44 @@ export function layoutOrgChart(
       stacked: slot.stacked,
     };
   });
+  if (o.radial) return radialize(placed, all, levels, o);
   return { placed, width, height };
+}
+
+/** Moves a laid-out tree onto rings: the level is the radius, the cross position is the angle. */
+function radialize(
+  placed: WarOrgChartPlaced[],
+  slots: Slot[],
+  levels: number[],
+  o: OrgLayoutOptions,
+): OrgLayout {
+  const vertical =
+    o.orientation === 'top-down' || o.orientation === 'bottom-up';
+  const centre = (p: WarOrgChartPlaced): number =>
+    vertical ? p.x + p.width / 2 : p.y + p.height / 2;
+  const crossStart = Math.min(...placed.map(centre));
+  const crossEnd = Math.max(...placed.map(centre));
+  const spread = Math.max(1, crossEnd - crossStart);
+  const ring =
+    Math.max(...placed.map((p) => Math.max(p.width, p.height))) + o.levelGap;
+  const depth = levels.length - 1;
+  const radius = Math.max(0, depth) * ring;
+  const size = (radius + ring / 2) * 2 + o.padding * 2;
+  const mid = size / 2;
+  const moved = placed.map((p, i) => {
+    const level = slots[i]!.level;
+    const angle =
+      ((centre(p) - crossStart) / spread) *
+      (Math.PI * 2 * (1 - 1 / (placed.length + 1)));
+    const r = level * ring;
+    return {
+      ...p,
+      stacked: false,
+      x: mid + r * Math.cos(angle) - p.width / 2,
+      y: mid + r * Math.sin(angle) - p.height / 2,
+    };
+  });
+  return { placed: moved, width: size, height: size };
 }
 
 /** Path of the connector between a parent and one child. */
@@ -210,4 +249,73 @@ export function connectorPath(
   return style === 'curve'
     ? `M${ax} ${ay}C${mid} ${ay} ${mid} ${by} ${bx} ${by}`
     : `M${ax} ${ay}H${mid}V${by}H${bx}`;
+}
+
+export type WarOrgChartPaper = 'a4' | 'a3' | 'letter' | 'legal';
+
+/** Paper sizes in CSS pixels at 96 dpi, portrait. */
+const PAPER: Record<WarOrgChartPaper, [number, number]> = {
+  a4: [794, 1123],
+  a3: [1123, 1587],
+  letter: [816, 1056],
+  legal: [816, 1344],
+};
+
+export interface WarOrgChartPage {
+  column: number;
+  row: number;
+  /** Chart area printed on this page. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Splits a chart of `width` by `height` pixels over pages. Neighbouring pages
+ * overlap by `overlap` pixels so a printed poster can be aligned; with
+ * `fit` the whole chart goes on one page.
+ */
+export function printPages(
+  chart: { width: number; height: number },
+  options: {
+    paper?: WarOrgChartPaper;
+    landscape?: boolean;
+    margin?: number;
+    overlap?: number;
+    fit?: boolean;
+  } = {},
+): WarOrgChartPage[] {
+  const [short, long] = PAPER[options.paper ?? 'a4'];
+  const margin = options.margin ?? 24;
+  const overlap = options.overlap ?? 16;
+  const pageWidth = (options.landscape === false ? short : long) - margin * 2;
+  const pageHeight = (options.landscape === false ? long : short) - margin * 2;
+  if (options.fit)
+    return [
+      {
+        column: 0,
+        row: 0,
+        x: 0,
+        y: 0,
+        width: chart.width,
+        height: chart.height,
+      },
+    ];
+  const stepX = Math.max(1, pageWidth - overlap);
+  const stepY = Math.max(1, pageHeight - overlap);
+  const columns = Math.max(1, Math.ceil((chart.width - overlap) / stepX));
+  const rows = Math.max(1, Math.ceil((chart.height - overlap) / stepY));
+  const pages: WarOrgChartPage[] = [];
+  for (let row = 0; row < rows; row += 1)
+    for (let column = 0; column < columns; column += 1)
+      pages.push({
+        column,
+        row,
+        x: column * stepX,
+        y: row * stepY,
+        width: Math.min(pageWidth, chart.width - column * stepX),
+        height: Math.min(pageHeight, chart.height - row * stepY),
+      });
+  return pages;
 }

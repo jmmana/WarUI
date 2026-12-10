@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { Example } from './examples.js';
 import { pieExamples } from './pie-chart-demos.js';
+import { funnelExamples } from './funnel-chart-demos.js';
+import { radarExamples } from './radar-chart-demos.js';
 import { sunburstExamples } from './sunburst-demos.js';
+import { treemapExamples } from './treemap-demos.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -29,6 +32,9 @@ async function open(id: string, values: Record<string, string | boolean> = {}) {
 describe.each([
   ['pie', pieExamples],
   ['sunburst', sunburstExamples],
+  ['treemap', treemapExamples],
+  ['funnel', funnelExamples],
+  ['radar', radarExamples],
 ])('shared chart examples on the %s chart', (_name, examples) => {
   beforeEach(() => {
     pieExamples_ = examples;

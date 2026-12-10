@@ -20,6 +20,7 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerYearRange,
@@ -175,6 +176,22 @@ type NativeElement = HTMLElement & {
     ((quarter: number, wall: number) => string) | undefined;
   decadeLabelFormatter?: ((startYear: number) => string) | undefined;
   secondStep?: number;
+  hourStep?: number;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number;
+  stepRounding?: WarDateTimePickerStepRounding;
+  showNowButton?: boolean | undefined;
+  nowLabel?: string | undefined;
+  nowRounding?: 'none' | 'step';
+  timeView?: 'columns' | 'list';
+  listInterval?: number;
+  listStart?: string | undefined;
+  listEnd?: string | undefined;
+  durationFrom?: string | undefined;
+  timePanelPosition?: 'start' | 'end';
+  showChips?: boolean | undefined;
+  chipLimit?: number | undefined;
+  chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
@@ -494,6 +511,22 @@ export interface WarDateTimePickerProps extends Omit<
   | 'quarterLabelFormatter'
   | 'decadeLabelFormatter'
   | 'secondStep'
+  | 'hourStep'
+  | 'showMilliseconds'
+  | 'millisecondStep'
+  | 'stepRounding'
+  | 'showNowButton'
+  | 'nowLabel'
+  | 'nowRounding'
+  | 'timeView'
+  | 'listInterval'
+  | 'listStart'
+  | 'listEnd'
+  | 'durationFrom'
+  | 'timePanelPosition'
+  | 'showChips'
+  | 'chipLimit'
+  | 'chipText'
   | 'autoAdvanceToTime'
   | 'showInput'
   | 'mobilePresentation'
@@ -829,6 +862,22 @@ export interface WarDateTimePickerProps extends Omit<
     ((quarter: number, wall: number) => string) | undefined;
   decadeLabelFormatter?: ((startYear: number) => string) | undefined;
   secondStep?: number;
+  hourStep?: number;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number;
+  stepRounding?: WarDateTimePickerStepRounding;
+  showNowButton?: boolean | undefined;
+  nowLabel?: string | undefined;
+  nowRounding?: 'none' | 'step';
+  timeView?: 'columns' | 'list';
+  listInterval?: number;
+  listStart?: string | undefined;
+  listEnd?: string | undefined;
+  durationFrom?: string | undefined;
+  timePanelPosition?: 'start' | 'end';
+  showChips?: boolean | undefined;
+  chipLimit?: number | undefined;
+  chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
@@ -1213,6 +1262,22 @@ export const WarDateTimePicker = forwardRef<
     quarterLabelFormatter,
     decadeLabelFormatter,
     secondStep,
+    hourStep,
+    showMilliseconds,
+    millisecondStep,
+    stepRounding,
+    showNowButton,
+    nowLabel,
+    nowRounding,
+    timeView,
+    listInterval,
+    listStart,
+    listEnd,
+    durationFrom,
+    timePanelPosition,
+    showChips,
+    chipLimit,
+    chipText,
     autoAdvanceToTime,
     showInput,
     mobilePresentation,
@@ -1549,6 +1614,24 @@ export const WarDateTimePicker = forwardRef<
     if (decadeLabelFormatter !== undefined)
       node.decadeLabelFormatter = decadeLabelFormatter;
     if (secondStep !== undefined) node.secondStep = secondStep;
+    if (hourStep !== undefined) node.hourStep = hourStep;
+    if (showMilliseconds !== undefined)
+      node.showMilliseconds = showMilliseconds;
+    if (millisecondStep !== undefined) node.millisecondStep = millisecondStep;
+    if (stepRounding !== undefined) node.stepRounding = stepRounding;
+    if (showNowButton !== undefined) node.showNowButton = showNowButton;
+    if (nowLabel !== undefined) node.nowLabel = nowLabel;
+    if (nowRounding !== undefined) node.nowRounding = nowRounding;
+    if (timeView !== undefined) node.timeView = timeView;
+    if (listInterval !== undefined) node.listInterval = listInterval;
+    if (listStart !== undefined) node.listStart = listStart;
+    if (listEnd !== undefined) node.listEnd = listEnd;
+    if (durationFrom !== undefined) node.durationFrom = durationFrom;
+    if (timePanelPosition !== undefined)
+      node.timePanelPosition = timePanelPosition;
+    if (showChips !== undefined) node.showChips = showChips;
+    if (chipLimit !== undefined) node.chipLimit = chipLimit;
+    if (chipText !== undefined) node.chipText = chipText;
     if (autoAdvanceToTime !== undefined)
       node.autoAdvanceToTime = autoAdvanceToTime;
     if (showInput !== undefined) node.showInput = showInput;

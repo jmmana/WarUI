@@ -104,6 +104,12 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? SearchAutoFocusMatch { get; set; }
     [Parameter] public JsonElement? Theme { get; set; }
     [Parameter] public bool? ThemeTransition { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public bool? ShowMessageKeys { get; set; }
+    [Parameter] public JsonElement? TextDirection { get; set; }
     [Parameter] public bool? A11yEnabled { get; set; }
     [Parameter] public string? A11yEntryNode { get; set; }
     [Parameter] public bool? A11yRememberLastFocus { get; set; }
@@ -215,6 +221,8 @@ public partial class WarDiagram : IAsyncDisposable
         ["search-wrap"] = SearchWrapAround,
         ["search-auto-focus"] = SearchAutoFocusMatch,
         ["theme-transition"] = ThemeTransition,
+        ["locale"] = Locale,
+        ["show-message-keys"] = ShowMessageKeys,
         ["a11y"] = A11yEnabled,
         ["a11y-entry-node"] = A11yEntryNode,
         ["a11y-remember-last-focus"] = A11yRememberLastFocus,
@@ -341,6 +349,12 @@ public partial class WarDiagram : IAsyncDisposable
             ["searchAutoFocusMatch"] = SearchAutoFocusMatch,
             ["theme"] = Theme,
             ["themeTransition"] = ThemeTransition,
+            ["animation"] = Animation,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["fallbackLocales"] = FallbackLocales,
+            ["showMessageKeys"] = ShowMessageKeys,
+            ["textDirection"] = TextDirection,
             ["a11yEnabled"] = A11yEnabled,
             ["a11yEntryNode"] = A11yEntryNode,
             ["a11yRememberLastFocus"] = A11yRememberLastFocus,
