@@ -4,7 +4,7 @@ import { tokenStyles } from './code-view-theme.js';
 
 const tokenRules = codeView.tokenCategories
   .map((cat) => {
-    const s = tokenStyles[cat]!;
+    const s = tokenStyles[cat];
     return `.t-${cat}{color:var(--war-code-view-token-${cat},var(--war-color-${s.role}));${
       s.weight
         ? `font-weight:var(--war-code-view-token-${cat}-weight,${s.weight});`

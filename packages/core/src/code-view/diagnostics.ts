@@ -74,10 +74,10 @@ export function normalizeDiagnostics(
       endLine,
       endColumn,
       severity,
-      message: String(d.message ?? '').slice(0, 500),
-      ...(d.code !== undefined ? { code: String(d.code).slice(0, 64) } : {}),
+      message: asText(d.message).slice(0, 500),
+      ...(d.code !== undefined ? { code: asText(d.code).slice(0, 64) } : {}),
       ...(d.source !== undefined
-        ? { source: String(d.source).slice(0, 64) }
+        ? { source: asText(d.source).slice(0, 64) }
         : {}),
     });
   }
@@ -104,4 +104,9 @@ export function summarizeDiagnostics(
     else if (d.severity === 'warning') s.warnings++;
     else s.infos++;
   return s;
+}
+
+
+function asText(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
