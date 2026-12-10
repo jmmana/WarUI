@@ -242,3 +242,9 @@ export {
   type WarToastKeyframes,
   type WarToastTransitionDefinition,
 } from './toast-transitions.js';
+export {
+  isFullyObscured,
+  obscureShift,
+  type WarToastObscureStrategy,
+  type WarToastRect,
+} from './toast-focus.js';

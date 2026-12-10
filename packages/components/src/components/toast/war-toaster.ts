@@ -1,4 +1,9 @@
 import {
+  isFullyObscured,
+  obscureShift,
+  type WarToastObscureStrategy,
+} from './toast-focus.js';
+import {
   resolveToastLayout,
   type WarToastResponsiveRule,
 } from './toast-responsive.js';
@@ -237,6 +242,15 @@ export class WarToaster extends WarElement {
       converter: (value: string | null) => value !== 'false' && value !== 'off',
     },
     reorderDuration: { type: Number, attribute: 'reorder-duration' },
+    swipeDismissAlternative: {
+      attribute: 'swipe-dismiss-alternative',
+      converter: (value: string | null) => value !== 'false' && value !== 'off',
+    },
+    avoidFocusObscuring: {
+      attribute: 'avoid-focus-obscuring',
+      converter: (value: string | null) => value !== 'false' && value !== 'off',
+    },
+    obscureStrategy: { type: String, attribute: 'obscure-strategy' },
     reorderEasing: { type: String, attribute: 'reorder-easing' },
     exitTransition: {
       type: String,
@@ -615,6 +629,16 @@ export class WarToaster extends WarElement {
         :host([density='spacious']:not([unstyled])) [part~='toast'] {
           padding: var(--war-space-lg, 1.5rem);
         }
+        :host([data-avoid='flip'][position^='bottom']) {
+          inset-block: var(--_block) auto;
+          inset-block-end: auto;
+        }
+        :host([data-avoid='flip'][position^='top']) {
+          inset-block: auto var(--_block);
+        }
+        :host(:not([data-avoid])) {
+          translate: 0 var(--war-toaster-avoid-shift, 0px);
+        }
         :host([data-full-width]) {
           inline-size: calc(
             100vw - 2 *
@@ -768,6 +792,18 @@ export class WarToaster extends WarElement {
         [part='close'] {
           border-color: transparent;
         }
+        :host([swipe])
+          [data-close='hover']:not(:hover, :focus-within)
+          [part='close'] {
+          opacity: 1;
+        }
+        @media (pointer: coarse) {
+          button,
+          a[part='action'] {
+            min-block-size: var(--war-toast-touch-target, 2.75rem);
+            min-inline-size: var(--war-toast-touch-target, 2.75rem);
+          }
+        }
         @media (prefers-reduced-motion: reduce) {
           :host(:not([motion='full'])) [part~='toast'],
           :host(:not([motion='full'])) [data-type='loading'] [part='icon'] {
@@ -897,6 +933,11 @@ export class WarToaster extends WarElement {
   declare reorderTransition: boolean;
   /** Reorder time in ms; `--war-toast-duration-reorder` overrides it. */
   declare reorderDuration: number | undefined;
+  /** Keep the focused element from being fully hidden under the region (WCAG 2.4.11). */
+  declare avoidFocusObscuring: boolean;
+  declare obscureStrategy: WarToastObscureStrategy;
+  private obscureFrame: number | undefined;
+  private obscureActive = false;
   declare reorderEasing: string | undefined;
   private readonly toastPositions = new Map<string, { x: number; y: number }>();
   private readonly toastStates = new Map<string, string>();
@@ -909,6 +950,8 @@ export class WarToaster extends WarElement {
   /** Multiplies finite durations while reduced motion is active. */
   declare reducedMotionDurationMultiplier: number | undefined;
   declare swipe: boolean;
+  /** Keeps a visible close button next to every swipe gesture (WCAG 2.5.1, 2.5.7). */
+  declare swipeDismissAlternative: boolean;
   /** Space separated; defaults to the side the region is anchored to. */
   declare swipeDirections: string | undefined;
   /** Pixels a toast must travel to be dismissed. */
@@ -989,6 +1032,9 @@ export class WarToaster extends WarElement {
     this.counterMax = 99;
     this.transition = 'slide';
     this.reorderTransition = true;
+    this.avoidFocusObscuring = true;
+    this.swipeDismissAlternative = true;
+    this.obscureStrategy = 'reposition';
     this.motion = 'system';
     this.swipe = false;
     this.swipeThreshold = 80;
@@ -1086,6 +1132,13 @@ export class WarToaster extends WarElement {
       if (this.pauseOnBlur) this.bound?.pause(undefined, 'blur');
     };
     const focus = () => this.bound?.resume(undefined, 'blur');
+    const onFocusChange = () => this.scheduleObscureCheck();
+    doc.addEventListener('focusin', onFocusChange);
+    this.disposables.add(() => {
+      doc.removeEventListener('focusin', onFocusChange);
+      if (this.obscureFrame !== undefined)
+        viewWindow?.cancelAnimationFrame?.(this.obscureFrame);
+    });
     const key = (event: KeyboardEvent) => this.onHotkey(event);
     view?.addEventListener('blur', blur);
     view?.addEventListener('focus', focus);
@@ -1277,6 +1330,68 @@ export class WarToaster extends WarElement {
         });
       }
     super.update(changed);
+  }
+
+  private scheduleObscureCheck(): void {
+    if (!this.avoidFocusObscuring) return;
+    const view = this.ownerDocument.defaultView;
+    if (!view?.requestAnimationFrame) return;
+    if (this.obscureFrame !== undefined)
+      view.cancelAnimationFrame(this.obscureFrame);
+    this.obscureFrame = view.requestAnimationFrame(() => {
+      this.obscureFrame = undefined;
+      this.checkObscured();
+    });
+  }
+
+  private checkObscured(): void {
+    const target = this.ownerDocument.activeElement;
+    const region =
+      this.shadowRoot?.querySelector<HTMLElement>('[part="region"]');
+    const hasToasts = this.hasFocusable();
+    if (
+      !target ||
+      !region ||
+      target === this ||
+      this.contains(target) ||
+      !hasToasts
+    ) {
+      this.clearObscure();
+      return;
+    }
+    const regionBox = this.getBoundingClientRect();
+    const box = region.getBoundingClientRect();
+    const area = box.width > 0 ? box : regionBox;
+    const hit = target.getBoundingClientRect();
+    if (!isFullyObscured(hit, area)) {
+      this.clearObscure();
+      return;
+    }
+    const strategy = this.obscureStrategy;
+    if (strategy === 'collapse') this.collapsed = true;
+    else if (strategy === 'offset') {
+      const shift = obscureShift(
+        hit,
+        area,
+        this.ownerDocument.defaultView?.innerHeight ?? 0,
+      );
+      this.style.setProperty('--war-toaster-avoid-shift', `${shift}px`);
+    } else this.setAttribute('data-avoid', 'flip');
+    this.obscureActive = true;
+    this.dispatchEvent(
+      new CustomEvent('war-toaster-obscure-avoided', {
+        bubbles: true,
+        composed: true,
+        detail: { strategy, target },
+      }),
+    );
+  }
+
+  private clearObscure(): void {
+    if (!this.obscureActive) return;
+    this.obscureActive = false;
+    this.removeAttribute('data-avoid');
+    this.style.removeProperty('--war-toaster-avoid-shift');
   }
 
   private travelDirection(): WarToastDirection {
@@ -2129,10 +2244,11 @@ export class WarToaster extends WarElement {
         : (toast.icon ?? icons[toast.type as WarToastType]);
     const closeMode = toast.closeButton ?? this.closeButton;
     const hasClose =
-      closeMode !== 'never' &&
-      (closeMode !== 'auto' ||
-        !Number.isFinite(toast.duration) ||
-        !(toast.action || toast.actions?.length));
+      (closeMode !== 'never' &&
+        (closeMode !== 'auto' ||
+          !Number.isFinite(toast.duration) ||
+          !(toast.action || toast.actions?.length))) ||
+      (this.swipe && this.swipeDismissAlternative);
     const failed = this.actionState.get(toast.id)?.failed;
     const role = this.liveRegions === 'off' ? this.roleFor(toast) : 'group';
     const content = toast.render ? this.renderedContent(toast) : undefined;
