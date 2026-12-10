@@ -92,6 +92,7 @@ type NativeElement = HTMLElement & {
   thinningStrategy?: ThinningStrategy | undefined;
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
+  raiseOnHover?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -122,6 +123,8 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Paint order: a higher value paints later, on top. Default 0. */
+    zIndex?: number;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
     /** False hides the value labels of this series; options override. */
@@ -331,6 +334,7 @@ export const WarBarChart = defineComponent({
         ((stats: { duration: number; elements: number }) => void) | undefined
       >,
     },
+    raiseOnHover: { type: Boolean, default: undefined },
     experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
@@ -389,6 +393,8 @@ export const WarBarChart = defineComponent({
           pattern?: 'diagonal' | 'dots' | 'horizontal';
           /** False starts the series hidden. */
           visible?: boolean;
+          /** Paint order: a higher value paints later, on top. Default 0. */
+          zIndex?: number;
           /** Heading under which the legend lists the series. */
           legendGroup?: string;
           /** False hides the value labels of this series; options override. */
@@ -815,6 +821,8 @@ export const WarBarChart = defineComponent({
           node.thinningStrategy = props.thinningStrategy;
         if (props.onRenderComplete !== undefined)
           node.onRenderComplete = props.onRenderComplete;
+        if (props.raiseOnHover !== undefined)
+          node.raiseOnHover = props.raiseOnHover;
         if (props.experimental !== undefined)
           node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;

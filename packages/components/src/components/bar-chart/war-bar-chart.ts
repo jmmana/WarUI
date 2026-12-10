@@ -431,6 +431,7 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    raiseOnHover: { type: Boolean, attribute: 'raise-on-hover' },
     thinning: { attribute: false },
     thinningStrategy: { attribute: 'thinning-strategy' },
     onRenderComplete: { attribute: false },
@@ -728,6 +729,14 @@ export class WarBarChart extends WarElement {
   declare onRenderComplete:
     ((stats: { duration: number; elements: number }) => void) | undefined;
   private renderStart = 0;
+  /** Paints the hovered or focused series on top; restored on leave or blur. */
+  declare raiseOnHover: boolean;
+  private raisedSeries: number | undefined;
+  private focusedShape() {
+    return this.matches(':focus-within')
+      ? this.shapes.find((s) => s.id === this.active)
+      : undefined;
+  }
   /** Opt in to experimental options without a warning. */
   declare experimental: boolean;
   private hub = new WarningHub();
@@ -1137,6 +1146,8 @@ export class WarBarChart extends WarElement {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Paint order: a higher value paints later, on top. Default 0. */
+    zIndex?: number;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
     /** False hides the value labels of this series; options override. */
@@ -4435,8 +4446,30 @@ export class WarBarChart extends WarElement {
     const mode = this.perf.select(this.shapes.length);
     const drawn =
       mode === 'svg'
-        ? this.shapes.slice(0, this.perf.limit(this.shapes.length))
+        ? [...this.shapes.slice(0, this.perf.limit(this.shapes.length))]
         : [];
+    if (drawn.length) {
+      const z = new Map(
+        this.seriesList.map((item, i) => [i, item.zIndex ?? 0]),
+      );
+      const raised = this.raiseOnHover
+        ? (hoveredShape ?? this.focusedShape())?.series
+        : undefined;
+      if (raised !== this.raisedSeries) {
+        this.raisedSeries = raised;
+        if (raised !== undefined)
+          queueMicrotask(() =>
+            this.emit('series-raise', { series: this.seriesLabel(raised) }),
+          );
+      }
+      const rank = (shape: (typeof drawn)[number]) =>
+        shape.series === raised
+          ? Number.MAX_SAFE_INTEGER
+          : (z.get(shape.series) ?? 0);
+      // Array.sort is stable: equal zIndex keeps declaration order.
+      if (this.raiseOnHover || [...z.values()].some(Boolean))
+        drawn.sort((a, b) => rank(a) - rank(b));
+    }
     const still = this.noAnimation || this.perf.still(this.shapes.length);
     const collision = this.pipeline?.labelCollision;
     const labelled = collision

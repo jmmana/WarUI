@@ -95,6 +95,7 @@ type NativeElement = HTMLElement & {
   thinningStrategy?: ThinningStrategy | undefined;
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
+  raiseOnHover?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -125,6 +126,8 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Paint order: a higher value paints later, on top. Default 0. */
+    zIndex?: number;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
     /** False hides the value labels of this series; options override. */
@@ -294,6 +297,7 @@ export interface WarBarChartProps extends Omit<
   | 'thinning'
   | 'thinningStrategy'
   | 'onRenderComplete'
+  | 'raiseOnHover'
   | 'experimental'
   | 'liveRender'
   | 'race'
@@ -500,6 +504,7 @@ export interface WarBarChartProps extends Omit<
   thinningStrategy?: ThinningStrategy | undefined;
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
+  raiseOnHover?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -530,6 +535,8 @@ export interface WarBarChartProps extends Omit<
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Paint order: a higher value paints later, on top. Default 0. */
+    zIndex?: number;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
     /** False hides the value labels of this series; options override. */
@@ -745,6 +752,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       thinning,
       thinningStrategy,
       onRenderComplete,
+      raiseOnHover,
       experimental,
       liveRender,
       race,
@@ -965,6 +973,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         node.thinningStrategy = thinningStrategy;
       if (onRenderComplete !== undefined)
         node.onRenderComplete = onRenderComplete;
+      if (raiseOnHover !== undefined) node.raiseOnHover = raiseOnHover;
       if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;

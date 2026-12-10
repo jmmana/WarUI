@@ -94,6 +94,7 @@ type NativeElement = HTMLElement & {
   thinningStrategy?: ThinningStrategy | undefined;
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
+  raiseOnHover?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -124,6 +125,8 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Paint order: a higher value paints later, on top. Default 0. */
+    zIndex?: number;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
     /** False hides the value labels of this series; options override. */
@@ -351,6 +354,7 @@ export class WarBarChart {
   readonly onRenderComplete = input<
     ((stats: { duration: number; elements: number }) => void) | undefined
   >();
+  readonly raiseOnHover = input<boolean>();
   readonly experimental = input<boolean>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
@@ -384,6 +388,8 @@ export class WarBarChart {
       pattern?: 'diagonal' | 'dots' | 'horizontal';
       /** False starts the series hidden. */
       visible?: boolean;
+      /** Paint order: a higher value paints later, on top. Default 0. */
+      zIndex?: number;
       /** Heading under which the legend lists the series. */
       legendGroup?: string;
       /** False hides the value labels of this series; options override. */
@@ -654,6 +660,8 @@ export class WarBarChart {
       const onRenderComplete = this.onRenderComplete();
       if (onRenderComplete !== undefined)
         control.onRenderComplete = onRenderComplete;
+      const raiseOnHover = this.raiseOnHover();
+      if (raiseOnHover !== undefined) control.raiseOnHover = raiseOnHover;
       const experimental = this.experimental();
       if (experimental !== undefined) control.experimental = experimental;
       const liveRender = this.liveRender();
