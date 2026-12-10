@@ -68,6 +68,7 @@ public partial class WarCodeView : IAsyncDisposable
     [Parameter] public bool? AnnounceInlayHints { get; set; }
     [Parameter] public bool? OccurrenceHighlight { get; set; }
     [Parameter] public JsonElement? Callouts { get; set; }
+    [Parameter] public JsonElement? EmbeddedLanguages { get; set; }
     [Parameter] public bool? ShowWhitespace { get; set; }
     [Parameter] public bool? StreamingCaret { get; set; }
     [Parameter] public string? Motion { get; set; }
@@ -233,6 +234,7 @@ public partial class WarCodeView : IAsyncDisposable
             ["announceInlayHints"] = AnnounceInlayHints,
             ["occurrenceHighlight"] = OccurrenceHighlight,
             ["callouts"] = Callouts,
+            ["embeddedLanguages"] = EmbeddedLanguages,
             ["showWhitespace"] = ShowWhitespace,
             ["streamingCaret"] = StreamingCaret,
             ["motion"] = Motion,

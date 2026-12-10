@@ -284,6 +284,7 @@ export class WarCodeView extends WarElement {
     announceInlayHints: { type: Boolean, attribute: 'announce-inlay-hints' },
     occurrenceHighlight: { type: Boolean, attribute: 'occurrence-highlight' },
     callouts: { attribute: false },
+    embeddedLanguages: { attribute: false },
     showWhitespace: {
       type: Boolean,
       attribute: 'show-whitespace',
@@ -382,6 +383,7 @@ export class WarCodeView extends WarElement {
   declare announceInlayHints: boolean;
   declare occurrenceHighlight: boolean;
   declare callouts: readonly WarCodeViewCallout[];
+  declare embeddedLanguages: readonly codeView.EmbeddedRule[];
   declare showWhitespace: boolean;
   declare streamingCaret: boolean;
   declare motion: string;
@@ -498,6 +500,7 @@ export class WarCodeView extends WarElement {
     this.announceInlayHints = false;
     this.occurrenceHighlight = false;
     this.callouts = [];
+    this.embeddedLanguages = [];
     this.showWhitespace = false;
     this.streamingCaret = false;
     this.motion = 'auto';
@@ -1095,6 +1098,7 @@ export class WarCodeView extends WarElement {
       'formatDiff',
       'maxLines',
       'overlays',
+      'embeddedLanguages',
       'schema',
       '_child',
     ];
@@ -1598,6 +1602,8 @@ export class WarCodeView extends WarElement {
     const base = this.tokenCache.lines[i] ?? [];
     const extra: TokenOverlay[] = [...(this.overlays ?? [])];
     if (this.schema && !this.diffRows) extra.push(...this.schemaOverlays());
+    if (this.embeddedLanguages?.length && !this.diffRows)
+      extra.push(...this.embeddedFor());
     if (!extra.length || this.diffRows) return base;
     const a = this.lineStarts[i] ?? 0;
     const len = this.rawLines[i]?.length ?? 0;
@@ -1605,6 +1611,26 @@ export class WarCodeView extends WarElement {
       .filter((o) => o.end > a && o.start < a + len)
       .map((o) => ({ ...o, start: o.start - a, end: o.end - a }));
     return local.length ? applyOverlays(base, local, len) : base;
+  }
+
+  private embKey = '';
+  private embCache: TokenOverlay[] = [];
+  private embeddedFor(): TokenOverlay[] {
+    const key = `${this._rev}|${this.langDef.id}|${this.visible.length}`;
+    if (key !== this.embKey) {
+      this.embKey = key;
+      try {
+        this.embCache = codeView.embeddedOverlays(
+          this.visible,
+          { language: this.langDef.id, dialect: this.dialect },
+          this.embeddedLanguages,
+        );
+      } catch (error) {
+        this.embCache = [];
+        this.emit('code-view-render-error', { source: 'embedded', error });
+      }
+    }
+    return this.embCache;
   }
 
   private schemaKey = '';
