@@ -515,17 +515,17 @@ export class WarPieChart extends WarChartElement {
         outside.push({ slice, mid, y: polar(cx, cy, radius + 10, mid)[1] });
       const track =
         this.type === 'rings'
-          ? svg`<path aria-hidden="true" d=${arcPath(cx, cy, slice.inner, slice.outer, this.start, this.start + this.span)} style="fill:var(--war-chart-track-color, var(--war-color-border));opacity:0.35"></path>`
+          ? svg`<path aria-hidden="true" d=${arcPath(cx, cy, slice.inner, slice.outer, this.start, this.start + this.span)} fill="var(--war-chart-track-color, var(--war-color-border))" opacity="0.35"></path>`
           : '';
       return svg`${track}${this.mark(
         mark,
         index,
-        svg`<path class="shape" fill-rule="evenodd" d=${d} style="fill:${this.fill(mark, marks.indexOf(mark))}"></path>
+        svg`<path class="shape" fill-rule="evenodd" d=${d} fill=${this.fill(mark, marks.indexOf(mark))}></path>
           ${image ? svg`<image href=${image} x=${lx - 12} y=${ly - 12} width="24" height="24" aria-hidden="true"></image>` : ''}
           ${
             this.labels === 'inside' && labelled
               ? svg`<text part="slice-label" aria-hidden="true" x=${lx} y=${ly} text-anchor="middle" dominant-baseline="middle"
-                  style="fill:var(--war-chart-label-color, var(--war-color-on-surface));paint-order:stroke;stroke:var(--war-color-surface);stroke-width:3px">${this.labelText(mark, rank)}</text>`
+                  fill="var(--war-chart-label-color, var(--war-color-on-surface))" paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3">${this.labelText(mark, rank)}</text>`
               : ''
           }`,
         dx || dy ? `translate(${dx} ${dy})` : '',
@@ -575,7 +575,7 @@ export class WarPieChart extends WarChartElement {
       active?.label ?? (this.centerLabel || (computed ? this.text.total : ''));
     const y = this.type === 'semi' ? cy - 14 : cy;
     return svg`<g part="center" text-anchor="middle">
-      <text x=${cx} y=${y} style="font-size:1.6em;font-weight:700">${value}</text>
+      <text x=${cx} y=${y} font-size="1.6em" font-weight="700">${value}</text>
       <text x=${cx} y=${y + 18}>${label}</text></g>`;
   }
 

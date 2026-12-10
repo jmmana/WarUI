@@ -18,6 +18,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarWordCloudHoverEffect,
   WarWordCloudLayoutMode,
   WarWordCloudOverflow,
@@ -48,6 +49,7 @@ type NativeElement = HTMLElement & {
   minWeight?: number;
   spiral?: WarWordCloudSpiral;
   padding?: number;
+  collisionMode?: 'box' | 'hull';
   rotationMode?: WarWordCloudRotation;
   angles?: number[] | undefined;
   rotationProbability?: number;
@@ -61,7 +63,7 @@ type NativeElement = HTMLElement & {
   fontSizeStep?: number;
   minFontWeight?: number;
   maxFontWeight?: number;
-  lineHeight?: number;
+  lineHeight?: number | undefined;
   fontFamily?: string;
   animated?: boolean;
   layoutMode?: WarWordCloudLayoutMode;
@@ -123,6 +125,8 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
 };
 
 @Component({
@@ -146,6 +150,7 @@ type NativeElement = HTMLElement & {
       (war-theme-change)="handleonThemeChange($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='toolbar']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
     </war-word-cloud>
   `,
@@ -168,6 +173,7 @@ export class WarWordCloud {
   readonly minWeight = input<number>();
   readonly spiral = input<WarWordCloudSpiral>();
   readonly padding = input<number>();
+  readonly collisionMode = input<'box' | 'hull'>();
   readonly rotationMode = input<WarWordCloudRotation>();
   readonly angles = input<number[] | undefined>();
   readonly rotationProbability = input<number>();
@@ -181,7 +187,7 @@ export class WarWordCloud {
   readonly fontSizeStep = input<number>();
   readonly minFontWeight = input<number>();
   readonly maxFontWeight = input<number>();
-  readonly lineHeight = input<number>();
+  readonly lineHeight = input<number | undefined>();
   readonly fontFamily = input<string>();
   readonly animated = input<boolean>();
   readonly layoutMode = input<WarWordCloudLayoutMode>();
@@ -253,6 +259,8 @@ export class WarWordCloud {
   readonly patterns = input<boolean>();
   readonly gradient = input<boolean>();
   readonly exportName = input<string>();
+  readonly writingMode = input<WarChartWritingMode>();
+  readonly lazy = input<boolean>();
   readonly itemClick = output<CustomEvent>();
   readonly itemHover = output<CustomEvent>();
   readonly itemMenu = output<CustomEvent>();
@@ -307,6 +315,8 @@ export class WarWordCloud {
       if (spiral !== undefined) control.spiral = spiral;
       const padding = this.padding();
       if (padding !== undefined) control.padding = padding;
+      const collisionMode = this.collisionMode();
+      if (collisionMode !== undefined) control.collisionMode = collisionMode;
       const rotationMode = this.rotationMode();
       if (rotationMode !== undefined) control.rotationMode = rotationMode;
       const angles = this.angles();
@@ -459,6 +469,10 @@ export class WarWordCloud {
       if (gradient !== undefined) control.gradient = gradient;
       const exportName = this.exportName();
       if (exportName !== undefined) control.exportName = exportName;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
     });
   }
 
