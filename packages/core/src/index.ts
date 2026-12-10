@@ -129,3 +129,20 @@ export {
   createBreakpointTracker,
   type Breakpoint as DashboardBreakpoint,
 } from './dashboard/breakpoints.js';
+
+export * from './dock/floating.js';
+export * from './dock/lookup.js';
+export * from './dock/content.js';
+export * from './dock/constraints.js';
+export * from './dock/snapshot.js';
+export * from './dock/changes.js';
+export * from './dock/storage.js';
+export * from './dock/validate.js';
+export * from './dock/migrate.js';
+export * from './dock/subtree.js';
+export * from './dock/restore.js';
+export * from './dock/presets.js';
+export * from './dock/diff.js';
+export { clone as cloneLayout } from './dock/tree.js';
+export * from './dock/splits.js';
+export * from './dock/tabs.js';
