@@ -7,6 +7,18 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import { normalizeDigits } from '@warlockcode/warui-core';
 import { paginationMessages as en } from './pagination-messages.js';
 import { paginationRange, type WarPaginationItem } from './pagination-items.js';
+import {
+  type WarPaginationController,
+  type WarPaginationControllerState,
+} from './pagination-controller.js';
+import {
+  bigPageItems,
+  bigRange,
+  precisionWarning,
+  toBig,
+  type BigNumeric,
+  type BigRange,
+} from './pagination-bigint.js';
 import { paginationStyles } from './pagination-styles.js';
 import {
   getPageRange,
@@ -20,7 +32,13 @@ export type WarPaginationClampPolicy = 'clamp' | 'clamp-and-emit';
 export type WarPaginationDisabledStrategy = 'native' | 'aria';
 /** What caused a change. */
 export type WarPaginationSource =
-  'click' | 'api' | 'jumper' | 'size-selector' | 'history';
+  | 'click'
+  | 'api'
+  | 'jumper'
+  | 'size-selector'
+  | 'history'
+  | 'reset'
+  | 'controller';
 export type WarPaginationSizeStrategy =
   'reset' | 'preserve-first' | 'keep-page';
 
@@ -94,6 +112,8 @@ const NAMES = {
   next: 'paginationNext',
   last: 'paginationLast',
 } as const;
+
+export type WarPaginationBigNumeric = BigNumeric;
 
 /**
  * Numbered page navigation.
@@ -254,6 +274,17 @@ export class WarPagination extends WarElement {
     density: { reflect: true },
     unstyled: { type: Boolean, reflect: true },
     testId: { attribute: 'test-id' },
+    indexBase: { type: Number, attribute: 'index-base' },
+    defaultPage: { type: Number, attribute: 'default-page' },
+    defaultPageSize: { type: Number, attribute: 'default-page-size' },
+    resetKey: { attribute: 'reset-key' },
+    minPageSize: { type: Number, attribute: 'min-page-size' },
+    maxCursorHistory: { type: Number, attribute: 'max-cursor-history' },
+    numericMode: { attribute: 'numeric-mode' },
+    bigTotal: { attribute: 'big-total' },
+    bigPage: { attribute: 'big-page' },
+    bigPageSize: { attribute: 'big-page-size' },
+    controller: { attribute: false },
     retries: { type: Number },
     retryDelay: { type: Number, attribute: 'retry-delay' },
     error: { state: true },
@@ -404,6 +435,25 @@ export class WarPagination extends WarElement {
   /** Prefix of the `data-testid` set on each control. */
   declare testId: string | undefined;
   /** Automatic retries of a failed load, doubling `retryDelay` each time. */
+  /** Whether page values in events and `goToIndex` start at 0 or 1. */
+  declare indexBase: 0 | 1;
+  /** Seeds the page once at mount; later changes are ignored. */
+  declare defaultPage: number | undefined;
+  /** Seeds the page size once at mount; later changes are ignored. */
+  declare defaultPageSize: number | undefined;
+  /** Returns to the first page whenever this value changes. */
+  declare resetKey: unknown;
+  /** Smallest accepted page size; smaller values are raised. */
+  declare minPageSize: number;
+  /** Most cursors kept for backward navigation; older ones are dropped. */
+  declare maxCursorHistory: number | undefined;
+  /** `bigint` keeps totals beyond 2^53 exact through `bigTotal`. */
+  declare numericMode: 'number' | 'bigint';
+  declare bigTotal: WarPaginationBigNumeric | undefined;
+  declare bigPage: WarPaginationBigNumeric | undefined;
+  declare bigPageSize: WarPaginationBigNumeric | undefined;
+  /** A shared state holder that keeps several pagers in sync. */
+  declare controller: WarPaginationController | undefined;
   declare retries: number;
   declare retryDelay: number;
   declare protected width: number;
@@ -426,6 +476,9 @@ export class WarPagination extends WarElement {
   private loadedPage: number | undefined;
   private readonly pages = new Map<string, WarPaginationResponse>();
   private readonly cursors = new Map<number, string>();
+  private unbind: (() => void) | undefined;
+  private syncing = false;
+  private configWarnings: string[] = [];
   private resize: ResizeObserver | undefined;
   private defaults = { page: 1, pageSize: 10 };
   private sentinel: IntersectionObserver | undefined;
@@ -505,6 +558,9 @@ export class WarPagination extends WarElement {
     this.density = 'comfortable';
     this.unstyled = false;
     this.retries = 0;
+    this.indexBase = 1;
+    this.minPageSize = 1;
+    this.numericMode = 'number';
     this.retryDelay = 500;
     this.variant = 'numeric';
     this.size = 'md';
@@ -609,6 +665,11 @@ export class WarPagination extends WarElement {
         page: Number(this.getAttribute('page') ?? 1),
         pageSize: Number(this.getAttribute('page-size') ?? 10),
       };
+    if (!this.hasUpdated) {
+      if (this.defaultPageSize !== undefined)
+        this.pageSize = this.defaultPageSize;
+      if (this.defaultPage !== undefined) this.page = this.defaultPage;
+    }
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(([entry]) => {
         const width = entry?.contentRect.width ?? 0;
@@ -627,6 +688,8 @@ export class WarPagination extends WarElement {
     window.removeEventListener('popstate', this.readUrl);
     window.removeEventListener('resize', this.onViewport);
     this.sentinel?.disconnect();
+    this.unbind?.();
+    this.unbind = undefined;
     clearTimeout(this.announceTimer);
     this.cancelPending();
     this.guard++;
@@ -649,7 +712,111 @@ export class WarPagination extends WarElement {
 
   private get rowsPerPage(): number {
     if (this.allSelected && this.totalItems) return this.totalItems;
-    return this.pageSize >= 1 ? Math.floor(this.pageSize) : 10;
+    const raw = Math.floor(Number(this.pageSize));
+    const size = Number.isFinite(raw) && raw >= 1 ? raw : 10;
+    const floor = Math.max(1, Math.floor(this.minPageSize) || 1);
+    const ceiling = this.maxPageSize ?? Infinity;
+    return Math.min(ceiling, Math.max(floor, size));
+  }
+
+  /** Warnings raised while normalising `page`, `pageSize` and `totalItems`. */
+  get configWarningList(): readonly string[] {
+    const out: string[] = [];
+    for (const [name, value] of [
+      ['pageSize', this.pageSize],
+      ['totalItems', this.totalItems],
+      ['page', this.page],
+    ] as const) {
+      if (value === undefined) continue;
+      if (typeof value === 'number' && Number.isNaN(value))
+        out.push(`${name} is not a number; the default is used.`);
+    }
+    if (this.pageSize < this.minPageSize)
+      out.push(
+        `pageSize is below minPageSize; it is raised to ${this.rowsPerPage}.`,
+      );
+    if (this.maxPageSize !== undefined && this.pageSize > this.maxPageSize)
+      out.push(
+        `pageSize is above maxPageSize; it is capped at ${this.rowsPerPage}.`,
+      );
+    return out;
+  }
+
+  /** Converts a page (1-based) to the configured `indexBase`. */
+  toIndex(page: number): number {
+    return page - 1 + this.indexBase;
+  }
+
+  /** Converts a value in `indexBase` to a page (1-based). */
+  fromIndex(index: number): number {
+    return index - this.indexBase + 1;
+  }
+
+  /** The current page in `indexBase`. */
+  get pageIndex(): number {
+    return this.toIndex(this.clampPage(this.page));
+  }
+
+  /** Moves to a page given in `indexBase`. */
+  goToIndex(index: number, source: WarPaginationSource = 'api'): boolean {
+    return this.goTo(this.fromIndex(index), source);
+  }
+
+  /** Cursors kept for pages after the first, oldest first. */
+  get cursorHistory(): readonly string[] {
+    return [...this.cursors.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([, cursor]) => cursor);
+  }
+
+  /** Drops every kept cursor; the next load starts from the beginning. */
+  resetCursorHistory(): void {
+    this.cursors.clear();
+    this.emit('cursor-change', { history: [], reason: 'reset' });
+  }
+
+  private trimCursors(): void {
+    const max = this.maxCursorHistory;
+    if (max === undefined || max < 0) return;
+    const pages = [...this.cursors.keys()].sort((a, b) => a - b);
+    for (const page of pages.slice(0, Math.max(0, pages.length - max)))
+      this.cursors.delete(page);
+  }
+
+  /** The exact range in bigint mode, from `bigTotal`, `bigPage` and `bigPageSize`. */
+  getBigRange(): BigRange {
+    return bigRange(
+      this.bigPage ?? 1n,
+      this.bigPageSize ?? this.rowsPerPage,
+      this.bigTotal ?? 0n,
+    );
+  }
+
+  /** Page numbers around the current bigint page; `null` is an ellipsis. */
+  getBigPageItems(): (bigint | null)[] {
+    const { page, pageCount } = this.getBigRange();
+    return bigPageItems(page, pageCount, BigInt(this.siblingCount));
+  }
+
+  /** Moves to a bigint page, exact at any size. Returns whether it moved. */
+  goToBig(page: BigNumeric): boolean {
+    const before = this.getBigRange();
+    const after = bigRange(page, before.pageSize, before.totalItems);
+    if (after.page === before.page) return false;
+    this.bigPage = after.page;
+    this.emit('big-page-change', {
+      page: after.page,
+      previousPage: before.page,
+      pageCount: after.pageCount,
+    });
+    return true;
+  }
+
+  /** Explains what number mode would lose for the current `bigTotal`. */
+  get precisionWarning(): string | undefined {
+    return this.bigTotal === undefined
+      ? undefined
+      : precisionWarning(toBig(this.bigTotal));
   }
 
   getState(): WarPaginationState {
@@ -737,6 +904,15 @@ export class WarPagination extends WarElement {
     if (this.disabled || this.isEmpty || this.pageCount === 0) return false;
     const next = this.clampPage(page);
     if (next === this.clampPage(this.page)) return false;
+    if (
+      this.dataSource &&
+      this.maxCursorHistory !== undefined &&
+      next > 1 &&
+      next !== this.page + 1 &&
+      this.cursors.size > 0 &&
+      !this.cursors.has(next)
+    )
+      return false;
     return this.requestChange(next, this.rowsPerPage, source);
   }
 
@@ -825,13 +1001,18 @@ export class WarPagination extends WarElement {
       pageSize !== previous.pageSize || all !== this.allSelected;
     this.allSelected = all;
     if (!all) this.pageSize = pageSize;
-    if (sizeChanged) this.cursors.clear();
+    if (sizeChanged) {
+      this.cursors.clear();
+      this.emit('cursor-change', { history: [], reason: 'page-size' });
+    }
     this.page = this.unknownTotal ? Math.max(1, page) : this.clampPage(page);
     const state = this.getState();
     const reasons: ('page' | 'page-size')[] = [];
     if (state.page !== previous.page) {
       reasons.push('page');
       this.emit('page-change', {
+        index: this.toIndex(state.page),
+        reason: source === 'reset' ? 'reset' : undefined,
         page: state.page,
         previousPage: previous.page,
         source,
@@ -849,6 +1030,7 @@ export class WarPagination extends WarElement {
     }
     this.emit('change', { ...state, previous, reasons, source });
     this.write();
+    this.pushController(state);
     void this.load(previous.page);
   }
 
@@ -907,8 +1089,14 @@ export class WarPagination extends WarElement {
       signal,
     });
     if (this.cache) this.pages.set(key, response);
-    if (response.nextCursor !== undefined)
+    if (response.nextCursor !== undefined) {
       this.cursors.set(page + 1, response.nextCursor);
+      this.trimCursors();
+      this.emit('cursor-change', {
+        history: this.cursorHistory,
+        reason: 'forward',
+      });
+    }
     return response;
   }
 
@@ -1049,11 +1237,71 @@ export class WarPagination extends WarElement {
     if (changed.has('page') && this.hasUpdated)
       this.refocus = (this.shadowRoot?.activeElement as HTMLElement | null)
         ?.dataset.key;
+    if (changed.has('controller')) this.bindController();
+    if (
+      this.hasUpdated &&
+      changed.has('resetKey') &&
+      !Object.is(changed.get('resetKey'), this.resetKey)
+    ) {
+      const previous = this.getState();
+      if (previous.page !== 1) {
+        this.page = 1;
+        this.emit('page-change', {
+          index: this.toIndex(1),
+          reason: 'reset',
+          page: 1,
+          previousPage: previous.page,
+          source: 'reset',
+        });
+        this.emit('change', {
+          ...this.getState(),
+          previous,
+          reasons: ['page'],
+          source: 'reset',
+        });
+        this.write();
+        this.pushController(this.getState());
+      }
+    }
     if (
       this.onTotalChange === 'reset' &&
       changed.get('totalItems') !== undefined
     )
       this.page = 1;
+  }
+
+  private bindController(): void {
+    this.unbind?.();
+    this.unbind = undefined;
+    const controller = this.controller;
+    if (!controller) return;
+    const pull = (state: WarPaginationControllerState) => {
+      if (this.syncing) return;
+      this.syncing = true;
+      this.pageSize = state.pageSize;
+      this.totalItems = state.totalItems;
+      if (state.page !== this.page) {
+        const previous = this.getState();
+        this.page = state.page;
+        this.emit('page-change', {
+          index: this.toIndex(state.page),
+          page: state.page,
+          previousPage: previous.page,
+          source: 'controller',
+        });
+      }
+      this.syncing = false;
+    };
+    pull(controller.getState());
+    this.unbind = controller.subscribe(pull);
+  }
+
+  private pushController(state: WarPaginationState): void {
+    if (!this.controller || this.syncing) return;
+    this.syncing = true;
+    this.controller.setPageSize(state.pageSize);
+    this.controller.setPage(state.page);
+    this.syncing = false;
   }
 
   private clampPage(page: number): number {
