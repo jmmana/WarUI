@@ -31,6 +31,8 @@ export const ssrModules: Record<string, () => Promise<unknown>> = {
   'search-box': () =>
     import('@warlockcode/warui/components/search-box/war-search-box'),
   sidebar: () => import('@warlockcode/warui/components/sidebar/war-sidebar'),
+  'split-button': () =>
+    import('@warlockcode/warui/components/split-button/war-split-button'),
   tabs: () => import('@warlockcode/warui/components/tabs/war-tabs'),
   'text-box': () =>
     import('@warlockcode/warui/components/text-box/war-text-box'),
@@ -139,6 +141,17 @@ const base = {
     component: 'sidebar',
     attributes: { label: 'Main', active: 'orders' },
     properties: { items: links },
+  },
+  'split-button': {
+    tag: 'war-split-button',
+    component: 'split-button',
+    attributes: { label: 'Publish', appearance: 'solid', 'control-size': 'md' },
+    properties: {
+      items: [
+        { id: 'draft', label: 'Save as draft' },
+        { id: 'schedule', label: 'Schedule' },
+      ],
+    },
   },
   tabs: {
     tag: 'war-tabs',

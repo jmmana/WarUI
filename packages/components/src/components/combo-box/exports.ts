@@ -11,3 +11,8 @@ export type {
   WarComboBoxMessages,
   WarComboBoxText,
 } from './combo-messages.js';
+export type {
+  WarComboBoxClassName,
+  WarComboBoxClassNames,
+  WarComboBoxPartState,
+} from './combo-class-names.js';
