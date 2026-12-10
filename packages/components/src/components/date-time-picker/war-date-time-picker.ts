@@ -132,6 +132,9 @@ export type {
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerReselectMode,
+  WarDateTimePickerTimePrecision,
+  WarDateTimePickerRangeTimes,
+  WarDateTimePickerTimeViolation,
   WarDateTimePickerPeriod,
   WarDateTimePickerRangeGranularity,
   WarDateTimePickerRetailCalendar,
@@ -163,6 +166,19 @@ import {
   type WarDateTimePickerRangeGranularity,
   type WarDateTimePickerRetailCalendar,
 } from './range-granularity.js';
+import {
+  durationText,
+  normalizeTime,
+  rangeDateTimes,
+  rangeMinutes,
+  timeMs,
+  timeViolation,
+  zonedInstant,
+  type RangeTimeRules,
+  type WarDateTimePickerRangeTimes,
+  type WarDateTimePickerTimePrecision,
+  type WarDateTimePickerTimeViolation,
+} from './range-time.js';
 import { AvailabilityStore } from './availability.js';
 import {
   commandFor,
@@ -745,6 +761,26 @@ export class WarDateTimePicker extends WarElement {
     singlePeriod: { type: Boolean, attribute: 'single-period' },
     minPeriods: { type: Number, attribute: 'min-periods' },
     maxPeriods: { type: Number, attribute: 'max-periods' },
+    showRangeTime: { type: Boolean, attribute: 'show-range-time' },
+    startTimeEnabled: { type: Boolean, attribute: 'start-time-enabled' },
+    endTimeEnabled: { type: Boolean, attribute: 'end-time-enabled' },
+    timeRequired: { type: Boolean, attribute: 'time-required' },
+    rangeTimePrecision: { attribute: 'range-time-precision' },
+    rangeTimeLayout: { attribute: 'range-time-layout' },
+    allDay: { type: Boolean, attribute: 'all-day' },
+    showAllDayToggle: { type: Boolean, attribute: 'show-all-day-toggle' },
+    allowOvernight: { type: Boolean, attribute: 'allow-overnight' },
+    rangeMinTime: { attribute: 'range-min-time' },
+    rangeMaxTime: { attribute: 'range-max-time' },
+    minDuration: { type: Number, attribute: 'min-duration' },
+    maxDuration: { type: Number, attribute: 'max-duration' },
+    showDuration: { type: Boolean, attribute: 'show-duration' },
+    rangeTimeOnly: { type: Boolean, attribute: 'range-time-only' },
+    showTimeZoneLabel: { type: Boolean, attribute: 'show-time-zone-label' },
+    dstGapPolicy: { attribute: 'dst-gap-policy' },
+    disabledRangeTime: { attribute: false },
+    timePresets: { attribute: false },
+    nowTime: { attribute: false },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
     keywordTokens: { attribute: false },
@@ -1451,6 +1487,38 @@ export class WarDateTimePicker extends WarElement {
   /** Fewest and most periods a range may span. */
   declare minPeriods: number | undefined;
   declare maxPeriods: number | undefined;
+  /** Shows start and end time inputs under the calendar. */
+  declare showRangeTime: boolean | undefined;
+  declare startTimeEnabled: boolean | undefined;
+  declare endTimeEnabled: boolean | undefined;
+  /** A range without both times is invalid. */
+  declare timeRequired: boolean | undefined;
+  declare rangeTimePrecision: WarDateTimePickerTimePrecision | undefined;
+  /** `inputs` (typed), `columns` (hour/minute lists) or `dial` (numbered ring). */
+  declare rangeTimeLayout: 'inputs' | 'columns' | 'dial' | undefined;
+  declare allDay: boolean | undefined;
+  declare showAllDayToggle: boolean | undefined;
+  declare allowOvernight: boolean | undefined;
+  declare rangeMinTime: string | undefined;
+  declare rangeMaxTime: string | undefined;
+  /** Shortest and longest span, in minutes. */
+  declare minDuration: number | undefined;
+  declare maxDuration: number | undefined;
+  declare showDuration: boolean | undefined;
+  /** Hides the calendar: the picker chooses only a start and end time. */
+  declare rangeTimeOnly: boolean | undefined;
+  declare showTimeZoneLabel: boolean | undefined;
+  declare dstGapPolicy: 'forward' | 'reject' | undefined;
+  declare disabledRangeTime:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  /** Quick start/end pairs, e.g. working hours. */
+  declare timePresets:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  /** Overrides the clock for the Now button (`HH:mm`). */
+  declare nowTime: string | undefined;
+  private timeProblem: WarDateTimePickerTimeViolation | undefined;
+
   /** Form field names for the two ends; the range is then submitted as two entries. */
   declare startName: string | undefined;
   declare endName: string | undefined;
@@ -2005,7 +2073,7 @@ export class WarDateTimePicker extends WarElement {
     if (this.selection === 'range')
       this.applyRange(
         this.rangeGranularity && this.rangeGranularity !== 'day'
-          ? (snapRange(range, (d) => this.periodOfDay(d)))
+          ? snapRange(range, (d) => this.periodOfDay(d))
           : range,
       );
     else {
@@ -3311,13 +3379,14 @@ export class WarDateTimePicker extends WarElement {
     this.applyRange(EMPTY_RANGE);
   }
 
-  /** The two ends with their times, as the `rangeTimes` inputs show them. */
+  /** The two ends with their times, honouring all-day and the end boundary. */
   getRangeDateTimes(): { start: string | null; end: string | null } {
-    const { start, end } = this.rangeValue ?? EMPTY_RANGE;
-    return {
-      start: start && `${start}T${this.timeOf('start')}`,
-      end: end && `${end}T${this.timeOf('end')}`,
-    };
+    return rangeDateTimes(
+      this.rangeValue ?? EMPTY_RANGE,
+      this.rangeTimeValues,
+      !!this.allDay,
+      this.endBoundary === 'exclusive',
+    );
   }
 
   private readonly rangeClock: { start?: string; end?: string } = {};
@@ -3354,6 +3423,250 @@ export class WarDateTimePicker extends WarElement {
       [which]: date ? isoDay(date.getTime()) : null,
     };
     this.applyRange(range);
+  }
+
+  private get rangeTimeValues(): WarDateTimePickerRangeTimes {
+    return { start: this.timeOf('start'), end: this.timeOf('end') };
+  }
+
+  private rangeTimeRules(): RangeTimeRules {
+    return {
+      precision: this.rangeTimePrecision ?? 'minute',
+      steps: {
+        hour: this.hourStep || 1,
+        minute: this.minuteStep || 1,
+        second: this.secondStep || 1,
+      },
+      minTime: this.rangeMinTime,
+      maxTime: this.rangeMaxTime,
+      minDuration: this.minDuration,
+      maxDuration: this.maxDuration,
+      overnight: this.allowOvernight,
+      disabled: this.disabledRangeTime,
+    };
+  }
+
+  /** Sets the start or end time; false when a time rule refuses it. */
+  setRangeTimeValue(edge: 'start' | 'end', value: string): boolean {
+    const rules = this.rangeTimeRules();
+    const time = normalizeTime(value, rules);
+    if (Number.isNaN(timeMs(time))) {
+      this.timeProblem = 'time-order';
+      this.emit('range-invalid', { reason: 'bad-input', day: value });
+      this.requestUpdate();
+      return false;
+    }
+    const next = { ...this.rangeTimeValues, [edge]: time };
+    const problem = timeViolation(
+      this.rangeValue ?? { start: null, end: null },
+      next,
+      rules,
+      edge,
+    );
+    this.timeProblem = problem;
+    if (problem && problem !== 'time-order') {
+      this.emit('range-invalid', { reason: problem, day: time });
+      this.requestUpdate();
+      return false;
+    }
+    this.rangeClock[edge] = time;
+    this.emitRangeTime();
+    return !problem;
+  }
+
+  private emitRangeTime(): void {
+    this.requestUpdate();
+    const detail = this.getRangeDateTimes();
+    this.emit('range-time-change', {
+      times: { ...this.rangeTimeValues },
+      allDay: !!this.allDay,
+      ...detail,
+      minutes: this.rangeDurationMinutes(),
+    });
+    if (this.rangeAnnouncements) {
+      this.live = `Time range ${this.rangeTimeValues.start} to ${this.rangeTimeValues.end}`;
+    }
+    this.syncForm();
+  }
+
+  private rangeDurationMinutes(): number | undefined {
+    const m = rangeMinutes(
+      this.rangeValue ?? { start: null, end: null },
+      this.rangeTimeValues,
+    );
+    return m === undefined
+      ? undefined
+      : m < 0 && this.allowOvernight
+        ? m + 1440
+        : m;
+  }
+
+  /** The two ends as UTC instants in `timeZone`; null for a skipped (gap) time when gaps are rejected. */
+  getRangeInstants(): { start: number | null; end: number | null } {
+    const { start, end } = this.getRangeDateTimes();
+    const zone = this.timeZone ?? 'UTC';
+    const gap = this.dstGapPolicy ?? 'forward';
+    return {
+      start: start ? zonedInstant(start, zone, gap) : null,
+      end: end ? zonedInstant(end, zone, gap) : null,
+    };
+  }
+
+  private fmtTime(time: string): string {
+    const t = timeMs(time);
+    if (Number.isNaN(t)) return time;
+    return new Intl.DateTimeFormat(this.formatLocale ?? 'en', {
+      timeZone: 'UTC',
+      hour: 'numeric',
+      minute: '2-digit',
+      hourCycle: this.hourCycle,
+      numberingSystem: this.numberingSystem,
+    }).format(t);
+  }
+
+  private nowRangeTime(): string {
+    const d = new Date();
+    const hhmm =
+      this.nowTime ??
+      `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return this.nowRounding === 'step'
+      ? normalizeTime(hhmm, this.rangeTimeRules())
+      : hhmm;
+  }
+
+  private renderRangeTime() {
+    if (this.selection !== 'range' || !this.showRangeTime) return nothing;
+    const times = this.rangeTimeValues;
+    const rules = this.rangeTimeRules();
+    const edges = (['start', 'end'] as const).filter((e) =>
+      e === 'start'
+        ? this.startTimeEnabled !== false
+        : this.endTimeEnabled !== false,
+    );
+    const step =
+      rules.precision === 'hour'
+        ? 3600 * rules.steps.hour
+        : rules.precision === 'minute'
+          ? 60 * rules.steps.minute
+          : rules.precision === 'second'
+            ? rules.steps.second
+            : 0.001;
+    const label = (e: 'start' | 'end') =>
+      `${e === 'start' ? (this.startLabel ?? 'Start') : (this.endLabel ?? 'End')} time`;
+    const layout = this.rangeTimeLayout ?? 'inputs';
+    const field = (e: 'start' | 'end') => {
+      const [h = '09', m = '00'] = times[e].split(':');
+      const pick = (hh: string, mm: string) =>
+        this.setRangeTimeValue(e, `${hh}:${mm}`);
+      if (layout === 'columns')
+        return html`<span
+          part="time-columns"
+          role="group"
+          aria-label=${label(e)}
+        >
+          <select
+            aria-label="Hour"
+            data-time=${e}
+            data-unit="hour"
+            @change=${(ev: Event) => pick((ev.target as HTMLSelectElement).value, m)}
+          >
+            ${Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${v === h.padStart(2, '0')}>${v}</option>`)}
+          </select>
+          <select
+            aria-label="Minute"
+            data-time=${e}
+            data-unit="minute"
+            @change=${(ev: Event) => pick(h, (ev.target as HTMLSelectElement).value)}
+          >
+            ${Array.from({ length: Math.floor(60 / rules.steps.minute) }, (_, i) => String(i * rules.steps.minute).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${v === m}>${v}</option>`)}
+          </select>
+        </span>`;
+      if (layout === 'dial')
+        return html`<span part="time-dial" role="group" aria-label=${label(e)}>
+          ${Array.from({ length: 12 }, (_, i) => i * 2).map((hr) => html`<button type="button" data-time=${e} data-hour=${hr} aria-pressed=${Number(h) === hr ? 'true' : 'false'} @click=${() => pick(String(hr).padStart(2, '0'), m)}>${hr}</button>`)}
+        </span>`;
+      return html`<input
+        type="time"
+        part="time-input"
+        data-time=${e}
+        aria-label=${label(e)}
+        .value=${times[e].slice(0, rules.precision === 'hour' || rules.precision === 'minute' ? 5 : 12)}
+        step=${step}
+        ?required=${this.timeRequired}
+        ?disabled=${this.allDay || this.locked}
+        @change=${(ev: Event) => {
+          const el = ev.target as HTMLInputElement;
+          if (!this.setRangeTimeValue(e, el.value)) el.value = times[e];
+        }}
+      />`;
+    };
+    const minutes = this.rangeDurationMinutes();
+    return html`<div
+      part="range-time"
+      data-layout=${layout}
+      data-all-day=${ifDefined(this.allDay ? '' : undefined)}
+    >
+      ${
+        this.showAllDayToggle
+          ? html`<label part="all-day"
+              ><input
+                type="checkbox"
+                .checked=${!!this.allDay}
+                @change=${(ev: Event) => {
+                  this.allDay = (ev.target as HTMLInputElement).checked;
+                  this.emit('all-day-change', { allDay: this.allDay });
+                  this.emitRangeTime();
+                }}
+              />
+              All day</label
+            >`
+          : nothing
+      }
+      ${edges.map((e) => html`<label part="time-field">${label(e)}${field(e)}</label>`)}
+      ${
+        this.timePresets?.length
+          ? html`<span part="time-presets"
+              >${this.timePresets.map(
+                (pre) =>
+                  html`<button
+                    type="button"
+                    data-preset=${pre.id}
+                    @click=${() => {
+                      this.emit('time-preset-select', { id: pre.id });
+                      this.setRangeTimeValue('start', pre.start);
+                      this.setRangeTimeValue('end', pre.end);
+                    }}
+                  >
+                    ${pre.label}
+                  </button>`,
+              )}</span
+            >`
+          : nothing
+      }
+      ${
+        this.showNowButton
+          ? html`<button
+              type="button"
+              part="now"
+              @click=${() => {
+                this.setRangeTimeValue(
+                  this.rangeValue?.end ? 'end' : 'start',
+                  this.nowRangeTime(),
+                );
+              }}
+            >
+              Now
+            </button>`
+          : nothing
+      }
+      <span part="time-summary"
+        >${this.fmtTime(times.start)} –
+        ${this.fmtTime(times.end)}${this.timeProblem === 'time-order' && !this.allowOvernight ? ' (end is before start)' : ''}</span
+      >
+      ${this.showDuration && minutes !== undefined ? html`<span part="duration">${durationText(minutes)}</span>` : nothing}
+      ${this.showTimeZoneLabel ? html`<span part="time-zone">${this.timeZone ?? 'UTC'}</span>` : nothing}
+      ${this.timeProblem && this.timeProblem !== 'time-order' ? html`<span part="time-error" role="alert">${this.timeProblem}</span>` : nothing}
+    </div>`;
   }
 
   private renderRangeExtras() {
@@ -7287,7 +7600,7 @@ export class WarDateTimePicker extends WarElement {
           }
         </div>`,
       )}
-      ${this.renderRangeExtras()}
+      ${this.renderRangeExtras()} ${this.renderRangeTime()}
       ${
         this.showDisabledReason
           ? html`<div part="reason" role="status"></div>`

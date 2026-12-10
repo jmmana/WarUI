@@ -29,6 +29,7 @@ import type {
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
   WarDateTimePickerStepRounding,
+  WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
@@ -338,6 +339,29 @@ type NativeElement = HTMLElement & {
   singlePeriod?: boolean | undefined;
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  allowOvernight?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1093,6 +1117,51 @@ export const WarDateTimePicker = defineComponent({
     singlePeriod: { type: null as unknown as PropType<boolean | undefined> },
     minPeriods: { type: null as unknown as PropType<number | undefined> },
     maxPeriods: { type: null as unknown as PropType<number | undefined> },
+    showRangeTime: { type: null as unknown as PropType<boolean | undefined> },
+    startTimeEnabled: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    endTimeEnabled: { type: null as unknown as PropType<boolean | undefined> },
+    timeRequired: { type: null as unknown as PropType<boolean | undefined> },
+    rangeTimePrecision: {
+      type: null as unknown as PropType<
+        WarDateTimePickerTimePrecision | undefined
+      >,
+    },
+    rangeTimeLayout: {
+      type: null as unknown as PropType<
+        'inputs' | 'columns' | 'dial' | undefined
+      >,
+    },
+    allDay: { type: null as unknown as PropType<boolean | undefined> },
+    showAllDayToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    allowOvernight: { type: null as unknown as PropType<boolean | undefined> },
+    rangeMinTime: { type: null as unknown as PropType<string | undefined> },
+    rangeMaxTime: { type: null as unknown as PropType<string | undefined> },
+    minDuration: { type: null as unknown as PropType<number | undefined> },
+    maxDuration: { type: null as unknown as PropType<number | undefined> },
+    showDuration: { type: null as unknown as PropType<boolean | undefined> },
+    rangeTimeOnly: { type: null as unknown as PropType<boolean | undefined> },
+    showTimeZoneLabel: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    dstGapPolicy: {
+      type: null as unknown as PropType<'forward' | 'reject' | undefined>,
+    },
+    disabledRangeTime: {
+      type: null as unknown as PropType<
+        ((time: string, edge: 'start' | 'end') => boolean) | undefined
+      >,
+    },
+    timePresets: {
+      type: null as unknown as PropType<
+        | readonly { id: string; label: string; start: string; end: string }[]
+        | undefined
+      >,
+    },
+    nowTime: { type: null as unknown as PropType<string | undefined> },
     startName: { type: null as unknown as PropType<string | undefined> },
     endName: { type: null as unknown as PropType<string | undefined> },
     keywordTokens: {
@@ -1839,6 +1908,44 @@ export const WarDateTimePicker = defineComponent({
           node.singlePeriod = props.singlePeriod;
         if (props.minPeriods !== undefined) node.minPeriods = props.minPeriods;
         if (props.maxPeriods !== undefined) node.maxPeriods = props.maxPeriods;
+        if (props.showRangeTime !== undefined)
+          node.showRangeTime = props.showRangeTime;
+        if (props.startTimeEnabled !== undefined)
+          node.startTimeEnabled = props.startTimeEnabled;
+        if (props.endTimeEnabled !== undefined)
+          node.endTimeEnabled = props.endTimeEnabled;
+        if (props.timeRequired !== undefined)
+          node.timeRequired = props.timeRequired;
+        if (props.rangeTimePrecision !== undefined)
+          node.rangeTimePrecision = props.rangeTimePrecision;
+        if (props.rangeTimeLayout !== undefined)
+          node.rangeTimeLayout = props.rangeTimeLayout;
+        if (props.allDay !== undefined) node.allDay = props.allDay;
+        if (props.showAllDayToggle !== undefined)
+          node.showAllDayToggle = props.showAllDayToggle;
+        if (props.allowOvernight !== undefined)
+          node.allowOvernight = props.allowOvernight;
+        if (props.rangeMinTime !== undefined)
+          node.rangeMinTime = props.rangeMinTime;
+        if (props.rangeMaxTime !== undefined)
+          node.rangeMaxTime = props.rangeMaxTime;
+        if (props.minDuration !== undefined)
+          node.minDuration = props.minDuration;
+        if (props.maxDuration !== undefined)
+          node.maxDuration = props.maxDuration;
+        if (props.showDuration !== undefined)
+          node.showDuration = props.showDuration;
+        if (props.rangeTimeOnly !== undefined)
+          node.rangeTimeOnly = props.rangeTimeOnly;
+        if (props.showTimeZoneLabel !== undefined)
+          node.showTimeZoneLabel = props.showTimeZoneLabel;
+        if (props.dstGapPolicy !== undefined)
+          node.dstGapPolicy = props.dstGapPolicy;
+        if (props.disabledRangeTime !== undefined)
+          node.disabledRangeTime = props.disabledRangeTime;
+        if (props.timePresets !== undefined)
+          node.timePresets = props.timePresets;
+        if (props.nowTime !== undefined) node.nowTime = props.nowTime;
         if (props.startName !== undefined) node.startName = props.startName;
         if (props.endName !== undefined) node.endName = props.endName;
         if (props.keywordTokens !== undefined)

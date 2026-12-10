@@ -30,6 +30,7 @@ import type {
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
   WarDateTimePickerStepRounding,
+  WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
@@ -341,6 +342,29 @@ type NativeElement = HTMLElement & {
   singlePeriod?: boolean | undefined;
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  allowOvernight?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -703,6 +727,26 @@ export interface WarDateTimePickerProps extends Omit<
   | 'singlePeriod'
   | 'minPeriods'
   | 'maxPeriods'
+  | 'showRangeTime'
+  | 'startTimeEnabled'
+  | 'endTimeEnabled'
+  | 'timeRequired'
+  | 'rangeTimePrecision'
+  | 'rangeTimeLayout'
+  | 'allDay'
+  | 'showAllDayToggle'
+  | 'allowOvernight'
+  | 'rangeMinTime'
+  | 'rangeMaxTime'
+  | 'minDuration'
+  | 'maxDuration'
+  | 'showDuration'
+  | 'rangeTimeOnly'
+  | 'showTimeZoneLabel'
+  | 'dstGapPolicy'
+  | 'disabledRangeTime'
+  | 'timePresets'
+  | 'nowTime'
   | 'startName'
   | 'endName'
   | 'keywordTokens'
@@ -1133,6 +1177,29 @@ export interface WarDateTimePickerProps extends Omit<
   singlePeriod?: boolean | undefined;
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  allowOvernight?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1560,6 +1627,26 @@ export const WarDateTimePicker = forwardRef<
     singlePeriod,
     minPeriods,
     maxPeriods,
+    showRangeTime,
+    startTimeEnabled,
+    endTimeEnabled,
+    timeRequired,
+    rangeTimePrecision,
+    rangeTimeLayout,
+    allDay,
+    showAllDayToggle,
+    allowOvernight,
+    rangeMinTime,
+    rangeMaxTime,
+    minDuration,
+    maxDuration,
+    showDuration,
+    rangeTimeOnly,
+    showTimeZoneLabel,
+    dstGapPolicy,
+    disabledRangeTime,
+    timePresets,
+    nowTime,
     startName,
     endName,
     keywordTokens,
@@ -1994,6 +2081,31 @@ export const WarDateTimePicker = forwardRef<
     if (singlePeriod !== undefined) node.singlePeriod = singlePeriod;
     if (minPeriods !== undefined) node.minPeriods = minPeriods;
     if (maxPeriods !== undefined) node.maxPeriods = maxPeriods;
+    if (showRangeTime !== undefined) node.showRangeTime = showRangeTime;
+    if (startTimeEnabled !== undefined)
+      node.startTimeEnabled = startTimeEnabled;
+    if (endTimeEnabled !== undefined) node.endTimeEnabled = endTimeEnabled;
+    if (timeRequired !== undefined) node.timeRequired = timeRequired;
+    if (rangeTimePrecision !== undefined)
+      node.rangeTimePrecision = rangeTimePrecision;
+    if (rangeTimeLayout !== undefined) node.rangeTimeLayout = rangeTimeLayout;
+    if (allDay !== undefined) node.allDay = allDay;
+    if (showAllDayToggle !== undefined)
+      node.showAllDayToggle = showAllDayToggle;
+    if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;
+    if (rangeMinTime !== undefined) node.rangeMinTime = rangeMinTime;
+    if (rangeMaxTime !== undefined) node.rangeMaxTime = rangeMaxTime;
+    if (minDuration !== undefined) node.minDuration = minDuration;
+    if (maxDuration !== undefined) node.maxDuration = maxDuration;
+    if (showDuration !== undefined) node.showDuration = showDuration;
+    if (rangeTimeOnly !== undefined) node.rangeTimeOnly = rangeTimeOnly;
+    if (showTimeZoneLabel !== undefined)
+      node.showTimeZoneLabel = showTimeZoneLabel;
+    if (dstGapPolicy !== undefined) node.dstGapPolicy = dstGapPolicy;
+    if (disabledRangeTime !== undefined)
+      node.disabledRangeTime = disabledRangeTime;
+    if (timePresets !== undefined) node.timePresets = timePresets;
+    if (nowTime !== undefined) node.nowTime = nowTime;
     if (startName !== undefined) node.startName = startName;
     if (endName !== undefined) node.endName = endName;
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;

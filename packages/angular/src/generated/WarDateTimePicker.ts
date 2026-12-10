@@ -40,6 +40,7 @@ import type {
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
   WarDateTimePickerStepRounding,
+  WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
@@ -343,6 +344,29 @@ type NativeElement = HTMLElement & {
   singlePeriod?: boolean | undefined;
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
+  showRangeTime?: boolean | undefined;
+  startTimeEnabled?: boolean | undefined;
+  endTimeEnabled?: boolean | undefined;
+  timeRequired?: boolean | undefined;
+  rangeTimePrecision?: WarDateTimePickerTimePrecision | undefined;
+  rangeTimeLayout?: 'inputs' | 'columns' | 'dial' | undefined;
+  allDay?: boolean | undefined;
+  showAllDayToggle?: boolean | undefined;
+  allowOvernight?: boolean | undefined;
+  rangeMinTime?: string | undefined;
+  rangeMaxTime?: string | undefined;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  showDuration?: boolean | undefined;
+  rangeTimeOnly?: boolean | undefined;
+  showTimeZoneLabel?: boolean | undefined;
+  dstGapPolicy?: 'forward' | 'reject' | undefined;
+  disabledRangeTime?:
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined;
+  timePresets?:
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined;
+  nowTime?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -869,6 +893,33 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly singlePeriod = input<boolean | undefined>();
   readonly minPeriods = input<number | undefined>();
   readonly maxPeriods = input<number | undefined>();
+  readonly showRangeTime = input<boolean | undefined>();
+  readonly startTimeEnabled = input<boolean | undefined>();
+  readonly endTimeEnabled = input<boolean | undefined>();
+  readonly timeRequired = input<boolean | undefined>();
+  readonly rangeTimePrecision = input<
+    WarDateTimePickerTimePrecision | undefined
+  >();
+  readonly rangeTimeLayout = input<'inputs' | 'columns' | 'dial' | undefined>();
+  readonly allDay = input<boolean | undefined>();
+  readonly showAllDayToggle = input<boolean | undefined>();
+  readonly allowOvernight = input<boolean | undefined>();
+  readonly rangeMinTime = input<string | undefined>();
+  readonly rangeMaxTime = input<string | undefined>();
+  readonly minDuration = input<number | undefined>();
+  readonly maxDuration = input<number | undefined>();
+  readonly showDuration = input<boolean | undefined>();
+  readonly rangeTimeOnly = input<boolean | undefined>();
+  readonly showTimeZoneLabel = input<boolean | undefined>();
+  readonly dstGapPolicy = input<'forward' | 'reject' | undefined>();
+  readonly disabledRangeTime = input<
+    ((time: string, edge: 'start' | 'end') => boolean) | undefined
+  >();
+  readonly timePresets = input<
+    | readonly { id: string; label: string; start: string; end: string }[]
+    | undefined
+  >();
+  readonly nowTime = input<string | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
   readonly keywordTokens = input<
@@ -1610,6 +1661,52 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (minPeriods !== undefined) control.minPeriods = minPeriods;
       const maxPeriods = this.maxPeriods();
       if (maxPeriods !== undefined) control.maxPeriods = maxPeriods;
+      const showRangeTime = this.showRangeTime();
+      if (showRangeTime !== undefined) control.showRangeTime = showRangeTime;
+      const startTimeEnabled = this.startTimeEnabled();
+      if (startTimeEnabled !== undefined)
+        control.startTimeEnabled = startTimeEnabled;
+      const endTimeEnabled = this.endTimeEnabled();
+      if (endTimeEnabled !== undefined) control.endTimeEnabled = endTimeEnabled;
+      const timeRequired = this.timeRequired();
+      if (timeRequired !== undefined) control.timeRequired = timeRequired;
+      const rangeTimePrecision = this.rangeTimePrecision();
+      if (rangeTimePrecision !== undefined)
+        control.rangeTimePrecision = rangeTimePrecision;
+      const rangeTimeLayout = this.rangeTimeLayout();
+      if (rangeTimeLayout !== undefined)
+        control.rangeTimeLayout = rangeTimeLayout;
+      const allDay = this.allDay();
+      if (allDay !== undefined) control.allDay = allDay;
+      const showAllDayToggle = this.showAllDayToggle();
+      if (showAllDayToggle !== undefined)
+        control.showAllDayToggle = showAllDayToggle;
+      const allowOvernight = this.allowOvernight();
+      if (allowOvernight !== undefined) control.allowOvernight = allowOvernight;
+      const rangeMinTime = this.rangeMinTime();
+      if (rangeMinTime !== undefined) control.rangeMinTime = rangeMinTime;
+      const rangeMaxTime = this.rangeMaxTime();
+      if (rangeMaxTime !== undefined) control.rangeMaxTime = rangeMaxTime;
+      const minDuration = this.minDuration();
+      if (minDuration !== undefined) control.minDuration = minDuration;
+      const maxDuration = this.maxDuration();
+      if (maxDuration !== undefined) control.maxDuration = maxDuration;
+      const showDuration = this.showDuration();
+      if (showDuration !== undefined) control.showDuration = showDuration;
+      const rangeTimeOnly = this.rangeTimeOnly();
+      if (rangeTimeOnly !== undefined) control.rangeTimeOnly = rangeTimeOnly;
+      const showTimeZoneLabel = this.showTimeZoneLabel();
+      if (showTimeZoneLabel !== undefined)
+        control.showTimeZoneLabel = showTimeZoneLabel;
+      const dstGapPolicy = this.dstGapPolicy();
+      if (dstGapPolicy !== undefined) control.dstGapPolicy = dstGapPolicy;
+      const disabledRangeTime = this.disabledRangeTime();
+      if (disabledRangeTime !== undefined)
+        control.disabledRangeTime = disabledRangeTime;
+      const timePresets = this.timePresets();
+      if (timePresets !== undefined) control.timePresets = timePresets;
+      const nowTime = this.nowTime();
+      if (nowTime !== undefined) control.nowTime = nowTime;
       const startName = this.startName();
       if (startName !== undefined) control.startName = startName;
       const endName = this.endName();

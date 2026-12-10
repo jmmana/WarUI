@@ -250,6 +250,26 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? SinglePeriod { get; set; }
     [Parameter] public JsonElement? MinPeriods { get; set; }
     [Parameter] public JsonElement? MaxPeriods { get; set; }
+    [Parameter] public JsonElement? ShowRangeTime { get; set; }
+    [Parameter] public JsonElement? StartTimeEnabled { get; set; }
+    [Parameter] public JsonElement? EndTimeEnabled { get; set; }
+    [Parameter] public JsonElement? TimeRequired { get; set; }
+    [Parameter] public JsonElement? RangeTimePrecision { get; set; }
+    [Parameter] public string? RangeTimeLayout { get; set; }
+    [Parameter] public JsonElement? AllDay { get; set; }
+    [Parameter] public JsonElement? ShowAllDayToggle { get; set; }
+    [Parameter] public JsonElement? AllowOvernight { get; set; }
+    [Parameter] public string? RangeMinTime { get; set; }
+    [Parameter] public string? RangeMaxTime { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public JsonElement? MaxDuration { get; set; }
+    [Parameter] public JsonElement? ShowDuration { get; set; }
+    [Parameter] public JsonElement? RangeTimeOnly { get; set; }
+    [Parameter] public JsonElement? ShowTimeZoneLabel { get; set; }
+    [Parameter] public string? DstGapPolicy { get; set; }
+    [Parameter] public JsonElement? DisabledRangeTime { get; set; }
+    [Parameter] public JsonElement? TimePresets { get; set; }
+    [Parameter] public string? NowTime { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
     [Parameter] public JsonElement? KeywordTokens { get; set; }
@@ -525,6 +545,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
         ["navigation-animation"] = NavigationAnimation,
+        ["range-time-layout"] = RangeTimeLayout,
+        ["range-min-time"] = RangeMinTime,
+        ["range-max-time"] = RangeMaxTime,
+        ["dst-gap-policy"] = DstGapPolicy,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
         ["panel-orientation"] = PanelOrientation,
@@ -814,6 +838,26 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["singlePeriod"] = SinglePeriod,
             ["minPeriods"] = MinPeriods,
             ["maxPeriods"] = MaxPeriods,
+            ["showRangeTime"] = ShowRangeTime,
+            ["startTimeEnabled"] = StartTimeEnabled,
+            ["endTimeEnabled"] = EndTimeEnabled,
+            ["timeRequired"] = TimeRequired,
+            ["rangeTimePrecision"] = RangeTimePrecision,
+            ["rangeTimeLayout"] = RangeTimeLayout,
+            ["allDay"] = AllDay,
+            ["showAllDayToggle"] = ShowAllDayToggle,
+            ["allowOvernight"] = AllowOvernight,
+            ["rangeMinTime"] = RangeMinTime,
+            ["rangeMaxTime"] = RangeMaxTime,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
+            ["showDuration"] = ShowDuration,
+            ["rangeTimeOnly"] = RangeTimeOnly,
+            ["showTimeZoneLabel"] = ShowTimeZoneLabel,
+            ["dstGapPolicy"] = DstGapPolicy,
+            ["disabledRangeTime"] = DisabledRangeTime,
+            ["timePresets"] = TimePresets,
+            ["nowTime"] = NowTime,
             ["startName"] = StartName,
             ["endName"] = EndName,
             ["keywordTokens"] = KeywordTokens,

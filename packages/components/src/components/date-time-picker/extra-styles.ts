@@ -1,6 +1,32 @@
 import { css } from 'lit';
 
 export const extraStyles = css`
+  [part='range-time'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    padding: 0.5rem;
+  }
+
+  [part='time-dial'] {
+    display: grid;
+    grid-template-columns: repeat(6, 2rem);
+    gap: 0.125rem;
+  }
+
+  :host([range-time-only]) [role='grid'],
+  :host([range-time-only]) .header {
+    display: none;
+  }
+
+  @media (max-width: 480px) {
+    [part='range-time'] {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .calendar[data-nav='slide'][data-slide^='next'] [role='grid'] {
       animation: war-slide-next-a 180ms ease-out;
