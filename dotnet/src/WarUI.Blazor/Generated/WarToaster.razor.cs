@@ -52,6 +52,10 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public JsonElement? TimerStart { get; set; }
     [Parameter] public JsonElement? BypassPriority { get; set; }
     [Parameter] public JsonElement? MaxQueued { get; set; }
+    [Parameter] public JsonElement? MaxMessageLength { get; set; }
+    [Parameter] public JsonElement? NormalizeText { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? Pseudo { get; set; }
     [Parameter] public JsonElement? Transition { get; set; }
     [Parameter] public JsonElement? ExitTransition { get; set; }
     [Parameter] public JsonElement? EnterDuration { get; set; }
@@ -86,6 +90,7 @@ public partial class WarToaster : IAsyncDisposable
         ["contained"] = Contained,
         ["top-layer"] = TopLayer,
         ["counter-max"] = CounterMax,
+        ["pseudo"] = Pseudo,
         ["swipe"] = Swipe,
         ["swipe-directions"] = SwipeDirections,
         ["swipe-threshold"] = SwipeThreshold,
@@ -144,6 +149,10 @@ public partial class WarToaster : IAsyncDisposable
             ["timerStart"] = TimerStart,
             ["bypassPriority"] = BypassPriority,
             ["maxQueued"] = MaxQueued,
+            ["maxMessageLength"] = MaxMessageLength,
+            ["normalizeText"] = NormalizeText,
+            ["messages"] = Messages,
+            ["pseudo"] = Pseudo,
             ["transition"] = Transition,
             ["exitTransition"] = ExitTransition,
             ["enterDuration"] = EnterDuration,
