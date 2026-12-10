@@ -9,15 +9,18 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  DiagramAnimationConfig,
   DiagramConnector,
   DiagramEdgeFields,
   DiagramLayoutOptions,
+  DiagramMessages,
   DiagramModel,
   DiagramNode,
   DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
   DiagramReconcileMode,
+  DiagramTextDirectionOption,
   DiagramThemeName,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
@@ -112,6 +115,12 @@ type NativeElement = HTMLElement & {
   searchAutoFocusMatch?: boolean;
   theme?: DiagramThemeName;
   themeTransition?: boolean;
+  animation?: DiagramAnimationConfig;
+  locale?: string;
+  messages?: DiagramMessages;
+  fallbackLocales?: readonly string[];
+  showMessageKeys?: boolean;
+  textDirection?: DiagramTextDirectionOption;
   a11yEnabled?: boolean;
   a11yEntryNode?: string;
   a11yRememberLastFocus?: boolean;
@@ -262,6 +271,12 @@ export class WarDiagram {
   readonly searchAutoFocusMatch = input<boolean>();
   readonly theme = input<DiagramThemeName>();
   readonly themeTransition = input<boolean>();
+  readonly animation = input<DiagramAnimationConfig>();
+  readonly locale = input<string>();
+  readonly messages = input<DiagramMessages>();
+  readonly fallbackLocales = input<readonly string[]>();
+  readonly showMessageKeys = input<boolean>();
+  readonly textDirection = input<DiagramTextDirectionOption>();
   readonly a11yEnabled = input<boolean>();
   readonly a11yEntryNode = input<string>();
   readonly a11yRememberLastFocus = input<boolean>();
@@ -546,6 +561,20 @@ export class WarDiagram {
       const themeTransition = this.themeTransition();
       if (themeTransition !== undefined)
         control.themeTransition = themeTransition;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const fallbackLocales = this.fallbackLocales();
+      if (fallbackLocales !== undefined)
+        control.fallbackLocales = fallbackLocales;
+      const showMessageKeys = this.showMessageKeys();
+      if (showMessageKeys !== undefined)
+        control.showMessageKeys = showMessageKeys;
+      const textDirection = this.textDirection();
+      if (textDirection !== undefined) control.textDirection = textDirection;
       const a11yEnabled = this.a11yEnabled();
       if (a11yEnabled !== undefined) control.a11yEnabled = a11yEnabled;
       const a11yEntryNode = this.a11yEntryNode();

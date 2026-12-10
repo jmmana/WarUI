@@ -232,3 +232,8 @@ export {
   type DiagramLabelStyle,
   type DiagramNodeLabel,
 } from './labels.js';
+export * from './animation.js';
+export * from './i18n.js';
+export * from './label-text.js';
+export * from './theming.js';
+export * from './anchors.js';
