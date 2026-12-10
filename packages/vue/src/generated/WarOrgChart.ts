@@ -10,6 +10,7 @@ import type {
   WarChartTheme,
   WarChartThreshold,
   WarChartWritingMode,
+  WarOrgChartAction,
   WarOrgChartChildLayout,
   WarOrgChartConnectorStyle,
   WarOrgChartFilterMode,
@@ -90,6 +91,7 @@ type NativeElement = HTMLElement & {
   successors?: Record<string, string[]> | undefined;
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
+  actions?: WarOrgChartAction[] | undefined;
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -242,6 +244,9 @@ export const WarOrgChart = defineComponent({
       type: null as unknown as PropType<
         ((record: unknown) => string[]) | undefined
       >,
+    },
+    actions: {
+      type: null as unknown as PropType<WarOrgChartAction[] | undefined>,
     },
     inlineEdit: { type: Boolean, default: undefined },
     labelField: String,
@@ -432,6 +437,7 @@ export const WarOrgChart = defineComponent({
           node.detailPanel = props.detailPanel;
         if (props.detailTemplate !== undefined)
           node.detailTemplate = props.detailTemplate;
+        if (props.actions !== undefined) node.actions = props.actions;
         if (props.inlineEdit !== undefined) node.inlineEdit = props.inlineEdit;
         if (props.labelField !== undefined) node.labelField = props.labelField;
         if (props.legend !== undefined) node.legend = props.legend;

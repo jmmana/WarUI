@@ -11,6 +11,7 @@ import type {
   WarChartTheme,
   WarChartThreshold,
   WarChartWritingMode,
+  WarOrgChartAction,
   WarOrgChartChildLayout,
   WarOrgChartConnectorStyle,
   WarOrgChartFilterMode,
@@ -93,6 +94,7 @@ type NativeElement = HTMLElement & {
   successors?: Record<string, string[]> | undefined;
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
+  actions?: WarOrgChartAction[] | undefined;
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -210,6 +212,7 @@ export interface WarOrgChartProps extends Omit<
   | 'successors'
   | 'detailPanel'
   | 'detailTemplate'
+  | 'actions'
   | 'inlineEdit'
   | 'labelField'
   | 'legend'
@@ -339,6 +342,7 @@ export interface WarOrgChartProps extends Omit<
   successors?: Record<string, string[]> | undefined;
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
+  actions?: WarOrgChartAction[] | undefined;
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -472,6 +476,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       successors,
       detailPanel,
       detailTemplate,
+      actions,
       inlineEdit,
       labelField,
       legend,
@@ -612,6 +617,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       if (successors !== undefined) node.successors = successors;
       if (detailPanel !== undefined) node.detailPanel = detailPanel;
       if (detailTemplate !== undefined) node.detailTemplate = detailTemplate;
+      if (actions !== undefined) node.actions = actions;
       if (inlineEdit !== undefined) node.inlineEdit = inlineEdit;
       if (labelField !== undefined) node.labelField = labelField;
       if (legend !== undefined) node.legend = legend;

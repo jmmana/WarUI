@@ -19,6 +19,7 @@ import type {
   WarChartTheme,
   WarChartThreshold,
   WarChartWritingMode,
+  WarOrgChartAction,
   WarOrgChartChildLayout,
   WarOrgChartConnectorStyle,
   WarOrgChartFilterMode,
@@ -92,6 +93,7 @@ type NativeElement = HTMLElement & {
   successors?: Record<string, string[]> | undefined;
   detailPanel?: boolean;
   detailTemplate?: ((record: unknown) => string[]) | undefined;
+  actions?: WarOrgChartAction[] | undefined;
   inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
@@ -243,6 +245,7 @@ export class WarOrgChart {
   readonly detailTemplate = input<
     ((record: unknown) => string[]) | undefined
   >();
+  readonly actions = input<WarOrgChartAction[] | undefined>();
   readonly inlineEdit = input<boolean>();
   readonly labelField = input<string>();
   readonly legend = input<WarChartLegendPosition>();
@@ -443,6 +446,8 @@ export class WarOrgChart {
       if (detailPanel !== undefined) control.detailPanel = detailPanel;
       const detailTemplate = this.detailTemplate();
       if (detailTemplate !== undefined) control.detailTemplate = detailTemplate;
+      const actions = this.actions();
+      if (actions !== undefined) control.actions = actions;
       const inlineEdit = this.inlineEdit();
       if (inlineEdit !== undefined) control.inlineEdit = inlineEdit;
       const labelField = this.labelField();

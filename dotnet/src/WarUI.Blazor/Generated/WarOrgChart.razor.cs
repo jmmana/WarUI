@@ -77,6 +77,7 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public JsonElement? Successors { get; set; }
     [Parameter] public bool? DetailPanel { get; set; }
     [Parameter] public JsonElement? DetailTemplate { get; set; }
+    [Parameter] public JsonElement? Actions { get; set; }
     [Parameter] public bool? InlineEdit { get; set; }
     [Parameter] public string? LabelField { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
@@ -303,6 +304,7 @@ public partial class WarOrgChart : IAsyncDisposable
             ["successors"] = Successors,
             ["detailPanel"] = DetailPanel,
             ["detailTemplate"] = DetailTemplate,
+            ["actions"] = Actions,
             ["inlineEdit"] = InlineEdit,
             ["labelField"] = LabelField,
             ["legend"] = Legend,

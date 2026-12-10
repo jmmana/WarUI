@@ -19,7 +19,9 @@ import type {
 import {
   connectorPath,
   layoutOrgChart,
+  printPages,
   type OrgLayout,
+  type WarOrgChartPage,
   type WarOrgChartChildLayout,
   type WarOrgChartOrientation,
   type WarOrgChartParentAlign,
@@ -37,6 +39,15 @@ import {
 export type WarOrgChartConnectorStyle = 'elbow' | 'straight' | 'curve';
 export type WarOrgChartShape = 'card' | 'pill' | 'box';
 export type WarOrgChartFilterMode = 'dim' | 'hide';
+
+/** A contact shortcut: `field` of the record becomes a `scheme:` link, or whatever `href` returns. */
+export interface WarOrgChartAction {
+  id: string;
+  label: string;
+  field: string;
+  scheme?: 'mailto' | 'tel' | 'sms' | 'https';
+  href?: (value: string) => string;
+}
 
 export interface WarOrgChartLink {
   from: string;
@@ -230,6 +241,7 @@ export class WarOrgChart extends WarChartElement {
     summaryItems: { attribute: false },
     successors: { attribute: false },
     detailPanel: { type: Boolean, attribute: 'detail-panel' },
+    actions: { attribute: false },
     detailTemplate: { attribute: false },
     inlineEdit: { type: Boolean, attribute: 'inline-edit' },
     editing: { state: true },
@@ -315,6 +327,8 @@ export class WarOrgChart extends WarChartElement {
   /** Shows the details of the selected node beside the chart. */
   declare detailPanel: boolean;
   declare detailTemplate: ((record: unknown) => string[]) | undefined;
+  /** Contact shortcuts: each reads a field of the record and becomes a link such as `mailto:`. */
+  declare actions: WarOrgChartAction[] | undefined;
   /** Double click or F2 on a node edits its name in place. */
   declare inlineEdit: boolean;
   declare private editing: string;
@@ -1420,6 +1434,41 @@ export class WarOrgChart extends WarChartElement {
         : '';
   }
 
+  /** Pages a print of the whole chart needs; `fit` puts everything on one page. */
+  getPrintPages(options: Parameters<typeof printPages>[1] = {}): WarOrgChartPage[] {
+    if (!this.layout) this.plan();
+    return printPages(
+      { width: this.layout?.width ?? 0, height: this.layout?.height ?? 0 },
+      options,
+    );
+  }
+
+  /** The links of the configured `actions` for one person; actions whose field is empty are left out. */
+  getActionLinks(key: string): { id: string; label: string; href: string }[] {
+    const node = this.node(key);
+    if (!node) return [];
+    return (this.actions ?? []).flatMap((action) => {
+      const value = String(field(node.raw, action.field) ?? '').trim();
+      if (!value) return [];
+      const href = action.href
+        ? action.href(value)
+        : `${action.scheme ?? 'mailto'}:${value}`;
+      return [{ id: action.id, label: action.label, href }];
+    });
+  }
+
+  /**
+   * Runs one action. `war-action` is cancelable; unless it is cancelled the
+   * host's link is opened. The library sends nothing anywhere itself.
+   */
+  runAction(key: string, id: string): boolean {
+    const link = this.getActionLinks(key).find((item) => item.id === id);
+    if (!link) return false;
+    if (this.emit('action', { key, id, href: link.href }, { cancelable: true }))
+      this.ownerDocument.defaultView?.open(link.href, '_self');
+    return true;
+  }
+
   /** Places the shown nodes; runs before every render. */
   private plan(): void {
     const keys = new Set(this.visible().map((m) => m.key));
@@ -1611,6 +1660,7 @@ export class WarOrgChart extends WarChartElement {
             ? `Reports to ${this.nameOf(boss)}`
             : 'Top of the chart',
           `${this.reportsOf(node).length} direct reports, ${Math.max(0, node.count - 1)} in all`,
+          ...this.getActionLinks(key).map((link) => `${link.label}: ${link.href}`),
         ];
     const shown = lines.filter(Boolean).slice(0, 8);
     const height = 12 + shown.length * 15;
