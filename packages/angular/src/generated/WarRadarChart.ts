@@ -25,6 +25,11 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  avoidOverlap?: boolean;
+  axisPriority?: Record<string, number> | undefined;
+  zoom?: number;
+  pan?: [number, number];
+  zoomControls?: boolean;
   indicators?: WarRadarChartIndicator[] | undefined;
   series?: WarRadarChartSeries[] | undefined;
   preset?: string;
@@ -131,6 +136,11 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarRadarChart {
+  readonly avoidOverlap = input<boolean>();
+  readonly axisPriority = input<Record<string, number> | undefined>();
+  readonly zoom = input<number>();
+  readonly pan = input<[number, number]>();
+  readonly zoomControls = input<boolean>();
   readonly indicators = input<WarRadarChartIndicator[] | undefined>();
   readonly series = input<WarRadarChartSeries[] | undefined>();
   readonly preset = input<string>();
@@ -233,6 +243,16 @@ export class WarRadarChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const avoidOverlap = this.avoidOverlap();
+      if (avoidOverlap !== undefined) control.avoidOverlap = avoidOverlap;
+      const axisPriority = this.axisPriority();
+      if (axisPriority !== undefined) control.axisPriority = axisPriority;
+      const zoom = this.zoom();
+      if (zoom !== undefined) control.zoom = zoom;
+      const pan = this.pan();
+      if (pan !== undefined) control.pan = pan;
+      const zoomControls = this.zoomControls();
+      if (zoomControls !== undefined) control.zoomControls = zoomControls;
       const indicators = this.indicators();
       if (indicators !== undefined) control.indicators = indicators;
       const series = this.series();

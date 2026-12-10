@@ -23,6 +23,11 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  avoidOverlap?: boolean;
+  axisPriority?: Record<string, number> | undefined;
+  zoom?: number;
+  pan?: [number, number];
+  zoomControls?: boolean;
   indicators?: WarRadarChartIndicator[] | undefined;
   series?: WarRadarChartSeries[] | undefined;
   preset?: string;
@@ -107,6 +112,13 @@ export const WarRadarChart = defineComponent({
   name: 'WarRadarChart',
   inheritAttrs: false,
   props: {
+    avoidOverlap: { type: Boolean, default: undefined },
+    axisPriority: {
+      type: null as unknown as PropType<Record<string, number> | undefined>,
+    },
+    zoom: Number,
+    pan: { type: null as unknown as PropType<[number, number]> },
+    zoomControls: { type: Boolean, default: undefined },
     indicators: {
       type: null as unknown as PropType<WarRadarChartIndicator[] | undefined>,
     },
@@ -257,6 +269,14 @@ export const WarRadarChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.avoidOverlap !== undefined)
+          node.avoidOverlap = props.avoidOverlap;
+        if (props.axisPriority !== undefined)
+          node.axisPriority = props.axisPriority;
+        if (props.zoom !== undefined) node.zoom = props.zoom;
+        if (props.pan !== undefined) node.pan = props.pan;
+        if (props.zoomControls !== undefined)
+          node.zoomControls = props.zoomControls;
         if (props.indicators !== undefined) node.indicators = props.indicators;
         if (props.series !== undefined) node.series = props.series;
         if (props.preset !== undefined) node.preset = props.preset;
