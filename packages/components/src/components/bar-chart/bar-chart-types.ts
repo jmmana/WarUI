@@ -139,6 +139,8 @@ export interface WarBarChartValueAxis {
   timeInterval?: 'auto' | 'hour' | 'day' | 'week' | 'month' | 'year';
   /** `date` (default), `datetime` or `time` labels of a `time` axis. */
   timeFormat?: 'date' | 'datetime' | 'time';
+  /** Fixed `[min, max]`; same as setting both. */
+  domain?: [number, number];
   /** Collision strategy of the tick labels. Unset keeps every label. */
   labelOverlap?: 'thin' | 'rotate' | 'wrap' | 'truncate' | 'none';
   /** Angle of `rotate`, in degrees. Default -45. */
@@ -165,6 +167,9 @@ export interface WarBarChartBaselineLine {
 }
 
 export interface WarBarChartDataLabels {
+  /** `count` rolls the number from the old value, `position` slides the label. */
+  animate?: 'count' | 'position' | 'none';
+  animation?: { countUp?: boolean; duration?: number };
   /** `auto` takes the first of `autoCandidates` that fits. */
   position?: 'outside' | 'inside-end' | 'center' | 'inside-base' | 'auto';
   autoCandidates?: ('outside' | 'inside-end' | 'center' | 'inside-base')[];
@@ -486,10 +491,25 @@ export interface WarBarChartAnimation {
   /** Milliseconds between consecutive bars. */
   stagger?: number;
   order?: 'index' | 'reverse' | 'value' | 'center';
-  /** Animate value and position changes. Default true. */
-  update?: boolean;
+  /** Animate value and position changes. Default true. `signChange` picks how a bar crosses zero. */
+  update?: boolean | { signChange?: 'through-zero' | 'direct' };
   /** Bar count above which motion is reduced. Default 300. */
   threshold?: number;
+  /** What a bar that leaves the chart does. */
+  exit?: {
+    type?: 'shrink' | 'fade' | 'shrinkFade' | 'none';
+    duration?: number;
+  };
+  /** Segments of a stack enter together or one after the other. */
+  stack?: { mode?: 'together' | 'sequential'; segmentDelay?: number };
+  /** Domain changes of the value axis. */
+  axis?: { enabled?: boolean; duration?: number };
+  /** `retarget` (default) starts from the current frame, `queue` waits, `snap` finishes first. */
+  interrupt?: 'retarget' | 'queue' | 'snap';
+  /** Bars that leave a sliding window slide out instead of vanishing. */
+  stream?: { shift?: 'slide' | 'none' };
+  /** Drives every script animation by hand; see `createManualClock`. */
+  clock?: import('./bar-chart-motion.js').ManualClock;
 }
 
 export interface WarBarChartBarStyle {

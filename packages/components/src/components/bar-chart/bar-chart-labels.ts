@@ -278,6 +278,7 @@ export function renderLabels(
           : nothing
       }<text class="value-label ${label.inside && !style.color && !style.background ? 'inside' : ''}"
         part="value-label" x=${label.x} y=${y}
+        data-shape=${shape.id} data-value=${shape.value}
         data-auto=${auto ? (label.inside ? shape.id : '') : nothing}
         text-anchor=${label.anchor} dominant-baseline=${label.baseline}
         style=${styleMap({

@@ -11,6 +11,12 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
 import { formatDuration, formatTime, toMs } from './bar-chart-time.js';
+import {
+  Motion,
+  countAt,
+  exitFrames,
+  type ExitType,
+} from './bar-chart-motion.js';
 import { planTicks } from './bar-chart-ticks.js';
 import { glyphPath, suggestBreak } from './bar-chart-breaks.js';
 import {
@@ -544,6 +550,16 @@ export class WarBarChart extends WarElement {
   }
 
   protected override scheduleUpdate(): void | Promise<unknown> {
+    if (
+      this.animation &&
+      this.animation.interrupt === 'queue' &&
+      this.moving > 0
+    )
+      return new Promise<void>((done) =>
+        this.addEventListener('war-animation-end', () => done(), {
+          once: true,
+        }),
+      ).then(() => super.scheduleUpdate());
     const wait =
       this.batch ??
       (this.performance?.renderScheduling === 'raf'
@@ -736,6 +752,157 @@ export class WarBarChart extends WarElement {
   /** Paints the hovered or focused series on top; restored on leave or blur. */
   declare raiseOnHover: boolean;
   private raisedSeries: number | undefined;
+  private motion = new Motion({
+    clock: () => (this.animation ? this.animation.clock : undefined),
+    reduced: () =>
+      this.noAnimation ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ===
+        true,
+  });
+  private barClones = new Map<string, { node: SVGElement; shape: BarShape }>();
+  private labelMemory = new Map<
+    string,
+    { value: number; x: number; y: number }
+  >();
+  private keyOfShape(shape: BarShape): string {
+    return `${this.rawCategory(shape.category)}|${shape.series}`;
+  }
+  private motionMs(fallback = 400): number {
+    return this.animation === false
+      ? 0
+      : (this.animation?.duration ?? fallback);
+  }
+  /** Exit, sign-change and label motion that needs the previous render. */
+  private runMotion(): void {
+    const anim = this.animation || undefined;
+    const exit =
+      anim?.exit?.type && anim.exit.type !== 'none'
+        ? anim.exit.type
+        : undefined;
+    const slide = anim?.stream?.shift === 'slide';
+    const update =
+      anim && typeof anim.update === 'object' ? anim.update : undefined;
+    const through = update?.signChange === 'through-zero';
+    const horizontal = this.direct === 'horizontal';
+    const dur = anim?.exit?.duration ?? this.motionMs();
+    const tooMany = this.shapes.length > (anim?.threshold ?? 300);
+    const svgRoot = this.renderRoot.querySelector('svg[part=svg]');
+    if ((exit || slide || through) && svgRoot && !tooMany) {
+      const current = new Map(this.shapes.map((s) => [this.keyOfShape(s), s]));
+      for (const [key, { node, shape }] of this.barClones) {
+        const now = current.get(key);
+        const crossed =
+          through &&
+          now &&
+          shape.value !== 0 &&
+          now.value !== 0 &&
+          Math.sign(shape.value) !== Math.sign(now.value);
+        if (now && !crossed) continue;
+        const type: ExitType = crossed
+          ? 'shrink'
+          : slide
+            ? 'slide'
+            : (exit as ExitType);
+        const ghost = node.cloneNode(true) as SVGElement;
+        ghost.removeAttribute('data-id');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.classList.add('exiting');
+        ghost.style.setProperty('--war-bar-motion', 'none');
+        ghost.style.setProperty('--war-bar-update', 'none');
+        svgRoot.append(ghost);
+        const shift = (horizontal ? shape.height : shape.width) * 1.5;
+        const half = crossed ? dur / 2 : dur;
+        const run = this.motion.play(
+          ghost,
+          exitFrames(type, horizontal, shift),
+          {
+            duration: half,
+            fill: 'forwards',
+          },
+        );
+        if (run) run.onfinish = () => ghost.remove();
+        else ghost.remove();
+        if (crossed && now) {
+          const fresh = this.renderRoot.querySelector(
+            `path.bar[data-id="${now.id}"]`,
+          );
+          if (fresh)
+            this.motion.play(
+              fresh,
+              exitFrames('shrink', horizontal).reverse(),
+              {
+                duration: half,
+                delay: half,
+                fill: 'backwards',
+              },
+            );
+        }
+      }
+    }
+    this.barClones.clear();
+    if ((exit || slide || through) && svgRoot && !tooMany)
+      for (const shape of this.shapes) {
+        const node = this.renderRoot.querySelector(
+          `path.bar[data-id="${shape.id}"]`,
+        );
+        if (node)
+          this.barClones.set(this.keyOfShape(shape), {
+            node: node as SVGElement,
+            shape,
+          });
+      }
+    this.animateLabels();
+  }
+  private animateLabels(): void {
+    const labels = this.dataLabels;
+    const mode =
+      labels?.animate ?? (labels?.animation?.countUp ? 'count' : 'none');
+    const seen = new Map<string, { value: number; x: number; y: number }>();
+    const nodes = [
+      ...this.renderRoot.querySelectorAll<SVGTextElement>(
+        'text.value-label[data-shape]',
+      ),
+    ];
+    for (const node of nodes) {
+      const id = node.getAttribute('data-shape')!;
+      const value = Number(node.getAttribute('data-value'));
+      const x = Number(node.getAttribute('x'));
+      const y = Number(node.getAttribute('y'));
+      seen.set(id, { value, x, y });
+      const before = this.labelMemory.get(id);
+      if (!before || mode === 'none') continue;
+      const ms = labels?.animation?.duration ?? this.motionMs();
+      if (mode === 'count' && before.value !== value) {
+        const final = node.textContent;
+        const tspan = node.querySelector('tspan');
+        const series = this.shapes.find((sh) => sh.id === id)?.series;
+        if (
+          !tspan ||
+          node.querySelectorAll('tspan').length !== 1 ||
+          final !== this.formatSeries(series, value)
+        )
+          continue;
+        const text = [...tspan.childNodes].find((n) => n.nodeType === 3);
+        if (!text) continue;
+        this.motion.tween(ms, (t) => {
+          // Only the text node changes, so Lit keeps its markers.
+          text.nodeValue =
+            t >= 1
+              ? final
+              : this.formatSeries(series, countAt(before.value, value, t));
+        });
+      } else if (mode === 'position' && (before.x !== x || before.y !== y))
+        this.motion.play(
+          node,
+          [
+            { transform: `translate(${before.x - x}px, ${before.y - y}px)` },
+            { transform: 'none' },
+          ],
+          { duration: ms, easing: 'ease-out' },
+        );
+    }
+    this.labelMemory = seen;
+  }
   private layoutIssues: { code: string; axes: string[] }[] = [];
   /** Series with `valueStart` and `valueEnd` read as floating range bars. */
   private timedSeries(): NonNullable<WarBarChart['series']> {
@@ -1834,17 +2001,18 @@ export class WarBarChart extends WarElement {
       ? `scale(${job.ratio}, 1)`
       : `scale(1, ${job.ratio})`;
     for (const bar of this.shadowRoot?.querySelectorAll('.bar') ?? [])
-      if (typeof bar.animate === 'function')
-        bar.animate(
-          [
-            { transform: from, transformOrigin: origin },
-            { transform: 'none', transformOrigin: origin },
-          ],
-          { duration: job.ms, easing: 'ease-out' },
-        );
+      this.motion.play(
+        bar,
+        [
+          { transform: from, transformOrigin: origin },
+          { transform: 'none', transformOrigin: origin },
+        ],
+        { duration: job.ms, easing: 'ease-out' },
+      );
     for (const tick of this.shadowRoot?.querySelectorAll('.value-tick') ?? [])
-      if (typeof tick.animate === 'function')
-        tick.animate([{ opacity: 0 }, { opacity: 1 }], { duration: job.ms });
+      this.motion.play(tick, [{ opacity: 0 }, { opacity: 1 }], {
+        duration: job.ms,
+      });
   }
   private domainReason = 'data';
   private domainNow: [number, number] = [0, 0];
@@ -2557,32 +2725,26 @@ export class WarBarChart extends WarElement {
       for (const bar of this.shadowRoot?.querySelectorAll('path.bar') ?? []) {
         const from = first.get(bar.getAttribute('data-id') ?? '');
         const to = bar.getBoundingClientRect();
-        if (
-          !from ||
-          typeof bar.animate !== 'function' ||
-          !to.width ||
-          !to.height
-        )
-          continue;
+        if (!from || !to.width || !to.height) continue;
         const dx = from.left - to.left;
         const dy = from.top - to.top;
         const sx = from.width / to.width;
         const sy = from.height / to.height;
-        animations.push(
-          bar.animate(
-            [
-              {
-                transformOrigin: 'top left',
-                transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
-              },
-              { transformOrigin: 'top left', transform: 'none' },
-            ],
+        const played = this.motion.play(
+          bar,
+          [
             {
-              duration: anim,
-              easing: this.animation ? this.animation.easing : undefined,
+              transformOrigin: 'top left',
+              transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
             },
-          ),
+            { transformOrigin: 'top left', transform: 'none' },
+          ],
+          {
+            duration: anim,
+            easing: this.animation ? this.animation.easing : undefined,
+          },
         );
+        if (played) animations.push(played);
       }
     await Promise.allSettled(animations.map((a) => a.finished));
     if (run === this.layoutRun && previous !== next)
@@ -2609,8 +2771,9 @@ export class WarBarChart extends WarElement {
     )
       return;
     for (const bar of this.shadowRoot?.querySelectorAll('.bar') ?? [])
-      if (typeof bar.animate === 'function')
-        bar.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: motion });
+      this.motion.play(bar, [{ opacity: 0.2 }, { opacity: 1 }], {
+        duration: motion,
+      });
   }
 
   /** Plain-language description of the value axis: scale, domain, unit and reversal. */
@@ -3215,6 +3378,12 @@ export class WarBarChart extends WarElement {
       this.startOrientation = this.orientation;
       this.startTable = this.showDataTable;
     }
+    if (
+      this.hasUpdated &&
+      this.animation &&
+      this.animation.interrupt === 'snap'
+    )
+      this.finishAnimations();
     if (changed.has('barRadius') && !this.cornerRadius && this.barRadius)
       this.cornerRadius = this.barRadius;
     this.checkWarnings();
@@ -3312,6 +3481,7 @@ export class WarBarChart extends WarElement {
       }
     }
     this.playDomainTransition();
+    this.runMotion();
     if (this.layoutIssues.length) this.checkWarnings();
     this.live.sync();
     this.live.slide();
@@ -4340,6 +4510,12 @@ export class WarBarChart extends WarElement {
     const top = this.live.domainMax(peak);
     if (top !== undefined) valueAxis = { max: top, ...valueAxis };
     if (this.editor.expand) valueAxis = { ...valueAxis, ...this.editor.expand };
+    if (valueAxis.domain && !this.domainOverride)
+      valueAxis = {
+        ...valueAxis,
+        min: valueAxis.domain[0],
+        max: valueAxis.domain[1],
+      };
     if (this.domainOverride)
       valueAxis = {
         ...valueAxis,
@@ -4545,7 +4721,11 @@ export class WarBarChart extends WarElement {
       this.domainReason = 'data';
       this.domainNow = domainNow;
       this.domainTicks = [...ticks];
-      const ms = this.valueAxis?.transitionDuration ?? 0;
+      const axisOpt = this.animation ? this.animation.axis : undefined;
+      const ms =
+        axisOpt?.enabled === false
+          ? 0
+          : (axisOpt?.duration ?? this.valueAxis?.transitionDuration ?? 0);
       const simple = !this.valueAxis?.type || this.valueAxis.type === 'linear';
       this.domainAnim =
         !first && ms > 0 && simple && !breaks.length
@@ -4972,6 +5152,8 @@ export class WarBarChart extends WarElement {
                 ).animation,
                 horizontal,
                 tier,
+                stacked: this.isStacked,
+                segment: shape.series,
                 rank: staggerRank(
                   index,
                   this.shapes.length,
