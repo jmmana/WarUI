@@ -822,6 +822,12 @@
   "planned": 697
  },
  {
+  "component": "WarChat",
+  "family": "Enterprise Productivity",
+  "epic": 3578,
+  "planned": 127
+ },
+ {
   "component": "WarCodeView",
   "family": "Enterprise Productivity",
   "epic": 3690,

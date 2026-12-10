@@ -11,6 +11,7 @@ import type {
   WarChartThreshold,
   WarChartWritingMode,
   WarScatterAnnotation,
+  WarScatterBreak,
   WarScatterReference,
   WarScatterScale,
   WarScatterSeries,
@@ -43,6 +44,12 @@ type NativeElement = HTMLElement & {
   view?: WarScatterView | undefined;
   invertX?: boolean;
   invertY?: boolean;
+  axisBreaks?: WarScatterBreak[];
+  nonce?: string;
+  writingMode?: WarChartWritingMode;
+  textLineHeight?: string;
+  detailStep?: number;
+  breakLabel?: string;
   xTitle?: string;
   yTitle?: string;
   y2Title?: string;
@@ -128,7 +135,6 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
-  writingMode?: WarChartWritingMode;
   lineHeight?: number | undefined;
   lazy?: boolean;
 };
@@ -159,6 +165,12 @@ export const WarScatterChart = defineComponent({
     view: { type: null as unknown as PropType<WarScatterView | undefined> },
     invertX: { type: Boolean, default: undefined },
     invertY: { type: Boolean, default: undefined },
+    axisBreaks: { type: null as unknown as PropType<WarScatterBreak[]> },
+    nonce: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    textLineHeight: String,
+    detailStep: Number,
+    breakLabel: String,
     xTitle: String,
     yTitle: String,
     y2Title: String,
@@ -294,7 +306,6 @@ export const WarScatterChart = defineComponent({
     patterns: { type: Boolean, default: undefined },
     gradient: { type: Boolean, default: undefined },
     exportName: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
     lineHeight: { type: null as unknown as PropType<number | undefined> },
     lazy: { type: Boolean, default: undefined },
   },
@@ -337,6 +348,14 @@ export const WarScatterChart = defineComponent({
         if (props.view !== undefined) node.view = props.view;
         if (props.invertX !== undefined) node.invertX = props.invertX;
         if (props.invertY !== undefined) node.invertY = props.invertY;
+        if (props.axisBreaks !== undefined) node.axisBreaks = props.axisBreaks;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.textLineHeight !== undefined)
+          node.textLineHeight = props.textLineHeight;
+        if (props.detailStep !== undefined) node.detailStep = props.detailStep;
+        if (props.breakLabel !== undefined) node.breakLabel = props.breakLabel;
         if (props.xTitle !== undefined) node.xTitle = props.xTitle;
         if (props.yTitle !== undefined) node.yTitle = props.yTitle;
         if (props.y2Title !== undefined) node.y2Title = props.y2Title;
@@ -430,8 +449,6 @@ export const WarScatterChart = defineComponent({
         if (props.patterns !== undefined) node.patterns = props.patterns;
         if (props.gradient !== undefined) node.gradient = props.gradient;
         if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
         if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
         if (props.lazy !== undefined) node.lazy = props.lazy;
       },

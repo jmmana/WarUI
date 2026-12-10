@@ -1246,6 +1246,16 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     lines(52, 26, 40, 3, 7),
     cells(3, 2, 52, 48, 13, 7),
   ),
+  WarChat: j(
+    box(18, 4, 108, 64),
+    box(26, 10, 54, 12),
+    ink(30, 14, 30),
+    hot(64, 26, 54, 12),
+    ink(68, 30, 30),
+    box(26, 42, 40, 10),
+    box(26, 56, 92, 8),
+    pin(110, 60, 2.5),
+  ),
 };
 
 export const thumbOf = (name: string): string => {
