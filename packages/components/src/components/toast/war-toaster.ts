@@ -2,7 +2,18 @@ import {
   resolveToastLayout,
   type WarToastResponsiveRule,
 } from './toast-responsive.js';
-import { css, html, nothing, type CSSResultGroup } from 'lit';
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
+import {
+  getToastTransition,
+  resolveToastKeyframes,
+  type WarToastDirection,
+} from './toast-transitions.js';
 import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { literal, html as shtml, unsafeStatic } from 'lit/static-html.js';
@@ -221,6 +232,12 @@ export class WarToaster extends WarElement {
     messages: { attribute: false },
     pseudo: { type: Boolean, attribute: 'pseudo', reflect: true },
     transition: { type: String, reflect: true },
+    reorderTransition: {
+      attribute: 'reorder-transition',
+      converter: (value: string | null) => value !== 'false' && value !== 'off',
+    },
+    reorderDuration: { type: Number, attribute: 'reorder-duration' },
+    reorderEasing: { type: String, attribute: 'reorder-easing' },
     exitTransition: {
       type: String,
       attribute: 'exit-transition',
@@ -668,6 +685,22 @@ export class WarToaster extends WarElement {
             scale: var(--_scale);
           }
         }
+        [data-state='entering'],
+        [data-state='exiting'] {
+          will-change: var(--war-toast-will-change, transform, opacity);
+        }
+        :host([show-layers]) [data-state='entering'],
+        :host([show-layers]) [data-state='exiting'] {
+          outline: 1px dashed var(--war-color-focus);
+        }
+        :host([data-custom-transition]) [part~='toast'] {
+          transition: none;
+          --_x: 0px;
+          --_y: 0px;
+        }
+        :host([data-custom-transition]) [data-state='exiting'] {
+          opacity: 1;
+        }
         :host([transition='none']) [part~='toast'],
         :host([motion='reduce']) [part~='toast'] {
           transition: none;
@@ -859,7 +892,14 @@ export class WarToaster extends WarElement {
   declare messages: Readonly<Record<string, Message>> | undefined;
   /** Accents and stretches every built-in string to expose layout limits. */
   declare pseudo: boolean;
-  declare transition: WarToasterTransition;
+  declare transition: WarToasterTransition | (string & {});
+  /** Siblings glide into place when a toast is added or removed (transform only). */
+  declare reorderTransition: boolean;
+  /** Reorder time in ms; `--war-toast-duration-reorder` overrides it. */
+  declare reorderDuration: number | undefined;
+  declare reorderEasing: string | undefined;
+  private readonly toastPositions = new Map<string, { x: number; y: number }>();
+  private readonly toastStates = new Map<string, string>();
   declare exitTransition: WarToasterTransition | undefined;
   declare enterDuration: number | undefined;
   declare exitDuration: number | undefined;
@@ -948,6 +988,7 @@ export class WarToaster extends WarElement {
     this.topLayer = false;
     this.counterMax = 99;
     this.transition = 'slide';
+    this.reorderTransition = true;
     this.motion = 'system';
     this.swipe = false;
     this.swipeThreshold = 80;
@@ -1223,7 +1264,101 @@ export class WarToaster extends WarElement {
     }
   }
 
+  protected override update(changed: PropertyValues): void {
+    this.toastPositions.clear();
+    if (this.reorderTransition)
+      for (const element of this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '[part~="toast"][data-toast-id]',
+      ) ?? []) {
+        const box = element.getBoundingClientRect();
+        this.toastPositions.set(element.dataset['toastId']!, {
+          x: box.left,
+          y: box.top,
+        });
+      }
+    super.update(changed);
+  }
+
+  private travelDirection(): WarToastDirection {
+    if (this.position.endsWith('start')) return 'start';
+    if (this.position.endsWith('end')) return 'end';
+    return this.position.startsWith('top') ? 'up' : 'down';
+  }
+
+  private runMotion(): void {
+    const elements = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '[part~="toast"][data-toast-id]',
+      ) ?? []),
+    ];
+    const custom = getToastTransition(this.transition) !== undefined;
+    this.toggleAttribute('data-custom-transition', custom);
+    const reduced = this.bound?.isReducedMotion() ?? false;
+    const reorder = this.reorderTransition && !reduced;
+    const style = getComputedStyle(this);
+    const token = Number.parseFloat(
+      style.getPropertyValue('--war-toast-duration-reorder'),
+    );
+    const reorderMs = Number.isFinite(token)
+      ? token
+      : (this.reorderDuration ?? 200);
+    for (const element of elements) {
+      const id = element.dataset['toastId']!;
+      const state = element.dataset['state'] ?? '';
+      const before = this.toastStates.get(id);
+      this.toastStates.set(id, state);
+      if (typeof element.animate !== 'function') continue;
+      if (
+        custom &&
+        before !== state &&
+        (state === 'entering' || state === 'exiting')
+      ) {
+        const phase = state === 'entering' ? 'enter' : 'exit';
+        const frames = resolveToastKeyframes(
+          this.transition,
+          phase,
+          this.travelDirection(),
+          reduced,
+        );
+        if (frames)
+          element.animate([...frames], {
+            duration:
+              Number.parseFloat(
+                style.getPropertyValue(`--war-toast-duration-${phase}`),
+              ) ||
+              (phase === 'enter'
+                ? (this.enterDuration ?? 150)
+                : (this.exitDuration ?? 150)),
+            easing: 'ease',
+            fill: phase === 'exit' ? 'forwards' : 'none',
+          });
+      }
+      const from = this.toastPositions.get(id);
+      if (
+        !reorder ||
+        !from ||
+        reorderMs <= 0 ||
+        element.hasAttribute('data-swiping')
+      )
+        continue;
+      const box = element.getBoundingClientRect();
+      const dx = from.x - box.left;
+      const dy = from.y - box.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      element.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: reorderMs, easing: this.reorderEasing ?? 'ease' },
+      );
+    }
+    const alive = new Set(
+      elements.map((element) => element.dataset['toastId']!),
+    );
+    for (const id of this.toastStates.keys())
+      if (!alive.has(id)) this.toastStates.delete(id);
+  }
+
   protected override updated(): void {
+    this.runMotion();
     this.applyTheme();
     this.focusAlerts();
     for (const [name, value] of [

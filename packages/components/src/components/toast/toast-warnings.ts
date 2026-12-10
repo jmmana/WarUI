@@ -14,6 +14,8 @@ export const WARNINGS = {
   'WT-W010': 'A custom sanitizer failed; text is shown.',
   'WT-W011': 'A listener or storage callback threw.',
   'WT-W012': 'A built-in type cannot be replaced.',
+  'WT-W014':
+    'A custom transition animates layout properties; use transform and opacity.',
   'WT-W013': 'The portal target could not be resolved; document.body is used.',
   'WT-D001': 'The option "timeout" is deprecated; use "duration".',
   'WT-D002': 'The option "closable" is deprecated; use "closeButton".',

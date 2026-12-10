@@ -104,3 +104,27 @@ describe('WarToast governance facts match the repository', () => {
     for (const id of ids) expect(examples.has(id), id).toBe(true);
   });
 });
+
+describe('toast motion is compositor-only', () => {
+  const css = readFileSync(join(dir, 'war-toaster.ts'), 'utf8');
+  it('never animates layout properties in transitions or keyframes', () => {
+    const layout =
+      /\b(width|height|top|left|right|bottom|margin[\w-]*|padding[\w-]*|inline-size|block-size|inset[\w-]*)\b/;
+    for (const match of css.matchAll(/transition:\s*([^;]*);/g)) {
+      const names = match[1]!
+        .split(',')
+        .map((part) => part.trim().split(/\s+/)[0]!);
+      for (const name of names) expect(name).not.toMatch(layout);
+    }
+    for (const match of css.matchAll(/@keyframes\s+[\w-]+\s*\{([^]*?)\}\s*\}/g))
+      expect(match[1]).not.toMatch(layout);
+  });
+  it('sets will-change only for entering and exiting states', () => {
+    const lines = [...css.matchAll(/([^{}]*)\{[^{}]*will-change[^{}]*\}/g)].map(
+      (m) => m[1]!,
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    for (const selector of lines)
+      expect(selector).toMatch(/data-state='(entering|exiting)'/);
+  });
+});

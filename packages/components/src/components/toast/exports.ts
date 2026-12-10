@@ -230,3 +230,15 @@ export {
   type WarToastResponsiveRule,
   type WarToastResolvedLayout,
 } from './toast-responsive.js';
+export {
+  COMPOSITOR_PROPERTIES,
+  findLayoutProperties,
+  registerToastTransition,
+  unregisterToastTransition,
+  getToastTransition,
+  listToastTransitions,
+  resolveToastKeyframes,
+  type WarToastDirection,
+  type WarToastKeyframes,
+  type WarToastTransitionDefinition,
+} from './toast-transitions.js';
