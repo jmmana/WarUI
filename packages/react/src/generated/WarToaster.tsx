@@ -36,6 +36,8 @@ type NativeElement = HTMLElement & {
   durationByType?: WarToasterDurationByType | undefined;
   queueOverflow?: WarToasterQueueOverflow | undefined;
   dedupeWindow?: number | undefined;
+  groupThreshold?: number | undefined;
+  groupSummary?: string | undefined;
   hookTimeout?: number | undefined;
   noPauseOnHover?: boolean;
   noPauseOnFocus?: boolean;
@@ -49,7 +51,13 @@ type NativeElement = HTMLElement & {
   progress?: WarToasterProgress;
   pauseOnBlur?: boolean;
   pauseScope?: WarToasterPauseScope;
-  hotkey?: string | undefined;
+  hotkey?: string | null | undefined;
+  regionLabel?: string | undefined;
+  portalTarget?: Element | string | (() => Element | null) | undefined;
+  disablePortal?: boolean;
+  responsive?: Record<string, WarToastResponsiveRule> | undefined;
+  breakpoints?: Record<string, number> | undefined;
+  fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
   collapsed?: boolean;
   contained?: boolean;
@@ -78,7 +86,12 @@ type NativeElement = HTMLElement & {
       >
     | undefined;
   pseudo?: boolean;
-  transition?: WarToasterTransition;
+  transition?: WarToasterTransition | (string & {});
+  reorderTransition?: boolean;
+  reorderDuration?: number | undefined;
+  avoidFocusObscuring?: boolean;
+  obscureStrategy?: WarToastObscureStrategy;
+  reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
@@ -86,6 +99,7 @@ type NativeElement = HTMLElement & {
   reducedMotion?: 'auto' | 'always' | 'never' | undefined;
   reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
+  swipeDismissAlternative?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
   swipeVelocity?: number;
@@ -119,6 +133,8 @@ export interface WarToasterProps extends Omit<
   | 'durationByType'
   | 'queueOverflow'
   | 'dedupeWindow'
+  | 'groupThreshold'
+  | 'groupSummary'
   | 'hookTimeout'
   | 'noPauseOnHover'
   | 'noPauseOnFocus'
@@ -133,6 +149,12 @@ export interface WarToasterProps extends Omit<
   | 'pauseOnBlur'
   | 'pauseScope'
   | 'hotkey'
+  | 'regionLabel'
+  | 'portalTarget'
+  | 'disablePortal'
+  | 'responsive'
+  | 'breakpoints'
+  | 'fullWidthBelow'
   | 'stackOrder'
   | 'collapsed'
   | 'contained'
@@ -150,6 +172,11 @@ export interface WarToasterProps extends Omit<
   | 'messages'
   | 'pseudo'
   | 'transition'
+  | 'reorderTransition'
+  | 'reorderDuration'
+  | 'avoidFocusObscuring'
+  | 'obscureStrategy'
+  | 'reorderEasing'
   | 'exitTransition'
   | 'enterDuration'
   | 'exitDuration'
@@ -157,6 +184,7 @@ export interface WarToasterProps extends Omit<
   | 'reducedMotion'
   | 'reducedMotionDurationMultiplier'
   | 'swipe'
+  | 'swipeDismissAlternative'
   | 'swipeDirections'
   | 'swipeThreshold'
   | 'swipeVelocity'
@@ -179,6 +207,10 @@ export interface WarToasterProps extends Omit<
   | 'themeTransition'
   | 'politenessMap'
   | 'classNames'
+  | 'onToasterGroupChange'
+  | 'onToasterPortalMounted'
+  | 'onToasterObscureAvoided'
+  | 'onToasterRegionFocus'
   | 'onToastRemoved'
   | 'onToastAction'
   | 'onToastSwipe'
@@ -196,6 +228,8 @@ export interface WarToasterProps extends Omit<
   durationByType?: WarToasterDurationByType | undefined;
   queueOverflow?: WarToasterQueueOverflow | undefined;
   dedupeWindow?: number | undefined;
+  groupThreshold?: number | undefined;
+  groupSummary?: string | undefined;
   hookTimeout?: number | undefined;
   noPauseOnHover?: boolean;
   noPauseOnFocus?: boolean;
@@ -209,7 +243,13 @@ export interface WarToasterProps extends Omit<
   progress?: WarToasterProgress;
   pauseOnBlur?: boolean;
   pauseScope?: WarToasterPauseScope;
-  hotkey?: string | undefined;
+  hotkey?: string | null | undefined;
+  regionLabel?: string | undefined;
+  portalTarget?: Element | string | (() => Element | null) | undefined;
+  disablePortal?: boolean;
+  responsive?: Record<string, WarToastResponsiveRule> | undefined;
+  breakpoints?: Record<string, number> | undefined;
+  fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
   collapsed?: boolean;
   contained?: boolean;
@@ -238,7 +278,12 @@ export interface WarToasterProps extends Omit<
       >
     | undefined;
   pseudo?: boolean;
-  transition?: WarToasterTransition;
+  transition?: WarToasterTransition | (string & {});
+  reorderTransition?: boolean;
+  reorderDuration?: number | undefined;
+  avoidFocusObscuring?: boolean;
+  obscureStrategy?: WarToastObscureStrategy;
+  reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
@@ -246,6 +291,7 @@ export interface WarToasterProps extends Omit<
   reducedMotion?: 'auto' | 'always' | 'never' | undefined;
   reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
+  swipeDismissAlternative?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
   swipeVelocity?: number;
@@ -268,6 +314,10 @@ export interface WarToasterProps extends Omit<
   themeTransition?: boolean;
   politenessMap?: WarToasterPoliteness | undefined;
   classNames?: WarToasterClassNames | undefined;
+  onToasterGroupChange?: (event: CustomEvent) => void;
+  onToasterPortalMounted?: (event: CustomEvent) => void;
+  onToasterObscureAvoided?: (event: CustomEvent) => void;
+  onToasterRegionFocus?: (event: CustomEvent) => void;
   onToastRemoved?: (event: CustomEvent<{ id: string; reason: string }>) => void;
   onToastAction?: (
     event: CustomEvent<{ id: string; action: string; data: unknown }>,
@@ -313,6 +363,8 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       durationByType,
       queueOverflow,
       dedupeWindow,
+      groupThreshold,
+      groupSummary,
       hookTimeout,
       noPauseOnHover,
       noPauseOnFocus,
@@ -327,6 +379,12 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       pauseOnBlur,
       pauseScope,
       hotkey,
+      regionLabel,
+      portalTarget,
+      disablePortal,
+      responsive,
+      breakpoints,
+      fullWidthBelow,
       stackOrder,
       collapsed,
       contained,
@@ -344,6 +402,11 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       messages,
       pseudo,
       transition,
+      reorderTransition,
+      reorderDuration,
+      avoidFocusObscuring,
+      obscureStrategy,
+      reorderEasing,
       exitTransition,
       enterDuration,
       exitDuration,
@@ -351,6 +414,7 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       reducedMotion,
       reducedMotionDurationMultiplier,
       swipe,
+      swipeDismissAlternative,
       swipeDirections,
       swipeThreshold,
       swipeVelocity,
@@ -373,6 +437,10 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       themeTransition,
       politenessMap,
       classNames,
+      onToasterGroupChange,
+      onToasterPortalMounted,
+      onToasterObscureAvoided,
+      onToasterRegionFocus,
       onToastRemoved,
       onToastAction,
       onToastSwipe,
@@ -399,6 +467,8 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (durationByType !== undefined) node.durationByType = durationByType;
       if (queueOverflow !== undefined) node.queueOverflow = queueOverflow;
       if (dedupeWindow !== undefined) node.dedupeWindow = dedupeWindow;
+      if (groupThreshold !== undefined) node.groupThreshold = groupThreshold;
+      if (groupSummary !== undefined) node.groupSummary = groupSummary;
       if (hookTimeout !== undefined) node.hookTimeout = hookTimeout;
       if (noPauseOnHover !== undefined) node.noPauseOnHover = noPauseOnHover;
       if (noPauseOnFocus !== undefined) node.noPauseOnFocus = noPauseOnFocus;
@@ -414,6 +484,12 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (pauseOnBlur !== undefined) node.pauseOnBlur = pauseOnBlur;
       if (pauseScope !== undefined) node.pauseScope = pauseScope;
       if (hotkey !== undefined) node.hotkey = hotkey;
+      if (regionLabel !== undefined) node.regionLabel = regionLabel;
+      if (portalTarget !== undefined) node.portalTarget = portalTarget;
+      if (disablePortal !== undefined) node.disablePortal = disablePortal;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (breakpoints !== undefined) node.breakpoints = breakpoints;
+      if (fullWidthBelow !== undefined) node.fullWidthBelow = fullWidthBelow;
       if (stackOrder !== undefined) node.stackOrder = stackOrder;
       if (collapsed !== undefined) node.collapsed = collapsed;
       if (contained !== undefined) node.contained = contained;
@@ -432,6 +508,13 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (messages !== undefined) node.messages = messages;
       if (pseudo !== undefined) node.pseudo = pseudo;
       if (transition !== undefined) node.transition = transition;
+      if (reorderTransition !== undefined)
+        node.reorderTransition = reorderTransition;
+      if (reorderDuration !== undefined) node.reorderDuration = reorderDuration;
+      if (avoidFocusObscuring !== undefined)
+        node.avoidFocusObscuring = avoidFocusObscuring;
+      if (obscureStrategy !== undefined) node.obscureStrategy = obscureStrategy;
+      if (reorderEasing !== undefined) node.reorderEasing = reorderEasing;
       if (exitTransition !== undefined) node.exitTransition = exitTransition;
       if (enterDuration !== undefined) node.enterDuration = enterDuration;
       if (exitDuration !== undefined) node.exitDuration = exitDuration;
@@ -440,6 +523,8 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (reducedMotionDurationMultiplier !== undefined)
         node.reducedMotionDurationMultiplier = reducedMotionDurationMultiplier;
       if (swipe !== undefined) node.swipe = swipe;
+      if (swipeDismissAlternative !== undefined)
+        node.swipeDismissAlternative = swipeDismissAlternative;
       if (swipeDirections !== undefined) node.swipeDirections = swipeDirections;
       if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
       if (swipeVelocity !== undefined) node.swipeVelocity = swipeVelocity;
@@ -465,6 +550,34 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (themeTransition !== undefined) node.themeTransition = themeTransition;
       if (politenessMap !== undefined) node.politenessMap = politenessMap;
       if (classNames !== undefined) node.classNames = classNames;
+      const handleonToasterGroupChange = (event: Event) => {
+        onToasterGroupChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-group-change',
+        handleonToasterGroupChange,
+      );
+      const handleonToasterPortalMounted = (event: Event) => {
+        onToasterPortalMounted?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-portal-mounted',
+        handleonToasterPortalMounted,
+      );
+      const handleonToasterObscureAvoided = (event: Event) => {
+        onToasterObscureAvoided?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-obscure-avoided',
+        handleonToasterObscureAvoided,
+      );
+      const handleonToasterRegionFocus = (event: Event) => {
+        onToasterRegionFocus?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-region-focus',
+        handleonToasterRegionFocus,
+      );
       const handleonToastRemoved = (event: Event) => {
         onToastRemoved?.(event as CustomEvent<{ id: string; reason: string }>);
       };
@@ -535,6 +648,22 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       };
       node.addEventListener('war-toast-blocked-url', handleonToastBlockedUrl);
       return () => {
+        node.removeEventListener(
+          'war-toaster-group-change',
+          handleonToasterGroupChange,
+        );
+        node.removeEventListener(
+          'war-toaster-portal-mounted',
+          handleonToasterPortalMounted,
+        );
+        node.removeEventListener(
+          'war-toaster-obscure-avoided',
+          handleonToasterObscureAvoided,
+        );
+        node.removeEventListener(
+          'war-toaster-region-focus',
+          handleonToasterRegionFocus,
+        );
         node.removeEventListener('war-toast-removed', handleonToastRemoved);
         node.removeEventListener('war-toast-action', handleonToastAction);
         node.removeEventListener('war-toast-swipe', handleonToastSwipe);

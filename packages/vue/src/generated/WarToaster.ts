@@ -34,6 +34,8 @@ type NativeElement = HTMLElement & {
   durationByType?: WarToasterDurationByType | undefined;
   queueOverflow?: WarToasterQueueOverflow | undefined;
   dedupeWindow?: number | undefined;
+  groupThreshold?: number | undefined;
+  groupSummary?: string | undefined;
   hookTimeout?: number | undefined;
   noPauseOnHover?: boolean;
   noPauseOnFocus?: boolean;
@@ -47,7 +49,13 @@ type NativeElement = HTMLElement & {
   progress?: WarToasterProgress;
   pauseOnBlur?: boolean;
   pauseScope?: WarToasterPauseScope;
-  hotkey?: string | undefined;
+  hotkey?: string | null | undefined;
+  regionLabel?: string | undefined;
+  portalTarget?: Element | string | (() => Element | null) | undefined;
+  disablePortal?: boolean;
+  responsive?: Record<string, WarToastResponsiveRule> | undefined;
+  breakpoints?: Record<string, number> | undefined;
+  fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
   collapsed?: boolean;
   contained?: boolean;
@@ -76,7 +84,12 @@ type NativeElement = HTMLElement & {
       >
     | undefined;
   pseudo?: boolean;
-  transition?: WarToasterTransition;
+  transition?: WarToasterTransition | (string & {});
+  reorderTransition?: boolean;
+  reorderDuration?: number | undefined;
+  avoidFocusObscuring?: boolean;
+  obscureStrategy?: WarToastObscureStrategy;
+  reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
@@ -84,6 +97,7 @@ type NativeElement = HTMLElement & {
   reducedMotion?: 'auto' | 'always' | 'never' | undefined;
   reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
+  swipeDismissAlternative?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
   swipeVelocity?: number;
@@ -123,6 +137,8 @@ export const WarToaster = defineComponent({
       type: null as unknown as PropType<WarToasterQueueOverflow | undefined>,
     },
     dedupeWindow: { type: null as unknown as PropType<number | undefined> },
+    groupThreshold: { type: null as unknown as PropType<number | undefined> },
+    groupSummary: { type: null as unknown as PropType<string | undefined> },
     hookTimeout: { type: null as unknown as PropType<number | undefined> },
     noPauseOnHover: { type: Boolean, default: undefined },
     noPauseOnFocus: { type: Boolean, default: undefined },
@@ -140,7 +156,23 @@ export const WarToaster = defineComponent({
     progress: { type: null as unknown as PropType<WarToasterProgress> },
     pauseOnBlur: { type: Boolean, default: undefined },
     pauseScope: { type: null as unknown as PropType<WarToasterPauseScope> },
-    hotkey: { type: null as unknown as PropType<string | undefined> },
+    hotkey: { type: null as unknown as PropType<string | null | undefined> },
+    regionLabel: { type: null as unknown as PropType<string | undefined> },
+    portalTarget: {
+      type: null as unknown as PropType<
+        Element | string | (() => Element | null) | undefined
+      >,
+    },
+    disablePortal: { type: Boolean, default: undefined },
+    responsive: {
+      type: null as unknown as PropType<
+        Record<string, WarToastResponsiveRule> | undefined
+      >,
+    },
+    breakpoints: {
+      type: null as unknown as PropType<Record<string, number> | undefined>,
+    },
+    fullWidthBelow: { type: null as unknown as PropType<number | undefined> },
     stackOrder: { type: null as unknown as PropType<WarToasterStackOrder> },
     collapsed: { type: Boolean, default: undefined },
     contained: { type: Boolean, default: undefined },
@@ -174,7 +206,16 @@ export const WarToaster = defineComponent({
       >,
     },
     pseudo: { type: Boolean, default: undefined },
-    transition: { type: null as unknown as PropType<WarToasterTransition> },
+    transition: {
+      type: null as unknown as PropType<WarToasterTransition | (string & {})>,
+    },
+    reorderTransition: { type: Boolean, default: undefined },
+    reorderDuration: { type: null as unknown as PropType<number | undefined> },
+    avoidFocusObscuring: { type: Boolean, default: undefined },
+    obscureStrategy: {
+      type: null as unknown as PropType<WarToastObscureStrategy>,
+    },
+    reorderEasing: { type: null as unknown as PropType<string | undefined> },
     exitTransition: {
       type: null as unknown as PropType<WarToasterTransition | undefined>,
     },
@@ -190,6 +231,7 @@ export const WarToaster = defineComponent({
       type: null as unknown as PropType<number | undefined>,
     },
     swipe: { type: Boolean, default: undefined },
+    swipeDismissAlternative: { type: Boolean, default: undefined },
     swipeDirections: { type: null as unknown as PropType<string | undefined> },
     swipeThreshold: Number,
     swipeVelocity: Number,
@@ -230,6 +272,14 @@ export const WarToaster = defineComponent({
     },
   },
   emits: {
+    'toaster-group-change': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'toaster-portal-mounted': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'toaster-obscure-avoided': (event: CustomEvent) =>
+      event instanceof CustomEvent,
+    'toaster-region-focus': (event: CustomEvent) =>
+      event instanceof CustomEvent,
     'toast-removed': (event: CustomEvent<{ id: string; reason: string }>) =>
       event instanceof CustomEvent,
     'toast-action': (
@@ -282,6 +332,10 @@ export const WarToaster = defineComponent({
           node.queueOverflow = props.queueOverflow;
         if (props.dedupeWindow !== undefined)
           node.dedupeWindow = props.dedupeWindow;
+        if (props.groupThreshold !== undefined)
+          node.groupThreshold = props.groupThreshold;
+        if (props.groupSummary !== undefined)
+          node.groupSummary = props.groupSummary;
         if (props.hookTimeout !== undefined)
           node.hookTimeout = props.hookTimeout;
         if (props.noPauseOnHover !== undefined)
@@ -307,6 +361,17 @@ export const WarToaster = defineComponent({
           node.pauseOnBlur = props.pauseOnBlur;
         if (props.pauseScope !== undefined) node.pauseScope = props.pauseScope;
         if (props.hotkey !== undefined) node.hotkey = props.hotkey;
+        if (props.regionLabel !== undefined)
+          node.regionLabel = props.regionLabel;
+        if (props.portalTarget !== undefined)
+          node.portalTarget = props.portalTarget;
+        if (props.disablePortal !== undefined)
+          node.disablePortal = props.disablePortal;
+        if (props.responsive !== undefined) node.responsive = props.responsive;
+        if (props.breakpoints !== undefined)
+          node.breakpoints = props.breakpoints;
+        if (props.fullWidthBelow !== undefined)
+          node.fullWidthBelow = props.fullWidthBelow;
         if (props.stackOrder !== undefined) node.stackOrder = props.stackOrder;
         if (props.collapsed !== undefined) node.collapsed = props.collapsed;
         if (props.contained !== undefined) node.contained = props.contained;
@@ -331,6 +396,16 @@ export const WarToaster = defineComponent({
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.pseudo !== undefined) node.pseudo = props.pseudo;
         if (props.transition !== undefined) node.transition = props.transition;
+        if (props.reorderTransition !== undefined)
+          node.reorderTransition = props.reorderTransition;
+        if (props.reorderDuration !== undefined)
+          node.reorderDuration = props.reorderDuration;
+        if (props.avoidFocusObscuring !== undefined)
+          node.avoidFocusObscuring = props.avoidFocusObscuring;
+        if (props.obscureStrategy !== undefined)
+          node.obscureStrategy = props.obscureStrategy;
+        if (props.reorderEasing !== undefined)
+          node.reorderEasing = props.reorderEasing;
         if (props.exitTransition !== undefined)
           node.exitTransition = props.exitTransition;
         if (props.enterDuration !== undefined)
@@ -344,6 +419,8 @@ export const WarToaster = defineComponent({
           node.reducedMotionDurationMultiplier =
             props.reducedMotionDurationMultiplier;
         if (props.swipe !== undefined) node.swipe = props.swipe;
+        if (props.swipeDismissAlternative !== undefined)
+          node.swipeDismissAlternative = props.swipeDismissAlternative;
         if (props.swipeDirections !== undefined)
           node.swipeDirections = props.swipeDirections;
         if (props.swipeThreshold !== undefined)
@@ -392,6 +469,18 @@ export const WarToaster = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-toaster-group-change': (event: CustomEvent) => {
+            emit('toaster-group-change', event);
+          },
+          'on:war-toaster-portal-mounted': (event: CustomEvent) => {
+            emit('toaster-portal-mounted', event);
+          },
+          'on:war-toaster-obscure-avoided': (event: CustomEvent) => {
+            emit('toaster-obscure-avoided', event);
+          },
+          'on:war-toaster-region-focus': (event: CustomEvent) => {
+            emit('toaster-region-focus', event);
+          },
           'on:war-toast-removed': (
             event: CustomEvent<{ id: string; reason: string }>,
           ) => {
