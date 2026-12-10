@@ -165,6 +165,8 @@ const outcome = (
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-move - Live drag progress.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-end - The pointer was released.
  * @fires {CustomEvent<{scrollTop: number}>} war-scroll-end - The body was scrolled to its end.
+ * @fires {CustomEvent<object>} war-content-loaded - `loadContent` finished and its content was added.
+ * @fires {CustomEvent<{message: string}>} war-content-error - `loadContent` failed.
  * @fires {CustomEvent<{open: boolean}>} war-hydrated - A drawer that starts open finished its first open without replaying the animation.
  * @fires {CustomEvent<{duration: number, velocity: number}>} war-settle - `velocity-settle` chose the duration of the finishing motion.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-cancel - The swipe was interrupted.
@@ -264,6 +266,10 @@ export class WarDrawer extends WarElement {
     directionSelector: { attribute: 'direction-selector' },
     a11yWarnings: { attribute: 'a11y-warnings' },
     velocitySettle: { type: Boolean, attribute: 'velocity-settle' },
+    mountStrategy: { attribute: 'mount-strategy' },
+    loadContent: { attribute: false },
+    fallback: {},
+    contentState: { attribute: 'content-state', reflect: true },
     scrolledToEnd: {
       type: Boolean,
       attribute: 'scrolled-to-end',
@@ -368,6 +374,36 @@ export class WarDrawer extends WarElement {
   declare testId: string;
   /** After a swipe, finish the motion in a time derived from the release velocity. */
   declare velocitySettle: boolean;
+  /** When `loadContent` runs: `eager` on connect, `lazy` on first open, `onIntent` on `prefetchContent()`. */
+  declare mountStrategy: 'eager' | 'lazy' | 'onIntent';
+  /** Returns the body content; called once. */
+  declare loadContent: (() => Promise<Node | string>) | undefined;
+  /** Text shown while `loadContent` is pending. */
+  declare fallback: string;
+  declare contentState: 'idle' | 'loading' | 'ready' | 'error';
+  private contentLoad: Promise<void> | undefined;
+
+  /** Loads the content now; later calls share the first result. */
+  prefetchContent(): Promise<void> {
+    this.contentLoad ??= (async () => {
+      if (!this.loadContent) return;
+      this.contentState = 'loading';
+      try {
+        const content = await this.loadContent();
+        this.append(
+          typeof content === 'string'
+            ? this.ownerDocument.createTextNode(content)
+            : content,
+        );
+        this.contentState = 'ready';
+        this.emit('content-loaded', {});
+      } catch (error) {
+        this.contentState = 'error';
+        this.emit('content-error', { message: String(error) });
+      }
+    })();
+    return this.contentLoad;
+  }
   /** The body is scrolled to its end (or does not scroll at all). */
   declare scrolledToEnd: boolean;
 
@@ -524,6 +560,9 @@ export class WarDrawer extends WarElement {
     this.label = '';
     this.closeLabel = '';
     this.velocitySettle = false;
+    this.mountStrategy = 'eager';
+    this.fallback = '';
+    this.contentState = 'idle';
     this.scrolledToEnd = false;
     this.noCloseButton = false;
     this.noEscapeClose = false;
@@ -1282,6 +1321,8 @@ export class WarDrawer extends WarElement {
 
   protected override firstUpdated(): void {
     this.mounted = true;
+    if (this.loadContent && this.mountStrategy === 'eager')
+      void this.prefetchContent();
     this.measureScrollEnd();
     this.warnConfiguration();
     this.onHash();
@@ -1293,6 +1334,13 @@ export class WarDrawer extends WarElement {
   }
 
   protected override updated(changed: PropertyValues): void {
+    if (
+      changed.has('open') &&
+      this.open &&
+      this.loadContent &&
+      this.mountStrategy !== 'eager'
+    )
+      void this.prefetchContent();
     if (
       changed.has('open') &&
       changed.get('open') !== undefined &&
@@ -1699,6 +1747,11 @@ export class WarDrawer extends WarElement {
         }
       </header>
       <div class="body" part="body" @scroll=${this.onBodyScroll}>
+        ${
+          this.contentState === 'loading'
+            ? html`<p part="fallback" role="status">${this.fallback}</p>`
+            : nothing
+        }
         <slot @slotchange=${this.measureScrollEnd}></slot>
       </div>
       ${

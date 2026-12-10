@@ -90,6 +90,10 @@ type NativeElement = HTMLElement & {
   a11yWarnings?: 'warn' | 'off';
   testId?: string;
   velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
   scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
@@ -171,6 +175,18 @@ export const WarDrawer = defineComponent({
     a11yWarnings: { type: null as unknown as PropType<'warn' | 'off'> },
     testId: String,
     velocitySettle: { type: Boolean, default: undefined },
+    mountStrategy: {
+      type: null as unknown as PropType<'eager' | 'lazy' | 'onIntent'>,
+    },
+    loadContent: {
+      type: null as unknown as PropType<
+        (() => Promise<Node | string>) | undefined
+      >,
+    },
+    fallback: String,
+    contentState: {
+      type: null as unknown as PropType<'idle' | 'loading' | 'ready' | 'error'>,
+    },
     scrolledToEnd: { type: Boolean, default: undefined },
     bodyScroll: Number,
   },
@@ -208,6 +224,10 @@ export const WarDrawer = defineComponent({
     'swipe-end': (event: CustomEvent<WarDrawerSwipeDetail>) =>
       event instanceof CustomEvent,
     'scroll-end': (event: CustomEvent<{ scrollTop: number }>) =>
+      event instanceof CustomEvent,
+    'content-loaded': (event: CustomEvent<object>) =>
+      event instanceof CustomEvent,
+    'content-error': (event: CustomEvent<{ message: string }>) =>
       event instanceof CustomEvent,
     hydrated: (event: CustomEvent<{ open: boolean }>) =>
       event instanceof CustomEvent,
@@ -315,6 +335,13 @@ export const WarDrawer = defineComponent({
         if (props.testId !== undefined) node.testId = props.testId;
         if (props.velocitySettle !== undefined)
           node.velocitySettle = props.velocitySettle;
+        if (props.mountStrategy !== undefined)
+          node.mountStrategy = props.mountStrategy;
+        if (props.loadContent !== undefined)
+          node.loadContent = props.loadContent;
+        if (props.fallback !== undefined) node.fallback = props.fallback;
+        if (props.contentState !== undefined)
+          node.contentState = props.contentState;
         if (props.scrolledToEnd !== undefined)
           node.scrolledToEnd = props.scrolledToEnd;
         if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
@@ -401,6 +428,12 @@ export const WarDrawer = defineComponent({
           },
           'on:war-scroll-end': (event: CustomEvent<{ scrollTop: number }>) => {
             emit('scroll-end', event);
+          },
+          'on:war-content-loaded': (event: CustomEvent<object>) => {
+            emit('content-loaded', event);
+          },
+          'on:war-content-error': (event: CustomEvent<{ message: string }>) => {
+            emit('content-error', event);
           },
           'on:war-hydrated': (event: CustomEvent<{ open: boolean }>) => {
             emit('hydrated', event);

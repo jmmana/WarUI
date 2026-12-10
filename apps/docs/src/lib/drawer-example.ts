@@ -52,6 +52,8 @@ const EVENTS = [
   'war-scroll-end',
   'war-hydrated',
   'war-settle',
+  'war-content-loaded',
+  'war-content-error',
 ];
 
 export function drawerDemo(demo: DrawerDemo): Example {

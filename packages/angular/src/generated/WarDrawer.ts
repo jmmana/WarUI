@@ -92,6 +92,10 @@ type NativeElement = HTMLElement & {
   a11yWarnings?: 'warn' | 'off';
   testId?: string;
   velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
   scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
@@ -121,6 +125,8 @@ type NativeElement = HTMLElement & {
       (war-swipe-move)="handleonSwipeMove($event)"
       (war-swipe-end)="handleonSwipeEnd($event)"
       (war-scroll-end)="handleonScrollEnd($event)"
+      (war-content-loaded)="handleonContentLoaded($event)"
+      (war-content-error)="handleonContentError($event)"
       (war-hydrated)="handleonHydrated($event)"
       (war-settle)="handleonSettle($event)"
       (war-swipe-cancel)="handleonSwipeCancel($event)"
@@ -196,6 +202,10 @@ export class WarDrawer {
   readonly a11yWarnings = input<'warn' | 'off'>();
   readonly testId = input<string>();
   readonly velocitySettle = input<boolean>();
+  readonly mountStrategy = input<'eager' | 'lazy' | 'onIntent'>();
+  readonly loadContent = input<(() => Promise<Node | string>) | undefined>();
+  readonly fallback = input<string>();
+  readonly contentState = input<'idle' | 'loading' | 'ready' | 'error'>();
   readonly scrolledToEnd = input<boolean>();
   readonly bodyScroll = input<number>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -215,6 +225,8 @@ export class WarDrawer {
   readonly swipeMove = output<CustomEvent<WarDrawerSwipeDetail>>();
   readonly swipeEnd = output<CustomEvent<WarDrawerSwipeDetail>>();
   readonly scrollEnd = output<CustomEvent<{ scrollTop: number }>>();
+  readonly contentLoaded = output<CustomEvent<object>>();
+  readonly contentError = output<CustomEvent<{ message: string }>>();
   readonly hydrated = output<CustomEvent<{ open: boolean }>>();
   readonly settle =
     output<CustomEvent<{ duration: number; velocity: number }>>();
@@ -361,6 +373,14 @@ export class WarDrawer {
       if (testId !== undefined) control.testId = testId;
       const velocitySettle = this.velocitySettle();
       if (velocitySettle !== undefined) control.velocitySettle = velocitySettle;
+      const mountStrategy = this.mountStrategy();
+      if (mountStrategy !== undefined) control.mountStrategy = mountStrategy;
+      const loadContent = this.loadContent();
+      if (loadContent !== undefined) control.loadContent = loadContent;
+      const fallback = this.fallback();
+      if (fallback !== undefined) control.fallback = fallback;
+      const contentState = this.contentState();
+      if (contentState !== undefined) control.contentState = contentState;
       const scrolledToEnd = this.scrolledToEnd();
       if (scrolledToEnd !== undefined) control.scrolledToEnd = scrolledToEnd;
       const bodyScroll = this.bodyScroll();
@@ -472,6 +492,18 @@ export class WarDrawer {
     const customEvent = event as CustomEvent<{ scrollTop: number }>;
 
     this.scrollEnd.emit(customEvent);
+  }
+
+  protected handleonContentLoaded(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.contentLoaded.emit(customEvent);
+  }
+
+  protected handleonContentError(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.contentError.emit(customEvent);
   }
 
   protected handleonHydrated(event: Event): void {

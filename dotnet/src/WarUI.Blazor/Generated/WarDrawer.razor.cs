@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarDrawerScrollEndDetail([property: JsonPropertyName("scrollTop")] double ScrollTop);
+public sealed record WarDrawerContentErrorDetail([property: JsonPropertyName("message")] string Message);
 public sealed record WarDrawerHydratedDetail([property: JsonPropertyName("open")] bool Open);
 public sealed record WarDrawerSettleDetail([property: JsonPropertyName("duration")] double Duration, [property: JsonPropertyName("velocity")] double Velocity);
 
@@ -83,6 +84,10 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public string? A11yWarnings { get; set; }
     [Parameter] public string? TestId { get; set; }
     [Parameter] public bool? VelocitySettle { get; set; }
+    [Parameter] public string? MountStrategy { get; set; }
+    [Parameter] public JsonElement? LoadContent { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public string? ContentState { get; set; }
     [Parameter] public bool? ScrolledToEnd { get; set; }
     [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
@@ -102,6 +107,8 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSwipeMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSwipeEnd { get; set; }
     [Parameter] public EventCallback<WarDrawerScrollEndDetail> OnScrollEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContentLoaded { get; set; }
+    [Parameter] public EventCallback<WarDrawerContentErrorDetail> OnContentError { get; set; }
     [Parameter] public EventCallback<WarDrawerHydratedDetail> OnHydrated { get; set; }
     [Parameter] public EventCallback<WarDrawerSettleDetail> OnSettle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSwipeCancel { get; set; }
@@ -167,6 +174,9 @@ public partial class WarDrawer : IAsyncDisposable
         ["a11y-warnings"] = A11yWarnings,
         ["test-id"] = TestId,
         ["velocity-settle"] = VelocitySettle,
+        ["mount-strategy"] = MountStrategy,
+        ["fallback"] = Fallback,
+        ["content-state"] = ContentState,
         ["scrolled-to-end"] = ScrolledToEnd,
     };
 
@@ -195,6 +205,8 @@ public partial class WarDrawer : IAsyncDisposable
                 ["war-swipe-move"] = nameof(ReceiveOnSwipeMove),
                 ["war-swipe-end"] = nameof(ReceiveOnSwipeEnd),
                 ["war-scroll-end"] = nameof(ReceiveOnScrollEnd),
+                ["war-content-loaded"] = nameof(ReceiveOnContentLoaded),
+                ["war-content-error"] = nameof(ReceiveOnContentError),
                 ["war-hydrated"] = nameof(ReceiveOnHydrated),
                 ["war-settle"] = nameof(ReceiveOnSettle),
                 ["war-swipe-cancel"] = nameof(ReceiveOnSwipeCancel),
@@ -267,6 +279,10 @@ public partial class WarDrawer : IAsyncDisposable
             ["a11yWarnings"] = A11yWarnings,
             ["testId"] = TestId,
             ["velocitySettle"] = VelocitySettle,
+            ["mountStrategy"] = MountStrategy,
+            ["loadContent"] = LoadContent,
+            ["fallback"] = Fallback,
+            ["contentState"] = ContentState,
             ["scrolledToEnd"] = ScrolledToEnd,
             ["bodyScroll"] = BodyScroll,
         });
@@ -372,6 +388,18 @@ public partial class WarDrawer : IAsyncDisposable
     public async Task ReceiveOnScrollEnd(WarDrawerScrollEndDetail detail)
     {
         await OnScrollEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentLoaded(JsonElement detail)
+    {
+        await OnContentLoaded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentError(WarDrawerContentErrorDetail detail)
+    {
+        await OnContentError.InvokeAsync(detail);
     }
 
     [JSInvokable]

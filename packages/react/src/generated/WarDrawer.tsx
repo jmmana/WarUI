@@ -93,6 +93,10 @@ type NativeElement = HTMLElement & {
   a11yWarnings?: 'warn' | 'off';
   testId?: string;
   velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
   scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
@@ -162,6 +166,10 @@ export interface WarDrawerProps extends Omit<
   | 'a11yWarnings'
   | 'testId'
   | 'velocitySettle'
+  | 'mountStrategy'
+  | 'loadContent'
+  | 'fallback'
+  | 'contentState'
   | 'scrolledToEnd'
   | 'bodyScroll'
   | 'onContentReady'
@@ -181,6 +189,8 @@ export interface WarDrawerProps extends Omit<
   | 'onSwipeMove'
   | 'onSwipeEnd'
   | 'onScrollEnd'
+  | 'onContentLoaded'
+  | 'onContentError'
   | 'onHydrated'
   | 'onSettle'
   | 'onSwipeCancel'
@@ -251,6 +261,10 @@ export interface WarDrawerProps extends Omit<
   a11yWarnings?: 'warn' | 'off';
   testId?: string;
   velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
   scrolledToEnd?: boolean;
   bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -270,6 +284,8 @@ export interface WarDrawerProps extends Omit<
   onSwipeMove?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
   onSwipeEnd?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
   onScrollEnd?: (event: CustomEvent<{ scrollTop: number }>) => void;
+  onContentLoaded?: (event: CustomEvent<object>) => void;
+  onContentError?: (event: CustomEvent<{ message: string }>) => void;
   onHydrated?: (event: CustomEvent<{ open: boolean }>) => void;
   onSettle?: (
     event: CustomEvent<{ duration: number; velocity: number }>,
@@ -346,6 +362,10 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       a11yWarnings,
       testId,
       velocitySettle,
+      mountStrategy,
+      loadContent,
+      fallback,
+      contentState,
       scrolledToEnd,
       bodyScroll,
       onContentReady,
@@ -365,6 +385,8 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       onSwipeMove,
       onSwipeEnd,
       onScrollEnd,
+      onContentLoaded,
+      onContentError,
       onHydrated,
       onSettle,
       onSwipeCancel,
@@ -449,6 +471,10 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (a11yWarnings !== undefined) node.a11yWarnings = a11yWarnings;
       if (testId !== undefined) node.testId = testId;
       if (velocitySettle !== undefined) node.velocitySettle = velocitySettle;
+      if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
+      if (loadContent !== undefined) node.loadContent = loadContent;
+      if (fallback !== undefined) node.fallback = fallback;
+      if (contentState !== undefined) node.contentState = contentState;
       if (scrolledToEnd !== undefined) node.scrolledToEnd = scrolledToEnd;
       if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
@@ -519,6 +545,14 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         onScrollEnd?.(event as CustomEvent<{ scrollTop: number }>);
       };
       node.addEventListener('war-scroll-end', handleonScrollEnd);
+      const handleonContentLoaded = (event: Event) => {
+        onContentLoaded?.(event as CustomEvent<object>);
+      };
+      node.addEventListener('war-content-loaded', handleonContentLoaded);
+      const handleonContentError = (event: Event) => {
+        onContentError?.(event as CustomEvent<{ message: string }>);
+      };
+      node.addEventListener('war-content-error', handleonContentError);
       const handleonHydrated = (event: Event) => {
         onHydrated?.(event as CustomEvent<{ open: boolean }>);
       };
@@ -554,6 +588,8 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         node.removeEventListener('war-swipe-move', handleonSwipeMove);
         node.removeEventListener('war-swipe-end', handleonSwipeEnd);
         node.removeEventListener('war-scroll-end', handleonScrollEnd);
+        node.removeEventListener('war-content-loaded', handleonContentLoaded);
+        node.removeEventListener('war-content-error', handleonContentError);
         node.removeEventListener('war-hydrated', handleonHydrated);
         node.removeEventListener('war-settle', handleonSettle);
         node.removeEventListener('war-swipe-cancel', handleonSwipeCancel);
