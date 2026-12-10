@@ -10,6 +10,11 @@ export {
   type WarSelectOptionState,
   type WarSelectValidator,
 } from './war-select.js';
+export {
+  WarSelectRequestCache,
+  type WarSelectRequestDetail,
+  type WarSelectRequestStage,
+} from './select-loader.js';
 export type {
   WarSelectAvailability,
   WarSelectContext,

@@ -25,6 +25,7 @@ import type {
   WarSelectPredicate,
   WarSelectReactivityAdapter,
   WarSelectRecentStorage,
+  WarSelectRequestCache,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
@@ -252,6 +253,10 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -776,6 +781,14 @@ export const WarSelect = defineComponent({
     loader: { type: null as unknown as PropType<WarSelectLoader | undefined> },
     loading: { type: Boolean, default: undefined },
     cacheResults: { type: Boolean, default: undefined },
+    requestCache: {
+      type: null as unknown as PropType<WarSelectRequestCache | undefined>,
+    },
+    staleAfter: Number,
+    preload: {
+      type: null as unknown as PropType<'none' | 'hover' | 'focus' | 'intent'>,
+    },
+    preloadDelay: Number,
     loadRetries: Number,
     retryDelay: Number,
     loadTimeout: Number,
@@ -995,6 +1008,16 @@ export const WarSelect = defineComponent({
       event instanceof CustomEvent,
     'load-start': (event: CustomEvent<{ query: string }>) =>
       event instanceof CustomEvent,
+    request: (
+      event: CustomEvent<{
+        stage: string;
+        query: string;
+        duration: number;
+        attempt: number;
+        count?: number;
+        error?: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
     'load-more': (event: CustomEvent<{ page: number; count: number }>) =>
       event instanceof CustomEvent,
     'group-toggle': (
@@ -1407,6 +1430,12 @@ export const WarSelect = defineComponent({
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.cacheResults !== undefined)
           node.cacheResults = props.cacheResults;
+        if (props.requestCache !== undefined)
+          node.requestCache = props.requestCache;
+        if (props.staleAfter !== undefined) node.staleAfter = props.staleAfter;
+        if (props.preload !== undefined) node.preload = props.preload;
+        if (props.preloadDelay !== undefined)
+          node.preloadDelay = props.preloadDelay;
         if (props.loadRetries !== undefined)
           node.loadRetries = props.loadRetries;
         if (props.retryDelay !== undefined) node.retryDelay = props.retryDelay;
@@ -1642,6 +1671,18 @@ export const WarSelect = defineComponent({
           },
           'on:war-load-start': (event: CustomEvent<{ query: string }>) => {
             emit('load-start', event);
+          },
+          'on:war-request': (
+            event: CustomEvent<{
+              stage: string;
+              query: string;
+              duration: number;
+              attempt: number;
+              count?: number;
+              error?: unknown;
+            }>,
+          ) => {
+            emit('request', event);
           },
           'on:war-load-more': (
             event: CustomEvent<{ page: number; count: number }>,

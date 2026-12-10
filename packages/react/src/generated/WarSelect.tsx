@@ -26,6 +26,7 @@ import type {
   WarSelectPredicate,
   WarSelectReactivityAdapter,
   WarSelectRecentStorage,
+  WarSelectRequestCache,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
@@ -255,6 +256,10 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -529,6 +534,10 @@ export interface WarSelectProps extends Omit<
   | 'loader'
   | 'loading'
   | 'cacheResults'
+  | 'requestCache'
+  | 'staleAfter'
+  | 'preload'
+  | 'preloadDelay'
   | 'loadRetries'
   | 'retryDelay'
   | 'loadTimeout'
@@ -621,6 +630,7 @@ export interface WarSelectProps extends Omit<
   | 'onTypeahead'
   | 'onFilter'
   | 'onLoadStart'
+  | 'onRequest'
   | 'onLoadMore'
   | 'onGroupToggle'
   | 'onOptionAction'
@@ -864,6 +874,10 @@ export interface WarSelectProps extends Omit<
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -998,6 +1012,16 @@ export interface WarSelectProps extends Omit<
   onTypeahead?: (event: CustomEvent<{ buffer: string }>) => void;
   onFilter?: (event: CustomEvent<{ query: string; count: number }>) => void;
   onLoadStart?: (event: CustomEvent<{ query: string }>) => void;
+  onRequest?: (
+    event: CustomEvent<{
+      stage: string;
+      query: string;
+      duration: number;
+      attempt: number;
+      count?: number;
+      error?: unknown;
+    }>,
+  ) => void;
   onLoadMore?: (event: CustomEvent<{ page: number; count: number }>) => void;
   onGroupToggle?: (
     event: CustomEvent<{
@@ -1252,6 +1276,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       loader,
       loading,
       cacheResults,
+      requestCache,
+      staleAfter,
+      preload,
+      preloadDelay,
       loadRetries,
       retryDelay,
       loadTimeout,
@@ -1344,6 +1372,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onTypeahead,
       onFilter,
       onLoadStart,
+      onRequest,
       onLoadMore,
       onGroupToggle,
       onOptionAction,
@@ -1630,6 +1659,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (loader !== undefined) node.loader = loader;
       if (loading !== undefined) node.loading = loading;
       if (cacheResults !== undefined) node.cacheResults = cacheResults;
+      if (requestCache !== undefined) node.requestCache = requestCache;
+      if (staleAfter !== undefined) node.staleAfter = staleAfter;
+      if (preload !== undefined) node.preload = preload;
+      if (preloadDelay !== undefined) node.preloadDelay = preloadDelay;
       if (loadRetries !== undefined) node.loadRetries = loadRetries;
       if (retryDelay !== undefined) node.retryDelay = retryDelay;
       if (loadTimeout !== undefined) node.loadTimeout = loadTimeout;
@@ -1855,6 +1888,19 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         onLoadStart?.(event as CustomEvent<{ query: string }>);
       };
       node.addEventListener('war-load-start', handleonLoadStart);
+      const handleonRequest = (event: Event) => {
+        onRequest?.(
+          event as CustomEvent<{
+            stage: string;
+            query: string;
+            duration: number;
+            attempt: number;
+            count?: number;
+            error?: unknown;
+          }>,
+        );
+      };
+      node.addEventListener('war-request', handleonRequest);
       const handleonLoadMore = (event: Event) => {
         onLoadMore?.(event as CustomEvent<{ page: number; count: number }>);
       };
@@ -2071,6 +2117,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.removeEventListener('war-typeahead', handleonTypeahead);
         node.removeEventListener('war-filter', handleonFilter);
         node.removeEventListener('war-load-start', handleonLoadStart);
+        node.removeEventListener('war-request', handleonRequest);
         node.removeEventListener('war-load-more', handleonLoadMore);
         node.removeEventListener('war-group-toggle', handleonGroupToggle);
         node.removeEventListener('war-option-action', handleonOptionAction);

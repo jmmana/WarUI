@@ -3,7 +3,10 @@ import type { WarSelectSearchField } from './select-rank.js';
 import { type CSSResultGroup } from 'lit';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
-import { type WarSelectLoader } from './select-loader.js';
+import {
+  type WarSelectLoader,
+  type WarSelectRequestCache,
+} from './select-loader.js';
 import { type Item, type WarSelectAccessor } from './select-model.js';
 import { type WarSelectMessageOverrides } from './select-messages.js';
 import type { WarSelectGroupContext } from './select-display.js';
@@ -70,6 +73,10 @@ export abstract class SelectElement extends WarElement {
     loader: { attribute: false },
     loading: { type: Boolean, reflect: true },
     cacheResults: { type: Boolean, attribute: 'cache-results' },
+    requestCache: { attribute: false },
+    staleAfter: { type: Number, attribute: 'stale-after' },
+    preload: { reflect: true },
+    preloadDelay: { type: Number, attribute: 'preload-delay' },
     loadRetries: { type: Number, attribute: 'load-retries' },
     retryDelay: { type: Number, attribute: 'retry-delay' },
     loadTimeout: { type: Number, attribute: 'load-timeout' },
@@ -236,6 +243,14 @@ export abstract class SelectElement extends WarElement {
   declare loader: WarSelectLoader | undefined;
   declare loading: boolean;
   declare cacheResults: boolean;
+  /** Cache and in-flight requests shared with other selects. */
+  declare requestCache: WarSelectRequestCache | undefined;
+  /** Milliseconds a cached result stays fresh; 0 keeps it forever. */
+  declare staleAfter: number;
+  /** Starts the first load before the list opens. */
+  declare preload: 'none' | 'hover' | 'focus' | 'intent';
+  /** Milliseconds the pointer rests on the trigger before `hover` preloads. */
+  declare preloadDelay: number;
   declare loadRetries: number;
   declare retryDelay: number;
   declare loadTimeout: number;
@@ -442,6 +457,9 @@ export abstract class SelectElement extends WarElement {
       keepQuery: false,
       loading: false,
       cacheResults: false,
+      staleAfter: 0,
+      preload: 'none',
+      preloadDelay: 150,
       loadRetries: 0,
       retryDelay: 500,
       loadTimeout: 0,

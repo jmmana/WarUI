@@ -83,6 +83,7 @@ export type {
  * @fires {CustomEvent<{ buffer: string }>} war-typeahead - The type-ahead word changed.
  * @fires {CustomEvent<{ query: string, count: number }>} war-filter - Local filtering ran.
  * @fires {CustomEvent<{ query: string }>} war-load-start - The loader was called.
+ * @fires {CustomEvent<{ stage: string, query: string, duration: number, attempt: number, count?: number, error?: unknown }>} war-request - A loader request changed stage: start, success, error, cancel, cache-hit, retry or revalidate.
  * @fires {CustomEvent<{ page: number, count: number }>} war-load-more - A further page arrived.
  * @csspart load-more - Button that loads the next page.
  * @csspart list-end - End of a paged list.
@@ -300,6 +301,7 @@ export class WarSelect extends SelectPersist {
     if (!this.hasUpdated && this.value === undefined) this.value = this.initial;
     if (changed.has('loader') && this.hasUpdated) {
       this.requests.clear();
+      this.warmed = false;
       this.loaded = undefined;
       this.pending = false;
       if (this.shown) this.load(this.appliedQuery);

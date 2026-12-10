@@ -32,7 +32,8 @@ export abstract class SelectPopup extends SelectQuery {
     window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('resize', this.place);
     window.addEventListener('scroll', this.place, true);
-    if (this.loader) this.load(this.appliedQuery);
+    if (this.loader && !this.warmed) this.load(this.appliedQuery);
+    this.warmed = false;
     if (this.searching)
       void this.updateComplete.then(() =>
         this.renderRoot

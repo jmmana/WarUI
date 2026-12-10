@@ -36,6 +36,7 @@ import type {
   WarSelectPredicate,
   WarSelectReactivityAdapter,
   WarSelectRecentStorage,
+  WarSelectRequestCache,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
@@ -257,6 +258,10 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -378,6 +383,7 @@ type NativeElement = HTMLElement & {
       (war-typeahead)="handleonTypeahead($event)"
       (war-filter)="handleonFilter($event)"
       (war-load-start)="handleonLoadStart($event)"
+      (war-request)="handleonRequest($event)"
       (war-load-more)="handleonLoadMore($event)"
       (war-group-toggle)="handleonGroupToggle($event)"
       (war-option-action)="handleonOptionAction($event)"
@@ -665,6 +671,10 @@ export class WarSelect implements ControlValueAccessor {
   readonly loader = input<WarSelectLoader | undefined>();
   readonly loading = input<boolean>();
   readonly cacheResults = input<boolean>();
+  readonly requestCache = input<WarSelectRequestCache | undefined>();
+  readonly staleAfter = input<number>();
+  readonly preload = input<'none' | 'hover' | 'focus' | 'intent'>();
+  readonly preloadDelay = input<number>();
   readonly loadRetries = input<number>();
   readonly retryDelay = input<number>();
   readonly loadTimeout = input<number>();
@@ -807,6 +817,16 @@ export class WarSelect implements ControlValueAccessor {
   readonly filterEvent =
     output<CustomEvent<{ query: string; count: number }>>();
   readonly loadStart = output<CustomEvent<{ query: string }>>();
+  readonly request = output<
+    CustomEvent<{
+      stage: string;
+      query: string;
+      duration: number;
+      attempt: number;
+      count?: number;
+      error?: unknown;
+    }>
+  >();
   readonly loadMore = output<CustomEvent<{ page: number; count: number }>>();
   readonly groupToggle = output<
     CustomEvent<{
@@ -1302,6 +1322,14 @@ export class WarSelect implements ControlValueAccessor {
       if (loading !== undefined) control.loading = loading;
       const cacheResults = this.cacheResults();
       if (cacheResults !== undefined) control.cacheResults = cacheResults;
+      const requestCache = this.requestCache();
+      if (requestCache !== undefined) control.requestCache = requestCache;
+      const staleAfter = this.staleAfter();
+      if (staleAfter !== undefined) control.staleAfter = staleAfter;
+      const preload = this.preload();
+      if (preload !== undefined) control.preload = preload;
+      const preloadDelay = this.preloadDelay();
+      if (preloadDelay !== undefined) control.preloadDelay = preloadDelay;
       const loadRetries = this.loadRetries();
       if (loadRetries !== undefined) control.loadRetries = loadRetries;
       const retryDelay = this.retryDelay();
@@ -1672,6 +1700,19 @@ export class WarSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ query: string }>;
 
     this.loadStart.emit(customEvent);
+  }
+
+  protected handleonRequest(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      stage: string;
+      query: string;
+      duration: number;
+      attempt: number;
+      count?: number;
+      error?: unknown;
+    }>;
+
+    this.request.emit(customEvent);
   }
 
   protected handleonLoadMore(event: Event): void {

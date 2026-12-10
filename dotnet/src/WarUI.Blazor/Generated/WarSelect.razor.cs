@@ -229,6 +229,10 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? Loader { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? CacheResults { get; set; }
+    [Parameter] public JsonElement? RequestCache { get; set; }
+    [Parameter] public double? StaleAfter { get; set; }
+    [Parameter] public string? Preload { get; set; }
+    [Parameter] public double? PreloadDelay { get; set; }
     [Parameter] public double? LoadRetries { get; set; }
     [Parameter] public double? RetryDelay { get; set; }
     [Parameter] public double? LoadTimeout { get; set; }
@@ -321,6 +325,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarSelectTypeaheadDetail> OnTypeahead { get; set; }
     [Parameter] public EventCallback<WarSelectFilterDetail> OnFilter { get; set; }
     [Parameter] public EventCallback<WarSelectLoadStartDetail> OnLoadStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public EventCallback<WarSelectLoadMoreDetail> OnLoadMore { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOptionAction { get; set; }
@@ -475,6 +480,9 @@ public partial class WarSelect : IAsyncDisposable
         ["keep-query"] = KeepQuery,
         ["loading"] = Loading,
         ["cache-results"] = CacheResults,
+        ["stale-after"] = StaleAfter,
+        ["preload"] = Preload,
+        ["preload-delay"] = PreloadDelay,
         ["load-retries"] = LoadRetries,
         ["retry-delay"] = RetryDelay,
         ["load-timeout"] = LoadTimeout,
@@ -560,6 +568,7 @@ public partial class WarSelect : IAsyncDisposable
                 ["war-typeahead"] = nameof(ReceiveOnTypeahead),
                 ["war-filter"] = nameof(ReceiveOnFilter),
                 ["war-load-start"] = nameof(ReceiveOnLoadStart),
+                ["war-request"] = nameof(ReceiveOnRequest),
                 ["war-load-more"] = nameof(ReceiveOnLoadMore),
                 ["war-group-toggle"] = nameof(ReceiveOnGroupToggle),
                 ["war-option-action"] = nameof(ReceiveOnOptionAction),
@@ -791,6 +800,10 @@ public partial class WarSelect : IAsyncDisposable
             ["loader"] = Loader,
             ["loading"] = Loading,
             ["cacheResults"] = CacheResults,
+            ["requestCache"] = RequestCache,
+            ["staleAfter"] = StaleAfter,
+            ["preload"] = Preload,
+            ["preloadDelay"] = PreloadDelay,
             ["loadRetries"] = LoadRetries,
             ["retryDelay"] = RetryDelay,
             ["loadTimeout"] = LoadTimeout,
@@ -1029,6 +1042,12 @@ public partial class WarSelect : IAsyncDisposable
     public async Task ReceiveOnLoadStart(WarSelectLoadStartDetail detail)
     {
         await OnLoadStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRequest(JsonElement detail)
+    {
+        await OnRequest.InvokeAsync(detail);
     }
 
     [JSInvokable]

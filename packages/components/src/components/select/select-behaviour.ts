@@ -125,7 +125,29 @@ export abstract class SelectBehaviour extends SelectDisplay {
       this.pointerDown = true;
       setTimeout(() => (this.pointerDown = false), 300);
     });
-    this.addEventListener('focusin', (event) => this.maybeOpen(event));
+    this.addEventListener('focusin', (event) => {
+      this.maybeOpen(event);
+      if (this.preload === 'focus' || this.preload === 'intent') this.warm(0);
+    });
+    this.addEventListener('pointerenter', () => {
+      if (this.preload === 'hover' || this.preload === 'intent')
+        this.warm(this.preloadDelay);
+    });
+    this.addEventListener('pointerleave', () => clearTimeout(this.warmTimer));
+  }
+
+  private warmTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Starts the first load ahead of opening, once. */
+  private warm(delay: number): void {
+    if (!this.loader || this.shown || this.loaded !== undefined) return;
+    if (this.pending || this.warmed) return;
+    clearTimeout(this.warmTimer);
+    this.warmTimer = setTimeout(() => {
+      if (this.shown || this.pending) return;
+      this.warmed = true;
+      this.load(this.appliedQuery);
+    }, delay);
   }
 
   private maybeOpen(event: FocusEvent): void {

@@ -26,6 +26,12 @@ export abstract class SelectQuery extends SelectSource {
       if (this.isConnected) this.emit('load', { query, count: options.length });
       void this.updateComplete.then(() => this.resetActive(true));
     },
+    partial: (_query, options) => {
+      this.loaded = options;
+    },
+    event: (detail) => {
+      if (this.isConnected) this.emit('request', detail);
+    },
     fail: (query, error) => {
       this.pending = false;
       this.loadFailed = true;
@@ -34,6 +40,9 @@ export abstract class SelectQuery extends SelectSource {
       if (this.isConnected) this.emit('load-error', { query, error });
     },
   });
+
+  /** The first load started before the list opened. */
+  protected warmed = false;
 
   protected get searching(): boolean {
     return this.searchable || this.creatable || this.freeText;
@@ -140,6 +149,8 @@ export abstract class SelectQuery extends SelectSource {
         retryDelay: this.retryDelay,
         timeout: this.loadTimeout,
         cache: this.cacheResults,
+        shared: this.requestCache,
+        staleAfter: this.staleAfter,
         sort: this.sortMode === 'server' ? this.activeSort : undefined,
       },
       wait,
