@@ -93,6 +93,16 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDebounceMs?: number;
+  filterScheduling?: 'sync' | 'transition' | 'idle';
+  renderCounter?: boolean;
+  incrementalRendering?: boolean;
+  frameBudgetMs?: number;
+  chunkSize?: number;
+  filterWorker?: boolean;
+  workerFactory?: (() => WorkerLike) | undefined;
   autoItemHeight?: boolean;
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
@@ -136,6 +146,9 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -270,6 +283,16 @@ export interface WarComboBoxProps extends Omit<
   | 'emptyTemplate'
   | 'valueTemplate'
   | 'columns'
+  | 'memoizeFilter'
+  | 'filterCacheSize'
+  | 'filterDebounceMs'
+  | 'filterScheduling'
+  | 'renderCounter'
+  | 'incrementalRendering'
+  | 'frameBudgetMs'
+  | 'chunkSize'
+  | 'filterWorker'
+  | 'workerFactory'
   | 'autoItemHeight'
   | 'estimatedItemHeight'
   | 'estimateItemHeight'
@@ -311,6 +334,7 @@ export interface WarComboBoxProps extends Omit<
   | 'testMode'
   | 'devWarnings'
   | 'suppressWarnings'
+  | 'lastFilter'
   | 'options'
   | 'value'
   | 'placeholder'
@@ -467,6 +491,16 @@ export interface WarComboBoxProps extends Omit<
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDebounceMs?: number;
+  filterScheduling?: 'sync' | 'transition' | 'idle';
+  renderCounter?: boolean;
+  incrementalRendering?: boolean;
+  frameBudgetMs?: number;
+  chunkSize?: number;
+  filterWorker?: boolean;
+  workerFactory?: (() => WorkerLike) | undefined;
   autoItemHeight?: boolean;
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
@@ -510,6 +544,9 @@ export interface WarComboBoxProps extends Omit<
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -679,6 +716,16 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       emptyTemplate,
       valueTemplate,
       columns,
+      memoizeFilter,
+      filterCacheSize,
+      filterDebounceMs,
+      filterScheduling,
+      renderCounter,
+      incrementalRendering,
+      frameBudgetMs,
+      chunkSize,
+      filterWorker,
+      workerFactory,
       autoItemHeight,
       estimatedItemHeight,
       estimateItemHeight,
@@ -720,6 +767,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       testMode,
       devWarnings,
       suppressWarnings,
+      lastFilter,
       options,
       value,
       placeholder,
@@ -888,6 +936,19 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
       if (valueTemplate !== undefined) node.valueTemplate = valueTemplate;
       if (columns !== undefined) node.columns = columns;
+      if (memoizeFilter !== undefined) node.memoizeFilter = memoizeFilter;
+      if (filterCacheSize !== undefined) node.filterCacheSize = filterCacheSize;
+      if (filterDebounceMs !== undefined)
+        node.filterDebounceMs = filterDebounceMs;
+      if (filterScheduling !== undefined)
+        node.filterScheduling = filterScheduling;
+      if (renderCounter !== undefined) node.renderCounter = renderCounter;
+      if (incrementalRendering !== undefined)
+        node.incrementalRendering = incrementalRendering;
+      if (frameBudgetMs !== undefined) node.frameBudgetMs = frameBudgetMs;
+      if (chunkSize !== undefined) node.chunkSize = chunkSize;
+      if (filterWorker !== undefined) node.filterWorker = filterWorker;
+      if (workerFactory !== undefined) node.workerFactory = workerFactory;
       if (autoItemHeight !== undefined) node.autoItemHeight = autoItemHeight;
       if (estimatedItemHeight !== undefined)
         node.estimatedItemHeight = estimatedItemHeight;
@@ -935,6 +996,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (devWarnings !== undefined) node.devWarnings = devWarnings;
       if (suppressWarnings !== undefined)
         node.suppressWarnings = suppressWarnings;
+      if (lastFilter !== undefined) node.lastFilter = lastFilter;
       if (options !== undefined) node.options = options;
       if (value !== undefined) node.value = value;
       if (placeholder !== undefined) node.placeholder = placeholder;

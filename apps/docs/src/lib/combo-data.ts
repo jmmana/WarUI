@@ -29,3 +29,18 @@ export function tickets(count: number): Ticket[] {
 export function drift(estimated: number, actual: number): number {
   return Math.abs(estimated - actual);
 }
+
+export function cities(count: number): string[] {
+  const names = ['Berlin', 'Bern', 'Bergen', 'Lisbon', 'Oslo', 'Lima', 'Kyoto'];
+  return Array.from(
+    { length: count },
+    (_, i) => `${names[i % names.length]} ${i}`,
+  );
+}
+
+export function identifiers(count: number): string[] {
+  return Array.from(
+    { length: count },
+    (_, i) => `ID-${((i * 2654435761) % 4294967296).toString(36)}-${i}`,
+  );
+}

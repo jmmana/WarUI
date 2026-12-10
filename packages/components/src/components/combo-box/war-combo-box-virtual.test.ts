@@ -47,12 +47,12 @@ it('COMB-A04-F22 keeps 100k grouped rich rows bounded with sticky headers', asyn
   expect(box.renderedRows).toBeGreaterThan(0);
   expect(box.renderedRows).toBeLessThan(40);
   expect(
-    box.shadowRoot!.querySelector('[part=sticky-header]')!.textContent!.trim(),
+    box.shadowRoot!.querySelector('[part=sticky-header]')!.textContent.trim(),
   ).toBe('Brand 00');
   box.scrollToIndex(60_000);
   await box.updateComplete;
   expect(
-    box.shadowRoot!.querySelector('[part=sticky-header]')!.textContent!.trim(),
+    box.shadowRoot!.querySelector('[part=sticky-header]')!.textContent.trim(),
   ).toBe('Brand 24');
   expect(box.renderedRows).toBeLessThan(40);
 });
@@ -122,5 +122,5 @@ it('COMB-A11-F05 virtualizes grouped options and drops empty groups when filteri
   input.dispatchEvent(new InputEvent('input'));
   await box.updateComplete;
   const labels = [...box.shadowRoot!.querySelectorAll('[part=group-label]')];
-  expect(labels.map((l) => l.textContent!.trim())).toEqual(['Brand 39']);
+  expect(labels.map((l) => l.textContent.trim())).toEqual(['Brand 39']);
 });

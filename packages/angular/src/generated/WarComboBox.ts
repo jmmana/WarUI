@@ -95,6 +95,16 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDebounceMs?: number;
+  filterScheduling?: 'sync' | 'transition' | 'idle';
+  renderCounter?: boolean;
+  incrementalRendering?: boolean;
+  frameBudgetMs?: number;
+  chunkSize?: number;
+  filterWorker?: boolean;
+  workerFactory?: (() => WorkerLike) | undefined;
   autoItemHeight?: boolean;
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
@@ -138,6 +148,9 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -332,6 +345,16 @@ export class WarComboBox implements ControlValueAccessor {
   readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
   readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly memoizeFilter = input<boolean>();
+  readonly filterCacheSize = input<number>();
+  readonly filterDebounceMs = input<number>();
+  readonly filterScheduling = input<'sync' | 'transition' | 'idle'>();
+  readonly renderCounter = input<boolean>();
+  readonly incrementalRendering = input<boolean>();
+  readonly frameBudgetMs = input<number>();
+  readonly chunkSize = input<number>();
+  readonly filterWorker = input<boolean>();
+  readonly workerFactory = input<(() => WorkerLike) | undefined>();
   readonly autoItemHeight = input<boolean>();
   readonly estimatedItemHeight = input<number>();
   readonly estimateItemHeight = input<
@@ -383,6 +406,10 @@ export class WarComboBox implements ControlValueAccessor {
   readonly testMode = input<boolean>();
   readonly devWarnings = input<boolean>();
   readonly suppressWarnings = input<string>();
+  readonly lastFilter = input<
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined
+  >();
   readonly options = input<readonly unknown[]>();
   readonly value = input<string>();
   readonly placeholder = input<string>();
@@ -623,6 +650,30 @@ export class WarComboBox implements ControlValueAccessor {
       if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
       const columns = this.columns();
       if (columns !== undefined) control.columns = columns;
+      const memoizeFilter = this.memoizeFilter();
+      if (memoizeFilter !== undefined) control.memoizeFilter = memoizeFilter;
+      const filterCacheSize = this.filterCacheSize();
+      if (filterCacheSize !== undefined)
+        control.filterCacheSize = filterCacheSize;
+      const filterDebounceMs = this.filterDebounceMs();
+      if (filterDebounceMs !== undefined)
+        control.filterDebounceMs = filterDebounceMs;
+      const filterScheduling = this.filterScheduling();
+      if (filterScheduling !== undefined)
+        control.filterScheduling = filterScheduling;
+      const renderCounter = this.renderCounter();
+      if (renderCounter !== undefined) control.renderCounter = renderCounter;
+      const incrementalRendering = this.incrementalRendering();
+      if (incrementalRendering !== undefined)
+        control.incrementalRendering = incrementalRendering;
+      const frameBudgetMs = this.frameBudgetMs();
+      if (frameBudgetMs !== undefined) control.frameBudgetMs = frameBudgetMs;
+      const chunkSize = this.chunkSize();
+      if (chunkSize !== undefined) control.chunkSize = chunkSize;
+      const filterWorker = this.filterWorker();
+      if (filterWorker !== undefined) control.filterWorker = filterWorker;
+      const workerFactory = this.workerFactory();
+      if (workerFactory !== undefined) control.workerFactory = workerFactory;
       const autoItemHeight = this.autoItemHeight();
       if (autoItemHeight !== undefined) control.autoItemHeight = autoItemHeight;
       const estimatedItemHeight = this.estimatedItemHeight();
@@ -711,6 +762,8 @@ export class WarComboBox implements ControlValueAccessor {
       const suppressWarnings = this.suppressWarnings();
       if (suppressWarnings !== undefined)
         control.suppressWarnings = suppressWarnings;
+      const lastFilter = this.lastFilter();
+      if (lastFilter !== undefined) control.lastFilter = lastFilter;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const value = this.value() ?? this.formValue();

@@ -90,6 +90,16 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDebounceMs?: number;
+  filterScheduling?: 'sync' | 'transition' | 'idle';
+  renderCounter?: boolean;
+  incrementalRendering?: boolean;
+  frameBudgetMs?: number;
+  chunkSize?: number;
+  filterWorker?: boolean;
+  workerFactory?: (() => WorkerLike) | undefined;
   autoItemHeight?: boolean;
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
@@ -133,6 +143,9 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -365,6 +378,20 @@ export const WarComboBox = defineComponent({
         readonly WarComboBoxColumn[] | undefined
       >,
     },
+    memoizeFilter: { type: Boolean, default: undefined },
+    filterCacheSize: Number,
+    filterDebounceMs: Number,
+    filterScheduling: {
+      type: null as unknown as PropType<'sync' | 'transition' | 'idle'>,
+    },
+    renderCounter: { type: Boolean, default: undefined },
+    incrementalRendering: { type: Boolean, default: undefined },
+    frameBudgetMs: Number,
+    chunkSize: Number,
+    filterWorker: { type: Boolean, default: undefined },
+    workerFactory: {
+      type: null as unknown as PropType<(() => WorkerLike) | undefined>,
+    },
     autoItemHeight: { type: Boolean, default: undefined },
     estimatedItemHeight: Number,
     estimateItemHeight: {
@@ -439,6 +466,12 @@ export const WarComboBox = defineComponent({
     testMode: { type: Boolean, default: undefined },
     devWarnings: { type: Boolean, default: undefined },
     suppressWarnings: String,
+    lastFilter: {
+      type: null as unknown as PropType<
+        | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+        | undefined
+      >,
+    },
     options: { type: null as unknown as PropType<readonly unknown[]> },
     modelValue: String,
     placeholder: String,
@@ -677,6 +710,25 @@ export const WarComboBox = defineComponent({
         if (props.valueTemplate !== undefined)
           node.valueTemplate = props.valueTemplate;
         if (props.columns !== undefined) node.columns = props.columns;
+        if (props.memoizeFilter !== undefined)
+          node.memoizeFilter = props.memoizeFilter;
+        if (props.filterCacheSize !== undefined)
+          node.filterCacheSize = props.filterCacheSize;
+        if (props.filterDebounceMs !== undefined)
+          node.filterDebounceMs = props.filterDebounceMs;
+        if (props.filterScheduling !== undefined)
+          node.filterScheduling = props.filterScheduling;
+        if (props.renderCounter !== undefined)
+          node.renderCounter = props.renderCounter;
+        if (props.incrementalRendering !== undefined)
+          node.incrementalRendering = props.incrementalRendering;
+        if (props.frameBudgetMs !== undefined)
+          node.frameBudgetMs = props.frameBudgetMs;
+        if (props.chunkSize !== undefined) node.chunkSize = props.chunkSize;
+        if (props.filterWorker !== undefined)
+          node.filterWorker = props.filterWorker;
+        if (props.workerFactory !== undefined)
+          node.workerFactory = props.workerFactory;
         if (props.autoItemHeight !== undefined)
           node.autoItemHeight = props.autoItemHeight;
         if (props.estimatedItemHeight !== undefined)
@@ -740,6 +792,7 @@ export const WarComboBox = defineComponent({
           node.devWarnings = props.devWarnings;
         if (props.suppressWarnings !== undefined)
           node.suppressWarnings = props.suppressWarnings;
+        if (props.lastFilter !== undefined) node.lastFilter = props.lastFilter;
         if (props.options !== undefined) node.options = props.options;
         if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.placeholder !== undefined)

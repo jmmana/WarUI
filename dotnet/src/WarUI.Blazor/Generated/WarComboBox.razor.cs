@@ -98,6 +98,16 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? ValueTemplate { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public bool? MemoizeFilter { get; set; }
+    [Parameter] public double? FilterCacheSize { get; set; }
+    [Parameter] public double? FilterDebounceMs { get; set; }
+    [Parameter] public string? FilterScheduling { get; set; }
+    [Parameter] public bool? RenderCounter { get; set; }
+    [Parameter] public bool? IncrementalRendering { get; set; }
+    [Parameter] public double? FrameBudgetMs { get; set; }
+    [Parameter] public double? ChunkSize { get; set; }
+    [Parameter] public bool? FilterWorker { get; set; }
+    [Parameter] public JsonElement? WorkerFactory { get; set; }
     [Parameter] public bool? AutoItemHeight { get; set; }
     [Parameter] public double? EstimatedItemHeight { get; set; }
     [Parameter] public JsonElement? EstimateItemHeight { get; set; }
@@ -139,6 +149,7 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? TestMode { get; set; }
     [Parameter] public bool? DevWarnings { get; set; }
     [Parameter] public string? SuppressWarnings { get; set; }
+    [Parameter] public JsonElement? LastFilter { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -273,6 +284,15 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["memoize-filter"] = MemoizeFilter,
+        ["filter-cache-size"] = FilterCacheSize,
+        ["filter-debounce-ms"] = FilterDebounceMs,
+        ["filter-scheduling"] = FilterScheduling,
+        ["render-counter"] = RenderCounter,
+        ["incremental-rendering"] = IncrementalRendering,
+        ["frame-budget-ms"] = FrameBudgetMs,
+        ["chunk-size"] = ChunkSize,
+        ["filter-worker"] = FilterWorker,
         ["auto-item-height"] = AutoItemHeight,
         ["estimated-item-height"] = EstimatedItemHeight,
         ["group-header-height"] = GroupHeaderHeight,
@@ -459,6 +479,16 @@ public partial class WarComboBox : IAsyncDisposable
             ["emptyTemplate"] = EmptyTemplate,
             ["valueTemplate"] = ValueTemplate,
             ["columns"] = Columns,
+            ["memoizeFilter"] = MemoizeFilter,
+            ["filterCacheSize"] = FilterCacheSize,
+            ["filterDebounceMs"] = FilterDebounceMs,
+            ["filterScheduling"] = FilterScheduling,
+            ["renderCounter"] = RenderCounter,
+            ["incrementalRendering"] = IncrementalRendering,
+            ["frameBudgetMs"] = FrameBudgetMs,
+            ["chunkSize"] = ChunkSize,
+            ["filterWorker"] = FilterWorker,
+            ["workerFactory"] = WorkerFactory,
             ["autoItemHeight"] = AutoItemHeight,
             ["estimatedItemHeight"] = EstimatedItemHeight,
             ["estimateItemHeight"] = EstimateItemHeight,
@@ -500,6 +530,7 @@ public partial class WarComboBox : IAsyncDisposable
             ["testMode"] = TestMode,
             ["devWarnings"] = DevWarnings,
             ["suppressWarnings"] = SuppressWarnings,
+            ["lastFilter"] = LastFilter,
             ["options"] = Options,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
