@@ -92,6 +92,9 @@ type NativeElement = HTMLElement & {
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
+  styleStrategy?: 'adopted' | 'link' | 'none';
+  nonce?: string;
+  styleHref?: string | undefined;
   obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
@@ -177,6 +180,9 @@ export interface WarToasterProps extends Omit<
   | 'reorderTransition'
   | 'reorderDuration'
   | 'avoidFocusObscuring'
+  | 'styleStrategy'
+  | 'nonce'
+  | 'styleHref'
   | 'obscureStrategy'
   | 'reorderEasing'
   | 'exitTransition'
@@ -284,6 +290,9 @@ export interface WarToasterProps extends Omit<
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
+  styleStrategy?: 'adopted' | 'link' | 'none';
+  nonce?: string;
+  styleHref?: string | undefined;
   obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
@@ -407,6 +416,9 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       reorderTransition,
       reorderDuration,
       avoidFocusObscuring,
+      styleStrategy,
+      nonce,
+      styleHref,
       obscureStrategy,
       reorderEasing,
       exitTransition,
@@ -515,6 +527,9 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (reorderDuration !== undefined) node.reorderDuration = reorderDuration;
       if (avoidFocusObscuring !== undefined)
         node.avoidFocusObscuring = avoidFocusObscuring;
+      if (styleStrategy !== undefined) node.styleStrategy = styleStrategy;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (styleHref !== undefined) node.styleHref = styleHref;
       if (obscureStrategy !== undefined) node.obscureStrategy = obscureStrategy;
       if (reorderEasing !== undefined) node.reorderEasing = reorderEasing;
       if (exitTransition !== undefined) node.exitTransition = exitTransition;

@@ -358,6 +358,9 @@ export interface WarToastOptions {
   timer?: 'reset' | 'keep';
   group?: string | readonly string[];
   groupId?: string;
+  persist?: 'none' | 'navigation' | 'session';
+  routeScope?: string;
+  namespace?: string;
   priority?: number;
   dedupeKey?: string;
   dedupeStrategy?: WarToastDedupeStrategy;
@@ -422,6 +425,12 @@ export interface WarToastSnapshot {
   readonly groups: readonly string[];
   /** Toasts sharing a `groupId` collapse into one summary once `groupThreshold` is reached. */
   readonly groupId?: string;
+  /** Whether the toast survives route changes: `none` closes it on navigation. */
+  readonly persist?: 'none' | 'navigation' | 'session';
+  /** Route prefix the toast belongs to; leaving it closes the toast. */
+  readonly routeScope?: string;
+  /** Micro-frontend that raised the toast. */
+  readonly namespace?: string;
   readonly priority: number;
   readonly count: number;
 }
@@ -1255,6 +1264,9 @@ class ToasterStore {
           .join(';') || undefined,
       groups: groupsOf(options.group),
       groupId: options.groupId,
+      persist: options.persist,
+      routeScope: options.routeScope,
+      namespace: options.namespace,
       priority: options.priority ?? 0,
       count: 1,
     });
@@ -1344,6 +1356,10 @@ class ToasterStore {
       action: 'action' in patch ? patch.action : previous.action,
       groups: 'group' in patch ? groupsOf(patch.group) : previous.groups,
       groupId: 'groupId' in patch ? patch.groupId : previous.groupId,
+      persist: 'persist' in patch ? patch.persist : previous.persist,
+      routeScope:
+        'routeScope' in patch ? patch.routeScope : previous.routeScope,
+      namespace: 'namespace' in patch ? patch.namespace : previous.namespace,
       priority: patch.priority ?? previous.priority,
       actions: 'actions' in patch ? patch.actions : previous.actions,
       data: 'data' in patch ? patch.data : previous.data,

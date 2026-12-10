@@ -63,7 +63,7 @@ describe('toast size budget (A11-F01)', () => {
     ),
   ];
   it('lists every toast module', () => {
-    expect(table.length).toBeGreaterThanOrEqual(28);
+    expect(table.length).toBeGreaterThanOrEqual(36);
   });
   for (const [, name, , budget] of table)
     it(`${name} stays within ${budget} bytes gzip`, () => {

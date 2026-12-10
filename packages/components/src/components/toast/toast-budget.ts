@@ -17,13 +17,13 @@ export const toastSizeBudget: readonly WarToastModuleBudget[] = [
     module: 'toast-store',
     description: 'Store, queue, timers, events',
     optional: false,
-    gzipBudget: 14600,
+    gzipBudget: 14700,
   },
   {
     module: 'war-toaster',
     description: 'The <war-toaster> element',
     optional: false,
-    gzipBudget: 21000,
+    gzipBudget: 21200,
   },
   {
     module: 'war-toast',
@@ -186,6 +186,54 @@ export const toastSizeBudget: readonly WarToastModuleBudget[] = [
     description: 'Benchmark runner',
     optional: true,
     gzipBudget: 1500,
+  },
+  {
+    module: 'toast-scope',
+    description: 'Nested toaster scopes',
+    optional: true,
+    gzipBudget: 700,
+  },
+  {
+    module: 'toast-flash',
+    description: 'Server flash toasts',
+    optional: true,
+    gzipBudget: 1200,
+  },
+  {
+    module: 'toast-router',
+    description: 'Router bridge and adapters',
+    optional: true,
+    gzipBudget: 900,
+  },
+  {
+    module: 'toast-worker-bridge',
+    description: 'Service worker bridge',
+    optional: true,
+    gzipBudget: 900,
+  },
+  {
+    module: 'toast-host',
+    description: 'Micro-frontend host negotiation',
+    optional: true,
+    gzipBudget: 900,
+  },
+  {
+    module: 'toast-frame',
+    description: 'Iframe bridge',
+    optional: true,
+    gzipBudget: 900,
+  },
+  {
+    module: 'toast-adapters-neutral',
+    description: 'Svelte and signal adapters',
+    optional: true,
+    gzipBudget: 500,
+  },
+  {
+    module: 'toast-conformance',
+    description: 'Adapter conformance suite',
+    optional: true,
+    gzipBudget: 1400,
   },
 ];
 

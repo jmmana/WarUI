@@ -285,3 +285,66 @@ export {
   toastSizeFor,
   type WarToastModuleBudget,
 } from './toast-budget.js';
+export {
+  createToasterScope,
+  type WarToastScope,
+  type WarToastScopeOptions,
+  type WarToastTarget,
+} from './toast-scope.js';
+export {
+  serializeToasts,
+  parseFlash,
+  consumeFlash,
+  hydrateToasts,
+  FLASH_COOKIE,
+  type WarFlashToast,
+  type WarToastFlashOptions,
+  type WarToastFlashSource,
+} from './toast-flash.js';
+export {
+  connectRouter,
+  routerAdapters,
+  type WarToastRouterAdapter,
+} from './toast-router.js';
+export {
+  createWorkerBridge,
+  isWorkerToastMessage,
+  workerToast,
+  swUpdateRecipe,
+  type WorkerToastMessage,
+  type WarToastWorkerBridge,
+} from './toast-worker-bridge.js';
+export {
+  TOAST_HOST_SYMBOL,
+  registerHost,
+  unregisterHost,
+  connectToHost,
+  isCompatible,
+  type WarToastCompatibility,
+  type WarToastHostInfo,
+  type WarToastHostConnection,
+} from './toast-host.js';
+export {
+  createFrameBridge,
+  isFrameToastMessage,
+  type FrameToastMessage,
+  type WarToastFrameMode,
+  type WarToastFrameBridge,
+} from './toast-frame.js';
+export {
+  createSvelteToaster,
+  createToastSignal,
+  type WarReadable,
+  type WarSvelteToaster,
+  type WarSignalFactory,
+} from './toast-adapters-neutral.js';
+export {
+  conformanceScenarios,
+  defineAdapterHarness,
+  runConformance,
+  parityReport,
+  type WarToastDriver,
+  type WarToastAdapterHarness,
+  type WarToastConformanceScenario,
+  type WarToastConformanceResult,
+} from './toast-conformance.js';

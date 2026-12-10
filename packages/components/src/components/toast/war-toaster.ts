@@ -246,6 +246,9 @@ export class WarToaster extends WarElement {
       attribute: 'swipe-dismiss-alternative',
       converter: (value: string | null) => value !== 'false' && value !== 'off',
     },
+    styleStrategy: { type: String, attribute: 'style-strategy' },
+    nonce: { type: String },
+    styleHref: { type: String, attribute: 'style-href' },
     avoidFocusObscuring: {
       attribute: 'avoid-focus-obscuring',
       converter: (value: string | null) => value !== 'false' && value !== 'off',
@@ -935,6 +938,11 @@ export class WarToaster extends WarElement {
   declare reorderDuration: number | undefined;
   /** Keep the focused element from being fully hidden under the region (WCAG 2.4.11). */
   declare avoidFocusObscuring: boolean;
+  /** `adopted` (constructable stylesheets, default), `link` (a stylesheet at `styleHref`) or `none`. */
+  declare styleStrategy: 'adopted' | 'link' | 'none';
+  /** Nonce for the stylesheet link and for style fallbacks under a strict CSP. */
+  declare nonce: string;
+  declare styleHref: string | undefined;
   declare obscureStrategy: WarToasterObscureStrategy;
   private obscureFrame: number | undefined;
   private obscureActive = false;
@@ -1035,6 +1043,7 @@ export class WarToaster extends WarElement {
     this.transition = 'slide';
     this.reorderTransition = true;
     this.avoidFocusObscuring = true;
+    this.styleStrategy = 'adopted';
     this.swipeDismissAlternative = true;
     this.obscureStrategy = 'reposition';
     this.motion = 'system';
@@ -1186,6 +1195,12 @@ export class WarToaster extends WarElement {
   protected override willUpdate(): void {
     if (this.bound && this.bound.id !== this.toasterId) this.bind();
     this.applyResponsive();
+    this.toggleAttribute(
+      'unstyled',
+      this.styleStrategy === 'none' || this.hasAttribute('unstyled'),
+    );
+    if (this.nonce)
+      (globalThis as { litNonce?: string }).litNonce ??= this.nonce;
     const config: Partial<WarToasterConfig> = {
       maxVisible: this.effectiveMax ?? this.maxVisible,
       defaultDuration: this.defaultDuration,
@@ -2429,54 +2444,63 @@ export class WarToaster extends WarElement {
       summarized.add(id);
       return [{ key: `group:${id}`, toast, group: id }];
     });
-    return html`<div
-      part="region"
-      role="region"
-      aria-label=${this.regionLabel ?? this.getAttribute('aria-label') ?? this.text('toastRegion')}
-      lang=${this.localize.locale}
-      dir=${this.localize.direction}
-    >
-      ${
-        this.liveRegions === 'eager' ||
-        (this.liveRegions === 'lazy' && this.liveUsed)
-          ? html`<div
-                part="live"
-                class="live"
-                data-live="polite"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-              ></div>
-              <div
-                part="live"
-                class="live"
-                data-live="assertive"
-                role="alert"
-                aria-live="assertive"
-                aria-atomic="true"
-              ></div>`
-          : nothing
-      }
-      ${repeat(
-        rows,
-        (row) => row.key,
-        (row, index) =>
-          row.group === undefined
-            ? this.renderToast(row.toast, depths.get(row.toast.id)!, index)
-            : this.renderGroupSummary(row.group, merged.get(row.group)!),
-      )}
-      ${
-        waiting
-          ? html`<span part="queued"
-              >${
-                waiting > this.counterMax
-                  ? `${this.counterMax}+`
-                  : this.text('toastQueued', { count: waiting })
-              }</span
-            >`
-          : nothing
-      }
-    </div>`;
+    const styleLink =
+      this.styleStrategy === 'link' && this.styleHref
+        ? html`<link
+            rel="stylesheet"
+            href=${this.styleHref}
+            nonce=${this.nonce || nothing}
+          />`
+        : nothing;
+    return html`${styleLink}
+      <div
+        part="region"
+        role="region"
+        aria-label=${this.regionLabel ?? this.getAttribute('aria-label') ?? this.text('toastRegion')}
+        lang=${this.localize.locale}
+        dir=${this.localize.direction}
+      >
+        ${
+          this.liveRegions === 'eager' ||
+          (this.liveRegions === 'lazy' && this.liveUsed)
+            ? html`<div
+                  part="live"
+                  class="live"
+                  data-live="polite"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                ></div>
+                <div
+                  part="live"
+                  class="live"
+                  data-live="assertive"
+                  role="alert"
+                  aria-live="assertive"
+                  aria-atomic="true"
+                ></div>`
+            : nothing
+        }
+        ${repeat(
+          rows,
+          (row) => row.key,
+          (row, index) =>
+            row.group === undefined
+              ? this.renderToast(row.toast, depths.get(row.toast.id)!, index)
+              : this.renderGroupSummary(row.group, merged.get(row.group)!),
+        )}
+        ${
+          waiting
+            ? html`<span part="queued"
+                >${
+                  waiting > this.counterMax
+                    ? `${this.counterMax}+`
+                    : this.text('toastQueued', { count: waiting })
+                }</span
+              >`
+            : nothing
+        }
+      </div>`;
   }
 }
 

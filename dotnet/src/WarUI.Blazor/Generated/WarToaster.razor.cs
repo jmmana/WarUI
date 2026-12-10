@@ -69,6 +69,9 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public bool? ReorderTransition { get; set; }
     [Parameter] public JsonElement? ReorderDuration { get; set; }
     [Parameter] public bool? AvoidFocusObscuring { get; set; }
+    [Parameter] public string? StyleStrategy { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public string? StyleHref { get; set; }
     [Parameter] public JsonElement? ObscureStrategy { get; set; }
     [Parameter] public string? ReorderEasing { get; set; }
     [Parameter] public JsonElement? ExitTransition { get; set; }
@@ -135,6 +138,9 @@ public partial class WarToaster : IAsyncDisposable
         ["pseudo"] = Pseudo,
         ["reorder-transition"] = ReorderTransition,
         ["avoid-focus-obscuring"] = AvoidFocusObscuring,
+        ["style-strategy"] = StyleStrategy,
+        ["nonce"] = Nonce,
+        ["style-href"] = StyleHref,
         ["reorder-easing"] = ReorderEasing,
         ["reduced-motion"] = ReducedMotion,
         ["swipe"] = Swipe,
@@ -232,6 +238,9 @@ public partial class WarToaster : IAsyncDisposable
             ["reorderTransition"] = ReorderTransition,
             ["reorderDuration"] = ReorderDuration,
             ["avoidFocusObscuring"] = AvoidFocusObscuring,
+            ["styleStrategy"] = StyleStrategy,
+            ["nonce"] = Nonce,
+            ["styleHref"] = StyleHref,
             ["obscureStrategy"] = ObscureStrategy,
             ["reorderEasing"] = ReorderEasing,
             ["exitTransition"] = ExitTransition,

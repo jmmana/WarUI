@@ -90,6 +90,9 @@ type NativeElement = HTMLElement & {
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
+  styleStrategy?: 'adopted' | 'link' | 'none';
+  nonce?: string;
+  styleHref?: string | undefined;
   obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
@@ -214,6 +217,11 @@ export const WarToaster = defineComponent({
     reorderTransition: { type: Boolean, default: undefined },
     reorderDuration: { type: null as unknown as PropType<number | undefined> },
     avoidFocusObscuring: { type: Boolean, default: undefined },
+    styleStrategy: {
+      type: null as unknown as PropType<'adopted' | 'link' | 'none'>,
+    },
+    nonce: String,
+    styleHref: { type: null as unknown as PropType<string | undefined> },
     obscureStrategy: {
       type: null as unknown as PropType<WarToasterObscureStrategy>,
     },
@@ -404,6 +412,10 @@ export const WarToaster = defineComponent({
           node.reorderDuration = props.reorderDuration;
         if (props.avoidFocusObscuring !== undefined)
           node.avoidFocusObscuring = props.avoidFocusObscuring;
+        if (props.styleStrategy !== undefined)
+          node.styleStrategy = props.styleStrategy;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.styleHref !== undefined) node.styleHref = props.styleHref;
         if (props.obscureStrategy !== undefined)
           node.obscureStrategy = props.obscureStrategy;
         if (props.reorderEasing !== undefined)

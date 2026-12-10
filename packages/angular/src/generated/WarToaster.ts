@@ -92,6 +92,9 @@ type NativeElement = HTMLElement & {
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
   avoidFocusObscuring?: boolean;
+  styleStrategy?: 'adopted' | 'link' | 'none';
+  nonce?: string;
+  styleHref?: string | undefined;
   obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
@@ -218,6 +221,9 @@ export class WarToaster {
   readonly reorderTransition = input<boolean>();
   readonly reorderDuration = input<number | undefined>();
   readonly avoidFocusObscuring = input<boolean>();
+  readonly styleStrategy = input<'adopted' | 'link' | 'none'>();
+  readonly nonce = input<string>();
+  readonly styleHref = input<string | undefined>();
   readonly obscureStrategy = input<WarToasterObscureStrategy>();
   readonly reorderEasing = input<string | undefined>();
   readonly exitTransition = input<WarToasterTransition | undefined>();
@@ -395,6 +401,12 @@ export class WarToaster {
       const avoidFocusObscuring = this.avoidFocusObscuring();
       if (avoidFocusObscuring !== undefined)
         control.avoidFocusObscuring = avoidFocusObscuring;
+      const styleStrategy = this.styleStrategy();
+      if (styleStrategy !== undefined) control.styleStrategy = styleStrategy;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
+      const styleHref = this.styleHref();
+      if (styleHref !== undefined) control.styleHref = styleHref;
       const obscureStrategy = this.obscureStrategy();
       if (obscureStrategy !== undefined)
         control.obscureStrategy = obscureStrategy;
