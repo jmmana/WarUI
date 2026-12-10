@@ -18,6 +18,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarWordCloudHoverEffect,
   WarWordCloudLayoutMode,
   WarWordCloudOverflow,
@@ -62,7 +63,7 @@ type NativeElement = HTMLElement & {
   fontSizeStep?: number;
   minFontWeight?: number;
   maxFontWeight?: number;
-  lineHeight?: number;
+  lineHeight?: number | undefined;
   fontFamily?: string;
   animated?: boolean;
   layoutMode?: WarWordCloudLayoutMode;
@@ -124,6 +125,8 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
 };
 
 @Component({
@@ -184,7 +187,7 @@ export class WarWordCloud {
   readonly fontSizeStep = input<number>();
   readonly minFontWeight = input<number>();
   readonly maxFontWeight = input<number>();
-  readonly lineHeight = input<number>();
+  readonly lineHeight = input<number | undefined>();
   readonly fontFamily = input<string>();
   readonly animated = input<boolean>();
   readonly layoutMode = input<WarWordCloudLayoutMode>();
@@ -256,6 +259,8 @@ export class WarWordCloud {
   readonly patterns = input<boolean>();
   readonly gradient = input<boolean>();
   readonly exportName = input<string>();
+  readonly writingMode = input<WarChartWritingMode>();
+  readonly lazy = input<boolean>();
   readonly itemClick = output<CustomEvent>();
   readonly itemHover = output<CustomEvent>();
   readonly itemMenu = output<CustomEvent>();
@@ -464,6 +469,10 @@ export class WarWordCloud {
       if (gradient !== undefined) control.gradient = gradient;
       const exportName = this.exportName();
       if (exportName !== undefined) control.exportName = exportName;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
     });
   }
 
