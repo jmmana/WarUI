@@ -69,6 +69,29 @@ let nextId = 0;
  * @fires {CustomEvent<{kind: string, limit: number}>} war-limit - A limit blocked a change.
  * @fires {CustomEvent<void>} war-open - The list opened.
  * @fires {CustomEvent<void>} war-close - The list closed.
+ * @attr {number} max-tag-count - Show at most this many chips; the rest collapse into a "+n more" button.
+ * @attr {string} overflow-text - Text of the overflow button; `{n}` is the hidden count. Default "+{n} more".
+ * @attr {string} tag-overflow - Chip layout: wrap (default), scroll or collapse (fewer chips while unfocused).
+ * @attr {string} tag-variant - Chip look: filled, outlined or soft.
+ * @attr {string} tag-size - Chip size: sm, md or lg.
+ * @attr {string} tag-shape - Chip shape: rounded, pill or square.
+ * @attr {string} tag-color - Chip colour: primary, success, warning, danger or info.
+ * @attr {string} display-mode - How the selection shows: tags, text or count.
+ * @attr {string} count-text - Text of the count mode; `{n}` is the number selected. Default "{n} selected".
+ * @attr {string} locked-field - Option field that makes a value impossible to remove.
+ * @attr {boolean} clearable - Show a button that clears every removable chip.
+ * @attr {boolean} reorderable - Chips can be dragged to change their order.
+ * @attr {boolean} collapsible-groups - Group headers fold their options.
+ * @attr {boolean} group-count - Show "selected/total" in each group header.
+ * @fires {CustomEvent<{value: unknown, index: number}>} war-tag-remove - A chip is about to be removed; cancelable.
+ * @fires {CustomEvent<{value: unknown, index: number}>} war-tag-click - A chip was clicked.
+ * @fires {CustomEvent<{value: unknown[]}>} war-clear - The clear button was used.
+ * @fires {CustomEvent<{from: number, to: number}>} war-reorder - A chip moved.
+ * @csspart overflow - The "+n more" button.
+ * @csspart summary - Text or count shown in the text and count modes.
+ * @csspart clear - The clear button.
+ * @csspart group-toggle - Button that folds a group.
+ * @csspart group-badge - Selected count of a group.
  * @csspart base - Wrapper of chips and input.
  * @csspart chip - One selected value.
  * @csspart chip-label - Text of a chip.
@@ -125,6 +148,25 @@ export class WarMultiSelect extends WarElement {
     debounce: { type: Number },
     loadingText: { attribute: 'loading-text' },
     errorText: { attribute: 'error-text' },
+    maxTagCount: { type: Number, attribute: 'max-tag-count' },
+    overflowText: { attribute: 'overflow-text' },
+    tagOverflow: { attribute: 'tag-overflow', reflect: true },
+    tagVariant: { attribute: 'tag-variant', reflect: true },
+    tagSize: { attribute: 'tag-size', reflect: true },
+    tagShape: { attribute: 'tag-shape', reflect: true },
+    tagColor: { attribute: 'tag-color', reflect: true },
+    displayMode: { attribute: 'display-mode', reflect: true },
+    countText: { attribute: 'count-text' },
+    lockedValues: { attribute: false },
+    lockedField: { attribute: 'locked-field' },
+    tagTemplate: { attribute: false },
+    tagColorOf: { attribute: false },
+    clearable: { type: Boolean },
+    reorderable: { type: Boolean },
+    collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
+    groupCount: { type: Boolean, attribute: 'group-count' },
+    expanded: { state: true },
+    focused: { state: true },
     locale: { reflect: true },
     open: { state: true },
     query: { state: true },
@@ -157,14 +199,119 @@ export class WarMultiSelect extends WarElement {
         background: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
       }
-      [part='chip'] {
+      [part~='chip'] {
+        --_bg: var(--war-color-secondary);
+        --_fg: var(--war-color-on-secondary);
+        --_soft: var(--war-color-surface-variant);
         display: inline-flex;
         align-items: center;
         gap: var(--war-space-xs);
         padding-inline: var(--war-space-xs);
+        border: var(--war-border-width) solid var(--_bg);
         border-radius: var(--war-radius-md);
-        background: var(--war-color-secondary);
-        color: var(--war-color-on-secondary);
+        background: var(--_bg);
+        color: var(--_fg);
+        max-inline-size: 100%;
+      }
+      :host([tag-color='primary']) [part~='chip'],
+      [part~='chip'][data-color='primary'] {
+        --_bg: var(--war-color-primary);
+        --_fg: var(--war-color-on-primary);
+        --_soft: var(--war-color-primary-container);
+      }
+      :host([tag-color='success']) [part~='chip'],
+      [part~='chip'][data-color='success'] {
+        --_bg: var(--war-color-success);
+        --_fg: var(--war-color-on-success);
+        --_soft: var(--war-color-success-container);
+      }
+      :host([tag-color='warning']) [part~='chip'],
+      [part~='chip'][data-color='warning'] {
+        --_bg: var(--war-color-warning);
+        --_fg: var(--war-color-on-warning);
+        --_soft: var(--war-color-warning-container);
+      }
+      :host([tag-color='danger']) [part~='chip'],
+      [part~='chip'][data-color='danger'] {
+        --_bg: var(--war-color-danger);
+        --_fg: var(--war-color-on-danger);
+        --_soft: var(--war-color-danger-container);
+      }
+      :host([tag-color='info']) [part~='chip'],
+      [part~='chip'][data-color='info'] {
+        --_bg: var(--war-color-info);
+        --_fg: var(--war-color-on-info);
+        --_soft: var(--war-color-info-container);
+      }
+      :host([tag-variant='outlined']) [part~='chip'] {
+        background: transparent;
+        color: var(--war-color-on-surface);
+        border-color: var(--_bg);
+      }
+      :host([tag-variant='soft']) [part~='chip'] {
+        background: var(--_soft);
+        color: var(--war-color-on-surface);
+        border-color: var(--_soft);
+      }
+      :host([tag-size='sm']) [part~='chip'] {
+        font-size: var(--war-font-size-sm);
+      }
+      :host([tag-size='lg']) [part~='chip'] {
+        font-size: var(--war-font-size-lg, 1.125rem);
+        padding-block: var(--war-space-xs);
+      }
+      :host([tag-shape='pill']) [part~='chip'] {
+        border-radius: 999px;
+        padding-inline: var(--war-space-sm);
+      }
+      :host([tag-shape='square']) [part~='chip'] {
+        border-radius: 0;
+      }
+      [part~='chip-locked'] {
+        opacity: 0.85;
+      }
+      [part~='chip'][draggable='true'] {
+        cursor: grab;
+      }
+      [part~='chip'][data-dragging] {
+        opacity: 0.4;
+      }
+      [part~='chip'][data-drop] {
+        outline: 2px solid var(--war-color-focus-ring);
+      }
+      [part='chip-label'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-inline-size: var(--war-multi-select-tag-max-width, none);
+      }
+      :host([tag-overflow='scroll']) [part='base'] {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+      :host([tag-overflow='scroll']) [part~='chip'] {
+        flex: none;
+      }
+      [part='overflow'],
+      [part='clear'],
+      [part='group-toggle'] {
+        border: 0;
+        background: transparent;
+        color: var(--war-color-primary);
+        font: inherit;
+        cursor: pointer;
+      }
+      [part='group-label'] {
+        position: sticky;
+        inset-block-start: 0;
+        background: var(--war-color-surface);
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-xs);
+      }
+      [part='group-badge'] {
+        margin-inline-start: auto;
+        font-weight: normal;
       }
       [part='chip-remove'] {
         border: 0;
@@ -286,6 +433,28 @@ export class WarMultiSelect extends WarElement {
   declare debounce: number;
   declare loadingText: string;
   declare errorText: string;
+  declare maxTagCount: number | undefined;
+  declare overflowText: string;
+  declare tagOverflow: 'wrap' | 'scroll' | 'collapse';
+  declare tagVariant: 'filled' | 'outlined' | 'soft';
+  declare tagSize: 'sm' | 'md' | 'lg';
+  declare tagShape: 'rounded' | 'pill' | 'square';
+  declare tagColor: string;
+  declare displayMode: 'tags' | 'text' | 'count';
+  declare countText: string;
+  /** Values the user cannot remove. */
+  declare lockedValues: readonly unknown[];
+  declare lockedField: string | undefined;
+  /** Renders the content of each chip. Returns text or a Lit template. */
+  declare tagTemplate: ((value: unknown, label: string) => unknown) | undefined;
+  /** Returns the colour name (primary, success, warning, danger, info) of one chip. */
+  declare tagColorOf: ((value: unknown) => string | undefined) | undefined;
+  declare clearable: boolean;
+  declare reorderable: boolean;
+  declare collapsibleGroups: boolean;
+  declare groupCount: boolean;
+  declare private expanded: boolean;
+  declare private focused: boolean;
   /** Locale of the built-in texts (es, en); other locales fall back to English. */
   declare locale: string;
   declare private open: boolean;
@@ -351,6 +520,25 @@ export class WarMultiSelect extends WarElement {
     this.debounce = 250;
     this.loadingText = 'Loading…';
     this.errorText = 'Could not load results';
+    this.maxTagCount = undefined;
+    this.overflowText = '+{n} more';
+    this.tagOverflow = 'wrap';
+    this.tagVariant = 'filled';
+    this.tagSize = 'md';
+    this.tagShape = 'rounded';
+    this.tagColor = '';
+    this.displayMode = 'tags';
+    this.countText = '{n} selected';
+    this.lockedValues = [];
+    this.lockedField = undefined;
+    this.tagTemplate = undefined;
+    this.tagColorOf = undefined;
+    this.clearable = false;
+    this.reorderable = false;
+    this.collapsibleGroups = false;
+    this.groupCount = false;
+    this.expanded = false;
+    this.focused = false;
     this.locale = '';
     this.open = false;
     this.query = '';
@@ -388,6 +576,101 @@ export class WarMultiSelect extends WarElement {
     return this.model.clear();
   }
 
+  /** Selects every visible option that is not selected, or the other way round. */
+  invert(): boolean {
+    const result = this.bulk().invert('visible');
+    this.requestUpdate();
+    return result.applied;
+  }
+
+  /** Restores the previous selection. */
+  undo(): boolean {
+    const previous = this.past.pop();
+    if (!previous) return false;
+    this.future.push(this.model.values);
+    this.restoring = true;
+    this.model.setValue(previous, { force: true, reason: 'api' });
+    this.restoring = false;
+    return true;
+  }
+
+  redo(): boolean {
+    const next = this.future.pop();
+    if (!next) return false;
+    this.past.push(this.model.values);
+    this.restoring = true;
+    this.model.setValue(next, { force: true, reason: 'api' });
+    this.restoring = false;
+    return true;
+  }
+
+  get canUndo(): boolean {
+    return this.past.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.future.length > 0;
+  }
+
+  /** Moves a chip from one position to another. */
+  moveValue(from: number, to: number): boolean {
+    const ok = this.model.reorder(from, to);
+    if (ok) this.emit('reorder', { from, to });
+    return ok;
+  }
+
+  /** Folds or unfolds a group by its key. */
+  toggleGroup(key: string): void {
+    this.groupModel?.toggle(key);
+    this.results = this.computeResults();
+    this.tracker.update(this.results);
+    this.requestUpdate();
+  }
+
+  /** Selects every enabled option of a group. */
+  selectGroup(key: string): boolean {
+    return this.groupOptions(key).reduce(
+      (changed, o) =>
+        this.model.select(this.optionModel.committedOf(o), 'api') || changed,
+      false,
+    );
+  }
+
+  /** Deselects every option of a group. */
+  deselectGroup(key: string): boolean {
+    return this.groupOptions(key).reduce(
+      (changed, o) =>
+        this.model.deselect(this.optionModel.committedOf(o), 'api') || changed,
+      false,
+    );
+  }
+
+  private groupOptions(key: string): OptionItem<unknown>[] {
+    return (this.groupRows ?? []).flatMap((row) =>
+      row.type === 'option' && row.group === key && !row.option.disabled
+        ? [row.option]
+        : [],
+    );
+  }
+
+  /** Folds every group. */
+  collapseGroups(): void {
+    this.groupModel?.collapseAll();
+    this.results = this.computeResults();
+    this.requestUpdate();
+  }
+
+  expandGroups(): void {
+    this.groupModel?.expandAll();
+    this.results = this.computeResults();
+    this.requestUpdate();
+  }
+
+  private past: (readonly unknown[])[] = [];
+  private future: (readonly unknown[])[] = [];
+  private restoring = false;
+  private dragFrom = -1;
+
   override focus(options?: FocusOptions): void {
     this.input?.focus(options);
   }
@@ -418,6 +701,8 @@ export class WarMultiSelect extends WarElement {
         : {}),
       serializeMode: this.serializeMode,
       delimiter: this.delimiter,
+      reorderable: this.reorderable,
+      locked: (value: unknown) => this.isLockedValue(value),
       onChange: (change) => this.handleChange(change),
       onLimitReached: ({ kind, limit }) => {
         this.emit('limit', { kind, limit });
@@ -425,7 +710,20 @@ export class WarMultiSelect extends WarElement {
     });
   }
 
+  private isLockedValue(value: unknown): boolean {
+    if (this.lockedValues.some((l) => Object.is(l, value))) return true;
+    if (!this.lockedField) return false;
+    const item = this.optionModel.find(value);
+    const raw = item?.item as Record<string, unknown> | undefined;
+    return raw?.[this.lockedField] === true;
+  }
+
   private handleChange(change: MultiChange<unknown>): void {
+    if (!this.restoring) {
+      this.past.push(change.previousValue);
+      if (this.past.length > 50) this.past.shift();
+      this.future = [];
+    }
     this.syncing = true;
     this.value = change.value;
     this.syncing = false;
@@ -530,6 +828,9 @@ export class WarMultiSelect extends WarElement {
       });
     }
     if (
+      changed.has('lockedValues') ||
+      changed.has('lockedField') ||
+      changed.has('reorderable') ||
       changed.has('maxSelected') ||
       changed.has('minSelected') ||
       changed.has('serializeMode') ||
@@ -606,7 +907,11 @@ export class WarMultiSelect extends WarElement {
       return flat;
     }
     this.groupModel ??= new GroupModel<unknown>({ groupBy: this.groupBy });
-    this.groupModel.update({ groupBy: this.groupBy, fallbackGroup: 'Other' });
+    this.groupModel.update({
+      groupBy: this.groupBy,
+      fallbackGroup: 'Other',
+      collapsible: this.collapsibleGroups,
+    });
     this.groupRows = this.groupModel.setItems(flat, this.query);
     return this.groupModel.options;
   }
@@ -747,6 +1052,26 @@ export class WarMultiSelect extends WarElement {
           this.requestUpdate();
         }
         break;
+      case 'a':
+      case 'A':
+        if (
+          (event.ctrlKey || event.metaKey) &&
+          this.query === '' &&
+          this.selectAll
+        ) {
+          event.preventDefault();
+          this.bulk().selectAll('visible');
+          this.requestUpdate();
+        }
+        break;
+      case 'z':
+      case 'Z':
+        if ((event.ctrlKey || event.metaKey) && this.query === '') {
+          event.preventDefault();
+          if (event.shiftKey) this.redo();
+          else this.undo();
+        }
+        break;
       case ',':
         if (this.allowCreate && this.query.trim() !== '') {
           event.preventDefault();
@@ -799,6 +1124,7 @@ export class WarMultiSelect extends WarElement {
 
   private readonly onFocusout = (event: FocusEvent): void => {
     if (this.renderRoot.contains(event.relatedTarget as Node | null)) return;
+    this.focused = false;
     this.setOpen(false);
   };
 
@@ -931,38 +1257,182 @@ export class WarMultiSelect extends WarElement {
             role="presentation"
             id="${this.uid}-group-${index}"
           >
+            ${
+              this.collapsibleGroups
+                ? html`<button
+                    part="group-toggle"
+                    type="button"
+                    aria-expanded=${String(!header.collapsed)}
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @click=${() => this.toggleGroup(header.key)}
+                  >
+                    ${header.collapsed ? '▸' : '▾'}
+                  </button>`
+                : nothing
+            }
             ${header.label}
+            ${
+              this.groupCount
+                ? html`<span part="group-badge"
+                    >${options.filter((o) => this.model.has(this.optionModel.committedOf(o))).length}/${header.total}</span
+                  >`
+                : nothing
+            }
           </div>
           ${options.map((option) => this.renderOption(option))}
         </div>`,
     );
   }
 
+  private bulkPressed(): string {
+    const state = this.bulk().state('visible');
+    return state === 'some' ? 'mixed' : String(state === 'all');
+  }
+
+  private chipText(value: unknown) {
+    const label = this.labelOf(value);
+    return this.tagTemplate ? this.tagTemplate(value, label) : label;
+  }
+
+  private removeChip(value: unknown, index: number): void {
+    if (!this.emit('tag-remove', { value, index }, { cancelable: true }))
+      return;
+    this.model.deselect(value);
+  }
+
+  private renderChips(values: readonly unknown[]) {
+    if (this.displayMode === 'text')
+      return values.length === 0
+        ? nothing
+        : html`<span part="summary"
+            >${values.map((v) => this.labelOf(v)).join(', ')}</span
+          >`;
+    if (this.displayMode === 'count')
+      return values.length === 0
+        ? nothing
+        : html`<span part="summary"
+            >${this.countText.replace('{n}', String(values.length))}</span
+          >`;
+    const limit =
+      this.tagOverflow === 'collapse' && !this.focused && !this.expanded
+        ? (this.maxTagCount ?? 1)
+        : this.expanded
+          ? undefined
+          : this.maxTagCount;
+    const shown =
+      limit !== undefined && values.length > limit
+        ? values.slice(0, limit)
+        : values;
+    const hidden = values.length - shown.length;
+    const locked = this.locked;
+    return html`${shown.map((value, index) => {
+      const fixed = locked || this.model.isLocked(value);
+      const color = this.tagColorOf?.(value);
+      const drag = this.reorderable && !locked;
+      return html`<span
+        part=${fixed && !locked ? 'chip chip-locked' : 'chip'}
+        data-color=${ifDefined(color)}
+        draggable=${ifDefined(drag ? 'true' : undefined)}
+        @click=${() => this.emit('tag-click', { value, index })}
+        @dragstart=${(e: DragEvent) => {
+          this.dragFrom = index;
+          (e.currentTarget as HTMLElement).setAttribute('data-dragging', '');
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+        }}
+        @dragover=${(e: DragEvent) => {
+          if (this.dragFrom < 0) return;
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).setAttribute('data-drop', '');
+        }}
+        @dragleave=${(e: DragEvent) =>
+          (e.currentTarget as HTMLElement).removeAttribute('data-drop')}
+        @drop=${(e: DragEvent) => {
+          e.preventDefault();
+          const from = this.dragFrom;
+          this.dragFrom = -1;
+          if (from >= 0 && from !== index) this.moveValue(from, index);
+          this.requestUpdate();
+        }}
+        @dragend=${(e: DragEvent) => {
+          this.dragFrom = -1;
+          (e.currentTarget as HTMLElement).removeAttribute('data-dragging');
+        }}
+      >
+        <span part="chip-label" title=${this.labelOf(value)}
+          >${this.chipText(value)}</span
+        >
+        ${
+          fixed
+            ? nothing
+            : html`<button
+                part="chip-remove"
+                type="button"
+                tabindex="-1"
+                aria-label="Remove ${this.labelOf(value)}"
+                @click=${(e: Event) => {
+                  e.stopPropagation();
+                  this.removeChip(value, index);
+                }}
+              >
+                ×
+              </button>`
+        }
+      </span>`;
+    })}
+    ${
+      hidden > 0
+        ? html`<button
+            part="overflow"
+            type="button"
+            aria-expanded="false"
+            @click=${() => (this.expanded = true)}
+          >
+            ${this.overflowText.replace('{n}', String(hidden))}
+          </button>`
+        : this.expanded &&
+            this.maxTagCount !== undefined &&
+            values.length > this.maxTagCount
+          ? html`<button
+              part="overflow"
+              type="button"
+              aria-expanded="true"
+              @click=${() => (this.expanded = false)}
+            >
+              Show less
+            </button>`
+          : nothing
+    }
+    ${
+      this.clearable && !locked && values.some((v) => !this.model.isLocked(v))
+        ? html`<button
+            part="clear"
+            type="button"
+            aria-label="Clear all selections"
+            @click=${this.onClear}
+          >
+            ×
+          </button>`
+        : nothing
+    }`;
+  }
+
+  private readonly onClear = (): void => {
+    if (this.model.clear())
+      this.emit('clear', { value: [...this.model.values] });
+    this.input?.focus();
+  };
+
   override render() {
     const listId = `${this.uid}-list`;
     const active = this.tracker.active;
     const values = this.model.values;
     return html`
-      <div part="base" @focusout=${this.onFocusout}>
-        ${values.map(
-          (value) =>
-            html`<span part="chip">
-              <span part="chip-label">${this.labelOf(value)}</span>
-              ${
-                this.locked || this.model.isLocked(value)
-                  ? nothing
-                  : html`<button
-                      part="chip-remove"
-                      type="button"
-                      tabindex="-1"
-                      aria-label="Remove ${this.labelOf(value)}"
-                      @click=${() => this.model.deselect(value)}
-                    >
-                      ×
-                    </button>`
-              }
-            </span>`,
-        )}
+      <div
+        part="base"
+        @focusin=${() => (this.focused = true)}
+        @focusout=${this.onFocusout}
+      >
+        ${this.renderChips(values)}
         <input
           part="input"
           type="text"
@@ -985,7 +1455,12 @@ export class WarMultiSelect extends WarElement {
         />
         ${
           this.selectAll && !this.locked && this.results.length > 0
-            ? html`<button part="bulk" type="button" @click=${this.onBulk}>
+            ? html`<button
+                part="bulk"
+                type="button"
+                aria-pressed=${this.bulkPressed()}
+                @click=${this.onBulk}
+              >
                 ${
                   this.bulk().state('visible') === 'all'
                     ? this.clearAllText

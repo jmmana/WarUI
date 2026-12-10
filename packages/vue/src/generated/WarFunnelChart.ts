@@ -41,6 +41,8 @@ type NativeElement = HTMLElement & {
   labels?: 'inside' | 'beside' | 'none';
   labelTemplate?: string;
   labelStages?: string[] | undefined;
+  labelOverflow?: string;
+  leaderLines?: boolean;
   annotations?: { key: string; text: string }[] | undefined;
   bottleneck?: number;
   percentInput?: boolean;
@@ -126,6 +128,8 @@ export const WarFunnelChart = defineComponent({
     labels: { type: null as unknown as PropType<'inside' | 'beside' | 'none'> },
     labelTemplate: String,
     labelStages: { type: null as unknown as PropType<string[] | undefined> },
+    labelOverflow: String,
+    leaderLines: { type: Boolean, default: undefined },
     annotations: {
       type: null as unknown as PropType<
         { key: string; text: string }[] | undefined
@@ -270,6 +274,10 @@ export const WarFunnelChart = defineComponent({
           node.labelTemplate = props.labelTemplate;
         if (props.labelStages !== undefined)
           node.labelStages = props.labelStages;
+        if (props.labelOverflow !== undefined)
+          node.labelOverflow = props.labelOverflow;
+        if (props.leaderLines !== undefined)
+          node.leaderLines = props.leaderLines;
         if (props.annotations !== undefined)
           node.annotations = props.annotations;
         if (props.bottleneck !== undefined) node.bottleneck = props.bottleneck;
