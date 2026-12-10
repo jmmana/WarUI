@@ -27,6 +27,7 @@ export interface DiagramLabElement extends DiagramExampleElement {
     getDirection(): 'ltr' | 'rtl';
   };
   getToken(name: string): string;
+  select(ids: readonly string[]): void;
 }
 
 export const lab = (element: HTMLElement): DiagramLabElement => element as DiagramLabElement;
