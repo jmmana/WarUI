@@ -793,7 +793,7 @@ export class WarCandlestickChart extends WarChartElement {
       {
         wick: this.wickWidth,
         resolve,
-        surface: resolve('var(--war-color-surface, #fff)'),
+        surface: resolve('var(--war-color-surface, Canvas)'),
       },
     );
     probe.remove();

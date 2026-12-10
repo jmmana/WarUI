@@ -22,8 +22,8 @@ export function renderCandlestickSvg(
   const {
     width = 640,
     height = 320,
-    up = '#16a34a',
-    down = '#dc2626',
+    up = 'var(--war-color-success)',
+    down = 'var(--war-color-danger)',
   } = options;
   const candles = readCandles(records, defaultFields, []);
   const label = esc(options.label ?? 'Candlestick chart');
@@ -39,7 +39,7 @@ export function renderCandlestickSvg(
     const color = c.c >= c.o ? up : down;
     const top = y(Math.max(c.o, c.c));
     const h = Math.max(1, y(Math.min(c.o, c.c)) - top);
-    return `<path d="M${cx.toFixed(1)} ${y(c.h).toFixed(1)}V${y(c.l).toFixed(1)}" stroke="${color}" fill="none"/><rect x="${(cx - body / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${body.toFixed(1)}" height="${h.toFixed(1)}" fill="${color}"/>`;
+    return `<path d="M${cx.toFixed(1)} ${y(c.h).toFixed(1)}V${y(c.l).toFixed(1)}" style="stroke:${color}" fill="none"/><rect x="${(cx - body / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${body.toFixed(1)}" height="${h.toFixed(1)}" style="fill:${color}"/>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${parts.join('')}</svg>`;
 }

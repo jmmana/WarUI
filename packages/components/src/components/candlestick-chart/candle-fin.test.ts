@@ -425,7 +425,7 @@ describe('renderer choice (CAND-A11-F03)', () => {
       bottom: 30,
       body: 6,
       slot: 10,
-      color: 'red',
+      color: 'var(--war-candle-up)',
       hollow: false,
       alpha: 1,
       kind: 'candle' as const,

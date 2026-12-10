@@ -83,7 +83,7 @@ export function paintCandles(
     const left = Math.round(item.cx - item.body / 2);
     const width = Math.max(1, Math.round(item.body));
     if (item.hollow) {
-      ctx.fillStyle = options.surface ?? '#fff';
+      ctx.fillStyle = options.surface ?? 'Canvas';
       ctx.fillRect(left, item.top, width, height);
       ctx.strokeRect(left + 0.5, item.top + 0.5, width - 1, height - 1);
     } else ctx.fillRect(left, item.top, width, height);
