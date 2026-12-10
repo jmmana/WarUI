@@ -9,7 +9,7 @@ async function make(
   parent: HTMLElement = document.body,
   props: Partial<WarResizableBox> = {},
 ): Promise<WarResizableBox> {
-  const box = document.createElement('war-resizable-box') as WarResizableBox;
+  const box = document.createElement('war-resizable-box');
   Object.assign(box, props);
   parent.append(box);
   await box.updateComplete;
