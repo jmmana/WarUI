@@ -384,6 +384,7 @@ export class WarBarChart extends WarElement {
     baselineLine: { attribute: false },
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
     waterfall: { attribute: false },
+    maxItems: { type: Number, attribute: 'max-items' },
     limits: { attribute: false },
     stackOffset: { attribute: 'stack-offset' },
     fillMissing: { attribute: 'fill-missing' },
@@ -600,6 +601,8 @@ export class WarBarChart extends WarElement {
 
   /** Ingest, window, pause and source settings of live data. */
   declare streaming: WarBarChartStreaming | undefined;
+  /** Sliding window: appended data never keeps more than this many records. */
+  declare maxItems: number | undefined;
   /** How live updates are coalesced into renders. */
   declare liveRender: WarBarChartLiveRender | undefined;
   /** Live re-sorting, bar-race style. */
@@ -620,7 +623,10 @@ export class WarBarChart extends WarElement {
         chart().data = value;
       },
       get streaming() {
-        return chart().streaming;
+        const { streaming, maxItems } = chart();
+        return maxItems === undefined
+          ? streaming
+          : { ...streaming, maxPoints: maxItems };
       },
       get liveRender() {
         return chart().liveRender;

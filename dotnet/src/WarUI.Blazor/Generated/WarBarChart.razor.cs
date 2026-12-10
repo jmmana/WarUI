@@ -20,6 +20,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Performance { get; set; }
     [Parameter] public JsonElement? Pipeline { get; set; }
     [Parameter] public JsonElement? Streaming { get; set; }
+    [Parameter] public JsonElement? MaxItems { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
     [Parameter] public JsonElement? Playback { get; set; }
@@ -310,6 +311,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["performance"] = Performance,
             ["pipeline"] = Pipeline,
             ["streaming"] = Streaming,
+            ["maxItems"] = MaxItems,
             ["liveRender"] = LiveRender,
             ["race"] = Race,
             ["playback"] = Playback,

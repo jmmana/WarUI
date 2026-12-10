@@ -70,6 +70,7 @@ type NativeElement = HTMLElement & {
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
+  maxItems?: number | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -247,6 +248,7 @@ export interface WarBarChartProps extends Omit<
   | 'performance'
   | 'pipeline'
   | 'streaming'
+  | 'maxItems'
   | 'liveRender'
   | 'race'
   | 'playback'
@@ -430,6 +432,7 @@ export interface WarBarChartProps extends Omit<
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
+  maxItems?: number | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -653,6 +656,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       performance,
       pipeline,
       streaming,
+      maxItems,
       liveRender,
       race,
       playback,
@@ -846,6 +850,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (performance !== undefined) node.performance = performance;
       if (pipeline !== undefined) node.pipeline = pipeline;
       if (streaming !== undefined) node.streaming = streaming;
+      if (maxItems !== undefined) node.maxItems = maxItems;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
       if (playback !== undefined) node.playback = playback;

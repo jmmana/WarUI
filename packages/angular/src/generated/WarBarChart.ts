@@ -69,6 +69,7 @@ type NativeElement = HTMLElement & {
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
+  maxItems?: number | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -302,6 +303,7 @@ export class WarBarChart {
   readonly performance = input<WarBarChartPerformance | undefined>();
   readonly pipeline = input<WarBarChartDataPipeline | undefined>();
   readonly streaming = input<WarBarChartStreaming | undefined>();
+  readonly maxItems = input<number | undefined>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
   readonly playback = input<WarBarChartPlayback | undefined>();
@@ -557,6 +559,8 @@ export class WarBarChart {
       if (pipeline !== undefined) control.pipeline = pipeline;
       const streaming = this.streaming();
       if (streaming !== undefined) control.streaming = streaming;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
       const liveRender = this.liveRender();
       if (liveRender !== undefined) control.liveRender = liveRender;
       const race = this.race();
