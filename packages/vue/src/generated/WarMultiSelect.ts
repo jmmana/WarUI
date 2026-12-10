@@ -44,6 +44,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  locale?: string;
 };
 
 export const WarMultiSelect = defineComponent({
@@ -101,6 +102,7 @@ export const WarMultiSelect = defineComponent({
     debounce: Number,
     loadingText: String,
     errorText: String,
+    locale: String,
   },
   emits: {
     create: (event: CustomEvent<{ value: string }>) =>
@@ -180,6 +182,7 @@ export const WarMultiSelect = defineComponent({
         if (props.loadingText !== undefined)
           node.loadingText = props.loadingText;
         if (props.errorText !== undefined) node.errorText = props.errorText;
+        if (props.locale !== undefined) node.locale = props.locale;
       },
       { flush: 'post' },
     );
