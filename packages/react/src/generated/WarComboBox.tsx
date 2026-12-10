@@ -93,6 +93,12 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupMode?: 'popover' | 'bottomSheet';
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  sheetDismissOnSwipe?: boolean;
+  sheetBackdrop?: boolean;
+  sheetFraction?: number;
   popupType?: 'listbox' | 'grid' | 'tree';
   childrenField?: string;
   parentIdField?: string;
@@ -299,6 +305,12 @@ export interface WarComboBoxProps extends Omit<
   | 'emptyTemplate'
   | 'valueTemplate'
   | 'columns'
+  | 'popupMode'
+  | 'sheetSnapPoints'
+  | 'sheetInitialSnap'
+  | 'sheetDismissOnSwipe'
+  | 'sheetBackdrop'
+  | 'sheetFraction'
   | 'popupType'
   | 'childrenField'
   | 'parentIdField'
@@ -520,6 +532,12 @@ export interface WarComboBoxProps extends Omit<
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupMode?: 'popover' | 'bottomSheet';
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  sheetDismissOnSwipe?: boolean;
+  sheetBackdrop?: boolean;
+  sheetFraction?: number;
   popupType?: 'listbox' | 'grid' | 'tree';
   childrenField?: string;
   parentIdField?: string;
@@ -761,6 +779,12 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       emptyTemplate,
       valueTemplate,
       columns,
+      popupMode,
+      sheetSnapPoints,
+      sheetInitialSnap,
+      sheetDismissOnSwipe,
+      sheetBackdrop,
+      sheetFraction,
       popupType,
       childrenField,
       parentIdField,
@@ -994,6 +1018,14 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
       if (valueTemplate !== undefined) node.valueTemplate = valueTemplate;
       if (columns !== undefined) node.columns = columns;
+      if (popupMode !== undefined) node.popupMode = popupMode;
+      if (sheetSnapPoints !== undefined) node.sheetSnapPoints = sheetSnapPoints;
+      if (sheetInitialSnap !== undefined)
+        node.sheetInitialSnap = sheetInitialSnap;
+      if (sheetDismissOnSwipe !== undefined)
+        node.sheetDismissOnSwipe = sheetDismissOnSwipe;
+      if (sheetBackdrop !== undefined) node.sheetBackdrop = sheetBackdrop;
+      if (sheetFraction !== undefined) node.sheetFraction = sheetFraction;
       if (popupType !== undefined) node.popupType = popupType;
       if (childrenField !== undefined) node.childrenField = childrenField;
       if (parentIdField !== undefined) node.parentIdField = parentIdField;

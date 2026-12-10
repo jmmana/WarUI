@@ -284,6 +284,20 @@ export const comboBoxStyles = css`
   :host([unstyled]) [part='listbox'] {
     background: var(--war-color-surface);
   }
+  [part='sheet-handle'] {
+    inline-size: 2.5rem;
+    block-size: 0.25rem;
+    margin: 0.5rem auto;
+    border-radius: 999px;
+    background: var(--war-color-border);
+    cursor: grab;
+    touch-action: none;
+  }
+  [part='sheet-backdrop'] {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, var(--war-color-text) 40%, transparent);
+  }
   [part='tree-toggle'] {
     display: inline-block;
     inline-size: 1.25em;

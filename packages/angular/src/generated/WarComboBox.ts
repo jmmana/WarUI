@@ -95,6 +95,12 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupMode?: 'popover' | 'bottomSheet';
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  sheetDismissOnSwipe?: boolean;
+  sheetBackdrop?: boolean;
+  sheetFraction?: number;
   popupType?: 'listbox' | 'grid' | 'tree';
   childrenField?: string;
   parentIdField?: string;
@@ -361,6 +367,12 @@ export class WarComboBox implements ControlValueAccessor {
   readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
   readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly popupMode = input<'popover' | 'bottomSheet'>();
+  readonly sheetSnapPoints = input<readonly number[]>();
+  readonly sheetInitialSnap = input<number>();
+  readonly sheetDismissOnSwipe = input<boolean>();
+  readonly sheetBackdrop = input<boolean>();
+  readonly sheetFraction = input<number>();
   readonly popupType = input<'listbox' | 'grid' | 'tree'>();
   readonly childrenField = input<string>();
   readonly parentIdField = input<string>();
@@ -684,6 +696,21 @@ export class WarComboBox implements ControlValueAccessor {
       if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
       const columns = this.columns();
       if (columns !== undefined) control.columns = columns;
+      const popupMode = this.popupMode();
+      if (popupMode !== undefined) control.popupMode = popupMode;
+      const sheetSnapPoints = this.sheetSnapPoints();
+      if (sheetSnapPoints !== undefined)
+        control.sheetSnapPoints = sheetSnapPoints;
+      const sheetInitialSnap = this.sheetInitialSnap();
+      if (sheetInitialSnap !== undefined)
+        control.sheetInitialSnap = sheetInitialSnap;
+      const sheetDismissOnSwipe = this.sheetDismissOnSwipe();
+      if (sheetDismissOnSwipe !== undefined)
+        control.sheetDismissOnSwipe = sheetDismissOnSwipe;
+      const sheetBackdrop = this.sheetBackdrop();
+      if (sheetBackdrop !== undefined) control.sheetBackdrop = sheetBackdrop;
+      const sheetFraction = this.sheetFraction();
+      if (sheetFraction !== undefined) control.sheetFraction = sheetFraction;
       const popupType = this.popupType();
       if (popupType !== undefined) control.popupType = popupType;
       const childrenField = this.childrenField();

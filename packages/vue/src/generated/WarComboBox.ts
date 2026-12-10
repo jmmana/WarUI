@@ -90,6 +90,12 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupMode?: 'popover' | 'bottomSheet';
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  sheetDismissOnSwipe?: boolean;
+  sheetBackdrop?: boolean;
+  sheetFraction?: number;
   popupType?: 'listbox' | 'grid' | 'tree';
   childrenField?: string;
   parentIdField?: string;
@@ -394,6 +400,12 @@ export const WarComboBox = defineComponent({
         readonly WarComboBoxColumn[] | undefined
       >,
     },
+    popupMode: { type: null as unknown as PropType<'popover' | 'bottomSheet'> },
+    sheetSnapPoints: { type: null as unknown as PropType<readonly number[]> },
+    sheetInitialSnap: Number,
+    sheetDismissOnSwipe: { type: Boolean, default: undefined },
+    sheetBackdrop: { type: Boolean, default: undefined },
+    sheetFraction: Number,
     popupType: {
       type: null as unknown as PropType<'listbox' | 'grid' | 'tree'>,
     },
@@ -752,6 +764,17 @@ export const WarComboBox = defineComponent({
         if (props.valueTemplate !== undefined)
           node.valueTemplate = props.valueTemplate;
         if (props.columns !== undefined) node.columns = props.columns;
+        if (props.popupMode !== undefined) node.popupMode = props.popupMode;
+        if (props.sheetSnapPoints !== undefined)
+          node.sheetSnapPoints = props.sheetSnapPoints;
+        if (props.sheetInitialSnap !== undefined)
+          node.sheetInitialSnap = props.sheetInitialSnap;
+        if (props.sheetDismissOnSwipe !== undefined)
+          node.sheetDismissOnSwipe = props.sheetDismissOnSwipe;
+        if (props.sheetBackdrop !== undefined)
+          node.sheetBackdrop = props.sheetBackdrop;
+        if (props.sheetFraction !== undefined)
+          node.sheetFraction = props.sheetFraction;
         if (props.popupType !== undefined) node.popupType = props.popupType;
         if (props.childrenField !== undefined)
           node.childrenField = props.childrenField;

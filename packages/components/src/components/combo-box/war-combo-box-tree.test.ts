@@ -118,8 +118,7 @@ it('COMB-A04-F20 cascades checks down and shows mixed parents, reporting leaves'
   const row = (name: string) =>
     [...box.shadowRoot!.querySelectorAll<HTMLElement>('[role=treeitem]')].find(
       (e) =>
-        (e.textContent.includes(name) &&
-          !e.textContent.includes('Germany')) ||
+        (e.textContent.includes(name) && !e.textContent.includes('Germany')) ||
         e.textContent.trim().endsWith(name),
     )!;
   row('Berlin').click();

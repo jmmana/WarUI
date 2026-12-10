@@ -16,6 +16,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
+import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
 import type { TreeRow } from '@warlockcode/warui-core';
 import { FastFilter, type FastConfig } from './combo-fast.js';
@@ -295,6 +296,12 @@ export class WarComboBox extends WarAutocomplete {
     stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
     collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
     selectableGroups: { type: Boolean, attribute: 'selectable-groups' },
+    popupMode: { attribute: 'popup-mode', reflect: true },
+    sheetSnapPoints: { attribute: false },
+    sheetInitialSnap: { type: Number, attribute: 'sheet-initial-snap' },
+    sheetDismissOnSwipe: { type: Boolean, attribute: 'sheet-dismiss-on-swipe' },
+    sheetBackdrop: { type: Boolean, attribute: 'sheet-backdrop' },
+    sheetFraction: { state: true },
     popupType: { attribute: 'popup-type', reflect: true },
     childrenField: { attribute: 'children-field' },
     parentIdField: { attribute: 'parent-id-field' },
@@ -453,6 +460,14 @@ export class WarComboBox extends WarAutocomplete {
   declare emptyTemplate: ((query: string) => unknown) | undefined;
   declare valueTemplate: ((item: unknown) => unknown) | undefined;
   declare columns: readonly WarComboBoxColumn[] | undefined;
+  /** `popover` (default) or `bottomSheet`: a draggable sheet for touch devices. */
+  declare popupMode: 'popover' | 'bottomSheet';
+  /** Heights the sheet snaps to, as fractions of the viewport. */
+  declare sheetSnapPoints: readonly number[];
+  declare sheetInitialSnap: number;
+  declare sheetDismissOnSwipe: boolean;
+  declare sheetBackdrop: boolean;
+  declare sheetFraction: number;
   /** `listbox` (default), `grid` (multi-column rows) or `tree` (hierarchy). */
   declare popupType: 'listbox' | 'grid' | 'tree';
   declare childrenField: string;
@@ -656,6 +671,12 @@ export class WarComboBox extends WarAutocomplete {
     this.emptyTemplate = undefined;
     this.valueTemplate = undefined;
     this.columns = undefined;
+    this.popupMode = 'popover';
+    this.sheetSnapPoints = [0.5, 0.95];
+    this.sheetInitialSnap = 0.5;
+    this.sheetDismissOnSwipe = true;
+    this.sheetBackdrop = true;
+    this.sheetFraction = 0;
     this.popupType = 'listbox';
     this.childrenField = 'children';
     this.parentIdField = '';
@@ -1183,11 +1204,31 @@ export class WarComboBox extends WarAutocomplete {
     });
   }
 
+  private positionSheet(list: HTMLElement): void {
+    const height = this.viewportHeight();
+    this.toggleAttribute('data-sheet', true);
+    Object.assign(list.style, {
+      position: 'fixed',
+      left: '0',
+      right: '0',
+      bottom: '0',
+      top: 'auto',
+      width: 'auto',
+      margin: '0',
+      maxHeight: `${Math.round(height * this.sheetSnap)}px`,
+      blockSize: `${Math.round(height * this.sheetSnap)}px`,
+    });
+  }
+
   private positionPopup(): void {
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
     const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     const view = this.ownerDocument.defaultView;
     if (!list || !base || !view || !this.open) return;
+    if (this.sheetMode) {
+      this.positionSheet(list);
+      return;
+    }
     const small =
       this.mobileMode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
     const popover = list as HTMLElement & {
@@ -1636,6 +1677,81 @@ export class WarComboBox extends WarAutocomplete {
     return false;
   }
 
+  private sheetDrag: SheetDrag | undefined;
+
+  private get sheetMode(): boolean {
+    return this.popupMode === 'bottomSheet';
+  }
+
+  /** The snap point the sheet is at now (a fraction of the viewport height). */
+  get sheetSnap(): number {
+    return this.sheetFraction || this.sheetInitialSnap;
+  }
+
+  /** Moves the sheet to a snap point. */
+  snapSheetTo(fraction: number): void {
+    const next = cleanSnaps(this.sheetSnapPoints).includes(fraction)
+      ? fraction
+      : cleanSnaps(this.sheetSnapPoints)[0]!;
+    if (next === this.sheetFraction) return;
+    this.sheetFraction = next;
+    this.emit('sheet-snap-change', { snap: next });
+  }
+
+  private viewportHeight(): number {
+    const view = this.ownerDocument.defaultView;
+    return view?.visualViewport?.height ?? view?.innerHeight ?? 800;
+  }
+
+  private onHandleDown = (event: PointerEvent): void => {
+    const handle = event.currentTarget as HTMLElement;
+    this.sheetDrag ??= new SheetDrag(() => this.viewportHeight());
+    this.sheetDrag.start(event.clientY, this.sheetSnap, event.timeStamp);
+    handle.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  };
+
+  private onHandleMove = (event: PointerEvent): void => {
+    if (!this.sheetDrag || event.buttons === 0) return;
+    this.sheetFraction = this.sheetDrag.move(event.clientY, event.timeStamp);
+  };
+
+  private onHandleUp = (): void => {
+    const drag = this.sheetDrag;
+    if (!drag) return;
+    const result = releaseSheet(
+      this.sheetSnapPoints,
+      drag.fraction,
+      drag.velocity,
+      this.sheetDismissOnSwipe,
+    );
+    this.sheetDrag = undefined;
+    if ('dismiss' in result) {
+      this.sheetFraction = this.sheetInitialSnap;
+      this.setOpen(false);
+      this.emit('sheet-snap-change', { snap: 0 });
+      return;
+    }
+    this.sheetFraction = 0;
+    this.snapSheetTo(result.snap);
+  };
+
+  protected override renderListStart(): unknown {
+    const rest = this.renderListStartBase();
+    if (!this.sheetMode) return rest;
+    return html`<div
+        part="sheet-handle"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-valuenow=${Math.round(this.sheetSnap * 100)}
+        @pointerdown=${this.onHandleDown}
+        @pointermove=${this.onHandleMove}
+        @pointerup=${this.onHandleUp}
+        @pointercancel=${this.onHandleUp}
+      ></div>
+      ${rest}`;
+  }
+
   private layout: RowLayout | undefined;
   private layoutRows: readonly VirtualRow<OptionItem<unknown>>[] = [];
   private layoutKey = '';
@@ -2011,7 +2127,7 @@ export class WarComboBox extends WarAutocomplete {
     return parts;
   }
 
-  protected override renderListStart(): unknown {
+  private renderListStartBase(): unknown {
     const count = this.matchCount;
     return html`<slot name="header"></slot>${
         this.headerTemplate
@@ -2456,6 +2572,14 @@ export class WarComboBox extends WarAutocomplete {
 
   protected override renderAfter(): unknown {
     return html`${
+      this.sheetMode && this.sheetBackdrop && this.open
+        ? html`<div
+            part="sheet-backdrop"
+            role="presentation"
+            @click=${() => this.setOpen(false)}
+          ></div>`
+        : nothing
+    }${
       this.statusMessage
         ? html`<span part="status-message">${this.statusMessage}</span>`
         : nothing

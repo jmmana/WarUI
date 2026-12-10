@@ -98,6 +98,12 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? ValueTemplate { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public string? PopupMode { get; set; }
+    [Parameter] public JsonElement? SheetSnapPoints { get; set; }
+    [Parameter] public double? SheetInitialSnap { get; set; }
+    [Parameter] public bool? SheetDismissOnSwipe { get; set; }
+    [Parameter] public bool? SheetBackdrop { get; set; }
+    [Parameter] public double? SheetFraction { get; set; }
     [Parameter] public string? PopupType { get; set; }
     [Parameter] public string? ChildrenField { get; set; }
     [Parameter] public string? ParentIdField { get; set; }
@@ -297,6 +303,11 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["popup-mode"] = PopupMode,
+        ["sheet-initial-snap"] = SheetInitialSnap,
+        ["sheet-dismiss-on-swipe"] = SheetDismissOnSwipe,
+        ["sheet-backdrop"] = SheetBackdrop,
+        ["sheetFraction"] = SheetFraction,
         ["popup-type"] = PopupType,
         ["children-field"] = ChildrenField,
         ["parent-id-field"] = ParentIdField,
@@ -502,6 +513,12 @@ public partial class WarComboBox : IAsyncDisposable
             ["emptyTemplate"] = EmptyTemplate,
             ["valueTemplate"] = ValueTemplate,
             ["columns"] = Columns,
+            ["popupMode"] = PopupMode,
+            ["sheetSnapPoints"] = SheetSnapPoints,
+            ["sheetInitialSnap"] = SheetInitialSnap,
+            ["sheetDismissOnSwipe"] = SheetDismissOnSwipe,
+            ["sheetBackdrop"] = SheetBackdrop,
+            ["sheetFraction"] = SheetFraction,
             ["popupType"] = PopupType,
             ["childrenField"] = ChildrenField,
             ["parentIdField"] = ParentIdField,
