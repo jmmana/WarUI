@@ -1,0 +1,16 @@
+export {
+  createFunctionRegistry,
+  evaluateFormula,
+  formatSheetNumber,
+  toNumber,
+  toText,
+  isRange,
+  first,
+  type FunctionRegistry,
+  type SheetFunction,
+  type SheetRange,
+  type SheetArg,
+  type Scalar,
+  type FunctionContext,
+  type EvaluationEnvironment,
+} from './sheet-functions.js';

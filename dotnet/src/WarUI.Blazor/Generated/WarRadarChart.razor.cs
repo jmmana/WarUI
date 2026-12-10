@@ -92,6 +92,9 @@ public partial class WarRadarChart : IAsyncDisposable
     [Parameter] public bool? Patterns { get; set; }
     [Parameter] public bool? Gradient { get; set; }
     [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -153,6 +156,7 @@ public partial class WarRadarChart : IAsyncDisposable
         ["patterns"] = Patterns,
         ["gradient"] = Gradient,
         ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -255,6 +259,9 @@ public partial class WarRadarChart : IAsyncDisposable
             ["patterns"] = Patterns,
             ["gradient"] = Gradient,
             ["exportName"] = ExportName,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["lazy"] = Lazy,
         });
     }
 
