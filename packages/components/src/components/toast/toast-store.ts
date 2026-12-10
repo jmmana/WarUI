@@ -357,6 +357,7 @@ export interface WarToastOptions {
   /** On `update()`: `keep` leaves the time left, `reset` starts again. */
   timer?: 'reset' | 'keep';
   group?: string | readonly string[];
+  groupId?: string;
   priority?: number;
   dedupeKey?: string;
   dedupeStrategy?: WarToastDedupeStrategy;
@@ -419,6 +420,8 @@ export interface WarToastSnapshot {
   readonly className?: string;
   readonly style?: string;
   readonly groups: readonly string[];
+  /** Toasts sharing a `groupId` collapse into one summary once `groupThreshold` is reached. */
+  readonly groupId?: string;
   readonly priority: number;
   readonly count: number;
 }
@@ -598,6 +601,8 @@ export interface WarToasterConfig {
   queueOverflow: WarToastOverflow;
   /** Milliseconds in which an equal `dedupeKey` counts as a duplicate. */
   dedupeWindow: number;
+  /** Toasts per `groupId` from which they merge into one summary (0 disables). */
+  groupThreshold: number;
   hookTimeout: number;
   enterDuration: number;
   exitDuration: number;
@@ -655,6 +660,7 @@ const defaults: WarToasterConfig = {
   maxVisible: 5,
   queueOverflow: 'queue',
   dedupeWindow: 5000,
+  groupThreshold: 0,
   hookTimeout: 3000,
   enterDuration: 150,
   exitDuration: 150,
@@ -1248,6 +1254,7 @@ class ToasterStore {
           .filter(Boolean)
           .join(';') || undefined,
       groups: groupsOf(options.group),
+      groupId: options.groupId,
       priority: options.priority ?? 0,
       count: 1,
     });
@@ -1336,6 +1343,7 @@ class ToasterStore {
       icon: 'icon' in patch ? patch.icon : previous.icon,
       action: 'action' in patch ? patch.action : previous.action,
       groups: 'group' in patch ? groupsOf(patch.group) : previous.groups,
+      groupId: 'groupId' in patch ? patch.groupId : previous.groupId,
       priority: patch.priority ?? previous.priority,
       actions: 'actions' in patch ? patch.actions : previous.actions,
       data: 'data' in patch ? patch.data : previous.data,
@@ -1808,6 +1816,39 @@ class ToasterStore {
       );
   }
 
+  /** Visible slots: a merged group counts once, however many members it has. */
+  private slotCount(list: readonly Item[]): number {
+    const threshold = this.config.groupThreshold;
+    if (threshold <= 0) return list.length;
+    const counts = new Map<string, number>();
+    for (const entry of list) {
+      const id = entry.snapshot.groupId;
+      if (id !== undefined) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    let slots = 0;
+    const seen = new Set<string>();
+    for (const entry of list) {
+      const id = entry.snapshot.groupId;
+      if (id !== undefined && (counts.get(id) ?? 0) >= threshold) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+      }
+      slots += 1;
+    }
+    return slots;
+  }
+
+  /** True when entering would add a member to an already merged group. */
+  private joinsGroupSlot(item: Item, shown: readonly Item[]): boolean {
+    const threshold = this.config.groupThreshold;
+    const id = item.snapshot.groupId;
+    if (threshold <= 0 || id === undefined) return false;
+    return (
+      shown.filter((other) => other.snapshot.groupId === id).length + 1 >
+        threshold - 1 && shown.some((other) => other.snapshot.groupId === id)
+    );
+  }
+
   private promote(): void {
     if (
       this.blocked ||
@@ -1823,8 +1864,14 @@ class ToasterStore {
       const leaving = shown.filter(
         (other) => other.snapshot.state === 'exiting',
       );
-      const bypass = item.snapshot.priority >= this.config.bypassPriority;
-      if (!bypass && shown.length - leaving.length >= this.config.maxVisible) {
+      const joinsGroup = this.joinsGroupSlot(item, shown);
+      const bypass =
+        item.snapshot.priority >= this.config.bypassPriority || joinsGroup;
+      if (
+        !bypass &&
+        this.slotCount(shown) - this.slotCount(leaving) >=
+          this.config.maxVisible
+      ) {
         if (this.config.queueOverflow === 'drop-newest') {
           this.remove(item.snapshot.id, { reason: 'overflow' });
           continue;
@@ -1842,7 +1889,7 @@ class ToasterStore {
         }
         return;
       }
-      if (!bypass && shown.length >= this.config.maxVisible) return;
+      if (!bypass && this.slotCount(shown) >= this.config.maxVisible) return;
       this.enter(item);
     }
   }

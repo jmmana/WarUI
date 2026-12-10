@@ -179,6 +179,8 @@ export class WarToaster extends WarElement {
     durationByType: { attribute: false },
     queueOverflow: { type: String, attribute: 'queue-overflow' },
     dedupeWindow: { type: Number, attribute: 'dedupe-window' },
+    groupThreshold: { type: Number, attribute: 'group-threshold' },
+    groupSummary: { type: String, attribute: 'group-summary' },
     hookTimeout: { type: Number, attribute: 'hook-timeout' },
     noPauseOnHover: { type: Boolean, attribute: 'no-pause-on-hover' },
     noPauseOnFocus: { type: Boolean, attribute: 'no-pause-on-focus' },
@@ -751,6 +753,64 @@ export class WarToaster extends WarElement {
   declare durationByType: WarToasterDurationByType | undefined;
   declare queueOverflow: WarToasterQueueOverflow | undefined;
   declare dedupeWindow: number | undefined;
+  /** Toasts per groupId from which they merge into one summary toast (0 = off). */
+  declare groupThreshold: number | undefined;
+  /** Summary text; `{count}` and `{group}` are replaced. */
+  declare groupSummary: string | undefined;
+  private readonly expandedGroups = new Set<string>();
+
+  expandGroup(groupId: string, expanded = true): void {
+    if (expanded === this.expandedGroups.has(groupId)) return;
+    if (expanded) this.expandedGroups.add(groupId);
+    else this.expandedGroups.delete(groupId);
+    const count = (this.bound?.getSnapshot() ?? []).filter(
+      (toast) => toast.groupId === groupId && toast.state !== 'queued',
+    ).length;
+    this.dispatchEvent(
+      new CustomEvent('war-toaster-group-change', {
+        bubbles: true,
+        composed: true,
+        detail: { groupId, expanded, count },
+      }),
+    );
+    this.requestUpdate();
+  }
+
+  private renderGroupSummary(
+    groupId: string,
+    members: readonly WarToastSnapshot[],
+  ) {
+    const template = this.groupSummary ?? '{count} new {group}';
+    const text = template
+      .replace('{count}', String(members.length))
+      .replace('{group}', groupId);
+    return html`<div
+      part="toast summary"
+      data-type="neutral"
+      data-group=${groupId}
+      role="status"
+    >
+      <span part="message">${text}</span>
+      <button
+        part="action"
+        type="button"
+        aria-expanded="false"
+        @click=${() => this.expandGroup(groupId)}
+      >
+        ${this.messages?.['toastGroupExpand'] ? this.text('toastGroupExpand') : 'Show'}
+      </button>
+      <button
+        part="close"
+        type="button"
+        aria-label=${this.text('toastClose')}
+        @click=${() => {
+          for (const member of members) this.close(member.id, 'user');
+        }}
+      >
+        ×
+      </button>
+    </div>`;
+  }
   declare hookTimeout: number | undefined;
   declare noPauseOnHover: boolean;
   declare noPauseOnFocus: boolean;
@@ -1036,6 +1096,7 @@ export class WarToaster extends WarElement {
       durationByType: this.durationByType,
       queueOverflow: this.queueOverflow,
       dedupeWindow: this.dedupeWindow,
+      groupThreshold: this.groupThreshold,
       hookTimeout: this.hookTimeout,
       minDuration: this.minDuration,
       maxDuration: this.maxDuration,
@@ -2078,6 +2139,29 @@ export class WarToaster extends WarElement {
     for (const key of this.rendered.keys())
       if (!live.has(key.split(':')[0]!)) this.rendered.delete(key);
     if (this.newestOnTop()) shown.reverse();
+    const threshold = this.groupThreshold ?? 0;
+    const merged = new Map<string, WarToastSnapshot[]>();
+    if (threshold > 0)
+      for (const toast of shown) {
+        if (toast.groupId === undefined) continue;
+        const list = merged.get(toast.groupId) ?? [];
+        list.push(toast);
+        merged.set(toast.groupId, list);
+      }
+    for (const [id, list] of merged)
+      if (list.length < threshold || this.expandedGroups.has(id))
+        merged.delete(id);
+    const summarized = new Set<string>();
+    const rows = shown.flatMap((toast) => {
+      const id = toast.groupId;
+      if (id === undefined || !merged.has(id))
+        return [
+          { key: toast.id, toast, group: undefined as string | undefined },
+        ];
+      if (summarized.has(id)) return [];
+      summarized.add(id);
+      return [{ key: `group:${id}`, toast, group: id }];
+    });
     return html`<div
       part="region"
       role="region"
@@ -2107,9 +2191,12 @@ export class WarToaster extends WarElement {
           : nothing
       }
       ${repeat(
-        shown,
-        (toast) => toast.id,
-        (toast, index) => this.renderToast(toast, depths.get(toast.id)!, index),
+        rows,
+        (row) => row.key,
+        (row, index) =>
+          row.group === undefined
+            ? this.renderToast(row.toast, depths.get(row.toast.id)!, index)
+            : this.renderGroupSummary(row.group, merged.get(row.group)!),
       )}
       ${
         waiting
