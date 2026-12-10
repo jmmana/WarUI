@@ -429,6 +429,7 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    valueAxisReversed: { type: Boolean, attribute: 'value-axis-reversed' },
     remote: { attribute: false },
     validation: {},
     debugPanel: { type: Boolean, attribute: 'debug-panel' },
@@ -688,6 +689,8 @@ export class WarBarChart extends WarElement {
   declare silenceDeprecations: boolean;
   /** @deprecated Since 0.2.0, removed in 1.0.0. Use `cornerRadius`. */
   declare barRadius: number | undefined;
+  /** Flips the growth direction of the bars, independent of text direction. */
+  declare valueAxisReversed: boolean;
   /** Opt in to experimental options without a warning. */
   declare experimental: boolean;
   private hub = new WarningHub();
@@ -2286,7 +2289,8 @@ export class WarBarChart extends WarElement {
   }
 
   private get mirrored(): boolean {
-    if (this.textDirection === 'auto') return isRtl(this.tongue);
+    if (this.textDirection === 'auto')
+      return this.tongue ? isRtl(this.tongue) : this.direction === 'rtl';
     return (this.textDirection ?? this.direction) === 'rtl';
   }
 
@@ -4121,6 +4125,8 @@ export class WarBarChart extends WarElement {
     let categoryOptions = this.adapt?.hides('categoryTitle')
       ? { ...categoryAxis, title: undefined }
       : categoryAxis;
+    if (this.valueAxisReversed)
+      valueAxis = { ...valueAxis, reverse: !valueAxis.reverse };
     const rtl = this.mirrored;
     if (rtl && horizontal)
       valueAxis = { ...valueAxis, reverse: !valueAxis.reverse };

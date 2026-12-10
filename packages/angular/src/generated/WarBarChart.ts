@@ -87,6 +87,7 @@ type NativeElement = HTMLElement & {
   suppressWarnings?: WarningSuppression[] | undefined;
   silenceDeprecations?: boolean;
   barRadius?: number | undefined;
+  valueAxisReversed?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -336,6 +337,7 @@ export class WarBarChart {
   readonly suppressWarnings = input<WarningSuppression[] | undefined>();
   readonly silenceDeprecations = input<boolean>();
   readonly barRadius = input<number | undefined>();
+  readonly valueAxisReversed = input<boolean>();
   readonly experimental = input<boolean>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
@@ -624,6 +626,9 @@ export class WarBarChart {
         control.silenceDeprecations = silenceDeprecations;
       const barRadius = this.barRadius();
       if (barRadius !== undefined) control.barRadius = barRadius;
+      const valueAxisReversed = this.valueAxisReversed();
+      if (valueAxisReversed !== undefined)
+        control.valueAxisReversed = valueAxisReversed;
       const experimental = this.experimental();
       if (experimental !== undefined) control.experimental = experimental;
       const liveRender = this.liveRender();

@@ -88,6 +88,7 @@ type NativeElement = HTMLElement & {
   suppressWarnings?: WarningSuppression[] | undefined;
   silenceDeprecations?: boolean;
   barRadius?: number | undefined;
+  valueAxisReversed?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -281,6 +282,7 @@ export interface WarBarChartProps extends Omit<
   | 'suppressWarnings'
   | 'silenceDeprecations'
   | 'barRadius'
+  | 'valueAxisReversed'
   | 'experimental'
   | 'liveRender'
   | 'race'
@@ -480,6 +482,7 @@ export interface WarBarChartProps extends Omit<
   suppressWarnings?: WarningSuppression[] | undefined;
   silenceDeprecations?: boolean;
   barRadius?: number | undefined;
+  valueAxisReversed?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -719,6 +722,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       suppressWarnings,
       silenceDeprecations,
       barRadius,
+      valueAxisReversed,
       experimental,
       liveRender,
       race,
@@ -930,6 +934,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (silenceDeprecations !== undefined)
         node.silenceDeprecations = silenceDeprecations;
       if (barRadius !== undefined) node.barRadius = barRadius;
+      if (valueAxisReversed !== undefined)
+        node.valueAxisReversed = valueAxisReversed;
       if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;

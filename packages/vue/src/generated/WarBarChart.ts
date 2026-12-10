@@ -85,6 +85,7 @@ type NativeElement = HTMLElement & {
   suppressWarnings?: WarningSuppression[] | undefined;
   silenceDeprecations?: boolean;
   barRadius?: number | undefined;
+  valueAxisReversed?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -308,6 +309,7 @@ export const WarBarChart = defineComponent({
     },
     silenceDeprecations: { type: Boolean, default: undefined },
     barRadius: { type: null as unknown as PropType<number | undefined> },
+    valueAxisReversed: { type: Boolean, default: undefined },
     experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
@@ -783,6 +785,8 @@ export const WarBarChart = defineComponent({
         if (props.silenceDeprecations !== undefined)
           node.silenceDeprecations = props.silenceDeprecations;
         if (props.barRadius !== undefined) node.barRadius = props.barRadius;
+        if (props.valueAxisReversed !== undefined)
+          node.valueAxisReversed = props.valueAxisReversed;
         if (props.experimental !== undefined)
           node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;

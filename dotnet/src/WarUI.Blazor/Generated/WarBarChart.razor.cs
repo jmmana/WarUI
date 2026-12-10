@@ -35,6 +35,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? SuppressWarnings { get; set; }
     [Parameter] public bool? SilenceDeprecations { get; set; }
     [Parameter] public JsonElement? BarRadius { get; set; }
+    [Parameter] public bool? ValueAxisReversed { get; set; }
     [Parameter] public bool? Experimental { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
@@ -221,6 +222,7 @@ public partial class WarBarChart : IAsyncDisposable
         ["validation"] = Validation,
         ["debug-panel"] = DebugPanel,
         ["silence-deprecations"] = SilenceDeprecations,
+        ["value-axis-reversed"] = ValueAxisReversed,
         ["experimental"] = Experimental,
         ["series-field"] = SeriesField,
         ["aggregate"] = Aggregate,
@@ -345,6 +347,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["suppressWarnings"] = SuppressWarnings,
             ["silenceDeprecations"] = SilenceDeprecations,
             ["barRadius"] = BarRadius,
+            ["valueAxisReversed"] = ValueAxisReversed,
             ["experimental"] = Experimental,
             ["liveRender"] = LiveRender,
             ["race"] = Race,
