@@ -46,6 +46,23 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  maxTagCount?: number | undefined;
+  overflowText?: string;
+  tagOverflow?: 'wrap' | 'scroll' | 'collapse';
+  tagVariant?: 'filled' | 'outlined' | 'soft';
+  tagSize?: 'sm' | 'md' | 'lg';
+  tagShape?: 'rounded' | 'pill' | 'square';
+  tagColor?: string;
+  displayMode?: 'tags' | 'text' | 'count';
+  countText?: string;
+  lockedValues?: readonly unknown[];
+  lockedField?: string | undefined;
+  tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  tagColorOf?: ((value: unknown) => string | undefined) | undefined;
+  clearable?: boolean;
+  reorderable?: boolean;
+  collapsibleGroups?: boolean;
+  groupCount?: boolean;
   locale?: string;
 };
 
@@ -86,6 +103,23 @@ export interface WarMultiSelectProps extends Omit<
   | 'debounce'
   | 'loadingText'
   | 'errorText'
+  | 'maxTagCount'
+  | 'overflowText'
+  | 'tagOverflow'
+  | 'tagVariant'
+  | 'tagSize'
+  | 'tagShape'
+  | 'tagColor'
+  | 'displayMode'
+  | 'countText'
+  | 'lockedValues'
+  | 'lockedField'
+  | 'tagTemplate'
+  | 'tagColorOf'
+  | 'clearable'
+  | 'reorderable'
+  | 'collapsibleGroups'
+  | 'groupCount'
   | 'locale'
   | 'onCreate'
   | 'onVirtualRange'
@@ -94,6 +128,10 @@ export interface WarMultiSelectProps extends Omit<
   | 'onLimit'
   | 'onOpen'
   | 'onClose'
+  | 'onTagRemove'
+  | 'onTagClick'
+  | 'onClear'
+  | 'onReorder'
 > {
   options?: readonly unknown[];
   value?: readonly unknown[];
@@ -131,6 +169,23 @@ export interface WarMultiSelectProps extends Omit<
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  maxTagCount?: number | undefined;
+  overflowText?: string;
+  tagOverflow?: 'wrap' | 'scroll' | 'collapse';
+  tagVariant?: 'filled' | 'outlined' | 'soft';
+  tagSize?: 'sm' | 'md' | 'lg';
+  tagShape?: 'rounded' | 'pill' | 'square';
+  tagColor?: string;
+  displayMode?: 'tags' | 'text' | 'count';
+  countText?: string;
+  lockedValues?: readonly unknown[];
+  lockedField?: string | undefined;
+  tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  tagColorOf?: ((value: unknown) => string | undefined) | undefined;
+  clearable?: boolean;
+  reorderable?: boolean;
+  collapsibleGroups?: boolean;
+  groupCount?: boolean;
   locale?: string;
   onCreate?: (event: CustomEvent<{ value: string }>) => void;
   onVirtualRange?: (
@@ -148,6 +203,10 @@ export interface WarMultiSelectProps extends Omit<
   onLimit?: (event: CustomEvent<{ kind: string; limit: number }>) => void;
   onOpen?: (event: CustomEvent<void>) => void;
   onClose?: (event: CustomEvent<void>) => void;
+  onTagRemove?: (event: CustomEvent<{ value: unknown; index: number }>) => void;
+  onTagClick?: (event: CustomEvent<{ value: unknown; index: number }>) => void;
+  onClear?: (event: CustomEvent<{ value: unknown[] }>) => void;
+  onReorder?: (event: CustomEvent<{ from: number; to: number }>) => void;
 }
 
 export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
@@ -188,6 +247,23 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       debounce,
       loadingText,
       errorText,
+      maxTagCount,
+      overflowText,
+      tagOverflow,
+      tagVariant,
+      tagSize,
+      tagShape,
+      tagColor,
+      displayMode,
+      countText,
+      lockedValues,
+      lockedField,
+      tagTemplate,
+      tagColorOf,
+      clearable,
+      reorderable,
+      collapsibleGroups,
+      groupCount,
       locale,
       onCreate,
       onVirtualRange,
@@ -196,6 +272,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       onLimit,
       onOpen,
       onClose,
+      onTagRemove,
+      onTagClick,
+      onClear,
+      onReorder,
       ...attributes
     },
     ref,
@@ -243,6 +323,24 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (debounce !== undefined) node.debounce = debounce;
       if (loadingText !== undefined) node.loadingText = loadingText;
       if (errorText !== undefined) node.errorText = errorText;
+      if (maxTagCount !== undefined) node.maxTagCount = maxTagCount;
+      if (overflowText !== undefined) node.overflowText = overflowText;
+      if (tagOverflow !== undefined) node.tagOverflow = tagOverflow;
+      if (tagVariant !== undefined) node.tagVariant = tagVariant;
+      if (tagSize !== undefined) node.tagSize = tagSize;
+      if (tagShape !== undefined) node.tagShape = tagShape;
+      if (tagColor !== undefined) node.tagColor = tagColor;
+      if (displayMode !== undefined) node.displayMode = displayMode;
+      if (countText !== undefined) node.countText = countText;
+      if (lockedValues !== undefined) node.lockedValues = lockedValues;
+      if (lockedField !== undefined) node.lockedField = lockedField;
+      if (tagTemplate !== undefined) node.tagTemplate = tagTemplate;
+      if (tagColorOf !== undefined) node.tagColorOf = tagColorOf;
+      if (clearable !== undefined) node.clearable = clearable;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (collapsibleGroups !== undefined)
+        node.collapsibleGroups = collapsibleGroups;
+      if (groupCount !== undefined) node.groupCount = groupCount;
       if (locale !== undefined) node.locale = locale;
       const handleonCreate = (event: Event) => {
         onCreate?.(event as CustomEvent<{ value: string }>);
@@ -282,6 +380,22 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         onClose?.(event as CustomEvent<void>);
       };
       node.addEventListener('war-close', handleonClose);
+      const handleonTagRemove = (event: Event) => {
+        onTagRemove?.(event as CustomEvent<{ value: unknown; index: number }>);
+      };
+      node.addEventListener('war-tag-remove', handleonTagRemove);
+      const handleonTagClick = (event: Event) => {
+        onTagClick?.(event as CustomEvent<{ value: unknown; index: number }>);
+      };
+      node.addEventListener('war-tag-click', handleonTagClick);
+      const handleonClear = (event: Event) => {
+        onClear?.(event as CustomEvent<{ value: unknown[] }>);
+      };
+      node.addEventListener('war-clear', handleonClear);
+      const handleonReorder = (event: Event) => {
+        onReorder?.(event as CustomEvent<{ from: number; to: number }>);
+      };
+      node.addEventListener('war-reorder', handleonReorder);
       return () => {
         node.removeEventListener('war-create', handleonCreate);
         node.removeEventListener('war-virtual-range', handleonVirtualRange);
@@ -290,6 +404,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         node.removeEventListener('war-limit', handleonLimit);
         node.removeEventListener('war-open', handleonOpen);
         node.removeEventListener('war-close', handleonClose);
+        node.removeEventListener('war-tag-remove', handleonTagRemove);
+        node.removeEventListener('war-tag-click', handleonTagClick);
+        node.removeEventListener('war-clear', handleonClear);
+        node.removeEventListener('war-reorder', handleonReorder);
       };
     });
 

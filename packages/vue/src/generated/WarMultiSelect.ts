@@ -44,6 +44,23 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  maxTagCount?: number | undefined;
+  overflowText?: string;
+  tagOverflow?: 'wrap' | 'scroll' | 'collapse';
+  tagVariant?: 'filled' | 'outlined' | 'soft';
+  tagSize?: 'sm' | 'md' | 'lg';
+  tagShape?: 'rounded' | 'pill' | 'square';
+  tagColor?: string;
+  displayMode?: 'tags' | 'text' | 'count';
+  countText?: string;
+  lockedValues?: readonly unknown[];
+  lockedField?: string | undefined;
+  tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  tagColorOf?: ((value: unknown) => string | undefined) | undefined;
+  clearable?: boolean;
+  reorderable?: boolean;
+  collapsibleGroups?: boolean;
+  groupCount?: boolean;
   locale?: string;
 };
 
@@ -102,6 +119,39 @@ export const WarMultiSelect = defineComponent({
     debounce: Number,
     loadingText: String,
     errorText: String,
+    maxTagCount: { type: null as unknown as PropType<number | undefined> },
+    overflowText: String,
+    tagOverflow: {
+      type: null as unknown as PropType<'wrap' | 'scroll' | 'collapse'>,
+    },
+    tagVariant: {
+      type: null as unknown as PropType<'filled' | 'outlined' | 'soft'>,
+    },
+    tagSize: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    tagShape: {
+      type: null as unknown as PropType<'rounded' | 'pill' | 'square'>,
+    },
+    tagColor: String,
+    displayMode: {
+      type: null as unknown as PropType<'tags' | 'text' | 'count'>,
+    },
+    countText: String,
+    lockedValues: { type: null as unknown as PropType<readonly unknown[]> },
+    lockedField: { type: null as unknown as PropType<string | undefined> },
+    tagTemplate: {
+      type: null as unknown as PropType<
+        ((value: unknown, label: string) => unknown) | undefined
+      >,
+    },
+    tagColorOf: {
+      type: null as unknown as PropType<
+        ((value: unknown) => string | undefined) | undefined
+      >,
+    },
+    clearable: { type: Boolean, default: undefined },
+    reorderable: { type: Boolean, default: undefined },
+    collapsibleGroups: { type: Boolean, default: undefined },
+    groupCount: { type: Boolean, default: undefined },
     locale: String,
   },
   emits: {
@@ -124,6 +174,14 @@ export const WarMultiSelect = defineComponent({
       event instanceof CustomEvent,
     open: (event: CustomEvent<void>) => event instanceof CustomEvent,
     close: (event: CustomEvent<void>) => event instanceof CustomEvent,
+    'tag-remove': (event: CustomEvent<{ value: unknown; index: number }>) =>
+      event instanceof CustomEvent,
+    'tag-click': (event: CustomEvent<{ value: unknown; index: number }>) =>
+      event instanceof CustomEvent,
+    clear: (event: CustomEvent<{ value: unknown[] }>) =>
+      event instanceof CustomEvent,
+    reorder: (event: CustomEvent<{ from: number; to: number }>) =>
+      event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
@@ -182,6 +240,32 @@ export const WarMultiSelect = defineComponent({
         if (props.loadingText !== undefined)
           node.loadingText = props.loadingText;
         if (props.errorText !== undefined) node.errorText = props.errorText;
+        if (props.maxTagCount !== undefined)
+          node.maxTagCount = props.maxTagCount;
+        if (props.overflowText !== undefined)
+          node.overflowText = props.overflowText;
+        if (props.tagOverflow !== undefined)
+          node.tagOverflow = props.tagOverflow;
+        if (props.tagVariant !== undefined) node.tagVariant = props.tagVariant;
+        if (props.tagSize !== undefined) node.tagSize = props.tagSize;
+        if (props.tagShape !== undefined) node.tagShape = props.tagShape;
+        if (props.tagColor !== undefined) node.tagColor = props.tagColor;
+        if (props.displayMode !== undefined)
+          node.displayMode = props.displayMode;
+        if (props.countText !== undefined) node.countText = props.countText;
+        if (props.lockedValues !== undefined)
+          node.lockedValues = props.lockedValues;
+        if (props.lockedField !== undefined)
+          node.lockedField = props.lockedField;
+        if (props.tagTemplate !== undefined)
+          node.tagTemplate = props.tagTemplate;
+        if (props.tagColorOf !== undefined) node.tagColorOf = props.tagColorOf;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.collapsibleGroups !== undefined)
+          node.collapsibleGroups = props.collapsibleGroups;
+        if (props.groupCount !== undefined) node.groupCount = props.groupCount;
         if (props.locale !== undefined) node.locale = props.locale;
       },
       { flush: 'post' },
@@ -226,6 +310,24 @@ export const WarMultiSelect = defineComponent({
           },
           'on:war-close': (event: CustomEvent<void>) => {
             emit('close', event);
+          },
+          'on:war-tag-remove': (
+            event: CustomEvent<{ value: unknown; index: number }>,
+          ) => {
+            emit('tag-remove', event);
+          },
+          'on:war-tag-click': (
+            event: CustomEvent<{ value: unknown; index: number }>,
+          ) => {
+            emit('tag-click', event);
+          },
+          'on:war-clear': (event: CustomEvent<{ value: unknown[] }>) => {
+            emit('clear', event);
+          },
+          'on:war-reorder': (
+            event: CustomEvent<{ from: number; to: number }>,
+          ) => {
+            emit('reorder', event);
           },
         },
         [...(slots.default?.() ?? [])],

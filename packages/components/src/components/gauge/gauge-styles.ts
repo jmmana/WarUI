@@ -98,6 +98,13 @@ export const gaugeStyles = css`
   :host([readonly]) [part~='plot'] {
     cursor: default;
   }
+  [part~='canvas'] {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
   svg {
     display: block;
     inline-size: 100%;

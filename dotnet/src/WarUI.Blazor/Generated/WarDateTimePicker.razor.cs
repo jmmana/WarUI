@@ -129,6 +129,22 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? QuarterLabelFormatter { get; set; }
     [Parameter] public JsonElement? DecadeLabelFormatter { get; set; }
     [Parameter] public double? SecondStep { get; set; }
+    [Parameter] public double? HourStep { get; set; }
+    [Parameter] public JsonElement? ShowMilliseconds { get; set; }
+    [Parameter] public double? MillisecondStep { get; set; }
+    [Parameter] public JsonElement? StepRounding { get; set; }
+    [Parameter] public JsonElement? ShowNowButton { get; set; }
+    [Parameter] public string? NowLabel { get; set; }
+    [Parameter] public string? NowRounding { get; set; }
+    [Parameter] public string? TimeView { get; set; }
+    [Parameter] public double? ListInterval { get; set; }
+    [Parameter] public string? ListStart { get; set; }
+    [Parameter] public string? ListEnd { get; set; }
+    [Parameter] public string? DurationFrom { get; set; }
+    [Parameter] public string? TimePanelPosition { get; set; }
+    [Parameter] public JsonElement? ShowChips { get; set; }
+    [Parameter] public JsonElement? ChipLimit { get; set; }
+    [Parameter] public JsonElement? ChipText { get; set; }
     [Parameter] public bool? AutoAdvanceToTime { get; set; }
     [Parameter] public bool? ShowInput { get; set; }
     [Parameter] public string? MobilePresentation { get; set; }
@@ -187,6 +203,28 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? FormatValue { get; set; }
     [Parameter] public JsonElement? HeaderFormats { get; set; }
     [Parameter] public string? ZoneDisplay { get; set; }
+    [Parameter] public string? DisplayTimeZone { get; set; }
+    [Parameter] public string? ValueTimeZone { get; set; }
+    [Parameter] public JsonElement? ValueMode { get; set; }
+    [Parameter] public JsonElement? TimeZoneFallback { get; set; }
+    [Parameter] public JsonElement? ShowOffsetLabel { get; set; }
+    [Parameter] public JsonElement? OffsetLabelFormat { get; set; }
+    [Parameter] public JsonElement? ShowZoneSelector { get; set; }
+    [Parameter] public JsonElement? ZoneChoices { get; set; }
+    [Parameter] public JsonElement? ZoneSearch { get; set; }
+    [Parameter] public string? ZoneGroupBy { get; set; }
+    [Parameter] public JsonElement? ZoneLabelFormatter { get; set; }
+    [Parameter] public string? ZoneChangePolicy { get; set; }
+    [Parameter] public string? GapPolicy { get; set; }
+    [Parameter] public string? OverlapPolicy { get; set; }
+    [Parameter] public JsonElement? PreserveInboundFormat { get; set; }
+    [Parameter] public JsonElement? AllowZoneInInput { get; set; }
+    [Parameter] public JsonElement? AbbreviationMap { get; set; }
+    [Parameter] public JsonElement? TimeZoneProvider { get; set; }
+    [Parameter] public string? OffsetLabelRounding { get; set; }
+    [Parameter] public JsonElement? AnnounceAdjustments { get; set; }
+    [Parameter] public string? AnnouncementVerbosity { get; set; }
+    [Parameter] public JsonElement? ZoneMessages { get; set; }
     [Parameter] public JsonElement? ParsePreview { get; set; }
     [Parameter] public JsonElement? PopupOffset { get; set; }
     [Parameter] public JsonElement? KeepOnOutside { get; set; }
@@ -400,6 +438,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["fiscal-year-start-month"] = FiscalYearStartMonth,
         ["years-per-page"] = YearsPerPage,
         ["second-step"] = SecondStep,
+        ["hour-step"] = HourStep,
+        ["millisecond-step"] = MillisecondStep,
+        ["now-label"] = NowLabel,
+        ["now-rounding"] = NowRounding,
+        ["time-view"] = TimeView,
+        ["list-interval"] = ListInterval,
+        ["list-start"] = ListStart,
+        ["list-end"] = ListEnd,
+        ["duration-from"] = DurationFrom,
+        ["time-panel-position"] = TimePanelPosition,
         ["auto-advance-to-time"] = AutoAdvanceToTime,
         ["show-input"] = ShowInput,
         ["mobile-presentation"] = MobilePresentation,
@@ -438,6 +486,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["min-date-time"] = MinDateTime,
         ["max-date-time"] = MaxDateTime,
         ["zone-display"] = ZoneDisplay,
+        ["display-time-zone"] = DisplayTimeZone,
+        ["value-time-zone"] = ValueTimeZone,
+        ["zone-group-by"] = ZoneGroupBy,
+        ["zone-change-policy"] = ZoneChangePolicy,
+        ["gap-policy"] = GapPolicy,
+        ["overlap-policy"] = OverlapPolicy,
+        ["offset-label-rounding"] = OffsetLabelRounding,
+        ["announcement-verbosity"] = AnnouncementVerbosity,
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
@@ -607,6 +663,22 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["quarterLabelFormatter"] = QuarterLabelFormatter,
             ["decadeLabelFormatter"] = DecadeLabelFormatter,
             ["secondStep"] = SecondStep,
+            ["hourStep"] = HourStep,
+            ["showMilliseconds"] = ShowMilliseconds,
+            ["millisecondStep"] = MillisecondStep,
+            ["stepRounding"] = StepRounding,
+            ["showNowButton"] = ShowNowButton,
+            ["nowLabel"] = NowLabel,
+            ["nowRounding"] = NowRounding,
+            ["timeView"] = TimeView,
+            ["listInterval"] = ListInterval,
+            ["listStart"] = ListStart,
+            ["listEnd"] = ListEnd,
+            ["durationFrom"] = DurationFrom,
+            ["timePanelPosition"] = TimePanelPosition,
+            ["showChips"] = ShowChips,
+            ["chipLimit"] = ChipLimit,
+            ["chipText"] = ChipText,
             ["autoAdvanceToTime"] = AutoAdvanceToTime,
             ["showInput"] = ShowInput,
             ["mobilePresentation"] = MobilePresentation,
@@ -665,6 +737,28 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["formatValue"] = FormatValue,
             ["headerFormats"] = HeaderFormats,
             ["zoneDisplay"] = ZoneDisplay,
+            ["displayTimeZone"] = DisplayTimeZone,
+            ["valueTimeZone"] = ValueTimeZone,
+            ["valueMode"] = ValueMode,
+            ["timeZoneFallback"] = TimeZoneFallback,
+            ["showOffsetLabel"] = ShowOffsetLabel,
+            ["offsetLabelFormat"] = OffsetLabelFormat,
+            ["showZoneSelector"] = ShowZoneSelector,
+            ["zoneChoices"] = ZoneChoices,
+            ["zoneSearch"] = ZoneSearch,
+            ["zoneGroupBy"] = ZoneGroupBy,
+            ["zoneLabelFormatter"] = ZoneLabelFormatter,
+            ["zoneChangePolicy"] = ZoneChangePolicy,
+            ["gapPolicy"] = GapPolicy,
+            ["overlapPolicy"] = OverlapPolicy,
+            ["preserveInboundFormat"] = PreserveInboundFormat,
+            ["allowZoneInInput"] = AllowZoneInInput,
+            ["abbreviationMap"] = AbbreviationMap,
+            ["timeZoneProvider"] = TimeZoneProvider,
+            ["offsetLabelRounding"] = OffsetLabelRounding,
+            ["announceAdjustments"] = AnnounceAdjustments,
+            ["announcementVerbosity"] = AnnouncementVerbosity,
+            ["zoneMessages"] = ZoneMessages,
             ["parsePreview"] = ParsePreview,
             ["popupOffset"] = PopupOffset,
             ["keepOnOutside"] = KeepOnOutside,
