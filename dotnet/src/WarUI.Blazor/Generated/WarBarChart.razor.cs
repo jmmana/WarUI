@@ -44,6 +44,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? RaiseOnHover { get; set; }
     [Parameter] public bool? SyncZero { get; set; }
     [Parameter] public bool? AlignTicks { get; set; }
+    [Parameter] public JsonElement? Touch { get; set; }
     [Parameter] public bool? Experimental { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
@@ -368,6 +369,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["raiseOnHover"] = RaiseOnHover,
             ["syncZero"] = SyncZero,
             ["alignTicks"] = AlignTicks,
+            ["touch"] = Touch,
             ["experimental"] = Experimental,
             ["liveRender"] = LiveRender,
             ["race"] = Race,

@@ -345,6 +345,12 @@ export interface WarBarChartTooltip {
   /** What a missing value shows in shared mode. */
   nullDisplay?: 'placeholder' | 'omit';
   nullText?: string;
+  /** Touch behaviour of the tooltip; see `touch` for the rest. */
+  touch?: import('./bar-chart-touch.js').WarBarChartTouch;
+  /** `chart` (default) keeps it inside the chart, `body` or an element portals it out. */
+  appendTo?: 'chart' | 'body' | HTMLElement;
+  zIndex?: number;
+  className?: string;
 }
 
 export interface WarBarChartTooltipContext {
@@ -406,6 +412,8 @@ export interface WarBarChartBarEvent {
   stack?: { start: number; end: number; total: number; percent: number };
   /** Position of the series inside a group. */
   groupIndex?: number;
+  /** Input that caused the event. */
+  pointerType?: 'mouse' | 'touch' | 'pen' | 'keyboard';
 }
 
 export interface WarBarChartBreakpoint {

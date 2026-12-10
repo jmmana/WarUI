@@ -51,6 +51,7 @@ import type {
   WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
+  WarBarChartTouch,
   WarBarChartTransform,
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
@@ -95,6 +96,7 @@ type NativeElement = HTMLElement & {
   raiseOnHover?: boolean;
   syncZero?: boolean;
   alignTicks?: boolean;
+  touch?: WarBarChartTouch | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -344,6 +346,7 @@ export const WarBarChart = defineComponent({
     raiseOnHover: { type: Boolean, default: undefined },
     syncZero: { type: Boolean, default: undefined },
     alignTicks: { type: Boolean, default: undefined },
+    touch: { type: null as unknown as PropType<WarBarChartTouch | undefined> },
     experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
@@ -839,6 +842,7 @@ export const WarBarChart = defineComponent({
           node.raiseOnHover = props.raiseOnHover;
         if (props.syncZero !== undefined) node.syncZero = props.syncZero;
         if (props.alignTicks !== undefined) node.alignTicks = props.alignTicks;
+        if (props.touch !== undefined) node.touch = props.touch;
         if (props.experimental !== undefined)
           node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;

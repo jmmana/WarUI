@@ -23,6 +23,9 @@ export const barChartStyles = css`
   .grid-line {
     stroke: var(--war-color-border-subtle);
   }
+  :host([data-touch-scrub]) svg {
+    touch-action: none;
+  }
   .axis {
     stroke: var(--war-barchart-axis-line-color, var(--war-color-border));
   }

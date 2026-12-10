@@ -17,6 +17,12 @@ import {
   exitFrames,
   type ExitType,
 } from './bar-chart-motion.js';
+import {
+  TouchGesture,
+  nearestBar,
+  type TouchAction,
+  type WarBarChartTouch,
+} from './bar-chart-touch.js';
 import { planTicks } from './bar-chart-ticks.js';
 import { glyphPath, suggestBreak } from './bar-chart-breaks.js';
 import {
@@ -439,6 +445,7 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    touch: { attribute: false },
     syncZero: { type: Boolean, attribute: 'sync-zero' },
     alignTicks: { type: Boolean, attribute: 'align-ticks' },
     raiseOnHover: { type: Boolean, attribute: 'raise-on-hover' },
@@ -925,6 +932,53 @@ export class WarBarChart extends WarElement {
   declare syncZero: boolean;
   /** Lines the ticks of secondary axes up with the primary ticks. */
   declare alignTicks: boolean;
+  /** Tap, long press and scroll tolerance of touch input. */
+  declare touch: WarBarChartTouch | undefined;
+  private lastPointer: 'mouse' | 'touch' | 'pen' | 'keyboard' = 'mouse';
+  private gesture = new TouchGesture(
+    {
+      pick: (x, y) => this.touchPick(x, y)?.id,
+      act: (action) => this.touchAct(action),
+    },
+    () => ({ ...this.touch, ...this.tooltipOptions?.touch }),
+  );
+  private get touchConfigured(): boolean {
+    return Boolean(this.touch || this.tooltipOptions?.touch);
+  }
+  private touchPick(x: number, y: number): BarShape | undefined {
+    const reach =
+      { ...this.touch, ...this.tooltipOptions?.touch }.minHitSize ?? 0;
+    return nearestBar(this.shapes, x, y, reach);
+  }
+  private touchAct(action: TouchAction): void {
+    if (action.type === 'clear') {
+      this.point(undefined);
+      this.pinned = false;
+      return;
+    }
+    const shape = this.touchPick(action.x, action.y);
+    if (!shape) return;
+    if (action.type === 'hover') {
+      this.hovered = shape.id;
+      this.emit('bar-hover-start', this.barEvent(shape));
+      return;
+    }
+    this.clickBar(shape, new MouseEvent('click'));
+    this.hovered = shape.id;
+  }
+  private touchPoint(event: PointerEvent): { x: number; y: number } {
+    const box = (event.currentTarget as Element).getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  }
+  private touchEvent(event: PointerEvent, phase: 'down' | 'move' | 'up'): void {
+    const type = event.pointerType;
+    this.lastPointer = type === 'touch' || type === 'pen' ? type : 'mouse';
+    if (type !== 'touch' || !this.touchConfigured) return;
+    const { x, y } = this.touchPoint(event);
+    if (phase === 'down') this.gesture.down(x, y);
+    else if (phase === 'move') this.gesture.move(x, y);
+    else this.gesture.up(x, y);
+  }
   /** Opt in to experimental options without a warning. */
   declare experimental: boolean;
   private hub = new WarningHub();
@@ -3155,6 +3209,7 @@ export class WarBarChart extends WarElement {
       value: shape.value,
       datum: shape.datum,
       formattedValue: this.format(shape.value),
+      pointerType: this.lastPointer,
       ...(this.isStacked
         ? { stack: this.segment(shape) }
         : { groupIndex: shape.series }),
@@ -3462,6 +3517,10 @@ export class WarBarChart extends WarElement {
     this.store?.check();
     this.access?.rendered();
     this.toggleAttribute('data-sparkline', Boolean(this.sparkline));
+    this.toggleAttribute(
+      'data-touch-scrub',
+      this.touchConfigured && this.gesture.blocksScroll,
+    );
     this.runPlugins();
     this.markTestIds();
     this.dataset.renderState = 'complete';
@@ -4888,8 +4947,13 @@ export class WarBarChart extends WarElement {
           },
           passive: false,
         }}
-        @pointerdown=${this.zoomer.down}
+        @pointerdown=${(event: PointerEvent) => {
+          this.touchEvent(event, 'down');
+          this.zoomer.down(event);
+        }}
         @pointermove=${(event: PointerEvent) => {
+          this.touchEvent(event, 'move');
+          if (event.pointerType === 'touch' && this.touchConfigured) return;
           this.zoomer.move(event);
           if (this.tooltipOptions?.position === 'pointer') {
             const box = (
@@ -4902,8 +4966,14 @@ export class WarBarChart extends WarElement {
           }
           this.pickPainted(event, 'hover');
         }}
-        @pointerup=${this.zoomer.up}
-        @pointercancel=${this.zoomer.up}
+        @pointerup=${(event: PointerEvent) => {
+          this.touchEvent(event, 'up');
+          this.zoomer.up(event);
+        }}
+        @pointercancel=${(event: PointerEvent) => {
+          this.gesture.cancel();
+          this.zoomer.up(event);
+        }}
         @keydown=${(event: KeyboardEvent) => {
           if (this.editor.shortcut(event)) return;
           this.notes.key(event);
@@ -5182,12 +5252,16 @@ export class WarBarChart extends WarElement {
               }}
               @pointerleave=${() =>
                 this.emit('bar-hover-end', this.barEvent(shape))}
-              @pointerenter=${() => {
+              @pointerenter=${(event: PointerEvent) => {
+                if (this.touchConfigured && event.pointerType === 'touch')
+                  return;
                 this.emit('bar-hover-start', this.barEvent(shape));
                 if (this.tooltipOptions?.trigger !== 'click' && !this.pinned)
                   this.point(shape.id);
               }}
               @click=${(event: Event) => {
+                if (this.touchConfigured && this.lastPointer === 'touch')
+                  return;
                 this.clickBar(shape, event);
                 this.pinned = Boolean(
                   this.tooltipOptions?.trigger === 'click' ||

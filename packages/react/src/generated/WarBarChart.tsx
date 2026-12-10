@@ -52,6 +52,7 @@ import type {
   WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
+  WarBarChartTouch,
   WarBarChartTransform,
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
@@ -98,6 +99,7 @@ type NativeElement = HTMLElement & {
   raiseOnHover?: boolean;
   syncZero?: boolean;
   alignTicks?: boolean;
+  touch?: WarBarChartTouch | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -307,6 +309,7 @@ export interface WarBarChartProps extends Omit<
   | 'raiseOnHover'
   | 'syncZero'
   | 'alignTicks'
+  | 'touch'
   | 'experimental'
   | 'liveRender'
   | 'race'
@@ -516,6 +519,7 @@ export interface WarBarChartProps extends Omit<
   raiseOnHover?: boolean;
   syncZero?: boolean;
   alignTicks?: boolean;
+  touch?: WarBarChartTouch | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -771,6 +775,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       raiseOnHover,
       syncZero,
       alignTicks,
+      touch,
       experimental,
       liveRender,
       race,
@@ -994,6 +999,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (raiseOnHover !== undefined) node.raiseOnHover = raiseOnHover;
       if (syncZero !== undefined) node.syncZero = syncZero;
       if (alignTicks !== undefined) node.alignTicks = alignTicks;
+      if (touch !== undefined) node.touch = touch;
       if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
