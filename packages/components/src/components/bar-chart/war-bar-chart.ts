@@ -58,6 +58,11 @@ import {
   type WarningSuppression as WarBarChartWarningSuppression,
 } from './bar-chart-warnings.js';
 import {
+  buildDataTable,
+  describeLayout,
+  type DataTable,
+} from './bar-chart-layout-a11y.js';
+import {
   Morph,
   barPoly,
   markerPoly,
@@ -1586,6 +1591,32 @@ export class WarBarChart extends WarElement {
 
   /** Adds a value scale usable as `valueAxis.type`. */
   static registerScale = registerScale;
+
+  private layoutInput() {
+    return {
+      layout: this.layout,
+      categories: this.rows.map((r) => r.category),
+      series: this.seriesList.map((item, i) => ({
+        label: this.seriesLabel(i),
+        stack: item.stack,
+      })),
+      cells: this.shapes.map((s) => ({
+        category: s.category,
+        series: s.series,
+        value: s.value,
+      })),
+    };
+  }
+
+  /** Sentence naming the layout, for example "stacked bar chart, 3 stack groups". */
+  describeLayout(): string {
+    return describeLayout(this.layoutInput());
+  }
+
+  /** Data table mirroring the layout, with totals, shares or running totals. */
+  getDataTable(): DataTable {
+    return buildDataTable(this.layoutInput());
+  }
 
   /** The element itself, so a React ref, Vue template ref or Angular directive reaches the same API. */
   getInstance(): WarBarChart {
