@@ -954,6 +954,43 @@ const demos: Record<string, ChartDemo> = {
     props: select,
   },
 
+  'A05-F05': {
+    expected:
+      'Pastel word colours fail 4.5:1 on white. With enforceContrast they are darkened just enough, keeping their hue, and the ratio readout shows 4.5 or more.',
+    props: {
+      contrastBackground: 'rgb(255, 255, 255)',
+      colorFn: (word: { color?: string }) => word.color ?? '',
+      data: [
+        { text: 'primary', value: 90, color: '#93c5fd' },
+        { text: 'highlight', value: 70, color: '#fde047' },
+        { text: 'accent', value: 50, color: '#f9a8d4' },
+        { text: 'calm', value: 30, color: '#86efac' },
+      ],
+    },
+    setup: ({ element, button, panel }) => {
+      const out = panel('getContrastRatios()');
+      const show = () =>
+        void element.updateComplete.then(
+          () =>
+            (out.textContent = element
+              .getContrastRatios()
+              .map(
+                (item: { text: string; ratio: number }) =>
+                  `${item.text}: ${item.ratio}`,
+              )
+              .join('\n')),
+        );
+      button('enforceContrast off', () => {
+        element.enforceContrast = false;
+        show();
+      });
+      button('enforceContrast on', () => {
+        element.enforceContrast = true;
+        show();
+      });
+      show();
+    },
+  },
   'A08-F07': {
     expected:
       'The first cloud takes its locale and theme from the provider; the second overrides the locale and keeps it.',

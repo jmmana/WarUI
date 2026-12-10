@@ -158,6 +158,8 @@ export const titles: Record<string, string> = {
   'A06-F12':
     'Shadow DOM style encapsulation & high-DPI SVG/PNG export parity (`exportSvg()`, `exportPng()`)',
   'A08-F02': 'React 18 & React 19 wrapper (`@warui/react` `WarWordCloud`)',
+  'A05-F05':
+    'WCAG AA (`4.5:1`) text contrast enforcement across all color palettes',
   'A08-F07':
     'Global configuration provider inheritance (`WarUIConfig` / `WarUIConfigProvider`)',
   'A09-F03':

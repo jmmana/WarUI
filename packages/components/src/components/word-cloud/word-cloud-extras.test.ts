@@ -1,6 +1,11 @@
 import { afterEach, expect, it } from 'vitest';
 import { WordIndex, type WordPlacement } from './word-layout.js';
 import { createWordCloudDriver } from './word-cloud-testing.js';
+import {
+  contrastRatio,
+  ensureContrast,
+  parseCssColor,
+} from './word-contrast.js';
 import { WarWordCloud } from './war-word-cloud.js';
 
 const words = [
@@ -72,4 +77,35 @@ it('A08-F07 a war-ui-config provider supplies locale and theme; the instance win
   await inherited.updateComplete;
   expect(inherited.locale).toBe('es');
   expect(own.locale).toBe('en');
+});
+
+it('A05-F05 enforceContrast lifts pastel word colours to the minimum ratio', async () => {
+  const pastel = ['#93c5fd', '#fde047'];
+  const data = pastel.map((color, i) => ({
+    text: `word${i}`,
+    value: 50 - i,
+    color,
+  }));
+  const cloud = await mount(document.body, {
+    data,
+    colorFn: (word: { color?: string }) => word.color ?? '',
+    contrastBackground: 'rgb(255, 255, 255)',
+  } as Partial<WarWordCloud>);
+  const before = cloud.getContrastRatios().map((item) => item.ratio!);
+  expect(before.every((ratio) => ratio < 4.5)).toBe(true);
+  cloud.enforceContrast = true;
+  await cloud.updateComplete;
+  const after = cloud.getContrastRatios().map((item) => item.ratio!);
+  expect(after.every((ratio) => ratio >= 4.5)).toBe(true);
+});
+
+it('A05-F05 the contrast helpers read colours and keep the hue', () => {
+  expect(parseCssColor('#fff')).toEqual([255, 255, 255]);
+  expect(parseCssColor('var(--x)')).toBeUndefined();
+  expect(contrastRatio([0, 0, 0], [255, 255, 255])).toBeCloseTo(21, 0);
+  const fixed = parseCssColor(
+    ensureContrast([147, 197, 253], [255, 255, 255]),
+  )!;
+  expect(contrastRatio(fixed, [255, 255, 255])).toBeGreaterThanOrEqual(4.5);
+  expect(fixed[2]).toBeGreaterThan(fixed[0]);
 });

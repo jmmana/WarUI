@@ -21,6 +21,7 @@ import type {
   WarChartMark,
   WarChartTableData,
 } from '../chart-kit/chart-types.js';
+import { contrastRatio, ensureContrast, parseCssColor } from './word-contrast.js';
 import {
   anglesFor,
   placeWords,
@@ -268,6 +269,9 @@ export class WarWordCloud extends WarChartElement {
     layoutMode: { type: String, attribute: 'layout-mode' },
     seed: { type: Number },
     palette: { type: String },
+    enforceContrast: { type: Boolean, attribute: 'enforce-contrast' },
+    minContrastRatio: { type: Number, attribute: 'min-contrast-ratio' },
+    contrastBackground: { attribute: 'contrast-background' },
     colorFn: { attribute: false },
     wordDecorator: { attribute: false },
     showDelta: { type: Boolean, attribute: 'show-delta' },
@@ -323,6 +327,11 @@ export class WarWordCloud extends WarChartElement {
   declare layoutMode: WarWordCloudLayoutMode;
   declare seed: number;
   declare palette: WarWordCloudPalette;
+  /** Darken or lighten word colours that are literal values until they reach `minContrastRatio` on `contrastBackground`. */
+  declare enforceContrast: boolean;
+  declare minContrastRatio: number;
+  /** The surface the words are drawn on, for example `rgb(255, 255, 255)`. */
+  declare contrastBackground: string;
   declare colorFn:
     ((word: WarWordCloudWord, index: number) => string) | undefined;
   declare wordDecorator: ((word: WarWordCloudWord) => string) | undefined;
@@ -385,6 +394,9 @@ export class WarWordCloud extends WarChartElement {
     this.layoutMode = 'unified';
     this.seed = 1;
     this.palette = 'default';
+    this.enforceContrast = false;
+    this.minContrastRatio = 4.5;
+    this.contrastBackground = '';
     this.showDelta = false;
     this.hoverEffect = 'highlight';
     this.variant = 'default';
@@ -417,12 +429,12 @@ export class WarWordCloud extends WarChartElement {
   }
 
   private readonly applyProvider = (): void => {
-    const values = ratingProviderValues(this) as Record<string, unknown>;
+    const values = ratingProviderValues(this) as unknown as Record<string, unknown>;
     this.applyingProvider = true;
     for (const key of ['locale', 'theme', 'density'] as const) {
       const value = values[key];
       if (this.explicit.has(key) || typeof value !== 'string') continue;
-      (this as Record<string, unknown>)[key] = value;
+      (this as unknown as Record<string, unknown>)[key] = value;
     }
     this.applyingProvider = false;
   };
@@ -602,9 +614,34 @@ export class WarWordCloud extends WarChartElement {
         );
       if (!this.colorFn)
         mark.color = this.colorFor({ ...mark, color: mark.color }, index);
+      mark.color = this.contrasted(mark.color);
       return mark;
     });
     return this.sort === 'none' ? marks : this.sortMarks(marks);
+  }
+
+  /** With `enforceContrast`, a literal colour is moved until it is readable on the background. */
+  private contrasted(color: string): string {
+    if (!this.enforceContrast) return color;
+    const foreground = parseCssColor(color);
+    const background = parseCssColor(this.contrastBackground);
+    if (!foreground || !background) return color;
+    return ensureContrast(foreground, background, this.minContrastRatio);
+  }
+
+  /** Contrast of every word's colour on the background, for display; undefined when a colour is a variable. */
+  getContrastRatios(): { text: string; ratio: number | undefined }[] {
+    const background = parseCssColor(this.contrastBackground);
+    return this.marks.map((mark) => {
+      const foreground = parseCssColor(mark.color);
+      return {
+        text: mark.label,
+        ratio:
+          foreground && background
+            ? Math.round(contrastRatio(foreground, background) * 100) / 100
+            : undefined,
+      };
+    });
   }
 
   private paletteColor(index: number, t: number, grouped: boolean): string {
