@@ -1,5 +1,12 @@
 /** P2 specs for SQL: search options, extra diagnostics, diff, copy and annotation features. */
 import {
+  contrastRatio,
+  convertTextMateTheme,
+  mapPrismType,
+  mapTextMateScope,
+  migrationEquivalents,
+  dynamicSqlRule,
+  embeddedOverlays,
   tokenize,
   tryFormatSql,
 } from '../../../../packages/core/src/code-view/index.js';
@@ -629,7 +636,195 @@ export const viewSpecs: CodeViewSpec[] = [
   ),
 ];
 
+const dyn =
+  "EXEC sp_executesql N'SELECT id FROM t WHERE a = ''x'' AND b = 1';\nSELECT 'SELECT 1' AS note";
+
+export const embeddedSpecs: CodeViewSpec[] = [
+  spec(
+    'CODEV-A02-F12',
+    'Embedded languages',
+    'With `embeddedLanguages`, code inside chosen string literals is highlighted as another language. It is off by default, the outer token stays a string for copy, search and validation, the inner tokens are an overlay with the `meta` modifier, and doubled quotes of the host string are honoured.',
+    'Inner tokens appear only with the option on and never leave the string.',
+    dyn,
+    async (el) => {
+      const f: string[] = [];
+      if (qa(el, '.t-keyword-dml').some((n) => n.textContent === 'FROM'))
+        f.push('embedded by default');
+      el['embeddedLanguages'] = [
+        { language: 'tsql', after: /sp_executesql\s+$/i },
+      ];
+      await tick(el);
+      const dml = qa(el, '.t-keyword-dml').map((n) => n.textContent);
+      if (!dml.includes('SELECT') || !dml.includes('FROM'))
+        f.push(`inner keywords ${dml}`);
+      if (textOf(el) !== el['code']) f.push('text changed');
+      if (!qa(el, '.t-string').some((n) => n.textContent === "'SELECT 1'"))
+        f.push('unrelated string was embedded');
+      const ov = embeddedOverlays(
+        el['code'] as string,
+        { language: 'tsql' },
+        el['embeddedLanguages'],
+      );
+      const code = el['code'] as string;
+      const open = code.indexOf("N'") + 2;
+      const close = code.indexOf("1';") + 1;
+      if (ov.some((o) => o.start < open || o.end > close))
+        f.push('overlay outside the string');
+      if (!ov.every((o) => o.modifiers?.includes('meta'))) f.push('no meta');
+      if (!ov.some((o) => code.slice(o.start, o.end).includes("''x")))
+        f.push('doubled quotes not mapped');
+      return f;
+    },
+    { language: 'tsql' },
+    'tsql',
+  ),
+  spec(
+    'CODEV-A05-F13',
+    'Dynamic SQL strings',
+    "The built-in `dynamicSqlRule` highlights the SQL inside `sp_executesql N'...'` and `EXEC('...')` through the embedded-language overlay. The string stays a string for copy, search and checks.",
+    'Inner SQL is highlighted only with the rule set.',
+    "EXEC('SELECT a FROM t');\nEXEC sp_executesql N'UPDATE t SET a = 1';\nPRINT 'SELECT not embedded'",
+    async (el) => {
+      const f: string[] = [];
+      if (qa(el, '.t-keyword-dml').some((n) => n.textContent === 'SELECT'))
+        f.push('on by default');
+      el['embeddedLanguages'] = [dynamicSqlRule];
+      await tick(el);
+      const dml = qa(el, '.t-keyword-dml').map((n) => n.textContent);
+      if (!dml.includes('SELECT') || !dml.includes('UPDATE'))
+        f.push(`dynamic keywords ${dml}`);
+      if (dml.filter((x) => x === 'SELECT').length !== 1)
+        f.push('PRINT string was embedded');
+      if (el['find']('SELECT a') !== 1) f.push('search lost the string text');
+      el['embeddedLanguages'] = [];
+      await tick(el);
+      if (qa(el, '.t-keyword-dml').some((n) => n.textContent === 'UPDATE'))
+        f.push('off did not remove');
+      return f;
+    },
+    { searchable: true },
+    'tsql',
+  ),
+];
+
+export const adapterSpecs: CodeViewSpec[] = [
+  spec(
+    'CODEV-A02-F08',
+    'Shiki and Prism adapter recipes',
+    '`mapTextMateScope(scope)` and `mapPrismType(type)` map Shiki/TextMate scopes and Prism token types to WarCodeView categories; anything unknown becomes `text`. A host passes the result through the `highlighter` property. The adapters import neither library.',
+    'Documented scopes and types map to categories; unknown ones are plain.',
+    'SELECT 1 -- note',
+    () => {
+      const f: string[] = [];
+      const scopes: Array<[string, string]> = [
+        ['comment.line.double-dash.sql', 'comment'],
+        ['string.quoted.single.sql', 'string'],
+        ['constant.numeric.sql', 'number'],
+        ['keyword.other.DML.sql', 'keyword-dml'],
+        ['keyword.operator.comparison.sql', 'operator'],
+        ['support.function.aggregate.sql', 'function-aggregate'],
+        ['storage.type.sql', 'type'],
+        ['something.unknown', 'text'],
+      ];
+      for (const [scope, cat] of scopes)
+        if (mapTextMateScope(scope) !== cat)
+          f.push(`${scope} -> ${mapTextMateScope(scope)}`);
+      if (mapPrismType('keyword') !== 'keyword') f.push('prism keyword');
+      if (mapPrismType('class-name') !== 'type') f.push('prism class-name');
+      if (mapPrismType('nope') !== 'text') f.push('prism unknown');
+      return f;
+    },
+  ),
+  spec(
+    'CODEV-A13-F07',
+    'Import of VS Code and Shiki themes',
+    '`convertTextMateTheme(json)` turns a VS Code or Shiki theme object into category colours, the list of scopes it could not map and a contrast report against the editor background. It is meant for build time on a local file and never fetches anything.',
+    'Mapped colours, unmapped scopes and low-contrast categories are reported.',
+    'SELECT 1',
+    () => {
+      const f: string[] = [];
+      const r = convertTextMateTheme({
+        colors: { 'editor.background': '#ffffff' },
+        tokenColors: [
+          { scope: 'comment', settings: { foreground: '#999999' } },
+          {
+            scope: ['string', 'constant.numeric'],
+            settings: { foreground: '#0b5d1e' },
+          },
+          { scope: 'markup.heading', settings: { foreground: '#123456' } },
+        ],
+      });
+      if (r.theme.colors.string !== '#0b5d1e') f.push('string colour');
+      if (r.theme.colors.number !== '#0b5d1e') f.push('number colour');
+      if (!r.unmapped.includes('markup.heading')) f.push('unmapped list');
+      if (!r.lowContrast.includes('comment'))
+        f.push('low contrast not flagged');
+      if (r.lowContrast.includes('string')) f.push('string flagged');
+      if (contrastRatio('#000000', '#ffffff') !== 21) f.push('ratio');
+      if (convertTextMateTheme(null).unmapped.length) f.push('null input');
+      return f;
+    },
+  ),
+  spec(
+    'CODEV-A26-F09',
+    'Recipe: Shiki or Prism through the highlighter hook',
+    'The recipe turns the output of an external highlighter into tokens and gives them to `highlighter`. The output is converted to tokens, never inserted as HTML, and the colours come from WarCodeView tokens.',
+    'A Prism-style token stream renders as categories; markup in the stream stays text.',
+    'SELECT <b>1</b> FROM t',
+    async (el) => {
+      const f: string[] = [];
+      const stream = [
+        { type: 'keyword', content: 'SELECT' },
+        { type: '', content: ' <b>1</b> ' },
+        { type: 'keyword', content: 'FROM' },
+        { type: '', content: ' t' },
+      ];
+      el['highlighter'] = (text: string) => {
+        const out: { start: number; end: number; category: string }[] = [];
+        let at = 0;
+        for (const part of stream) {
+          const end = at + part.content.length;
+          if (part.type)
+            out.push({ start: at, end, category: mapPrismType(part.type) });
+          at = end;
+        }
+        return at === text.length ? out : null;
+      };
+      await tick(el);
+      const kw = qa(el, '.t-keyword').map((n) => n.textContent);
+      if (kw.join() !== 'SELECT,FROM') f.push(`keywords ${kw}`);
+      if (q(el, 'b')) f.push('markup became an element');
+      if (textOf(el) !== el['code']) f.push('text changed');
+      return f;
+    },
+  ),
+  spec(
+    'CODEV-A26-F11',
+    'Migration guides',
+    '`migrationEquivalents` lists, for highlight.js, Prism and react-syntax-highlighter, which option maps to which WarCodeView property and which features have no equivalent (HTML output, render props, inline style objects). The differences that matter: tokens instead of HTML, theme tokens, and no `innerHTML`, so strict CSP and Trusted Types are not an issue.',
+    'Each guide has equivalents and a list of what is missing.',
+    'SELECT 1',
+    () => {
+      const f: string[] = [];
+      for (const [name, guide] of Object.entries(migrationEquivalents)) {
+        if (!Object.keys(guide.equivalents).length)
+          f.push(`${name} equivalents`);
+        if (!guide.noEquivalent.length) f.push(`${name} gaps`);
+      }
+      if (
+        migrationEquivalents['react-syntax-highlighter'].equivalents[
+          'showLineNumbers'
+        ] !== 'lineNumbers'
+      )
+        f.push('showLineNumbers');
+      return f;
+    },
+  ),
+];
+
 export const p2Specs: CodeViewSpec[] = [
+  ...adapterSpecs,
+  ...embeddedSpecs,
   ...viewSpecs,
   ...dialectSpecs,
   ...diffSpecs,
