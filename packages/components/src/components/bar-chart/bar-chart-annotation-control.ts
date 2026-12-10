@@ -308,7 +308,12 @@ export class AnnotationController {
       ${renderStatLines(g, stats, lines, this.host.format)}
       ${renderReferenceLines(g, this.host.referenceLines ?? [], axes, this.handlers)}
       ${axes.map((axis, i) =>
-        [axis.min, axis.max].map(
+        (g.axes?.some((a) => a.id === axis.id) ||
+        axis.min === undefined ||
+        axis.max === undefined
+          ? []
+          : [axis.min, axis.max]
+        ).map(
           (v) => svg`<text class="value-tick second-axis" text-anchor="end"
             x=${g.horizontal ? axisOf(g, axes, axis.id).scale(v) : g.plot.x + g.plot.width - 2 - i * 40}
             y=${g.horizontal ? g.plot.y + 10 + i * 12 : axisOf(g, axes, axis.id).scale(v) + (v === axis.max ? 10 : -2)}>${v}</text>`,

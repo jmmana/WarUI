@@ -62,6 +62,11 @@ export interface ConflictInput {
   breaks?: { from: number; to: number }[];
   label?: string;
   ariaLabelledby?: string;
+  /** Axis binding and stack group of each series. */
+  seriesAxes?: { label: string; stack?: string; axis?: string }[];
+  axisIds?: string[];
+  /** Conflicts found while laying out the axes. */
+  layoutIssues?: { code: string; axes: string[] }[];
 }
 
 const make = (
@@ -117,6 +122,39 @@ export function conflicts(o: ConflictInput): WarWarning[] {
       make('BARC-W005', 'valueAxis.breaks overlap and were merged.', {
         breaks: sorted,
       }),
+    );
+  for (const a of o.seriesAxes ?? [])
+    if (a.axis !== undefined && !(o.axisIds ?? []).includes(a.axis))
+      out.push(
+        make(
+          'BARC-W006',
+          `Series ${a.label} uses unknown valueAxisId "${a.axis}"; it falls back to the primary axis.`,
+          { series: a.label, axis: a.axis },
+        ),
+      );
+  const stackAxes = new Map<string, Set<string>>();
+  for (const a of o.seriesAxes ?? [])
+    if (a.stack !== undefined)
+      stackAxes.set(
+        a.stack,
+        (stackAxes.get(a.stack) ?? new Set()).add(a.axis ?? 'primary'),
+      );
+  for (const [stack, axes] of stackAxes)
+    if (axes.size > 1)
+      out.push(
+        make(
+          'BARC-W008',
+          `Stack group "${stack}" spans several value axes and was split per axis.`,
+          { stack, axes: [...axes] },
+        ),
+      );
+  for (const issue of o.layoutIssues ?? [])
+    out.push(
+      make(
+        'BARC-W007',
+        `Fixed min or max on ${issue.axes.join(', ')} conflicts with syncZero; the fixed values win.`,
+        { axes: issue.axes },
+      ),
     );
   if (!o.label && !o.ariaLabelledby)
     out.push(

@@ -96,6 +96,8 @@ type NativeElement = HTMLElement & {
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
   raiseOnHover?: boolean;
+  syncZero?: boolean;
+  alignTicks?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -126,6 +128,8 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+    valueAxisId?: string;
     /** Start and end fields of a floating bar on a `time` or `duration` axis. */
     valueStart?: string;
     valueEnd?: string;
@@ -301,6 +305,8 @@ export interface WarBarChartProps extends Omit<
   | 'thinningStrategy'
   | 'onRenderComplete'
   | 'raiseOnHover'
+  | 'syncZero'
+  | 'alignTicks'
   | 'experimental'
   | 'liveRender'
   | 'race'
@@ -508,6 +514,8 @@ export interface WarBarChartProps extends Omit<
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
   raiseOnHover?: boolean;
+  syncZero?: boolean;
+  alignTicks?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -538,6 +546,8 @@ export interface WarBarChartProps extends Omit<
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+    valueAxisId?: string;
     /** Start and end fields of a floating bar on a `time` or `duration` axis. */
     valueStart?: string;
     valueEnd?: string;
@@ -759,6 +769,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       thinningStrategy,
       onRenderComplete,
       raiseOnHover,
+      syncZero,
+      alignTicks,
       experimental,
       liveRender,
       race,
@@ -980,6 +992,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (onRenderComplete !== undefined)
         node.onRenderComplete = onRenderComplete;
       if (raiseOnHover !== undefined) node.raiseOnHover = raiseOnHover;
+      if (syncZero !== undefined) node.syncZero = syncZero;
+      if (alignTicks !== undefined) node.alignTicks = alignTicks;
       if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;

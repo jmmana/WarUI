@@ -131,6 +131,8 @@ export interface WarBarChartValueAxis {
   ariaTickFormatter?: (value: number) => string;
   /** Ranges removed or compressed on the axis, with a break glyph. */
   breaks?: WarBarChartAxisBreak[];
+  /** Axes of one group share the position of zero. */
+  syncGroup?: string;
   /** IANA zone, `UTC` (default) or `local`, of a `time` axis. */
   timeZone?: string;
   /** `time` tick unit; `auto` picks one for the span. */

@@ -95,6 +95,8 @@ type NativeElement = HTMLElement & {
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
   raiseOnHover?: boolean;
+  syncZero?: boolean;
+  alignTicks?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -125,6 +127,8 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+    valueAxisId?: string;
     /** Start and end fields of a floating bar on a `time` or `duration` axis. */
     valueStart?: string;
     valueEnd?: string;
@@ -358,6 +362,8 @@ export class WarBarChart {
     ((stats: { duration: number; elements: number }) => void) | undefined
   >();
   readonly raiseOnHover = input<boolean>();
+  readonly syncZero = input<boolean>();
+  readonly alignTicks = input<boolean>();
   readonly experimental = input<boolean>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
@@ -391,6 +397,8 @@ export class WarBarChart {
       pattern?: 'diagonal' | 'dots' | 'horizontal';
       /** False starts the series hidden. */
       visible?: boolean;
+      /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+      valueAxisId?: string;
       /** Start and end fields of a floating bar on a `time` or `duration` axis. */
       valueStart?: string;
       valueEnd?: string;
@@ -668,6 +676,10 @@ export class WarBarChart {
         control.onRenderComplete = onRenderComplete;
       const raiseOnHover = this.raiseOnHover();
       if (raiseOnHover !== undefined) control.raiseOnHover = raiseOnHover;
+      const syncZero = this.syncZero();
+      if (syncZero !== undefined) control.syncZero = syncZero;
+      const alignTicks = this.alignTicks();
+      if (alignTicks !== undefined) control.alignTicks = alignTicks;
       const experimental = this.experimental();
       if (experimental !== undefined) control.experimental = experimental;
       const liveRender = this.liveRender();

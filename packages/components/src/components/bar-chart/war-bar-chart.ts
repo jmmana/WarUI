@@ -433,6 +433,8 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    syncZero: { type: Boolean, attribute: 'sync-zero' },
+    alignTicks: { type: Boolean, attribute: 'align-ticks' },
     raiseOnHover: { type: Boolean, attribute: 'raise-on-hover' },
     thinning: { attribute: false },
     thinningStrategy: { attribute: 'thinning-strategy' },
@@ -734,6 +736,7 @@ export class WarBarChart extends WarElement {
   /** Paints the hovered or focused series on top; restored on leave or blur. */
   declare raiseOnHover: boolean;
   private raisedSeries: number | undefined;
+  private layoutIssues: { code: string; axes: string[] }[] = [];
   /** Series with `valueStart` and `valueEnd` read as floating range bars. */
   private timedSeries(): NonNullable<WarBarChart['series']> {
     return (this.series ?? []).map((item) =>
@@ -751,6 +754,10 @@ export class WarBarChart extends WarElement {
       ? this.shapes.find((s) => s.id === this.active)
       : undefined;
   }
+  /** Puts zero at the same relative position on every value axis. */
+  declare syncZero: boolean;
+  /** Lines the ticks of secondary axes up with the primary ticks. */
+  declare alignTicks: boolean;
   /** Opt in to experimental options without a warning. */
   declare experimental: boolean;
   private hub = new WarningHub();
@@ -787,6 +794,13 @@ export class WarBarChart extends WarElement {
         barPadding: this.barPadding,
         label: this.label,
         ariaLabelledby: this.getAttribute('aria-labelledby') ?? undefined,
+        seriesAxes: (this.series ?? []).map((item, i) => ({
+          label: item.label ?? String(item.key ?? i),
+          stack: item.stack,
+          axis: item.valueAxisId,
+        })),
+        axisIds: (this.valueAxes ?? []).map((a) => a.id),
+        layoutIssues: this.layoutIssues,
       }),
       ...this.tracker.check(used, both, this.silenceDeprecations),
       ...experimentalUse(
@@ -1160,6 +1174,8 @@ export class WarBarChart extends WarElement {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+    valueAxisId?: string;
     /** Start and end fields of a floating bar on a `time` or `duration` axis. */
     valueStart?: string;
     valueEnd?: string;
@@ -3296,6 +3312,7 @@ export class WarBarChart extends WarElement {
       }
     }
     this.playDomainTransition();
+    if (this.layoutIssues.length) this.checkWarnings();
     this.live.sync();
     this.live.slide();
     this.perf.finish();
@@ -3441,6 +3458,34 @@ export class WarBarChart extends WarElement {
     return match?.orientation ?? this.level?.orientation ?? this.orientation;
   }
 
+  /** Formats with the options of the axis the series is bound to. */
+  private formatSeries(series: number | undefined, value: number): string {
+    const id =
+      series === undefined ? undefined : this.seriesList[series]?.valueAxisId;
+    const spec =
+      id === undefined ? undefined : this.valueAxes?.find((a) => a.id === id);
+    return spec ? this.formatFor(spec, value) : this.format(value);
+  }
+
+  /** Formats a value with the number options of a bound axis, else as usual. */
+  private formatFor(
+    spec: { numberFormat?: string; currency?: string } | undefined,
+    value: number,
+  ): string {
+    if (!spec?.numberFormat && !spec?.currency) return this.format(value);
+    const options: Intl.NumberFormatOptions =
+      spec.numberFormat === 'compact'
+        ? { notation: 'compact' }
+        : spec.numberFormat === 'percent'
+          ? { style: 'percent', maximumFractionDigits: 1 }
+          : spec.numberFormat === 'currency' || spec.currency
+            ? { style: 'currency', currency: spec.currency ?? 'USD' }
+            : {};
+    return new Intl.NumberFormat(this.tongue || undefined, options).format(
+      value,
+    );
+  }
+
   private format(value: number): string {
     const kind = this.valueAxis?.type;
     if (!this.valueFormatter && kind === 'time')
@@ -3536,8 +3581,8 @@ export class WarBarChart extends WarElement {
     return (
       this.tooltipFormatter?.(shape.value, name, shape.datum) ??
       (shape.low === undefined
-        ? this.format(shape.value)
-        : `${this.format(shape.low)} – ${this.format(shape.value)}`)
+        ? this.formatSeries(shape.series, shape.value)
+        : `${this.formatSeries(shape.series, shape.low)} – ${this.formatSeries(shape.series, shape.value)}`)
     );
   }
 
@@ -3621,12 +3666,12 @@ export class WarBarChart extends WarElement {
     if (!shape || this.tooltipMode === 'none') return nothing;
     const options = this.tooltipOptions ?? {};
     const sign = options.signDisplay;
-    const format = (value: number) =>
+    const format = (value: number, series?: number) =>
       sign
         ? new Intl.NumberFormat(this.locale || undefined, {
             signDisplay: sign,
           }).format(value)
-        : this.format(value);
+        : this.formatSeries(series, value);
     const row = (series: number): TooltipRow => {
       const found = this.shapes.find(
         (s) => s.category === shape.category && s.series === series,
@@ -3644,7 +3689,7 @@ export class WarBarChart extends WarElement {
           : NaN;
       const own = found
         ? sign
-          ? format(found.value)
+          ? format(found.value, series)
           : this.tooltipValue(found)
         : value === null
           ? '–'
@@ -4363,6 +4408,11 @@ export class WarBarChart extends WarElement {
     // Totals need headroom above the tallest stack.
     if (totals && valueAxis.padding === undefined)
       valueAxis = { ...valueAxis, padding: 0.08 };
+    const axisIds = (this.valueAxes ?? []).map((a) => a.id);
+    const axisIndex = visible.map((s) => {
+      const id = s.valueAxisId;
+      return id === undefined ? -1 : axisIds.indexOf(id);
+    });
     const compute = () =>
       barLayout({
         data: this.rows,
@@ -4378,6 +4428,10 @@ export class WarBarChart extends WarElement {
             : (row: unknown) =>
                 readPath((row as WarBarChartRow).datum, s.lowKey!),
         ),
+        valueAxes: this.valueAxes,
+        axisIndex,
+        syncZero: this.syncZero,
+        alignTicks: this.alignTicks,
         stackOrder: this.stackOrder,
         diverge:
           this.stackOffset === 'centered' && this.isStacked
@@ -4523,6 +4577,7 @@ export class WarBarChart extends WarElement {
       seriesColors: this.seriesList.map((_, i) => this.seriesColor(i)),
       stacked: this.isStacked,
     } satisfies Geometry;
+    this.layoutIssues = layout.warnings;
     const base = scale(Math.max(layout.low, this.baseline));
     const valueSide = valueAxis.position === 'end';
     const minor = valueAxis.minorTicks
@@ -4732,6 +4787,42 @@ export class WarBarChart extends WarElement {
               transform=${tickPlan.rotation ? `rotate(${tickPlan.rotation} ${horizontal ? at : valueSide ? plot.x + plot.width + 6 : plot.x - 6} ${horizontal ? plot.y + plot.height + 16 : at})` : nothing}
               dominant-baseline=${horizontal ? 'auto' : 'middle'}>${tickPlan.texts[tickIndex]}</text>`
             }`;
+          })}
+          ${layout.axes.map((axis) => {
+            if (!axis.visible) return nothing;
+            const spec = (this.valueAxes ?? [])[axis.index];
+            const tinted = spec?.colorMatch
+              ? this.seriesColor(
+                  this.seriesList.findIndex((i) => i.valueAxisId === spec.id),
+                )
+              : undefined;
+            const say = (value: number) =>
+              `${spec?.prefix ?? ''}${this.formatFor(spec, value)}${spec?.suffix ?? ''}`;
+            const fixed = horizontal
+              ? axis.side === 'end'
+                ? plot.y - axis.distance - 6
+                : plot.y + plot.height + 16 + axis.distance
+              : axis.side === 'end'
+                ? plot.x + plot.width + axis.distance + 6
+                : plot.x - axis.distance - 6;
+            return svg`<g class="second-axis-group" data-axis=${axis.id} aria-hidden="true">
+              ${axis.ticks.map((tick) => {
+                const at = axis.scale(tick);
+                return svg`<text class="value-tick second-axis" part="tick"
+                  fill=${tinted ?? nothing}
+                  x=${horizontal ? at : fixed} y=${horizontal ? fixed : at}
+                  text-anchor=${horizontal ? 'middle' : axis.side === 'end' ? 'start' : 'end'}
+                  dominant-baseline=${horizontal ? 'auto' : 'middle'}>${say(tick)}</text>`;
+              })}
+              ${
+                spec?.title
+                  ? svg`<text class="axis-title second-axis-title" fill=${tinted ?? nothing}
+                      x=${horizontal ? plot.x + plot.width / 2 : fixed + (axis.side === 'end' ? axis.size - 12 : -(axis.size - 12))}
+                      y=${horizontal ? fixed + (axis.side === 'end' ? -12 : 12) : plot.y + plot.height / 2}
+                      text-anchor="middle">${spec.title}</text>`
+                  : nothing
+              }
+            </g>`;
           })}
           ${breaks.flatMap((b) =>
             [b.from, b.to].map(

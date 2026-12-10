@@ -93,6 +93,8 @@ type NativeElement = HTMLElement & {
   onRenderComplete?:
     ((stats: { duration: number; elements: number }) => void) | undefined;
   raiseOnHover?: boolean;
+  syncZero?: boolean;
+  alignTicks?: boolean;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -123,6 +125,8 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+    valueAxisId?: string;
     /** Start and end fields of a floating bar on a `time` or `duration` axis. */
     valueStart?: string;
     valueEnd?: string;
@@ -338,6 +342,8 @@ export const WarBarChart = defineComponent({
       >,
     },
     raiseOnHover: { type: Boolean, default: undefined },
+    syncZero: { type: Boolean, default: undefined },
+    alignTicks: { type: Boolean, default: undefined },
     experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
@@ -396,6 +402,8 @@ export const WarBarChart = defineComponent({
           pattern?: 'diagonal' | 'dots' | 'horizontal';
           /** False starts the series hidden. */
           visible?: boolean;
+          /** Id of the `valueAxes` entry this series is measured on. Default: the primary axis. */
+          valueAxisId?: string;
           /** Start and end fields of a floating bar on a `time` or `duration` axis. */
           valueStart?: string;
           valueEnd?: string;
@@ -829,6 +837,8 @@ export const WarBarChart = defineComponent({
           node.onRenderComplete = props.onRenderComplete;
         if (props.raiseOnHover !== undefined)
           node.raiseOnHover = props.raiseOnHover;
+        if (props.syncZero !== undefined) node.syncZero = props.syncZero;
+        if (props.alignTicks !== undefined) node.alignTicks = props.alignTicks;
         if (props.experimental !== undefined)
           node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;

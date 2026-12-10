@@ -1,6 +1,8 @@
 /** Pure geometry of `war-bar-chart`: scales, ticks and bar rectangles. */
 import { breakTicks, breakUnit, normalizeBreaks } from './bar-chart-breaks.js';
 import { durationTicks, timeTicks } from './bar-chart-time.js';
+import type { WarBarChartValueAxisRef } from './bar-chart-annotation-types.js';
+import { alignDomain, syncZero, ticksAt } from './bar-chart-axes.js';
 import { customScale } from './bar-chart-scales.js';
 import type {
   WarBarChartCategoryAxis,
@@ -156,6 +158,14 @@ export function barLayout(input: {
     neutralSplit: boolean;
   };
   waterfall?: (datum: unknown) => 'delta' | 'subtotal' | 'total';
+  /** Extra value axes that series can be bound to. */
+  valueAxes?: WarBarChartValueAxisRef[];
+  /** Index into `valueAxes` per series; -1 is the primary axis. */
+  axisIndex?: number[];
+  /** Axes of one group share the position of zero. */
+  syncZero?: boolean;
+  /** Secondary ticks line up with the primary ticks. */
+  alignTicks?: boolean;
 }) {
   const { data, keys, stacks, horizontal, width, height } = input;
   const categoryAxis = input.categoryAxis ?? {};
@@ -163,7 +173,8 @@ export function barLayout(input: {
   const log = valueAxis.type === 'log';
   const slots: string[] = [];
   const slotOf = stacks.map((stack, i) => {
-    const name = stack === undefined ? `series:${i}` : `stack:${stack}`;
+    const axis = input.axisIndex?.[i] ?? -1;
+    const name = stack === undefined ? `series:${i}` : `stack:${stack}@${axis}`;
     if (!slots.includes(name)) slots.push(name);
     return slots.indexOf(name);
   });
@@ -280,13 +291,122 @@ export function barLayout(input: {
   const timed = valueAxis.type === 'time' || valueAxis.type === 'duration';
   const includeZero =
     valueAxis.includeZero ?? (timed ? false : input.lowKeys?.every((k) => !k));
-  if (includeZero !== false) values.push(base);
-  const { low, high, ticks } = valueTicks(
-    values.length ? Math.min(...values) : 0,
-    values.length ? Math.max(...values) : 0,
+  const axisIndexOf = (series: number) => input.axisIndex?.[series] ?? -1;
+  const extents = new Map<number, number[]>();
+  ranges.forEach((range, i) => {
+    const k = axisIndexOf(spans[i]!.series);
+    extents.set(k, [...(extents.get(k) ?? []), ...range]);
+  });
+  const specs = input.valueAxes ?? [];
+  const bound = [...extents.keys()].filter((k) => k >= 0 && specs[k]).sort();
+  const own = bound.length ? [...(extents.get(-1) ?? [])] : values;
+  if (includeZero !== false) own.push(base);
+  const primary = valueTicks(
+    own.length ? Math.min(...own) : 0,
+    own.length ? Math.max(...own) : 0,
     input.tickCount,
     valueAxis,
   );
+  let { low, high, ticks } = primary;
+  const linear = (type: string | undefined) => !type || type === 'linear';
+  const second = bound.map((k) => {
+    const spec = specs[k]!;
+    const vals = [...(extents.get(k) ?? [])];
+    if (includeZero !== false) vals.push(base);
+    const view = valueTicks(
+      vals.length ? Math.min(...vals) : 0,
+      vals.length ? Math.max(...vals) : 0,
+      input.tickCount,
+      { type: spec.type, min: spec.min, max: spec.max } as WarBarChartValueAxis,
+    );
+    return { index: k, spec, ...view };
+  });
+  const warnings: { code: string; axes: string[] }[] = [];
+  // Shared zero line, per group; the primary axis is in the group `*` and in valueAxis.syncGroup.
+  const groups = new Map<string, number[]>();
+  const join = (group: string | undefined, k: number) => {
+    if (group) groups.set(group, [...(groups.get(group) ?? []), k]);
+  };
+  if (linear(valueAxis.type)) {
+    if (input.syncZero) join('*', -1);
+    join(valueAxis.syncGroup, -1);
+  }
+  for (const a of second) {
+    if (!linear(a.spec.type)) continue;
+    if (input.syncZero) join('*', a.index);
+    join(a.spec.syncGroup, a.index);
+  }
+  const stepOf = (list: number[]) =>
+    list.length > 1 ? Math.abs(list[1]! - list[0]!) : 0;
+  for (const [, members] of groups) {
+    if (members.length < 2) continue;
+    const domain = (k: number) =>
+      k === -1
+        ? {
+            low,
+            high,
+            fixedLow: valueAxis.min !== undefined,
+            fixedHigh: valueAxis.max !== undefined,
+          }
+        : (() => {
+            const a = second.find((x) => x.index === k)!;
+            return {
+              low: a.low,
+              high: a.high,
+              fixedLow: a.spec.min !== undefined,
+              fixedHigh: a.spec.max !== undefined,
+            };
+          })();
+    const result = syncZero(members.map(domain));
+    if (result.conflict)
+      warnings.push({
+        code: 'zero-sync-conflict',
+        axes: members.map((k) => (k === -1 ? 'primary' : specs[k]!.id)),
+      });
+    members.forEach((k, i) => {
+      const d = result.domains[i]!;
+      if (k === -1) {
+        const step = stepOf(ticks);
+        low = d.low;
+        high = d.high;
+        if (step) ticks = ticksAt(low, high, step);
+      } else {
+        const a = second.find((x) => x.index === k)!;
+        const step = stepOf(a.ticks);
+        a.low = d.low;
+        a.high = d.high;
+        if (step) a.ticks = ticksAt(a.low, a.high, step);
+      }
+    });
+  }
+  // Ticks of secondary axes on the grid of the primary axis.
+  for (const a of second) {
+    if (!linear(a.spec.type) || !linear(valueAxis.type)) continue;
+    const target =
+      a.spec.alignTo && a.spec.alignTo !== 'primary'
+        ? second.find((x) => x.spec.id === a.spec.alignTo)
+        : input.alignTicks || a.spec.alignTo === 'primary'
+          ? { low, high, ticks }
+          : undefined;
+    if (!target || target.ticks.length < 2) continue;
+    const zero = target.ticks.findIndex((t) => Math.abs(t) < 1e-9);
+    const shared =
+      input.syncZero ||
+      (a.spec.syncGroup && a.spec.syncGroup === valueAxis.syncGroup);
+    const aligned = alignDomain(
+      {
+        low: a.low,
+        high: a.high,
+        fixedLow: a.spec.min !== undefined,
+        fixedHigh: a.spec.max !== undefined,
+      },
+      target.ticks.length,
+      shared && zero > 0 && a.low < 0 ? zero : undefined,
+    );
+    a.low = aligned.low;
+    a.high = aligned.high;
+    a.ticks = aligned.ticks;
+  }
   const pad =
     typeof input.padding === 'number'
       ? {
@@ -328,14 +448,39 @@ export function barLayout(input: {
   const bottomRoom = onTop
     ? 12
     : categoryRoom + (horizontal ? valueTitle : categoryTitle);
-  const left = startRoom + (pad.left ?? 0);
+  // Further axes stack outward from the primary axis on their side.
+  const seed = { start: 0, end: 0 };
+  if (horizontal) seed.start = 16 + valueTitle;
+  else seed[atEnd ? 'end' : 'start'] = labels + valueTitle;
+  const room = { ...seed };
+  const placedAxes = second.map((a) => {
+    const side = a.spec.position ?? 'end';
+    const width_ =
+      a.spec.visible === false
+        ? 0
+        : Math.min(width / 4, input.labelLength(a.ticks) * 7 + 12) +
+          (a.spec.title ? 18 : 0);
+    const gapPx = room[side] ? (a.spec.gap ?? 8) : 0;
+    const distance = room[side] + gapPx + (a.spec.offset ?? 0);
+    room[side] = distance + width_;
+    return { ...a, side, distance, size: width_ };
+  });
+  const primarySide =
+    (valueAxis.position === 'end') === !horizontal ? 'end' : 'start';
+  const extra = { start: room.start - seed.start, end: room.end - seed.end };
+  const left = startRoom + (!horizontal ? extra.start : 0) + (pad.left ?? 0);
   const top =
-    16 + (pad.top ?? 0) + (onTop ? categoryRoom + categoryTitle - 16 : 0);
+    16 +
+    (pad.top ?? 0) +
+    (onTop ? categoryRoom + categoryTitle - 16 : 0) +
+    (horizontal ? extra.end : 0);
+  const rightRoom = endRoom + (!horizontal ? extra.end : 0);
+  const lowerRoom = bottomRoom + (horizontal ? extra.start : 0);
   const plot = {
     x: left,
     y: top,
-    width: Math.max(0, width - left - endRoom - (pad.right ?? 0)),
-    height: Math.max(0, height - top - bottomRoom - (pad.bottom ?? 0)),
+    width: Math.max(0, width - left - rightRoom - (pad.right ?? 0)),
+    height: Math.max(0, height - top - lowerRoom - (pad.bottom ?? 0)),
   };
   const custom = customScale(valueAxis.type)?.({
     min: low,
@@ -368,6 +513,34 @@ export function barLayout(input: {
     return horizontal
       ? plot.x + share * plot.width
       : plot.y + plot.height - share * plot.height;
+  };
+  const scaleOf = (a: (typeof placedAxes)[number]) => {
+    const own = customScale(a.spec.type)?.({ min: a.low, max: a.high });
+    const isLog = a.spec.type === 'log';
+    const u = (v: number) =>
+      own ? own.map(v) : isLog ? Math.log10(Math.max(v, a.low)) : v;
+    return (value: number) => {
+      const share = (u(value) - u(a.low)) / (u(a.high) - u(a.low));
+      return horizontal
+        ? plot.x + share * plot.width
+        : plot.y + plot.height - share * plot.height;
+    };
+  };
+  const axes = placedAxes.map((a) => ({
+    id: a.spec.id,
+    index: a.index,
+    side: a.side,
+    distance: a.distance,
+    size: a.size,
+    visible: a.spec.visible !== false,
+    low: a.low,
+    high: a.high,
+    ticks: a.ticks,
+    scale: scaleOf(a),
+  }));
+  const scaleFor = (series: number) => {
+    const k = axisIndexOf(series);
+    return k < 0 ? scale : (axes.find((a) => a.index === k)?.scale ?? scale);
   };
   const length = horizontal ? plot.height : plot.width;
   const count = Math.max(1, data.length);
@@ -413,8 +586,9 @@ export function barLayout(input: {
   };
   const shapes: BarShape[] = spans.map((span, i) => {
     const [from, to] = ranges[i]!;
-    const a = scale(from);
-    let b = scale(to);
+    const own = scaleFor(span.series);
+    const a = own(from);
+    let b = own(to);
     const min = input.minLength ?? 0;
     if (span.value !== 0 && Math.abs(b - a) < min) {
       const towardsHigh = to >= from !== Boolean(valueAxis.reverse);
@@ -441,6 +615,9 @@ export function barLayout(input: {
     shapes,
     ticks: axisBreaks.length ? breakTicks(ticks, axisBreaks) : ticks,
     breaks: axisBreaks,
+    axes,
+    primarySide,
+    warnings,
     scale,
     plot,
     band,

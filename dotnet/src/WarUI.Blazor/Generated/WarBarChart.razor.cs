@@ -42,6 +42,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? ThinningStrategy { get; set; }
     [Parameter] public JsonElement? OnRenderComplete { get; set; }
     [Parameter] public bool? RaiseOnHover { get; set; }
+    [Parameter] public bool? SyncZero { get; set; }
+    [Parameter] public bool? AlignTicks { get; set; }
     [Parameter] public bool? Experimental { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
@@ -231,6 +233,8 @@ public partial class WarBarChart : IAsyncDisposable
         ["value-axis-reversed"] = ValueAxisReversed,
         ["pixel-snap"] = PixelSnap,
         ["raise-on-hover"] = RaiseOnHover,
+        ["sync-zero"] = SyncZero,
+        ["align-ticks"] = AlignTicks,
         ["experimental"] = Experimental,
         ["series-field"] = SeriesField,
         ["aggregate"] = Aggregate,
@@ -362,6 +366,8 @@ public partial class WarBarChart : IAsyncDisposable
             ["thinningStrategy"] = ThinningStrategy,
             ["onRenderComplete"] = OnRenderComplete,
             ["raiseOnHover"] = RaiseOnHover,
+            ["syncZero"] = SyncZero,
+            ["alignTicks"] = AlignTicks,
             ["experimental"] = Experimental,
             ["liveRender"] = LiveRender,
             ["race"] = Race,

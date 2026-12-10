@@ -23,6 +23,13 @@ export interface Geometry {
   low: number;
   high: number;
   ticks: number[];
+  /** Axes of `valueAxes` that series are bound to. */
+  axes?: {
+    id: string;
+    scale: (value: number) => number;
+    low: number;
+    high: number;
+  }[];
   band: number;
   bandStart: (category: number) => number;
   categories: string[];
@@ -142,14 +149,18 @@ export function axisOf(
   id: string | undefined,
 ) {
   const axis = axes.find((a) => a.id === id);
-  if (!axis) return { scale: g.scale, low: g.low, high: g.high };
+  const bound = g.axes?.find((a) => a.id === id);
+  if (bound) return { scale: bound.scale, low: bound.low, high: bound.high };
+  if (!axis || axis.min === undefined || axis.max === undefined)
+    return { scale: g.scale, low: g.low, high: g.high };
   const { plot, horizontal } = g;
-  const span = axis.max - axis.min || 1;
+  const [min, max] = [axis.min, axis.max];
+  const span = max - min || 1;
   return {
-    low: axis.min,
-    high: axis.max,
+    low: min,
+    high: max,
     scale: (v: number) => {
-      const share = (v - axis.min) / span;
+      const share = (v - min) / span;
       return horizontal
         ? plot.x + share * plot.width
         : plot.y + plot.height * (1 - share);
