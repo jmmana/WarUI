@@ -134,3 +134,20 @@ describe('SSR and worker safe import (A11-F03)', () => {
     store.resetWarToast();
   });
 });
+
+describe('testing subpath entry points (A13-F20)', () => {
+  const pkg = JSON.parse(
+    readFileSync(join(root, 'packages/components/package.json'), 'utf8'),
+  ) as {
+    exports: Record<string, { import: string }>;
+  };
+  for (const name of ['toast', 'toast-playwright', 'toast-cypress'])
+    it(`exposes ./testing/${name} backed by a source file`, () => {
+      expect(pkg.exports[`./testing/${name}`]?.import).toBe(
+        `./dist/testing-${name}.js`,
+      );
+      expect(
+        existsSync(join(root, `packages/components/src/testing-${name}.ts`)),
+      ).toBe(true);
+    });
+});
