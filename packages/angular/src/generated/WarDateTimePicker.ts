@@ -30,6 +30,7 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
   WarDateTimePickerYearRange,
@@ -177,6 +178,22 @@ type NativeElement = HTMLElement & {
     ((quarter: number, wall: number) => string) | undefined;
   decadeLabelFormatter?: ((startYear: number) => string) | undefined;
   secondStep?: number;
+  hourStep?: number;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number;
+  stepRounding?: WarDateTimePickerStepRounding;
+  showNowButton?: boolean | undefined;
+  nowLabel?: string | undefined;
+  nowRounding?: 'none' | 'step';
+  timeView?: 'columns' | 'list';
+  listInterval?: number;
+  listStart?: string | undefined;
+  listEnd?: string | undefined;
+  durationFrom?: string | undefined;
+  timePanelPosition?: 'start' | 'end';
+  showChips?: boolean | undefined;
+  chipLimit?: number | undefined;
+  chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
@@ -595,6 +612,22 @@ export class WarDateTimePicker implements ControlValueAccessor {
     ((startYear: number) => string) | undefined
   >();
   readonly secondStep = input<number>();
+  readonly hourStep = input<number>();
+  readonly showMilliseconds = input<boolean | undefined>();
+  readonly millisecondStep = input<number>();
+  readonly stepRounding = input<WarDateTimePickerStepRounding>();
+  readonly showNowButton = input<boolean | undefined>();
+  readonly nowLabel = input<string | undefined>();
+  readonly nowRounding = input<'none' | 'step'>();
+  readonly timeView = input<'columns' | 'list'>();
+  readonly listInterval = input<number>();
+  readonly listStart = input<string | undefined>();
+  readonly listEnd = input<string | undefined>();
+  readonly durationFrom = input<string | undefined>();
+  readonly timePanelPosition = input<'start' | 'end'>();
+  readonly showChips = input<boolean | undefined>();
+  readonly chipLimit = input<number | undefined>();
+  readonly chipText = input<((day: string) => string) | undefined>();
   readonly autoAdvanceToTime = input<boolean>();
   readonly showInput = input<boolean>();
   readonly mobilePresentation = input<'sheet' | 'fullscreen'>();
@@ -1136,6 +1169,41 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.decadeLabelFormatter = decadeLabelFormatter;
       const secondStep = this.secondStep();
       if (secondStep !== undefined) control.secondStep = secondStep;
+      const hourStep = this.hourStep();
+      if (hourStep !== undefined) control.hourStep = hourStep;
+      const showMilliseconds = this.showMilliseconds();
+      if (showMilliseconds !== undefined)
+        control.showMilliseconds = showMilliseconds;
+      const millisecondStep = this.millisecondStep();
+      if (millisecondStep !== undefined)
+        control.millisecondStep = millisecondStep;
+      const stepRounding = this.stepRounding();
+      if (stepRounding !== undefined) control.stepRounding = stepRounding;
+      const showNowButton = this.showNowButton();
+      if (showNowButton !== undefined) control.showNowButton = showNowButton;
+      const nowLabel = this.nowLabel();
+      if (nowLabel !== undefined) control.nowLabel = nowLabel;
+      const nowRounding = this.nowRounding();
+      if (nowRounding !== undefined) control.nowRounding = nowRounding;
+      const timeView = this.timeView();
+      if (timeView !== undefined) control.timeView = timeView;
+      const listInterval = this.listInterval();
+      if (listInterval !== undefined) control.listInterval = listInterval;
+      const listStart = this.listStart();
+      if (listStart !== undefined) control.listStart = listStart;
+      const listEnd = this.listEnd();
+      if (listEnd !== undefined) control.listEnd = listEnd;
+      const durationFrom = this.durationFrom();
+      if (durationFrom !== undefined) control.durationFrom = durationFrom;
+      const timePanelPosition = this.timePanelPosition();
+      if (timePanelPosition !== undefined)
+        control.timePanelPosition = timePanelPosition;
+      const showChips = this.showChips();
+      if (showChips !== undefined) control.showChips = showChips;
+      const chipLimit = this.chipLimit();
+      if (chipLimit !== undefined) control.chipLimit = chipLimit;
+      const chipText = this.chipText();
+      if (chipText !== undefined) control.chipText = chipText;
       const autoAdvanceToTime = this.autoAdvanceToTime();
       if (autoAdvanceToTime !== undefined)
         control.autoAdvanceToTime = autoAdvanceToTime;

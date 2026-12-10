@@ -72,6 +72,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public string? Aggregate { get; set; }
     [Parameter] public string? NullPolicy { get; set; }
     [Parameter] public string? InvalidValueMode { get; set; }
+    [Parameter] public JsonElement? Coerce { get; set; }
     [Parameter] public JsonElement? Sort { get; set; }
     [Parameter] public JsonElement? TopN { get; set; }
     [Parameter] public string? NormalizeTo { get; set; }
@@ -396,6 +397,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["aggregate"] = Aggregate,
             ["nullPolicy"] = NullPolicy,
             ["invalidValueMode"] = InvalidValueMode,
+            ["coerce"] = Coerce,
             ["sort"] = Sort,
             ["topN"] = TopN,
             ["normalizeTo"] = NormalizeTo,
