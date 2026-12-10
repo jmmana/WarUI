@@ -7,6 +7,7 @@ import {
   collapseSteps,
   marker,
   toResult,
+  serverUrlRouter,
   urlRouter,
   type WarStepperContext,
   type WarStepperGuard,
@@ -146,6 +147,7 @@ export class WarStepper extends WarKitElement {
     stateClasses: { type: Object },
     summary: { type: Boolean },
     urlSync: { attribute: 'url-sync' },
+    serverUrl: { attribute: 'server-url' },
     urlParam: { attribute: 'url-param' },
     historyMode: { attribute: 'history-mode' },
     router: { attribute: false },
@@ -160,6 +162,8 @@ export class WarStepper extends WarKitElement {
     warnUnsaved: { type: Boolean, attribute: 'warn-unsaved' },
     unstyled: { type: Boolean, reflect: true },
     debug: { type: Boolean },
+    warningLevel: { attribute: 'warning-level' },
+    suppress: { attribute: false },
   };
 
   declare steps: WarStepperStep[];
@@ -205,6 +209,9 @@ export class WarStepper extends WarKitElement {
   declare stateClasses: Record<string, string> | null;
   declare summary: boolean;
   declare urlSync: '' | 'query' | 'hash' | 'path';
+  /** The request URL during server rendering: the first render already shows the step it names. */
+  declare serverUrl: string;
+  private serverApplied = false;
   declare urlParam: string;
   declare historyMode: 'push' | 'replace';
   declare router: WarStepperRouter | null;
@@ -220,6 +227,10 @@ export class WarStepper extends WarKitElement {
   declare warnUnsaved: boolean;
   declare unstyled: boolean;
   declare debug: boolean;
+  /** What `debug` does with each problem: `warn` (default), `error`, `throw` or `silent`. */
+  declare warningLevel: 'silent' | 'warn' | 'error' | 'throw';
+  /** Problem types that are never reported. */
+  declare suppress: string[] | undefined;
 
   private items: Item[] = [];
   private readonly completedIds = new Set<string>();
@@ -293,6 +304,7 @@ export class WarStepper extends WarKitElement {
     this.urlParam = 'step';
     this.historyMode = 'push';
     this.router = null;
+    this.serverUrl = '';
     this.titleSync = false;
     this.storage = 'local';
     this.redact = [];
@@ -304,6 +316,7 @@ export class WarStepper extends WarKitElement {
     this.warnUnsaved = false;
     this.unstyled = false;
     this.debug = false;
+    this.warningLevel = 'warn';
   }
 
   /** The own locale, else the global default, else the inherited one. */
@@ -1047,6 +1060,16 @@ export class WarStepper extends WarKitElement {
   protected override willUpdate(changed: PropertyValues = new Map()): void {
     super.willUpdate();
     this.collect();
+    if (this.serverUrl && !this.serverApplied && this.items.length) {
+      this.serverApplied = true;
+      const slug = serverUrlRouter(
+        this.serverUrl,
+        this.urlSync || 'path',
+        this.urlParam,
+      ).read();
+      const index = slug ? this.indexOf(slug) : -1;
+      if (index >= 0 && this.canGoTo(index)) this.activeStep = index;
+    }
     if (this.keep) {
       this.keep = false;
       const index = this.indexOf(this.applied);
@@ -1098,8 +1121,12 @@ export class WarStepper extends WarKitElement {
     if (this.debug && !this.warned && this.items.length) {
       this.warned = true;
       for (const problem of this.audit()) {
+        if (this.suppress?.includes(problem.type)) continue;
         this.send('error', { code: problem.type, message: problem.message });
-        console.warn(`war-stepper: ${problem.message}`);
+        const text = `war-stepper: ${problem.message}`;
+        if (this.warningLevel === 'warn') console.warn(text);
+        else if (this.warningLevel === 'error') console.error(text);
+        else if (this.warningLevel === 'throw') throw new Error(text);
       }
     }
   }

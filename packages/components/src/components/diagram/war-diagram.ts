@@ -66,6 +66,9 @@ import {
   DIAGRAM_TOKENS,
   normalizeDiagramTheme,
   type DiagramThemeName,
+  type DiagramAnimationConfig,
+  type DiagramMessages,
+  type DiagramTextDirectionOption,
   navigateDiagramDirection,
   stepDiagramOrder,
   type DiagramDirection,
@@ -100,6 +103,7 @@ import {
   type DiagramShapeRegistry,
   type DiagramViewportState,
 } from '@warlockcode/warui-core';
+import { DiagramExtras } from './war-diagram-extras.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -298,6 +302,12 @@ export class WarDiagram extends WarElement {
     findAnnouncement: { state: true },
     theme: { attribute: 'theme', reflect: true },
     themeTransition: { type: Boolean, attribute: 'theme-transition' },
+    animation: { attribute: false },
+    locale: { reflect: false },
+    messages: { attribute: false },
+    fallbackLocales: { attribute: false },
+    showMessageKeys: { type: Boolean, attribute: 'show-message-keys' },
+    textDirection: { attribute: 'text-direction' },
     a11yEnabled: { type: Boolean, attribute: 'a11y' },
     a11yEntryNode: { attribute: 'a11y-entry-node' },
     a11yRememberLastFocus: {
@@ -1018,6 +1028,17 @@ export class WarDiagram extends WarElement {
   declare theme: DiagramThemeName;
   /** Cross-fades colours when the theme changes. */
   declare themeTransition: boolean;
+  /** Animation settings (A22): enabled, duration, easing, per-category overrides. */
+  declare animation: DiagramAnimationConfig;
+  /** BCP 47 locale of the chrome strings (A24). */
+  declare locale: string;
+  /** Message overrides by key; see DEFAULT_DIAGRAM_MESSAGES. */
+  declare messages: DiagramMessages;
+  declare fallbackLocales: readonly string[];
+  declare showMessageKeys: boolean;
+  declare textDirection: DiagramTextDirectionOption;
+  /** Animation, localisation and direction services. */
+  readonly extras = new DiagramExtras(this);
   /** Turns on the single tab stop, roving focus and arrow-key navigation. */
   declare a11yEnabled: boolean;
   /** `first`, `last-focused` or the id of the node that receives Tab focus. */
@@ -1237,6 +1258,12 @@ export class WarDiagram extends WarElement {
     this.findAnnouncement = '';
     this.theme = 'auto';
     this.themeTransition = false;
+    this.animation = {};
+    this.locale = 'en';
+    this.messages = {};
+    this.fallbackLocales = [];
+    this.showMessageKeys = false;
+    this.textDirection = 'auto';
     this.a11yEnabled = false;
     this.a11yEntryNode = 'first';
     this.a11yRememberLastFocus = true;
@@ -1436,7 +1463,7 @@ export class WarDiagram extends WarElement {
     // Options are rendered after the select's own bindings, so its value is
     // applied once they exist.
     const preset = this.shadowRoot?.querySelector<HTMLSelectElement>(
-      'select[aria-label="Zoom preset"]',
+      `select[aria-label="${this.extras.t('toolbar.zoomPreset')}"]`,
     );
     if (preset)
       preset.value = this.zoomPresets.includes(this.viewport.zoom)
@@ -1950,16 +1977,16 @@ export class WarDiagram extends WarElement {
     const total = this.findIds.length;
     const wrap = this.searchWrapAround;
     return html`<div class="find-bar" role="search">
-      <label class="find-label">Find
+      <label class="find-label">${this.extras.t('find.label')}
         <input class="find-input" type="search" .value=${this.findQuery}
           @input=${(e: Event) => this.onFindInput(e)} @keydown=${(e: KeyboardEvent) => this.onFindKeyDown(e)} />
       </label>
-      <span class="find-count" aria-live="polite">${total ? `${this.findIndex + 1} of ${total}` : this.findQuery ? '0 of 0' : ''}</span>
-      <button type="button" class="find-prev" aria-label="Previous match"
+      <span class="find-count" aria-live="polite">${total ? this.extras.t('find.count', { index: this.findIndex + 1, total }) : this.findQuery ? this.extras.t('find.count', { index: 0, total: 0 }) : ''}</span>
+      <button type="button" class="find-prev" aria-label=${this.extras.t('find.previous')}
         ?disabled=${!total || (!wrap && this.findIndex <= 0)} @click=${() => this.findPrevious()}>&uarr;</button>
-      <button type="button" class="find-next" aria-label="Next match"
+      <button type="button" class="find-next" aria-label=${this.extras.t('find.next')}
         ?disabled=${!total || (!wrap && this.findIndex >= total - 1)} @click=${() => this.findNext()}>&darr;</button>
-      <button type="button" class="find-close" aria-label="Close find bar" @click=${() => this.closeFind()}>&times;</button>
+      <button type="button" class="find-close" aria-label=${this.extras.t('find.close')} @click=${() => this.closeFind()}>&times;</button>
     </div>`;
   }
 
@@ -4237,6 +4264,7 @@ export class WarDiagram extends WarElement {
       ? diagramModelToScreen(this.viewport, { x: before.x, y: before.y })
       : undefined;
     this.record();
+    const layoutBefore = new Map(this.model.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
     const positions = layoutDiagram(
       this.model.nodes,
       this.model.connectors,
@@ -4246,6 +4274,7 @@ export class WarDiagram extends WarElement {
       this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
     this.declaredNodes = this.model.nodes;
     this.declaredConnectors = this.model.connectors;
+    this.extras.layoutFrom(layoutBefore);
     this.requestUpdate();
     const mode = options.viewportAfter ?? 'fitAll';
     const after = focusId ? this.model.getNode(focusId) : undefined;
@@ -4956,13 +4985,13 @@ export class WarDiagram extends WarElement {
         <div
           class="toolbar"
           role="toolbar"
-          aria-label="Diagram viewport controls"
+          aria-label=${this.extras.t('toolbar.label')}
           @keydown=${this.onToolbarKeyDown}
           @focusin=${this.onToolbarFocusIn}
         >
           <button
             type="button"
-            aria-label="Zoom out"
+            aria-label=${this.extras.t('toolbar.zoomOut')}
             @click=${() => this.zoomOut()}
           >
             −
@@ -4970,7 +4999,7 @@ export class WarDiagram extends WarElement {
           <input
             class="zoom-value"
             type="number"
-            aria-label="Zoom percentage"
+            aria-label=${this.extras.t('toolbar.zoomPercent')}
             min=${this.minZoom * 100}
             max=${this.maxZoom * 100}
             .value=${String(Math.round(this.viewport.zoom * 100))}
@@ -4980,7 +5009,7 @@ export class WarDiagram extends WarElement {
             >${Math.round(this.viewport.zoom * 100)}%</span
           >
           <select
-            aria-label="Zoom preset"
+            aria-label=${this.extras.t('toolbar.zoomPreset')}
             @change=${(event: Event) => this.onZoomPreset(event)}
           >
             ${
@@ -4992,28 +5021,28 @@ export class WarDiagram extends WarElement {
           </select>
           <button
             type="button"
-            aria-label="Zoom in"
+            aria-label=${this.extras.t('toolbar.zoomIn')}
             @click=${() => this.zoomIn()}
           >
             +
           </button>
           <button
             type="button"
-            aria-label="Fit diagram"
+            aria-label=${this.extras.t('toolbar.fit')}
             @click=${() => this.fitToContent()}
           >
             Fit
           </button>
           <button
             type="button"
-            aria-label="Fit selection"
+            aria-label=${this.extras.t('toolbar.fitSelection')}
             @click=${() => this.fitToSelection()}
           >
             Selection
           </button>
           <button
             type="button"
-            aria-label="Add table"
+            aria-label=${this.extras.t('toolbar.addTable')}
             ?disabled=${this.readOnly}
             aria-disabled=${this.readOnly ? 'true' : nothing}
             @click=${() => this.addTable()}
@@ -5022,7 +5051,7 @@ export class WarDiagram extends WarElement {
           </button>
           <button
             type="button"
-            aria-label="Auto layout"
+            aria-label=${this.extras.t('toolbar.autoLayout')}
             ?disabled=${this.readOnly}
             aria-disabled=${this.readOnly ? 'true' : nothing}
             @click=${() => this.autoLayout()}
@@ -5032,7 +5061,7 @@ export class WarDiagram extends WarElement {
           <label class="tool-check"
             ><input
               type="checkbox"
-              aria-label="Snap to grid"
+              aria-label=${this.extras.t('toolbar.snap')}
               .checked=${this.snapToGrid > 0}
               @change=${(e: Event) => {
                 this.snapToGrid = (e.target as HTMLInputElement).checked
@@ -5043,7 +5072,7 @@ export class WarDiagram extends WarElement {
             Snap</label
           >
           <select
-            aria-label="Export"
+            aria-label=${this.extras.t('toolbar.export')}
             @change=${(e: Event) => {
               const el = e.target as HTMLSelectElement;
               if (el.value)
@@ -5061,13 +5090,13 @@ export class WarDiagram extends WarElement {
             >Import<input
               type="file"
               accept="application/json,.json"
-              aria-label="Import JSON"
+              aria-label=${this.extras.t('toolbar.import')}
               ?disabled=${this.readOnly}
               @change=${(e: Event) => this.onImportFile(e)}
           /></label>
           <button
             type="button"
-            aria-label="Undo"
+            aria-label=${this.extras.t('toolbar.undo')}
             ?disabled=${!this.canUndo || this.readOnly}
             @click=${() => this.undo()}
           >
@@ -5075,7 +5104,7 @@ export class WarDiagram extends WarElement {
           </button>
           <button
             type="button"
-            aria-label="Redo"
+            aria-label=${this.extras.t('toolbar.redo')}
             ?disabled=${!this.canRedo || this.readOnly}
             @click=${() => this.redo()}
           >
@@ -5083,7 +5112,7 @@ export class WarDiagram extends WarElement {
           </button>
           <button
             type="button"
-            aria-label="Back to previous viewport"
+            aria-label=${this.extras.t('toolbar.back')}
             ?disabled=${!this.canNavigateBack}
             @click=${() => this.navigateBack()}
           >
@@ -5091,7 +5120,7 @@ export class WarDiagram extends WarElement {
           </button>
           <button
             type="button"
-            aria-label="Forward to next viewport"
+            aria-label=${this.extras.t('toolbar.forward')}
             ?disabled=${!this.canNavigateForward}
             @click=${() => this.navigateForward()}
           >
@@ -5188,7 +5217,7 @@ export class WarDiagram extends WarElement {
         ${
           this.showMinimap && nodes.length > 0
             ? html`
-                <div class="minimap" role="group" aria-label="Diagram overview">
+                <div class="minimap" role="group" aria-label=${this.extras.t('minimap.label')}>
                   <svg
                     viewBox="0 0 160 96"
                     aria-label="Minimap navigator"
