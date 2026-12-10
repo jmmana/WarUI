@@ -90,6 +90,12 @@ export interface DiagramNode extends DiagramRect {
   /** Texts of the node; see `diagramNodeLabels`. */
   labels?: DiagramNodeLabel[];
   data?: Record<string, DiagramJsonValue>;
+  /** A group frames the nodes whose `parentId` is its id. */
+  isGroup?: boolean;
+  /** Id of the group this node belongs to. */
+  parentId?: string;
+  /** A collapsed group hides its descendants and shrinks to the collapsed size. */
+  collapsed?: boolean;
 }
 
 export interface DiagramEndpoint {

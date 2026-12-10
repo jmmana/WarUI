@@ -145,6 +145,9 @@ type NativeElement = HTMLElement & {
   preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
   showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
   edges?: DiagramConnector[];
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
@@ -255,6 +258,9 @@ export interface WarDiagramProps extends Omit<
   | 'preserveLayoutOnUpdate'
   | 'layout'
   | 'showTypes'
+  | 'groupPadding'
+  | 'showGroupBorder'
+  | 'collapsedSize'
   | 'edges'
   | 'options'
   | 'nodes'
@@ -405,6 +411,9 @@ export interface WarDiagramProps extends Omit<
   preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
   showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
   edges?: DiagramConnector[];
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
@@ -600,6 +609,9 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       preserveLayoutOnUpdate,
       layout,
       showTypes,
+      groupPadding,
+      showGroupBorder,
+      collapsedSize,
       edges,
       options,
       nodes,
@@ -781,6 +793,9 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
       if (layout !== undefined) node.layout = layout;
       if (showTypes !== undefined) node.showTypes = showTypes;
+      if (groupPadding !== undefined) node.groupPadding = groupPadding;
+      if (showGroupBorder !== undefined) node.showGroupBorder = showGroupBorder;
+      if (collapsedSize !== undefined) node.collapsedSize = collapsedSize;
       if (edges !== undefined) node.edges = edges;
       if (options !== undefined) node.options = options;
       if (nodes !== undefined) node.nodes = nodes;

@@ -233,6 +233,30 @@ export {
 export * from './transform.js';
 
 export * from './ports.js';
+export {
+  DIAGRAM_GROUP_HEADER,
+  DIAGRAM_GROUP_PADDING,
+  DIAGRAM_COLLAPSED_SIZE,
+  getDiagramChildren,
+  getDiagramDescendants,
+  getDiagramParent,
+  layoutDiagramGroups,
+  validateDiagramParent,
+  type DiagramGroupIssue,
+  type DiagramGroupLayout,
+  type DiagramGroupOptions,
+} from './groups.js';
+export {
+  DIAGRAM_MAX_EXPORT_PIXELS,
+  DiagramExportError,
+  escapeDiagramXml,
+  namespaceDiagramSvgIds,
+  readDiagramPngDpi,
+  resolveDiagramRasterSize,
+  setDiagramPngDpi,
+  type DiagramRasterOptions,
+  type DiagramRasterSize,
+} from './export.js';
 export * from './animation.js';
 export * from './i18n.js';
 export * from './label-text.js';
