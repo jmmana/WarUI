@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
@@ -61,7 +62,12 @@ const NAMES: Record<string, string> = {
  * @cssprop --war-resi-focus-ring - Focus ring colour.
  */
 /** Properties a `<war-ui-config>` provider can default. */
-const PROVIDED = ['locale', 'theme', 'density', 'respectReducedMotion'] as const;
+const PROVIDED = [
+  'locale',
+  'theme',
+  'density',
+  'respectReducedMotion',
+] as const;
 
 export class WarResizableBox extends WarKitElement {
   static readonly suffix = 'resizable-box';
@@ -253,7 +259,48 @@ export class WarResizableBox extends WarKitElement {
     this.sync();
   }
 
+  private warnedDiagnostics = false;
+
+  /** Accessibility and usage problems of this configuration, as data. */
+  getDiagnostics(): {
+    code: 'no-label' | 'no-bounds' | 'no-keyboard-step';
+    message: string;
+  }[] {
+    const found: ReturnType<WarResizableBox['getDiagnostics']> = [];
+    if (!this.label)
+      found.push({
+        code: 'no-label',
+        message:
+          'set a label so the group has a name that tells it apart from other resizable boxes.',
+      });
+    if (
+      this.activeHandles.length &&
+      this.minWidth === null &&
+      this.maxWidth === null &&
+      this.minHeight === null &&
+      this.maxHeight === null
+    )
+      found.push({
+        code: 'no-bounds',
+        message:
+          'set min and max sizes so the box cannot be resized to nothing or past its container.',
+      });
+    if (this.activeHandles.length && !(this.step > 0))
+      found.push({
+        code: 'no-keyboard-step',
+        message: 'set a positive step so the keyboard can resize the box.',
+      });
+    return found;
+  }
+
   protected override updated(changed: PropertyValues): void {
+    if (!this.warnedDiagnostics && this.hasUpdated) {
+      this.warnedDiagnostics = true;
+      for (const diagnostic of this.getDiagnostics()) {
+        devWarn('war-resizable-box', diagnostic.message);
+        this.send('dev-warning', diagnostic);
+      }
+    }
     super.updated(changed);
     this.toggleAttribute('data-war-resizing', this.resizing);
     this.setAttribute('data-war-variant', this.variant);

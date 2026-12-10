@@ -95,3 +95,23 @@ it('A09-F02 every box shares one stylesheet instance', async () => {
       boxes[0]!.shadowRoot?.querySelectorAll('style').length,
     ).toBeGreaterThan(0);
 });
+
+it('A05-F12 diagnostics name an unlabeled, unbounded box and report them once', async () => {
+  const seen: string[] = [];
+  const box = document.createElement('war-resizable-box');
+  box.addEventListener('war-dev-warning', (event) =>
+    seen.push((event as CustomEvent<{ code: string }>).detail.code),
+  );
+  document.body.append(box);
+  await box.updateComplete;
+  expect(box.getDiagnostics().map((d) => d.code)).toContain('no-label');
+  expect(box.getDiagnostics().map((d) => d.code)).toContain('no-bounds');
+  expect(seen).toContain('no-label');
+  const good = await make(document.body, {
+    label: 'Preview',
+    minWidth: 120,
+    maxWidth: 600,
+  });
+  expect(good.getDiagnostics().map((d) => d.code)).not.toContain('no-label');
+  expect(good.getDiagnostics().map((d) => d.code)).not.toContain('no-bounds');
+});
