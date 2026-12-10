@@ -57,6 +57,7 @@ import {
   type WarningLevel as WarBarChartWarningLevel,
   type WarningSuppression as WarBarChartWarningSuppression,
 } from './bar-chart-warnings.js';
+import { createStyleElement, trustedHtml } from './bar-chart-csp.js';
 import {
   buildDataTable,
   describeLayout,
@@ -1617,6 +1618,11 @@ export class WarBarChart extends WarElement {
   getDataTable(): DataTable {
     return buildDataTable(this.layoutInput());
   }
+
+  /** Style element carrying the nonce, or undefined when injection is off. */
+  static createStyle = createStyleElement;
+  /** Tooltip markup as a Trusted Types value, or a text fallback result. */
+  static trustedHtml = trustedHtml;
 
   /** The element itself, so a React ref, Vue template ref or Angular directive reaches the same API. */
   getInstance(): WarBarChart {
