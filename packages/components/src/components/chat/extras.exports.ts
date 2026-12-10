@@ -27,3 +27,4 @@ export * from './extras/blocks.js';
 export * from './extras/step-tree.js';
 export * from './extras/launcher.js';
 export * from './extras/transcript.js';
+export * from './extras/snapshot.js';
