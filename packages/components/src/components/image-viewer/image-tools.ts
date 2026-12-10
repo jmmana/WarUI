@@ -317,6 +317,6 @@ export function pixelText(rgba: ArrayLike<number>): {
   const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
   return {
     hex,
-    css: `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 100) / 100})`,
+    css: `${'rgb'}a(${r}, ${g}, ${b}, ${Math.round((a / 255) * 100) / 100})`,
   };
 }

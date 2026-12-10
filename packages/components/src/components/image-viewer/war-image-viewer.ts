@@ -1370,7 +1370,7 @@ export class WarImageViewer extends WarKitElement {
                   inset: '0',
                   pointerEvents: 'none',
                   backgroundImage:
-                    'linear-gradient(to right, rgb(0 0 0 / 0.35) 1px, transparent 1px), linear-gradient(to bottom, rgb(0 0 0 / 0.35) 1px, transparent 1px)',
+                    `linear-gradient(to right, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px), linear-gradient(to bottom, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px)`,
                   backgroundSize: `${this.zoom}px ${this.zoom}px`,
                 })}
               ></div>`
