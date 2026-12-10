@@ -49,6 +49,23 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  maxTagCount?: number | undefined;
+  overflowText?: string;
+  tagOverflow?: 'wrap' | 'scroll' | 'collapse';
+  tagVariant?: 'filled' | 'outlined' | 'soft';
+  tagSize?: 'sm' | 'md' | 'lg';
+  tagShape?: 'rounded' | 'pill' | 'square';
+  tagColor?: string;
+  displayMode?: 'tags' | 'text' | 'count';
+  countText?: string;
+  lockedValues?: readonly unknown[];
+  lockedField?: string | undefined;
+  tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  tagColorOf?: ((value: unknown) => string | undefined) | undefined;
+  clearable?: boolean;
+  reorderable?: boolean;
+  collapsibleGroups?: boolean;
+  groupCount?: boolean;
   locale?: string;
 };
 
@@ -73,6 +90,10 @@ type NativeElement = HTMLElement & {
       (war-limit)="handleonLimit($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
+      (war-tag-remove)="handleonTagRemove($event)"
+      (war-tag-click)="handleonTagClick($event)"
+      (war-clear)="handleonClear($event)"
+      (war-reorder)="handleonReorder($event)"
       (focusout)="onTouched()"
     >
     </war-multi-select>
@@ -119,6 +140,27 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly debounce = input<number>();
   readonly loadingText = input<string>();
   readonly errorText = input<string>();
+  readonly maxTagCount = input<number | undefined>();
+  readonly overflowText = input<string>();
+  readonly tagOverflow = input<'wrap' | 'scroll' | 'collapse'>();
+  readonly tagVariant = input<'filled' | 'outlined' | 'soft'>();
+  readonly tagSize = input<'sm' | 'md' | 'lg'>();
+  readonly tagShape = input<'rounded' | 'pill' | 'square'>();
+  readonly tagColor = input<string>();
+  readonly displayMode = input<'tags' | 'text' | 'count'>();
+  readonly countText = input<string>();
+  readonly lockedValues = input<readonly unknown[]>();
+  readonly lockedField = input<string | undefined>();
+  readonly tagTemplate = input<
+    ((value: unknown, label: string) => unknown) | undefined
+  >();
+  readonly tagColorOf = input<
+    ((value: unknown) => string | undefined) | undefined
+  >();
+  readonly clearable = input<boolean>();
+  readonly reorderable = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly groupCount = input<boolean>();
   readonly locale = input<string>();
   readonly create = output<CustomEvent<{ value: string }>>();
   readonly virtualRange =
@@ -135,6 +177,10 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly limit = output<CustomEvent<{ kind: string; limit: number }>>();
   readonly open = output<CustomEvent<void>>();
   readonly close = output<CustomEvent<void>>();
+  readonly tagRemove = output<CustomEvent<{ value: unknown; index: number }>>();
+  readonly tagClick = output<CustomEvent<{ value: unknown; index: number }>>();
+  readonly clear = output<CustomEvent<{ value: unknown[] }>>();
+  readonly reorder = output<CustomEvent<{ from: number; to: number }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -214,6 +260,41 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (loadingText !== undefined) control.loadingText = loadingText;
       const errorText = this.errorText();
       if (errorText !== undefined) control.errorText = errorText;
+      const maxTagCount = this.maxTagCount();
+      if (maxTagCount !== undefined) control.maxTagCount = maxTagCount;
+      const overflowText = this.overflowText();
+      if (overflowText !== undefined) control.overflowText = overflowText;
+      const tagOverflow = this.tagOverflow();
+      if (tagOverflow !== undefined) control.tagOverflow = tagOverflow;
+      const tagVariant = this.tagVariant();
+      if (tagVariant !== undefined) control.tagVariant = tagVariant;
+      const tagSize = this.tagSize();
+      if (tagSize !== undefined) control.tagSize = tagSize;
+      const tagShape = this.tagShape();
+      if (tagShape !== undefined) control.tagShape = tagShape;
+      const tagColor = this.tagColor();
+      if (tagColor !== undefined) control.tagColor = tagColor;
+      const displayMode = this.displayMode();
+      if (displayMode !== undefined) control.displayMode = displayMode;
+      const countText = this.countText();
+      if (countText !== undefined) control.countText = countText;
+      const lockedValues = this.lockedValues();
+      if (lockedValues !== undefined) control.lockedValues = lockedValues;
+      const lockedField = this.lockedField();
+      if (lockedField !== undefined) control.lockedField = lockedField;
+      const tagTemplate = this.tagTemplate();
+      if (tagTemplate !== undefined) control.tagTemplate = tagTemplate;
+      const tagColorOf = this.tagColorOf();
+      if (tagColorOf !== undefined) control.tagColorOf = tagColorOf;
+      const clearable = this.clearable();
+      if (clearable !== undefined) control.clearable = clearable;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const groupCount = this.groupCount();
+      if (groupCount !== undefined) control.groupCount = groupCount;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
     });
@@ -290,5 +371,29 @@ export class WarMultiSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<void>;
 
     this.close.emit(customEvent);
+  }
+
+  protected handleonTagRemove(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown; index: number }>;
+
+    this.tagRemove.emit(customEvent);
+  }
+
+  protected handleonTagClick(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown; index: number }>;
+
+    this.tagClick.emit(customEvent);
+  }
+
+  protected handleonClear(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown[] }>;
+
+    this.clear.emit(customEvent);
+  }
+
+  protected handleonReorder(event: Event): void {
+    const customEvent = event as CustomEvent<{ from: number; to: number }>;
+
+    this.reorder.emit(customEvent);
   }
 }
