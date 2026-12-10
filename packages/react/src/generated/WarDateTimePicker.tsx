@@ -17,12 +17,15 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeAdapter,
+  WarDateTimePickerRangeGranularity,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReselectMode,
+  WarDateTimePickerRetailCalendar,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
@@ -329,6 +332,15 @@ type NativeElement = HTMLElement & {
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
   navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
+    | undefined;
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -685,6 +697,12 @@ export interface WarDateTimePickerProps extends Omit<
   | 'touchDragDelay'
   | 'autoNavigateDelay'
   | 'navigationAnimation'
+  | 'rangeGranularity'
+  | 'customPeriods'
+  | 'retailCalendar'
+  | 'singlePeriod'
+  | 'minPeriods'
+  | 'maxPeriods'
   | 'startName'
   | 'endName'
   | 'keywordTokens'
@@ -1106,6 +1124,15 @@ export interface WarDateTimePickerProps extends Omit<
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
   navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
+    | undefined;
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1527,6 +1554,12 @@ export const WarDateTimePicker = forwardRef<
     touchDragDelay,
     autoNavigateDelay,
     navigationAnimation,
+    rangeGranularity,
+    customPeriods,
+    retailCalendar,
+    singlePeriod,
+    minPeriods,
+    maxPeriods,
     startName,
     endName,
     keywordTokens,
@@ -1954,6 +1987,13 @@ export const WarDateTimePicker = forwardRef<
       node.autoNavigateDelay = autoNavigateDelay;
     if (navigationAnimation !== undefined)
       node.navigationAnimation = navigationAnimation;
+    if (rangeGranularity !== undefined)
+      node.rangeGranularity = rangeGranularity;
+    if (customPeriods !== undefined) node.customPeriods = customPeriods;
+    if (retailCalendar !== undefined) node.retailCalendar = retailCalendar;
+    if (singlePeriod !== undefined) node.singlePeriod = singlePeriod;
+    if (minPeriods !== undefined) node.minPeriods = minPeriods;
+    if (maxPeriods !== undefined) node.maxPeriods = maxPeriods;
     if (startName !== undefined) node.startName = startName;
     if (endName !== undefined) node.endName = endName;
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;

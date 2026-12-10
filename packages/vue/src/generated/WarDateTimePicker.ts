@@ -16,12 +16,15 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeAdapter,
+  WarDateTimePickerRangeGranularity,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReselectMode,
+  WarDateTimePickerRetailCalendar,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
@@ -326,6 +329,15 @@ type NativeElement = HTMLElement & {
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
   navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
+    | undefined;
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1061,6 +1073,26 @@ export const WarDateTimePicker = defineComponent({
     navigationAnimation: {
       type: null as unknown as PropType<'slide' | 'fade' | undefined>,
     },
+    rangeGranularity: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRangeGranularity | undefined
+      >,
+    },
+    customPeriods: {
+      type: null as unknown as PropType<
+        | readonly WarDateTimePickerPeriod[]
+        | ((day: string) => WarDateTimePickerPeriod | undefined)
+        | undefined
+      >,
+    },
+    retailCalendar: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRetailCalendar | undefined
+      >,
+    },
+    singlePeriod: { type: null as unknown as PropType<boolean | undefined> },
+    minPeriods: { type: null as unknown as PropType<number | undefined> },
+    maxPeriods: { type: null as unknown as PropType<number | undefined> },
     startName: { type: null as unknown as PropType<string | undefined> },
     endName: { type: null as unknown as PropType<string | undefined> },
     keywordTokens: {
@@ -1797,6 +1829,16 @@ export const WarDateTimePicker = defineComponent({
           node.autoNavigateDelay = props.autoNavigateDelay;
         if (props.navigationAnimation !== undefined)
           node.navigationAnimation = props.navigationAnimation;
+        if (props.rangeGranularity !== undefined)
+          node.rangeGranularity = props.rangeGranularity;
+        if (props.customPeriods !== undefined)
+          node.customPeriods = props.customPeriods;
+        if (props.retailCalendar !== undefined)
+          node.retailCalendar = props.retailCalendar;
+        if (props.singlePeriod !== undefined)
+          node.singlePeriod = props.singlePeriod;
+        if (props.minPeriods !== undefined) node.minPeriods = props.minPeriods;
+        if (props.maxPeriods !== undefined) node.maxPeriods = props.maxPeriods;
         if (props.startName !== undefined) node.startName = props.startName;
         if (props.endName !== undefined) node.endName = props.endName;
         if (props.keywordTokens !== undefined)

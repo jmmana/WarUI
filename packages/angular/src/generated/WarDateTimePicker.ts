@@ -27,12 +27,15 @@ import type {
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerPeriod,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeAdapter,
+  WarDateTimePickerRangeGranularity,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReselectMode,
+  WarDateTimePickerRetailCalendar,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
@@ -331,6 +334,15 @@ type NativeElement = HTMLElement & {
   touchDragDelay?: number | undefined;
   autoNavigateDelay?: number | null | undefined;
   navigationAnimation?: 'slide' | 'fade' | undefined;
+  rangeGranularity?: WarDateTimePickerRangeGranularity | undefined;
+  customPeriods?:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
+    | undefined;
+  retailCalendar?: WarDateTimePickerRetailCalendar | undefined;
+  singlePeriod?: boolean | undefined;
+  minPeriods?: number | undefined;
+  maxPeriods?: number | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -843,6 +855,20 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly touchDragDelay = input<number | undefined>();
   readonly autoNavigateDelay = input<number | null | undefined>();
   readonly navigationAnimation = input<'slide' | 'fade' | undefined>();
+  readonly rangeGranularity = input<
+    WarDateTimePickerRangeGranularity | undefined
+  >();
+  readonly customPeriods = input<
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
+    | undefined
+  >();
+  readonly retailCalendar = input<
+    WarDateTimePickerRetailCalendar | undefined
+  >();
+  readonly singlePeriod = input<boolean | undefined>();
+  readonly minPeriods = input<number | undefined>();
+  readonly maxPeriods = input<number | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
   readonly keywordTokens = input<
@@ -1571,6 +1597,19 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const navigationAnimation = this.navigationAnimation();
       if (navigationAnimation !== undefined)
         control.navigationAnimation = navigationAnimation;
+      const rangeGranularity = this.rangeGranularity();
+      if (rangeGranularity !== undefined)
+        control.rangeGranularity = rangeGranularity;
+      const customPeriods = this.customPeriods();
+      if (customPeriods !== undefined) control.customPeriods = customPeriods;
+      const retailCalendar = this.retailCalendar();
+      if (retailCalendar !== undefined) control.retailCalendar = retailCalendar;
+      const singlePeriod = this.singlePeriod();
+      if (singlePeriod !== undefined) control.singlePeriod = singlePeriod;
+      const minPeriods = this.minPeriods();
+      if (minPeriods !== undefined) control.minPeriods = minPeriods;
+      const maxPeriods = this.maxPeriods();
+      if (maxPeriods !== undefined) control.maxPeriods = maxPeriods;
       const startName = this.startName();
       if (startName !== undefined) control.startName = startName;
       const endName = this.endName();

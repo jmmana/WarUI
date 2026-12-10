@@ -132,6 +132,9 @@ export type {
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerReselectMode,
+  WarDateTimePickerPeriod,
+  WarDateTimePickerRangeGranularity,
+  WarDateTimePickerRetailCalendar,
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerIncompleteOnClose,
   WarDateTimePickerValueShape,
@@ -149,6 +152,17 @@ import {
   type WarDateTimePickerRangeAdapter,
   type WarDateTimePickerValueShape,
 } from './range-shape.js';
+import {
+  addIsoDays,
+  customPeriod,
+  periodLabel,
+  periodsIn,
+  retailPeriod,
+  snapRange,
+  type WarDateTimePickerPeriod,
+  type WarDateTimePickerRangeGranularity,
+  type WarDateTimePickerRetailCalendar,
+} from './range-granularity.js';
 import { AvailabilityStore } from './availability.js';
 import {
   commandFor,
@@ -725,6 +739,12 @@ export class WarDateTimePicker extends WarElement {
     touchDragDelay: { type: Number, attribute: 'touch-drag-delay' },
     autoNavigateDelay: { type: Number, attribute: 'auto-navigate-delay' },
     navigationAnimation: { attribute: 'navigation-animation' },
+    rangeGranularity: { attribute: 'range-granularity' },
+    customPeriods: { attribute: false },
+    retailCalendar: { attribute: false },
+    singlePeriod: { type: Boolean, attribute: 'single-period' },
+    minPeriods: { type: Number, attribute: 'min-periods' },
+    maxPeriods: { type: Number, attribute: 'max-periods' },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
     keywordTokens: { attribute: false },
@@ -1417,6 +1437,20 @@ export class WarDateTimePicker extends WarElement {
   declare navigationAnimation: 'slide' | 'fade' | undefined;
   private slideKey: string | undefined;
   private slideCount = 0;
+  /** Snaps range ends to whole periods: week, month, quarter, year, custom or retail. */
+  declare rangeGranularity: WarDateTimePickerRangeGranularity | undefined;
+  /** Explicit periods, or a function returning the period of a day, for `custom` granularity. */
+  declare customPeriods:
+    | readonly WarDateTimePickerPeriod[]
+    | ((day: string) => WarDateTimePickerPeriod | undefined)
+    | undefined;
+  /** Period layout for `retail` granularity (4-4-5, 53-week years). */
+  declare retailCalendar: WarDateTimePickerRetailCalendar | undefined;
+  /** One click selects a whole period. */
+  declare singlePeriod: boolean | undefined;
+  /** Fewest and most periods a range may span. */
+  declare minPeriods: number | undefined;
+  declare maxPeriods: number | undefined;
   /** Form field names for the two ends; the range is then submitted as two entries. */
   declare startName: string | undefined;
   declare endName: string | undefined;
@@ -1968,7 +2002,12 @@ export class WarDateTimePicker extends WarElement {
   private writeRange(range: { start: string; end: string }): void {
     const wall = dayWall(range.start) ?? 0;
     this.cursor = dayWall(range.end) ?? wall;
-    if (this.selection === 'range') this.applyRange(range);
+    if (this.selection === 'range')
+      this.applyRange(
+        this.rangeGranularity && this.rangeGranularity !== 'day'
+          ? (snapRange(range, (d) => this.periodOfDay(d)))
+          : range,
+      );
     else {
       const p = wallParts(wall);
       this.api('applyPreset').selectDate(p, 'selection');
@@ -2694,6 +2733,16 @@ export class WarDateTimePicker extends WarElement {
   private rangeText(): string {
     const { start, end } = this.rangeValue ?? EMPTY_RANGE;
     if (!start) return '';
+    const g = this.rangeGranularity;
+    if (g && g !== 'day' && end) {
+      const periods = this.getRangePeriods();
+      const first = periods[0]?.label;
+      const last = periods.at(-1)?.label;
+      if (first && last)
+        return first === last
+          ? first
+          : `${first}${this.rangeSeparator ?? ' – '}${last}`;
+    }
     return `${this.formatDay(start)}${this.rangeSeparator ?? ' – '}${this.formatDay(end)}`;
   }
 
@@ -2736,6 +2785,7 @@ export class WarDateTimePicker extends WarElement {
   ): void {
     const current = this.rangeValue ?? EMPTY_RANGE;
     const day = isoDay(wall);
+    if (this.pickPeriodDay(day, source)) return;
     const reversed = !!current.start && !current.end && day < current.start;
     if (this.allowOpenStart && this.activeEnd === 'end' && !current.start) {
       const open = { start: null, end: day };
@@ -3095,8 +3145,11 @@ export class WarDateTimePicker extends WarElement {
       this.syncForm();
       return;
     }
+    const typed = end && end < a ? { start: end, end: a } : { start: a, end };
     this.applyRange(
-      end && end < a ? { start: end, end: a } : { start: a, end },
+      this.rangeGranularity && this.rangeGranularity !== 'day'
+        ? snapRange(typed, (d) => this.periodOfDay(d))
+        : typed,
     );
   }
 
@@ -3110,6 +3163,95 @@ export class WarDateTimePicker extends WarElement {
       return false;
     }
     this.applyRange(range);
+    return true;
+  }
+
+  /** The period holding a day at the configured granularity; undefined for plain days. */
+  private periodOfDay(day: string): WarDateTimePickerPeriod | undefined {
+    const g = this.rangeGranularity;
+    if (!g || g === 'day') return undefined;
+    if (g === 'custom') {
+      const c = this.customPeriods;
+      return typeof c === 'function' ? c(day) : customPeriod(day, c ?? []);
+    }
+    if (g === 'retail')
+      return this.retailCalendar
+        ? retailPeriod(day, this.retailCalendar)
+        : undefined;
+    if (g === 'year' && this.fiscalYearStartMonth > 1) {
+      const w = wallParts(dayWall(day) ?? 0);
+      const year = w.month >= this.fiscalYearStartMonth ? w.year : w.year - 1;
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const from = `${year}-${pad(this.fiscalYearStartMonth)}-01`;
+      return {
+        start: from,
+        end: addIsoDays(`${year + 1}-${pad(this.fiscalYearStartMonth)}-01`, -1),
+      };
+    }
+    const b = periodBounds(g, dayWall(day) ?? 0, this.periodOptions);
+    return { start: isoDay(b.start), end: isoDay(startOfDay(b.end)) };
+  }
+
+  /** The periods a range covers, with labels. */
+  getRangePeriods(): WarDateTimePickerPeriod[] {
+    const g = this.rangeGranularity ?? 'day';
+    return periodsIn(this.rangeValue ?? EMPTY_RANGE, (d) =>
+      this.periodOfDay(d),
+    ).map((p) => ({
+      ...p,
+      label: periodLabel(g, p, this.formatLocale ?? 'en'),
+    }));
+  }
+
+  /** Picks a day at period granularity; true when it handled the click. */
+  private pickPeriodDay(
+    day: string,
+    source: WarDateTimePickerSelectionSource,
+  ): boolean {
+    const p = this.periodOfDay(day);
+    if (!p) return false;
+    const current = this.rangeValue ?? EMPTY_RANGE;
+    const pending = !!current.start && !current.end && !this.singlePeriod;
+    const first = pending ? this.periodOfDay(current.start!) : undefined;
+    const range =
+      pending && first
+        ? {
+            start: p.start < first.start ? p.start : first.start,
+            end: p.end > first.end ? p.end : first.end,
+          }
+        : this.singlePeriod
+          ? { start: p.start, end: p.end }
+          : { start: p.start, end: null };
+    const count = periodsIn(range, (d) => this.periodOfDay(d)).length;
+    const limits = this.model?.limits;
+    const outside = (d: string): boolean => {
+      const w = dayWall(d) ?? 0;
+      return (
+        dayProblem(w, this.rules()) !== undefined ||
+        (limits?.min !== undefined &&
+          w < startOfDay(this.model!.toWall(limits.min))) ||
+        (limits?.max !== undefined && w > this.model!.toWall(limits.max))
+      );
+    };
+    const problem = [p.start, p.end].some(outside)
+      ? 'disabled-inside'
+      : this.minPeriods !== undefined && range.end && count < this.minPeriods
+        ? 'min-length'
+        : this.maxPeriods !== undefined && range.end && count > this.maxPeriods
+          ? 'max-length'
+          : undefined;
+    if (problem) {
+      this.rangeProblem = problem;
+      this.emit('range-invalid', { reason: problem, day });
+      this.requestUpdate();
+      return true;
+    }
+    const checked = this.vetted(range, source, 'range');
+    if (!checked) return true;
+    this.hoverWall = undefined;
+    this.activeEnd = undefined;
+    this.applyRange(checked.value as WarDateTimePickerRange);
+    if (range.end && (this.closeOnSelect || this.closeOnComplete)) this.hide();
     return true;
   }
 
@@ -3313,6 +3455,13 @@ export class WarDateTimePicker extends WarElement {
       return part ? { part, preview: false } : { preview: false };
     }
     const other = isoDay(this.hoverWall);
+    const hp = this.periodOfDay(other);
+    const fp = this.periodOfDay(start);
+    if (hp && fp) {
+      const low = hp.start < fp.start ? hp.start : fp.start;
+      const high = hp.end > fp.end ? hp.end : fp.end;
+      return { preview: day >= low && day <= high };
+    }
     const [low, high] = other < start ? [other, start] : [start, other];
     if (day === start) return { part: 'start', preview: false };
     return { preview: day >= low && day <= high };
@@ -3886,6 +4035,15 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (
+      changed.has('rangeGranularity') &&
+      this.hasUpdated &&
+      this.selection === 'range' &&
+      this.rangeValue?.start
+    ) {
+      const snapped = snapRange(this.rangeValue, (d) => this.periodOfDay(d));
+      if (!sameRangeValue(snapped, this.rangeValue)) this.applyRange(snapped);
+    }
     if (changed.has('rangeValue') && this.selection === 'range') {
       if (this.internalRange) this.internalRange = false;
       else if (changed.get('rangeValue') !== undefined || this.hasUpdated) {
@@ -5598,6 +5756,28 @@ export class WarDateTimePicker extends WarElement {
       decade: [10, 'year', 40, 'year', 100, 'year'],
     };
     const [h, hu, v, vu, page, pu] = step[view];
+    if (
+      this.selection === 'range' &&
+      view === 'day' &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    ) {
+      const here = this.periodOfDay(isoDay(this.cursor));
+      if (here) {
+        const forward = (event.key === 'ArrowRight') === this.rtlSign() > 0;
+        const next = this.periodOfDay(
+          forward ? addIsoDays(here.end, 1) : addIsoDays(here.start, -1),
+        );
+        if (next) {
+          event.preventDefault();
+          this.cursor = this.clampWall(dayWall(next.start) ?? this.cursor);
+          this.pendingFocus = true;
+          return;
+        }
+      }
+    }
     if (this.shiftExtend && this.selection === 'range' && view === 'day') {
       const delta = (
         { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<

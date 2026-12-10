@@ -244,6 +244,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? TouchDragDelay { get; set; }
     [Parameter] public JsonElement? AutoNavigateDelay { get; set; }
     [Parameter] public string? NavigationAnimation { get; set; }
+    [Parameter] public JsonElement? RangeGranularity { get; set; }
+    [Parameter] public JsonElement? CustomPeriods { get; set; }
+    [Parameter] public JsonElement? RetailCalendar { get; set; }
+    [Parameter] public JsonElement? SinglePeriod { get; set; }
+    [Parameter] public JsonElement? MinPeriods { get; set; }
+    [Parameter] public JsonElement? MaxPeriods { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
     [Parameter] public JsonElement? KeywordTokens { get; set; }
@@ -802,6 +808,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["touchDragDelay"] = TouchDragDelay,
             ["autoNavigateDelay"] = AutoNavigateDelay,
             ["navigationAnimation"] = NavigationAnimation,
+            ["rangeGranularity"] = RangeGranularity,
+            ["customPeriods"] = CustomPeriods,
+            ["retailCalendar"] = RetailCalendar,
+            ["singlePeriod"] = SinglePeriod,
+            ["minPeriods"] = MinPeriods,
+            ["maxPeriods"] = MaxPeriods,
             ["startName"] = StartName,
             ["endName"] = EndName,
             ["keywordTokens"] = KeywordTokens,
