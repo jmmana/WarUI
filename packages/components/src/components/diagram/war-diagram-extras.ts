@@ -1,0 +1,234 @@
+import type { ReactiveController, ReactiveControllerHost } from 'lit';
+import {
+  DiagramAnimationController,
+  DiagramFrameBudget,
+  createMessageResolver,
+  easingToCss,
+  resolveDiagramDirection,
+  type DiagramAnimationClock,
+  type DiagramAnimationConfig,
+  type DiagramAnimationEvent,
+  type DiagramTextDirection,
+  type DiagramTextDirectionOption,
+  type DiagramMessageResolver,
+  type DiagramMessages,
+  type DiagramMotionCategory,
+  type DiagramResolvedAnimation,
+  type DiagramTweenResult,
+  type DiagramTweenValues,
+} from '@warlockcode/warui-core';
+
+/** The pieces of the diagram the extras read and write. */
+export interface DiagramExtrasHost extends ReactiveControllerHost, HTMLElement {
+  animation: DiagramAnimationConfig;
+  locale: string;
+  messages: DiagramMessages;
+  fallbackLocales: readonly string[];
+  showMessageKeys: boolean;
+  textDirection: DiagramTextDirectionOption;
+  model: {
+    nodes: ReadonlyArray<{ id: string; x: number; y: number }>;
+    updateNode(id: string, update: { x?: number; y?: number }): void;
+  };
+  viewport: { x: number; y: number; zoom: number; width: number; height: number };
+  setViewport(viewport: { x: number; y: number; zoom: number; width: number; height: number }): void;
+}
+
+const rafClock = (win: Window | null): DiagramAnimationClock => ({
+  now: () => (win?.performance ?? performance).now(),
+  frame: (cb) => {
+    const id = win?.requestAnimationFrame((t) => cb(t));
+    return () => {
+      if (id !== undefined) win?.cancelAnimationFrame(id);
+    };
+  },
+});
+
+/**
+ * Animation (A22), localisation and direction (A24) for WarDiagram. Kept out
+ * of war-diagram.ts so the large component only carries the hooks.
+ */
+export class DiagramExtras implements ReactiveController {
+  readonly animator: DiagramAnimationController;
+  private readonly budget = new DiagramFrameBudget();
+  private resolver?: DiagramMessageResolver;
+  private resolverKey = '';
+  private lastLocale = '';
+  private media?: MediaQueryList;
+  private readonly onMedia = () => this.animator.setReducedMotion(this.media?.matches ?? false);
+  private readonly missing = new Set<string>();
+  /** Clock for tests and deterministic screenshots. */
+  clock?: DiagramAnimationClock;
+
+  constructor(private readonly host: DiagramExtrasHost) {
+    host.addController(this);
+    this.animator = new DiagramAnimationController({
+      now: () => this.activeClock().now(),
+      frame: (cb) => this.activeClock().frame(cb),
+    });
+    this.animator.on((event) => this.forward(event));
+  }
+
+  private activeClock(): DiagramAnimationClock {
+    return this.clock ?? rafClock(this.host.ownerDocument.defaultView);
+  }
+
+  private forward(event: DiagramAnimationEvent): void {
+    const name =
+      event.type === 'config-change' ? 'animation-config-change' : `animation-${event.type === 'cancel' ? 'cancel' : event.type}`;
+    this.host.dispatchEvent(new CustomEvent(`war-${name}`, { detail: event, bubbles: true, composed: true }));
+  }
+
+  hostConnected(): void {
+    this.media = this.host.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
+    this.media?.addEventListener?.('change', this.onMedia);
+    this.onMedia();
+  }
+
+  hostDisconnected(): void {
+    this.media?.removeEventListener?.('change', this.onMedia);
+    this.animator.finishAll();
+  }
+
+  hostUpdate(): void {
+    this.animator.setConfig(this.host.animation ?? {});
+    this.onMedia();
+  }
+
+  hostUpdated(): void {
+    const host = this.host;
+    const dir = this.getDirection();
+    if (host.getAttribute('dir') !== dir) host.setAttribute('dir', dir);
+    const lang = host.locale || 'en';
+    if (host.getAttribute('lang') !== lang) host.setAttribute('lang', lang);
+    const cfg = this.animator.resolve();
+    host.style.setProperty('--war-diagram-motion-duration', `${cfg.duration}ms`);
+    host.style.setProperty('--war-diagram-motion-easing', easingToCss(this.host.animation?.easing));
+    if (this.lastLocale && this.lastLocale !== host.locale)
+      host.dispatchEvent(
+        new CustomEvent('war-locale-change', {
+          detail: { previous: this.lastLocale, next: host.locale },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    this.lastLocale = host.locale;
+  }
+
+  // Animation API
+
+  /** Reports a frame duration (ms); slow frames degrade animation, fast ones recover it. */
+  reportFrame(ms: number): boolean {
+    const degraded = this.budget.push(ms);
+    this.animator.setDegraded(degraded);
+    return degraded;
+  }
+
+  setAnimationEnabled(enabled: boolean): void {
+    this.host.animation = { ...this.host.animation, enabled };
+    this.animator.setConfig(this.host.animation);
+  }
+
+  isAnimationEnabled(): boolean {
+    return this.animator.isEnabled();
+  }
+
+  getResolvedAnimation(category?: DiagramMotionCategory): DiagramResolvedAnimation {
+    return this.animator.resolve(category);
+  }
+
+  /** Tweens any numeric properties. The promise resolves with how the tween ended. */
+  animate(
+    key: string,
+    from: DiagramTweenValues,
+    to: DiagramTweenValues,
+    onFrame: (values: DiagramTweenValues, progress: number) => void,
+    category?: DiagramMotionCategory,
+  ): Promise<DiagramTweenResult> {
+    return this.animator.tween({ key, from, to, onFrame, category });
+  }
+
+  /** Moves nodes to `targets`, animating from where they are now (layout category). */
+  animateNodes(targets: ReadonlyMap<string, { x: number; y: number }>): Promise<DiagramTweenResult[]> {
+    const host = this.host;
+    return Promise.all(
+      [...targets].map(([id, to]) => {
+        const node = host.model.nodes.find((n) => n.id === id);
+        if (!node) return Promise.resolve({ key: id, outcome: 'skipped', values: to } as DiagramTweenResult);
+        return this.animator.tween({
+          key: `node:${id}`,
+          category: 'layout',
+          from: { x: node.x, y: node.y },
+          to: { x: to.x, y: to.y },
+          onFrame: (v) => {
+            host.model.updateNode(id, { x: v.x, y: v.y });
+            host.requestUpdate();
+          },
+        });
+      }),
+    );
+  }
+
+  /** Called by runLayout: the nodes already sit at the final positions; glide from `before`. */
+  layoutFrom(before: ReadonlyMap<string, { x: number; y: number }>): void {
+    if (!this.animator.isEnabled()) return;
+    const targets = new Map<string, { x: number; y: number }>();
+    for (const n of this.host.model.nodes) {
+      const b = before.get(n.id);
+      if (b && (b.x !== n.x || b.y !== n.y)) {
+        targets.set(n.id, { x: n.x, y: n.y });
+        this.host.model.updateNode(n.id, { x: b.x, y: b.y });
+      }
+    }
+    void this.animateNodes(targets);
+  }
+
+  /** Pan and zoom to `target` with the viewport category easing. */
+  animateViewport(target: { x: number; y: number; zoom: number }): Promise<DiagramTweenResult> {
+    const host = this.host;
+    const v = host.viewport;
+    return this.animator.tween({
+      key: 'viewport',
+      category: 'viewport',
+      from: { x: v.x, y: v.y, zoom: v.zoom },
+      to: target,
+      onFrame: (n) => host.setViewport({ ...host.viewport, x: n.x!, y: n.y!, zoom: n.zoom! }),
+    });
+  }
+
+  // Localisation
+
+  private resolverFor(): DiagramMessageResolver {
+    const h = this.host;
+    const key = JSON.stringify([h.locale, h.messages, h.fallbackLocales, h.showMessageKeys]);
+    if (!this.resolver || key !== this.resolverKey) {
+      this.resolverKey = key;
+      this.resolver = createMessageResolver({
+        locale: h.locale || 'en',
+        overrides: h.messages,
+        fallbackLocales: h.fallbackLocales,
+        showKeys: h.showMessageKeys,
+        onMissing: (info) => {
+          const id = `${info.locale}\u0000${info.key}`;
+          if (this.missing.has(id)) return;
+          this.missing.add(id);
+          h.dispatchEvent(new CustomEvent('war-missing-message', { detail: info, bubbles: true, composed: true }));
+        },
+      });
+    }
+    return this.resolver;
+  }
+
+  /** Resolves a chrome string through the messages dictionary. */
+  t(key: string, params?: Readonly<Record<string, string | number>>): string {
+    return this.resolverFor().t(key, params);
+  }
+
+  setLocale(locale: string): void {
+    this.host.locale = locale;
+  }
+
+  getDirection(): DiagramTextDirection {
+    return resolveDiagramDirection(this.host.textDirection, this.host.locale || 'en');
+  }
+}
