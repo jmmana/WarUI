@@ -122,4 +122,10 @@ export {
   type SizeConstraints,
 } from './dashboard/layout-normalize.js';
 export * from './dashboard/layout-document.js';
-export * from './dashboard/breakpoints.js';
+export {
+  defaultBreakpoints,
+  defineBreakpoints,
+  resolveBreakpoint,
+  createBreakpointTracker,
+  type Breakpoint as DashboardBreakpoint,
+} from './dashboard/breakpoints.js';
