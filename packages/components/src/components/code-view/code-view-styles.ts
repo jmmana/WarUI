@@ -299,6 +299,13 @@ export const codeViewStyles = css`
     min-inline-size: 0;
     min-block-size: 1.75rem;
   }
+  .find-option[aria-pressed='true'] {
+    background: var(--war-color-primary-container);
+    outline: 1px solid var(--war-color-focus-ring);
+  }
+  .find-category {
+    max-inline-size: 7rem;
+  }
   .find-count {
     font-size: var(--war-font-size-xs, 0.75rem);
     white-space: nowrap;
