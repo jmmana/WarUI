@@ -89,6 +89,11 @@
         <output aria-label="Image comparer model">@comparerMoves</output>
     </section>
 
+    <section aria-label="Scatter chart">
+        <WarScatterChart Label="Scores" Data="ScatterData" OnItemClick="PickPoint" />
+        <output aria-label="Scatter chart model">@(scatterPicked ?? "none")</output>
+    </section>
+
     <h2 id="intro">Introduction</h2>
     <p style="min-block-size: 60vh">First section.</p>
     <h2 id="usage">Usage</h2>
@@ -103,6 +108,15 @@
     private const string ComparerAfter = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='120'><rect width='200' height='120' fill='%23e76f51'/></svg>";
     private int comparerMoves;
     private void ComparerChanged(JsonElement detail) => comparerMoves++;
+
+    private static readonly JsonElement ScatterData = Json(new[]
+    {
+        new { label = "Ada", x = 1, y = 40 },
+        new { label = "Bo", x = 2, y = 55 },
+        new { label = "Cy", x = 3, y = 70 },
+    });
+    private string? scatterPicked;
+    private void PickPoint(JsonElement detail) => scatterPicked = detail.GetProperty("key").GetString();
 
     private static readonly JsonElement Fruits = Json(new[]
     {

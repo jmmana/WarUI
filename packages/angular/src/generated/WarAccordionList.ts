@@ -8,6 +8,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarAccordionGuard,
+  WarAccordionPersistence,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   expandMode?: 'single' | 'multiple';
@@ -25,6 +29,14 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  childrenField?: string;
+  hashSync?: boolean;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
 };
 
 @Component({
@@ -66,6 +78,14 @@ export class WarAccordionList {
   readonly footerField = input<string>();
   readonly expandedField = input<string>();
   readonly emptyText = input<string>();
+  readonly childrenField = input<string>();
+  readonly hashSync = input<boolean>();
+  readonly persistKey = input<string>();
+  readonly persistStorage = input<'local' | 'session'>();
+  readonly persistence = input<WarAccordionPersistence | undefined>();
+  readonly guard = input<WarAccordionGuard | undefined>();
+  readonly loading = input<boolean>();
+  readonly skeletonCount = input<number>();
   readonly expandedChange = output<CustomEvent<unknown>>();
   readonly beforeExpand = output<CustomEvent<unknown>>();
   readonly beforeCollapse = output<CustomEvent<unknown>>();
@@ -109,6 +129,22 @@ export class WarAccordionList {
       if (expandedField !== undefined) control.expandedField = expandedField;
       const emptyText = this.emptyText();
       if (emptyText !== undefined) control.emptyText = emptyText;
+      const childrenField = this.childrenField();
+      if (childrenField !== undefined) control.childrenField = childrenField;
+      const hashSync = this.hashSync();
+      if (hashSync !== undefined) control.hashSync = hashSync;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const persistence = this.persistence();
+      if (persistence !== undefined) control.persistence = persistence;
+      const guard = this.guard();
+      if (guard !== undefined) control.guard = guard;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const skeletonCount = this.skeletonCount();
+      if (skeletonCount !== undefined) control.skeletonCount = skeletonCount;
     });
   }
 

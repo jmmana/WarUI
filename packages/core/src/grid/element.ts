@@ -51,6 +51,7 @@ import {
 } from './element-server.js';
 import {
   mountElementSpreadsheet,
+  type WarGridRangeApi,
   type WarGridRangeDetail,
   type WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
@@ -66,6 +67,11 @@ import type {
 import { shiftFormula } from './formula-shift.js';
 import type { ElementPivot, WarGridPivotOptions } from './element-pivot.js';
 import { mountElementA11y } from './element-a11y.js';
+import {
+  mountElementAccess,
+  type ElementAccess,
+  type WarGridAccessOptions,
+} from './element-access.js';
 import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
 import {
   columnGroupsModel,
@@ -73,6 +79,7 @@ import {
   type WarGridColumnGroups,
 } from './element-column-groups.js';
 import { mountElementServerBlocks } from './element-server-blocks.js';
+import { wrapServerData } from './element-server-extras.js';
 import {
   createElementChanges,
   type ElementChanges,
@@ -368,6 +375,17 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   description: string | undefined;
   /** Speaks sort and filter changes in a polite live region. */
   announce: boolean;
+  /** Keyboard model, announcer, forced colors, target size and shortcut help (GRID-A23). */
+  access: WarGridAccessOptions | undefined;
+  /** Speaks a message through the live region set up by `access`. */
+  announceMessage(message: string): void;
+  /** Moves the focus to a cell; row -1 is the header row. Returns false when it is not drawn. */
+  focusCell(row: number, col: number): boolean;
+  getFocusedCell(): { row: number; col: number } | undefined;
+  /** Opens the keyboard shortcut list (needs `access.shortcutHelp`). */
+  showShortcuts(): void;
+  /** The cell range from code (GRID-A12-F05). */
+  readonly rangeApi: WarGridRangeApi | undefined;
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /**
@@ -528,6 +546,9 @@ function createClass(): CustomElementConstructor {
     private captionText: string | undefined;
     private descriptionText: string | undefined;
     private speaks = false;
+    private accessOptions: WarGridAccessOptions | undefined;
+    private accessApi: ElementAccess | undefined;
+    private rangeHandle: WarGridRangeApi | undefined;
     private idField = false;
     private virtualColumns: boolean | { overscan?: number } = false;
     private readonly folded = new Set<string>();
@@ -690,6 +711,33 @@ function createClass(): CustomElementConstructor {
       this.descriptionText = next;
       this.reflect('description', next);
       this.remount();
+    }
+    get access(): WarGridAccessOptions | undefined {
+      return this.accessOptions;
+    }
+    set access(value: WarGridAccessOptions | undefined | null) {
+      if (sameShallow(this.accessOptions, value ?? undefined)) return;
+      this.accessOptions = value ?? undefined;
+      this.remount();
+    }
+    /** The cell range from code; set while `spreadsheet` is on. */
+    get rangeApi(): WarGridRangeApi | undefined {
+      return this.rangeHandle;
+    }
+    /** Speaks a message through the live region set up by `access`. */
+    announceMessage(message: string): void {
+      this.accessApi?.announce(message);
+    }
+    /** Moves the focus to a cell; row -1 is the header row. */
+    focusCell(row: number, col: number): boolean {
+      return this.accessApi?.focusCell(row, col) ?? false;
+    }
+    getFocusedCell(): { row: number; col: number } | undefined {
+      return this.accessApi?.getFocusedCell();
+    }
+    /** Opens the keyboard shortcut list (needs `access.shortcutHelp`). */
+    showShortcuts(): void {
+      this.accessApi?.openHelp();
     }
     get announce(): boolean {
       return this.speaks;
@@ -1414,6 +1462,7 @@ function createClass(): CustomElementConstructor {
         'caption',
         'description',
         'announce',
+        'access',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1708,7 +1757,10 @@ function createClass(): CustomElementConstructor {
     private mountServer(grid: GridApi<Row>, view: GridView<Row>): void {
       let failure: unknown;
       let shown = this.pageAt;
-      const data = this.remoteData!;
+      const extras = wrapServerData(this.remoteData!, view.element, () =>
+        this.activeLocale(),
+      );
+      const data = extras.data;
       const blocks = data.mode === 'infinite' || data.mode === 'window';
       const options = {
         data,
@@ -1750,6 +1802,7 @@ function createClass(): CustomElementConstructor {
       const pager = blocks ? undefined : this.drawPager(view, server.query);
       this.releases.push(() => {
         server.destroy();
+        extras.destroy();
         pager?.drawn.destroy();
         pager?.host.remove();
         this.server = undefined;
@@ -2283,6 +2336,35 @@ function createClass(): CustomElementConstructor {
             named: !!(this.name ?? this.getAttribute('aria-label')),
           }),
         );
+      if (this.accessOptions) {
+        this.accessApi = mountElementAccess(this.accessOptions, {
+          element: this,
+          frame: view.element,
+          gridElement: view.gridElement,
+          grid: grid as unknown as GridApi<object>,
+          locale: () => this.activeLocale(),
+          rtl: () => getComputedStyle(view.gridElement).direction === 'rtl',
+          moveColumn: (from, to, message) => {
+            const ids = grid.getColumns().map((column) => column.id);
+            const all = [...(this.columns ?? [])];
+            const a = all.findIndex((column) => column.id === ids[from]);
+            const b = all.findIndex((column) => column.id === ids[to]);
+            const [moved] = all.splice(a, 1);
+            if (a < 0 || b < 0 || !moved) return;
+            all.splice(b, 0, moved);
+            this.columns = all;
+            queueMicrotask(() => {
+              this.accessApi?.announce(message);
+              this.accessApi?.focusCell(-1, to);
+            });
+          },
+        });
+        const access = this.accessApi;
+        this.releases.push(() => {
+          access.dispose();
+          if (this.accessApi === access) this.accessApi = undefined;
+        });
+      }
       if (this.sheet && !group && !tree && !this.pivoted) this.mountSheet(view);
     }
 
@@ -2352,6 +2434,13 @@ function createClass(): CustomElementConstructor {
               this.writeCell(cell.rowId, cell.columnId, cell.text);
           },
           changed: (range) => this.emit('war-range-change', range),
+          expose: (api) => {
+            this.rangeHandle = api;
+          },
+          columnLabel: (id) =>
+            String(
+              this.definitions().find((item) => item.id === id)?.header ?? id,
+            ),
           summaryText: (range) => {
             const texts = this.texts();
             const number = new Intl.NumberFormat(this.activeLocale(), {

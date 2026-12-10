@@ -172,7 +172,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -219,6 +219,9 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
   clock?: (() => number) | undefined;
 };
 
@@ -393,6 +396,9 @@ export interface WarContextMenuProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+  | 'boundary'
+  | 'safeArea'
+  | 'safeAreaPadding'
   | 'clock'
   | 'onBeforeSelect'
   | 'onActionError'
@@ -555,7 +561,7 @@ export interface WarContextMenuProps extends Omit<
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -602,6 +608,9 @@ export interface WarContextMenuProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
   clock?: (() => number) | undefined;
   onBeforeSelect?: (event: CustomEvent<{ id: string }>) => void;
   onActionError?: (event: CustomEvent<{ id: string; error: string }>) => void;
@@ -805,6 +814,9 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       pseudoLocale,
       writingMode,
       testId,
+      boundary,
+      safeArea,
+      safeAreaPadding,
       clock,
       onBeforeSelect,
       onActionError,
@@ -1019,6 +1031,9 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
+      if (boundary !== undefined) node.boundary = boundary;
+      if (safeArea !== undefined) node.safeArea = safeArea;
+      if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;
       if (clock !== undefined) node.clock = clock;
       const handleonBeforeSelect = (event: Event) => {
         onBeforeSelect?.(event as CustomEvent<{ id: string }>);
