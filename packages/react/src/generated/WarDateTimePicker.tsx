@@ -314,6 +314,10 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
   comparisonAlign?: 'date' | 'weekday' | undefined;
@@ -662,6 +666,10 @@ export interface WarDateTimePickerProps extends Omit<
   | 'popupAnimation'
   | 'modalPopup'
   | 'weekStrip'
+  | 'directionSource'
+  | 'observeDirection'
+  | 'bidiIsolation'
+  | 'inputDir'
   | 'comparison'
   | 'comparisonMode'
   | 'comparisonAlign'
@@ -1077,6 +1085,10 @@ export interface WarDateTimePickerProps extends Omit<
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
   comparisonAlign?: 'date' | 'weekday' | undefined;
@@ -1490,6 +1502,10 @@ export const WarDateTimePicker = forwardRef<
     popupAnimation,
     modalPopup,
     weekStrip,
+    directionSource,
+    observeDirection,
+    bidiIsolation,
+    inputDir,
     comparison,
     comparisonMode,
     comparisonAlign,
@@ -1909,6 +1925,11 @@ export const WarDateTimePicker = forwardRef<
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
     if (weekStrip !== undefined) node.weekStrip = weekStrip;
+    if (directionSource !== undefined) node.directionSource = directionSource;
+    if (observeDirection !== undefined)
+      node.observeDirection = observeDirection;
+    if (bidiIsolation !== undefined) node.bidiIsolation = bidiIsolation;
+    if (inputDir !== undefined) node.inputDir = inputDir;
     if (comparison !== undefined) node.comparison = comparison;
     if (comparisonMode !== undefined) node.comparisonMode = comparisonMode;
     if (comparisonAlign !== undefined) node.comparisonAlign = comparisonAlign;

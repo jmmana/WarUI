@@ -13,6 +13,10 @@ export const extraStyles = css`
     border-radius: 0;
   }
 
+  :host([data-bidi-isolation]) input[part='input'] {
+    unicode-bidi: isolate;
+  }
+
   .cell[data-comparison] {
     background: var(
       --war-comparison-bg,

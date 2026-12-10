@@ -701,6 +701,10 @@ export class WarDateTimePicker extends WarElement {
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
     weekStrip: { type: Boolean, attribute: 'week-strip' },
+    directionSource: { attribute: 'direction-source' },
+    observeDirection: { type: Boolean, attribute: 'observe-direction' },
+    bidiIsolation: { type: Boolean, attribute: 'bidi-isolation' },
+    inputDir: { attribute: 'input-dir' },
     comparison: { type: Boolean },
     comparisonMode: { attribute: 'comparison-mode' },
     comparisonAlign: { attribute: 'comparison-align' },
@@ -1372,6 +1376,13 @@ export class WarDateTimePicker extends WarElement {
   declare modalPopup: boolean | undefined;
   /** Shows only the week holding the cursor; previous and next step seven days. */
   declare weekStrip: boolean | undefined;
+  /** Where the layout direction comes from: the DOM (default) or the locale. */
+  declare directionSource: 'dom' | 'locale' | undefined;
+  /** Re-reads the direction when the document's dir attribute changes. */
+  declare observeDirection: boolean | undefined;
+  /** Isolates the input text so mixed-direction values do not reorder neighbours. */
+  declare bidiIsolation: boolean | undefined;
+  declare inputDir: 'ltr' | 'rtl' | 'auto' | undefined;
   /** Derives a second range to compare the picked range with. */
   declare comparison: boolean | undefined;
   declare comparisonMode:
@@ -3587,6 +3598,8 @@ export class WarDateTimePicker extends WarElement {
     super.disconnectedCallback();
     this.scrollCleanup?.();
     this.scrollCleanup = undefined;
+    this.dirObserver?.disconnect();
+    this.dirObserver = undefined;
     this.back.sync(false);
     clearTimeout(this.rolloverTimer);
     this.mediaQuery?.removeEventListener('change', this.onMedia);
@@ -3948,6 +3961,8 @@ export class WarDateTimePicker extends WarElement {
     this.syncScrollPolicy();
     this.syncPopupBox();
     this.reportComparison();
+    this.syncDirectionObserver();
+    this.toggleAttribute('data-bidi-isolation', !!this.bidiIsolation);
     this.reportOpen();
     if (this.pendingSegmentFocus) {
       this.pendingSegmentFocus = false;
@@ -5557,6 +5572,51 @@ export class WarDateTimePicker extends WarElement {
       );
   };
 
+  protected override get direction(): 'ltr' | 'rtl' {
+    if (this.directionSource === 'locale') {
+      const lang = (this.formatLocale ?? 'en').split('-')[0]!.toLowerCase();
+      return ['ar', 'he', 'fa', 'ur', 'ps', 'yi', 'dv'].includes(lang)
+        ? 'rtl'
+        : 'ltr';
+    }
+    const attr = this.closest('[dir]')?.getAttribute('dir');
+    return attr === 'rtl' || attr === 'ltr' ? attr : super.direction;
+  }
+
+  /** The direction the picker lays out in right now. */
+  getResolvedDirection(): 'ltr' | 'rtl' {
+    return this.direction;
+  }
+
+  private dirObserver: MutationObserver | undefined;
+  private lastDirection: string | undefined;
+
+  private syncDirectionObserver(): void {
+    if (!this.observeDirection) {
+      this.dirObserver?.disconnect();
+      this.dirObserver = undefined;
+      return;
+    }
+    if (this.dirObserver) return;
+    this.lastDirection = this.direction;
+    this.dirObserver = new MutationObserver(() => {
+      const now = this.direction;
+      if (now === this.lastDirection) return;
+      this.lastDirection = now;
+      this.emit('direction-change', { direction: now });
+      this.requestUpdate();
+    });
+    const doc = this.ownerDocument.documentElement;
+    this.dirObserver.observe(doc, {
+      attributes: true,
+      attributeFilter: ['dir'],
+    });
+    this.dirObserver.observe(this, {
+      attributes: true,
+      attributeFilter: ['dir'],
+    });
+  }
+
   private rtlSign(): number {
     return this.direction === 'rtl' ? -1 : 1;
   }
@@ -7142,6 +7202,7 @@ export class WarDateTimePicker extends WarElement {
                 aria-required=${ifDefined(this.required ? 'true' : undefined)}
                 aria-haspopup=${ifDefined(popup ? 'dialog' : undefined)}
                 autocomplete=${this.autocomplete}
+                dir=${ifDefined(this.inputDir)}
                 inputmode=${ifDefined(this.pickerOnly ? 'none' : this.inputModeHint)}
                 enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
                 aria-describedby=${ifDefined(describedBy)}

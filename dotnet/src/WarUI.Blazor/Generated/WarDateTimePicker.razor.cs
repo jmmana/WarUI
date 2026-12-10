@@ -236,6 +236,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
     [Parameter] public JsonElement? WeekStrip { get; set; }
+    [Parameter] public string? DirectionSource { get; set; }
+    [Parameter] public JsonElement? ObserveDirection { get; set; }
+    [Parameter] public JsonElement? BidiIsolation { get; set; }
+    [Parameter] public string? InputDir { get; set; }
     [Parameter] public JsonElement? Comparison { get; set; }
     [Parameter] public string? ComparisonMode { get; set; }
     [Parameter] public string? ComparisonAlign { get; set; }
@@ -513,6 +517,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["direction-source"] = DirectionSource,
+        ["input-dir"] = InputDir,
         ["comparison-mode"] = ComparisonMode,
         ["comparison-align"] = ComparisonAlign,
         ["comparison-label"] = ComparisonLabel,
@@ -793,6 +799,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
             ["weekStrip"] = WeekStrip,
+            ["directionSource"] = DirectionSource,
+            ["observeDirection"] = ObserveDirection,
+            ["bidiIsolation"] = BidiIsolation,
+            ["inputDir"] = InputDir,
             ["comparison"] = Comparison,
             ["comparisonMode"] = ComparisonMode,
             ["comparisonAlign"] = ComparisonAlign,

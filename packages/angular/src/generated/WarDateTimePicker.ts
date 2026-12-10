@@ -316,6 +316,10 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
   comparisonAlign?: 'date' | 'weekday' | undefined;
@@ -814,6 +818,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
   readonly weekStrip = input<boolean | undefined>();
+  readonly directionSource = input<'dom' | 'locale' | undefined>();
+  readonly observeDirection = input<boolean | undefined>();
+  readonly bidiIsolation = input<boolean | undefined>();
+  readonly inputDir = input<'ltr' | 'rtl' | 'auto' | undefined>();
   readonly comparison = input<boolean | undefined>();
   readonly comparisonMode = input<
     'previousPeriod' | 'previousYear' | 'custom' | undefined
@@ -1522,6 +1530,16 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
       const weekStrip = this.weekStrip();
       if (weekStrip !== undefined) control.weekStrip = weekStrip;
+      const directionSource = this.directionSource();
+      if (directionSource !== undefined)
+        control.directionSource = directionSource;
+      const observeDirection = this.observeDirection();
+      if (observeDirection !== undefined)
+        control.observeDirection = observeDirection;
+      const bidiIsolation = this.bidiIsolation();
+      if (bidiIsolation !== undefined) control.bidiIsolation = bidiIsolation;
+      const inputDir = this.inputDir();
+      if (inputDir !== undefined) control.inputDir = inputDir;
       const comparison = this.comparison();
       if (comparison !== undefined) control.comparison = comparison;
       const comparisonMode = this.comparisonMode();

@@ -311,6 +311,10 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   comparison?: boolean | undefined;
   comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
   comparisonAlign?: 'date' | 'weekday' | undefined;
@@ -1010,6 +1014,16 @@ export const WarDateTimePicker = defineComponent({
     },
     modalPopup: { type: null as unknown as PropType<boolean | undefined> },
     weekStrip: { type: null as unknown as PropType<boolean | undefined> },
+    directionSource: {
+      type: null as unknown as PropType<'dom' | 'locale' | undefined>,
+    },
+    observeDirection: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    bidiIsolation: { type: null as unknown as PropType<boolean | undefined> },
+    inputDir: {
+      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
+    },
     comparison: { type: null as unknown as PropType<boolean | undefined> },
     comparisonMode: {
       type: null as unknown as PropType<
@@ -1731,6 +1745,13 @@ export const WarDateTimePicker = defineComponent({
           node.popupAnimation = props.popupAnimation;
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
         if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
+        if (props.directionSource !== undefined)
+          node.directionSource = props.directionSource;
+        if (props.observeDirection !== undefined)
+          node.observeDirection = props.observeDirection;
+        if (props.bidiIsolation !== undefined)
+          node.bidiIsolation = props.bidiIsolation;
+        if (props.inputDir !== undefined) node.inputDir = props.inputDir;
         if (props.comparison !== undefined) node.comparison = props.comparison;
         if (props.comparisonMode !== undefined)
           node.comparisonMode = props.comparisonMode;
