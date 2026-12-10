@@ -34,6 +34,14 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? IconDecorative { get; set; }
     [Parameter] public string? FooterAlign { get; set; }
     [Parameter] public bool? ShowFooterDivider { get; set; }
+    [Parameter] public JsonElement? Mount { get; set; }
+    [Parameter] public string? ContentHtml { get; set; }
+    [Parameter] public JsonElement? Loader { get; set; }
+    [Parameter] public JsonElement? RenderContent { get; set; }
+    [Parameter] public JsonElement? Template { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public JsonElement? LoadState { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAccordionItemToggle { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? TitleContent { get; set; }
@@ -62,6 +70,9 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["icon-decorative"] = IconDecorative,
         ["footer-align"] = FooterAlign,
         ["show-footer-divider"] = ShowFooterDivider,
+        ["content-html"] = ContentHtml,
+        ["loading-delay"] = LoadingDelay,
+        ["pending"] = Pending,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -96,6 +107,14 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["iconDecorative"] = IconDecorative,
             ["footerAlign"] = FooterAlign,
             ["showFooterDivider"] = ShowFooterDivider,
+            ["mount"] = Mount,
+            ["contentHtml"] = ContentHtml,
+            ["loader"] = Loader,
+            ["renderContent"] = RenderContent,
+            ["template"] = Template,
+            ["loadingDelay"] = LoadingDelay,
+            ["pending"] = Pending,
+            ["loadState"] = LoadState,
         });
     }
 

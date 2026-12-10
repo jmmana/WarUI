@@ -79,3 +79,4 @@ export {
   serializeBarChart,
   whenRendered,
 } from './bar-chart-testing.js';
+export type { WarBarChartCoerce } from './bar-chart-data.js';
