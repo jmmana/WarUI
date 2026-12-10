@@ -103,6 +103,10 @@ type NativeElement = HTMLElement & {
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  defaultOpen?: boolean;
+  ssrRenderPopup?: boolean;
+  preserveEarlyInput?: boolean;
+  getOptionId?: ((item: unknown, index: number) => string) | undefined;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -205,6 +209,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   highlight?: boolean;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -380,6 +385,12 @@ export class WarComboBox implements ControlValueAccessor {
   readonly plugins = input<readonly WarComboBoxPlugin[]>();
   readonly devtools = input<boolean>();
   readonly debugLabel = input<string>();
+  readonly defaultOpen = input<boolean>();
+  readonly ssrRenderPopup = input<boolean>();
+  readonly preserveEarlyInput = input<boolean>();
+  readonly getOptionId = input<
+    ((item: unknown, index: number) => string) | undefined
+  >();
   readonly popupMode = input<'popover' | 'bottomSheet'>();
   readonly sheetSnapPoints = input<readonly number[]>();
   readonly sheetInitialSnap = input<number>();
@@ -494,6 +505,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly debounce = input<number>();
   readonly highlight = input<boolean>();
   readonly virtualScroll = input<boolean>();
+  readonly idPrefix = input<string>();
   readonly itemHeight = input<number>();
   readonly listHeight = input<number>();
   readonly overscan = input<number>();
@@ -719,6 +731,15 @@ export class WarComboBox implements ControlValueAccessor {
       if (devtools !== undefined) control.devtools = devtools;
       const debugLabel = this.debugLabel();
       if (debugLabel !== undefined) control.debugLabel = debugLabel;
+      const defaultOpen = this.defaultOpen();
+      if (defaultOpen !== undefined) control.defaultOpen = defaultOpen;
+      const ssrRenderPopup = this.ssrRenderPopup();
+      if (ssrRenderPopup !== undefined) control.ssrRenderPopup = ssrRenderPopup;
+      const preserveEarlyInput = this.preserveEarlyInput();
+      if (preserveEarlyInput !== undefined)
+        control.preserveEarlyInput = preserveEarlyInput;
+      const getOptionId = this.getOptionId();
+      if (getOptionId !== undefined) control.getOptionId = getOptionId;
       const popupMode = this.popupMode();
       if (popupMode !== undefined) control.popupMode = popupMode;
       const sheetSnapPoints = this.sheetSnapPoints();
@@ -923,6 +944,8 @@ export class WarComboBox implements ControlValueAccessor {
       if (highlight !== undefined) control.highlight = highlight;
       const virtualScroll = this.virtualScroll();
       if (virtualScroll !== undefined) control.virtualScroll = virtualScroll;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
       const itemHeight = this.itemHeight();
       if (itemHeight !== undefined) control.itemHeight = itemHeight;
       const listHeight = this.listHeight();

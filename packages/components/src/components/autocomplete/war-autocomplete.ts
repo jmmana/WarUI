@@ -24,6 +24,13 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
+const prefixed = new Map<string, number>();
+
+/** Restarts the id counters, for example before rendering a page on the server. */
+export function resetAutocompleteIds(): void {
+  nextId = 0;
+  prefixed.clear();
+}
 
 /**
  * Text field with a filtered list of suggestions (WAI-ARIA combobox with a listbox popup).
@@ -142,6 +149,7 @@ export class WarAutocomplete extends WarElement {
     debounce: { type: Number },
     highlight: { type: Boolean },
     virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
+    idPrefix: { attribute: 'id-prefix' },
     itemHeight: { type: Number, attribute: 'item-height' },
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
@@ -363,6 +371,8 @@ export class WarAutocomplete extends WarElement {
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
   declare virtualScroll: boolean;
+  /** Prefix for generated ids (listbox, options, groups). */
+  declare idPrefix: string;
   declare itemHeight: number;
   declare listHeight: number;
   declare overscan: number;
@@ -413,7 +423,28 @@ export class WarAutocomplete extends WarElement {
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
-  protected readonly uid = `war-autocomplete-${++nextId}`;
+  private readonly serial = ++nextId;
+  private idCache: { key: string; value: string } | undefined;
+
+  /** Base of every generated id: the element's `id`, else `idPrefix`-n, else a serial. */
+  protected get uid(): string {
+    const key = `${this.id}|${this.idPrefix}`;
+    if (this.idCache?.key === key) return this.idCache.value;
+    let value: string;
+    if (this.id) value = this.id;
+    else if (this.idPrefix) {
+      const n = (prefixed.get(this.idPrefix) ?? 0) + 1;
+      prefixed.set(this.idPrefix, n);
+      value = `${this.idPrefix}-${n}`;
+    } else value = `war-autocomplete-${this.serial}`;
+    this.idCache = { key, value };
+    return value;
+  }
+
+  /** The DOM id of an option. Subclasses may derive it from the option's key. */
+  protected optionDomId(option: OptionItem<unknown>): string {
+    return `${this.uid}-opt-${option.id}`;
+  }
   protected optionModel = new OptionModel<unknown>([]);
   protected engine = new SearchEngine<unknown>(this.optionModel);
   protected results: readonly OptionItem<unknown>[] = [];
@@ -455,6 +486,7 @@ export class WarAutocomplete extends WarElement {
     this.debounce = 250;
     this.highlight = false;
     this.virtualScroll = false;
+    this.idPrefix = '';
     this.itemHeight = 32;
     this.listHeight = 320;
     this.overscan = 5;
@@ -845,7 +877,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Id the input points to with `aria-activedescendant`. */
   protected activeDescendant(active: OptionItem<unknown>): string {
-    return `${this.uid}-opt-${active.id}`;
+    return this.optionDomId(active);
   }
 
   /** Lets a subclass draw the rows itself (tree, grid). `undefined` keeps the default. */
@@ -1303,7 +1335,7 @@ export class WarAutocomplete extends WarElement {
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
       part=${`${isActive ? 'option option-active' : 'option'}${this.optionParts(option)}`}
       role="option"
-      id="${this.uid}-opt-${option.id}"
+      id=${this.optionDomId(option)}
       title=${ifDefined(this.truncate ? option.label : undefined)}
       aria-selected=${String(this.isSelected(option))}
       aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}

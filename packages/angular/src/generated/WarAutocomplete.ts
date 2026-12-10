@@ -39,6 +39,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   highlight?: boolean;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -133,6 +134,7 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly debounce = input<number>();
   readonly highlight = input<boolean>();
   readonly virtualScroll = input<boolean>();
+  readonly idPrefix = input<string>();
   readonly itemHeight = input<number>();
   readonly listHeight = input<number>();
   readonly overscan = input<number>();
@@ -242,6 +244,8 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (highlight !== undefined) control.highlight = highlight;
       const virtualScroll = this.virtualScroll();
       if (virtualScroll !== undefined) control.virtualScroll = virtualScroll;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
       const itemHeight = this.itemHeight();
       if (itemHeight !== undefined) control.itemHeight = itemHeight;
       const listHeight = this.listHeight();

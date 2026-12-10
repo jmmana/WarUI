@@ -103,6 +103,10 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public bool? Devtools { get; set; }
     [Parameter] public string? DebugLabel { get; set; }
+    [Parameter] public bool? DefaultOpen { get; set; }
+    [Parameter] public bool? SsrRenderPopup { get; set; }
+    [Parameter] public bool? PreserveEarlyInput { get; set; }
+    [Parameter] public JsonElement? GetOptionId { get; set; }
     [Parameter] public string? PopupMode { get; set; }
     [Parameter] public JsonElement? SheetSnapPoints { get; set; }
     [Parameter] public double? SheetInitialSnap { get; set; }
@@ -197,6 +201,7 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public bool? Highlight { get; set; }
     [Parameter] public bool? VirtualScroll { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
     [Parameter] public double? ListHeight { get; set; }
     [Parameter] public double? Overscan { get; set; }
@@ -310,6 +315,9 @@ public partial class WarComboBox : IAsyncDisposable
         ["mobile-breakpoint"] = MobileBreakpoint,
         ["devtools"] = Devtools,
         ["debug-label"] = DebugLabel,
+        ["default-open"] = DefaultOpen,
+        ["ssr-render-popup"] = SsrRenderPopup,
+        ["preserve-early-input"] = PreserveEarlyInput,
         ["popup-mode"] = PopupMode,
         ["sheet-initial-snap"] = SheetInitialSnap,
         ["sheet-dismiss-on-swipe"] = SheetDismissOnSwipe,
@@ -385,6 +393,7 @@ public partial class WarComboBox : IAsyncDisposable
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
         ["virtual-scroll"] = VirtualScroll,
+        ["id-prefix"] = IdPrefix,
         ["item-height"] = ItemHeight,
         ["list-height"] = ListHeight,
         ["overscan"] = Overscan,
@@ -525,6 +534,10 @@ public partial class WarComboBox : IAsyncDisposable
             ["plugins"] = Plugins,
             ["devtools"] = Devtools,
             ["debugLabel"] = DebugLabel,
+            ["defaultOpen"] = DefaultOpen,
+            ["ssrRenderPopup"] = SsrRenderPopup,
+            ["preserveEarlyInput"] = PreserveEarlyInput,
+            ["getOptionId"] = GetOptionId,
             ["popupMode"] = PopupMode,
             ["sheetSnapPoints"] = SheetSnapPoints,
             ["sheetInitialSnap"] = SheetInitialSnap,
@@ -619,6 +632,7 @@ public partial class WarComboBox : IAsyncDisposable
             ["debounce"] = Debounce,
             ["highlight"] = Highlight,
             ["virtualScroll"] = VirtualScroll,
+            ["idPrefix"] = IdPrefix,
             ["itemHeight"] = ItemHeight,
             ["listHeight"] = ListHeight,
             ["overscan"] = Overscan,

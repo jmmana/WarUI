@@ -14,6 +14,8 @@ export interface SsrFixture {
 
 /** Lazy so that the hydration support can load before any Lit element. */
 export const ssrModules: Record<string, () => Promise<unknown>> = {
+  'combo-box': () =>
+    import('@warlockcode/warui/components/combo-box/war-combo-box'),
   'bottom-sheet': () =>
     import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet'),
   'alert-dialog': () =>
@@ -85,7 +87,17 @@ const carousel = (attributes: Record<string, string>): SsrFixture => ({
   properties: { items: products, slidesPerView: 3 },
 });
 
+const sizes = ['Small', 'Medium', 'Large'];
+const combo = (extra: Record<string, string> = {}): SsrFixture => ({
+  tag: 'war-combo-box',
+  component: 'combo-box',
+  attributes: { label: 'Size', name: 'size', 'test-id': 'size', ...extra },
+  properties: { options: sizes, value: 'Medium' },
+});
+
 const base = {
+  'combo-box': combo(),
+  'combo-box-open': combo({ 'default-open': '', 'ssr-render-popup': '' }),
   'bottom-sheet': sheet(false),
   'bottom-sheet-open': sheet(true),
   'alert-dialog': alert(false),

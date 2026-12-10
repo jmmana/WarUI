@@ -98,6 +98,10 @@ type NativeElement = HTMLElement & {
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  defaultOpen?: boolean;
+  ssrRenderPopup?: boolean;
+  preserveEarlyInput?: boolean;
+  getOptionId?: ((item: unknown, index: number) => string) | undefined;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -200,6 +204,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   highlight?: boolean;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -419,6 +424,14 @@ export const WarComboBox = defineComponent({
     },
     devtools: { type: Boolean, default: undefined },
     debugLabel: String,
+    defaultOpen: { type: Boolean, default: undefined },
+    ssrRenderPopup: { type: Boolean, default: undefined },
+    preserveEarlyInput: { type: Boolean, default: undefined },
+    getOptionId: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => string) | undefined
+      >,
+    },
     popupMode: { type: null as unknown as PropType<'popover' | 'bottomSheet'> },
     sheetSnapPoints: { type: null as unknown as PropType<readonly number[]> },
     sheetInitialSnap: Number,
@@ -576,6 +589,7 @@ export const WarComboBox = defineComponent({
     debounce: Number,
     highlight: { type: Boolean, default: undefined },
     virtualScroll: { type: Boolean, default: undefined },
+    idPrefix: String,
     itemHeight: Number,
     listHeight: Number,
     overscan: Number,
@@ -789,6 +803,14 @@ export const WarComboBox = defineComponent({
         if (props.plugins !== undefined) node.plugins = props.plugins;
         if (props.devtools !== undefined) node.devtools = props.devtools;
         if (props.debugLabel !== undefined) node.debugLabel = props.debugLabel;
+        if (props.defaultOpen !== undefined)
+          node.defaultOpen = props.defaultOpen;
+        if (props.ssrRenderPopup !== undefined)
+          node.ssrRenderPopup = props.ssrRenderPopup;
+        if (props.preserveEarlyInput !== undefined)
+          node.preserveEarlyInput = props.preserveEarlyInput;
+        if (props.getOptionId !== undefined)
+          node.getOptionId = props.getOptionId;
         if (props.popupMode !== undefined) node.popupMode = props.popupMode;
         if (props.sheetSnapPoints !== undefined)
           node.sheetSnapPoints = props.sheetSnapPoints;
@@ -934,6 +956,7 @@ export const WarComboBox = defineComponent({
         if (props.highlight !== undefined) node.highlight = props.highlight;
         if (props.virtualScroll !== undefined)
           node.virtualScroll = props.virtualScroll;
+        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
         if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
         if (props.listHeight !== undefined) node.listHeight = props.listHeight;
         if (props.overscan !== undefined) node.overscan = props.overscan;

@@ -313,6 +313,10 @@ export class WarComboBox extends WarAutocomplete {
     plugins: { attribute: false },
     devtools: { type: Boolean },
     debugLabel: { attribute: 'debug-label' },
+    getOptionId: { attribute: false },
+    defaultOpen: { type: Boolean, attribute: 'default-open' },
+    ssrRenderPopup: { type: Boolean, attribute: 'ssr-render-popup' },
+    preserveEarlyInput: { type: Boolean, attribute: 'preserve-early-input' },
     popupMode: { attribute: 'popup-mode', reflect: true },
     sheetSnapPoints: { attribute: false },
     sheetInitialSnap: { type: Number, attribute: 'sheet-initial-snap' },
@@ -485,6 +489,14 @@ export class WarComboBox extends WarAutocomplete {
   /** Records events, reducer diffs and middleware traces locally for `inspect()`. */
   declare devtools: boolean;
   declare debugLabel: string;
+  /** Opens the popup when the element first renders. */
+  declare defaultOpen: boolean;
+  /** Includes the open popup in server output when `defaultOpen` is set. */
+  declare ssrRenderPopup: boolean;
+  /** Keeps text typed into the server-rendered input before hydration. */
+  declare preserveEarlyInput: boolean;
+  /** Builds the DOM id of an option from its data, for stable ids across renders. */
+  declare getOptionId: ((item: unknown, index: number) => string) | undefined;
   /** `popover` (default) or `bottomSheet`: a draggable sheet for touch devices. */
   declare popupMode: 'popover' | 'bottomSheet';
   /** Heights the sheet snaps to, as fractions of the viewport. */
@@ -701,6 +713,10 @@ export class WarComboBox extends WarAutocomplete {
     this.plugins = [];
     this.devtools = false;
     this.debugLabel = '';
+    this.getOptionId = undefined;
+    this.defaultOpen = false;
+    this.ssrRenderPopup = false;
+    this.preserveEarlyInput = true;
     this.popupMode = 'popover';
     this.sheetSnapPoints = [0.5, 0.95];
     this.sheetInitialSnap = 0.5;
@@ -854,7 +870,13 @@ export class WarComboBox extends WarAutocomplete {
     return this.clearIcon;
   }
 
+  /** True while rendering on a server: there is no window to read. */
+  private get serving(): boolean {
+    return !this.ownerDocument?.defaultView;
+  }
+
   protected override get listMounted(): boolean {
+    if (this.serving && !this.ssrRenderPopup) return false;
     return !this.lazy || this.open;
   }
 
@@ -998,6 +1020,12 @@ export class WarComboBox extends WarAutocomplete {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('plugins')) this.installPlugins();
+    if (
+      !this.hasUpdated &&
+      this.defaultOpen &&
+      (!this.serving || this.ssrRenderPopup)
+    )
+      this.open = true;
     if (this.treeMode) {
       if (this.treeDirty) {
         this.treeDirty = false;
@@ -1549,7 +1577,7 @@ export class WarComboBox extends WarAutocomplete {
       return html`<div
         part=${`option${isActive ? ' option-active' : ''}${row.matched ? ' option-matched' : ''}`}
         role="treeitem"
-        id="${this.uid}-opt-${option.id}"
+        id=${this.optionDomId(option)}
         aria-level=${row.depth + 1}
         aria-setsize=${siblings.length}
         aria-posinset=${siblings.indexOf(row.node) + 1}
@@ -1598,6 +1626,12 @@ export class WarComboBox extends WarAutocomplete {
     return this.columns?.length ?? 0;
   }
 
+  protected override optionDomId(option: OptionItem<unknown>): string {
+    if (!this.getOptionId) return super.optionDomId(option);
+    const at = this.optionModel.options.indexOf(option);
+    return `${this.uid}-opt-${this.getOptionId(option.item, at).replace(/[^\w-]+/g, '_')}`;
+  }
+
   protected override activeDescendant(active: OptionItem<unknown>): string {
     const base = super.activeDescendant(active);
     return this.gridMode ? `${base}-c${this.activeCell}` : base;
@@ -1610,7 +1644,7 @@ export class WarComboBox extends WarAutocomplete {
     const columns = this.columns ?? [];
     return results.map((option) => {
       const isActive = active?.id === option.id;
-      const rowId = `${this.uid}-opt-${option.id}`;
+      const rowId = this.optionDomId(option);
       return html`<div
         part=${isActive ? 'option option-active' : 'option'}
         role="row"
@@ -2762,7 +2796,38 @@ export class WarComboBox extends WarAutocomplete {
     if (this.open && this.restoreScroll) list.scrollTop = this.lastScroll;
   }
 
+  private early: { text: string; focused: boolean } | undefined;
+
+  override connectedCallback(): void {
+    if (!this.serving && this.preserveEarlyInput && !this.hasUpdated) {
+      const input =
+        this.shadowRoot?.querySelector<HTMLInputElement>('[part=input]');
+      if (input)
+        this.early = {
+          text: input.value,
+          focused: this.shadowRoot?.activeElement === input,
+        };
+    }
+    super.connectedCallback();
+  }
+
+  private foldEarlyInput(): void {
+    const early = this.early;
+    if (!early) return;
+    this.early = undefined;
+    const typed = early.text !== this.inputValue && early.text !== '';
+    if (typed) {
+      this.typed = true;
+      this.model.setInputValue(early.text, { emitEvent: false });
+      this.setOpen(true);
+      this.requestUpdate();
+    }
+    if (early.focused) this.input?.focus();
+    this.emit('hydrated', { preserved: typed ? early.text : '' });
+  }
+
   protected override firstUpdated(): void {
+    this.foldEarlyInput();
     this.renderRoot.addEventListener(
       'scroll',
       (event) => {

@@ -36,6 +36,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   highlight?: boolean;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -103,6 +104,7 @@ export interface WarAutocompleteProps extends Omit<
   | 'debounce'
   | 'highlight'
   | 'virtualScroll'
+  | 'idPrefix'
   | 'itemHeight'
   | 'listHeight'
   | 'overscan'
@@ -174,6 +176,7 @@ export interface WarAutocompleteProps extends Omit<
   debounce?: number;
   highlight?: boolean;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -253,6 +256,7 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       debounce,
       highlight,
       virtualScroll,
+      idPrefix,
       itemHeight,
       listHeight,
       overscan,
@@ -334,6 +338,7 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (debounce !== undefined) node.debounce = debounce;
       if (highlight !== undefined) node.highlight = highlight;
       if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
       if (itemHeight !== undefined) node.itemHeight = itemHeight;
       if (listHeight !== undefined) node.listHeight = listHeight;
       if (overscan !== undefined) node.overscan = overscan;

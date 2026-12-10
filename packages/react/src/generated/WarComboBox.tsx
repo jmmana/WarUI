@@ -101,6 +101,10 @@ type NativeElement = HTMLElement & {
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  defaultOpen?: boolean;
+  ssrRenderPopup?: boolean;
+  preserveEarlyInput?: boolean;
+  getOptionId?: ((item: unknown, index: number) => string) | undefined;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -203,6 +207,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   highlight?: boolean;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -318,6 +323,10 @@ export interface WarComboBoxProps extends Omit<
   | 'plugins'
   | 'devtools'
   | 'debugLabel'
+  | 'defaultOpen'
+  | 'ssrRenderPopup'
+  | 'preserveEarlyInput'
+  | 'getOptionId'
   | 'popupMode'
   | 'sheetSnapPoints'
   | 'sheetInitialSnap'
@@ -412,6 +421,7 @@ export interface WarComboBoxProps extends Omit<
   | 'debounce'
   | 'highlight'
   | 'virtualScroll'
+  | 'idPrefix'
   | 'itemHeight'
   | 'listHeight'
   | 'overscan'
@@ -550,6 +560,10 @@ export interface WarComboBoxProps extends Omit<
   plugins?: readonly WarComboBoxPlugin[];
   devtools?: boolean;
   debugLabel?: string;
+  defaultOpen?: boolean;
+  ssrRenderPopup?: boolean;
+  preserveEarlyInput?: boolean;
+  getOptionId?: ((item: unknown, index: number) => string) | undefined;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -652,6 +666,7 @@ export interface WarComboBoxProps extends Omit<
   debounce?: number;
   highlight?: boolean;
   virtualScroll?: boolean;
+  idPrefix?: string;
   itemHeight?: number;
   listHeight?: number;
   overscan?: number;
@@ -802,6 +817,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       plugins,
       devtools,
       debugLabel,
+      defaultOpen,
+      ssrRenderPopup,
+      preserveEarlyInput,
+      getOptionId,
       popupMode,
       sheetSnapPoints,
       sheetInitialSnap,
@@ -896,6 +915,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       debounce,
       highlight,
       virtualScroll,
+      idPrefix,
       itemHeight,
       listHeight,
       overscan,
@@ -1046,6 +1066,11 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (plugins !== undefined) node.plugins = plugins;
       if (devtools !== undefined) node.devtools = devtools;
       if (debugLabel !== undefined) node.debugLabel = debugLabel;
+      if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
+      if (ssrRenderPopup !== undefined) node.ssrRenderPopup = ssrRenderPopup;
+      if (preserveEarlyInput !== undefined)
+        node.preserveEarlyInput = preserveEarlyInput;
+      if (getOptionId !== undefined) node.getOptionId = getOptionId;
       if (popupMode !== undefined) node.popupMode = popupMode;
       if (sheetSnapPoints !== undefined) node.sheetSnapPoints = sheetSnapPoints;
       if (sheetInitialSnap !== undefined)
@@ -1153,6 +1178,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (debounce !== undefined) node.debounce = debounce;
       if (highlight !== undefined) node.highlight = highlight;
       if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
       if (itemHeight !== undefined) node.itemHeight = itemHeight;
       if (listHeight !== undefined) node.listHeight = listHeight;
       if (overscan !== undefined) node.overscan = overscan;

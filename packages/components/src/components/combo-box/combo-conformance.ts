@@ -33,15 +33,13 @@ export interface ConformanceResult {
 }
 
 const key = (box: WarComboBox, name: string): void => {
-  box
-    .shadowRoot!.querySelector('input')!
-    .dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: name,
-        bubbles: true,
-        composed: true,
-      }),
-    );
+  box.shadowRoot!.querySelector('input')!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: name,
+      bubbles: true,
+      composed: true,
+    }),
+  );
 };
 
 function assert(condition: boolean, message: string): void {

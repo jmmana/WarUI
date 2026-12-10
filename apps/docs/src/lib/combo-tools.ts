@@ -248,3 +248,43 @@ export function pageObjectPanel(doc: Document, box: WarComboBox): HTMLElement {
   );
   return wrap;
 }
+
+/** Table of the ids three combo boxes generate, with a button that re-renders them. */
+export function idInspector(
+  doc: Document,
+  box: WarComboBox,
+  options: { prefix: string; explicit: string; byKey: boolean },
+): HTMLElement {
+  const wrap = doc.createElement('div');
+  const table = doc.createElement('table');
+  const boxes: WarComboBox[] = [box];
+  for (let i = 0; i < 2; i += 1) {
+    const extra = doc.createElement('war-combo-box') as WarComboBox;
+    extra.options = ['Small', 'Medium', 'Large'];
+    extra.label = `Size ${i + 2}`;
+    boxes.push(extra);
+  }
+  for (const [i, b] of boxes.entries()) {
+    if (options.prefix) b.idPrefix = options.prefix;
+    if (i === 1 && options.explicit) b.id = options.explicit;
+    if (options.byKey) b.getOptionId = (item) => `key ${String(item)}`;
+  }
+  wrap.append(...boxes.slice(1));
+  const fill = async () => {
+    table.replaceChildren();
+    for (const [i, b] of boxes.entries()) {
+      b.show();
+      await b.updateComplete;
+      const root = b.shadowRoot;
+      const row = table.insertRow();
+      row.insertCell().textContent = `box ${i + 1}`;
+      row.insertCell().textContent =
+        root?.querySelector('[part=listbox]')?.id ?? '';
+      row.insertCell().textContent =
+        root?.querySelector('[role=option]')?.id ?? '';
+    }
+  };
+  wrap.append(button(doc, 'Re-render and compare ids', fill), table);
+  queueMicrotask(() => void fill());
+  return wrap;
+}
