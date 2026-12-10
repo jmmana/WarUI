@@ -78,3 +78,35 @@ test('commit fires once per complete range and duplicates are suppressed', async
   await click(el, '2024-03-10', '2024-03-14');
   expect(seen).toEqual(['change', 'change', 'commit']);
 });
+
+test('shift plus arrows extends a range from the anchor', async () => {
+  const el = await open('DATE-A01-F12');
+  const key = (k: string, shiftKey: boolean) =>
+    el
+      .shadowRoot!.querySelector('[data-cell][tabindex="0"]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: k,
+          shiftKey,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+  key('ArrowRight', true);
+  key('ArrowRight', true);
+  expect(el.rangeValue?.start).toBe('2024-03-15');
+  expect(el.rangeValue?.end).toBe('2024-03-17');
+});
+
+test('range progress is announced and the state is inspectable', async () => {
+  const el = await open('DATE-A01-F23');
+  const said: string[] = [];
+  el.addEventListener('war-announce', (e) =>
+    said.push((e as CustomEvent<{ message: string }>).detail.message),
+  );
+  await click(el, '2024-03-10');
+  expect(el.getSelectionState().phase).toBe('start-pending');
+  await click(el, '2024-03-12');
+  expect(said.at(-1)).toContain('Range selected');
+  expect(el.getSelectionState().phase).toBe('complete');
+});

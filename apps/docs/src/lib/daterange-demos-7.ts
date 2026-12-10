@@ -76,6 +76,51 @@ export const rangeDemos7: Record<string, Feature> = {
       h.button('Open', () => h.el.show());
     },
   },
+  'DATE-A01-F12': {
+    title: 'Shift-extend keyboard selection',
+    behaviour:
+      'Focus the 10th and hold Shift while pressing arrows: the range grows from the anchor. Releasing Shift moves focus only.',
+    props: range({ shiftExtend: true }),
+  },
+  'DATE-A01-F14': {
+    title: 'Dragging an existing range edge',
+    behaviour:
+      'Press the end cell of 10-14 March and drag: only the end moves; dragging past the start swaps the edges.',
+    props: range({
+      defaultRangeValue: { start: '2024-03-10', end: '2024-03-14' },
+      edgeDrag: true,
+    }),
+  },
+  'DATE-A01-F15': {
+    title: 'Touch drag with press-and-hold activation',
+    behaviour:
+      'With touch emulation, a quick tap selects a day; holding for touchDragDelay ms starts a drag selection.',
+    props: range({ dragSelect: true, touchDragDelay: 300 }),
+  },
+  'DATE-A01-F16': {
+    title: 'Auto-navigation across months while selecting',
+    behaviour:
+      'Click a start day, then hold the pointer over the next-month arrow: the month advances every autoNavigateDelay ms.',
+    props: range({ dragSelect: true, autoNavigateDelay: 400 }),
+  },
+  'DATE-A01-F23': {
+    title: 'Screen reader range announcements',
+    behaviour:
+      'Each committed step is written to a polite live region; the log mirrors it.',
+    props: range({ rangeAnnouncements: true }),
+    setup: (h) => log(h, 'announce'),
+  },
+  'DATE-A01-F24': {
+    title: 'Selection state machine inspector',
+    behaviour:
+      'The state line shows getSelectionState(): idle, start-pending, dragging, edge-dragging or complete.',
+    props: range({ edgeDrag: true, dragSelect: true }),
+    setup: (h) => {
+      const show = () => h.log(JSON.stringify(h.el.getSelectionState()));
+      h.el.addEventListener('war-range-change', show);
+      h.button('Show state', show);
+    },
+  },
   // ---- A02 value model ----------------------------------------------------
   'DATE-A02-F02': {
     title: 'Tuple value shape [start, end]',

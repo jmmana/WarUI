@@ -326,6 +326,13 @@ type NativeElement = HTMLElement & {
   formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
   parseRangeValue?:
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  shiftExtend?: boolean | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -668,6 +675,12 @@ export interface WarDateTimePickerProps extends Omit<
   | 'rangeAdapter'
   | 'formatRangeValue'
   | 'parseRangeValue'
+  | 'touchDragDelay'
+  | 'autoNavigateDelay'
+  | 'shiftExtend'
+  | 'edgeDrag'
+  | 'rangeAnnouncements'
+  | 'formatAnnouncement'
   | 'reselectMode'
   | 'activeEdgeAdvance'
   | 'closeOnComplete'
@@ -1078,6 +1091,13 @@ export interface WarDateTimePickerProps extends Omit<
   formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
   parseRangeValue?:
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  shiftExtend?: boolean | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -1485,6 +1505,12 @@ export const WarDateTimePicker = forwardRef<
     rangeAdapter,
     formatRangeValue,
     parseRangeValue,
+    touchDragDelay,
+    autoNavigateDelay,
+    shiftExtend,
+    edgeDrag,
+    rangeAnnouncements,
+    formatAnnouncement,
     reselectMode,
     activeEdgeAdvance,
     closeOnComplete,
@@ -1899,6 +1925,15 @@ export const WarDateTimePicker = forwardRef<
     if (formatRangeValue !== undefined)
       node.formatRangeValue = formatRangeValue;
     if (parseRangeValue !== undefined) node.parseRangeValue = parseRangeValue;
+    if (touchDragDelay !== undefined) node.touchDragDelay = touchDragDelay;
+    if (autoNavigateDelay !== undefined)
+      node.autoNavigateDelay = autoNavigateDelay;
+    if (shiftExtend !== undefined) node.shiftExtend = shiftExtend;
+    if (edgeDrag !== undefined) node.edgeDrag = edgeDrag;
+    if (rangeAnnouncements !== undefined)
+      node.rangeAnnouncements = rangeAnnouncements;
+    if (formatAnnouncement !== undefined)
+      node.formatAnnouncement = formatAnnouncement;
     if (reselectMode !== undefined) node.reselectMode = reselectMode;
     if (activeEdgeAdvance !== undefined)
       node.activeEdgeAdvance = activeEdgeAdvance;

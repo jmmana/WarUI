@@ -328,6 +328,13 @@ type NativeElement = HTMLElement & {
   formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
   parseRangeValue?:
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  shiftExtend?: boolean | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -825,6 +832,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly parseRangeValue = input<
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined
+  >();
+  readonly touchDragDelay = input<number | undefined>();
+  readonly autoNavigateDelay = input<number | null | undefined>();
+  readonly shiftExtend = input<boolean | undefined>();
+  readonly edgeDrag = input<boolean | undefined>();
+  readonly rangeAnnouncements = input<boolean | undefined>();
+  readonly formatAnnouncement = input<
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined
   >();
   readonly reselectMode = input<WarDateTimePickerReselectMode | undefined>();
   readonly activeEdgeAdvance = input<
@@ -1533,6 +1548,21 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const parseRangeValue = this.parseRangeValue();
       if (parseRangeValue !== undefined)
         control.parseRangeValue = parseRangeValue;
+      const touchDragDelay = this.touchDragDelay();
+      if (touchDragDelay !== undefined) control.touchDragDelay = touchDragDelay;
+      const autoNavigateDelay = this.autoNavigateDelay();
+      if (autoNavigateDelay !== undefined)
+        control.autoNavigateDelay = autoNavigateDelay;
+      const shiftExtend = this.shiftExtend();
+      if (shiftExtend !== undefined) control.shiftExtend = shiftExtend;
+      const edgeDrag = this.edgeDrag();
+      if (edgeDrag !== undefined) control.edgeDrag = edgeDrag;
+      const rangeAnnouncements = this.rangeAnnouncements();
+      if (rangeAnnouncements !== undefined)
+        control.rangeAnnouncements = rangeAnnouncements;
+      const formatAnnouncement = this.formatAnnouncement();
+      if (formatAnnouncement !== undefined)
+        control.formatAnnouncement = formatAnnouncement;
       const reselectMode = this.reselectMode();
       if (reselectMode !== undefined) control.reselectMode = reselectMode;
       const activeEdgeAdvance = this.activeEdgeAdvance();

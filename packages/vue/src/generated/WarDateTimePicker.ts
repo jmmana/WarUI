@@ -323,6 +323,13 @@ type NativeElement = HTMLElement & {
   formatRangeValue?: ((range: WarDateTimePickerRange) => unknown) | undefined;
   parseRangeValue?:
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
+  touchDragDelay?: number | undefined;
+  autoNavigateDelay?: number | null | undefined;
+  shiftExtend?: boolean | undefined;
+  edgeDrag?: boolean | undefined;
+  rangeAnnouncements?: boolean | undefined;
+  formatAnnouncement?:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
   reselectMode?: WarDateTimePickerReselectMode | undefined;
   activeEdgeAdvance?: WarDateTimePickerEdgeAdvance | undefined;
   closeOnComplete?: boolean | undefined;
@@ -1040,6 +1047,20 @@ export const WarDateTimePicker = defineComponent({
         ((raw: unknown) => WarDateTimePickerRange | null) | undefined
       >,
     },
+    touchDragDelay: { type: null as unknown as PropType<number | undefined> },
+    autoNavigateDelay: {
+      type: null as unknown as PropType<number | null | undefined>,
+    },
+    shiftExtend: { type: null as unknown as PropType<boolean | undefined> },
+    edgeDrag: { type: null as unknown as PropType<boolean | undefined> },
+    rangeAnnouncements: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    formatAnnouncement: {
+      type: null as unknown as PropType<
+        ((range: WarDateTimePickerRange, text: string) => string) | undefined
+      >,
+    },
     reselectMode: {
       type: null as unknown as PropType<
         WarDateTimePickerReselectMode | undefined
@@ -1748,6 +1769,17 @@ export const WarDateTimePicker = defineComponent({
           node.formatRangeValue = props.formatRangeValue;
         if (props.parseRangeValue !== undefined)
           node.parseRangeValue = props.parseRangeValue;
+        if (props.touchDragDelay !== undefined)
+          node.touchDragDelay = props.touchDragDelay;
+        if (props.autoNavigateDelay !== undefined)
+          node.autoNavigateDelay = props.autoNavigateDelay;
+        if (props.shiftExtend !== undefined)
+          node.shiftExtend = props.shiftExtend;
+        if (props.edgeDrag !== undefined) node.edgeDrag = props.edgeDrag;
+        if (props.rangeAnnouncements !== undefined)
+          node.rangeAnnouncements = props.rangeAnnouncements;
+        if (props.formatAnnouncement !== undefined)
+          node.formatAnnouncement = props.formatAnnouncement;
         if (props.reselectMode !== undefined)
           node.reselectMode = props.reselectMode;
         if (props.activeEdgeAdvance !== undefined)

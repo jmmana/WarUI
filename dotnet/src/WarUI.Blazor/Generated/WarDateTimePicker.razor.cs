@@ -241,6 +241,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? RangeAdapter { get; set; }
     [Parameter] public JsonElement? FormatRangeValue { get; set; }
     [Parameter] public JsonElement? ParseRangeValue { get; set; }
+    [Parameter] public JsonElement? TouchDragDelay { get; set; }
+    [Parameter] public JsonElement? AutoNavigateDelay { get; set; }
+    [Parameter] public JsonElement? ShiftExtend { get; set; }
+    [Parameter] public JsonElement? EdgeDrag { get; set; }
+    [Parameter] public JsonElement? RangeAnnouncements { get; set; }
+    [Parameter] public JsonElement? FormatAnnouncement { get; set; }
     [Parameter] public JsonElement? ReselectMode { get; set; }
     [Parameter] public JsonElement? ActiveEdgeAdvance { get; set; }
     [Parameter] public JsonElement? CloseOnComplete { get; set; }
@@ -785,6 +791,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["rangeAdapter"] = RangeAdapter,
             ["formatRangeValue"] = FormatRangeValue,
             ["parseRangeValue"] = ParseRangeValue,
+            ["touchDragDelay"] = TouchDragDelay,
+            ["autoNavigateDelay"] = AutoNavigateDelay,
+            ["shiftExtend"] = ShiftExtend,
+            ["edgeDrag"] = EdgeDrag,
+            ["rangeAnnouncements"] = RangeAnnouncements,
+            ["formatAnnouncement"] = FormatAnnouncement,
             ["reselectMode"] = ReselectMode,
             ["activeEdgeAdvance"] = ActiveEdgeAdvance,
             ["closeOnComplete"] = CloseOnComplete,

@@ -722,6 +722,12 @@ export class WarDateTimePicker extends WarElement {
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
     reversePolicy: { attribute: 'reverse-policy' },
     reselectMode: { attribute: 'reselect-mode' },
+    touchDragDelay: { type: Number, attribute: 'touch-drag-delay' },
+    autoNavigateDelay: { type: Number, attribute: 'auto-navigate-delay' },
+    shiftExtend: { type: Boolean, attribute: 'shift-extend' },
+    edgeDrag: { type: Boolean, attribute: 'edge-drag' },
+    rangeAnnouncements: { type: Boolean, attribute: 'range-announcements' },
+    formatAnnouncement: { attribute: false },
     valueShape: { attribute: 'value-shape' },
     endBoundary: { attribute: 'end-boundary' },
     rangeAdapter: { attribute: false },
@@ -1396,6 +1402,22 @@ export class WarDateTimePicker extends WarElement {
     ((raw: unknown) => WarDateTimePickerRange | null) | undefined;
   private lastEmitted: WarDateTimePickerRange | undefined;
   private internalRange = false;
+  /** Milliseconds a touch must be held before a drag selection starts; a tap stays a click. */
+  declare touchDragDelay: number | undefined;
+  /** While a selection is in progress, hovering a month arrow navigates every this many ms; null/0 disables. */
+  declare autoNavigateDelay: number | null | undefined;
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
+  private autoTimer: ReturnType<typeof setInterval> | undefined;
+  /** Shift plus an arrow extends a range from an anchor day. */
+  declare shiftExtend: boolean | undefined;
+  /** Dragging the start or end cell of a complete range moves only that edge. */
+  declare edgeDrag: boolean | undefined;
+  /** Announces range progress (start chosen, range committed) in the live region. */
+  declare rangeAnnouncements: boolean | undefined;
+  /** Overrides the announcement text for a range change. */
+  declare formatAnnouncement:
+    ((range: WarDateTimePickerRange, text: string) => string) | undefined;
+  private shiftAnchor: number | undefined;
   declare reselectMode: WarDateTimePickerReselectMode | undefined;
   /** After an edge is set: toggle to the other edge, stay on it, or follow the natural order. */
   declare activeEdgeAdvance: WarDateTimePickerEdgeAdvance | undefined;
@@ -2143,12 +2165,73 @@ export class WarDateTimePicker extends WarElement {
       );
   };
 
-  private dragStart(view: ViewName, wall: number): void {
-    if (this.dragSelect && view === 'day' && this.selection === 'range')
-      this.dragFrom = wall;
+  private dragStart(view: ViewName, wall: number, event?: PointerEvent): void {
+    clearTimeout(this.holdTimer);
+    if (event?.pointerType === 'touch' && this.touchDragDelay) {
+      this.holdTimer = setTimeout(
+        () => this.beginDrag(view, wall),
+        this.touchDragDelay,
+      );
+      return;
+    }
+    this.beginDrag(view, wall);
+  }
+
+  /** True while a click selection or drag is in progress, so edge hovering may navigate. */
+  private selecting(): boolean {
+    const r = this.rangeValue;
+    return this.dragFrom !== undefined || !!(r?.start && !r.end);
+  }
+
+  private autoNavigate(direction: 'previous' | 'next', on: boolean): void {
+    clearInterval(this.autoTimer);
+    this.autoTimer = undefined;
+    const delay = this.autoNavigateDelay;
+    if (!on || !delay || !this.selecting()) return;
+    this.autoTimer = setInterval(() => {
+      if (!this.selecting()) return this.autoNavigate(direction, false);
+      this.navigate(direction);
+    }, delay);
+  }
+
+  /** The selection phase: idle, start-pending, dragging, edge-dragging or complete. */
+  getSelectionState(): {
+    phase: 'idle' | 'start-pending' | 'dragging' | 'edge-dragging' | 'complete';
+    activeEdge: 'start' | 'end' | undefined;
+  } {
+    const r = this.rangeValue;
+    const phase =
+      this.dragFrom !== undefined
+        ? this.activeEnd && r?.start && r.end
+          ? 'edge-dragging'
+          : 'dragging'
+        : r?.start && r.end
+          ? 'complete'
+          : r?.start
+            ? 'start-pending'
+            : 'idle';
+    return { phase, activeEdge: this.activeEnd };
+  }
+
+  private beginDrag(view: ViewName, wall: number): void {
+    if (view !== 'day' || this.selection !== 'range') return;
+    const r = this.rangeValue;
+    if (this.edgeDrag && r?.start && r.end) {
+      const day = isoDay(wall);
+      const edge =
+        day === r.end ? 'end' : day === r.start ? 'start' : undefined;
+      if (edge) {
+        this.activeEnd = edge;
+        this.dragFrom = dayWall(edge === 'end' ? r.start : r.end);
+        return;
+      }
+    }
+    if (this.dragSelect) this.dragFrom = wall;
   }
 
   private dragEnd(event: PointerEvent): void {
+    clearTimeout(this.holdTimer);
+    this.autoNavigate('next', false);
     const from = this.dragFrom;
     this.dragFrom = undefined;
     if (from === undefined || this.locked) return;
@@ -2610,6 +2693,15 @@ export class WarDateTimePicker extends WarElement {
     const output = this.getRangeOutput();
     this.emit('range-change', { value: { ...range }, complete, output });
     if (complete) this.emit('range-commit', { value: { ...range }, output });
+    if (this.rangeAnnouncements) {
+      const text = !range.start
+        ? 'Range cleared'
+        : complete
+          ? `Range selected from ${this.formatDay(range.start)} to ${this.formatDay(range.end)}`
+          : `Start date ${this.formatDay(range.start)}, choose an end date`;
+      this.live = this.formatAnnouncement?.(range, text) ?? text;
+      this.emit('announce', { kind: 'range', message: this.live });
+    }
     this.syncForm();
   }
 
@@ -5411,6 +5503,30 @@ export class WarDateTimePicker extends WarElement {
       decade: [10, 'year', 40, 'year', 100, 'year'],
     };
     const [h, hu, v, vu, page, pu] = step[view];
+    if (this.shiftExtend && this.selection === 'range' && view === 'day') {
+      const delta = (
+        { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<
+          string,
+          number
+        >
+      )[event.key];
+      if (!event.shiftKey || delta === undefined) this.shiftAnchor = undefined;
+      else if (!this.locked) {
+        event.preventDefault();
+        const sign = ['ArrowLeft', 'ArrowRight'].includes(event.key)
+          ? this.rtlSign()
+          : 1;
+        this.shiftAnchor ??= this.cursor;
+        this.cursor = this.clampWall(
+          addUnits(this.cursor, delta * sign, 'day'),
+        );
+        this.pendingFocus = true;
+        const range = rangeFromWalls(this.shiftAnchor, this.cursor);
+        if (!rangeViolation(range, this.rangeRules())) this.applyRange(range);
+        else this.requestUpdate();
+        return;
+      }
+    }
     const command = commandFor(event, this.keyBindings);
     if (this.modifierKey(command, event)) return;
     if (!command) {
@@ -5893,8 +6009,8 @@ export class WarDateTimePicker extends WarElement {
       style=${ifDefined(custom?.style)}
       ?data-weekend=${weekend}
       ?data-badged=${view === 'day' && !!this.dayBadges?.length}
-      @pointerdown=${() => {
-        this.dragStart(view, wall);
+      @pointerdown=${(e: PointerEvent) => {
+        this.dragStart(view, wall, e);
       }}
       type="button"
       role="gridcell"
@@ -6449,6 +6565,12 @@ export class WarDateTimePicker extends WarElement {
           <button
             type="button"
             part="previous"
+            @pointerenter=${() => {
+              this.autoNavigate('previous', true);
+            }}
+            @pointerleave=${() => {
+              this.autoNavigate('previous', false);
+            }}
             aria-label=${this.prevLabel ?? this.ariaLabels?.previous ?? this.ui('previous', `Previous ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
             @click=${() => {
               this.navigate('previous');
@@ -6483,6 +6605,12 @@ export class WarDateTimePicker extends WarElement {
           <button
             type="button"
             part="next"
+            @pointerenter=${() => {
+              this.autoNavigate('next', true);
+            }}
+            @pointerleave=${() => {
+              this.autoNavigate('next', false);
+            }}
             aria-label=${this.nextLabel ?? this.ariaLabels?.next ?? this.ui('next', `Next ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
             @click=${() => {
               this.navigate('next');
@@ -7100,16 +7228,17 @@ export class WarDateTimePicker extends WarElement {
     const error = showError
       ? html`<div part="error" id=${errorId} role="alert">${message}</div>`
       : nothing;
-    const live = this.announce
-      ? html`<div
-          part="live"
-          role="status"
-          aria-live=${this.liveRegionPoliteness}
-          aria-atomic="true"
-        >
-          ${this.live}
-        </div>`
-      : nothing;
+    const live =
+      this.announce || this.rangeAnnouncements
+        ? html`<div
+            part="live"
+            role="status"
+            aria-live=${this.liveRegionPoliteness}
+            aria-atomic="true"
+          >
+            ${this.live}
+          </div>`
+        : nothing;
     const input = html`${labelText}
       <div part="base" ?data-invalid=${invalid}>
         ${field}
