@@ -89,7 +89,14 @@ export function publicTypeImport(element: ElementModel): string {
   ].join(' ');
   const prefix = element.name;
   // Subclasses also expose the public types of the element they extend.
-  const prefixes = [prefix, ...(inheritedTypePrefixes[prefix] ?? [])];
+  // Sibling elements (WarAccordionItem/WarAccordionList) share their family stem.
+  const words = prefix.match(/[A-Z][a-z0-9]*/g) ?? [];
+  const stem = words.length > 2 ? words.slice(0, -1).join('') : '';
+  const prefixes = [
+    prefix,
+    ...(stem ? [stem] : []),
+    ...(inheritedTypePrefixes[prefix] ?? []),
+  ];
   const componentTypePattern = new RegExp(
     `\\b(?:${prefixes.join('|')})[A-Za-z0-9_]+\\b`,
     'g',
