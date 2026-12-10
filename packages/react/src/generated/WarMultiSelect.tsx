@@ -46,6 +46,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  locale?: string;
 };
 
 export interface WarMultiSelectProps extends Omit<
@@ -85,6 +86,7 @@ export interface WarMultiSelectProps extends Omit<
   | 'debounce'
   | 'loadingText'
   | 'errorText'
+  | 'locale'
   | 'onCreate'
   | 'onVirtualRange'
   | 'onChange'
@@ -129,6 +131,7 @@ export interface WarMultiSelectProps extends Omit<
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  locale?: string;
   onCreate?: (event: CustomEvent<{ value: string }>) => void;
   onVirtualRange?: (
     event: CustomEvent<{ startIndex: number; endIndex: number }>,
@@ -185,6 +188,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       debounce,
       loadingText,
       errorText,
+      locale,
       onCreate,
       onVirtualRange,
       onChange,
@@ -239,6 +243,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (debounce !== undefined) node.debounce = debounce;
       if (loadingText !== undefined) node.loadingText = loadingText;
       if (errorText !== undefined) node.errorText = errorText;
+      if (locale !== undefined) node.locale = locale;
       const handleonCreate = (event: Event) => {
         onCreate?.(event as CustomEvent<{ value: string }>);
       };
