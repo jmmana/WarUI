@@ -12,7 +12,7 @@ describe('remote adapter', () => {
     expect(buildUrl({ url: '/s?x=1', params: { y: 2 } })).toBe('/s?x=1&y=2');
   });
   it('makes no request unless configured and sends one after the debounce', async () => {
-    const fetch = vi.fn(async () => ({ items: [{ a: 1 }] }));
+    const fetch = vi.fn(() => Promise.resolve({ items: [{ a: 1 }] }));
     const setData = vi.fn();
     const events: string[] = [];
     const c = new RemoteController({
