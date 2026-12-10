@@ -1,6 +1,3 @@
-import { gzipSync } from 'node:zlib';
-import { resolve } from 'node:path';
-import { build } from 'vite';
 import { warChatBundleBudgets } from './bundle-budgets.js';
 import { describe, expect, test } from 'vitest';
 
@@ -9,6 +6,31 @@ import { describe, expect, test } from 'vitest';
  * Sizes are measured here from the source with a real minified build (lit included);
  * the docs table is generated from these numbers by `pnpm --filter docs build`, never typed by hand.
  */
+// The package has no Node type definitions, so Node modules are loaded dynamically.
+interface ZlibLike {
+  gzipSync(input: string): { length: number };
+}
+interface PathLike {
+  resolve(...parts: string[]): string;
+}
+interface BuildOutput {
+  output: { code?: string }[];
+}
+type BuildResult = BuildOutput | BuildOutput[];
+interface ViteLike {
+  build(config: object): Promise<BuildResult>;
+}
+const viteSpecifier = 'vite';
+const vite = (await import(/* @vite-ignore */ viteSpecifier)) as ViteLike;
+const build = (config: object) => vite.build(config);
+const zlibSpecifier = 'node:zlib';
+const pathSpecifier = 'node:path';
+const zlib = (await import(/* @vite-ignore */ zlibSpecifier)) as ZlibLike;
+const nodePath = (await import(/* @vite-ignore */ pathSpecifier)) as PathLike;
+const gzipSync = (input: string) => zlib.gzipSync(input);
+const resolve = (...parts: string[]) => nodePath.resolve(...parts);
+const here = (import.meta as unknown as { dirname: string }).dirname;
+
 const files: Record<string, string> = {
   'war-chat-typing-indicator': './war-chat-typing-indicator.ts',
   'war-chat-markdown': './war-chat-markdown.ts',
@@ -17,18 +39,18 @@ const files: Record<string, string> = {
 };
 
 async function bundle(file: string): Promise<string> {
-  const entry = resolve(import.meta.dirname, file);
+  const entry = resolve(here, file);
   const result = await build({
     configFile: false,
     logLevel: 'silent',
     resolve: {
       alias: {
         '@warlockcode/warui-core': resolve(
-          import.meta.dirname,
+          here,
           '../../../../core/src/index.ts',
         ),
         '@warlockcode/warui-themes': resolve(
-          import.meta.dirname,
+          here,
           '../../../../themes/src/index.ts',
         ),
       },
@@ -56,7 +78,7 @@ describe('CHAT-A13-F07 bundle budget', () => {
     test(`${name} stays within ${gzipKb} KB gzip and pulls in only what it needs`, async () => {
       const code = await bundle(file);
       const kb = gzipSync(code).length / 1024;
-      process.stdout.write(`[chat-bundle] ${name}: ${kb.toFixed(1)} KB gzip\n`);
+      console.info(`[chat-bundle] ${name}: ${kb.toFixed(1)} KB gzip`);
       expect(kb).toBeLessThan(gzipKb);
       for (const text of mustNotContain) expect(code, text).not.toContain(text);
     }, 60_000);

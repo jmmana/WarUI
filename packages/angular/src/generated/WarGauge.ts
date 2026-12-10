@@ -22,6 +22,7 @@ import type {
   WarGaugePreset,
   WarGaugeRange,
   WarGaugeRangeDetail,
+  WarGaugeRenderer,
   WarGaugeRing,
   WarGaugeScale,
   WarGaugeSize,
@@ -163,6 +164,7 @@ type NativeElement = HTMLElement & {
   describeRanges?: boolean;
   tableView?: boolean;
   tableToggle?: boolean;
+  renderer?: WarGaugeRenderer;
   touchHitSlop?: number;
   color?: WarGaugeColor;
   theme?: WarGaugeTheme;
@@ -356,6 +358,7 @@ export class WarGauge implements ControlValueAccessor {
   readonly describeRanges = input<boolean>();
   readonly tableView = input<boolean>();
   readonly tableToggle = input<boolean>();
+  readonly renderer = input<WarGaugeRenderer>();
   readonly touchHitSlop = input<number>();
   readonly color = input<WarGaugeColor>();
   readonly theme = input<WarGaugeTheme>();
@@ -673,6 +676,8 @@ export class WarGauge implements ControlValueAccessor {
       if (tableView !== undefined) control.tableView = tableView;
       const tableToggle = this.tableToggle();
       if (tableToggle !== undefined) control.tableToggle = tableToggle;
+      const renderer = this.renderer();
+      if (renderer !== undefined) control.renderer = renderer;
       const touchHitSlop = this.touchHitSlop();
       if (touchHitSlop !== undefined) control.touchHitSlop = touchHitSlop;
       const color = this.color();
