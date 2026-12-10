@@ -10,6 +10,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarScatterAnnotation,
   WarScatterReference,
   WarScatterScale,
@@ -130,6 +131,9 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 export interface WarScatterChartProps extends Omit<
@@ -227,6 +231,9 @@ export interface WarScatterChartProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -343,6 +350,9 @@ export interface WarScatterChartProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -455,6 +465,9 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       patterns,
       gradient,
       exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -573,6 +586,9 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };
