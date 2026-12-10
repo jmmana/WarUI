@@ -2,6 +2,7 @@
 import type {
   WarTextBoxAction,
   WarTextBoxAsyncValidator,
+  WarTextBoxCountMode,
   WarTextBoxMaskTokens,
   WarTextBoxMaskType,
   WarTextBoxMessageFormatter,
@@ -26,7 +27,7 @@ type NativeElement = HTMLElement & {
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: CountMode;
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -149,7 +150,7 @@ export const WarTextBox = defineComponent({
     textCase: { type: null as unknown as PropType<'none' | 'upper' | 'lower'> },
     trim: { type: null as unknown as PropType<'none' | 'blur' | 'input'> },
     counter: { type: null as unknown as PropType<'' | 'used' | 'remaining'> },
-    countMode: { type: null as unknown as PropType<CountMode> },
+    countMode: { type: null as unknown as PropType<WarTextBoxCountMode> },
     maxWords: { type: null as unknown as PropType<number | undefined> },
     clearable: { type: Boolean, default: undefined },
     revealable: { type: Boolean, default: undefined },

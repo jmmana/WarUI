@@ -4,7 +4,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   applyMask,
-  type CountMode,
+  type CountMode as WarTextBoxCountMode,
   type WarTextBoxMaskTokens,
   normaliseLineEndings,
   count,
@@ -300,7 +300,7 @@ export class WarTextBox extends WarElement {
   declare trim: 'none' | 'blur' | 'input';
   declare counter: '' | 'used' | 'remaining';
   /** Unit of the counter and the limit; `character` and `grapheme` count what a person sees as one. */
-  declare countMode: CountMode;
+  declare countMode: WarTextBoxCountMode;
   private lastCount = -1;
   declare maxWords: number | undefined;
   declare clearable: boolean;

@@ -10,6 +10,7 @@ import type {
   WarMaskedInputValidator,
   WarTextBoxAction,
   WarTextBoxAsyncValidator,
+  WarTextBoxCountMode,
   WarTextBoxMaskTokens,
   WarTextBoxMaskType,
   WarTextBoxMessageFormatter,
@@ -87,7 +88,7 @@ type NativeElement = HTMLElement & {
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: CountMode;
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -446,7 +447,7 @@ export interface WarMaskedInputProps extends Omit<
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: CountMode;
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;

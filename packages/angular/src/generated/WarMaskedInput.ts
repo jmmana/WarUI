@@ -20,6 +20,7 @@ import type {
   WarMaskedInputValidator,
   WarTextBoxAction,
   WarTextBoxAsyncValidator,
+  WarTextBoxCountMode,
   WarTextBoxMaskTokens,
   WarTextBoxMaskType,
   WarTextBoxMessageFormatter,
@@ -89,7 +90,7 @@ type NativeElement = HTMLElement & {
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: CountMode;
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -305,7 +306,7 @@ export class WarMaskedInput implements ControlValueAccessor {
   readonly textCase = input<'none' | 'upper' | 'lower'>();
   readonly trim = input<'none' | 'blur' | 'input'>();
   readonly counter = input<'' | 'used' | 'remaining'>();
-  readonly countMode = input<CountMode>();
+  readonly countMode = input<WarTextBoxCountMode>();
   readonly maxWords = input<number | undefined>();
   readonly clearable = input<boolean>();
   readonly revealable = input<boolean>();
