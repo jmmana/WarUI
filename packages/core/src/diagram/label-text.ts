@@ -89,7 +89,7 @@ export interface DiagramLabelEditResult {
 
 /** Validates and normalises an edited label; control characters are removed. */
 export function validateLabelEdit(raw: string, rules: DiagramLabelEditRules = {}): DiagramLabelEditResult {
-  // eslint-disable-next-line no-control-regex
+   
   const value = raw.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\r\n?/g, '\n');
   const errors: string[] = [];
   if (rules.required && !value.trim()) errors.push('required');
@@ -108,7 +108,7 @@ export function renderLabelTemplate(template: string, data: unknown, missing = '
       if (value === null || typeof value !== 'object') return missing;
       value = (value as Record<string, unknown>)[key];
     }
-    return value === undefined || value === null ? missing : String(value as string | number | boolean);
+    return value === undefined || value === null ? missing : String(value);
   });
 }
 
