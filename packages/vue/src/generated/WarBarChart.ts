@@ -88,6 +88,10 @@ type NativeElement = HTMLElement & {
   valueAxisReversed?: boolean;
   pixelSnap?: boolean;
   pixelRatio?: number | undefined;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  thinningStrategy?: ThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -314,6 +318,19 @@ export const WarBarChart = defineComponent({
     valueAxisReversed: { type: Boolean, default: undefined },
     pixelSnap: { type: Boolean, default: undefined },
     pixelRatio: { type: null as unknown as PropType<number | undefined> },
+    thinning: {
+      type: null as unknown as PropType<
+        boolean | { minBarPx?: number } | undefined
+      >,
+    },
+    thinningStrategy: {
+      type: null as unknown as PropType<ThinningStrategy | undefined>,
+    },
+    onRenderComplete: {
+      type: null as unknown as PropType<
+        ((stats: { duration: number; elements: number }) => void) | undefined
+      >,
+    },
     experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
@@ -793,6 +810,11 @@ export const WarBarChart = defineComponent({
           node.valueAxisReversed = props.valueAxisReversed;
         if (props.pixelSnap !== undefined) node.pixelSnap = props.pixelSnap;
         if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
+        if (props.thinning !== undefined) node.thinning = props.thinning;
+        if (props.thinningStrategy !== undefined)
+          node.thinningStrategy = props.thinningStrategy;
+        if (props.onRenderComplete !== undefined)
+          node.onRenderComplete = props.onRenderComplete;
         if (props.experimental !== undefined)
           node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;

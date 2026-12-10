@@ -171,3 +171,43 @@ describe('component typed categories and validation', () => {
     document.body.replaceChildren();
   });
 });
+
+describe('thinning', () => {
+  it('keeps the global extremes under min-max and the peaks under max', async () => {
+    const { thinRecords } = await import('./bar-chart-pipeline.js');
+    const data = Array.from({ length: 1000 }, (_, i) => ({
+      k: `c${i}`,
+      v: ((i * 7919) % 997) - 400,
+    }));
+    const mm = thinRecords(data, 'k', 'v', 100, 1, 'min-max');
+    expect(mm.length).toBeLessThanOrEqual(200);
+    const vs = mm.map((r) => r.v as number);
+    expect(Math.max(...vs)).toBe(Math.max(...data.map((r) => r.v)));
+    expect(Math.min(...vs)).toBe(Math.min(...data.map((r) => r.v)));
+    expect(thinRecords(data, 'k', 'v', 100, 1, 'max')).toHaveLength(100);
+    expect(thinRecords(data.slice(0, 5), 'k', 'v', 100, 1)).toHaveLength(5);
+    expect(thinRecords(data, 'k', 'v', 10, 1, 'average')).toHaveLength(10);
+  });
+});
+
+describe('component thinning', () => {
+  it('draws far fewer bars and reports the render', async () => {
+    const { mount, all } = await import('./bar-chart-test-kit.js');
+    const data = Array.from({ length: 2000 }, (_, i) => ({
+      month: `c${i}`,
+      sales: (i * 31) % 97,
+    }));
+    const seen: { duration: number; elements: number }[] = [];
+    const chart = await mount({
+      data,
+      thinning: true,
+      thinningStrategy: 'min-max',
+      onRenderComplete: (s: { duration: number; elements: number }) =>
+        seen.push(s),
+    });
+    expect(all(chart, '.bar').length).toBeLessThanOrEqual(1000);
+    expect(seen.at(-1)!.elements).toBe(all(chart, '.bar').length);
+    expect(seen.at(-1)!.duration).toBeGreaterThanOrEqual(0);
+    document.body.replaceChildren();
+  });
+});

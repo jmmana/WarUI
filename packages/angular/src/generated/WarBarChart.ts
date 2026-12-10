@@ -90,6 +90,10 @@ type NativeElement = HTMLElement & {
   valueAxisReversed?: boolean;
   pixelSnap?: boolean;
   pixelRatio?: number | undefined;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  thinningStrategy?: ThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -342,6 +346,11 @@ export class WarBarChart {
   readonly valueAxisReversed = input<boolean>();
   readonly pixelSnap = input<boolean>();
   readonly pixelRatio = input<number | undefined>();
+  readonly thinning = input<boolean | { minBarPx?: number } | undefined>();
+  readonly thinningStrategy = input<ThinningStrategy | undefined>();
+  readonly onRenderComplete = input<
+    ((stats: { duration: number; elements: number }) => void) | undefined
+  >();
   readonly experimental = input<boolean>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
@@ -637,6 +646,14 @@ export class WarBarChart {
       if (pixelSnap !== undefined) control.pixelSnap = pixelSnap;
       const pixelRatio = this.pixelRatio();
       if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
+      const thinning = this.thinning();
+      if (thinning !== undefined) control.thinning = thinning;
+      const thinningStrategy = this.thinningStrategy();
+      if (thinningStrategy !== undefined)
+        control.thinningStrategy = thinningStrategy;
+      const onRenderComplete = this.onRenderComplete();
+      if (onRenderComplete !== undefined)
+        control.onRenderComplete = onRenderComplete;
       const experimental = this.experimental();
       if (experimental !== undefined) control.experimental = experimental;
       const liveRender = this.liveRender();

@@ -305,3 +305,42 @@ export function validateRows(
   });
   return [...issues.values()];
 }
+
+export type ThinningStrategy = 'max' | 'min-max' | 'average';
+
+/**
+ * Merges runs of records so no bar is narrower than `minPx`.
+ * `max` keeps the largest of each run, `min-max` keeps its smallest and
+ * largest, `average` replaces the run by its mean.
+ */
+export function thinRecords(
+  data: Rec[],
+  categoryKey: string,
+  valueKey: string,
+  plotPx: number,
+  minPx: number,
+  strategy: ThinningStrategy = 'max',
+): Rec[] {
+  const slots = Math.max(1, Math.floor(plotPx / Math.max(0.1, minPx)));
+  if (data.length <= slots) return data;
+  const size = Math.ceil(data.length / slots);
+  const out: Rec[] = [];
+  for (let i = 0; i < data.length; i += size) {
+    const run = data.slice(i, i + size);
+    const value = (r: Rec) => Number(r[valueKey]);
+    const sorted = [...run].sort((a, b) => value(a) - value(b));
+    if (strategy === 'average') {
+      const mean = run.reduce((s, r) => s + value(r), 0) / run.length;
+      out.push({
+        ...run[0]!,
+        [categoryKey]: run[0]![categoryKey],
+        [valueKey]: mean,
+      });
+    } else if (strategy === 'min-max' && run.length > 1) {
+      const lo = sorted[0]!;
+      const hi = sorted.at(-1)!;
+      out.push(...(run.indexOf(lo) < run.indexOf(hi) ? [lo, hi] : [hi, lo]));
+    } else out.push(sorted.at(-1)!);
+  }
+  return out;
+}

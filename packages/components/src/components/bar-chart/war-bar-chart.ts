@@ -34,6 +34,8 @@ import {
 } from './bar-chart-remote.js';
 import {
   runTransforms,
+  thinRecords,
+  type ThinningStrategy,
   typeCategories,
   validateRows,
   type DataIssue,
@@ -429,6 +431,9 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    thinning: { attribute: false },
+    thinningStrategy: { attribute: 'thinning-strategy' },
+    onRenderComplete: { attribute: false },
     pixelSnap: { type: Boolean, attribute: 'pixel-snap' },
     pixelRatio: { type: Number, attribute: 'pixel-ratio' },
     valueAxisReversed: { type: Boolean, attribute: 'value-axis-reversed' },
@@ -715,6 +720,14 @@ export class WarBarChart extends WarElement {
   get effectivePixelRatio(): number {
     return this.pixelRatio || globalThis.devicePixelRatio || 1;
   }
+  /** Merges bars narrower than `minBarPx` (default 1) into their run. */
+  declare thinning: boolean | { minBarPx?: number } | undefined;
+  /** What a merged run keeps: its `max`, its `min-max` pair or its `average`. */
+  declare thinningStrategy: ThinningStrategy | undefined;
+  /** Called after each render with its duration and drawn element count. */
+  declare onRenderComplete:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
+  private renderStart = 0;
   /** Opt in to experimental options without a warning. */
   declare experimental: boolean;
   private hub = new WarningHub();
@@ -3024,6 +3037,23 @@ export class WarBarChart extends WarElement {
         if (failure) this.emit('transform-error', failure);
       }
     }
+    if (
+      this.thinning &&
+      Array.isArray(data) &&
+      (this.series?.length ?? 0) < 2
+    ) {
+      const px = this.measured || this.width || 600;
+      const min =
+        typeof this.thinning === 'object' ? (this.thinning.minBarPx ?? 1) : 1;
+      data = thinRecords(
+        data as Record<string, unknown>[],
+        String(this.categoryKey),
+        String(this.valueKey),
+        px,
+        min,
+        this.thinningStrategy,
+      );
+    }
     this.dataIssues = [];
     if (Array.isArray(data)) {
       const field = String(this.level?.categoryKey ?? this.categoryKey);
@@ -3073,6 +3103,7 @@ export class WarBarChart extends WarElement {
     if (changed.has('barRadius') && !this.cornerRadius && this.barRadius)
       this.cornerRadius = this.barRadius;
     this.checkWarnings();
+    this.renderStart = globalThis.performance?.now() ?? 0;
     this.loadFeatures();
     if (changed.has('remote')) this.fetcher.configure(this.remote);
     this.look?.apply();
@@ -3150,7 +3181,9 @@ export class WarBarChart extends WarElement {
     this.runPlugins();
     this.markTestIds();
     this.dataset.renderState = 'complete';
-    this.emit('render-complete', { bars: this.shapes.length });
+    const duration = (globalThis.performance?.now() ?? 0) - this.renderStart;
+    this.emit('render-complete', { bars: this.shapes.length, duration });
+    this.onRenderComplete?.({ duration, elements: this.shapes.length });
     this.adapt?.rendered();
     const bar = typeof this.toolbar === 'object' ? this.toolbar : undefined;
     if (this.toolbar && bar?.position === 'bottom')

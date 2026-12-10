@@ -38,6 +38,9 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? ValueAxisReversed { get; set; }
     [Parameter] public bool? PixelSnap { get; set; }
     [Parameter] public JsonElement? PixelRatio { get; set; }
+    [Parameter] public JsonElement? Thinning { get; set; }
+    [Parameter] public JsonElement? ThinningStrategy { get; set; }
+    [Parameter] public JsonElement? OnRenderComplete { get; set; }
     [Parameter] public bool? Experimental { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
@@ -353,6 +356,9 @@ public partial class WarBarChart : IAsyncDisposable
             ["valueAxisReversed"] = ValueAxisReversed,
             ["pixelSnap"] = PixelSnap,
             ["pixelRatio"] = PixelRatio,
+            ["thinning"] = Thinning,
+            ["thinningStrategy"] = ThinningStrategy,
+            ["onRenderComplete"] = OnRenderComplete,
             ["experimental"] = Experimental,
             ["liveRender"] = LiveRender,
             ["race"] = Race,

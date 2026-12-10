@@ -91,6 +91,10 @@ type NativeElement = HTMLElement & {
   valueAxisReversed?: boolean;
   pixelSnap?: boolean;
   pixelRatio?: number | undefined;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  thinningStrategy?: ThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -287,6 +291,9 @@ export interface WarBarChartProps extends Omit<
   | 'valueAxisReversed'
   | 'pixelSnap'
   | 'pixelRatio'
+  | 'thinning'
+  | 'thinningStrategy'
+  | 'onRenderComplete'
   | 'experimental'
   | 'liveRender'
   | 'race'
@@ -489,6 +496,10 @@ export interface WarBarChartProps extends Omit<
   valueAxisReversed?: boolean;
   pixelSnap?: boolean;
   pixelRatio?: number | undefined;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  thinningStrategy?: ThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -731,6 +742,9 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       valueAxisReversed,
       pixelSnap,
       pixelRatio,
+      thinning,
+      thinningStrategy,
+      onRenderComplete,
       experimental,
       liveRender,
       race,
@@ -946,6 +960,11 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         node.valueAxisReversed = valueAxisReversed;
       if (pixelSnap !== undefined) node.pixelSnap = pixelSnap;
       if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
+      if (thinning !== undefined) node.thinning = thinning;
+      if (thinningStrategy !== undefined)
+        node.thinningStrategy = thinningStrategy;
+      if (onRenderComplete !== undefined)
+        node.onRenderComplete = onRenderComplete;
       if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
