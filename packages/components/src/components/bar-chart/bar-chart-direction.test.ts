@@ -31,3 +31,23 @@ describe('reversed value axis and auto direction', () => {
     expect(bar(rtl)).toBeGreaterThan(bar(ltr));
   });
 });
+
+describe('runtime orientation switch', () => {
+  it('re-lays out in place, fires one event and keeps the selection', async () => {
+    const chart = await mount({
+      selectionMode: 'single',
+      selectedKeys: ['Feb'],
+    });
+    const events: unknown[] = [];
+    chart.addEventListener('war-orientation-change', (e) =>
+      events.push((e as CustomEvent<unknown>).detail),
+    );
+    const root = chart.shadowRoot!.firstElementChild;
+    expect(chart.setOption('orientation', 'horizontal')).toBe(true);
+    await chart.updateComplete;
+    expect(events).toEqual([{ previous: 'vertical', next: 'horizontal' }]);
+    expect(chart.selectedKeys).toEqual(['Feb']);
+    expect(chart.shadowRoot!.firstElementChild).toBe(root);
+    expect(chart.setOption('nope', 1)).toBe(false);
+  });
+});

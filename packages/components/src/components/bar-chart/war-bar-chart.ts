@@ -2452,6 +2452,30 @@ export class WarBarChart extends WarElement {
     return suggestBreak(this.shapes.map((shape) => shape.value));
   }
 
+  /** Sets one option by name, as `el[name] = value`, ignoring unknown names. */
+  setOption(name: string, value: unknown): boolean {
+    if (!Object.hasOwn(WarBarChart.properties, name)) return false;
+    (this as unknown as Record<string, unknown>)[name] = value;
+    return true;
+  }
+
+  private switchedOrientation(previous: string | undefined): void {
+    this.emit('orientation-change', {
+      previous: previous ?? 'vertical',
+      next: this.orientation ?? 'vertical',
+    });
+    const motion =
+      this.animation === false ? 0 : (this.animation?.duration ?? 400);
+    if (
+      !motion ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    for (const bar of this.shadowRoot?.querySelectorAll('.bar') ?? [])
+      if (typeof bar.animate === 'function')
+        bar.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: motion });
+  }
+
   /** Plain-language description of the value axis: scale, domain, unit and reversal. */
   describeValueAxis(): string {
     const axis = this.valueAxis ?? {};
@@ -3085,7 +3109,15 @@ export class WarBarChart extends WarElement {
   }
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues): void {
+    const before = changed.get('orientation') as string | undefined;
+    if (
+      changed.has('orientation') &&
+      this.hasUpdated &&
+      before !== this.orientation &&
+      this.dataset.renderState
+    )
+      this.switchedOrientation(before);
     this.store?.check();
     this.access?.rendered();
     this.toggleAttribute('data-sparkline', Boolean(this.sparkline));
