@@ -2724,6 +2724,9 @@ export class WarBarChart extends WarElement {
       get categoryKey() {
         return chart().categoryKey;
       },
+      get valueKey() {
+        return chart().valueKey;
+      },
       get rootData() {
         return chart().data;
       },
@@ -3441,13 +3444,25 @@ export class WarBarChart extends WarElement {
     };
   }
 
+  private segmentOf(shape: BarShape) {
+    const item = this.seriesList[shape.series];
+    return {
+      key:
+        typeof item?.key === 'string'
+          ? item.key
+          : this.seriesLabel(shape.series),
+      label: this.seriesLabel(shape.series),
+      index: shape.series,
+    };
+  }
+
   private clickBar(shape: BarShape, event: Event): void {
     if (this.zoomer.dragged) return;
     const detail = this.barEvent(shape);
     if (!this.emit('bar-click', detail, { cancelable: true })) return;
     this.notes.clickBar(detail.category, detail.series, detail.value);
     if (this.driller.enabled && this.drilldown?.trigger !== 'dblclick')
-      void this.driller.down(shape.datum);
+      void this.driller.down(shape.datum, this.segmentOf(shape));
     if (this.selectionMode === 'none') return;
     const { ctrlKey, metaKey, shiftKey } = event as MouseEvent;
     if (
@@ -4014,7 +4029,9 @@ export class WarBarChart extends WarElement {
     if (typeof own === 'string' && own) return own;
     const rule = ruleFor(shape.value, this.colorRules ?? []);
     if (rule) return rule.color;
-    const series = this.seriesColor(shape.series);
+    const series = this.seriesColor(
+      this.driller.path.at(-1)?.series?.index ?? shape.series,
+    );
     if (shape.value >= 0) return series;
     return (
       this.valueAxis?.negativeColor ??
@@ -5533,7 +5550,7 @@ export class WarBarChart extends WarElement {
                   'dblclick',
                 );
                 if (this.drilldown?.trigger === 'dblclick')
-                  void this.driller.down(shape.datum);
+                  void this.driller.down(shape.datum, this.segmentOf(shape));
               }}
               @contextmenu=${(event: Event) => {
                 if (

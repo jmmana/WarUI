@@ -510,8 +510,16 @@ export interface WarBarChartDrilldown {
   trigger?: 'click' | 'dblclick';
   loadChildren?: (
     datum: unknown,
-    context: { signal: AbortSignal },
+    context: { signal: AbortSignal; series?: string },
   ) => Promise<unknown[]>;
+  /** `segment` drills the clicked stack segment, scoped to its series. Default `category`. */
+  target?: 'category' | 'segment';
+  /** Most bars a level shows; the rest are grouped into an Others bar. */
+  topN?: number;
+  /** Name of the grouped bar. Default `Others`. */
+  othersLabel?: string;
+  /** Drilling into Others pages through the remaining items. Default true. */
+  othersDrillable?: boolean;
   hasChildren?: (datum: unknown) => boolean;
   cache?: boolean;
   breadcrumb?: boolean;
