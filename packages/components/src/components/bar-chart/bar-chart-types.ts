@@ -131,6 +131,12 @@ export interface WarBarChartValueAxis {
   ariaTickFormatter?: (value: number) => string;
   /** Ranges removed or compressed on the axis, with a break glyph. */
   breaks?: WarBarChartAxisBreak[];
+  /** Collision strategy of the tick labels. Unset keeps every label. */
+  labelOverlap?: 'thin' | 'rotate' | 'wrap' | 'truncate' | 'none';
+  /** Angle of `rotate`, in degrees. Default -45. */
+  labelRotation?: number;
+  /** Keeps the first and last label when thinning. */
+  keepEndLabels?: boolean;
   domainMode?: 'auto' | 'grow-only' | 'locked';
   /** Length of the domain animation in ms. 0 or reduced motion: instant. */
   transitionDuration?: number;

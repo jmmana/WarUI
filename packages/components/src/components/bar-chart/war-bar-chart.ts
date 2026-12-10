@@ -10,6 +10,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
+import { planTicks } from './bar-chart-ticks.js';
 import { glyphPath, suggestBreak } from './bar-chart-breaks.js';
 import {
   DeprecationTracker,
@@ -4500,6 +4501,22 @@ export class WarBarChart extends WarElement {
       : this.shapes[0]?.id;
     const hoveredShape = this.shapes.find((s) => s.id === this.hovered);
     const mode = this.perf.select(this.shapes.length);
+    const tickPlan = this.valueAxis?.labelOverlap
+      ? planTicks(
+          ticks.map((t) => scale(t)),
+          ticks.map((t) => tickText(t)),
+          {
+            strategy: this.valueAxis.labelOverlap,
+            rotation: this.valueAxis.labelRotation,
+            keepEnds: this.valueAxis.keepEndLabels,
+            horizontalAxis: horizontal,
+          },
+        )
+      : {
+          hidden: new Set<number>(),
+          rotation: 0,
+          texts: ticks.map((t) => tickText(t)),
+        };
     const drawn =
       mode === 'svg'
         ? [...this.shapes.slice(0, this.perf.limit(this.shapes.length))]
@@ -4656,7 +4673,7 @@ export class WarBarChart extends WarElement {
           }
           @pointerleave=${() => (this.hoveredLabel = undefined)}
         >
-          ${ticks.map((tick) => {
+          ${ticks.map((tick, tickIndex) => {
             const at = scale(tick);
             return svg`${
               this.grid
@@ -4664,10 +4681,15 @@ export class WarBarChart extends WarElement {
                     x1=${horizontal ? at : plot.x} x2=${horizontal ? at : plot.x + plot.width}
                     y1=${horizontal ? plot.y : at} y2=${horizontal ? plot.y + plot.height : at}></line>`
                 : nothing
-            }<text class="value-tick" part="tick"
+            }${
+              tickPlan.hidden.has(tickIndex)
+                ? nothing
+                : svg`<text class="value-tick" part="tick"
               x=${horizontal ? at : valueSide ? plot.x + plot.width + 6 : plot.x - 6} y=${horizontal ? plot.y + plot.height + 16 : at}
-              text-anchor=${horizontal ? 'middle' : valueSide ? 'start' : 'end'}
-              dominant-baseline=${horizontal ? 'auto' : 'middle'}>${tickText(tick)}</text>`;
+              text-anchor=${tickPlan.rotation ? 'end' : horizontal ? 'middle' : valueSide ? 'start' : 'end'}
+              transform=${tickPlan.rotation ? `rotate(${tickPlan.rotation} ${horizontal ? at : valueSide ? plot.x + plot.width + 6 : plot.x - 6} ${horizontal ? plot.y + plot.height + 16 : at})` : nothing}
+              dominant-baseline=${horizontal ? 'auto' : 'middle'}>${tickPlan.texts[tickIndex]}</text>`
+            }`;
           })}
           ${breaks.flatMap((b) =>
             [b.from, b.to].map(
