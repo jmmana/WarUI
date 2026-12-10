@@ -1,5 +1,6 @@
 import { rangeToRowIds } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source =
   "import { rangeToRowIds } from '@warlockcode/warui-core';\n\nconst ids = rangeToRowIds(range, displayedIds);";
@@ -27,21 +28,13 @@ export default {
     blazor: source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const out = doc.createElement('pre');
-    out.setAttribute('aria-live', 'polite');
-    out.style.whiteSpace = 'pre-wrap';
-    const bar = doc.createElement('div');
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--war-space-sm)';
-    const add = (label: string, run: () => string) => {
-      const button = doc.createElement('war-button');
-      button.textContent = label;
-      button.addEventListener(
-        'click',
-        () => (out.textContent = `${label}: ${run()}`),
-      );
-      bar.append(button);
-    };
+    const demo = mountGridDemo(target, {
+      grid: createPeopleGrid(20),
+      height: 240,
+    });
+    const out = demo.code('Result');
+    const add = (label: string, run: () => string) =>
+      demo.button(label, () => (out.textContent = `${label}: ${run()}`));
     const rows = ['a', 'b', 'c', 'd', 'e'];
     const range = { startRow: 1, endRow: 2, startColumn: 0, endColumn: 0 };
     add('Selected ids (original order)', () =>
@@ -50,6 +43,5 @@ export default {
     add('Ids after reverse sort (same view range)', () =>
       rangeToRowIds(range, [...rows].reverse()).join(', '),
     );
-    target.replaceChildren(bar, out);
   },
 } satisfies Example;

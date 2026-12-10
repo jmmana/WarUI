@@ -1,5 +1,6 @@
 import { splitWritableColumns } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source =
   "import { splitWritableColumns } from '@warlockcode/warui-core';\n\nconst { writable, refused } = splitWritableColumns(range, (c) => c !== 1);";
@@ -25,21 +26,13 @@ export default {
     blazor: source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const out = doc.createElement('pre');
-    out.setAttribute('aria-live', 'polite');
-    out.style.whiteSpace = 'pre-wrap';
-    const bar = doc.createElement('div');
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--war-space-sm)';
-    const add = (label: string, run: () => string) => {
-      const button = doc.createElement('war-button');
-      button.textContent = label;
-      button.addEventListener(
-        'click',
-        () => (out.textContent = `${label}: ${run()}`),
-      );
-      bar.append(button);
-    };
+    const demo = mountGridDemo(target, {
+      grid: createPeopleGrid(20),
+      height: 240,
+    });
+    const out = demo.code('Result');
+    const add = (label: string, run: () => string) =>
+      demo.button(label, () => (out.textContent = `${label}: ${run()}`));
     add('Columns 0-3, column 1 read only', () =>
       JSON.stringify(
         splitWritableColumns(
@@ -48,6 +41,5 @@ export default {
         ),
       ),
     );
-    target.replaceChildren(bar, out);
   },
 } satisfies Example;

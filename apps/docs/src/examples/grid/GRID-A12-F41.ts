@@ -1,5 +1,6 @@
 import { autoScrollStep } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source =
   "import { autoScrollStep } from '@warlockcode/warui-core';\n\nconst step = autoScrollStep(distance, { zone: 40, maxSpeed: 24, curve: 2 });";
@@ -26,26 +27,17 @@ export default {
     blazor: source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const out = doc.createElement('pre');
-    out.setAttribute('aria-live', 'polite');
-    out.style.whiteSpace = 'pre-wrap';
-    const bar = doc.createElement('div');
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--war-space-sm)';
-    const add = (label: string, run: () => string) => {
-      const button = doc.createElement('war-button');
-      button.textContent = label;
-      button.addEventListener(
-        'click',
-        () => (out.textContent = `${label}: ${run()}`),
-      );
-      bar.append(button);
-    };
+    const demo = mountGridDemo(target, {
+      grid: createPeopleGrid(20),
+      height: 240,
+    });
+    const out = demo.code('Result');
+    const add = (label: string, run: () => string) =>
+      demo.button(label, () => (out.textContent = `${label}: ${run()}`));
     for (const d of [60, 30, 15, 0])
       add(
         `${d}px from edge`,
         () => `${autoScrollStep(d, { curve: 2 })} px per frame`,
       );
-    target.replaceChildren(bar, out);
   },
 } satisfies Example;

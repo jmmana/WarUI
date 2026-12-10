@@ -1,5 +1,6 @@
 import { expandPaste } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source =
   "import { expandPaste } from '@warlockcode/warui-core';\n\nconst cells = expandPaste(block, { rows: 2, columns: 4 }, 'tile');";
@@ -27,27 +28,18 @@ export default {
     blazor: source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const out = doc.createElement('pre');
-    out.setAttribute('aria-live', 'polite');
-    out.style.whiteSpace = 'pre-wrap';
-    const bar = doc.createElement('div');
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--war-space-sm)';
-    const add = (label: string, run: () => string) => {
-      const button = doc.createElement('war-button');
-      button.textContent = label;
-      button.addEventListener(
-        'click',
-        () => (out.textContent = `${label}: ${run()}`),
-      );
-      bar.append(button);
-    };
+    const demo = mountGridDemo(target, {
+      grid: createPeopleGrid(20),
+      height: 240,
+    });
+    const out = demo.code('Result');
+    const add = (label: string, run: () => string) =>
+      demo.button(label, () => (out.textContent = `${label}: ${run()}`));
     for (const mode of ['tile', 'expand'] as const)
       add(mode, () =>
         JSON.stringify(
           expandPaste([['a', 'b']], { rows: 2, columns: 4 }, mode),
         ),
       );
-    target.replaceChildren(bar, out);
   },
 } satisfies Example;

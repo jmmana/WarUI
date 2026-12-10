@@ -1,5 +1,6 @@
 import { headerRange } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source =
   "import { headerRange } from '@warlockcode/warui-core';\n\nconst ranges = [headerRange(kind, 2, 100, 6)];";
@@ -26,27 +27,18 @@ export default {
     blazor: source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const out = doc.createElement('pre');
-    out.setAttribute('aria-live', 'polite');
-    out.style.whiteSpace = 'pre-wrap';
-    const bar = doc.createElement('div');
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--war-space-sm)';
-    const add = (label: string, run: () => string) => {
-      const button = doc.createElement('war-button');
-      button.textContent = label;
-      button.addEventListener(
-        'click',
-        () => (out.textContent = `${label}: ${run()}`),
-      );
-      bar.append(button);
-    };
+    const demo = mountGridDemo(target, {
+      grid: createPeopleGrid(20),
+      height: 240,
+    });
+    const out = demo.code('Result');
+    const add = (label: string, run: () => string) =>
+      demo.button(label, () => (out.textContent = `${label}: ${run()}`));
     for (const [kind, i] of [
       ['column', 2],
       ['row', 5],
       ['all', 0],
     ] as const)
       add(kind, () => JSON.stringify(headerRange(kind, i, 100, 6)));
-    target.replaceChildren(bar, out);
   },
 } satisfies Example;
