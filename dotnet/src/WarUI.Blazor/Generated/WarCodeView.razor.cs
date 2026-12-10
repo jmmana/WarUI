@@ -62,10 +62,18 @@ public partial class WarCodeView : IAsyncDisposable
     [Parameter] public JsonElement? SearchTerms { get; set; }
     [Parameter] public string? HighlightTerm { get; set; }
     [Parameter] public JsonElement? Annotations { get; set; }
+    [Parameter] public JsonElement? LineWidgets { get; set; }
+    [Parameter] public JsonElement? InlayHints { get; set; }
+    [Parameter] public bool? ShowInlayHints { get; set; }
+    [Parameter] public bool? AnnounceInlayHints { get; set; }
+    [Parameter] public bool? OccurrenceHighlight { get; set; }
+    [Parameter] public JsonElement? Callouts { get; set; }
     [Parameter] public JsonElement? HoverProvider { get; set; }
     [Parameter] public JsonElement? CompareTo { get; set; }
     [Parameter] public string? DiffLayout { get; set; }
     [Parameter] public string? DiffIgnore { get; set; }
+    [Parameter] public double? DiffContext { get; set; }
+    [Parameter] public bool? FormatDiff { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? Variant { get; set; }
@@ -125,8 +133,13 @@ public partial class WarCodeView : IAsyncDisposable
         ["follow"] = Follow,
         ["searchable"] = Searchable,
         ["highlight-term"] = HighlightTerm,
+        ["show-inlay-hints"] = ShowInlayHints,
+        ["announce-inlay-hints"] = AnnounceInlayHints,
+        ["occurrence-highlight"] = OccurrenceHighlight,
         ["diff-layout"] = DiffLayout,
         ["diff-ignore"] = DiffIgnore,
+        ["diff-context"] = DiffContext,
+        ["format-diff"] = FormatDiff,
         ["theme"] = Theme,
         ["density"] = Density,
         ["variant"] = Variant,
@@ -204,10 +217,18 @@ public partial class WarCodeView : IAsyncDisposable
             ["searchTerms"] = SearchTerms,
             ["highlightTerm"] = HighlightTerm,
             ["annotations"] = Annotations,
+            ["lineWidgets"] = LineWidgets,
+            ["inlayHints"] = InlayHints,
+            ["showInlayHints"] = ShowInlayHints,
+            ["announceInlayHints"] = AnnounceInlayHints,
+            ["occurrenceHighlight"] = OccurrenceHighlight,
+            ["callouts"] = Callouts,
             ["hoverProvider"] = HoverProvider,
             ["compareTo"] = CompareTo,
             ["diffLayout"] = DiffLayout,
             ["diffIgnore"] = DiffIgnore,
+            ["diffContext"] = DiffContext,
+            ["formatDiff"] = FormatDiff,
             ["theme"] = Theme,
             ["density"] = Density,
             ["variant"] = Variant,

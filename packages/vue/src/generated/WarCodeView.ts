@@ -7,10 +7,13 @@ import type {
   TokenOverlay,
   WarCodeViewAction,
   WarCodeViewAnnotation,
+  WarCodeViewCallout,
   WarCodeViewCopySource,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
+  WarCodeViewInlayHint,
   WarCodeViewLineMarks,
+  WarCodeViewLineWidget,
   WarCodeViewValidator,
 } from '@warlockcode/warui';
 import {
@@ -68,10 +71,18 @@ type NativeElement = HTMLElement & {
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -157,12 +168,26 @@ export const WarCodeView = defineComponent({
     annotations: {
       type: null as unknown as PropType<readonly WarCodeViewAnnotation[]>,
     },
+    lineWidgets: {
+      type: null as unknown as PropType<readonly WarCodeViewLineWidget[]>,
+    },
+    inlayHints: {
+      type: null as unknown as PropType<readonly WarCodeViewInlayHint[]>,
+    },
+    showInlayHints: { type: Boolean, default: undefined },
+    announceInlayHints: { type: Boolean, default: undefined },
+    occurrenceHighlight: { type: Boolean, default: undefined },
+    callouts: {
+      type: null as unknown as PropType<readonly WarCodeViewCallout[]>,
+    },
     hoverProvider: {
       type: null as unknown as PropType<WarCodeViewHoverProvider | undefined>,
     },
     compareTo: { type: null as unknown as PropType<string | null | undefined> },
     diffLayout: { type: null as unknown as PropType<'inline' | 'split'> },
     diffIgnore: String,
+    diffContext: Number,
+    formatDiff: { type: Boolean, default: undefined },
     theme: String,
     density: String,
     variant: String,
@@ -261,11 +286,24 @@ export const WarCodeView = defineComponent({
           node.highlightTerm = props.highlightTerm;
         if (props.annotations !== undefined)
           node.annotations = props.annotations;
+        if (props.lineWidgets !== undefined)
+          node.lineWidgets = props.lineWidgets;
+        if (props.inlayHints !== undefined) node.inlayHints = props.inlayHints;
+        if (props.showInlayHints !== undefined)
+          node.showInlayHints = props.showInlayHints;
+        if (props.announceInlayHints !== undefined)
+          node.announceInlayHints = props.announceInlayHints;
+        if (props.occurrenceHighlight !== undefined)
+          node.occurrenceHighlight = props.occurrenceHighlight;
+        if (props.callouts !== undefined) node.callouts = props.callouts;
         if (props.hoverProvider !== undefined)
           node.hoverProvider = props.hoverProvider;
         if (props.compareTo !== undefined) node.compareTo = props.compareTo;
         if (props.diffLayout !== undefined) node.diffLayout = props.diffLayout;
         if (props.diffIgnore !== undefined) node.diffIgnore = props.diffIgnore;
+        if (props.diffContext !== undefined)
+          node.diffContext = props.diffContext;
+        if (props.formatDiff !== undefined) node.formatDiff = props.formatDiff;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.density !== undefined) node.density = props.density;
         if (props.variant !== undefined) node.variant = props.variant;
