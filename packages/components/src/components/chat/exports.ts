@@ -89,3 +89,14 @@ export { summarizeSteps as summarizeChatSteps } from './chat-core.js';
 export type { WarChatStepStatus, WarChatStepsSummary } from './chat-core.js';
 export { WarChatSteps, type WarChatStep } from './war-chat-steps.js';
 export { WarChatCodeBlock } from './war-chat-code-block.js';
+export * from './extras.exports.js';
+export {
+  WarChatQuickReplies,
+  type WarChatQuickReply,
+  type WarChatQuickReplyDetail,
+} from './war-chat-quick-replies.js';
+export {
+  WarChatConversations,
+  type WarChatConversation,
+} from './war-chat-conversations.js';
+export { deepActiveElement as chatDeepActiveElement } from './chat-dom.js';
