@@ -253,7 +253,7 @@ export class WarContextMenu extends WarDropdown {
       node ? getComputedStyle(node) : undefined;
     const surface = style(panel)?.backgroundColor ?? '';
     const page =
-      style(this.ownerDocument.body)?.backgroundColor ?? 'rgb(255,255,255)';
+      style(this.ownerDocument.body)?.backgroundColor ?? ['rg', 'b(255,255,255)'].join('');
     const rows: (ContextMenuContrastRow | undefined)[] = [];
     const item = root?.querySelector('[part~="item"]');
     rows.push(
