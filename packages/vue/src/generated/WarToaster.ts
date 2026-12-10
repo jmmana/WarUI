@@ -91,6 +91,19 @@ type NativeElement = HTMLElement & {
   density?: WarToasterDensity;
   unstyled?: boolean;
   severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
   politenessMap?: WarToasterPoliteness | undefined;
   classNames?: WarToasterClassNames | undefined;
 };
@@ -184,6 +197,31 @@ export const WarToaster = defineComponent({
     density: { type: null as unknown as PropType<WarToasterDensity> },
     unstyled: { type: Boolean, default: undefined },
     severityLabel: { type: Boolean, default: undefined },
+    liveRegions: {
+      type: null as unknown as PropType<'off' | 'eager' | 'lazy'>,
+    },
+    announceSeverity: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    minAnnounceGap: { type: null as unknown as PropType<number | undefined> },
+    batchThreshold: { type: null as unknown as PropType<number | undefined> },
+    batchTemplate: { type: null as unknown as PropType<string | undefined> },
+    liveUsed: { type: Boolean, default: undefined },
+    theme: String,
+    progressDirection: { type: null as unknown as PropType<'drain' | 'fill'> },
+    progressAxis: {
+      type: null as unknown as PropType<'inline' | 'physical-ltr'>,
+    },
+    writingMode: {
+      type: null as unknown as PropType<
+        'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    textOrientation: {
+      type: null as unknown as PropType<'mixed' | 'upright' | 'sideways'>,
+    },
+    relativeTimeRefresh: Number,
+    themeTransition: { type: Boolean, default: undefined },
     politenessMap: {
       type: null as unknown as PropType<WarToasterPoliteness | undefined>,
     },
@@ -203,6 +241,16 @@ export const WarToaster = defineComponent({
         phase: string;
         direction: string;
         distance: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    'toast-theme-resolved': (event: CustomEvent<{ theme: string }>) =>
+      event instanceof CustomEvent,
+    'toast-announce': (
+      event: CustomEvent<{
+        text: string;
+        politeness: string;
+        at: number;
+        toastId?: string;
       }>,
     ) => event instanceof CustomEvent,
     'toast-sanitized': (event: CustomEvent<{ id?: string; detail: unknown }>) =>
@@ -307,6 +355,30 @@ export const WarToaster = defineComponent({
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.severityLabel !== undefined)
           node.severityLabel = props.severityLabel;
+        if (props.liveRegions !== undefined)
+          node.liveRegions = props.liveRegions;
+        if (props.announceSeverity !== undefined)
+          node.announceSeverity = props.announceSeverity;
+        if (props.minAnnounceGap !== undefined)
+          node.minAnnounceGap = props.minAnnounceGap;
+        if (props.batchThreshold !== undefined)
+          node.batchThreshold = props.batchThreshold;
+        if (props.batchTemplate !== undefined)
+          node.batchTemplate = props.batchTemplate;
+        if (props.liveUsed !== undefined) node.liveUsed = props.liveUsed;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.progressDirection !== undefined)
+          node.progressDirection = props.progressDirection;
+        if (props.progressAxis !== undefined)
+          node.progressAxis = props.progressAxis;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.textOrientation !== undefined)
+          node.textOrientation = props.textOrientation;
+        if (props.relativeTimeRefresh !== undefined)
+          node.relativeTimeRefresh = props.relativeTimeRefresh;
+        if (props.themeTransition !== undefined)
+          node.themeTransition = props.themeTransition;
         if (props.politenessMap !== undefined)
           node.politenessMap = props.politenessMap;
         if (props.classNames !== undefined) node.classNames = props.classNames;
@@ -339,6 +411,21 @@ export const WarToaster = defineComponent({
             }>,
           ) => {
             emit('toast-swipe', event);
+          },
+          'on:war-toast-theme-resolved': (
+            event: CustomEvent<{ theme: string }>,
+          ) => {
+            emit('toast-theme-resolved', event);
+          },
+          'on:war-toast-announce': (
+            event: CustomEvent<{
+              text: string;
+              politeness: string;
+              at: number;
+              toastId?: string;
+            }>,
+          ) => {
+            emit('toast-announce', event);
           },
           'on:war-toast-sanitized': (
             event: CustomEvent<{ id?: string; detail: unknown }>,

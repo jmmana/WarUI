@@ -93,6 +93,19 @@ type NativeElement = HTMLElement & {
   density?: WarToasterDensity;
   unstyled?: boolean;
   severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
   politenessMap?: WarToasterPoliteness | undefined;
   classNames?: WarToasterClassNames | undefined;
 };
@@ -151,11 +164,26 @@ export interface WarToasterProps extends Omit<
   | 'density'
   | 'unstyled'
   | 'severityLabel'
+  | 'liveRegions'
+  | 'announceSeverity'
+  | 'minAnnounceGap'
+  | 'batchThreshold'
+  | 'batchTemplate'
+  | 'liveUsed'
+  | 'theme'
+  | 'progressDirection'
+  | 'progressAxis'
+  | 'writingMode'
+  | 'textOrientation'
+  | 'relativeTimeRefresh'
+  | 'themeTransition'
   | 'politenessMap'
   | 'classNames'
   | 'onToastRemoved'
   | 'onToastAction'
   | 'onToastSwipe'
+  | 'onToastThemeResolved'
+  | 'onToastAnnounce'
   | 'onToastSanitized'
   | 'onToastSanitizeError'
   | 'onToastSanitizeMissing'
@@ -225,6 +253,19 @@ export interface WarToasterProps extends Omit<
   density?: WarToasterDensity;
   unstyled?: boolean;
   severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
   politenessMap?: WarToasterPoliteness | undefined;
   classNames?: WarToasterClassNames | undefined;
   onToastRemoved?: (event: CustomEvent<{ id: string; reason: string }>) => void;
@@ -237,6 +278,15 @@ export interface WarToasterProps extends Omit<
       phase: string;
       direction: string;
       distance: number;
+    }>,
+  ) => void;
+  onToastThemeResolved?: (event: CustomEvent<{ theme: string }>) => void;
+  onToastAnnounce?: (
+    event: CustomEvent<{
+      text: string;
+      politeness: string;
+      at: number;
+      toastId?: string;
     }>,
   ) => void;
   onToastSanitized?: (
@@ -308,11 +358,26 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       density,
       unstyled,
       severityLabel,
+      liveRegions,
+      announceSeverity,
+      minAnnounceGap,
+      batchThreshold,
+      batchTemplate,
+      liveUsed,
+      theme,
+      progressDirection,
+      progressAxis,
+      writingMode,
+      textOrientation,
+      relativeTimeRefresh,
+      themeTransition,
       politenessMap,
       classNames,
       onToastRemoved,
       onToastAction,
       onToastSwipe,
+      onToastThemeResolved,
+      onToastAnnounce,
       onToastSanitized,
       onToastSanitizeError,
       onToastSanitizeMissing,
@@ -382,6 +447,22 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (density !== undefined) node.density = density;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (severityLabel !== undefined) node.severityLabel = severityLabel;
+      if (liveRegions !== undefined) node.liveRegions = liveRegions;
+      if (announceSeverity !== undefined)
+        node.announceSeverity = announceSeverity;
+      if (minAnnounceGap !== undefined) node.minAnnounceGap = minAnnounceGap;
+      if (batchThreshold !== undefined) node.batchThreshold = batchThreshold;
+      if (batchTemplate !== undefined) node.batchTemplate = batchTemplate;
+      if (liveUsed !== undefined) node.liveUsed = liveUsed;
+      if (theme !== undefined) node.theme = theme;
+      if (progressDirection !== undefined)
+        node.progressDirection = progressDirection;
+      if (progressAxis !== undefined) node.progressAxis = progressAxis;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (textOrientation !== undefined) node.textOrientation = textOrientation;
+      if (relativeTimeRefresh !== undefined)
+        node.relativeTimeRefresh = relativeTimeRefresh;
+      if (themeTransition !== undefined) node.themeTransition = themeTransition;
       if (politenessMap !== undefined) node.politenessMap = politenessMap;
       if (classNames !== undefined) node.classNames = classNames;
       const handleonToastRemoved = (event: Event) => {
@@ -405,6 +486,24 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
         );
       };
       node.addEventListener('war-toast-swipe', handleonToastSwipe);
+      const handleonToastThemeResolved = (event: Event) => {
+        onToastThemeResolved?.(event as CustomEvent<{ theme: string }>);
+      };
+      node.addEventListener(
+        'war-toast-theme-resolved',
+        handleonToastThemeResolved,
+      );
+      const handleonToastAnnounce = (event: Event) => {
+        onToastAnnounce?.(
+          event as CustomEvent<{
+            text: string;
+            politeness: string;
+            at: number;
+            toastId?: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-toast-announce', handleonToastAnnounce);
       const handleonToastSanitized = (event: Event) => {
         onToastSanitized?.(
           event as CustomEvent<{ id?: string; detail: unknown }>,
@@ -439,6 +538,11 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
         node.removeEventListener('war-toast-removed', handleonToastRemoved);
         node.removeEventListener('war-toast-action', handleonToastAction);
         node.removeEventListener('war-toast-swipe', handleonToastSwipe);
+        node.removeEventListener(
+          'war-toast-theme-resolved',
+          handleonToastThemeResolved,
+        );
+        node.removeEventListener('war-toast-announce', handleonToastAnnounce);
         node.removeEventListener('war-toast-sanitized', handleonToastSanitized);
         node.removeEventListener(
           'war-toast-sanitize-error',

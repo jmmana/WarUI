@@ -10,6 +10,7 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarToasterToastRemovedDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("reason")] string Reason);
 public sealed record WarToasterToastSwipeDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("phase")] string Phase, [property: JsonPropertyName("direction")] string Direction, [property: JsonPropertyName("distance")] double Distance);
+public sealed record WarToasterToastThemeResolvedDetail([property: JsonPropertyName("theme")] string Theme);
 
 public partial class WarToaster : IAsyncDisposable
 {
@@ -71,11 +72,26 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public JsonElement? Density { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public bool? SeverityLabel { get; set; }
+    [Parameter] public string? LiveRegions { get; set; }
+    [Parameter] public JsonElement? AnnounceSeverity { get; set; }
+    [Parameter] public JsonElement? MinAnnounceGap { get; set; }
+    [Parameter] public JsonElement? BatchThreshold { get; set; }
+    [Parameter] public string? BatchTemplate { get; set; }
+    [Parameter] public bool? LiveUsed { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? ProgressDirection { get; set; }
+    [Parameter] public string? ProgressAxis { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? TextOrientation { get; set; }
+    [Parameter] public double? RelativeTimeRefresh { get; set; }
+    [Parameter] public bool? ThemeTransition { get; set; }
     [Parameter] public JsonElement? PolitenessMap { get; set; }
     [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public EventCallback<WarToasterToastRemovedDetail> OnToastRemoved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToastAction { get; set; }
     [Parameter] public EventCallback<WarToasterToastSwipeDetail> OnToastSwipe { get; set; }
+    [Parameter] public EventCallback<WarToasterToastThemeResolvedDetail> OnToastThemeResolved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToastAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToastSanitized { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToastSanitizeError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToastSanitizeMissing { get; set; }
@@ -104,6 +120,16 @@ public partial class WarToaster : IAsyncDisposable
         ["swipe-velocity"] = SwipeVelocity,
         ["unstyled"] = Unstyled,
         ["severity-label"] = SeverityLabel,
+        ["live-regions"] = LiveRegions,
+        ["batch-template"] = BatchTemplate,
+        ["liveUsed"] = LiveUsed,
+        ["theme"] = Theme,
+        ["progress-direction"] = ProgressDirection,
+        ["progress-axis"] = ProgressAxis,
+        ["writing-mode"] = WritingMode,
+        ["text-orientation"] = TextOrientation,
+        ["relative-time-refresh"] = RelativeTimeRefresh,
+        ["theme-transition"] = ThemeTransition,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -117,6 +143,8 @@ public partial class WarToaster : IAsyncDisposable
                 ["war-toast-removed"] = nameof(ReceiveOnToastRemoved),
                 ["war-toast-action"] = nameof(ReceiveOnToastAction),
                 ["war-toast-swipe"] = nameof(ReceiveOnToastSwipe),
+                ["war-toast-theme-resolved"] = nameof(ReceiveOnToastThemeResolved),
+                ["war-toast-announce"] = nameof(ReceiveOnToastAnnounce),
                 ["war-toast-sanitized"] = nameof(ReceiveOnToastSanitized),
                 ["war-toast-sanitize-error"] = nameof(ReceiveOnToastSanitizeError),
                 ["war-toast-sanitize-missing"] = nameof(ReceiveOnToastSanitizeMissing),
@@ -179,6 +207,19 @@ public partial class WarToaster : IAsyncDisposable
             ["density"] = Density,
             ["unstyled"] = Unstyled,
             ["severityLabel"] = SeverityLabel,
+            ["liveRegions"] = LiveRegions,
+            ["announceSeverity"] = AnnounceSeverity,
+            ["minAnnounceGap"] = MinAnnounceGap,
+            ["batchThreshold"] = BatchThreshold,
+            ["batchTemplate"] = BatchTemplate,
+            ["liveUsed"] = LiveUsed,
+            ["theme"] = Theme,
+            ["progressDirection"] = ProgressDirection,
+            ["progressAxis"] = ProgressAxis,
+            ["writingMode"] = WritingMode,
+            ["textOrientation"] = TextOrientation,
+            ["relativeTimeRefresh"] = RelativeTimeRefresh,
+            ["themeTransition"] = ThemeTransition,
             ["politenessMap"] = PolitenessMap,
             ["classNames"] = ClassNames,
         });
@@ -200,6 +241,18 @@ public partial class WarToaster : IAsyncDisposable
     public async Task ReceiveOnToastSwipe(WarToasterToastSwipeDetail detail)
     {
         await OnToastSwipe.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastThemeResolved(WarToasterToastThemeResolvedDetail detail)
+    {
+        await OnToastThemeResolved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastAnnounce(JsonElement detail)
+    {
+        await OnToastAnnounce.InvokeAsync(detail);
     }
 
     [JSInvokable]

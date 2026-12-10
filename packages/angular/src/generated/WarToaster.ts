@@ -93,6 +93,19 @@ type NativeElement = HTMLElement & {
   density?: WarToasterDensity;
   unstyled?: boolean;
   severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
   politenessMap?: WarToasterPoliteness | undefined;
   classNames?: WarToasterClassNames | undefined;
 };
@@ -108,6 +121,8 @@ type NativeElement = HTMLElement & {
       (war-toast-removed)="handleonToastRemoved($event)"
       (war-toast-action)="handleonToastAction($event)"
       (war-toast-swipe)="handleonToastSwipe($event)"
+      (war-toast-theme-resolved)="handleonToastThemeResolved($event)"
+      (war-toast-announce)="handleonToastAnnounce($event)"
       (war-toast-sanitized)="handleonToastSanitized($event)"
       (war-toast-sanitize-error)="handleonToastSanitizeError($event)"
       (war-toast-sanitize-missing)="handleonToastSanitizeMissing($event)"
@@ -182,6 +197,21 @@ export class WarToaster {
   readonly density = input<WarToasterDensity>();
   readonly unstyled = input<boolean>();
   readonly severityLabel = input<boolean>();
+  readonly liveRegions = input<'off' | 'eager' | 'lazy'>();
+  readonly announceSeverity = input<boolean | undefined>();
+  readonly minAnnounceGap = input<number | undefined>();
+  readonly batchThreshold = input<number | undefined>();
+  readonly batchTemplate = input<string | undefined>();
+  readonly liveUsed = input<boolean>();
+  readonly theme = input<string>();
+  readonly progressDirection = input<'drain' | 'fill'>();
+  readonly progressAxis = input<'inline' | 'physical-ltr'>();
+  readonly writingMode = input<
+    'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly textOrientation = input<'mixed' | 'upright' | 'sideways'>();
+  readonly relativeTimeRefresh = input<number>();
+  readonly themeTransition = input<boolean>();
   readonly politenessMap = input<WarToasterPoliteness | undefined>();
   readonly classNames = input<WarToasterClassNames | undefined>();
   readonly toastRemoved = output<CustomEvent<{ id: string; reason: string }>>();
@@ -193,6 +223,15 @@ export class WarToaster {
       phase: string;
       direction: string;
       distance: number;
+    }>
+  >();
+  readonly toastThemeResolved = output<CustomEvent<{ theme: string }>>();
+  readonly toastAnnounce = output<
+    CustomEvent<{
+      text: string;
+      politeness: string;
+      at: number;
+      toastId?: string;
     }>
   >();
   readonly toastSanitized =
@@ -321,6 +360,37 @@ export class WarToaster {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const severityLabel = this.severityLabel();
       if (severityLabel !== undefined) control.severityLabel = severityLabel;
+      const liveRegions = this.liveRegions();
+      if (liveRegions !== undefined) control.liveRegions = liveRegions;
+      const announceSeverity = this.announceSeverity();
+      if (announceSeverity !== undefined)
+        control.announceSeverity = announceSeverity;
+      const minAnnounceGap = this.minAnnounceGap();
+      if (minAnnounceGap !== undefined) control.minAnnounceGap = minAnnounceGap;
+      const batchThreshold = this.batchThreshold();
+      if (batchThreshold !== undefined) control.batchThreshold = batchThreshold;
+      const batchTemplate = this.batchTemplate();
+      if (batchTemplate !== undefined) control.batchTemplate = batchTemplate;
+      const liveUsed = this.liveUsed();
+      if (liveUsed !== undefined) control.liveUsed = liveUsed;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const progressDirection = this.progressDirection();
+      if (progressDirection !== undefined)
+        control.progressDirection = progressDirection;
+      const progressAxis = this.progressAxis();
+      if (progressAxis !== undefined) control.progressAxis = progressAxis;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const textOrientation = this.textOrientation();
+      if (textOrientation !== undefined)
+        control.textOrientation = textOrientation;
+      const relativeTimeRefresh = this.relativeTimeRefresh();
+      if (relativeTimeRefresh !== undefined)
+        control.relativeTimeRefresh = relativeTimeRefresh;
+      const themeTransition = this.themeTransition();
+      if (themeTransition !== undefined)
+        control.themeTransition = themeTransition;
       const politenessMap = this.politenessMap();
       if (politenessMap !== undefined) control.politenessMap = politenessMap;
       const classNames = this.classNames();
@@ -353,6 +423,23 @@ export class WarToaster {
     }>;
 
     this.toastSwipe.emit(customEvent);
+  }
+
+  protected handleonToastThemeResolved(event: Event): void {
+    const customEvent = event as CustomEvent<{ theme: string }>;
+
+    this.toastThemeResolved.emit(customEvent);
+  }
+
+  protected handleonToastAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      text: string;
+      politeness: string;
+      at: number;
+      toastId?: string;
+    }>;
+
+    this.toastAnnounce.emit(customEvent);
   }
 
   protected handleonToastSanitized(event: Event): void {
