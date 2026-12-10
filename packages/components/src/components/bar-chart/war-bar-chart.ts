@@ -12,7 +12,12 @@ import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
 import {
   runTransforms,
+  typeCategories,
+  validateRows,
+  type DataIssue,
   type TransformResult,
+  type WarBarChartSchema,
+  type TypedCategories,
   type WarBarChartTransform,
 } from './bar-chart-pipeline.js';
 import {
@@ -391,6 +396,13 @@ export class WarBarChart extends WarElement {
     waterfall: { attribute: false },
     maxItems: { type: Number, attribute: 'max-items' },
     transforms: { attribute: false },
+    categoryType: { attribute: 'category-type' },
+    categoryParse: { attribute: false },
+    categoryFormat: { attribute: false },
+    categoryUtc: { type: Boolean, attribute: 'category-utc' },
+    schema: { attribute: false },
+    validation: {},
+    debugPanel: { type: Boolean, attribute: 'debug-panel' },
     limits: { attribute: false },
     stackOffset: { attribute: 'stack-offset' },
     fillMissing: { attribute: 'fill-missing' },
@@ -611,6 +623,22 @@ export class WarBarChart extends WarElement {
   declare maxItems: number | undefined;
   /** Ordered steps (filter, sort, topN, pivot, unpivot) applied before the chart reads the data. */
   declare transforms: WarBarChartTransform[] | undefined;
+  /** `date` parses, sorts and formats the category field as dates. */
+  declare categoryType: TypedCategories['categoryType'];
+  /** Custom parser that overrides the built-in date parsing. */
+  declare categoryParse: TypedCategories['categoryParse'];
+  /** Pattern (YYYY, MM, DD, MMM) or function for date categories. */
+  declare categoryFormat: TypedCategories['categoryFormat'];
+  /** Reads and writes dates in UTC (default) or, when false, local time. */
+  declare categoryUtc: boolean | undefined;
+  /** Field types, required fields and a unique key to check the data against. */
+  declare schema: WarBarChartSchema | undefined;
+  /** `warn` reports data issues, `strict` also refuses to render partial data. */
+  declare validation: 'off' | 'warn' | 'strict' | undefined;
+  /** Shows the data issues grouped by kind under the chart. */
+  declare debugPanel: boolean;
+  private dataIssues: DataIssue[] = [];
+  private issuesKey = '';
   private transformed: TransformResult | undefined;
   private transformError = '';
   /** How live updates are coalesced into renders. */
@@ -2682,6 +2710,11 @@ export class WarBarChart extends WarElement {
     );
   }
 
+  /** Issues found by typed categories and schema validation in the last pass. */
+  getDataIssues(): DataIssue[] {
+    return this.dataIssues.map((i) => ({ ...i }));
+  }
+
   /** Rows after filtering, grouping, sorting and normalising. */
   getProcessedData(): WarBarChartRow[];
   /** Records after the transform step `stage` (0 is the raw input). */
@@ -2717,6 +2750,28 @@ export class WarBarChart extends WarElement {
         this.transformError = key;
         if (failure) this.emit('transform-error', failure);
       }
+    }
+    this.dataIssues = [];
+    if (Array.isArray(data)) {
+      const field = String(this.level?.categoryKey ?? this.categoryKey);
+      const typed = typeCategories(
+        data as Record<string, unknown>[],
+        field,
+        this,
+      );
+      data = typed.data;
+      this.dataIssues.push(...typed.issues);
+      if (this.validation && this.validation !== 'off')
+        this.dataIssues.push(
+          ...validateRows(data as Record<string, unknown>[], this.schema),
+        );
+      if (this.validation === 'strict' && this.dataIssues.length) data = [];
+    }
+    const issuesKey = JSON.stringify(this.dataIssues);
+    if (issuesKey !== this.issuesKey) {
+      this.issuesKey = issuesKey;
+      if (this.dataIssues.length)
+        this.emit('data-warning', { issues: this.dataIssues });
     }
     return processData({
       data,
@@ -4472,7 +4527,28 @@ export class WarBarChart extends WarElement {
       <p class="sr data-summary">
         ${this.perf.summary(this.rows.map(rowTotal))}
       </p>
-      <p class="sr" role="status">${this.notice}</p>`;
+      <p class="sr" role="status">${this.notice}</p>
+      ${this.debugPanel ? this.renderIssues() : nothing}`;
+  }
+
+  private renderIssues() {
+    const groups = new Map<string, DataIssue[]>();
+    for (const issue of this.dataIssues)
+      groups.set(issue.reason, [...(groups.get(issue.reason) ?? []), issue]);
+    return html`<section class="debug-panel" part="debug-panel">
+      ${[...groups].map(
+        ([reason, list]) =>
+          html`<h4>${reason} (${list.length})</h4>
+            <ul>
+              ${list.map(
+                (i) =>
+                  html`<li>
+                    row ${i.rowIndex}, ${i.field}: ${String(i.raw)}
+                  </li>`,
+              )}
+            </ul>`,
+      )}
+    </section>`;
   }
 }
 

@@ -46,6 +46,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartResponsive,
+  WarBarChartSchema,
   WarBarChartShape,
   WarBarChartSort,
   WarBarChartSparkline,
@@ -72,6 +73,13 @@ type NativeElement = HTMLElement & {
   streaming?: WarBarChartStreaming | undefined;
   maxItems?: number | undefined;
   transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: TypedCategories['categoryType'];
+  categoryParse?: TypedCategories['categoryParse'];
+  categoryFormat?: TypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -307,6 +315,13 @@ export class WarBarChart {
   readonly streaming = input<WarBarChartStreaming | undefined>();
   readonly maxItems = input<number | undefined>();
   readonly transforms = input<WarBarChartTransform[] | undefined>();
+  readonly categoryType = input<TypedCategories['categoryType']>();
+  readonly categoryParse = input<TypedCategories['categoryParse']>();
+  readonly categoryFormat = input<TypedCategories['categoryFormat']>();
+  readonly categoryUtc = input<boolean | undefined>();
+  readonly schema = input<WarBarChartSchema | undefined>();
+  readonly validation = input<'off' | 'warn' | 'strict' | undefined>();
+  readonly debugPanel = input<boolean>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
   readonly playback = input<WarBarChartPlayback | undefined>();
@@ -566,6 +581,20 @@ export class WarBarChart {
       if (maxItems !== undefined) control.maxItems = maxItems;
       const transforms = this.transforms();
       if (transforms !== undefined) control.transforms = transforms;
+      const categoryType = this.categoryType();
+      if (categoryType !== undefined) control.categoryType = categoryType;
+      const categoryParse = this.categoryParse();
+      if (categoryParse !== undefined) control.categoryParse = categoryParse;
+      const categoryFormat = this.categoryFormat();
+      if (categoryFormat !== undefined) control.categoryFormat = categoryFormat;
+      const categoryUtc = this.categoryUtc();
+      if (categoryUtc !== undefined) control.categoryUtc = categoryUtc;
+      const schema = this.schema();
+      if (schema !== undefined) control.schema = schema;
+      const validation = this.validation();
+      if (validation !== undefined) control.validation = validation;
+      const debugPanel = this.debugPanel();
+      if (debugPanel !== undefined) control.debugPanel = debugPanel;
       const liveRender = this.liveRender();
       if (liveRender !== undefined) control.liveRender = liveRender;
       const race = this.race();

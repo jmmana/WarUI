@@ -38,6 +38,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartResponsive,
+  WarBarChartSchema,
   WarBarChartShape,
   WarBarChartSort,
   WarBarChartSparkline,
@@ -73,6 +74,13 @@ type NativeElement = HTMLElement & {
   streaming?: WarBarChartStreaming | undefined;
   maxItems?: number | undefined;
   transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: TypedCategories['categoryType'];
+  categoryParse?: TypedCategories['categoryParse'];
+  categoryFormat?: TypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -252,6 +260,13 @@ export interface WarBarChartProps extends Omit<
   | 'streaming'
   | 'maxItems'
   | 'transforms'
+  | 'categoryType'
+  | 'categoryParse'
+  | 'categoryFormat'
+  | 'categoryUtc'
+  | 'schema'
+  | 'validation'
+  | 'debugPanel'
   | 'liveRender'
   | 'race'
   | 'playback'
@@ -437,6 +452,13 @@ export interface WarBarChartProps extends Omit<
   streaming?: WarBarChartStreaming | undefined;
   maxItems?: number | undefined;
   transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: TypedCategories['categoryType'];
+  categoryParse?: TypedCategories['categoryParse'];
+  categoryFormat?: TypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -662,6 +684,13 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       streaming,
       maxItems,
       transforms,
+      categoryType,
+      categoryParse,
+      categoryFormat,
+      categoryUtc,
+      schema,
+      validation,
+      debugPanel,
       liveRender,
       race,
       playback,
@@ -857,6 +886,13 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (streaming !== undefined) node.streaming = streaming;
       if (maxItems !== undefined) node.maxItems = maxItems;
       if (transforms !== undefined) node.transforms = transforms;
+      if (categoryType !== undefined) node.categoryType = categoryType;
+      if (categoryParse !== undefined) node.categoryParse = categoryParse;
+      if (categoryFormat !== undefined) node.categoryFormat = categoryFormat;
+      if (categoryUtc !== undefined) node.categoryUtc = categoryUtc;
+      if (schema !== undefined) node.schema = schema;
+      if (validation !== undefined) node.validation = validation;
+      if (debugPanel !== undefined) node.debugPanel = debugPanel;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
       if (playback !== undefined) node.playback = playback;

@@ -22,6 +22,13 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Streaming { get; set; }
     [Parameter] public JsonElement? MaxItems { get; set; }
     [Parameter] public JsonElement? Transforms { get; set; }
+    [Parameter] public JsonElement? CategoryType { get; set; }
+    [Parameter] public JsonElement? CategoryParse { get; set; }
+    [Parameter] public JsonElement? CategoryFormat { get; set; }
+    [Parameter] public JsonElement? CategoryUtc { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public string? Validation { get; set; }
+    [Parameter] public bool? DebugPanel { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
     [Parameter] public JsonElement? Playback { get; set; }
@@ -204,6 +211,8 @@ public partial class WarBarChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["validation"] = Validation,
+        ["debug-panel"] = DebugPanel,
         ["series-field"] = SeriesField,
         ["aggregate"] = Aggregate,
         ["null-policy"] = NullPolicy,
@@ -314,6 +323,13 @@ public partial class WarBarChart : IAsyncDisposable
             ["streaming"] = Streaming,
             ["maxItems"] = MaxItems,
             ["transforms"] = Transforms,
+            ["categoryType"] = CategoryType,
+            ["categoryParse"] = CategoryParse,
+            ["categoryFormat"] = CategoryFormat,
+            ["categoryUtc"] = CategoryUtc,
+            ["schema"] = Schema,
+            ["validation"] = Validation,
+            ["debugPanel"] = DebugPanel,
             ["liveRender"] = LiveRender,
             ["race"] = Race,
             ["playback"] = Playback,

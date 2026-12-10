@@ -37,6 +37,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartResponsive,
+  WarBarChartSchema,
   WarBarChartShape,
   WarBarChartSort,
   WarBarChartSparkline,
@@ -70,6 +71,13 @@ type NativeElement = HTMLElement & {
   streaming?: WarBarChartStreaming | undefined;
   maxItems?: number | undefined;
   transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: TypedCategories['categoryType'];
+  categoryParse?: TypedCategories['categoryParse'];
+  categoryFormat?: TypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -259,6 +267,23 @@ export const WarBarChart = defineComponent({
     transforms: {
       type: null as unknown as PropType<WarBarChartTransform[] | undefined>,
     },
+    categoryType: {
+      type: null as unknown as PropType<TypedCategories['categoryType']>,
+    },
+    categoryParse: {
+      type: null as unknown as PropType<TypedCategories['categoryParse']>,
+    },
+    categoryFormat: {
+      type: null as unknown as PropType<TypedCategories['categoryFormat']>,
+    },
+    categoryUtc: { type: null as unknown as PropType<boolean | undefined> },
+    schema: {
+      type: null as unknown as PropType<WarBarChartSchema | undefined>,
+    },
+    validation: {
+      type: null as unknown as PropType<'off' | 'warn' | 'strict' | undefined>,
+    },
+    debugPanel: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
     },
@@ -713,6 +738,17 @@ export const WarBarChart = defineComponent({
         if (props.streaming !== undefined) node.streaming = props.streaming;
         if (props.maxItems !== undefined) node.maxItems = props.maxItems;
         if (props.transforms !== undefined) node.transforms = props.transforms;
+        if (props.categoryType !== undefined)
+          node.categoryType = props.categoryType;
+        if (props.categoryParse !== undefined)
+          node.categoryParse = props.categoryParse;
+        if (props.categoryFormat !== undefined)
+          node.categoryFormat = props.categoryFormat;
+        if (props.categoryUtc !== undefined)
+          node.categoryUtc = props.categoryUtc;
+        if (props.schema !== undefined) node.schema = props.schema;
+        if (props.validation !== undefined) node.validation = props.validation;
+        if (props.debugPanel !== undefined) node.debugPanel = props.debugPanel;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;
         if (props.race !== undefined) node.race = props.race;
         if (props.playback !== undefined) node.playback = props.playback;

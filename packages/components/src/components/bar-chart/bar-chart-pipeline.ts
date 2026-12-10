@@ -161,3 +161,147 @@ export function runTransforms(
   }
   return { data: current, stages };
 }
+
+export interface DataIssue {
+  rowIndex: number;
+  field: string;
+  raw: unknown;
+  reason: string;
+  action: string;
+}
+
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/** Formats with the tokens YYYY, MM, DD and MMM, in UTC or local time. */
+export function formatDate(date: Date, pattern: string, utc = true): string {
+  const y = utc ? date.getUTCFullYear() : date.getFullYear();
+  const m = utc ? date.getUTCMonth() : date.getMonth();
+  const d = utc ? date.getUTCDate() : date.getDate();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return pattern
+    .replace('YYYY', String(y))
+    .replace('MMM', MONTHS[m]!)
+    .replace('MM', two(m + 1))
+    .replace('DD', two(d));
+}
+
+export interface TypedCategories {
+  categoryType?: 'string' | 'date';
+  categoryParse?: (raw: unknown) => Date | number | null | undefined;
+  categoryFormat?: string | ((date: Date) => string);
+  categoryUtc?: boolean;
+}
+
+/** Parses, sorts chronologically and formats the category field of `date` charts. */
+export function typeCategories(
+  data: Rec[],
+  field: string,
+  options: TypedCategories,
+): { data: Rec[]; issues: DataIssue[] } {
+  if (options.categoryType !== 'date') return { data, issues: [] };
+  const issues: DataIssue[] = [];
+  const utc = options.categoryUtc !== false;
+  const parsed: { time: number; record: Rec }[] = [];
+  data.forEach((record, rowIndex) => {
+    const raw = record[field];
+    let value: Date | number | null | undefined;
+    if (options.categoryParse) value = options.categoryParse(raw);
+    else if (raw instanceof Date) value = raw;
+    else {
+      const text = String(raw);
+      value = new Date(
+        /^\d{4}-\d{2}$/.test(text)
+          ? `${text}-01T00:00:00Z`
+          : /^\d{4}-\d{2}-\d{2}$/.test(text) && !utc
+            ? `${text}T00:00:00`
+            : text,
+      );
+    }
+    const date =
+      value instanceof Date
+        ? value
+        : typeof value === 'number'
+          ? new Date(value)
+          : undefined;
+    if (!date || Number.isNaN(date.getTime())) {
+      issues.push({
+        rowIndex,
+        field,
+        raw,
+        reason: 'invalid date',
+        action: 'drop',
+      });
+      return;
+    }
+    const label =
+      typeof options.categoryFormat === 'function'
+        ? options.categoryFormat(date)
+        : formatDate(date, options.categoryFormat ?? 'YYYY-MM-DD', utc);
+    parsed.push({
+      time: date.getTime(),
+      record: { ...record, [field]: label },
+    });
+  });
+  parsed.sort((a, b) => a.time - b.time);
+  return { data: parsed.map((p) => p.record), issues };
+}
+
+export interface WarBarChartSchema {
+  fields: Record<string, { type: 'string' | 'number'; required?: boolean }>;
+  /** Field whose values must be unique. */
+  key?: string;
+}
+
+/** Checks rows against a schema; issues are deduplicated per kind, field and row. */
+export function validateRows(
+  data: Rec[],
+  schema: WarBarChartSchema | undefined,
+): DataIssue[] {
+  if (!schema) return [];
+  const issues = new Map<string, DataIssue>();
+  const add = (issue: DataIssue) =>
+    issues.set(`${issue.reason}|${issue.field}|${issue.rowIndex}`, issue);
+  const seen = new Set<unknown>();
+  data.forEach((record, rowIndex) => {
+    for (const [field, rule] of Object.entries(schema.fields)) {
+      const raw = record[field];
+      if (raw === undefined || raw === null) {
+        if (rule.required !== false)
+          add({
+            rowIndex,
+            field,
+            raw,
+            reason: 'missing field',
+            action: 'report',
+          });
+      } else if (typeof raw !== rule.type)
+        add({ rowIndex, field, raw, reason: 'wrong type', action: 'report' });
+    }
+    if (schema.key) {
+      const key = record[schema.key];
+      if (seen.has(key))
+        add({
+          rowIndex,
+          field: schema.key,
+          raw: key,
+          reason: 'duplicate key',
+          action: 'report',
+        });
+      seen.add(key);
+    }
+  });
+  return [...issues.values()];
+}

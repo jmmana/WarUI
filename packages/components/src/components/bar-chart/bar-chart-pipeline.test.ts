@@ -92,3 +92,82 @@ describe('component transforms', () => {
     document.body.replaceChildren();
   });
 });
+
+describe('typed categories and validation', () => {
+  it('sorts dates chronologically in UTC and reports invalid ones', async () => {
+    const { typeCategories } = await import('./bar-chart-pipeline.js');
+    const out = typeCategories(
+      [
+        { d: '2024-03-01', v: 1 },
+        { d: '2024-01-15', v: 2 },
+        { d: 'nope', v: 3 },
+      ],
+      'd',
+      { categoryType: 'date', categoryFormat: 'MMM YYYY' },
+    );
+    expect(out.data.map((r) => r.d)).toEqual(['Jan 2024', 'Mar 2024']);
+    expect(out.issues).toEqual([
+      {
+        rowIndex: 2,
+        field: 'd',
+        raw: 'nope',
+        reason: 'invalid date',
+        action: 'drop',
+      },
+    ]);
+    expect(typeCategories([{ d: 'b' }, { d: 'a' }], 'd', {}).data[0]).toEqual({
+      d: 'b',
+    });
+    expect(
+      typeCategories([{ d: '2024-01-01' }], 'd', {
+        categoryType: 'date',
+        categoryParse: () => new Date(Date.UTC(2020, 5, 1)),
+      }).data[0],
+    ).toEqual({ d: '2020-06-01' });
+  });
+  it('validates against a schema and deduplicates', async () => {
+    const { validateRows } = await import('./bar-chart-pipeline.js');
+    const issues = validateRows(
+      [{ k: 'a', v: 1 }, { k: 'a', v: '2' }, { k: 'b' }],
+      { fields: { v: { type: 'number' } }, key: 'k' },
+    );
+    expect(issues.map((i) => `${i.rowIndex}:${i.reason}`).sort()).toEqual([
+      '1:duplicate key',
+      '1:wrong type',
+      '2:missing field',
+    ]);
+  });
+});
+
+describe('component typed categories and validation', () => {
+  it('sorts date categories and blocks strict rendering', async () => {
+    const { mount, texts, all } = await import('./bar-chart-test-kit.js');
+    const dates = await mount({
+      data: [
+        { month: '2024-03-01', sales: 1 },
+        { month: '2024-01-01', sales: 2 },
+      ],
+      categoryType: 'date',
+      categoryFormat: 'MMM',
+    });
+    expect(texts(dates, '.category-tick')).toEqual(['Jan', 'Mar']);
+    const strict = await mount({
+      data: [
+        { month: 'a', sales: 1 },
+        { month: 'a', sales: 'x' },
+      ],
+      schema: { fields: { sales: { type: 'number' } }, key: 'month' },
+      validation: 'strict',
+      debugPanel: true,
+    });
+    expect(
+      strict
+        .getDataIssues()
+        .map((i) => i.reason)
+        .sort(),
+    ).toEqual(['duplicate key', 'wrong type']);
+    expect(all(strict, '.bar')).toHaveLength(0);
+    expect(all(strict, '.debug-panel h4')).toHaveLength(2);
+    document.body.replaceChildren();
+  });
+});
