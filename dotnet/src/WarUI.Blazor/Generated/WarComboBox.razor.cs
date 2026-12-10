@@ -124,6 +124,7 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? StatusMessage { get; set; }
     [Parameter] public bool? FloatingLabel { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public string? ClearIcon { get; set; }
     [Parameter] public string? ToggleIcon { get; set; }
     [Parameter] public string? CheckIcons { get; set; }
@@ -477,6 +478,7 @@ public partial class WarComboBox : IAsyncDisposable
             ["statusMessage"] = StatusMessage,
             ["floatingLabel"] = FloatingLabel,
             ["unstyled"] = Unstyled,
+            ["classNames"] = ClassNames,
             ["clearIcon"] = ClearIcon,
             ["toggleIcon"] = ToggleIcon,
             ["checkIcons"] = CheckIcons,

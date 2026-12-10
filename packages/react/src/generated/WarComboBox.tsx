@@ -2,6 +2,7 @@
 import '@warlockcode/warui/components/combo-box/war-combo-box';
 import type {
   WarComboBoxCatalog,
+  WarComboBoxClassNames,
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
@@ -120,6 +121,7 @@ type NativeElement = HTMLElement & {
   statusMessage?: string;
   floatingLabel?: boolean;
   unstyled?: boolean;
+  classNames?: WarComboBoxClassNames | undefined;
   clearIcon?: string;
   toggleIcon?: string;
   checkIcons?: string;
@@ -290,6 +292,7 @@ export interface WarComboBoxProps extends Omit<
   | 'statusMessage'
   | 'floatingLabel'
   | 'unstyled'
+  | 'classNames'
   | 'clearIcon'
   | 'toggleIcon'
   | 'checkIcons'
@@ -484,6 +487,7 @@ export interface WarComboBoxProps extends Omit<
   statusMessage?: string;
   floatingLabel?: boolean;
   unstyled?: boolean;
+  classNames?: WarComboBoxClassNames | undefined;
   clearIcon?: string;
   toggleIcon?: string;
   checkIcons?: string;
@@ -689,6 +693,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       statusMessage,
       floatingLabel,
       unstyled,
+      classNames,
       clearIcon,
       toggleIcon,
       checkIcons,
@@ -895,6 +900,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (statusMessage !== undefined) node.statusMessage = statusMessage;
       if (floatingLabel !== undefined) node.floatingLabel = floatingLabel;
       if (unstyled !== undefined) node.unstyled = unstyled;
+      if (classNames !== undefined) node.classNames = classNames;
       if (clearIcon !== undefined) node.clearIcon = clearIcon;
       if (toggleIcon !== undefined) node.toggleIcon = toggleIcon;
       if (checkIcons !== undefined) node.checkIcons = checkIcons;
