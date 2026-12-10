@@ -10,6 +10,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarWordCloudHoverEffect,
   WarWordCloudLayoutMode,
   WarWordCloudOverflow,
@@ -63,7 +64,7 @@ type NativeElement = HTMLElement & {
   fontSizeStep?: number;
   minFontWeight?: number;
   maxFontWeight?: number;
-  lineHeight?: number;
+  lineHeight?: number | undefined;
   fontFamily?: string;
   animated?: boolean;
   layoutMode?: WarWordCloudLayoutMode;
@@ -125,6 +126,8 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
 };
 
 export interface WarWordCloudProps extends Omit<
@@ -222,6 +225,8 @@ export interface WarWordCloudProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
+  | 'writingMode'
+  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -268,7 +273,7 @@ export interface WarWordCloudProps extends Omit<
   fontSizeStep?: number;
   minFontWeight?: number;
   maxFontWeight?: number;
-  lineHeight?: number;
+  lineHeight?: number | undefined;
   fontFamily?: string;
   animated?: boolean;
   layoutMode?: WarWordCloudLayoutMode;
@@ -330,6 +335,8 @@ export interface WarWordCloudProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -442,6 +449,8 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       patterns,
       gradient,
       exportName,
+      writingMode,
+      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -562,6 +571,8 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };
