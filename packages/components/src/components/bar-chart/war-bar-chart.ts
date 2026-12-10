@@ -58,6 +58,11 @@ import {
   type WarningSuppression,
 } from './bar-chart-warnings.js';
 import {
+  aggregateRows,
+  type WarBarChartAggregation,
+  type WarBarChartVirtualization,
+} from './bar-chart-aggregate.js';
+import {
   RemoteController,
   type WarBarChartRemote,
 } from './bar-chart-remote.js';
@@ -332,6 +337,7 @@ const json = {
  * @fires war-export - Cancel to stop an export; detail has `format`.
  * @fires war-export-end - The export finished.
  * @fires war-export-error - Detail has `format` and `error`.
+ * @fires war-aggregation-change - Detail has `aggregated`, `bucketSize`, `method` and `rows`.
  * @fires war-viewport-change - Detail has `previous` and `viewport`.
  * @fires war-before-drill-down - Cancel to stay on the level.
  * @fires war-drill-down - Detail has `datum`, `category` and `depth`.
@@ -477,6 +483,8 @@ export class WarBarChart extends WarElement {
     alignTicks: { type: Boolean, attribute: 'align-ticks' },
     raiseOnHover: { type: Boolean, attribute: 'raise-on-hover' },
     thinning: { attribute: false },
+    aggregation: { attribute: false },
+    virtualization: { attribute: false },
     thinningStrategy: { attribute: 'thinning-strategy' },
     onRenderComplete: { attribute: false },
     pixelSnap: { type: Boolean, attribute: 'pixel-snap' },
@@ -777,6 +785,12 @@ export class WarBarChart extends WarElement {
   }
   /** Merges bars narrower than `minBarPx` (default 1) into their run. */
   declare thinning: boolean | { minBarPx?: number } | undefined;
+  /** Zoom-out aggregation: buckets labelled as ranges until bars reach `minPixelsPerBar`. */
+  declare aggregation: WarBarChartAggregation | undefined;
+  /** Windowed rendering: with zoom, only the window is drawn. */
+  declare virtualization: WarBarChartVirtualization | undefined;
+  /** Last aggregation outcome. */
+  private aggregation_state = '';
   /** What a merged run keeps: its `max`, its `min-max` pair or its `average`. */
   declare thinningStrategy: ThinningStrategy | undefined;
   /** Called after each render with its duration and drawn element count. */
@@ -3633,6 +3647,24 @@ export class WarBarChart extends WarElement {
     this.rows = this.zoomer.enabled
       ? this.allRows.slice(Math.floor(start), Math.ceil(end))
       : this.allRows;
+    const merged = aggregateRows(
+      this.rows,
+      this.measured || this.width || 600,
+      this.aggregation,
+    );
+    this.rows = merged.rows;
+    const stateKey = `${merged.aggregated}|${merged.size}|${merged.method}`;
+    if (stateKey !== this.aggregation_state) {
+      const first = this.aggregation_state === '';
+      this.aggregation_state = stateKey;
+      if (!first || merged.aggregated)
+        this.emit('aggregation-change', {
+          aggregated: merged.aggregated,
+          bucketSize: merged.size,
+          method: merged.method,
+          rows: merged.rows.length,
+        });
+    }
     this.items = series;
     this.warnings = warnings;
     this.diagnostics = diagnostics;
