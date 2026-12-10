@@ -46,6 +46,9 @@ type NativeElement = HTMLElement & {
   resizableCells?: boolean;
   animated?: boolean;
   tooltips?: boolean;
+  overflow?: 'wrap' | 'truncate' | 'scroll';
+  virtual?: boolean;
+  masonry?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -140,6 +143,9 @@ export class WarGridSystem {
   readonly resizableCells = input<boolean>();
   readonly animated = input<boolean>();
   readonly tooltips = input<boolean>();
+  readonly overflow = input<'wrap' | 'truncate' | 'scroll'>();
+  readonly virtual = input<boolean>();
+  readonly masonry = input<boolean>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -259,6 +265,12 @@ export class WarGridSystem {
       if (animated !== undefined) control.animated = animated;
       const tooltips = this.tooltips();
       if (tooltips !== undefined) control.tooltips = tooltips;
+      const overflow = this.overflow();
+      if (overflow !== undefined) control.overflow = overflow;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const masonry = this.masonry();
+      if (masonry !== undefined) control.masonry = masonry;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();
