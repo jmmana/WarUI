@@ -95,6 +95,22 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupType?: 'listbox' | 'grid' | 'tree';
+  childrenField?: string;
+  parentIdField?: string;
+  idField?: string;
+  expandedKeys?: readonly unknown[];
+  expandOnFilter?: boolean;
+  selectableNodes?: 'leaf' | 'all';
+  indentSize?: number;
+  cascade?: 'none' | 'down' | 'both';
+  valueMode?: 'leaves' | 'parents' | 'all';
+  loadChildren?:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  renderCell?:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  pathSeparator?: string;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDebounceMs?: number;
@@ -345,6 +361,24 @@ export class WarComboBox implements ControlValueAccessor {
   readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
   readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly popupType = input<'listbox' | 'grid' | 'tree'>();
+  readonly childrenField = input<string>();
+  readonly parentIdField = input<string>();
+  readonly idField = input<string>();
+  readonly expandedKeys = input<readonly unknown[]>();
+  readonly expandOnFilter = input<boolean>();
+  readonly selectableNodes = input<'leaf' | 'all'>();
+  readonly indentSize = input<number>();
+  readonly cascade = input<'none' | 'down' | 'both'>();
+  readonly valueMode = input<'leaves' | 'parents' | 'all'>();
+  readonly loadChildren = input<
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined
+  >();
+  readonly renderCell = input<
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined
+  >();
+  readonly pathSeparator = input<string>();
   readonly memoizeFilter = input<boolean>();
   readonly filterCacheSize = input<number>();
   readonly filterDebounceMs = input<number>();
@@ -650,6 +684,33 @@ export class WarComboBox implements ControlValueAccessor {
       if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
       const columns = this.columns();
       if (columns !== undefined) control.columns = columns;
+      const popupType = this.popupType();
+      if (popupType !== undefined) control.popupType = popupType;
+      const childrenField = this.childrenField();
+      if (childrenField !== undefined) control.childrenField = childrenField;
+      const parentIdField = this.parentIdField();
+      if (parentIdField !== undefined) control.parentIdField = parentIdField;
+      const idField = this.idField();
+      if (idField !== undefined) control.idField = idField;
+      const expandedKeys = this.expandedKeys();
+      if (expandedKeys !== undefined) control.expandedKeys = expandedKeys;
+      const expandOnFilter = this.expandOnFilter();
+      if (expandOnFilter !== undefined) control.expandOnFilter = expandOnFilter;
+      const selectableNodes = this.selectableNodes();
+      if (selectableNodes !== undefined)
+        control.selectableNodes = selectableNodes;
+      const indentSize = this.indentSize();
+      if (indentSize !== undefined) control.indentSize = indentSize;
+      const cascade = this.cascade();
+      if (cascade !== undefined) control.cascade = cascade;
+      const valueMode = this.valueMode();
+      if (valueMode !== undefined) control.valueMode = valueMode;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const renderCell = this.renderCell();
+      if (renderCell !== undefined) control.renderCell = renderCell;
+      const pathSeparator = this.pathSeparator();
+      if (pathSeparator !== undefined) control.pathSeparator = pathSeparator;
       const memoizeFilter = this.memoizeFilter();
       if (memoizeFilter !== undefined) control.memoizeFilter = memoizeFilter;
       const filterCacheSize = this.filterCacheSize();

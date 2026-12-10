@@ -93,6 +93,22 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupType?: 'listbox' | 'grid' | 'tree';
+  childrenField?: string;
+  parentIdField?: string;
+  idField?: string;
+  expandedKeys?: readonly unknown[];
+  expandOnFilter?: boolean;
+  selectableNodes?: 'leaf' | 'all';
+  indentSize?: number;
+  cascade?: 'none' | 'down' | 'both';
+  valueMode?: 'leaves' | 'parents' | 'all';
+  loadChildren?:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  renderCell?:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  pathSeparator?: string;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDebounceMs?: number;
@@ -283,6 +299,19 @@ export interface WarComboBoxProps extends Omit<
   | 'emptyTemplate'
   | 'valueTemplate'
   | 'columns'
+  | 'popupType'
+  | 'childrenField'
+  | 'parentIdField'
+  | 'idField'
+  | 'expandedKeys'
+  | 'expandOnFilter'
+  | 'selectableNodes'
+  | 'indentSize'
+  | 'cascade'
+  | 'valueMode'
+  | 'loadChildren'
+  | 'renderCell'
+  | 'pathSeparator'
   | 'memoizeFilter'
   | 'filterCacheSize'
   | 'filterDebounceMs'
@@ -491,6 +520,22 @@ export interface WarComboBoxProps extends Omit<
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupType?: 'listbox' | 'grid' | 'tree';
+  childrenField?: string;
+  parentIdField?: string;
+  idField?: string;
+  expandedKeys?: readonly unknown[];
+  expandOnFilter?: boolean;
+  selectableNodes?: 'leaf' | 'all';
+  indentSize?: number;
+  cascade?: 'none' | 'down' | 'both';
+  valueMode?: 'leaves' | 'parents' | 'all';
+  loadChildren?:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  renderCell?:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  pathSeparator?: string;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDebounceMs?: number;
@@ -716,6 +761,19 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       emptyTemplate,
       valueTemplate,
       columns,
+      popupType,
+      childrenField,
+      parentIdField,
+      idField,
+      expandedKeys,
+      expandOnFilter,
+      selectableNodes,
+      indentSize,
+      cascade,
+      valueMode,
+      loadChildren,
+      renderCell,
+      pathSeparator,
       memoizeFilter,
       filterCacheSize,
       filterDebounceMs,
@@ -936,6 +994,19 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
       if (valueTemplate !== undefined) node.valueTemplate = valueTemplate;
       if (columns !== undefined) node.columns = columns;
+      if (popupType !== undefined) node.popupType = popupType;
+      if (childrenField !== undefined) node.childrenField = childrenField;
+      if (parentIdField !== undefined) node.parentIdField = parentIdField;
+      if (idField !== undefined) node.idField = idField;
+      if (expandedKeys !== undefined) node.expandedKeys = expandedKeys;
+      if (expandOnFilter !== undefined) node.expandOnFilter = expandOnFilter;
+      if (selectableNodes !== undefined) node.selectableNodes = selectableNodes;
+      if (indentSize !== undefined) node.indentSize = indentSize;
+      if (cascade !== undefined) node.cascade = cascade;
+      if (valueMode !== undefined) node.valueMode = valueMode;
+      if (loadChildren !== undefined) node.loadChildren = loadChildren;
+      if (renderCell !== undefined) node.renderCell = renderCell;
+      if (pathSeparator !== undefined) node.pathSeparator = pathSeparator;
       if (memoizeFilter !== undefined) node.memoizeFilter = memoizeFilter;
       if (filterCacheSize !== undefined) node.filterCacheSize = filterCacheSize;
       if (filterDebounceMs !== undefined)

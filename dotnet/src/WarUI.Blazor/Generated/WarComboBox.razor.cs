@@ -98,6 +98,19 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? ValueTemplate { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public string? PopupType { get; set; }
+    [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public string? ParentIdField { get; set; }
+    [Parameter] public string? IdField { get; set; }
+    [Parameter] public JsonElement? ExpandedKeys { get; set; }
+    [Parameter] public bool? ExpandOnFilter { get; set; }
+    [Parameter] public string? SelectableNodes { get; set; }
+    [Parameter] public double? IndentSize { get; set; }
+    [Parameter] public string? Cascade { get; set; }
+    [Parameter] public string? ValueMode { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public JsonElement? RenderCell { get; set; }
+    [Parameter] public string? PathSeparator { get; set; }
     [Parameter] public bool? MemoizeFilter { get; set; }
     [Parameter] public double? FilterCacheSize { get; set; }
     [Parameter] public double? FilterDebounceMs { get; set; }
@@ -284,6 +297,16 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["popup-type"] = PopupType,
+        ["children-field"] = ChildrenField,
+        ["parent-id-field"] = ParentIdField,
+        ["id-field"] = IdField,
+        ["expand-on-filter"] = ExpandOnFilter,
+        ["selectable-nodes"] = SelectableNodes,
+        ["indent-size"] = IndentSize,
+        ["cascade"] = Cascade,
+        ["value-mode"] = ValueMode,
+        ["path-separator"] = PathSeparator,
         ["memoize-filter"] = MemoizeFilter,
         ["filter-cache-size"] = FilterCacheSize,
         ["filter-debounce-ms"] = FilterDebounceMs,
@@ -479,6 +502,19 @@ public partial class WarComboBox : IAsyncDisposable
             ["emptyTemplate"] = EmptyTemplate,
             ["valueTemplate"] = ValueTemplate,
             ["columns"] = Columns,
+            ["popupType"] = PopupType,
+            ["childrenField"] = ChildrenField,
+            ["parentIdField"] = ParentIdField,
+            ["idField"] = IdField,
+            ["expandedKeys"] = ExpandedKeys,
+            ["expandOnFilter"] = ExpandOnFilter,
+            ["selectableNodes"] = SelectableNodes,
+            ["indentSize"] = IndentSize,
+            ["cascade"] = Cascade,
+            ["valueMode"] = ValueMode,
+            ["loadChildren"] = LoadChildren,
+            ["renderCell"] = RenderCell,
+            ["pathSeparator"] = PathSeparator,
             ["memoizeFilter"] = MemoizeFilter,
             ["filterCacheSize"] = FilterCacheSize,
             ["filterDebounceMs"] = FilterDebounceMs,

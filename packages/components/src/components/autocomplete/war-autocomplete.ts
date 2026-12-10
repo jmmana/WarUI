@@ -413,7 +413,7 @@ export class WarAutocomplete extends WarElement {
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
-  private readonly uid = `war-autocomplete-${++nextId}`;
+  protected readonly uid = `war-autocomplete-${++nextId}`;
   protected optionModel = new OptionModel<unknown>([]);
   protected engine = new SearchEngine<unknown>(this.optionModel);
   protected results: readonly OptionItem<unknown>[] = [];
@@ -758,7 +758,7 @@ export class WarAutocomplete extends WarElement {
       changed.has('disabledField');
     if (rebuild) {
       this.optionModel = new OptionModel<unknown>(
-        this.source ? (asyncItems ?? []) : this.options,
+        this.source ? (asyncItems ?? []) : this.optionItems(),
         this.optionConfig(),
       );
       this.engine = new SearchEngine<unknown>(this.optionModel);
@@ -836,6 +836,31 @@ export class WarAutocomplete extends WarElement {
   /** Whether the option is part of the committed value. */
   protected isSelected(option: OptionItem<unknown>): boolean {
     return this.optionModel.isSelected(option, this.model.value);
+  }
+
+  /** Role of the popup element and value of `aria-haspopup`. */
+  protected get popupRole(): string {
+    return 'listbox';
+  }
+
+  /** Id the input points to with `aria-activedescendant`. */
+  protected activeDescendant(active: OptionItem<unknown>): string {
+    return `${this.uid}-opt-${active.id}`;
+  }
+
+  /** Lets a subclass draw the rows itself (tree, grid). `undefined` keeps the default. */
+  protected renderCustomRows(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ): unknown {
+    void results;
+    void active;
+    return undefined;
+  }
+
+  /** The items the option model is built from. */
+  protected optionItems(): readonly unknown[] {
+    return this.options;
   }
 
   /** The inside of one option row. */
@@ -1329,6 +1354,9 @@ export class WarAutocomplete extends WarElement {
     const active = this.tracker.active;
     const showClear = this.showClear;
     const results = this.listMounted ? this.results : [];
+    const custom = results.length
+      ? this.renderCustomRows(results, active)
+      : undefined;
     return html`
       <div part="base" @focusout=${this.onFocusout}>
         ${this.renderPrefix()}
@@ -1338,11 +1366,11 @@ export class WarAutocomplete extends WarElement {
           role="combobox"
           autocomplete="off"
           aria-autocomplete=${this.ariaAutocomplete}
-          aria-haspopup="listbox"
+          aria-haspopup=${this.popupRole}
           aria-expanded=${String(this.open)}
           aria-busy=${ifDefined(this.requestPending ? 'true' : undefined)}
           aria-controls=${listId}
-          aria-activedescendant=${ifDefined(this.open && active ? `${this.uid}-opt-${active.id}` : undefined)}
+          aria-activedescendant=${ifDefined(this.open && active ? this.activeDescendant(active) : undefined)}
           aria-label=${ifDefined(this.label || undefined)}
           aria-required=${ifDefined(this.required ? 'true' : undefined)}
           .value=${this.model.inputValue}
@@ -1384,7 +1412,7 @@ export class WarAutocomplete extends WarElement {
         ${this.renderSuffix()}
         <div
           part="listbox"
-          role="listbox"
+          role=${this.popupRole}
           id=${listId}
           aria-multiselectable=${ifDefined(this.listMultiselectable ? 'true' : undefined)}
           ?hidden=${!this.open}
@@ -1424,13 +1452,15 @@ export class WarAutocomplete extends WarElement {
                     : html`<div part="empty" role="presentation">
                         ${this.renderEmpty()}
                       </div>`
-              : this.virtualActive
-                ? this.renderVirtual(results, active)
-                : this.groupRows
-                  ? this.renderGroups(results, active)
-                  : results.map((option) =>
-                      this.renderOption(option, results, active),
-                    )
+              : custom !== undefined
+                ? custom
+                : this.virtualActive
+                  ? this.renderVirtual(results, active)
+                  : this.groupRows
+                    ? this.renderGroups(results, active)
+                    : results.map((option) =>
+                        this.renderOption(option, results, active),
+                      )
           }
           ${this.renderListEnd()} ${this.renderPaging(results.length)}
           ${this.footerText ? html`<div part="footer-text" role="presentation">${this.footerText}</div>` : nothing}

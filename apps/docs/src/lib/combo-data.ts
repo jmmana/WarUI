@@ -44,3 +44,41 @@ export function identifiers(count: number): string[] {
     (_, i) => `ID-${((i * 2654435761) % 4294967296).toString(36)}-${i}`,
   );
 }
+
+export const world = [
+  {
+    name: 'Europe',
+    children: [
+      { name: 'Germany', children: [{ name: 'Berlin' }, { name: 'Munich' }] },
+      { name: 'Portugal', children: [{ name: 'Lisbon' }, { name: 'Porto' }] },
+    ],
+  },
+  {
+    name: 'Asia',
+    children: [
+      { name: 'Japan', children: [{ name: 'Kyoto' }, { name: 'Osaka' }] },
+    ],
+  },
+  { name: 'Oceania', lazy: true },
+];
+
+export const permissions = [
+  {
+    name: 'Documents',
+    children: [
+      { name: 'Read' },
+      { name: 'Write' },
+      { name: 'Delete', disabled: true },
+    ],
+  },
+  {
+    name: 'Billing',
+    children: [{ name: 'View invoices' }, { name: 'Refund' }],
+  },
+];
+
+export const contacts = [
+  { name: 'Ana Silva', email: 'ana@example.com' },
+  { name: 'Ben Okafor', email: 'ben@example.com' },
+  { name: 'Chen Wei', email: 'chen@example.com' },
+];

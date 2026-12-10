@@ -90,6 +90,22 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  popupType?: 'listbox' | 'grid' | 'tree';
+  childrenField?: string;
+  parentIdField?: string;
+  idField?: string;
+  expandedKeys?: readonly unknown[];
+  expandOnFilter?: boolean;
+  selectableNodes?: 'leaf' | 'all';
+  indentSize?: number;
+  cascade?: 'none' | 'down' | 'both';
+  valueMode?: 'leaves' | 'parents' | 'all';
+  loadChildren?:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  renderCell?:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  pathSeparator?: string;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDebounceMs?: number;
@@ -378,6 +394,32 @@ export const WarComboBox = defineComponent({
         readonly WarComboBoxColumn[] | undefined
       >,
     },
+    popupType: {
+      type: null as unknown as PropType<'listbox' | 'grid' | 'tree'>,
+    },
+    childrenField: String,
+    parentIdField: String,
+    idField: String,
+    expandedKeys: { type: null as unknown as PropType<readonly unknown[]> },
+    expandOnFilter: { type: Boolean, default: undefined },
+    selectableNodes: { type: null as unknown as PropType<'leaf' | 'all'> },
+    indentSize: Number,
+    cascade: { type: null as unknown as PropType<'none' | 'down' | 'both'> },
+    valueMode: {
+      type: null as unknown as PropType<'leaves' | 'parents' | 'all'>,
+    },
+    loadChildren: {
+      type: null as unknown as PropType<
+        | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+        | undefined
+      >,
+    },
+    renderCell: {
+      type: null as unknown as PropType<
+        ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined
+      >,
+    },
+    pathSeparator: String,
     memoizeFilter: { type: Boolean, default: undefined },
     filterCacheSize: Number,
     filterDebounceMs: Number,
@@ -710,6 +752,26 @@ export const WarComboBox = defineComponent({
         if (props.valueTemplate !== undefined)
           node.valueTemplate = props.valueTemplate;
         if (props.columns !== undefined) node.columns = props.columns;
+        if (props.popupType !== undefined) node.popupType = props.popupType;
+        if (props.childrenField !== undefined)
+          node.childrenField = props.childrenField;
+        if (props.parentIdField !== undefined)
+          node.parentIdField = props.parentIdField;
+        if (props.idField !== undefined) node.idField = props.idField;
+        if (props.expandedKeys !== undefined)
+          node.expandedKeys = props.expandedKeys;
+        if (props.expandOnFilter !== undefined)
+          node.expandOnFilter = props.expandOnFilter;
+        if (props.selectableNodes !== undefined)
+          node.selectableNodes = props.selectableNodes;
+        if (props.indentSize !== undefined) node.indentSize = props.indentSize;
+        if (props.cascade !== undefined) node.cascade = props.cascade;
+        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
+        if (props.loadChildren !== undefined)
+          node.loadChildren = props.loadChildren;
+        if (props.renderCell !== undefined) node.renderCell = props.renderCell;
+        if (props.pathSeparator !== undefined)
+          node.pathSeparator = props.pathSeparator;
         if (props.memoizeFilter !== undefined)
           node.memoizeFilter = props.memoizeFilter;
         if (props.filterCacheSize !== undefined)

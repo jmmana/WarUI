@@ -16,6 +16,8 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
+import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
+import type { TreeRow } from '@warlockcode/warui-core';
 import { FastFilter, type FastConfig } from './combo-fast.js';
 import type { WorkerLike } from './combo-filter.js';
 import { RowLayout, rowsOf, type VirtualRow } from './combo-virtual.js';
@@ -62,6 +64,8 @@ export interface WarComboBoxColumn {
   field: string;
   header: string;
   width?: string;
+  /** The cell is an action; Enter on it emits `war-cell-activate` instead of selecting. */
+  action?: boolean;
 }
 
 const MORE = 'war-load-more';
@@ -291,6 +295,19 @@ export class WarComboBox extends WarAutocomplete {
     stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
     collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
     selectableGroups: { type: Boolean, attribute: 'selectable-groups' },
+    popupType: { attribute: 'popup-type', reflect: true },
+    childrenField: { attribute: 'children-field' },
+    parentIdField: { attribute: 'parent-id-field' },
+    idField: { attribute: 'id-field' },
+    expandedKeys: { attribute: false },
+    expandOnFilter: { type: Boolean, attribute: 'expand-on-filter' },
+    selectableNodes: { attribute: 'selectable-nodes' },
+    indentSize: { type: Number, attribute: 'indent-size' },
+    cascade: {},
+    valueMode: { attribute: 'value-mode' },
+    loadChildren: { attribute: false },
+    renderCell: { attribute: false },
+    pathSeparator: { attribute: 'path-separator' },
     memoizeFilter: { type: Boolean, attribute: 'memoize-filter' },
     filterCacheSize: { type: Number, attribute: 'filter-cache-size' },
     filterDebounceMs: { type: Number, attribute: 'filter-debounce-ms' },
@@ -436,6 +453,27 @@ export class WarComboBox extends WarAutocomplete {
   declare emptyTemplate: ((query: string) => unknown) | undefined;
   declare valueTemplate: ((item: unknown) => unknown) | undefined;
   declare columns: readonly WarComboBoxColumn[] | undefined;
+  /** `listbox` (default), `grid` (multi-column rows) or `tree` (hierarchy). */
+  declare popupType: 'listbox' | 'grid' | 'tree';
+  declare childrenField: string;
+  /** Builds the tree from a flat list: the field holding the parent's id. */
+  declare parentIdField: string;
+  declare idField: string;
+  /** Values of the expanded nodes. */
+  declare expandedKeys: readonly unknown[];
+  /** Filtering opens the ancestors of matches. */
+  declare expandOnFilter: boolean;
+  declare selectableNodes: 'leaf' | 'all';
+  declare indentSize: number;
+  /** In a multiple tree, picking a parent picks its descendants (`down`) and shows mixed parents (`both`). */
+  declare cascade: 'none' | 'down' | 'both';
+  declare valueMode: 'leaves' | 'parents' | 'all';
+  declare loadChildren:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  declare renderCell:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  declare pathSeparator: string;
   /** Remembers results per query and narrows from the previous one. */
   declare memoizeFilter: boolean;
   declare filterCacheSize: number;
@@ -618,6 +656,19 @@ export class WarComboBox extends WarAutocomplete {
     this.emptyTemplate = undefined;
     this.valueTemplate = undefined;
     this.columns = undefined;
+    this.popupType = 'listbox';
+    this.childrenField = 'children';
+    this.parentIdField = '';
+    this.idField = 'id';
+    this.expandedKeys = [];
+    this.expandOnFilter = true;
+    this.selectableNodes = 'leaf';
+    this.indentSize = 16;
+    this.cascade = 'none';
+    this.valueMode = 'leaves';
+    this.loadChildren = undefined;
+    this.renderCell = undefined;
+    this.pathSeparator = ' / ';
     this.memoizeFilter = false;
     this.filterCacheSize = 50;
     this.filterDebounceMs = 0;
@@ -895,6 +946,16 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (this.treeMode) {
+      if (this.treeDirty) {
+        this.treeDirty = false;
+        (changed as Map<string, unknown>).set('options', this.options);
+      }
+      if (changed.has('expandedKeys') && this.expandedKeys.length) {
+        const tree = this.syncTree();
+        for (const key of this.expandedKeys) tree.expand(key);
+      }
+    }
     if (!this.hasUpdated && this.value === '' && this.defaultValue !== '') {
       this.value = this.defaultValue;
       (changed as Map<string, unknown>).set('value', '');
@@ -1231,6 +1292,348 @@ export class WarComboBox extends WarAutocomplete {
     };
     this.cleanupPopup = stop;
     this.disposables.add(stop);
+  }
+
+  private tree: ComboTree | undefined;
+  private treeRows: TreeRow<unknown>[] = [];
+  private readonly treeByOption = new Map<string, TreeRow<unknown>>();
+  private treeDirty = false;
+  private activeCell = 0;
+
+  private get treeMode(): boolean {
+    return this.popupType === 'tree';
+  }
+
+  private get gridMode(): boolean {
+    return this.popupType === 'grid' && !!this.columns;
+  }
+
+  protected override get popupRole(): string {
+    return this.treeMode ? 'tree' : this.gridMode ? 'grid' : 'listbox';
+  }
+
+  private treeConfig(): ComboTreeConfig {
+    const textKey = this.textField || 'name';
+    const valueKey = this.valueField || textKey;
+    return {
+      childrenField: this.childrenField,
+      parentIdField: this.parentIdField,
+      idField: this.idField,
+      label: (item) => text(field(item, textKey) ?? item),
+      value: (item) => field(item, valueKey) ?? item,
+      selectable: this.selectableNodes,
+      cascade: this.cascade,
+      valueMode: this.valueMode,
+      expandOnFilter: this.expandOnFilter,
+      lazyField: 'lazy',
+      loadChildren: this.loadChildren,
+      isDisabled: (item) => !!field(item, this.disabledField || 'disabled'),
+    };
+  }
+
+  private syncTree(): ComboTree {
+    this.tree ??= new ComboTree(
+      () => {
+        this.treeDirty = true;
+        this.requestUpdate();
+      },
+      (values) => {
+        if (this.multiple) this.values = [...values];
+      },
+    );
+    this.tree.update(this.options, this.treeConfig());
+    return this.tree;
+  }
+
+  /** Expands the node with this value. */
+  expandNode(key: unknown): boolean {
+    const done = this.syncTree().expand(key);
+    if (done) this.emit('expand', { key });
+    return done;
+  }
+
+  /** Collapses the node with this value. */
+  collapseNode(key: unknown): boolean {
+    const done = this.syncTree().collapse(key);
+    if (done) this.emit('collapse', { key });
+    return done;
+  }
+
+  expandAll(): void {
+    this.syncTree().expandAll();
+  }
+
+  collapseAll(): void {
+    this.syncTree().collapseAll();
+  }
+
+  /** Values of the nodes that are currently expanded. */
+  get expandedNodes(): unknown[] {
+    return this.tree?.expandedKeys ?? [];
+  }
+
+  /** The tree's own selection: checked parents are reported by `valueMode`. */
+  get treeValues(): unknown[] {
+    return this.tree?.values() ?? [];
+  }
+
+  protected override optionItems(): readonly unknown[] {
+    return this.treeMode ? this.syncTree().flatItems() : super.optionItems();
+  }
+
+  private treeResults(query: string): readonly OptionItem<unknown>[] {
+    const tree = this.syncTree();
+    const byItem = new Map<unknown, OptionItem<unknown>>();
+    for (const option of this.optionModel.options)
+      byItem.set(option.item, option);
+    this.treeRows = tree.rows(query).filter((r) => byItem.has(r.node.item));
+    this.treeByOption.clear();
+    const out: OptionItem<unknown>[] = [];
+    for (const row of this.treeRows) {
+      const option = byItem.get(row.node.item)!;
+      this.treeByOption.set(option.id, row);
+      out.push(
+        tree.selectable(row) || row.hasChildren || !option.disabled
+          ? option
+          : { ...option, disabled: true },
+      );
+    }
+    return out;
+  }
+
+  private checkState(row: TreeRow<unknown>): 'all' | 'some' | 'none' {
+    return this.tree?.stateOf(row.node) ?? 'none';
+  }
+
+  private pathOf(row: TreeRow<unknown>): string {
+    return row.node.path.join(this.pathSeparator);
+  }
+
+  private treeChoose(option: OptionItem<unknown>): boolean {
+    const row = this.treeByOption.get(option.id);
+    const tree = this.tree;
+    if (!row || !tree) return false;
+    if (!tree.selectable(row) && !(this.multiple && this.cascade !== 'none')) {
+      this.toggleNode(row);
+      return true;
+    }
+    if (this.multiple) {
+      tree.toggle(row.node);
+      this.treeDirty = true;
+      this.requestUpdate();
+      return true;
+    }
+    super.choose(option);
+    const path = this.pathOf(row);
+    void this.updateComplete.then(() => {
+      this.model.setInputValue(path, { emitEvent: false });
+      this.requestUpdate();
+    });
+    return true;
+  }
+
+  private toggleNode(row: TreeRow<unknown>): void {
+    const tree = this.syncTree();
+    const key = this.treeConfig().value(row.node.item);
+    if (tree.isExpanded(row.node)) this.collapseNode(key);
+    else this.expandNode(key);
+  }
+
+  private renderTree(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const query = this.typed ? this.inputValue.trim().toLowerCase() : '';
+    return results.map((option) => {
+      const row = this.treeByOption.get(option.id);
+      if (!row) return nothing;
+      const siblings = row.node.parent?.children ?? this.tree?.nodes ?? [];
+      const isActive = active?.id === option.id;
+      const state = this.multiple ? this.checkState(row) : 'none';
+      const label = row.node.label;
+      const at = query ? label.toLowerCase().indexOf(query) : -1;
+      return html`<div
+        part=${`option${isActive ? ' option-active' : ''}${row.matched ? ' option-matched' : ''}`}
+        role="treeitem"
+        id="${this.uid}-opt-${option.id}"
+        aria-level=${row.depth + 1}
+        aria-setsize=${siblings.length}
+        aria-posinset=${siblings.indexOf(row.node) + 1}
+        aria-expanded=${row.hasChildren ? String(row.expanded) : nothing}
+        aria-selected=${this.multiple ? nothing : String(this.isSelected(option))}
+        aria-checked=${this.multiple && this.checkboxes ? (state === 'some' ? 'mixed' : String(state === 'all')) : nothing}
+        aria-disabled=${option.disabled ? 'true' : nothing}
+        style=${styleMap({
+          paddingInlineStart: `${row.depth * this.indentSize}px`,
+        })}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${() => this.choose(option)}
+        @mousemove=${() => {
+          if (!isActive && !option.disabled) {
+            this.tracker.setActiveIndex(results.indexOf(option));
+            this.requestUpdate();
+          }
+        }}
+      >
+        <span
+          part="tree-toggle"
+          aria-hidden="true"
+          @click=${(e: Event) => {
+            e.stopPropagation();
+            if (row.hasChildren) this.toggleNode(row);
+          }}
+          >${row.hasChildren ? (row.loading ? '…' : row.expanded ? '▾' : '▸') : ''}</span
+        >${
+          this.multiple && this.checkboxes
+            ? html`<span part="checkbox" aria-hidden="true"
+                >${state === 'all' ? '☑' : state === 'some' ? '▣' : '☐'}</span
+              >`
+            : nothing
+        }${
+          at >= 0
+            ? html`${label.slice(0, at)}<mark part="match"
+                  >${label.slice(at, at + query.length)}</mark
+                >${label.slice(at + query.length)}`
+            : label
+        }
+      </div>`;
+    });
+  }
+
+  private cellCount(): number {
+    return this.columns?.length ?? 0;
+  }
+
+  protected override activeDescendant(active: OptionItem<unknown>): string {
+    const base = super.activeDescendant(active);
+    return this.gridMode ? `${base}-c${this.activeCell}` : base;
+  }
+
+  private renderGrid(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const columns = this.columns ?? [];
+    return results.map((option) => {
+      const isActive = active?.id === option.id;
+      const rowId = `${this.uid}-opt-${option.id}`;
+      return html`<div
+        part=${isActive ? 'option option-active' : 'option'}
+        role="row"
+        id=${rowId}
+        aria-selected=${String(this.isSelected(option))}
+        aria-disabled=${option.disabled ? 'true' : nothing}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @mousemove=${() => {
+          if (!isActive && !option.disabled) {
+            this.tracker.setActiveIndex(results.indexOf(option));
+            this.requestUpdate();
+          }
+        }}
+      >
+        ${columns.map(
+          (c, i) =>
+            html`<span
+              part=${isActive && i === this.activeCell ? 'cell cell-active' : 'cell'}
+              role="gridcell"
+              id="${rowId}-c${i}"
+              @click=${() => {
+                this.activeCell = i;
+                if (c.action) this.activateCell(option, c);
+                else this.choose(option);
+              }}
+              >${
+                this.renderCell?.(option.item, c) ??
+                (c.action ? c.header : text(field(option.item, c.field) ?? ''))
+              }</span
+            >`,
+        )}
+      </div>`;
+    });
+  }
+
+  private activateCell(
+    option: OptionItem<unknown>,
+    column: WarComboBoxColumn,
+  ): void {
+    this.emit('cell-activate', {
+      value: this.optionModel.committedOf(option),
+      field: column.field,
+      column: this.columns?.indexOf(column) ?? -1,
+    });
+  }
+
+  protected override renderCustomRows(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ): unknown {
+    if (this.treeMode) return this.renderTree(results, active);
+    if (this.gridMode) return this.renderGrid(results, active);
+    return undefined;
+  }
+
+  /** Keys that only exist in the tree and grid popups. Returns `true` when handled. */
+  private popupKey(event: KeyboardEvent): boolean {
+    const key = event.key;
+    const active = this.tracker.active;
+    if (this.gridMode) {
+      const rtl = this.direction === 'rtl';
+      const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+      const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+      if (key === forward || key === back) {
+        event.preventDefault();
+        const next = this.activeCell + (key === forward ? 1 : -1);
+        this.activeCell = Math.max(0, Math.min(this.cellCount() - 1, next));
+        this.requestUpdate();
+        return true;
+      }
+      const column = this.columns?.[this.activeCell];
+      if (key === 'Enter' && active && column?.action) {
+        event.preventDefault();
+        this.activateCell(active, column);
+        return true;
+      }
+      return false;
+    }
+    if (!this.treeMode || !active) return false;
+    const row = this.treeByOption.get(active.id);
+    if (!row) return false;
+    const at = this.results.indexOf(active);
+    const rtl = this.direction === 'rtl';
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+    if (key === forward) {
+      event.preventDefault();
+      if (row.hasChildren && !row.expanded) this.toggleNode(row);
+      else if (row.expanded) this.tracker.setActiveIndex(at + 1);
+      this.requestUpdate();
+      void this.updateComplete.then(() => this.showActive());
+      return true;
+    }
+    if (key === back) {
+      event.preventDefault();
+      if (row.expanded) this.toggleNode(row);
+      else {
+        const parent = row.node.parent;
+        const to = parent
+          ? this.results.findIndex(
+              (o) => this.treeByOption.get(o.id)?.node === parent,
+            )
+          : -1;
+        if (to >= 0) this.tracker.setActiveIndex(to);
+      }
+      this.requestUpdate();
+      void this.updateComplete.then(() => this.showActive());
+      return true;
+    }
+    if (key === '*') {
+      event.preventDefault();
+      const tree = this.syncTree();
+      for (const sibling of row.node.parent?.children ?? tree.nodes)
+        if (sibling.children.length || sibling.lazy) tree.expandNode(sibling);
+      return true;
+    }
+    return false;
   }
 
   private layout: RowLayout | undefined;
@@ -1726,6 +2129,7 @@ export class WarComboBox extends WarAutocomplete {
   protected override filterOptions(
     query: string,
   ): readonly OptionItem<unknown>[] {
+    if (this.treeMode) return this.treeResults(query);
     if (query && !this.emit('filtering', { query }, { cancelable: true }))
       return this.optionModel.options;
     if (this.inlineComplete) this.complete(query);
@@ -1876,6 +2280,7 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override choose(option: OptionItem<unknown>): void {
+    if (this.treeMode && this.treeChoose(option)) return;
     if (option.id === MORE) {
       this.source?.loadMore();
       return;
@@ -2285,6 +2690,8 @@ export class WarComboBox extends WarAutocomplete {
       else this.setOpen(bound === 'open');
       return true;
     }
+    if (this.popupType !== 'listbox' && this.open && this.popupKey(event))
+      return true;
     const input = this.input;
     const empty = !input?.value;
     const last = this.results.length - 1;

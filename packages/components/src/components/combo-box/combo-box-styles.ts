@@ -284,6 +284,28 @@ export const comboBoxStyles = css`
   :host([unstyled]) [part='listbox'] {
     background: var(--war-color-surface);
   }
+  [part='tree-toggle'] {
+    display: inline-block;
+    inline-size: 1.25em;
+    cursor: pointer;
+  }
+  [role='row'][part~='option'] {
+    display: flex;
+    gap: 0.75rem;
+  }
+  [part~='cell'] {
+    flex: 1;
+    padding-inline: 0.25rem;
+  }
+  [part~='cell-active'] {
+    outline: 2px solid var(--war-color-focus-ring);
+    outline-offset: -2px;
+  }
+  [part='sticky-header'] {
+    background: var(--war-color-surface);
+    font-weight: 600;
+    padding-inline: 0.5rem;
+  }
   @media (prefers-reduced-motion: reduce) {
     :host([floating-label]) [part='label'] {
       transition: none;
