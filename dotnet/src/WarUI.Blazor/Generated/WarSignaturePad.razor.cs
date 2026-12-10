@@ -69,6 +69,15 @@ public partial class WarSignaturePad : IAsyncDisposable
     [Parameter] public JsonElement? Hand { get; set; }
     [Parameter] public bool? LowVision { get; set; }
     [Parameter] public bool? Onboarding { get; set; }
+    [Parameter] public JsonElement? StylusButtons { get; set; }
+    [Parameter] public bool? NoStylusButtons { get; set; }
+    [Parameter] public bool? StylusHint { get; set; }
+    [Parameter] public bool? Assisted { get; set; }
+    [Parameter] public JsonElement? Handoff { get; set; }
+    [Parameter] public double? HandoffTimeout { get; set; }
+    [Parameter] public JsonElement? HandoffState { get; set; }
+    [Parameter] public JsonElement? AssistedNote { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public string? LabelText { get; set; }
     [Parameter] public bool? Empty { get; set; }
     [Parameter] public bool? Dirty { get; set; }
@@ -177,6 +186,11 @@ public partial class WarSignaturePad : IAsyncDisposable
         ["zoom"] = Zoom,
         ["low-vision"] = LowVision,
         ["onboarding"] = Onboarding,
+        ["no-stylus-buttons"] = NoStylusButtons,
+        ["stylus-hint"] = StylusHint,
+        ["assisted"] = Assisted,
+        ["handoff-timeout"] = HandoffTimeout,
+        ["diagnostics-panel"] = DiagnosticsPanel,
         ["annotation"] = LabelText,
         ["empty"] = Empty,
         ["dirty"] = Dirty,
@@ -286,6 +300,15 @@ public partial class WarSignaturePad : IAsyncDisposable
             ["hand"] = Hand,
             ["lowVision"] = LowVision,
             ["onboarding"] = Onboarding,
+            ["stylusButtons"] = StylusButtons,
+            ["noStylusButtons"] = NoStylusButtons,
+            ["stylusHint"] = StylusHint,
+            ["assisted"] = Assisted,
+            ["handoff"] = Handoff,
+            ["handoffTimeout"] = HandoffTimeout,
+            ["handoffState"] = HandoffState,
+            ["assistedNote"] = AssistedNote,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
             ["labelText"] = LabelText,
             ["empty"] = Empty,
             ["dirty"] = Dirty,
