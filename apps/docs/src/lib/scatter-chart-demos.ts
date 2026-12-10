@@ -1059,7 +1059,7 @@ const demos: Record<string, ChartDemo> = {
       ]),
       choice('height', 'Line height', '1.8', ['1.2', '1.8', '2.4']),
     ],
-    from: (v) => ({ writingMode: v.mode, lineHeight: v.height }),
+    from: (v) => ({ writingMode: v.mode, textLineHeight: v.height }),
   },
   'A10-F03': {
     expected:

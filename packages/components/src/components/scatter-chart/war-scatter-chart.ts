@@ -161,7 +161,7 @@ export class WarScatterChart extends WarChartElement {
     axisBreaks: { attribute: false },
     nonce: { type: String },
     writingMode: { type: String, attribute: 'writing-mode' },
-    lineHeight: { type: String, attribute: 'line-height' },
+    textLineHeight: { type: String, attribute: 'text-line-height' },
     breakLabel: { type: String, attribute: 'break-label' },
     xTitle: { type: String, attribute: 'x-title' },
     yTitle: { type: String, attribute: 'y-title' },
@@ -219,7 +219,7 @@ export class WarScatterChart extends WarChartElement {
   /** Writing mode of the text parts; the plot itself stays horizontal. */
   declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   /** Line height for tall scripts, any CSS value. */
-  declare lineHeight: string;
+  declare textLineHeight: string;
   /** Every n-th point is drawn: 1 means all points in view. */
   detailStep = 1;
   /** Announcement of a cut; `{axis}`, `{from}` and `{to}` are replaced. */
@@ -299,7 +299,7 @@ export class WarScatterChart extends WarChartElement {
     this.axisBreaks = [];
     this.nonce = '';
     this.writingMode = 'horizontal-tb';
-    this.lineHeight = '';
+    this.textLineHeight = '';
     this.breakLabel = 'Scale cut on the {axis} axis: {from} to {to} is skipped';
     this.xTitle = '';
     this.yTitle = '';
@@ -1181,7 +1181,7 @@ export class WarScatterChart extends WarChartElement {
       'figure > :not(.body), button, table, [part="legend"]',
     ))
       part.style.writingMode = mode;
-    this.style.lineHeight = this.lineHeight;
+    this.style.lineHeight = this.textLineHeight;
     if (node) node.style.writingMode = 'horizontal-tb';
     for (const style of this.renderRoot.querySelectorAll('style'))
       if (this.nonce) style.setAttribute('nonce', this.nonce);

@@ -33,6 +33,12 @@ public partial class WarScatterChart : IAsyncDisposable
     [Parameter] public JsonElement? View { get; set; }
     [Parameter] public bool? InvertX { get; set; }
     [Parameter] public bool? InvertY { get; set; }
+    [Parameter] public JsonElement? AxisBreaks { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public string? TextLineHeight { get; set; }
+    [Parameter] public double? DetailStep { get; set; }
+    [Parameter] public string? BreakLabel { get; set; }
     [Parameter] public string? XTitle { get; set; }
     [Parameter] public string? YTitle { get; set; }
     [Parameter] public string? Y2Title { get; set; }
@@ -110,7 +116,6 @@ public partial class WarScatterChart : IAsyncDisposable
     [Parameter] public bool? Patterns { get; set; }
     [Parameter] public bool? Gradient { get; set; }
     [Parameter] public string? ExportName { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
     [Parameter] public JsonElement? LineHeight { get; set; }
     [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
@@ -140,6 +145,9 @@ public partial class WarScatterChart : IAsyncDisposable
         ["image-field"] = ImageField,
         ["invert-x"] = InvertX,
         ["invert-y"] = InvertY,
+        ["nonce"] = Nonce,
+        ["text-line-height"] = TextLineHeight,
+        ["break-label"] = BreakLabel,
         ["x-title"] = XTitle,
         ["y-title"] = YTitle,
         ["y2-title"] = Y2Title,
@@ -230,6 +238,12 @@ public partial class WarScatterChart : IAsyncDisposable
             ["view"] = View,
             ["invertX"] = InvertX,
             ["invertY"] = InvertY,
+            ["axisBreaks"] = AxisBreaks,
+            ["nonce"] = Nonce,
+            ["writingMode"] = WritingMode,
+            ["textLineHeight"] = TextLineHeight,
+            ["detailStep"] = DetailStep,
+            ["breakLabel"] = BreakLabel,
             ["xTitle"] = XTitle,
             ["yTitle"] = YTitle,
             ["y2Title"] = Y2Title,
@@ -307,7 +321,6 @@ public partial class WarScatterChart : IAsyncDisposable
             ["patterns"] = Patterns,
             ["gradient"] = Gradient,
             ["exportName"] = ExportName,
-            ["writingMode"] = WritingMode,
             ["lineHeight"] = LineHeight,
             ["lazy"] = Lazy,
         });

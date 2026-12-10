@@ -214,7 +214,7 @@ describe('writing modes', () => {
       table: 'visible',
       writingMode: 'vertical-rl',
       yTitle: 'Nota',
-      lineHeight: '2',
+      textLineHeight: '2',
     });
     expect(element.style.lineHeight).toBe('2');
     expect(element.style.writingMode).toBe('');
