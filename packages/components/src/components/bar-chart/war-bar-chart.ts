@@ -144,6 +144,7 @@ import type {
   WarBarChartBand,
   WarBarChartGridLines,
   WarBarChartReferenceLine,
+  WarBarChartThresholdLines,
   WarBarChartStatBand,
   WarBarChartStatLine,
   WarBarChartValueAxisRef,
@@ -339,6 +340,8 @@ const json = {
  * @fires war-export-end - The export finished.
  * @fires war-export-error - Detail has `format` and `error`.
  * @fires war-aggregation-change - Detail has `aggregated`, `bucketSize`, `method` and `rows`.
+ * @fires war-threshold-change - Detail has `id` and `value`, while a threshold moves.
+ * @fires war-threshold-change-end - Detail has `id` and `value`, once per gesture.
  * @fires war-viewport-change - Detail has `previous` and `viewport`.
  * @fires war-before-drill-down - Cancel to stay on the level.
  * @fires war-drill-down - Detail has `datum`, `category` and `depth`.
@@ -399,6 +402,7 @@ export class WarBarChart extends WarElement {
     defaultData: { attribute: false },
     gridLines: { attribute: false },
     referenceLines: { attribute: false },
+    thresholdLines: { attribute: false },
     bands: { attribute: false },
     valueAxes: { attribute: false },
     statLines: { attribute: false },
@@ -1439,6 +1443,8 @@ export class WarBarChart extends WarElement {
   declare gridLines: WarBarChartGridLines | undefined;
   /** Fixed values drawn as lines, optionally draggable. */
   declare referenceLines: WarBarChartReferenceLine[] | undefined;
+  /** Editing of the reference lines that recolor bars: drag, arrows, step and snap. */
+  declare thresholdLines: WarBarChartThresholdLines | undefined;
   /** Shaded value or category ranges. */
   declare bands: WarBarChartBand[] | undefined;
   /** Secondary value axes that lines and bands can bind to. */
@@ -1460,6 +1466,9 @@ export class WarBarChart extends WarElement {
     return {
       get referenceLines() {
         return chart().referenceLines;
+      },
+      get thresholdLines() {
+        return chart().thresholdLines;
       },
       set referenceLines(value) {
         chart().referenceLines = value;
@@ -1509,6 +1518,10 @@ export class WarBarChart extends WarElement {
   }
   removeAnnotation(id: string): boolean {
     return this.notes.remove(id);
+  }
+  /** Moves an editable threshold line; fires `threshold-change` and `threshold-change-end`. */
+  setThreshold(id: string, value: number): number | undefined {
+    return this.notes.setThreshold(id, value);
   }
   /** Moves a reference line, applying its snap and limits. */
   setReferenceLine(id: string, value: number): number | undefined {

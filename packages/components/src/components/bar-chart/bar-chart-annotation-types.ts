@@ -39,9 +39,22 @@ export interface WarBarChartReferenceLine {
   offscreenIndicator?: boolean;
   tooltip?: string;
   draggable?: boolean;
+  /** Same as `draggable`, plus a keyboard handle and threshold events. */
+  editable?: boolean;
+  /** Arrow key step; Shift multiplies by 10. */
+  step?: number;
   snap?: number;
   min?: number;
   max?: number;
+}
+
+/** Interactive editing of the reference lines that recolor bars. */
+export interface WarBarChartThresholdLines {
+  editable?: boolean;
+  /** Arrow key step. Default 1. */
+  step?: number;
+  /** `true` snaps to the nearest data value, a number to that grid. */
+  snap?: boolean | number;
 }
 
 export interface WarBarChartBand {

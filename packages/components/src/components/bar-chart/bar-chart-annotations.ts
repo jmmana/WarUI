@@ -176,6 +176,9 @@ export interface Handlers {
     type: 'click' | 'hover',
   ) => void;
   edit: (id: string) => void;
+  /** Keyboard handle of editable thresholds. */
+  editable?: (id: string) => boolean;
+  key?: (id: string, event: KeyboardEvent) => void;
 }
 
 export function renderBands(
@@ -261,7 +264,15 @@ export function renderReferenceLines(
       const share = where === 'start' ? 0 : where === 'center' ? 0.5 : 1;
       const anchor =
         where === 'start' ? 'start' : where === 'center' ? 'middle' : 'end';
-      return svg`<g class="reference ${line.draggable ? 'draggable' : ''}" data-ref=${line.id}
+      const editable = handlers.editable?.(line.id) ?? false;
+      return svg`<g class="reference ${line.draggable || editable ? 'draggable' : ''}" data-ref=${line.id}
+        role=${editable ? 'slider' : nothing}
+        tabindex=${editable ? '0' : nothing}
+        aria-label=${editable ? text || line.id : nothing}
+        aria-valuemin=${editable ? axis.low : nothing}
+        aria-valuemax=${editable ? axis.high : nothing}
+        aria-valuenow=${editable ? line.value : nothing}
+        @keydown=${editable ? (e: KeyboardEvent) => handlers.key?.(line.id, e) : nothing}
         data-severity=${line.severity ?? nothing}
         @pointerdown=${(e: PointerEvent) => handlers.down('line', line.id, e)}
         @pointerenter=${() => handlers.act('line', line.id, 'hover')}

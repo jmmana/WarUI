@@ -21,6 +21,7 @@ import type {
   WarBarChartReferenceLine,
   WarBarChartStatBand,
   WarBarChartStatLine,
+  WarBarChartThresholdLines,
   WarBarChartValueAxisRef,
 } from './bar-chart-annotation-types.js';
 
@@ -33,6 +34,7 @@ export interface AnnotationHost {
   statLines: WarBarChartStatLine[] | undefined;
   statBands: WarBarChartStatBand[] | undefined;
   valueAxes: WarBarChartValueAxisRef[] | undefined;
+  thresholdLines?: WarBarChartThresholdLines;
   readonly renderRoot: HTMLElement | DocumentFragment;
   emit: (name: string, detail: unknown) => boolean;
   format: (value: number) => string;
@@ -116,6 +118,8 @@ export class AnnotationController {
 
   private readonly handlers: Handlers = {
     down: (kind, id, event) => this.drag(kind, id, event),
+    editable: (id) => this.thresholdOf(id),
+    key: (id, event) => this.thresholdKey(id, event),
     act: (kind, id, type) => {
       const name = kind === 'line' ? 'reference-line' : kind;
       this.host.emit(`${name}-${type}`, { id });
@@ -134,11 +138,42 @@ export class AnnotationController {
     return axis.low + ((pixel - a) / (b - a || 1)) * (axis.high - axis.low);
   }
 
-  /** Moves a draggable reference line to a value, within its limits. */
+  private get thresholdOf() {
+    return (id: string) => {
+      const line = this.host.referenceLines?.find((l) => l.id === id);
+      const own = Boolean(line?.editable);
+      const shared = Boolean(
+        this.host.thresholdLines?.editable && line?.colorBars,
+      );
+      return own || shared;
+    };
+  }
+
+  /** Moves a reference line to a value, within its limits and the axis domain. */
   setLine(id: string, value: number): number | undefined {
     const line = this.host.referenceLines?.find((l) => l.id === id);
     if (!line) return undefined;
-    let next = line.snap ? Math.round(value / line.snap) * line.snap : value;
+    const shared = this.host.thresholdLines;
+    const snap =
+      line.snap ?? (typeof shared?.snap === 'number' ? shared.snap : 0);
+    let next = snap ? Math.round(value / snap) * snap : value;
+    if (shared?.snap === true && this.geometry) {
+      const data = this.geometry.rows
+        .flat()
+        .filter((v): v is number => v !== null);
+      next = data.reduce(
+        (best, v) => (Math.abs(v - value) < Math.abs(best - value) ? v : best),
+        data[0] ?? next,
+      );
+    }
+    if (this.geometry) {
+      const axis = axisOf(
+        this.geometry,
+        this.host.valueAxes ?? [],
+        line.axisId,
+      );
+      next = Math.min(axis.high, Math.max(axis.low, next));
+    }
     next = Math.min(
       line.max ?? Infinity,
       Math.max(line.min ?? -Infinity, next),
@@ -204,10 +239,39 @@ export class AnnotationController {
     this.update(id, patch);
   }
 
+  /** Moves an editable threshold programmatically; fires both threshold events. */
+  setThreshold(id: string, value: number): number | undefined {
+    const next = this.setLine(id, value);
+    if (next === undefined) return undefined;
+    this.host.emit('threshold-change', { id, value: next });
+    this.host.emit('threshold-change-end', { id, value: next });
+    return next;
+  }
+
+  /** Arrow keys move an editable threshold by its step; Shift multiplies it by 10. */
+  private thresholdKey(id: string, event: KeyboardEvent): void {
+    const line = this.host.referenceLines?.find((l) => l.id === id);
+    const arrows: Record<string, number> = {
+      ArrowUp: 1,
+      ArrowRight: 1,
+      ArrowDown: -1,
+      ArrowLeft: -1,
+    };
+    const sign = arrows[event.key];
+    if (!line || !sign || !this.thresholdOf(id)) return;
+    event.preventDefault();
+    const step =
+      (line.step ?? this.host.thresholdLines?.step ?? 1) *
+      (event.shiftKey ? 10 : 1);
+    this.setThreshold(id, line.value + sign * step);
+  }
+
   private drag(kind: 'line' | 'annotation', id: string, start: PointerEvent) {
     const list =
       kind === 'line' ? this.host.referenceLines : this.host.annotations;
-    if (!list?.find((item) => item.id === id)?.draggable) return;
+    const item = list?.find((entry) => entry.id === id);
+    const threshold = kind === 'line' && this.thresholdOf(id);
+    if (!item?.draggable && !threshold) return;
     start.preventDefault();
     start.stopPropagation();
     const svgBox = (start.target as Element)
@@ -227,6 +291,7 @@ export class AnnotationController {
         const line = this.host.referenceLines!.find((l) => l.id === id)!;
         value = this.setLine(id, this.invert(pixel, line.axisId));
         this.host.emit(`${name}-drag`, { id, value });
+        if (threshold) this.host.emit('threshold-change', { id, value });
       } else {
         this.host.annotations = initial;
         this.move(
@@ -241,6 +306,7 @@ export class AnnotationController {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       this.host.emit(`${name}-drag-end`, { id, value });
+      if (threshold) this.host.emit('threshold-change-end', { id, value });
       this.changed();
     };
     window.addEventListener('pointermove', move);
