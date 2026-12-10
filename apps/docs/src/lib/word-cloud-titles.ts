@@ -160,4 +160,6 @@ export const titles: Record<string, string> = {
   'A08-F02': 'React 18 & React 19 wrapper (`@warui/react` `WarWordCloud`)',
   'A08-F04':
     'Vue 3 `v-model:selected` & Composition API composable (`@warui/vue`)',
+  'A08-F03':
+    "Angular 17+ standalone component & Signals integration (`@warui/angular`)",
 };
