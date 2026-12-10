@@ -1,8 +1,11 @@
 import {
+  adoptStyles,
   html,
   nothing,
+  render as litRender,
   svg,
   type CSSResultGroup,
+  type CSSResultOrNative,
   type PropertyValues,
 } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
@@ -217,6 +220,7 @@ import type {
   WarBarChartValueAxis,
   WarBarChartFilterRule,
   WarBarChartLegend,
+  WarBarChartSync,
   WarBarChartTooltip,
   WarBarChartRow,
   WarBarChartSort,
@@ -337,6 +341,13 @@ const json = {
  * @csspart tooltip - The tooltip.
  * @cssprop --war-bar-chart-color-1 - Color of the first series; likewise up to 6.
  */
+/** CSS results of a (nested) style group as one list. */
+function flatStyles(group: CSSResultGroup): CSSResultOrNative[] {
+  return Array.isArray(group)
+    ? group.flatMap((item) => flatStyles(item))
+    : [group];
+}
+
 export class WarBarChart extends WarElement {
   static override properties = {
     plugins: { attribute: false },
@@ -445,6 +456,7 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    sync: { attribute: false },
     touch: { attribute: false },
     syncZero: { type: Boolean, attribute: 'sync-zero' },
     alignTicks: { type: Boolean, attribute: 'align-ticks' },
@@ -932,6 +944,11 @@ export class WarBarChart extends WarElement {
   declare syncZero: boolean;
   /** Lines the ticks of secondary axes up with the primary ticks. */
   declare alignTicks: boolean;
+  /** Shares the hovered category with the other charts of a group. */
+  declare sync: WarBarChartSync | undefined;
+  get syncGroup(): string | undefined {
+    return this.sync?.group;
+  }
   /** Tap, long press and scroll tolerance of touch input. */
   declare touch: WarBarChartTouch | undefined;
   private lastPointer: 'mouse' | 'touch' | 'pen' | 'keyboard' = 'mouse';
@@ -2961,6 +2978,8 @@ export class WarBarChart extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.portalHost?.remove();
+    this.portalHost = undefined;
     this.ratioQuery?.removeEventListener('change', this.ratioWatch);
     this.observer?.disconnect();
     this.live.detach();
@@ -3023,10 +3042,20 @@ export class WarBarChart extends WarElement {
     if (kind === 'selection') this.selectedKeys = value as string[];
     else if (kind === 'hidden') this.hiddenSeries = value as string[];
     else {
-      const category = value as string | undefined;
-      this.hovered = this.shapes.find(
-        (s) => this.rawCategory(s.category) === category,
-      )?.id;
+      const hit = value as
+        { category: string; index: number } | string | undefined;
+      const category = typeof hit === 'object' ? hit.category : hit;
+      const found =
+        this.sync?.match === 'index' && typeof hit === 'object'
+          ? this.shapes.find((s) => s.category === hit.index)
+          : this.shapes.find((s) => this.rawCategory(s.category) === category);
+      if (this.sync)
+        this.emit('sync-hover', {
+          category: found ? this.rawCategory(found.category) : undefined,
+          index: found?.category,
+        });
+      if (this.sync?.showTooltips !== false || !this.sync)
+        this.hovered = found?.id;
     }
   }
 
@@ -3193,7 +3222,16 @@ export class WarBarChart extends WarElement {
     const apply = () => {
       this.hovered = id;
       const shape = this.shapes.find((s) => s.id === id);
-      shareLink(this, 'hover', shape && this.rawCategory(shape.category));
+      shareLink(
+        this,
+        'hover',
+        shape && this.sync
+          ? {
+              category: this.rawCategory(shape.category),
+              index: shape.category,
+            }
+          : shape && this.rawCategory(shape.category),
+      );
     };
     if (delay) this.timer = setTimeout(apply, delay);
     else apply();
@@ -3539,6 +3577,7 @@ export class WarBarChart extends WarElement {
         this.emit('toolbar-state-change', JSON.parse(state));
       }
     }
+    this.syncPortal();
     this.playDomainTransition();
     this.runMotion();
     if (this.layoutIssues.length) this.checkWarnings();
@@ -3982,10 +4021,11 @@ export class WarBarChart extends WarElement {
         options,
         format,
       );
-    return html`<div
+    const portal = options.appendTo && options.appendTo !== 'chart';
+    const template = html`<div
       class="tooltip ${options.transition === 'fade' ? 'fade' : ''} ${
         this.pinned && options.pinnable ? 'pinned' : ''
-      }"
+      } ${options.className ?? ''}"
       part="tooltip"
       role="tooltip"
       id="${this.uid}-tip"
@@ -3993,6 +4033,9 @@ export class WarBarChart extends WarElement {
       style=${styleMap({
         left: `${shape.x + shape.width / 2}px`,
         top: `${shape.y}px`,
+        ...(options.zIndex === undefined
+          ? {}
+          : { 'z-index': String(options.zIndex) }),
       })}
     >
       ${body}
@@ -4016,6 +4059,49 @@ export class WarBarChart extends WarElement {
           : nothing
       }
     </div>`;
+    if (!portal) return template;
+    this.portalContent = template;
+    return nothing;
+  }
+
+  private portalContent: unknown;
+  private portalHost: HTMLElement | undefined;
+  /** Renders the tooltip outside the chart when `tooltip.appendTo` asks for it. */
+  private syncPortal(): void {
+    const options = this.tooltipOptions;
+    const target = options?.appendTo;
+    const content = this.portalContent;
+    this.portalContent = undefined;
+    if (!target || target === 'chart' || !content) {
+      this.portalHost?.remove();
+      this.portalHost = undefined;
+      return;
+    }
+    const parent = target === 'body' ? this.ownerDocument.body : target;
+    if (!this.portalHost || this.portalHost.parentNode !== parent) {
+      this.portalHost?.remove();
+      const host = this.ownerDocument.createElement('div');
+      host.setAttribute('data-war-bar-chart-tooltip', '');
+      host.style.setProperty('position', 'fixed');
+      host.style.setProperty('pointer-events', 'none');
+      host.style.setProperty('width', '0');
+      host.style.setProperty('height', '0');
+      adoptStyles(
+        host.attachShadow({ mode: 'open' }),
+        flatStyles(WarBarChart.styles),
+      );
+      parent.append(host);
+      this.portalHost = host;
+    }
+    const box = this.getBoundingClientRect();
+    const svgBox = this.renderRoot
+      .querySelector('svg[part=svg]')
+      ?.getBoundingClientRect();
+    const host = this.portalHost;
+    host.style.setProperty('left', `${svgBox?.left ?? box.left}px`);
+    host.style.setProperty('top', `${svgBox?.top ?? box.top}px`);
+    host.style.setProperty('z-index', String(options?.zIndex ?? 1000));
+    litRender(content, host.shadowRoot as unknown as HTMLElement);
   }
 
   /** Band shade and axis labels under the pointer. */

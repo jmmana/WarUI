@@ -353,6 +353,15 @@ export interface WarBarChartTooltip {
   className?: string;
 }
 
+/** Charts of one group show the same category at the same time. */
+export interface WarBarChartSync {
+  group: string;
+  /** Match by position or by category name. Default `categoryKey`. */
+  match?: 'index' | 'categoryKey';
+  /** False only reports `sync-hover`; the receiving chart shows no tooltip. Default true. */
+  showTooltips?: boolean;
+}
+
 export interface WarBarChartTooltipContext {
   category: string;
   series: string;
