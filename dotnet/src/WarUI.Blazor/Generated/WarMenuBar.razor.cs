@@ -58,6 +58,12 @@ public partial class WarMenuBar : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? NumberingSystem { get; set; }
     [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public bool? Gestures { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public bool? LazyMenus { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<WarMenuBarCommandDetail> OnCommand { get; set; }
     [Parameter] public EventCallback<WarMenuBarMenuChangeDetail> OnMenuChange { get; set; }
@@ -99,6 +105,12 @@ public partial class WarMenuBar : IAsyncDisposable
         ["pseudo-locale"] = PseudoLocale,
         ["numbering-system"] = NumberingSystem,
         ["test-id"] = TestId,
+        ["brand"] = Brand,
+        ["palette"] = Palette,
+        ["input-mode"] = InputMode,
+        ["gestures"] = Gestures,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["lazy-menus"] = LazyMenus,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -156,6 +168,12 @@ public partial class WarMenuBar : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["numberingSystem"] = NumberingSystem,
             ["testId"] = TestId,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["inputMode"] = InputMode,
+            ["gestures"] = Gestures,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["lazyMenus"] = LazyMenus,
             ["clock"] = Clock,
         });
     }

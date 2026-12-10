@@ -43,6 +43,8 @@ type NativeElement = HTMLElement & {
   labels?: 'inside' | 'beside' | 'none';
   labelTemplate?: string;
   labelStages?: string[] | undefined;
+  labelOverflow?: string;
+  leaderLines?: boolean;
   annotations?: { key: string; text: string }[] | undefined;
   bottleneck?: number;
   percentInput?: boolean;
@@ -150,6 +152,8 @@ export class WarFunnelChart {
   readonly labels = input<'inside' | 'beside' | 'none'>();
   readonly labelTemplate = input<string>();
   readonly labelStages = input<string[] | undefined>();
+  readonly labelOverflow = input<string>();
+  readonly leaderLines = input<boolean>();
   readonly annotations = input<{ key: string; text: string }[] | undefined>();
   readonly bottleneck = input<number>();
   readonly percentInput = input<boolean>();
@@ -274,6 +278,10 @@ export class WarFunnelChart {
       if (labelTemplate !== undefined) control.labelTemplate = labelTemplate;
       const labelStages = this.labelStages();
       if (labelStages !== undefined) control.labelStages = labelStages;
+      const labelOverflow = this.labelOverflow();
+      if (labelOverflow !== undefined) control.labelOverflow = labelOverflow;
+      const leaderLines = this.leaderLines();
+      if (leaderLines !== undefined) control.leaderLines = leaderLines;
       const annotations = this.annotations();
       if (annotations !== undefined) control.annotations = annotations;
       const bottleneck = this.bottleneck();
