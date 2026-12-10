@@ -103,7 +103,7 @@ export {
   applyConstraints,
   applyMaxRows,
   autoPlace,
-  bringToFront,
+  bringToFront as bringDashboardItemToFront,
   compactHorizontal,
   renderOrder,
   sendToBack,

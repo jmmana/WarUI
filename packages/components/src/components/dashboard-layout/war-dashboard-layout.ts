@@ -18,13 +18,14 @@ import {
   snapToCell,
   itemPixelRect,
   containerHeight,
-  type Breakpoint,
   type CollisionConfig,
   type GridGeometry,
   type LayoutItem,
   type ReflowStrategy,
   type SizeConstraints,
 } from '@warlockcode/warui-core';
+
+type DashboardBreakpoint = (typeof defaultBreakpoints)[number];
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dashboardStyles } from './dashboard-styles.js';
@@ -61,7 +62,7 @@ export interface DashboardChange {
 }
 
 interface View {
-  bp: Breakpoint;
+  bp: DashboardBreakpoint;
   columns: number;
   rowHeight: number;
   gap: number;
@@ -268,7 +269,7 @@ export class WarDashboardLayout extends WarKitElement {
 
   declare items: DashboardItem[];
   declare layouts: Record<string, DashboardItem[]> | null;
-  declare breakpoints: Breakpoint[] | null;
+  declare breakpoints: DashboardBreakpoint[] | null;
   declare columns: number | Record<string, number> | null;
   declare baseColumns: number;
   declare rowHeight: number | Record<string, number>;
@@ -365,7 +366,7 @@ export class WarDashboardLayout extends WarKitElement {
 
   // ------------------------------------------------------------ model
 
-  private get bps(): Breakpoint[] {
+  private get bps(): DashboardBreakpoint[] {
     return [
       ...(this.breakpoints?.length ? this.breakpoints : defaultBreakpoints),
     ].sort((a, b) => a.minWidth - b.minWidth);
@@ -399,7 +400,7 @@ export class WarDashboardLayout extends WarKitElement {
     return [...own, ...widgets.map(({ item }) => item)];
   }
 
-  private resolveBreakpointName(): Breakpoint {
+  private resolveBreakpointName(): DashboardBreakpoint {
     const list = this.bps;
     const forced = list.find((b) => b.name === this.forceBreakpoint);
     if (forced) return forced;
@@ -418,7 +419,7 @@ export class WarDashboardLayout extends WarKitElement {
     return this.tracker.update(width);
   }
 
-  private columnsFor(bp: Breakpoint): number {
+  private columnsFor(bp: DashboardBreakpoint): number {
     const order = this.bps.map((b) => b.name);
     const raw =
       this.columns === null
@@ -437,7 +438,7 @@ export class WarDashboardLayout extends WarKitElement {
   }
 
   /** The layout of one breakpoint before visibility and stacking. */
-  layoutFor(bp: Breakpoint): DashboardItem[] {
+  layoutFor(bp: DashboardBreakpoint): DashboardItem[] {
     const base = this.declared();
     const columns = this.columnsFor(bp);
     const order = this.bps.map((b) => b.name);
