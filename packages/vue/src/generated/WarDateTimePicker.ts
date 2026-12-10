@@ -311,6 +311,9 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
   bidiIsolation?: boolean | undefined;
@@ -1014,6 +1017,9 @@ export const WarDateTimePicker = defineComponent({
     },
     modalPopup: { type: null as unknown as PropType<boolean | undefined> },
     weekStrip: { type: null as unknown as PropType<boolean | undefined> },
+    focusRingWidth: { type: null as unknown as PropType<number | undefined> },
+    focusRingOffset: { type: null as unknown as PropType<number | undefined> },
+    highContrast: { type: null as unknown as PropType<boolean | undefined> },
     directionSource: {
       type: null as unknown as PropType<'dom' | 'locale' | undefined>,
     },
@@ -1745,6 +1751,12 @@ export const WarDateTimePicker = defineComponent({
           node.popupAnimation = props.popupAnimation;
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
         if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
+        if (props.focusRingWidth !== undefined)
+          node.focusRingWidth = props.focusRingWidth;
+        if (props.focusRingOffset !== undefined)
+          node.focusRingOffset = props.focusRingOffset;
+        if (props.highContrast !== undefined)
+          node.highContrast = props.highContrast;
         if (props.directionSource !== undefined)
           node.directionSource = props.directionSource;
         if (props.observeDirection !== undefined)

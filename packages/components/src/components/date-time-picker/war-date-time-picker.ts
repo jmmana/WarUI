@@ -701,6 +701,9 @@ export class WarDateTimePicker extends WarElement {
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
     weekStrip: { type: Boolean, attribute: 'week-strip' },
+    focusRingWidth: { type: Number, attribute: 'focus-ring-width' },
+    focusRingOffset: { type: Number, attribute: 'focus-ring-offset' },
+    highContrast: { type: Boolean, attribute: 'high-contrast', reflect: true },
     directionSource: { attribute: 'direction-source' },
     observeDirection: { type: Boolean, attribute: 'observe-direction' },
     bidiIsolation: { type: Boolean, attribute: 'bidi-isolation' },
@@ -1376,6 +1379,11 @@ export class WarDateTimePicker extends WarElement {
   declare modalPopup: boolean | undefined;
   /** Shows only the week holding the cursor; previous and next step seven days. */
   declare weekStrip: boolean | undefined;
+  /** Focus ring thickness and offset in pixels (maps to --war-dtp-focus-width and -offset). */
+  declare focusRingWidth: number | undefined;
+  declare focusRingOffset: number | undefined;
+  /** Adds non-colour state cues: selected, today and disabled days differ by shape too. */
+  declare highContrast: boolean | undefined;
   /** Where the layout direction comes from: the DOM (default) or the locale. */
   declare directionSource: 'dom' | 'locale' | undefined;
   /** Re-reads the direction when the document's dir attribute changes. */
@@ -2640,6 +2648,11 @@ export class WarDateTimePicker extends WarElement {
       value: { ...range },
       complete: !!(range.start && range.end),
     });
+    if (this.announce)
+      this.live =
+        range.start && range.end
+          ? `Range selected: ${this.rangeText()}`
+          : `Range start: ${this.formatDay(range.start)}`;
     this.syncForm();
   }
 
@@ -3963,6 +3976,12 @@ export class WarDateTimePicker extends WarElement {
     this.reportComparison();
     this.syncDirectionObserver();
     this.toggleAttribute('data-bidi-isolation', !!this.bidiIsolation);
+    for (const [name, value] of [
+      ['--war-dtp-focus-width', this.focusRingWidth],
+      ['--war-dtp-focus-offset', this.focusRingOffset],
+    ] as const)
+      if (value === undefined) this.style.removeProperty(name);
+      else this.style.setProperty(name, `${value}px`);
     this.reportOpen();
     if (this.pendingSegmentFocus) {
       this.pendingSegmentFocus = false;

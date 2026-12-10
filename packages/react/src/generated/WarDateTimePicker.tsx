@@ -314,6 +314,9 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
   bidiIsolation?: boolean | undefined;
@@ -666,6 +669,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'popupAnimation'
   | 'modalPopup'
   | 'weekStrip'
+  | 'focusRingWidth'
+  | 'focusRingOffset'
+  | 'highContrast'
   | 'directionSource'
   | 'observeDirection'
   | 'bidiIsolation'
@@ -1085,6 +1091,9 @@ export interface WarDateTimePickerProps extends Omit<
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
   bidiIsolation?: boolean | undefined;
@@ -1502,6 +1511,9 @@ export const WarDateTimePicker = forwardRef<
     popupAnimation,
     modalPopup,
     weekStrip,
+    focusRingWidth,
+    focusRingOffset,
+    highContrast,
     directionSource,
     observeDirection,
     bidiIsolation,
@@ -1925,6 +1937,9 @@ export const WarDateTimePicker = forwardRef<
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
     if (weekStrip !== undefined) node.weekStrip = weekStrip;
+    if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
+    if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;
+    if (highContrast !== undefined) node.highContrast = highContrast;
     if (directionSource !== undefined) node.directionSource = directionSource;
     if (observeDirection !== undefined)
       node.observeDirection = observeDirection;

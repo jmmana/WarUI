@@ -236,6 +236,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
     [Parameter] public JsonElement? WeekStrip { get; set; }
+    [Parameter] public JsonElement? FocusRingWidth { get; set; }
+    [Parameter] public JsonElement? FocusRingOffset { get; set; }
+    [Parameter] public JsonElement? HighContrast { get; set; }
     [Parameter] public string? DirectionSource { get; set; }
     [Parameter] public JsonElement? ObserveDirection { get; set; }
     [Parameter] public JsonElement? BidiIsolation { get; set; }
@@ -799,6 +802,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
             ["weekStrip"] = WeekStrip,
+            ["focusRingWidth"] = FocusRingWidth,
+            ["focusRingOffset"] = FocusRingOffset,
+            ["highContrast"] = HighContrast,
             ["directionSource"] = DirectionSource,
             ["observeDirection"] = ObserveDirection,
             ["bidiIsolation"] = BidiIsolation,

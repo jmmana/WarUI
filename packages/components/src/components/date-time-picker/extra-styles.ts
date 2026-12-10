@@ -17,6 +17,21 @@ export const extraStyles = css`
     unicode-bidi: isolate;
   }
 
+  :host([high-contrast]) .cell[data-selected] {
+    outline: 2px solid currentcolor;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+
+  :host([high-contrast]) .cell[data-today] {
+    border: 2px dashed currentcolor;
+  }
+
+  :host([high-contrast]) .cell[aria-disabled='true'] {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+
   .cell[data-comparison] {
     background: var(
       --war-comparison-bg,

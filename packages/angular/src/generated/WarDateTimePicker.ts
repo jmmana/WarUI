@@ -316,6 +316,9 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
   directionSource?: 'dom' | 'locale' | undefined;
   observeDirection?: boolean | undefined;
   bidiIsolation?: boolean | undefined;
@@ -818,6 +821,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
   readonly weekStrip = input<boolean | undefined>();
+  readonly focusRingWidth = input<number | undefined>();
+  readonly focusRingOffset = input<number | undefined>();
+  readonly highContrast = input<boolean | undefined>();
   readonly directionSource = input<'dom' | 'locale' | undefined>();
   readonly observeDirection = input<boolean | undefined>();
   readonly bidiIsolation = input<boolean | undefined>();
@@ -1530,6 +1536,13 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
       const weekStrip = this.weekStrip();
       if (weekStrip !== undefined) control.weekStrip = weekStrip;
+      const focusRingWidth = this.focusRingWidth();
+      if (focusRingWidth !== undefined) control.focusRingWidth = focusRingWidth;
+      const focusRingOffset = this.focusRingOffset();
+      if (focusRingOffset !== undefined)
+        control.focusRingOffset = focusRingOffset;
+      const highContrast = this.highContrast();
+      if (highContrast !== undefined) control.highContrast = highContrast;
       const directionSource = this.directionSource();
       if (directionSource !== undefined)
         control.directionSource = directionSource;

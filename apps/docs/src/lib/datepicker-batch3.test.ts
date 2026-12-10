@@ -146,3 +146,18 @@ test('A14-F23 time panel on the start side', async () => {
   const c = await open('DATE-A14-F23');
   expect(c.all('[data-time-position=start]').length).toBe(1);
 });
+
+test('A13-F19 gap policy moves, rolls back or refuses', async () => {
+  const c = await open('DATE-A13-F19');
+  await c.button('Pick 02:30');
+  expect(c.input()).toBe('2024-03-10 03:30');
+  await c.button('Policy backward');
+  await c.button('Pick 02:30');
+  expect(c.input()).toBe('2024-03-10 01:30');
+});
+
+test('A13-F21 zone change policy buttons exist', async () => {
+  const c = await open('DATE-A13-F21');
+  await c.button('Keep wall time');
+  expect(c.el.zoneChangePolicy).toBe('keep-wall');
+});
