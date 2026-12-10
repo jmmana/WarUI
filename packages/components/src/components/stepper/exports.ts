@@ -36,6 +36,6 @@ export {
 } from './stepper-testing.js';
 export {
   createStepperState,
-  type WarStepperState,
+  type WarStepperHeadless,
   type WarStepperStateOptions,
 } from './stepper-state.js';

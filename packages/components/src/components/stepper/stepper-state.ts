@@ -1,6 +1,6 @@
 import type { WarStepperStep } from './stepper-model.js';
 
-export interface WarStepperStateOptions {
+export interface WarStepperHeadlessOptions {
   steps: readonly WarStepperStep[];
   linear?: boolean;
   initialIndex?: number;
@@ -9,7 +9,7 @@ export interface WarStepperStateOptions {
   guards?: Record<string, () => boolean | Promise<boolean>>;
 }
 
-export interface WarStepperState {
+export interface WarStepperHeadless {
   readonly index: number;
   readonly completed: ReadonlySet<string>;
   readonly errors: Readonly<Record<string, string>>;
@@ -28,8 +28,8 @@ export interface WarStepperState {
  * markup, for teams that draw their own stepper.
  */
 export function createStepperState(
-  options: WarStepperStateOptions,
-): WarStepperState {
+  options: WarStepperHeadlessOptions,
+): WarStepperHeadless {
   const ids = options.steps.map((step, i) => step.id ?? String(i));
   const listeners = new Set<() => void>();
   const completed = new Set<string>();
@@ -50,7 +50,7 @@ export function createStepperState(
   };
   const resolve = (target: number | string): number =>
     typeof target === 'number' ? target : ids.indexOf(target);
-  const state: WarStepperState = {
+  const state: WarStepperHeadless = {
     get index() {
       return index;
     },

@@ -31,7 +31,7 @@ export class WarStepperHarness {
   }
 
   async selectStep(id: string): Promise<boolean> {
-    const done = await this.stepper.goTo(id, 'programmatic');
+    const done = await this.stepper.goTo(id, 'api');
     await this.stepper.updateComplete;
     return done;
   }
