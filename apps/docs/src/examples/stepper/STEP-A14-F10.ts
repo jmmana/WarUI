@@ -18,7 +18,7 @@ export default warStepperExample(
           log(`${value}: ${(event as CustomEvent).detail.message}`),
         );
         s.after(broken);
-        broken.remove();
+        setTimeout(() => broken.remove(), 500);
       };
       button('silent', level('silent'));
       button('warn', level('warn'));
