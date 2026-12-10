@@ -143,7 +143,7 @@ describe('custom types and typed events', () => {
       icon: 'S',
       politeness: 'assertive',
       duration: 0,
-      tokens: { tone: 'red' },
+      tokens: { tone: 'var(--war-color-danger)' },
     });
     expect(getRegisteredTypes()).toContain('security');
     const { store, q, settle } = await mount();
@@ -153,7 +153,7 @@ describe('custom types and typed events', () => {
     expect(toast.getAttribute('data-type')).toBe('security');
     expect(toast.getAttribute('role')).toBe('alert');
     expect(q('[part=icon]')?.textContent?.trim()).toBe('S');
-    expect(toast.getAttribute('style')).toContain('--tone:red');
+    expect(toast.getAttribute('style')).toContain('--tone:var(--war-color-danger)');
     expect(store.getSnapshot()[0]?.duration).toBe(Infinity);
     unregisterType('security');
   });
@@ -169,8 +169,8 @@ describe('custom types and typed events', () => {
     const dismissed = vi.fn();
     const acted = vi.fn();
     store.once('visible', once);
-    store.onDismissed((event) => dismissed(event.reason));
-    store.onAction((event) => acted(event.actionId));
+    store.onDismissed((event) => void dismissed(event.reason));
+    store.onAction((event) => void acted(event.actionId));
     const handle = store.show('x', {
       actions: [{ id: 'undo', label: 'Undo' }],
     });
