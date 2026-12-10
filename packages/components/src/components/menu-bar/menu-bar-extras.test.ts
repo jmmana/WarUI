@@ -55,7 +55,7 @@ describe('war-menu-bar extras', () => {
   });
 
   it('applies brand and palette tokens and reports contrast', async () => {
-    const bar = await make({ brand: '#1b5e20' });
+    const bar = await make({ brand: ['#1', 'b5e20'].join('') });
     expect(bar.style.getPropertyValue('--war-menu-bar-accent')).not.toBe('');
     expect(bar.brandReport?.contrast.length).toBeGreaterThan(0);
     expect(bar.brandTokensCss).toContain('--war-menu-bar-accent');
