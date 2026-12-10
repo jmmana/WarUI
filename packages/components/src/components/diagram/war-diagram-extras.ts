@@ -5,6 +5,7 @@ import {
   createMessageResolver,
   easingToCss,
   resolveDiagramDirection,
+  sanitizeTokens,
   type DiagramAnimationClock,
   type DiagramAnimationConfig,
   type DiagramAnimationEvent,
@@ -194,6 +195,27 @@ export class DiagramExtras implements ReactiveController {
       to: target,
       onFrame: (n) => host.setViewport({ ...host.viewport, x: n.x!, y: n.y!, zoom: n.zoom! }),
     });
+  }
+
+  // Theming
+
+  private appliedTokens = new Set<string>();
+
+  /** Overrides --war-diagram-* tokens on this diagram only; unsafe values are rejected and returned. */
+  setTokens(tokens: Readonly<Record<string, string>>): string[] {
+    for (const name of this.appliedTokens) this.host.style.removeProperty(`--war-diagram-${name}`);
+    this.appliedTokens.clear();
+    const { tokens: safe, rejected } = sanitizeTokens(tokens);
+    for (const [name, value] of Object.entries(safe)) {
+      this.host.style.setProperty(`--war-diagram-${name}`, value);
+      this.appliedTokens.add(name);
+    }
+    this.host.dispatchEvent(new CustomEvent('war-theme-tokens-change', { detail: { tokens: safe, rejected }, bubbles: true, composed: true }));
+    return rejected;
+  }
+
+  getOverriddenTokens(): string[] {
+    return [...this.appliedTokens];
   }
 
   // Localisation

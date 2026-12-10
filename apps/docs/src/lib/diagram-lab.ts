@@ -22,6 +22,8 @@ export interface DiagramLabElement extends DiagramExampleElement {
     animateNodes(targets: Map<string, { x: number; y: number }>): Promise<unknown>;
     animateViewport(target: { x: number; y: number; zoom: number }): Promise<{ outcome: string }>;
     reportFrame(ms: number): boolean;
+    setTokens(tokens: Record<string, string>): string[];
+    getOverriddenTokens(): string[];
     animator: { running: number; setDegraded(on: boolean): void };
     t(key: string, params?: Record<string, string | number>): string;
     getDirection(): 'ltr' | 'rtl';
