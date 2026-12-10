@@ -514,6 +514,8 @@ export class WarBarChart extends WarElement {
     selectedKeys: { attribute: false },
     barLabelFormatter: { attribute: false },
     ariaLabelFormatter: { attribute: false },
+    styleMemoKey: { attribute: false },
+    incrementalUpdate: { type: Boolean, attribute: 'incremental-update' },
     ariaEncodingSummary: { attribute: false },
     encodingDescription: { attribute: false },
     dataTableView: { attribute: false },
@@ -1673,6 +1675,63 @@ export class WarBarChart extends WarElement {
   /** Selected bars as `category|series` keys. */
   declare selectedKeys: string[];
   /** Accessible name of one bar. */
+  /** Key of a datum's style: `encoding.style` only runs again for keys that changed. */
+  declare styleMemoKey: ((datum: unknown) => unknown) | undefined;
+  /** Restyles only the bars whose value or memo key changed since the last pass. */
+  declare incrementalUpdate: boolean;
+  private styleMemo = new Map<string, unknown>();
+  private identities = new WeakMap<object, number>();
+  private identitySerial = 0;
+  private identity(datum: object): number {
+    const known = this.identities.get(datum);
+    if (known !== undefined) return known;
+    const next = ++this.identitySerial;
+    this.identities.set(datum, next);
+    return next;
+  }
+  private styleMemoFor: unknown;
+  private stats = { callbackCalls: 0, memoHits: 0, styleTimeMs: 0, bars: 0 };
+  /** Style callback calls, memo hits and time of the last encoding pass. */
+  get encodingStats(): {
+    callbackCalls: number;
+    memoHits: number;
+    styleTimeMs: number;
+    bars: number;
+  } {
+    return { ...this.stats };
+  }
+  /** Wraps `encoding.style` with the memo and the counters. */
+  private memoEncoding(encoding: WarBarChartEncoding): WarBarChartEncoding {
+    const style = encoding.style;
+    this.stats = { callbackCalls: 0, memoHits: 0, styleTimeMs: 0, bars: 0 };
+    if (!style) return encoding;
+    if (this.styleMemoFor !== style) {
+      this.styleMemoFor = style;
+      this.styleMemo.clear();
+    }
+    const keyOf =
+      this.styleMemoKey ??
+      (this.incrementalUpdate
+        ? (datum: unknown) =>
+            datum && typeof datum === 'object' ? this.identity(datum) : datum
+        : undefined);
+    return {
+      ...encoding,
+      style: (datum, context) => {
+        const key = keyOf
+          ? JSON.stringify([keyOf(datum), context.value, context.stackTotal])
+          : undefined;
+        if (key !== undefined && this.styleMemo.has(key)) {
+          this.stats.memoHits++;
+          return this.styleMemo.get(key) as ReturnType<typeof style>;
+        }
+        const out = style(datum, context);
+        this.stats.callbackCalls++;
+        if (key !== undefined) this.styleMemo.set(key, out);
+        return out;
+      },
+    };
+  }
   /** Fully overrides the accessible name of each bar. */
   declare ariaLabelFormatter:
     ((bar: WarBarChartBarEvent) => string) | undefined;
@@ -5174,9 +5233,18 @@ export class WarBarChart extends WarElement {
       id: `${shape.category}-${shown[shape.series]!}`,
       datum: this.rows[shape.category]!.datum,
     }));
+    const encodeStart = performance.now();
     this.styles_ = this.encoding
-      ? encodeBars(this.shapes, this.encoding, this.isStacked)
+      ? encodeBars(
+          this.shapes,
+          this.memoEncoding(this.encoding),
+          this.isStacked,
+        )
       : new Map<string, Encoded>();
+    this.stats.bars = this.shapes.length;
+    this.stats.styleTimeMs = this.encoding
+      ? performance.now() - encodeStart
+      : 0;
     const strategy = this.forcedColors?.strategy ?? 'both';
     const forced = this.forcedColorsOn() && strategy !== 'system';
     if (this.encoding?.patterns || (forced && strategy !== 'outline'))
