@@ -9,6 +9,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarWordCloudHoverEffect,
   WarWordCloudLayoutMode,
   WarWordCloudOverflow,
@@ -46,6 +47,7 @@ type NativeElement = HTMLElement & {
   minWeight?: number;
   spiral?: WarWordCloudSpiral;
   padding?: number;
+  collisionMode?: 'box' | 'hull';
   rotationMode?: WarWordCloudRotation;
   angles?: number[] | undefined;
   rotationProbability?: number;
@@ -59,7 +61,7 @@ type NativeElement = HTMLElement & {
   fontSizeStep?: number;
   minFontWeight?: number;
   maxFontWeight?: number;
-  lineHeight?: number;
+  lineHeight?: number | undefined;
   fontFamily?: string;
   animated?: boolean;
   layoutMode?: WarWordCloudLayoutMode;
@@ -121,6 +123,8 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lazy?: boolean;
 };
 
 export const WarWordCloud = defineComponent({
@@ -146,6 +150,7 @@ export const WarWordCloud = defineComponent({
     minWeight: Number,
     spiral: { type: null as unknown as PropType<WarWordCloudSpiral> },
     padding: Number,
+    collisionMode: { type: null as unknown as PropType<'box' | 'hull'> },
     rotationMode: { type: null as unknown as PropType<WarWordCloudRotation> },
     angles: { type: null as unknown as PropType<number[] | undefined> },
     rotationProbability: Number,
@@ -161,7 +166,7 @@ export const WarWordCloud = defineComponent({
     fontSizeStep: Number,
     minFontWeight: Number,
     maxFontWeight: Number,
-    lineHeight: Number,
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
     fontFamily: String,
     animated: { type: Boolean, default: undefined },
     layoutMode: { type: null as unknown as PropType<WarWordCloudLayoutMode> },
@@ -263,6 +268,8 @@ export const WarWordCloud = defineComponent({
     patterns: { type: Boolean, default: undefined },
     gradient: { type: Boolean, default: undefined },
     exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -306,6 +313,8 @@ export const WarWordCloud = defineComponent({
         if (props.minWeight !== undefined) node.minWeight = props.minWeight;
         if (props.spiral !== undefined) node.spiral = props.spiral;
         if (props.padding !== undefined) node.padding = props.padding;
+        if (props.collisionMode !== undefined)
+          node.collisionMode = props.collisionMode;
         if (props.rotationMode !== undefined)
           node.rotationMode = props.rotationMode;
         if (props.angles !== undefined) node.angles = props.angles;
@@ -403,6 +412,9 @@ export const WarWordCloud = defineComponent({
         if (props.patterns !== undefined) node.patterns = props.patterns;
         if (props.gradient !== undefined) node.gradient = props.gradient;
         if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );
@@ -454,6 +466,13 @@ export const WarWordCloud = defineComponent({
                 'span',
                 { slot: 'header', style: 'display: contents' },
                 slots['header']?.(),
+              )
+            : null,
+          slots['toolbar']
+            ? h(
+                'span',
+                { slot: 'toolbar', style: 'display: contents' },
+                slots['toolbar']?.(),
               )
             : null,
           slots['footer']
