@@ -31,9 +31,10 @@ test('onValueChange drives a controlled form in StrictMode', async () => {
       null,
       createElement(WarTextBox, {
         value: a,
-        onValueChange: (event: CustomEvent<{ value: string }>) => {
-          seen.push(`box:${event.detail.value}`);
-          setA(event.detail.value);
+        onValueChange: (event: CustomEvent<unknown>) => {
+          const detail = event.detail as { value: string };
+          seen.push(`box:${detail.value}`);
+          setA(detail.value);
         },
       }),
       createElement(WarTextArea, {
