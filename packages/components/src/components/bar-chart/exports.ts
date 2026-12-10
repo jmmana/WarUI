@@ -79,3 +79,5 @@ export {
   serializeBarChart,
   whenRendered,
 } from './bar-chart-testing.js';
+export { createManualClock } from './bar-chart-motion.js';
+export type { ManualClock } from './bar-chart-motion.js';
