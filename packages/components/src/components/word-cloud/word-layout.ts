@@ -33,6 +33,8 @@ export interface WordLayoutOptions {
   shape: WarWordCloudShape;
   spiral: WarWordCloudSpiral;
   padding: number;
+  /** `box` keeps the straight box of a turned word, `hull` tests its turned outline. */
+  collisionMode?: 'box' | 'hull';
   seed: number;
   minFontSize: number;
   maxFontSize: number;
@@ -74,6 +76,31 @@ export const anglesFor = (
   custom: number[] | undefined,
 ) => (custom?.length ? custom : rotations[mode]!);
 
+/** A turned rectangle: centre, size before turning and the turn in radians. */
+interface Outline {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rad: number;
+}
+
+/** Whether two turned rectangles come closer than `gap` (separating axis test). */
+function outlinesMeet(a: Outline, b: Outline, gap: number): boolean {
+  const axes = [a.rad, a.rad + Math.PI / 2, b.rad, b.rad + Math.PI / 2];
+  const half = (r: Outline, axis: number): number => {
+    const along = Math.abs(Math.cos(axis - r.rad));
+    const across = Math.abs(Math.sin(axis - r.rad));
+    return (r.w / 2) * along + (r.h / 2) * across;
+  };
+  return axes.every((axis) => {
+    const centres = Math.abs(
+      (b.x - a.x) * Math.cos(axis) + (b.y - a.y) * Math.sin(axis),
+    );
+    return centres < half(a, axis) + half(b, axis) + gap;
+  });
+}
+
 /** Spiral placement of words, biggest first, without overlaps. */
 export function placeWords(
   words: WordInput[],
@@ -114,7 +141,7 @@ export function placeWords(
   const cell = 48;
   const grid = new Map<
     string,
-    { x: number; y: number; w: number; h: number }[]
+    { x: number; y: number; w: number; h: number; o: Outline }[]
   >();
   const keysOf = (x: number, y: number, w: number, h: number) => {
     const out: string[] = [];
@@ -131,13 +158,21 @@ export function placeWords(
         out.push(`${i},${j}`);
     return out;
   };
-  const free = (x: number, y: number, w: number, h: number): boolean => {
+  const hull = o.collisionMode === 'hull';
+  const free = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    outline: Outline,
+  ): boolean => {
     const pad = o.padding;
     for (const key of keysOf(x, y, w + pad * 2, h + pad * 2))
       for (const b of grid.get(key) ?? [])
         if (
           Math.abs(x - b.x) * 2 < w + b.w + pad * 2 &&
-          Math.abs(y - b.y) * 2 < h + b.h + pad * 2
+          Math.abs(y - b.y) * 2 < h + b.h + pad * 2 &&
+          (!hull || outlinesMeet({ ...outline, x, y }, b.o, pad))
         )
           return false;
     return true;
@@ -213,7 +248,8 @@ export function placeWords(
           o.overflow === 'clip'
             ? true
             : corners.every(([a, b]) => inside(a, b));
-        if (!fits || !free(x, y, w2, h2)) continue;
+        const outline: Outline = { x, y, w: text, h, rad };
+        if (!fits || !free(x, y, w2, h2, outline)) continue;
         result = {
           key: word.key,
           x,
@@ -225,7 +261,10 @@ export function placeWords(
           placed: true,
         };
         for (const key of keysOf(x, y, w2, h2))
-          grid.set(key, [...(grid.get(key) ?? []), { x, y, w: w2, h: h2 }]);
+          grid.set(key, [
+            ...(grid.get(key) ?? []),
+            { x, y, w: w2, h: h2, o: outline },
+          ]);
         break;
       }
       if (!result) {

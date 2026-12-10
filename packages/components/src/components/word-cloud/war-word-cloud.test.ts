@@ -113,4 +113,68 @@ describe('war-word-cloud', () => {
     await element.updateComplete;
     expect(JSON.stringify(element.getLayoutItems())).toBe(first);
   });
+
+  it('exports the drawing as svg', async () => {
+    const element = await mount();
+    expect(element.exportSvg()).toContain('<svg');
+    expect(element.exportSvg()).toContain('alpha');
+  });
+
+  it('takes a toolbar slot and prints without controls', async () => {
+    const element = await mount();
+    expect(
+      element.shadowRoot!.querySelector('slot[name=toolbar]'),
+    ).not.toBeNull();
+    const css = (WarWordCloud.styles as { cssText?: string }[])
+      .map((s) => s.cssText ?? '')
+      .join('');
+    expect(css).toContain('@media print');
+  });
+});
+
+describe('collision mode', () => {
+  const make = (collisionMode: 'box' | 'hull') =>
+    placeWords(
+      Array.from({ length: 30 }, (_, i) => ({
+        key: `w${i}`,
+        text: `word${i}`,
+        value: 100 - i * 3,
+        cluster: 0,
+        upright: false,
+        extra: 0,
+      })),
+      {
+        width: 360,
+        height: 240,
+        shape: 'rectangle',
+        spiral: 'archimedean',
+        padding: 2,
+        collisionMode,
+        seed: 2,
+        minFontSize: 12,
+        maxFontSize: 30,
+        fontSizeStep: 0,
+        scale: 'sqrt',
+        angles: [-45, 45],
+        rotationProbability: 1,
+        lineHeight: 1,
+        overflow: 'hide',
+        centerX: 0,
+        centerY: 0,
+        anchor: '',
+        clusters: 1,
+        rtl: false,
+        measure: (t, s) => t.length * s * 0.5,
+      },
+    );
+
+  it('fits at least as many turned words with the real outline', () => {
+    const count = (list: { placed: boolean }[]) =>
+      list.filter((p) => p.placed).length;
+    expect(count(make('hull'))).toBeGreaterThanOrEqual(count(make('box')));
+  });
+
+  it('is repeatable', () => {
+    expect(make('hull')).toEqual(make('hull'));
+  });
 });
