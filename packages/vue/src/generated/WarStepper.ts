@@ -62,6 +62,7 @@ type NativeElement = HTMLElement & {
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
   urlSync?: '' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -76,6 +77,8 @@ type NativeElement = HTMLElement & {
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -222,6 +225,7 @@ export const WarStepper = defineComponent({
     urlSync: {
       type: null as unknown as PropType<'' | 'query' | 'hash' | 'path'>,
     },
+    serverUrl: String,
     urlParam: String,
     historyMode: { type: null as unknown as PropType<'push' | 'replace'> },
     router: { type: null as unknown as PropType<WarStepperRouter | null> },
@@ -244,6 +248,10 @@ export const WarStepper = defineComponent({
     warnUnsaved: { type: Boolean, default: undefined },
     unstyled: { type: Boolean, default: undefined },
     debug: { type: Boolean, default: undefined },
+    warningLevel: {
+      type: null as unknown as PropType<'silent' | 'warn' | 'error' | 'throw'>,
+    },
+    suppress: { type: null as unknown as PropType<string[] | undefined> },
     label: String,
     locale: String,
     messages: {
@@ -401,6 +409,7 @@ export const WarStepper = defineComponent({
           node.stateClasses = props.stateClasses;
         if (props.summary !== undefined) node.summary = props.summary;
         if (props.urlSync !== undefined) node.urlSync = props.urlSync;
+        if (props.serverUrl !== undefined) node.serverUrl = props.serverUrl;
         if (props.urlParam !== undefined) node.urlParam = props.urlParam;
         if (props.historyMode !== undefined)
           node.historyMode = props.historyMode;
@@ -417,6 +426,9 @@ export const WarStepper = defineComponent({
           node.warnUnsaved = props.warnUnsaved;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.debug !== undefined) node.debug = props.debug;
+        if (props.warningLevel !== undefined)
+          node.warningLevel = props.warningLevel;
+        if (props.suppress !== undefined) node.suppress = props.suppress;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;
