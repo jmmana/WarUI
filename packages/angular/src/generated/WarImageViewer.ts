@@ -12,6 +12,8 @@ import type {
   WarImageViewerItem,
   WarImageViewerMark,
   WarImageViewerNote,
+  WarImageViewerPermissions,
+  WarImageViewerShareInfo,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -51,6 +53,18 @@ type NativeElement = HTMLElement & {
   annotating?: boolean;
   adjust?: string;
   protect?: boolean;
+  respectOrientation?: boolean;
+  inspector?: boolean;
+  pixelGrid?: boolean;
+  permissions?: WarImageViewerPermissions | null;
+  shareInfo?: WarImageViewerShareInfo | null;
+  metadataFields?: string;
+  hidePrivate?: boolean;
+  tiles?: WarTileSource | null;
+  editor?: boolean;
+  cropRatio?: string;
+  straighten?: number;
+  diagnosticsPanel?: boolean;
   notes?: Record<string, WarImageViewerNote[]>;
   marks?: Record<string, WarImageViewerMark>;
   ready?: boolean;
@@ -150,6 +164,18 @@ export class WarImageViewer {
   readonly annotating = input<boolean>();
   readonly adjust = input<string>();
   readonly protect = input<boolean>();
+  readonly respectOrientation = input<boolean>();
+  readonly inspector = input<boolean>();
+  readonly pixelGrid = input<boolean>();
+  readonly permissions = input<WarImageViewerPermissions | null>();
+  readonly shareInfo = input<WarImageViewerShareInfo | null>();
+  readonly metadataFields = input<string>();
+  readonly hidePrivate = input<boolean>();
+  readonly tiles = input<WarTileSource | null>();
+  readonly editor = input<boolean>();
+  readonly cropRatio = input<string>();
+  readonly straighten = input<number>();
+  readonly diagnosticsPanel = input<boolean>();
   readonly notes = input<Record<string, WarImageViewerNote[]>>();
   readonly marks = input<Record<string, WarImageViewerMark>>();
   readonly ready = input<boolean>();
@@ -279,6 +305,32 @@ export class WarImageViewer {
       if (adjust !== undefined) control.adjust = adjust;
       const protect = this.protect();
       if (protect !== undefined) control.protect = protect;
+      const respectOrientation = this.respectOrientation();
+      if (respectOrientation !== undefined)
+        control.respectOrientation = respectOrientation;
+      const inspector = this.inspector();
+      if (inspector !== undefined) control.inspector = inspector;
+      const pixelGrid = this.pixelGrid();
+      if (pixelGrid !== undefined) control.pixelGrid = pixelGrid;
+      const permissions = this.permissions();
+      if (permissions !== undefined) control.permissions = permissions;
+      const shareInfo = this.shareInfo();
+      if (shareInfo !== undefined) control.shareInfo = shareInfo;
+      const metadataFields = this.metadataFields();
+      if (metadataFields !== undefined) control.metadataFields = metadataFields;
+      const hidePrivate = this.hidePrivate();
+      if (hidePrivate !== undefined) control.hidePrivate = hidePrivate;
+      const tiles = this.tiles();
+      if (tiles !== undefined) control.tiles = tiles;
+      const editor = this.editor();
+      if (editor !== undefined) control.editor = editor;
+      const cropRatio = this.cropRatio();
+      if (cropRatio !== undefined) control.cropRatio = cropRatio;
+      const straighten = this.straighten();
+      if (straighten !== undefined) control.straighten = straighten;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
       const notes = this.notes();
       if (notes !== undefined) control.notes = notes;
       const marks = this.marks();

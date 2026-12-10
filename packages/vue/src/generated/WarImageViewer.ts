@@ -3,6 +3,8 @@ import type {
   WarImageViewerItem,
   WarImageViewerMark,
   WarImageViewerNote,
+  WarImageViewerPermissions,
+  WarImageViewerShareInfo,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -49,6 +51,18 @@ type NativeElement = HTMLElement & {
   annotating?: boolean;
   adjust?: string;
   protect?: boolean;
+  respectOrientation?: boolean;
+  inspector?: boolean;
+  pixelGrid?: boolean;
+  permissions?: WarImageViewerPermissions | null;
+  shareInfo?: WarImageViewerShareInfo | null;
+  metadataFields?: string;
+  hidePrivate?: boolean;
+  tiles?: WarTileSource | null;
+  editor?: boolean;
+  cropRatio?: string;
+  straighten?: number;
+  diagnosticsPanel?: boolean;
   notes?: Record<string, WarImageViewerNote[]>;
   marks?: Record<string, WarImageViewerMark>;
   ready?: boolean;
@@ -140,6 +154,22 @@ export const WarImageViewer = defineComponent({
     annotating: { type: Boolean, default: undefined },
     adjust: String,
     protect: { type: Boolean, default: undefined },
+    respectOrientation: { type: Boolean, default: undefined },
+    inspector: { type: Boolean, default: undefined },
+    pixelGrid: { type: Boolean, default: undefined },
+    permissions: {
+      type: null as unknown as PropType<WarImageViewerPermissions | null>,
+    },
+    shareInfo: {
+      type: null as unknown as PropType<WarImageViewerShareInfo | null>,
+    },
+    metadataFields: String,
+    hidePrivate: { type: Boolean, default: undefined },
+    tiles: { type: null as unknown as PropType<WarTileSource | null> },
+    editor: { type: Boolean, default: undefined },
+    cropRatio: String,
+    straighten: Number,
+    diagnosticsPanel: { type: Boolean, default: undefined },
     notes: {
       type: null as unknown as PropType<Record<string, WarImageViewerNote[]>>,
     },
@@ -266,6 +296,23 @@ export const WarImageViewer = defineComponent({
         if (props.annotating !== undefined) node.annotating = props.annotating;
         if (props.adjust !== undefined) node.adjust = props.adjust;
         if (props.protect !== undefined) node.protect = props.protect;
+        if (props.respectOrientation !== undefined)
+          node.respectOrientation = props.respectOrientation;
+        if (props.inspector !== undefined) node.inspector = props.inspector;
+        if (props.pixelGrid !== undefined) node.pixelGrid = props.pixelGrid;
+        if (props.permissions !== undefined)
+          node.permissions = props.permissions;
+        if (props.shareInfo !== undefined) node.shareInfo = props.shareInfo;
+        if (props.metadataFields !== undefined)
+          node.metadataFields = props.metadataFields;
+        if (props.hidePrivate !== undefined)
+          node.hidePrivate = props.hidePrivate;
+        if (props.tiles !== undefined) node.tiles = props.tiles;
+        if (props.editor !== undefined) node.editor = props.editor;
+        if (props.cropRatio !== undefined) node.cropRatio = props.cropRatio;
+        if (props.straighten !== undefined) node.straighten = props.straighten;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
         if (props.notes !== undefined) node.notes = props.notes;
         if (props.marks !== undefined) node.marks = props.marks;
         if (props.ready !== undefined) node.ready = props.ready;
