@@ -179,6 +179,13 @@ import {
   type WarDateTimePickerTimePrecision,
   type WarDateTimePickerTimeViolation,
 } from './range-time.js';
+import {
+  DEFAULT_VIOLATION_MESSAGES,
+  resolveRelativeBound,
+  spanDays,
+  type WarDateTimePickerErrorDisplay,
+  type WarDateTimePickerValidateOn,
+} from './range-bounds.js';
 import { AvailabilityStore } from './availability.js';
 import {
   commandFor,
@@ -781,6 +788,28 @@ export class WarDateTimePicker extends WarElement {
     disabledRangeTime: { attribute: false },
     timePresets: { attribute: false },
     nowTime: { attribute: false },
+    minRelative: { attribute: 'min-relative' },
+    maxRelative: { attribute: 'max-relative' },
+    spanExcludesDisabled: {
+      type: Boolean,
+      attribute: 'span-excludes-disabled',
+    },
+    minSpanFor: { attribute: false },
+    maxSpanFor: { attribute: false },
+    validateOn: { attribute: 'validate-on' },
+    errorDisplay: { attribute: 'error-display' },
+    messageResolver: { attribute: false },
+    skipDisabledOnArrow: { type: Boolean, attribute: 'skip-disabled-on-arrow' },
+    presetInvalidBehavior: { attribute: 'preset-invalid-behavior' },
+    presetPlacement: { attribute: 'preset-placement' },
+    presetBreakpoint: { type: Number, attribute: 'preset-breakpoint' },
+    presetDropdownLabel: { attribute: 'preset-dropdown-label' },
+    presetPreview: { type: Boolean, attribute: 'preset-preview' },
+    presetTemplate: { attribute: false },
+    recentPresets: { type: Boolean, attribute: 'recent-presets' },
+    recentLimit: { type: Number, attribute: 'recent-limit' },
+    pinnablePresets: { type: Boolean, attribute: 'pinnable-presets' },
+    presetStorage: { attribute: 'preset-storage' },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
     keywordTokens: { attribute: false },
@@ -1519,6 +1548,45 @@ export class WarDateTimePicker extends WarElement {
   declare nowTime: string | undefined;
   private timeProblem: WarDateTimePickerTimeViolation | undefined;
 
+  /** Relative bounds such as `today`, `-30d`, `+1y`, re-evaluated by reevaluateBounds(). */
+  declare minRelative: string | undefined;
+  declare maxRelative: string | undefined;
+  /** Span limits count only days that are not disabled. */
+  declare spanExcludesDisabled: boolean | undefined;
+  /** Span limits that depend on the chosen start day. */
+  declare minSpanFor: ((start: string) => number | undefined) | undefined;
+  declare maxSpanFor: ((start: string) => number | undefined) | undefined;
+  /** When range errors appear: on every change, after blur, or after submit. */
+  declare validateOn: WarDateTimePickerValidateOn | undefined;
+  declare errorDisplay: WarDateTimePickerErrorDisplay | undefined;
+  /** Builds the message for a violation code. */
+  declare messageResolver:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  declare skipDisabledOnArrow: boolean | undefined;
+  /** A preset that breaks a rule: `disable` (default) or `clamp` it into the allowed window. */
+  declare presetInvalidBehavior: 'disable' | 'clamp' | undefined;
+  /** Where presets sit: side, footer, top, dropdown or hidden; presetBreakpoint switches to a dropdown below that width. */
+  declare presetPlacement:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  declare presetBreakpoint: number | undefined;
+  declare presetDropdownLabel: string | undefined;
+  /** Hovering or focusing a preset previews its range on the calendar. */
+  declare presetPreview: boolean | undefined;
+  declare presetTemplate:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  declare recentPresets: boolean | undefined;
+  declare recentLimit: number | undefined;
+  declare pinnablePresets: boolean | undefined;
+  /** localStorage key that remembers recent and pinned presets; unset keeps them in memory. */
+  declare presetStorage: string | undefined;
+  private presetPreviewRange: { start: string; end: string } | undefined;
+  private pinned: string[] = [];
+  private recent: string[] = [];
+  private narrowPresets = false;
   /** Form field names for the two ends; the range is then submitted as two entries. */
   declare startName: string | undefined;
   declare endName: string | undefined;
@@ -2004,7 +2072,67 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private presetList(): WarDateTimePickerPreset[] {
-    return toPresets(this.presets ?? []);
+    const today = isoDay(this.todayWall());
+    const all = toPresets(this.presets ?? []).filter(
+      (p) => !p.hidden && (!p.when || p.when(today)),
+    );
+    if (!this.pinnablePresets && !this.recentPresets) return all;
+    const rank = (p: WarDateTimePickerPreset): number => {
+      const pin = this.pinned.indexOf(p.id);
+      if (pin >= 0) return pin;
+      const rec = this.recent.indexOf(p.id);
+      return rec >= 0 && this.recentPresets ? 1000 + rec : 5000;
+    };
+    return [...all].sort((a, b) => rank(a) - rank(b));
+  }
+
+  /** Pins or unpins a preset (kept first); persisted under presetStorage when set. */
+  togglePinnedPreset(id: string): void {
+    this.pinned = this.pinned.includes(id)
+      ? this.pinned.filter((p) => p !== id)
+      : [...this.pinned, id];
+    this.savePresetState();
+    this.emit('pinned-change', { pinned: [...this.pinned] });
+    this.requestUpdate();
+  }
+
+  private savePresetState(): void {
+    if (!this.presetStorage) return;
+    try {
+      localStorage.setItem(
+        this.presetStorage,
+        JSON.stringify({ pinned: this.pinned, recent: this.recent }),
+      );
+    } catch {
+      /* storage unavailable: stay in memory */
+    }
+  }
+
+  private loadPresetState(): void {
+    if (!this.presetStorage) return;
+    try {
+      const data = JSON.parse(
+        localStorage.getItem(this.presetStorage) ?? '{}',
+      ) as {
+        pinned?: string[];
+        recent?: string[];
+      };
+      this.pinned = data.pinned ?? [];
+      this.recent = data.recent ?? [];
+    } catch {
+      /* ignore corrupt storage */
+    }
+  }
+
+  /** The reason a preset's range breaks a rule, or undefined when it can be applied. */
+  validatePreset(id: string): string | undefined {
+    const range = this.presetRange(id);
+    if (!range) return 'unresolved';
+    if (this.selection === 'range') {
+      const v = rangeViolation(range, this.rangeRules());
+      if (v) return v;
+    }
+    return this.presetAllowed(range) ? undefined : 'disabled-inside';
   }
 
   private presetRange(id: string) {
@@ -2021,6 +2149,25 @@ export class WarDateTimePicker extends WarElement {
     if (head === 'last' && unit)
       return this.text(`last:${unit}`, { count: Number(count) });
     return this.text(preset.expression ?? preset.id);
+  }
+
+  private clampPresetRange(range: { start: string; end: string }): {
+    start: string;
+    end: string;
+  } {
+    const limits = this.model?.limits;
+    let { start, end } = range;
+    if (limits?.min !== undefined) {
+      const lo = isoDay(startOfDay(this.model!.toWall(limits.min)));
+      if (start < lo) start = lo;
+      if (end < lo) end = lo;
+    }
+    if (limits?.max !== undefined) {
+      const hi = isoDay(startOfDay(this.model!.toWall(limits.max)));
+      if (end > hi) end = hi;
+      if (start > hi) start = hi;
+    }
+    return { start, end };
   }
 
   private presetAllowed(range: { start: string; end: string }): boolean {
@@ -2055,8 +2202,17 @@ export class WarDateTimePicker extends WarElement {
 
   /** Applies a preset by id or expression; `war-before-preset` can cancel it. */
   applyPreset(id: string): boolean {
-    const range = this.presetRange(id);
+    let range = this.presetRange(id);
+    if (range && this.presetInvalidBehavior === 'clamp')
+      range = this.clampPresetRange(range);
     if (!range || this.locked || !this.presetAllowed(range)) return false;
+    if (this.recentPresets) {
+      this.recent = [id, ...this.recent.filter((r) => r !== id)].slice(
+        0,
+        this.recentLimit ?? 3,
+      );
+      this.savePresetState();
+    }
     if (!this.emit('before-preset', { id, ...range }, { cancelable: true }))
       return false;
     this.staged = undefined;
@@ -2165,6 +2321,35 @@ export class WarDateTimePicker extends WarElement {
     if (range) this.cursor = dayWall(range.end) ?? this.cursor;
   }
 
+  private previewPreset(
+    range: { start: string; end: string } | null | undefined,
+  ): void {
+    if (!this.presetPreview) return;
+    this.presetPreviewRange = range ?? undefined;
+    this.emit('preset-preview', { range: range ?? null });
+    this.requestUpdate();
+  }
+
+  private renderPresetDropdown() {
+    return html`<label part="preset-dropdown"
+      >${this.presetDropdownLabel ?? 'Presets'}
+      <select
+        @change=${(e: Event) => {
+          const id = (e.target as HTMLSelectElement).value;
+          if (id) this.choosePreset(id);
+        }}
+      >
+        <option value="">-</option>
+        ${this.presetList().map(
+          (preset) =>
+            html`<option value=${preset.id} ?disabled=${preset.disabled}>
+              ${this.presetLabel(preset)}
+            </option>`,
+        )}
+      </select></label
+    >`;
+  }
+
   private renderPresets() {
     const active = this.staged ?? this.getActivePreset();
     let group: string | undefined;
@@ -2187,12 +2372,31 @@ export class WarDateTimePicker extends WarElement {
             aria-pressed=${preset.id === active ? 'true' : 'false'}
             aria-keyshortcuts=${ifDefined(preset.key)}
             title=${ifDefined(preset.description)}
-            ?disabled=${this.locked || !range || !this.presetAllowed(range)}
+            ?disabled=${this.locked || preset.disabled || !range || !this.presetAllowed(range)}
             @click=${() => {
               this.choosePreset(preset.id);
             }}
+            @pointerenter=${() => this.previewPreset(range)}
+            @pointerleave=${() => this.previewPreset(undefined)}
+            @focus=${() => this.previewPreset(range)}
+            @blur=${() => this.previewPreset(undefined)}
           >
-            ${this.presetLabel(preset)}${
+            ${this.presetTemplate ? this.presetTemplate(preset, range ?? undefined) : this.presetLabel(preset)}${
+              this.pinnablePresets
+                ? html`<span
+                    part="preset-pin"
+                    role="button"
+                    tabindex="0"
+                    aria-pressed=${this.pinned.includes(preset.id) ? 'true' : 'false'}
+                    aria-label=${`Pin ${this.presetLabel(preset)}`}
+                    @click=${(e: Event) => {
+                      e.stopPropagation();
+                      this.togglePinnedPreset(preset.id);
+                    }}
+                    >${this.pinned.includes(preset.id) ? '★' : '☆'}</span
+                  >`
+                : nothing
+            }${
               this.presetHints && range
                 ? html`<small
                     >${this.formatDay(range.start)} –
@@ -2260,8 +2464,14 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private withPresets(body: unknown) {
-    const layout = this.presetLayout ?? 'side';
+    const placement = this.presetPlacement ?? this.presetLayout ?? 'side';
+    const layout =
+      this.narrowPresets && this.presetBreakpoint ? 'dropdown' : placement;
     if (!this.presets?.length || layout === 'hidden') return body;
+    if (layout === 'dropdown' || layout === 'top')
+      return html`<div class="with-presets" data-preset-layout=${layout}>
+        ${layout === 'dropdown' ? this.renderPresetDropdown() : this.renderPresets()}${body}
+      </div>`;
     const calendar = this.presetCompact && !this.customOpen ? nothing : body;
     return html`<div class="with-presets" data-preset-layout=${layout}>
       ${layout === 'side' ? this.renderPresets() : nothing}${calendar}${
@@ -2648,8 +2858,8 @@ export class WarDateTimePicker extends WarElement {
 
   private rangeRules(): RangeRules {
     return {
-      minLength: this.minRangeLength,
-      maxLength: this.maxRangeLength,
+      minLength: this.spanExcludesDisabled ? undefined : this.minRangeLength,
+      maxLength: this.spanExcludesDisabled ? undefined : this.maxRangeLength,
       unit: this.rangeUnit ?? 'days',
       allowDisabledInside: this.allowDisabledInRange ?? false,
       blocked: (wall) =>
@@ -2897,6 +3107,13 @@ export class WarDateTimePicker extends WarElement {
       });
       this.requestUpdate();
       this.syncForm();
+      return;
+    }
+    const spanBad = this.spanProblem(result.range);
+    if (spanBad) {
+      this.rangeProblem = spanBad;
+      this.emit('range-invalid', { reason: spanBad, day: isoDay(wall) });
+      this.requestUpdate();
       return;
     }
     const checked = this.vetted(result.range, source, 'range');
@@ -3368,6 +3585,62 @@ export class WarDateTimePicker extends WarElement {
     return true;
   }
 
+  /** Recomputes `minRelative`/`maxRelative` against today (call after midnight or a clock change). */
+  reevaluateBounds(): void {
+    const today = isoDay(this.todayWall());
+    if (this.minRelative)
+      this.min = resolveRelativeBound(this.minRelative, today);
+    if (this.maxRelative)
+      this.max = resolveRelativeBound(this.maxRelative, today);
+  }
+
+  /** Days in a range, leaving out disabled days when spanExcludesDisabled. */
+  getSpanLength(range = this.rangeValue ?? EMPTY_RANGE): number {
+    if (!range.start || !range.end) return range.start ? 1 : 0;
+    return spanDays(
+      range.start,
+      range.end,
+      this.spanExcludesDisabled
+        ? (d) => dayProblem(dayWall(d) ?? 0, this.rules()) !== undefined
+        : undefined,
+    );
+  }
+
+  /** Span rules that cannot live in RangeRules: disabled days excluded, start-dependent limits. */
+  private spanProblem(range: WarDateTimePickerRange): string | undefined {
+    if (!range.start || !range.end) return undefined;
+    const len = this.getSpanLength(range);
+    const min = this.minSpanFor?.(range.start) ?? undefined;
+    const max = this.maxSpanFor?.(range.start) ?? undefined;
+    if (min !== undefined && len < min) return 'min-length';
+    if (max !== undefined && len > max) return 'max-length';
+    if (this.spanExcludesDisabled) {
+      if (this.minRangeLength !== undefined && len < this.minRangeLength)
+        return 'min-length';
+      if (this.maxRangeLength !== undefined && len > this.maxRangeLength)
+        return 'max-length';
+    }
+    return undefined;
+  }
+
+  /** The error text for the current range problem, once validateOn allows showing it. */
+  getRangeError(): string | undefined {
+    const code = this.rangeProblem ?? this.timeProblem;
+    if (!code || this.errorDisplay === 'none') return undefined;
+    const when = this.validateOn ?? 'change';
+    if (when === 'blur' && !this.isTouched && !this.submitted) return undefined;
+    if (when === 'submit' && !this.submitted) return undefined;
+    const locale = this.formatLocale ?? 'en';
+    return (
+      this.messageResolver?.(code, { locale }) ??
+      (typeof this.messages?.[code as 'required'] === 'string'
+        ? (this.messages[code as 'required'] as string)
+        : undefined) ??
+      DEFAULT_VIOLATION_MESSAGES[code] ??
+      code
+    );
+  }
+
   /** Chooses which end of a range the next click edits. */
   setActiveEdge(edge: 'start' | 'end' | undefined): void {
     this.activeEnd = edge;
@@ -3754,6 +4027,9 @@ export class WarDateTimePicker extends WarElement {
     preview: boolean;
   } {
     const { start, end } = this.rangeValue ?? EMPTY_RANGE;
+    const pre = this.presetPreviewRange;
+    if (pre && isoDay(wall) >= pre.start && isoDay(wall) <= pre.end)
+      return { preview: true };
     if (!start) return { preview: false };
     const day = isoDay(wall);
     if (end || this.hoverWall === undefined) {
@@ -4348,6 +4624,19 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('presetStorage')) this.loadPresetState();
+    if (changed.has('minRelative') || changed.has('maxRelative'))
+      this.reevaluateBounds();
+    if (changed.has('presetBreakpoint') && this.presetBreakpoint) {
+      const query = globalThis.matchMedia?.(
+        `(max-width: ${this.presetBreakpoint - 1}px)`,
+      );
+      this.narrowPresets = !!query?.matches;
+      query?.addEventListener('change', (e) => {
+        this.narrowPresets = e.matches;
+        this.requestUpdate();
+      });
+    }
     if (
       changed.has('rangeGranularity') &&
       this.hasUpdated &&
@@ -6086,6 +6375,24 @@ export class WarDateTimePicker extends WarElement {
         if (next) {
           event.preventDefault();
           this.cursor = this.clampWall(dayWall(next.start) ?? this.cursor);
+          this.pendingFocus = true;
+          return;
+        }
+      }
+    }
+    if (
+      this.skipDisabledOnArrow &&
+      view === 'day' &&
+      !event.shiftKey &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    ) {
+      const dir = (event.key === 'ArrowRight' ? 1 : -1) * this.rtlSign();
+      let wall = this.cursor;
+      for (let i = 0; i < 366; i++) {
+        wall = addUnits(wall, dir, 'day');
+        if (!dayProblem(wall, this.rules())) {
+          event.preventDefault();
+          this.cursor = this.clampWall(wall);
           this.pendingFocus = true;
           return;
         }

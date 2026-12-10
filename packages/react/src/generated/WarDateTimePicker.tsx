@@ -9,6 +9,7 @@ import type {
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerEndBoundary,
+  WarDateTimePickerErrorDisplay,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -32,6 +33,7 @@ import type {
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerValidateOn,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
   WarDateTimePickerValueShape,
@@ -365,6 +367,32 @@ type NativeElement = HTMLElement & {
     | readonly { id: string; label: string; start: string; end: string }[]
     | undefined;
   nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -747,6 +775,25 @@ export interface WarDateTimePickerProps extends Omit<
   | 'disabledRangeTime'
   | 'timePresets'
   | 'nowTime'
+  | 'minRelative'
+  | 'maxRelative'
+  | 'spanExcludesDisabled'
+  | 'minSpanFor'
+  | 'maxSpanFor'
+  | 'validateOn'
+  | 'errorDisplay'
+  | 'messageResolver'
+  | 'skipDisabledOnArrow'
+  | 'presetInvalidBehavior'
+  | 'presetPlacement'
+  | 'presetBreakpoint'
+  | 'presetDropdownLabel'
+  | 'presetPreview'
+  | 'presetTemplate'
+  | 'recentPresets'
+  | 'recentLimit'
+  | 'pinnablePresets'
+  | 'presetStorage'
   | 'startName'
   | 'endName'
   | 'keywordTokens'
@@ -1200,6 +1247,32 @@ export interface WarDateTimePickerProps extends Omit<
     | readonly { id: string; label: string; start: string; end: string }[]
     | undefined;
   nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1647,6 +1720,25 @@ export const WarDateTimePicker = forwardRef<
     disabledRangeTime,
     timePresets,
     nowTime,
+    minRelative,
+    maxRelative,
+    spanExcludesDisabled,
+    minSpanFor,
+    maxSpanFor,
+    validateOn,
+    errorDisplay,
+    messageResolver,
+    skipDisabledOnArrow,
+    presetInvalidBehavior,
+    presetPlacement,
+    presetBreakpoint,
+    presetDropdownLabel,
+    presetPreview,
+    presetTemplate,
+    recentPresets,
+    recentLimit,
+    pinnablePresets,
+    presetStorage,
     startName,
     endName,
     keywordTokens,
@@ -2106,6 +2198,30 @@ export const WarDateTimePicker = forwardRef<
       node.disabledRangeTime = disabledRangeTime;
     if (timePresets !== undefined) node.timePresets = timePresets;
     if (nowTime !== undefined) node.nowTime = nowTime;
+    if (minRelative !== undefined) node.minRelative = minRelative;
+    if (maxRelative !== undefined) node.maxRelative = maxRelative;
+    if (spanExcludesDisabled !== undefined)
+      node.spanExcludesDisabled = spanExcludesDisabled;
+    if (minSpanFor !== undefined) node.minSpanFor = minSpanFor;
+    if (maxSpanFor !== undefined) node.maxSpanFor = maxSpanFor;
+    if (validateOn !== undefined) node.validateOn = validateOn;
+    if (errorDisplay !== undefined) node.errorDisplay = errorDisplay;
+    if (messageResolver !== undefined) node.messageResolver = messageResolver;
+    if (skipDisabledOnArrow !== undefined)
+      node.skipDisabledOnArrow = skipDisabledOnArrow;
+    if (presetInvalidBehavior !== undefined)
+      node.presetInvalidBehavior = presetInvalidBehavior;
+    if (presetPlacement !== undefined) node.presetPlacement = presetPlacement;
+    if (presetBreakpoint !== undefined)
+      node.presetBreakpoint = presetBreakpoint;
+    if (presetDropdownLabel !== undefined)
+      node.presetDropdownLabel = presetDropdownLabel;
+    if (presetPreview !== undefined) node.presetPreview = presetPreview;
+    if (presetTemplate !== undefined) node.presetTemplate = presetTemplate;
+    if (recentPresets !== undefined) node.recentPresets = recentPresets;
+    if (recentLimit !== undefined) node.recentLimit = recentLimit;
+    if (pinnablePresets !== undefined) node.pinnablePresets = pinnablePresets;
+    if (presetStorage !== undefined) node.presetStorage = presetStorage;
     if (startName !== undefined) node.startName = startName;
     if (endName !== undefined) node.endName = endName;
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;

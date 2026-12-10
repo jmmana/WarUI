@@ -8,6 +8,7 @@ import type {
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerEndBoundary,
+  WarDateTimePickerErrorDisplay,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -31,6 +32,7 @@ import type {
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerValidateOn,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
   WarDateTimePickerValueShape,
@@ -362,6 +364,32 @@ type NativeElement = HTMLElement & {
     | readonly { id: string; label: string; start: string; end: string }[]
     | undefined;
   nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1162,6 +1190,65 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     nowTime: { type: null as unknown as PropType<string | undefined> },
+    minRelative: { type: null as unknown as PropType<string | undefined> },
+    maxRelative: { type: null as unknown as PropType<string | undefined> },
+    spanExcludesDisabled: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    minSpanFor: {
+      type: null as unknown as PropType<
+        ((start: string) => number | undefined) | undefined
+      >,
+    },
+    maxSpanFor: {
+      type: null as unknown as PropType<
+        ((start: string) => number | undefined) | undefined
+      >,
+    },
+    validateOn: {
+      type: null as unknown as PropType<
+        WarDateTimePickerValidateOn | undefined
+      >,
+    },
+    errorDisplay: {
+      type: null as unknown as PropType<
+        WarDateTimePickerErrorDisplay | undefined
+      >,
+    },
+    messageResolver: {
+      type: null as unknown as PropType<
+        ((code: string, context: { locale: string }) => string) | undefined
+      >,
+    },
+    skipDisabledOnArrow: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    presetInvalidBehavior: {
+      type: null as unknown as PropType<'disable' | 'clamp' | undefined>,
+    },
+    presetPlacement: {
+      type: null as unknown as PropType<
+        'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined
+      >,
+    },
+    presetBreakpoint: { type: null as unknown as PropType<number | undefined> },
+    presetDropdownLabel: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    presetPreview: { type: null as unknown as PropType<boolean | undefined> },
+    presetTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            preset: WarDateTimePickerPreset,
+            range: { start: string; end: string } | undefined,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    recentPresets: { type: null as unknown as PropType<boolean | undefined> },
+    recentLimit: { type: null as unknown as PropType<number | undefined> },
+    pinnablePresets: { type: null as unknown as PropType<boolean | undefined> },
+    presetStorage: { type: null as unknown as PropType<string | undefined> },
     startName: { type: null as unknown as PropType<string | undefined> },
     endName: { type: null as unknown as PropType<string | undefined> },
     keywordTokens: {
@@ -1946,6 +2033,41 @@ export const WarDateTimePicker = defineComponent({
         if (props.timePresets !== undefined)
           node.timePresets = props.timePresets;
         if (props.nowTime !== undefined) node.nowTime = props.nowTime;
+        if (props.minRelative !== undefined)
+          node.minRelative = props.minRelative;
+        if (props.maxRelative !== undefined)
+          node.maxRelative = props.maxRelative;
+        if (props.spanExcludesDisabled !== undefined)
+          node.spanExcludesDisabled = props.spanExcludesDisabled;
+        if (props.minSpanFor !== undefined) node.minSpanFor = props.minSpanFor;
+        if (props.maxSpanFor !== undefined) node.maxSpanFor = props.maxSpanFor;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.errorDisplay !== undefined)
+          node.errorDisplay = props.errorDisplay;
+        if (props.messageResolver !== undefined)
+          node.messageResolver = props.messageResolver;
+        if (props.skipDisabledOnArrow !== undefined)
+          node.skipDisabledOnArrow = props.skipDisabledOnArrow;
+        if (props.presetInvalidBehavior !== undefined)
+          node.presetInvalidBehavior = props.presetInvalidBehavior;
+        if (props.presetPlacement !== undefined)
+          node.presetPlacement = props.presetPlacement;
+        if (props.presetBreakpoint !== undefined)
+          node.presetBreakpoint = props.presetBreakpoint;
+        if (props.presetDropdownLabel !== undefined)
+          node.presetDropdownLabel = props.presetDropdownLabel;
+        if (props.presetPreview !== undefined)
+          node.presetPreview = props.presetPreview;
+        if (props.presetTemplate !== undefined)
+          node.presetTemplate = props.presetTemplate;
+        if (props.recentPresets !== undefined)
+          node.recentPresets = props.recentPresets;
+        if (props.recentLimit !== undefined)
+          node.recentLimit = props.recentLimit;
+        if (props.pinnablePresets !== undefined)
+          node.pinnablePresets = props.pinnablePresets;
+        if (props.presetStorage !== undefined)
+          node.presetStorage = props.presetStorage;
         if (props.startName !== undefined) node.startName = props.startName;
         if (props.endName !== undefined) node.endName = props.endName;
         if (props.keywordTokens !== undefined)

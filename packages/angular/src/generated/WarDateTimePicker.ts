@@ -19,6 +19,7 @@ import type {
   WarDateTimePickerDisabledTime,
   WarDateTimePickerEdgeAdvance,
   WarDateTimePickerEndBoundary,
+  WarDateTimePickerErrorDisplay,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerIncompleteOnClose,
@@ -42,6 +43,7 @@ import type {
   WarDateTimePickerStepRounding,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
+  WarDateTimePickerValidateOn,
   WarDateTimePickerValidator,
   WarDateTimePickerValueMode,
   WarDateTimePickerValueShape,
@@ -367,6 +369,32 @@ type NativeElement = HTMLElement & {
     | readonly { id: string; label: string; start: string; end: string }[]
     | undefined;
   nowTime?: string | undefined;
+  minRelative?: string | undefined;
+  maxRelative?: string | undefined;
+  spanExcludesDisabled?: boolean | undefined;
+  minSpanFor?: ((start: string) => number | undefined) | undefined;
+  maxSpanFor?: ((start: string) => number | undefined) | undefined;
+  validateOn?: WarDateTimePickerValidateOn | undefined;
+  errorDisplay?: WarDateTimePickerErrorDisplay | undefined;
+  messageResolver?:
+    ((code: string, context: { locale: string }) => string) | undefined;
+  skipDisabledOnArrow?: boolean | undefined;
+  presetInvalidBehavior?: 'disable' | 'clamp' | undefined;
+  presetPlacement?:
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined;
+  presetBreakpoint?: number | undefined;
+  presetDropdownLabel?: string | undefined;
+  presetPreview?: boolean | undefined;
+  presetTemplate?:
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined;
+  recentPresets?: boolean | undefined;
+  recentLimit?: number | undefined;
+  pinnablePresets?: boolean | undefined;
+  presetStorage?: string | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -920,6 +948,39 @@ export class WarDateTimePicker implements ControlValueAccessor {
     | undefined
   >();
   readonly nowTime = input<string | undefined>();
+  readonly minRelative = input<string | undefined>();
+  readonly maxRelative = input<string | undefined>();
+  readonly spanExcludesDisabled = input<boolean | undefined>();
+  readonly minSpanFor = input<
+    ((start: string) => number | undefined) | undefined
+  >();
+  readonly maxSpanFor = input<
+    ((start: string) => number | undefined) | undefined
+  >();
+  readonly validateOn = input<WarDateTimePickerValidateOn | undefined>();
+  readonly errorDisplay = input<WarDateTimePickerErrorDisplay | undefined>();
+  readonly messageResolver = input<
+    ((code: string, context: { locale: string }) => string) | undefined
+  >();
+  readonly skipDisabledOnArrow = input<boolean | undefined>();
+  readonly presetInvalidBehavior = input<'disable' | 'clamp' | undefined>();
+  readonly presetPlacement = input<
+    'side' | 'footer' | 'top' | 'dropdown' | 'hidden' | undefined
+  >();
+  readonly presetBreakpoint = input<number | undefined>();
+  readonly presetDropdownLabel = input<string | undefined>();
+  readonly presetPreview = input<boolean | undefined>();
+  readonly presetTemplate = input<
+    | ((
+        preset: WarDateTimePickerPreset,
+        range: { start: string; end: string } | undefined,
+      ) => unknown)
+    | undefined
+  >();
+  readonly recentPresets = input<boolean | undefined>();
+  readonly recentLimit = input<number | undefined>();
+  readonly pinnablePresets = input<boolean | undefined>();
+  readonly presetStorage = input<string | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
   readonly keywordTokens = input<
@@ -1707,6 +1768,52 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (timePresets !== undefined) control.timePresets = timePresets;
       const nowTime = this.nowTime();
       if (nowTime !== undefined) control.nowTime = nowTime;
+      const minRelative = this.minRelative();
+      if (minRelative !== undefined) control.minRelative = minRelative;
+      const maxRelative = this.maxRelative();
+      if (maxRelative !== undefined) control.maxRelative = maxRelative;
+      const spanExcludesDisabled = this.spanExcludesDisabled();
+      if (spanExcludesDisabled !== undefined)
+        control.spanExcludesDisabled = spanExcludesDisabled;
+      const minSpanFor = this.minSpanFor();
+      if (minSpanFor !== undefined) control.minSpanFor = minSpanFor;
+      const maxSpanFor = this.maxSpanFor();
+      if (maxSpanFor !== undefined) control.maxSpanFor = maxSpanFor;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const errorDisplay = this.errorDisplay();
+      if (errorDisplay !== undefined) control.errorDisplay = errorDisplay;
+      const messageResolver = this.messageResolver();
+      if (messageResolver !== undefined)
+        control.messageResolver = messageResolver;
+      const skipDisabledOnArrow = this.skipDisabledOnArrow();
+      if (skipDisabledOnArrow !== undefined)
+        control.skipDisabledOnArrow = skipDisabledOnArrow;
+      const presetInvalidBehavior = this.presetInvalidBehavior();
+      if (presetInvalidBehavior !== undefined)
+        control.presetInvalidBehavior = presetInvalidBehavior;
+      const presetPlacement = this.presetPlacement();
+      if (presetPlacement !== undefined)
+        control.presetPlacement = presetPlacement;
+      const presetBreakpoint = this.presetBreakpoint();
+      if (presetBreakpoint !== undefined)
+        control.presetBreakpoint = presetBreakpoint;
+      const presetDropdownLabel = this.presetDropdownLabel();
+      if (presetDropdownLabel !== undefined)
+        control.presetDropdownLabel = presetDropdownLabel;
+      const presetPreview = this.presetPreview();
+      if (presetPreview !== undefined) control.presetPreview = presetPreview;
+      const presetTemplate = this.presetTemplate();
+      if (presetTemplate !== undefined) control.presetTemplate = presetTemplate;
+      const recentPresets = this.recentPresets();
+      if (recentPresets !== undefined) control.recentPresets = recentPresets;
+      const recentLimit = this.recentLimit();
+      if (recentLimit !== undefined) control.recentLimit = recentLimit;
+      const pinnablePresets = this.pinnablePresets();
+      if (pinnablePresets !== undefined)
+        control.pinnablePresets = pinnablePresets;
+      const presetStorage = this.presetStorage();
+      if (presetStorage !== undefined) control.presetStorage = presetStorage;
       const startName = this.startName();
       if (startName !== undefined) control.startName = startName;
       const endName = this.endName();

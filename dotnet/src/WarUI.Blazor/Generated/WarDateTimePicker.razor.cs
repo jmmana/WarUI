@@ -270,6 +270,25 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? DisabledRangeTime { get; set; }
     [Parameter] public JsonElement? TimePresets { get; set; }
     [Parameter] public string? NowTime { get; set; }
+    [Parameter] public string? MinRelative { get; set; }
+    [Parameter] public string? MaxRelative { get; set; }
+    [Parameter] public JsonElement? SpanExcludesDisabled { get; set; }
+    [Parameter] public JsonElement? MinSpanFor { get; set; }
+    [Parameter] public JsonElement? MaxSpanFor { get; set; }
+    [Parameter] public JsonElement? ValidateOn { get; set; }
+    [Parameter] public JsonElement? ErrorDisplay { get; set; }
+    [Parameter] public JsonElement? MessageResolver { get; set; }
+    [Parameter] public JsonElement? SkipDisabledOnArrow { get; set; }
+    [Parameter] public string? PresetInvalidBehavior { get; set; }
+    [Parameter] public string? PresetPlacement { get; set; }
+    [Parameter] public JsonElement? PresetBreakpoint { get; set; }
+    [Parameter] public string? PresetDropdownLabel { get; set; }
+    [Parameter] public JsonElement? PresetPreview { get; set; }
+    [Parameter] public JsonElement? PresetTemplate { get; set; }
+    [Parameter] public JsonElement? RecentPresets { get; set; }
+    [Parameter] public JsonElement? RecentLimit { get; set; }
+    [Parameter] public JsonElement? PinnablePresets { get; set; }
+    [Parameter] public string? PresetStorage { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
     [Parameter] public JsonElement? KeywordTokens { get; set; }
@@ -549,6 +568,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["range-min-time"] = RangeMinTime,
         ["range-max-time"] = RangeMaxTime,
         ["dst-gap-policy"] = DstGapPolicy,
+        ["min-relative"] = MinRelative,
+        ["max-relative"] = MaxRelative,
+        ["preset-invalid-behavior"] = PresetInvalidBehavior,
+        ["preset-placement"] = PresetPlacement,
+        ["preset-dropdown-label"] = PresetDropdownLabel,
+        ["preset-storage"] = PresetStorage,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
         ["panel-orientation"] = PanelOrientation,
@@ -858,6 +883,25 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["disabledRangeTime"] = DisabledRangeTime,
             ["timePresets"] = TimePresets,
             ["nowTime"] = NowTime,
+            ["minRelative"] = MinRelative,
+            ["maxRelative"] = MaxRelative,
+            ["spanExcludesDisabled"] = SpanExcludesDisabled,
+            ["minSpanFor"] = MinSpanFor,
+            ["maxSpanFor"] = MaxSpanFor,
+            ["validateOn"] = ValidateOn,
+            ["errorDisplay"] = ErrorDisplay,
+            ["messageResolver"] = MessageResolver,
+            ["skipDisabledOnArrow"] = SkipDisabledOnArrow,
+            ["presetInvalidBehavior"] = PresetInvalidBehavior,
+            ["presetPlacement"] = PresetPlacement,
+            ["presetBreakpoint"] = PresetBreakpoint,
+            ["presetDropdownLabel"] = PresetDropdownLabel,
+            ["presetPreview"] = PresetPreview,
+            ["presetTemplate"] = PresetTemplate,
+            ["recentPresets"] = RecentPresets,
+            ["recentLimit"] = RecentLimit,
+            ["pinnablePresets"] = PinnablePresets,
+            ["presetStorage"] = PresetStorage,
             ["startName"] = StartName,
             ["endName"] = EndName,
             ["keywordTokens"] = KeywordTokens,
