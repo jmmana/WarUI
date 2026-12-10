@@ -167,4 +167,10 @@ export const titles: Record<string, string> = {
   'A09-F10': 'Ergonomic test driver (`@warui/testing` `createWordCloudDriver`)',
   'A08-F04':
     'Vue 3 `v-model:selected` & Composition API composable (`@warui/vue`)',
+  'A08-F03':
+    "Angular 17+ standalone component & Signals integration (`@warui/angular`)",
+  'A08-F05':
+    "Blazor Server & Blazor WebAssembly wrapper (`WarUI.Blazor` `<WarWordCloud>`)",
+  'A08-F08':
+    "Strict Content Security Policy (`CSP`) compliance (`style-src 'self'`, `script-src 'self'`)",
 };

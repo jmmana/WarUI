@@ -1,5 +1,6 @@
 export {
   WarOrgChart,
+  type WarOrgChartAction,
   type WarOrgChartConnectorStyle,
   type WarOrgChartDiff,
   type WarOrgChartFilterMode,
@@ -39,3 +40,9 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export {
+  printPages,
+  type WarOrgChartPage,
+  type WarOrgChartPaper,
+} from './org-layout.js';
+export { warOrgChartTestUtils } from './org-chart-testing.js';

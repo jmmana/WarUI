@@ -27,7 +27,10 @@ export {
   type WarTextBoxLengthDetail,
   type WarTextBoxMaskType,
 } from './text-box-extras.js';
-export { type WarTextBoxMaskTokens } from './text-box-logic.js';
+export {
+  type CountMode as WarTextBoxCountMode,
+  type WarTextBoxMaskTokens,
+} from './text-box-logic.js';
 export {
   autocompleteToken,
   diagnoseAutocomplete,
@@ -43,3 +46,10 @@ export {
   type WarTextBoxSummaryEntry,
 } from './text-box-validation.js';
 export { loadTextBox, registerTextBoxAs } from './text-box-register.js';
+export {
+  WAR_TEXT_BOX_TESTING_CONTRACT,
+  findWarTextBox,
+  runWarTextBoxI18nHarness,
+  type WarTextBoxHandle,
+  type WarTextBoxI18nCheck,
+} from './text-box-testing.js';
