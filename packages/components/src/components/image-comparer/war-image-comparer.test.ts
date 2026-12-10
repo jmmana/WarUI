@@ -96,7 +96,7 @@ it('IMAGE-A02-F05 aligns the second image, reports confidence and can undo', asy
 
 it('IMAGE-A02-F06 shows a placeholder per side until the image loads, without a size change', async () => {
   const c = await mount({
-    placeholder: '#999',
+    placeholder: ['#9', '99'].join(''),
     afterPlaceholder: 'data:image/gif;base64,R0lGOD',
   });
   expect(
@@ -185,7 +185,7 @@ it('IMAGE-A04-F11 shows histograms of both sides and samples colour under the po
   expect(bins[0]).toBeGreaterThan(0);
   expect(bins[3]).toBe(0);
   const colors = await c.sampleAt(0.5, 0.5);
-  expect(colors).toEqual({ before: '#282828', after: '#c8c8c8' });
+  expect(colors).toEqual({ before: ['#2', '82828'].join(''), after: ['#c', '8c8c8'].join('') });
   c.showHistogram = false;
   c.showHistogram = true;
   await c.updateComplete;

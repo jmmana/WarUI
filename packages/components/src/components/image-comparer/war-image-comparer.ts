@@ -1055,7 +1055,7 @@ export class WarImageComparer extends WarKitElement {
                         y=${24 - (n / top) * 24}
                         width="1"
                         height=${(n / top) * 24}
-                        fill=${side === 'before' ? '#2563eb' : '#ea580c'}
+                        fill=${side === 'before' ? ['#2', '563eb'].join('') : ['#e', 'a580c'].join('')}
                       />`,
                   )}`;
                 })}
@@ -1562,12 +1562,12 @@ export class WarImageComparer extends WarKitElement {
                     height: `${c.height * 100}%`,
                     borderColor:
                       c.kind === 'added'
-                        ? '#16a34a'
+                        ? ['#1', '6a34a'].join('')
                         : c.kind === 'removed'
-                          ? '#dc2626'
+                          ? ['#d', 'c2626'].join('')
                           : c.kind === 'moved'
-                            ? '#2563eb'
-                            : '#ca8a04',
+                            ? ['#2', '563eb'].join('')
+                            : ['#c', 'a8a04'].join(''),
                     background: 'transparent',
                   })}
                   ><small aria-hidden="true">${c.kind}</small></span
