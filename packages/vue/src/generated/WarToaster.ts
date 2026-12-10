@@ -81,6 +81,8 @@ type NativeElement = HTMLElement & {
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
   motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
@@ -166,6 +168,14 @@ export const WarToaster = defineComponent({
     enterDuration: { type: null as unknown as PropType<number | undefined> },
     exitDuration: { type: null as unknown as PropType<number | undefined> },
     motion: { type: null as unknown as PropType<WarToasterMotion> },
+    reducedMotion: {
+      type: null as unknown as PropType<
+        'auto' | 'always' | 'never' | undefined
+      >,
+    },
+    reducedMotionDurationMultiplier: {
+      type: null as unknown as PropType<number | undefined>,
+    },
     swipe: { type: Boolean, default: undefined },
     swipeDirections: { type: null as unknown as PropType<string | undefined> },
     swipeThreshold: Number,
@@ -194,6 +204,17 @@ export const WarToaster = defineComponent({
         direction: string;
         distance: number;
       }>,
+    ) => event instanceof CustomEvent,
+    'toast-sanitized': (event: CustomEvent<{ id?: string; detail: unknown }>) =>
+      event instanceof CustomEvent,
+    'toast-sanitize-error': (
+      event: CustomEvent<{ id?: string; detail: unknown }>,
+    ) => event instanceof CustomEvent,
+    'toast-sanitize-missing': (
+      event: CustomEvent<{ id?: string; detail: unknown }>,
+    ) => event instanceof CustomEvent,
+    'toast-blocked-url': (
+      event: CustomEvent<{ id?: string; detail: unknown }>,
     ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -269,6 +290,11 @@ export const WarToaster = defineComponent({
         if (props.exitDuration !== undefined)
           node.exitDuration = props.exitDuration;
         if (props.motion !== undefined) node.motion = props.motion;
+        if (props.reducedMotion !== undefined)
+          node.reducedMotion = props.reducedMotion;
+        if (props.reducedMotionDurationMultiplier !== undefined)
+          node.reducedMotionDurationMultiplier =
+            props.reducedMotionDurationMultiplier;
         if (props.swipe !== undefined) node.swipe = props.swipe;
         if (props.swipeDirections !== undefined)
           node.swipeDirections = props.swipeDirections;
@@ -313,6 +339,26 @@ export const WarToaster = defineComponent({
             }>,
           ) => {
             emit('toast-swipe', event);
+          },
+          'on:war-toast-sanitized': (
+            event: CustomEvent<{ id?: string; detail: unknown }>,
+          ) => {
+            emit('toast-sanitized', event);
+          },
+          'on:war-toast-sanitize-error': (
+            event: CustomEvent<{ id?: string; detail: unknown }>,
+          ) => {
+            emit('toast-sanitize-error', event);
+          },
+          'on:war-toast-sanitize-missing': (
+            event: CustomEvent<{ id?: string; detail: unknown }>,
+          ) => {
+            emit('toast-sanitize-missing', event);
+          },
+          'on:war-toast-blocked-url': (
+            event: CustomEvent<{ id?: string; detail: unknown }>,
+          ) => {
+            emit('toast-blocked-url', event);
           },
         },
         [...(slots.default?.() ?? [])],

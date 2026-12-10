@@ -83,6 +83,8 @@ type NativeElement = HTMLElement & {
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
   motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
@@ -106,6 +108,10 @@ type NativeElement = HTMLElement & {
       (war-toast-removed)="handleonToastRemoved($event)"
       (war-toast-action)="handleonToastAction($event)"
       (war-toast-swipe)="handleonToastSwipe($event)"
+      (war-toast-sanitized)="handleonToastSanitized($event)"
+      (war-toast-sanitize-error)="handleonToastSanitizeError($event)"
+      (war-toast-sanitize-missing)="handleonToastSanitizeMissing($event)"
+      (war-toast-blocked-url)="handleonToastBlockedUrl($event)"
     >
     </war-toaster>
   `,
@@ -166,6 +172,8 @@ export class WarToaster {
   readonly enterDuration = input<number | undefined>();
   readonly exitDuration = input<number | undefined>();
   readonly motion = input<WarToasterMotion>();
+  readonly reducedMotion = input<'auto' | 'always' | 'never' | undefined>();
+  readonly reducedMotionDurationMultiplier = input<number | undefined>();
   readonly swipe = input<boolean>();
   readonly swipeDirections = input<string | undefined>();
   readonly swipeThreshold = input<number>();
@@ -187,6 +195,14 @@ export class WarToaster {
       distance: number;
     }>
   >();
+  readonly toastSanitized =
+    output<CustomEvent<{ id?: string; detail: unknown }>>();
+  readonly toastSanitizeError =
+    output<CustomEvent<{ id?: string; detail: unknown }>>();
+  readonly toastSanitizeMissing =
+    output<CustomEvent<{ id?: string; detail: unknown }>>();
+  readonly toastBlockedUrl =
+    output<CustomEvent<{ id?: string; detail: unknown }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -281,6 +297,13 @@ export class WarToaster {
       if (exitDuration !== undefined) control.exitDuration = exitDuration;
       const motion = this.motion();
       if (motion !== undefined) control.motion = motion;
+      const reducedMotion = this.reducedMotion();
+      if (reducedMotion !== undefined) control.reducedMotion = reducedMotion;
+      const reducedMotionDurationMultiplier =
+        this.reducedMotionDurationMultiplier();
+      if (reducedMotionDurationMultiplier !== undefined)
+        control.reducedMotionDurationMultiplier =
+          reducedMotionDurationMultiplier;
       const swipe = this.swipe();
       if (swipe !== undefined) control.swipe = swipe;
       const swipeDirections = this.swipeDirections();
@@ -330,5 +353,29 @@ export class WarToaster {
     }>;
 
     this.toastSwipe.emit(customEvent);
+  }
+
+  protected handleonToastSanitized(event: Event): void {
+    const customEvent = event as CustomEvent<{ id?: string; detail: unknown }>;
+
+    this.toastSanitized.emit(customEvent);
+  }
+
+  protected handleonToastSanitizeError(event: Event): void {
+    const customEvent = event as CustomEvent<{ id?: string; detail: unknown }>;
+
+    this.toastSanitizeError.emit(customEvent);
+  }
+
+  protected handleonToastSanitizeMissing(event: Event): void {
+    const customEvent = event as CustomEvent<{ id?: string; detail: unknown }>;
+
+    this.toastSanitizeMissing.emit(customEvent);
+  }
+
+  protected handleonToastBlockedUrl(event: Event): void {
+    const customEvent = event as CustomEvent<{ id?: string; detail: unknown }>;
+
+    this.toastBlockedUrl.emit(customEvent);
   }
 }

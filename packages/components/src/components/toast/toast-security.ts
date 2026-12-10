@@ -74,7 +74,7 @@ export function isSafeUrl(
   schemes: readonly string[] = DEFAULT_SCHEMES,
 ): boolean {
   // Browsers ignore tabs, newlines and control characters inside a scheme.
-  // eslint-disable-next-line no-control-regex
+   
   const clean = value.replace(/[\u0000- \u007f-\u009f]/g, '');
   if (!clean) return false;
   const match = /^([a-z][a-z0-9+.-]*):/i.exec(clean);
@@ -126,7 +126,7 @@ export function sanitizeHtml(
   const removed: string[] = [];
   const trusted = trustedPolicy(policy.trustedTypesPolicyName);
   const parsed = new DOMParser().parseFromString(
-    (trusted ? trusted.createHTML(html) : html) as string,
+    (trusted ? trusted.createHTML(html) : html),
     'text/html',
   );
   const root = doc.createElement('span');

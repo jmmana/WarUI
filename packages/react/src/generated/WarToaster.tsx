@@ -83,6 +83,8 @@ type NativeElement = HTMLElement & {
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
   motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
@@ -139,6 +141,8 @@ export interface WarToasterProps extends Omit<
   | 'enterDuration'
   | 'exitDuration'
   | 'motion'
+  | 'reducedMotion'
+  | 'reducedMotionDurationMultiplier'
   | 'swipe'
   | 'swipeDirections'
   | 'swipeThreshold'
@@ -152,6 +156,10 @@ export interface WarToasterProps extends Omit<
   | 'onToastRemoved'
   | 'onToastAction'
   | 'onToastSwipe'
+  | 'onToastSanitized'
+  | 'onToastSanitizeError'
+  | 'onToastSanitizeMissing'
+  | 'onToastBlockedUrl'
 > {
   toasterId?: string;
   position?: WarToasterPosition;
@@ -207,6 +215,8 @@ export interface WarToasterProps extends Omit<
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
   motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
@@ -228,6 +238,18 @@ export interface WarToasterProps extends Omit<
       direction: string;
       distance: number;
     }>,
+  ) => void;
+  onToastSanitized?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
+  ) => void;
+  onToastSanitizeError?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
+  ) => void;
+  onToastSanitizeMissing?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
+  ) => void;
+  onToastBlockedUrl?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
   ) => void;
 }
 
@@ -276,6 +298,8 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       enterDuration,
       exitDuration,
       motion,
+      reducedMotion,
+      reducedMotionDurationMultiplier,
       swipe,
       swipeDirections,
       swipeThreshold,
@@ -289,6 +313,10 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       onToastRemoved,
       onToastAction,
       onToastSwipe,
+      onToastSanitized,
+      onToastSanitizeError,
+      onToastSanitizeMissing,
+      onToastBlockedUrl,
       ...attributes
     },
     ref,
@@ -343,6 +371,9 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (enterDuration !== undefined) node.enterDuration = enterDuration;
       if (exitDuration !== undefined) node.exitDuration = exitDuration;
       if (motion !== undefined) node.motion = motion;
+      if (reducedMotion !== undefined) node.reducedMotion = reducedMotion;
+      if (reducedMotionDurationMultiplier !== undefined)
+        node.reducedMotionDurationMultiplier = reducedMotionDurationMultiplier;
       if (swipe !== undefined) node.swipe = swipe;
       if (swipeDirections !== undefined) node.swipeDirections = swipeDirections;
       if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
@@ -374,10 +405,53 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
         );
       };
       node.addEventListener('war-toast-swipe', handleonToastSwipe);
+      const handleonToastSanitized = (event: Event) => {
+        onToastSanitized?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener('war-toast-sanitized', handleonToastSanitized);
+      const handleonToastSanitizeError = (event: Event) => {
+        onToastSanitizeError?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener(
+        'war-toast-sanitize-error',
+        handleonToastSanitizeError,
+      );
+      const handleonToastSanitizeMissing = (event: Event) => {
+        onToastSanitizeMissing?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener(
+        'war-toast-sanitize-missing',
+        handleonToastSanitizeMissing,
+      );
+      const handleonToastBlockedUrl = (event: Event) => {
+        onToastBlockedUrl?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener('war-toast-blocked-url', handleonToastBlockedUrl);
       return () => {
         node.removeEventListener('war-toast-removed', handleonToastRemoved);
         node.removeEventListener('war-toast-action', handleonToastAction);
         node.removeEventListener('war-toast-swipe', handleonToastSwipe);
+        node.removeEventListener('war-toast-sanitized', handleonToastSanitized);
+        node.removeEventListener(
+          'war-toast-sanitize-error',
+          handleonToastSanitizeError,
+        );
+        node.removeEventListener(
+          'war-toast-sanitize-missing',
+          handleonToastSanitizeMissing,
+        );
+        node.removeEventListener(
+          'war-toast-blocked-url',
+          handleonToastBlockedUrl,
+        );
       };
     });
 

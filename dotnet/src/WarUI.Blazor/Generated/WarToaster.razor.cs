@@ -61,6 +61,8 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public JsonElement? EnterDuration { get; set; }
     [Parameter] public JsonElement? ExitDuration { get; set; }
     [Parameter] public JsonElement? Motion { get; set; }
+    [Parameter] public string? ReducedMotion { get; set; }
+    [Parameter] public JsonElement? ReducedMotionDurationMultiplier { get; set; }
     [Parameter] public bool? Swipe { get; set; }
     [Parameter] public string? SwipeDirections { get; set; }
     [Parameter] public double? SwipeThreshold { get; set; }
@@ -74,6 +76,10 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public EventCallback<WarToasterToastRemovedDetail> OnToastRemoved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToastAction { get; set; }
     [Parameter] public EventCallback<WarToasterToastSwipeDetail> OnToastSwipe { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToastSanitized { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToastSanitizeError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToastSanitizeMissing { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToastBlockedUrl { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -91,6 +97,7 @@ public partial class WarToaster : IAsyncDisposable
         ["top-layer"] = TopLayer,
         ["counter-max"] = CounterMax,
         ["pseudo"] = Pseudo,
+        ["reduced-motion"] = ReducedMotion,
         ["swipe"] = Swipe,
         ["swipe-directions"] = SwipeDirections,
         ["swipe-threshold"] = SwipeThreshold,
@@ -110,6 +117,10 @@ public partial class WarToaster : IAsyncDisposable
                 ["war-toast-removed"] = nameof(ReceiveOnToastRemoved),
                 ["war-toast-action"] = nameof(ReceiveOnToastAction),
                 ["war-toast-swipe"] = nameof(ReceiveOnToastSwipe),
+                ["war-toast-sanitized"] = nameof(ReceiveOnToastSanitized),
+                ["war-toast-sanitize-error"] = nameof(ReceiveOnToastSanitizeError),
+                ["war-toast-sanitize-missing"] = nameof(ReceiveOnToastSanitizeMissing),
+                ["war-toast-blocked-url"] = nameof(ReceiveOnToastBlockedUrl),
             });
         }
 
@@ -158,6 +169,8 @@ public partial class WarToaster : IAsyncDisposable
             ["enterDuration"] = EnterDuration,
             ["exitDuration"] = ExitDuration,
             ["motion"] = Motion,
+            ["reducedMotion"] = ReducedMotion,
+            ["reducedMotionDurationMultiplier"] = ReducedMotionDurationMultiplier,
             ["swipe"] = Swipe,
             ["swipeDirections"] = SwipeDirections,
             ["swipeThreshold"] = SwipeThreshold,
@@ -187,6 +200,30 @@ public partial class WarToaster : IAsyncDisposable
     public async Task ReceiveOnToastSwipe(WarToasterToastSwipeDetail detail)
     {
         await OnToastSwipe.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastSanitized(JsonElement detail)
+    {
+        await OnToastSanitized.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastSanitizeError(JsonElement detail)
+    {
+        await OnToastSanitizeError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastSanitizeMissing(JsonElement detail)
+    {
+        await OnToastSanitizeMissing.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastBlockedUrl(JsonElement detail)
+    {
+        await OnToastBlockedUrl.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
