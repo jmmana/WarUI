@@ -2500,6 +2500,62 @@ export class WarBarChart extends WarElement {
     return suggestBreak(this.shapes.map((shape) => shape.value));
   }
 
+  private layoutRun = 0;
+  /**
+   * Switches the layout. Bars move from where they are now to their new
+   * place; calling again mid-transition starts from the current geometry.
+   * `layout-change` fires once at the end with the old and new layout.
+   */
+  async setLayout(next: WarBarChart['layout']): Promise<void> {
+    const run = ++this.layoutRun;
+    const previous = this.layout;
+    const first = new Map<string, DOMRect>();
+    for (const bar of this.shadowRoot?.querySelectorAll('path.bar') ?? [])
+      first.set(bar.getAttribute('data-id') ?? '', bar.getBoundingClientRect());
+    this.layout = next;
+    await this.updateComplete;
+    const anim =
+      this.animation === false ? 0 : (this.animation?.duration ?? 400);
+    const still =
+      !anim ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const animations: Animation[] = [];
+    if (!still)
+      for (const bar of this.shadowRoot?.querySelectorAll('path.bar') ?? []) {
+        const from = first.get(bar.getAttribute('data-id') ?? '');
+        const to = bar.getBoundingClientRect();
+        if (
+          !from ||
+          typeof bar.animate !== 'function' ||
+          !to.width ||
+          !to.height
+        )
+          continue;
+        const dx = from.left - to.left;
+        const dy = from.top - to.top;
+        const sx = from.width / to.width;
+        const sy = from.height / to.height;
+        animations.push(
+          bar.animate(
+            [
+              {
+                transformOrigin: 'top left',
+                transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+              },
+              { transformOrigin: 'top left', transform: 'none' },
+            ],
+            {
+              duration: anim,
+              easing: this.animation ? this.animation.easing : undefined,
+            },
+          ),
+        );
+      }
+    await Promise.allSettled(animations.map((a) => a.finished));
+    if (run === this.layoutRun && previous !== next)
+      this.emit('layout-change', { previous, next });
+  }
+
   /** Sets one option by name, as `el[name] = value`, ignoring unknown names. */
   setOption(name: string, value: unknown): boolean {
     if (!Object.hasOwn(WarBarChart.properties, name)) return false;

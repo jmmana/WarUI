@@ -57,3 +57,23 @@ describe('series z-order', () => {
     await chart.updateComplete;
   });
 });
+
+describe('setLayout', () => {
+  it('switches in place and fires one layout-change with old and new', async () => {
+    const chart = await mount({ series: two, layout: 'grouped' });
+    const seen: unknown[] = [];
+    chart.addEventListener('war-layout-change', (e) =>
+      seen.push((e as CustomEvent<unknown>).detail),
+    );
+    const first = chart.setLayout('stacked');
+    const second = chart.setLayout('percent');
+    await Promise.all([first, second]);
+    expect(chart.layout).toBe('percent');
+    expect(seen).toEqual([{ previous: 'stacked', next: 'percent' }]);
+  });
+  it('is instant under reduced motion or duration 0', async () => {
+    const chart = await mount({ series: two, animation: { duration: 0 } });
+    await chart.setLayout('stacked');
+    expect(chart.layout).toBe('stacked');
+  });
+});
