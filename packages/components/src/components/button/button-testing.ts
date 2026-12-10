@@ -180,3 +180,48 @@ export async function verifyWarButtonToggle(
     passes: first !== null && second !== first && third === first,
   };
 }
+
+export interface WarButtonLoadingFlow {
+  /** `aria-busy` right after the click. */
+  busy: boolean;
+  /** True when a second click during loading did not start another run. */
+  reactivationBlocked: boolean;
+  /** True when the button ended idle with focus on its control. */
+  idle: boolean;
+  focusKept: boolean;
+}
+
+/**
+ * Clicks a button with an async handler and checks the whole flow: it becomes
+ * busy, a second click is ignored while busy, and it returns to idle with
+ * focus where it was.
+ */
+export async function clickWarButtonAndAwaitIdle(
+  button: WarButton,
+  timeoutMs = 2000,
+): Promise<WarButtonLoadingFlow> {
+  await button.updateComplete;
+  const control = button.shadowRoot?.querySelector<HTMLElement>('[part=base]');
+  let clicks = 0;
+  const count = (): void => {
+    clicks += 1;
+  };
+  button.addEventListener('war-activate', count);
+  control?.focus();
+  control?.click();
+  await button.updateComplete;
+  const busy = control?.getAttribute('aria-busy') === 'true';
+  const before = clicks;
+  control?.click();
+  await button.updateComplete;
+  const reactivationBlocked = busy && clicks === before;
+  await waitForButtonIdle(button, timeoutMs);
+  button.removeEventListener('war-activate', count);
+  const focusKept = button.shadowRoot?.activeElement === control;
+  return {
+    busy,
+    reactivationBlocked,
+    idle: !getButtonState(button).busy,
+    focusKept,
+  };
+}
