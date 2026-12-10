@@ -13,6 +13,7 @@ import type {
   WarGaugePreset,
   WarGaugeRange,
   WarGaugeRangeDetail,
+  WarGaugeRenderer,
   WarGaugeRing,
   WarGaugeScale,
   WarGaugeSize,
@@ -162,6 +163,7 @@ type NativeElement = HTMLElement & {
   describeRanges?: boolean;
   tableView?: boolean;
   tableToggle?: boolean;
+  renderer?: WarGaugeRenderer;
   touchHitSlop?: number;
   color?: WarGaugeColor;
   theme?: WarGaugeTheme;
@@ -313,6 +315,7 @@ export interface WarGaugeProps extends Omit<
   | 'describeRanges'
   | 'tableView'
   | 'tableToggle'
+  | 'renderer'
   | 'touchHitSlop'
   | 'color'
   | 'theme'
@@ -474,6 +477,7 @@ export interface WarGaugeProps extends Omit<
   describeRanges?: boolean;
   tableView?: boolean;
   tableToggle?: boolean;
+  renderer?: WarGaugeRenderer;
   touchHitSlop?: number;
   color?: WarGaugeColor;
   theme?: WarGaugeTheme;
@@ -638,6 +642,7 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       describeRanges,
       tableView,
       tableToggle,
+      renderer,
       touchHitSlop,
       color,
       theme,
@@ -825,6 +830,7 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       if (describeRanges !== undefined) node.describeRanges = describeRanges;
       if (tableView !== undefined) node.tableView = tableView;
       if (tableToggle !== undefined) node.tableToggle = tableToggle;
+      if (renderer !== undefined) node.renderer = renderer;
       if (touchHitSlop !== undefined) node.touchHitSlop = touchHitSlop;
       if (color !== undefined) node.color = color;
       if (theme !== undefined) node.theme = theme;

@@ -14,6 +14,7 @@ import type {
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
+  WarBarChartCoerce,
   WarBarChartColorRule,
   WarBarChartCombo,
   WarBarChartContextMenu,
@@ -122,7 +123,8 @@ type NativeElement = HTMLElement & {
   filter?: ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
   aggregate?: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
   nullPolicy?: 'gap' | 'zero' | 'drop';
-  invalidValueMode?: 'gap' | 'zero' | 'throw';
+  invalidValueMode?: 'gap' | 'zero' | 'drop' | 'throw';
+  coerce?: WarBarChartCoerce | undefined;
   sort?: WarBarChartSort | undefined;
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
@@ -275,6 +277,7 @@ export interface WarBarChartProps extends Omit<
   | 'aggregate'
   | 'nullPolicy'
   | 'invalidValueMode'
+  | 'coerce'
   | 'sort'
   | 'topN'
   | 'normalizeTo'
@@ -482,7 +485,8 @@ export interface WarBarChartProps extends Omit<
   filter?: ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
   aggregate?: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
   nullPolicy?: 'gap' | 'zero' | 'drop';
-  invalidValueMode?: 'gap' | 'zero' | 'throw';
+  invalidValueMode?: 'gap' | 'zero' | 'drop' | 'throw';
+  coerce?: WarBarChartCoerce | undefined;
   sort?: WarBarChartSort | undefined;
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
@@ -681,6 +685,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       aggregate,
       nullPolicy,
       invalidValueMode,
+      coerce,
       sort,
       topN,
       normalizeTo,
@@ -876,6 +881,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (nullPolicy !== undefined) node.nullPolicy = nullPolicy;
       if (invalidValueMode !== undefined)
         node.invalidValueMode = invalidValueMode;
+      if (coerce !== undefined) node.coerce = coerce;
       if (sort !== undefined) node.sort = sort;
       if (topN !== undefined) node.topN = topN;
       if (normalizeTo !== undefined) node.normalizeTo = normalizeTo;

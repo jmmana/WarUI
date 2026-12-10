@@ -6,3 +6,14 @@ export {
   type WarAppBarState,
   type WarAppBarUser,
 } from './war-app-bar.js';
+export {
+  createAppBarController,
+  type WarAppBarController,
+  type WarAppBarControllerOptions,
+  type WarAppBarControllerState,
+} from './app-bar-controller.js';
+export {
+  appBarProviderValues,
+  type WarAppBarProviderValues,
+} from './app-bar-config.js';
+export { createAppBarDriver, type WarAppBarDriver } from './app-bar-testing.js';

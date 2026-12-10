@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/grid/war-grid';
 import type {
+  WarGridAccessOptions,
   WarGridActiveCellChangeDetail,
   WarGridApi,
   WarGridCellClickDetail,
@@ -98,6 +99,7 @@ type NativeElement = HTMLElement & {
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  access?: WarGridAccessOptions | undefined;
   formulas?: boolean | WarGridFormulaOptions | undefined;
   pivot?: WarGridPivotOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
@@ -150,6 +152,7 @@ export interface WarGridProps extends Omit<
   | 'caption'
   | 'description'
   | 'announce'
+  | 'access'
   | 'formulas'
   | 'pivot'
   | 'spreadsheet'
@@ -224,6 +227,7 @@ export interface WarGridProps extends Omit<
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  access?: WarGridAccessOptions | undefined;
   formulas?: boolean | WarGridFormulaOptions | undefined;
   pivot?: WarGridPivotOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
@@ -330,6 +334,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     caption,
     description,
     announce,
+    access,
     formulas,
     pivot,
     spreadsheet,
@@ -414,6 +419,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (caption !== undefined) node.caption = caption;
     if (description !== undefined) node.description = description;
     if (announce !== undefined) node.announce = announce;
+    if (access !== undefined) node.access = access;
     if (formulas !== undefined) node.formulas = formulas;
     if (pivot !== undefined) node.pivot = pivot;
     if (spreadsheet !== undefined) node.spreadsheet = spreadsheet;

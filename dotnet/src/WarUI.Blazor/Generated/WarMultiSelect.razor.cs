@@ -12,6 +12,7 @@ public sealed record WarMultiSelectCreateDetail([property: JsonPropertyName("val
 public sealed record WarMultiSelectVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
 public sealed record WarMultiSelectInputDetail([property: JsonPropertyName("text")] string Text);
 public sealed record WarMultiSelectLimitDetail([property: JsonPropertyName("kind")] string Kind, [property: JsonPropertyName("limit")] double Limit);
+public sealed record WarMultiSelectReorderDetail([property: JsonPropertyName("from")] double From, [property: JsonPropertyName("to")] double To);
 
 public partial class WarMultiSelect : IAsyncDisposable
 {
@@ -56,6 +57,23 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public string? LoadingText { get; set; }
     [Parameter] public string? ErrorText { get; set; }
+    [Parameter] public JsonElement? MaxTagCount { get; set; }
+    [Parameter] public string? OverflowText { get; set; }
+    [Parameter] public string? TagOverflow { get; set; }
+    [Parameter] public string? TagVariant { get; set; }
+    [Parameter] public string? TagSize { get; set; }
+    [Parameter] public string? TagShape { get; set; }
+    [Parameter] public string? TagColor { get; set; }
+    [Parameter] public string? DisplayMode { get; set; }
+    [Parameter] public string? CountText { get; set; }
+    [Parameter] public JsonElement? LockedValues { get; set; }
+    [Parameter] public string? LockedField { get; set; }
+    [Parameter] public JsonElement? TagTemplate { get; set; }
+    [Parameter] public JsonElement? TagColorOf { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public bool? CollapsibleGroups { get; set; }
+    [Parameter] public bool? GroupCount { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public EventCallback<WarMultiSelectCreateDetail> OnCreate { get; set; }
     [Parameter] public EventCallback<WarMultiSelectVirtualRangeDetail> OnVirtualRange { get; set; }
@@ -64,6 +82,10 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarMultiSelectLimitDetail> OnLimit { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTagRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTagClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnClear { get; set; }
+    [Parameter] public EventCallback<WarMultiSelectReorderDetail> OnReorder { get; set; }
 
     [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
@@ -98,6 +120,19 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["debounce"] = Debounce,
         ["loading-text"] = LoadingText,
         ["error-text"] = ErrorText,
+        ["overflow-text"] = OverflowText,
+        ["tag-overflow"] = TagOverflow,
+        ["tag-variant"] = TagVariant,
+        ["tag-size"] = TagSize,
+        ["tag-shape"] = TagShape,
+        ["tag-color"] = TagColor,
+        ["display-mode"] = DisplayMode,
+        ["count-text"] = CountText,
+        ["locked-field"] = LockedField,
+        ["clearable"] = Clearable,
+        ["reorderable"] = Reorderable,
+        ["collapsible-groups"] = CollapsibleGroups,
+        ["group-count"] = GroupCount,
         ["locale"] = Locale,
     };
 
@@ -116,6 +151,10 @@ public partial class WarMultiSelect : IAsyncDisposable
                 ["war-limit"] = nameof(ReceiveOnLimit),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-close"] = nameof(ReceiveOnClose),
+                ["war-tag-remove"] = nameof(ReceiveOnTagRemove),
+                ["war-tag-click"] = nameof(ReceiveOnTagClick),
+                ["war-clear"] = nameof(ReceiveOnClear),
+                ["war-reorder"] = nameof(ReceiveOnReorder),
             });
         }
 
@@ -157,6 +196,23 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["debounce"] = Debounce,
             ["loadingText"] = LoadingText,
             ["errorText"] = ErrorText,
+            ["maxTagCount"] = MaxTagCount,
+            ["overflowText"] = OverflowText,
+            ["tagOverflow"] = TagOverflow,
+            ["tagVariant"] = TagVariant,
+            ["tagSize"] = TagSize,
+            ["tagShape"] = TagShape,
+            ["tagColor"] = TagColor,
+            ["displayMode"] = DisplayMode,
+            ["countText"] = CountText,
+            ["lockedValues"] = LockedValues,
+            ["lockedField"] = LockedField,
+            ["tagTemplate"] = TagTemplate,
+            ["tagColorOf"] = TagColorOf,
+            ["clearable"] = Clearable,
+            ["reorderable"] = Reorderable,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["groupCount"] = GroupCount,
             ["locale"] = Locale,
         });
     }
@@ -208,6 +264,30 @@ public partial class WarMultiSelect : IAsyncDisposable
     public async Task ReceiveOnClose(JsonElement detail)
     {
         await OnClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTagRemove(JsonElement detail)
+    {
+        await OnTagRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTagClick(JsonElement detail)
+    {
+        await OnTagClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnClear(JsonElement detail)
+    {
+        await OnClear.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReorder(WarMultiSelectReorderDetail detail)
+    {
+        await OnReorder.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -38,6 +38,14 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Input group')).toContainText('warui.dev');
     });
 
+    test('raises the scatter chart point click in C#', async ({ page }) => {
+      await expect(model(page, 'Scatter chart')).toHaveText('none');
+      await section(page, 'Scatter chart')
+        .locator('.mark[data-key="Bo"]')
+        .click();
+      await expect(model(page, 'Scatter chart')).toHaveText('Bo');
+    });
+
     test('binds the lightbox and the tour', async ({ page }) => {
       for (const [name, trigger] of [
         ['Lightbox', 'View photo'],

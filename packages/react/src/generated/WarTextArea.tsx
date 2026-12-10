@@ -918,6 +918,7 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaError'
   | 'onTextAreaRetry'
   | 'onTextAreaContainerResize'
+  | 'onValueChange'
   | 'labelContent'
   | 'tooltipContent'
   | 'emptyContent'
@@ -1620,6 +1621,8 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaError?: (event: CustomEvent<unknown>) => void;
   onTextAreaRetry?: (event: CustomEvent<unknown>) => void;
   onTextAreaContainerResize?: (event: CustomEvent<unknown>) => void;
+  /** Called with the new text on every edit, for controlled forms. */
+  onValueChange?: (value: string) => void;
   labelContent?: ReactNode;
   tooltipContent?: ReactNode;
   emptyContent?: ReactNode;
@@ -1912,6 +1915,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaError,
       onTextAreaRetry,
       onTextAreaContainerResize,
+      onValueChange,
       labelContent,
       tooltipContent,
       emptyContent,
@@ -2534,7 +2538,13 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         'war-text-area-container-resize',
         handleonTextAreaContainerResize,
       );
+      const handleValueChange = (event: Event) => {
+        const detail = (event as CustomEvent<{ value?: string }>).detail;
+        onValueChange?.(detail?.value ?? node.value ?? '');
+      };
+      node.addEventListener('war-change', handleValueChange);
       return () => {
+        node.removeEventListener('war-change', handleValueChange);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
         node.removeEventListener('war-text-area-copy', handleonTextAreaCopy);

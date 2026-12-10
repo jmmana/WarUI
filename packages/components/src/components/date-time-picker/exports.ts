@@ -39,3 +39,23 @@ export type {
 export type { WarDateTimePickerCalendarContext } from './calendar-context.js';
 export { missingMessages } from './strings.js';
 export { resolveExpression } from './presets.js';
+export * as dateTimeZones from './zones.js';
+export type {
+  WarDateTimePickerValueMode,
+  WarDateTimePickerGapPolicy,
+  WarDateTimePickerOverlapPolicy,
+  WarDateTimePickerZoneFallback,
+  WarDateTimePickerZoneProvider,
+} from './zones.js';
+export { warDateTimeEventNames, EventHub } from './api.js';
+export type {
+  WarDateTimeEventBase,
+  WarDateTimeEventName,
+  WarDateTimeHandler,
+  ValidationResult,
+} from './api.js';
+export type {
+  WarDateTimePickerOffsetLabelFormat,
+  WarDateTimePickerZoneMessageKey,
+} from './war-date-time-picker.js';
+export type { WarDateTimePickerStepRounding } from './time-view.js';

@@ -8,6 +8,16 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarAccordionAutoExpand,
+  WarAccordionFilterCombine,
+  WarAccordionFilterPredicate,
+  WarAccordionGuard,
+  WarAccordionItem,
+  WarAccordionMatchMode,
+  WarAccordionPersistence,
+  WarAccordionSearchScope,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   expandMode?: 'single' | 'multiple';
@@ -25,6 +35,51 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  childrenField?: string;
+  hashSync?: boolean;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
+  searchable?: boolean;
+  searchQuery?: string;
+  searchPlaceholder?: string;
+  searchScope?: WarAccordionSearchScope;
+  searchContentSelector?: string;
+  searchTextExtractor?: (
+    item: WarAccordionItem,
+    scope: 'header' | 'content',
+  ) => string | undefined;
+  highlightMatches?: boolean;
+  highlightClass?: string;
+  highlightTag?: string;
+  activeHighlightClass?: string;
+  autoExpandMatches?: WarAccordionAutoExpand;
+  restoreExpandedOnClear?: boolean;
+  maxAutoExpanded?: number;
+  caseSensitive?: boolean;
+  ignoreDiacritics?: boolean;
+  wholeWord?: boolean;
+  matchMode?: WarAccordionMatchMode;
+  searchDebounce?: number;
+  minSearchLength?: number;
+  locale?: string;
+  announceResults?: boolean;
+  noResultsText?: string;
+  resultSummaryTemplate?: (counts: {
+    visible: number;
+    total: number;
+    matches: number;
+  }) => string | undefined;
+  matchNavigation?: boolean;
+  wrapMatches?: boolean;
+  activeMatchIndex?: number;
+  filterPredicate?: WarAccordionFilterPredicate | undefined;
+  filterCombine?: WarAccordionFilterCombine;
+  matchCount?: number;
+  visibleCount?: number;
 };
 
 @Component({
@@ -66,6 +121,57 @@ export class WarAccordionList {
   readonly footerField = input<string>();
   readonly expandedField = input<string>();
   readonly emptyText = input<string>();
+  readonly childrenField = input<string>();
+  readonly hashSync = input<boolean>();
+  readonly persistKey = input<string>();
+  readonly persistStorage = input<'local' | 'session'>();
+  readonly persistence = input<WarAccordionPersistence | undefined>();
+  readonly guard = input<WarAccordionGuard | undefined>();
+  readonly loading = input<boolean>();
+  readonly skeletonCount = input<number>();
+  readonly searchable = input<boolean>();
+  readonly searchQuery = input<string>();
+  readonly searchPlaceholder = input<string>();
+  readonly searchScope = input<WarAccordionSearchScope>();
+  readonly searchContentSelector = input<string>();
+  readonly searchTextExtractor =
+    input<
+      (
+        item: WarAccordionItem,
+        scope: 'header' | 'content',
+      ) => string | undefined
+    >();
+  readonly highlightMatches = input<boolean>();
+  readonly highlightClass = input<string>();
+  readonly highlightTag = input<string>();
+  readonly activeHighlightClass = input<string>();
+  readonly autoExpandMatches = input<WarAccordionAutoExpand>();
+  readonly restoreExpandedOnClear = input<boolean>();
+  readonly maxAutoExpanded = input<number>();
+  readonly caseSensitive = input<boolean>();
+  readonly ignoreDiacritics = input<boolean>();
+  readonly wholeWord = input<boolean>();
+  readonly matchMode = input<WarAccordionMatchMode>();
+  readonly searchDebounce = input<number>();
+  readonly minSearchLength = input<number>();
+  readonly locale = input<string>();
+  readonly announceResults = input<boolean>();
+  readonly noResultsText = input<string>();
+  readonly resultSummaryTemplate =
+    input<
+      (counts: {
+        visible: number;
+        total: number;
+        matches: number;
+      }) => string | undefined
+    >();
+  readonly matchNavigation = input<boolean>();
+  readonly wrapMatches = input<boolean>();
+  readonly activeMatchIndex = input<number>();
+  readonly filterPredicate = input<WarAccordionFilterPredicate | undefined>();
+  readonly filterCombine = input<WarAccordionFilterCombine>();
+  readonly matchCount = input<number>();
+  readonly visibleCount = input<number>();
   readonly expandedChange = output<CustomEvent<unknown>>();
   readonly beforeExpand = output<CustomEvent<unknown>>();
   readonly beforeCollapse = output<CustomEvent<unknown>>();
@@ -109,6 +215,97 @@ export class WarAccordionList {
       if (expandedField !== undefined) control.expandedField = expandedField;
       const emptyText = this.emptyText();
       if (emptyText !== undefined) control.emptyText = emptyText;
+      const childrenField = this.childrenField();
+      if (childrenField !== undefined) control.childrenField = childrenField;
+      const hashSync = this.hashSync();
+      if (hashSync !== undefined) control.hashSync = hashSync;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const persistence = this.persistence();
+      if (persistence !== undefined) control.persistence = persistence;
+      const guard = this.guard();
+      if (guard !== undefined) control.guard = guard;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const skeletonCount = this.skeletonCount();
+      if (skeletonCount !== undefined) control.skeletonCount = skeletonCount;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const searchQuery = this.searchQuery();
+      if (searchQuery !== undefined) control.searchQuery = searchQuery;
+      const searchPlaceholder = this.searchPlaceholder();
+      if (searchPlaceholder !== undefined)
+        control.searchPlaceholder = searchPlaceholder;
+      const searchScope = this.searchScope();
+      if (searchScope !== undefined) control.searchScope = searchScope;
+      const searchContentSelector = this.searchContentSelector();
+      if (searchContentSelector !== undefined)
+        control.searchContentSelector = searchContentSelector;
+      const searchTextExtractor = this.searchTextExtractor();
+      if (searchTextExtractor !== undefined)
+        control.searchTextExtractor = searchTextExtractor;
+      const highlightMatches = this.highlightMatches();
+      if (highlightMatches !== undefined)
+        control.highlightMatches = highlightMatches;
+      const highlightClass = this.highlightClass();
+      if (highlightClass !== undefined) control.highlightClass = highlightClass;
+      const highlightTag = this.highlightTag();
+      if (highlightTag !== undefined) control.highlightTag = highlightTag;
+      const activeHighlightClass = this.activeHighlightClass();
+      if (activeHighlightClass !== undefined)
+        control.activeHighlightClass = activeHighlightClass;
+      const autoExpandMatches = this.autoExpandMatches();
+      if (autoExpandMatches !== undefined)
+        control.autoExpandMatches = autoExpandMatches;
+      const restoreExpandedOnClear = this.restoreExpandedOnClear();
+      if (restoreExpandedOnClear !== undefined)
+        control.restoreExpandedOnClear = restoreExpandedOnClear;
+      const maxAutoExpanded = this.maxAutoExpanded();
+      if (maxAutoExpanded !== undefined)
+        control.maxAutoExpanded = maxAutoExpanded;
+      const caseSensitive = this.caseSensitive();
+      if (caseSensitive !== undefined) control.caseSensitive = caseSensitive;
+      const ignoreDiacritics = this.ignoreDiacritics();
+      if (ignoreDiacritics !== undefined)
+        control.ignoreDiacritics = ignoreDiacritics;
+      const wholeWord = this.wholeWord();
+      if (wholeWord !== undefined) control.wholeWord = wholeWord;
+      const matchMode = this.matchMode();
+      if (matchMode !== undefined) control.matchMode = matchMode;
+      const searchDebounce = this.searchDebounce();
+      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
+      const minSearchLength = this.minSearchLength();
+      if (minSearchLength !== undefined)
+        control.minSearchLength = minSearchLength;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const announceResults = this.announceResults();
+      if (announceResults !== undefined)
+        control.announceResults = announceResults;
+      const noResultsText = this.noResultsText();
+      if (noResultsText !== undefined) control.noResultsText = noResultsText;
+      const resultSummaryTemplate = this.resultSummaryTemplate();
+      if (resultSummaryTemplate !== undefined)
+        control.resultSummaryTemplate = resultSummaryTemplate;
+      const matchNavigation = this.matchNavigation();
+      if (matchNavigation !== undefined)
+        control.matchNavigation = matchNavigation;
+      const wrapMatches = this.wrapMatches();
+      if (wrapMatches !== undefined) control.wrapMatches = wrapMatches;
+      const activeMatchIndex = this.activeMatchIndex();
+      if (activeMatchIndex !== undefined)
+        control.activeMatchIndex = activeMatchIndex;
+      const filterPredicate = this.filterPredicate();
+      if (filterPredicate !== undefined)
+        control.filterPredicate = filterPredicate;
+      const filterCombine = this.filterCombine();
+      if (filterCombine !== undefined) control.filterCombine = filterCombine;
+      const matchCount = this.matchCount();
+      if (matchCount !== undefined) control.matchCount = matchCount;
+      const visibleCount = this.visibleCount();
+      if (visibleCount !== undefined) control.visibleCount = visibleCount;
     });
   }
 

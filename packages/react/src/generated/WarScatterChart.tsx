@@ -13,6 +13,7 @@ import type {
   WarChartThreshold,
   WarChartWritingMode,
   WarScatterAnnotation,
+  WarScatterBreak,
   WarScatterReference,
   WarScatterScale,
   WarScatterSeries,
@@ -47,6 +48,12 @@ type NativeElement = HTMLElement & {
   view?: WarScatterView | undefined;
   invertX?: boolean;
   invertY?: boolean;
+  axisBreaks?: WarScatterBreak[];
+  nonce?: string;
+  writingMode?: WarChartWritingMode;
+  textLineHeight?: string;
+  detailStep?: number;
+  breakLabel?: string;
   xTitle?: string;
   yTitle?: string;
   y2Title?: string;
@@ -132,7 +139,6 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
-  writingMode?: WarChartWritingMode;
   lineHeight?: number | undefined;
   lazy?: boolean;
 };
@@ -155,6 +161,12 @@ export interface WarScatterChartProps extends Omit<
   | 'view'
   | 'invertX'
   | 'invertY'
+  | 'axisBreaks'
+  | 'nonce'
+  | 'writingMode'
+  | 'textLineHeight'
+  | 'detailStep'
+  | 'breakLabel'
   | 'xTitle'
   | 'yTitle'
   | 'y2Title'
@@ -232,7 +244,6 @@ export interface WarScatterChartProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
-  | 'writingMode'
   | 'lineHeight'
   | 'lazy'
   | 'onItemClick'
@@ -266,6 +277,12 @@ export interface WarScatterChartProps extends Omit<
   view?: WarScatterView | undefined;
   invertX?: boolean;
   invertY?: boolean;
+  axisBreaks?: WarScatterBreak[];
+  nonce?: string;
+  writingMode?: WarChartWritingMode;
+  textLineHeight?: string;
+  detailStep?: number;
+  breakLabel?: string;
   xTitle?: string;
   yTitle?: string;
   y2Title?: string;
@@ -351,7 +368,6 @@ export interface WarScatterChartProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
-  writingMode?: WarChartWritingMode;
   lineHeight?: number | undefined;
   lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
@@ -389,6 +405,12 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       view,
       invertX,
       invertY,
+      axisBreaks,
+      nonce,
+      writingMode,
+      textLineHeight,
+      detailStep,
+      breakLabel,
       xTitle,
       yTitle,
       y2Title,
@@ -466,7 +488,6 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       patterns,
       gradient,
       exportName,
-      writingMode,
       lineHeight,
       lazy,
       onItemClick,
@@ -510,6 +531,12 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       if (view !== undefined) node.view = view;
       if (invertX !== undefined) node.invertX = invertX;
       if (invertY !== undefined) node.invertY = invertY;
+      if (axisBreaks !== undefined) node.axisBreaks = axisBreaks;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (textLineHeight !== undefined) node.textLineHeight = textLineHeight;
+      if (detailStep !== undefined) node.detailStep = detailStep;
+      if (breakLabel !== undefined) node.breakLabel = breakLabel;
       if (xTitle !== undefined) node.xTitle = xTitle;
       if (yTitle !== undefined) node.yTitle = yTitle;
       if (y2Title !== undefined) node.y2Title = y2Title;
@@ -587,7 +614,6 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
-      if (writingMode !== undefined) node.writingMode = writingMode;
       if (lineHeight !== undefined) node.lineHeight = lineHeight;
       if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {

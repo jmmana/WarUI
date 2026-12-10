@@ -31,6 +31,44 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? FooterField { get; set; }
     [Parameter] public string? ExpandedField { get; set; }
     [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public bool? HashSync { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public string? PersistStorage { get; set; }
+    [Parameter] public JsonElement? Persistence { get; set; }
+    [Parameter] public JsonElement? Guard { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public double? SkeletonCount { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public string? SearchQuery { get; set; }
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public JsonElement? SearchScope { get; set; }
+    [Parameter] public string? SearchContentSelector { get; set; }
+    [Parameter] public JsonElement? SearchTextExtractor { get; set; }
+    [Parameter] public bool? HighlightMatches { get; set; }
+    [Parameter] public string? HighlightClass { get; set; }
+    [Parameter] public string? HighlightTag { get; set; }
+    [Parameter] public string? ActiveHighlightClass { get; set; }
+    [Parameter] public JsonElement? AutoExpandMatches { get; set; }
+    [Parameter] public bool? RestoreExpandedOnClear { get; set; }
+    [Parameter] public double? MaxAutoExpanded { get; set; }
+    [Parameter] public bool? CaseSensitive { get; set; }
+    [Parameter] public bool? IgnoreDiacritics { get; set; }
+    [Parameter] public bool? WholeWord { get; set; }
+    [Parameter] public JsonElement? MatchMode { get; set; }
+    [Parameter] public double? SearchDebounce { get; set; }
+    [Parameter] public double? MinSearchLength { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public bool? AnnounceResults { get; set; }
+    [Parameter] public string? NoResultsText { get; set; }
+    [Parameter] public JsonElement? ResultSummaryTemplate { get; set; }
+    [Parameter] public bool? MatchNavigation { get; set; }
+    [Parameter] public bool? WrapMatches { get; set; }
+    [Parameter] public double? ActiveMatchIndex { get; set; }
+    [Parameter] public JsonElement? FilterPredicate { get; set; }
+    [Parameter] public JsonElement? FilterCombine { get; set; }
+    [Parameter] public double? MatchCount { get; set; }
+    [Parameter] public double? VisibleCount { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExpandedChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeExpand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeCollapse { get; set; }
@@ -53,6 +91,35 @@ public partial class WarAccordionList : IAsyncDisposable
         ["footer-field"] = FooterField,
         ["expanded-field"] = ExpandedField,
         ["empty-text"] = EmptyText,
+        ["children-field"] = ChildrenField,
+        ["hash-sync"] = HashSync,
+        ["persist-key"] = PersistKey,
+        ["persist-storage"] = PersistStorage,
+        ["loading"] = Loading,
+        ["skeleton-count"] = SkeletonCount,
+        ["searchable"] = Searchable,
+        ["search-query"] = SearchQuery,
+        ["search-placeholder"] = SearchPlaceholder,
+        ["search-content-selector"] = SearchContentSelector,
+        ["highlight-matches"] = HighlightMatches,
+        ["highlight-class"] = HighlightClass,
+        ["highlight-tag"] = HighlightTag,
+        ["active-highlight-class"] = ActiveHighlightClass,
+        ["restore-expanded-on-clear"] = RestoreExpandedOnClear,
+        ["max-auto-expanded"] = MaxAutoExpanded,
+        ["case-sensitive"] = CaseSensitive,
+        ["ignore-diacritics"] = IgnoreDiacritics,
+        ["whole-word"] = WholeWord,
+        ["search-debounce"] = SearchDebounce,
+        ["min-search-length"] = MinSearchLength,
+        ["locale"] = Locale,
+        ["announce-results"] = AnnounceResults,
+        ["no-results-text"] = NoResultsText,
+        ["match-navigation"] = MatchNavigation,
+        ["wrap-matches"] = WrapMatches,
+        ["active-match-index"] = ActiveMatchIndex,
+        ["matchCount"] = MatchCount,
+        ["visibleCount"] = VisibleCount,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -89,6 +156,44 @@ public partial class WarAccordionList : IAsyncDisposable
             ["footerField"] = FooterField,
             ["expandedField"] = ExpandedField,
             ["emptyText"] = EmptyText,
+            ["childrenField"] = ChildrenField,
+            ["hashSync"] = HashSync,
+            ["persistKey"] = PersistKey,
+            ["persistStorage"] = PersistStorage,
+            ["persistence"] = Persistence,
+            ["guard"] = Guard,
+            ["loading"] = Loading,
+            ["skeletonCount"] = SkeletonCount,
+            ["searchable"] = Searchable,
+            ["searchQuery"] = SearchQuery,
+            ["searchPlaceholder"] = SearchPlaceholder,
+            ["searchScope"] = SearchScope,
+            ["searchContentSelector"] = SearchContentSelector,
+            ["searchTextExtractor"] = SearchTextExtractor,
+            ["highlightMatches"] = HighlightMatches,
+            ["highlightClass"] = HighlightClass,
+            ["highlightTag"] = HighlightTag,
+            ["activeHighlightClass"] = ActiveHighlightClass,
+            ["autoExpandMatches"] = AutoExpandMatches,
+            ["restoreExpandedOnClear"] = RestoreExpandedOnClear,
+            ["maxAutoExpanded"] = MaxAutoExpanded,
+            ["caseSensitive"] = CaseSensitive,
+            ["ignoreDiacritics"] = IgnoreDiacritics,
+            ["wholeWord"] = WholeWord,
+            ["matchMode"] = MatchMode,
+            ["searchDebounce"] = SearchDebounce,
+            ["minSearchLength"] = MinSearchLength,
+            ["locale"] = Locale,
+            ["announceResults"] = AnnounceResults,
+            ["noResultsText"] = NoResultsText,
+            ["resultSummaryTemplate"] = ResultSummaryTemplate,
+            ["matchNavigation"] = MatchNavigation,
+            ["wrapMatches"] = WrapMatches,
+            ["activeMatchIndex"] = ActiveMatchIndex,
+            ["filterPredicate"] = FilterPredicate,
+            ["filterCombine"] = FilterCombine,
+            ["matchCount"] = MatchCount,
+            ["visibleCount"] = VisibleCount,
         });
     }
 

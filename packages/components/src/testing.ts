@@ -16,3 +16,4 @@ export { warMaskedInputTestUtils } from './components/masked-input/test-utils.js
 export { warSearchBoxTestUtils } from './components/search-box/tooling.js';
 export { warInputGroupTestUtils } from './components/input-group/input-group-model.js';
 export { warTestUtils as warNumericTestUtils } from './components/numeric-text-box/numeric-test-utils.js';
+export { findInnerControl } from './find-inner-control.js';
