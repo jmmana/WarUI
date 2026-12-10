@@ -15,19 +15,22 @@ interface SharedRegion {
   users: number;
 }
 
-const regions = new WeakMap<Document, Map<LiveRegionPoliteness, SharedRegion>>();
+const regions = new WeakMap<
+  Document,
+  Map<LiveRegionPoliteness, SharedRegion>
+>();
 
-const hiddenStyle = [
-  'position:absolute',
-  'inline-size:1px',
-  'block-size:1px',
-  'margin:-1px',
-  'padding:0',
-  'border:0',
-  'overflow:hidden',
-  'clip-path:inset(50%)',
-  'white-space:nowrap',
-].join(';');
+const hiddenStyle: [string, string][] = [
+  ['position', 'absolute'],
+  ['inline-size', '1px'],
+  ['block-size', '1px'],
+  ['margin', '-1px'],
+  ['padding', '0'],
+  ['border', '0'],
+  ['overflow', 'hidden'],
+  ['clip-path', 'inset(50%)'],
+  ['white-space', 'nowrap'],
+];
 
 function acquire(
   document: Document,
@@ -42,10 +45,15 @@ function acquire(
   if (!shared) {
     const element = document.createElement('div');
     element.setAttribute('data-war-live-region', politeness);
-    element.setAttribute('role', politeness === 'assertive' ? 'alert' : 'status');
+    element.setAttribute(
+      'role',
+      politeness === 'assertive' ? 'alert' : 'status',
+    );
     element.setAttribute('aria-live', politeness);
     element.setAttribute('aria-atomic', 'true');
-    element.style.cssText = hiddenStyle;
+    // CSSOM calls stay allowed under a strict `style-src`; `cssText` would not.
+    for (const [name, value] of hiddenStyle)
+      element.style.setProperty(name, value);
     document.body.append(element);
     shared = { element, users: 0 };
     byLevel.set(politeness, shared);

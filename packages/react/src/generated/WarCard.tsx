@@ -19,6 +19,8 @@ type NativeElement = HTMLElement & {
   footer?: string;
   headingLevel?: number;
   label?: string;
+  labelVisible?: boolean;
+  flush?: boolean;
   mediaPosition?: 'top' | 'start' | 'end' | 'bottom';
   mediaRatio?: string;
   mediaDecorative?: boolean;
@@ -243,6 +245,7 @@ type NativeElement = HTMLElement & {
         retry?: string;
       }
     | undefined;
+  value?: string;
 };
 
 export interface WarCardProps extends Omit<
@@ -255,6 +258,8 @@ export interface WarCardProps extends Omit<
   | 'footer'
   | 'headingLevel'
   | 'label'
+  | 'labelVisible'
+  | 'flush'
   | 'mediaPosition'
   | 'mediaRatio'
   | 'mediaDecorative'
@@ -402,6 +407,7 @@ export interface WarCardProps extends Omit<
   | 'deterministic'
   | 'testId'
   | 'testIds'
+  | 'value'
   | 'onExpandChange'
   | 'onActivate'
   | 'onDoubleActivate'
@@ -450,6 +456,8 @@ export interface WarCardProps extends Omit<
   footer?: string;
   headingLevel?: number;
   label?: string;
+  labelVisible?: boolean;
+  flush?: boolean;
   mediaPosition?: 'top' | 'start' | 'end' | 'bottom';
   mediaRatio?: string;
   mediaDecorative?: boolean;
@@ -674,6 +682,7 @@ export interface WarCardProps extends Omit<
         retry?: string;
       }
     | undefined;
+  value?: string;
   onExpandChange?: (event: CustomEvent<{ expanded: boolean }>) => void;
   onActivate?: (
     event: CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>,
@@ -780,6 +789,8 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     footer,
     headingLevel,
     label,
+    labelVisible,
+    flush,
     mediaPosition,
     mediaRatio,
     mediaDecorative,
@@ -927,6 +938,7 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     deterministic,
     testId,
     testIds,
+    value,
     onExpandChange,
     onActivate,
     onDoubleActivate,
@@ -985,6 +997,8 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (footer !== undefined) node.footer = footer;
     if (headingLevel !== undefined) node.headingLevel = headingLevel;
     if (label !== undefined) node.label = label;
+    if (labelVisible !== undefined) node.labelVisible = labelVisible;
+    if (flush !== undefined) node.flush = flush;
     if (mediaPosition !== undefined) node.mediaPosition = mediaPosition;
     if (mediaRatio !== undefined) node.mediaRatio = mediaRatio;
     if (mediaDecorative !== undefined) node.mediaDecorative = mediaDecorative;
@@ -1141,6 +1155,7 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     if (deterministic !== undefined) node.deterministic = deterministic;
     if (testId !== undefined) node.testId = testId;
     if (testIds !== undefined) node.testIds = testIds;
+    if (value !== undefined) node.value = value;
     const handleonExpandChange = (event: Event) => {
       onExpandChange?.(event as CustomEvent<{ expanded: boolean }>);
     };
