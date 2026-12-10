@@ -31,3 +31,30 @@ export {
   type WarComboBoxState,
   type WarComboBoxStateReducer,
 } from './combo-extend.js';
+export { WarComboBoxHarness, type HarnessOption } from './combo-harness.js';
+export {
+  WarComboBoxPage,
+  domDriver,
+  pageObjectCode,
+  selectorsManifest,
+  type PageDriver,
+  type RunnerAdapter,
+  type SelectorStrategy,
+} from './combo-page-object.js';
+export {
+  ComboRecorder,
+  type AssertionStyle,
+  type RecordedStep,
+  type RecorderTarget,
+} from './combo-recorder.js';
+export { AUDIT_STATES, auditCombo, type Violation } from './combo-audit.js';
+export {
+  ADAPTERS,
+  SCENARIOS,
+  runConformance,
+  runScenario,
+  type AdapterDriver,
+  type ConformanceResult,
+  type Scenario,
+  type ScenarioCategory,
+} from './combo-conformance.js';
