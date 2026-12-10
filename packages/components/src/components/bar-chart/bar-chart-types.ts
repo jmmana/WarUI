@@ -101,7 +101,8 @@ export interface WarBarChartCategoryEvent {
 }
 
 export interface WarBarChartValueAxis {
-  type?: 'linear' | 'log';
+  /** `linear`, `log` or a name given to `WarBarChart.registerScale`. */
+  type?: 'linear' | 'log' | (string & {});
   min?: number;
   max?: number;
   /** Extend the domain to round numbers. Default true. */
@@ -278,6 +279,8 @@ export interface WarBarChartTooltip {
   showTotal?: boolean;
   totalLabel?: string;
   showPercent?: boolean;
+  /** Adds the raw value beside the share when values are normalised. */
+  showRaw?: boolean;
   signDisplay?: 'auto' | 'always' | 'exceptZero';
   /** Line through the hovered category. */
   crosshair?: boolean;
@@ -657,4 +660,25 @@ export interface WarBarChartStateOptions {
     subscribe(listener: (state: WarBarChartState) => void): () => void;
   };
   linkSlices?: (keyof WarBarChartState)[];
+}
+
+export interface WarBarChartWaterfall {
+  increaseColor?: string;
+  decreaseColor?: string;
+  totalColor?: string;
+  connectors?: boolean;
+  /** SVG dash pattern of the connectors, such as `4 3`. */
+  connectorDash?: string;
+  /** Field marking a point as a subtotal. Defaults to `isSubtotal`. */
+  subtotalKey?: string;
+  /** Field marking a point as a total. Defaults to `isTotal`. */
+  totalKey?: string;
+}
+
+export interface WarBarChartLimits {
+  maxDataPoints?: number;
+  maxSeries?: number;
+  maxLabelLength?: number;
+  /** Longest tooltip template, in characters. */
+  maxTemplateLength?: number;
 }
