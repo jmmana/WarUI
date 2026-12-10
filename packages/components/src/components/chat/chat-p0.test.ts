@@ -800,13 +800,14 @@ describe('core helpers', () => {
 
 describe('CHAT-A13 integration', () => {
   test('F01 the framework-free logic has no DOM dependency', async () => {
-    const fs = await import('node:fs');
-    const path = await import('node:path');
+    // The package has no Node type definitions, so the module is loaded dynamically.
+    const fsSpecifier = 'node:fs';
+    const fs = (await import(/* @vite-ignore */ fsSpecifier)) as {
+      readFileSync(path: string, encoding: 'utf8'): string;
+    };
+    const dir = `${(import.meta as unknown as { dirname: string }).dirname}/`;
     for (const file of ['chat-core.ts', 'markdown-core.ts']) {
-      const source = fs.readFileSync(
-        path.resolve(import.meta.dirname, file),
-        'utf8',
-      );
+      const source = fs.readFileSync(`${dir}${file}`, 'utf8');
       const code = source
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/\/\/.*$/gm, '');
