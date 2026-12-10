@@ -21,13 +21,26 @@ export {
   type WarToasterQueueOverflow,
 } from './war-toaster.js';
 export {
+  advanceToastTimers,
+  createVirtualClock,
+  flushToasts,
+  runToastQueue,
+  useNativeTimers,
+  waitForToastIdle,
+  type WarToastVirtualClock,
+} from './toast-testing.js';
+export {
   createToaster,
   toast,
   toastFor,
   type WarToastAction,
   type WarToastActionDismiss,
   type WarToastActionDuration,
+  type WarToastClock,
   type WarToastCloseButton,
+  type WarToastTimerEvent,
+  type WarToastTimerEventType,
+  type WarToastTimingStep,
   type WarToastInput,
   type WarToastApi,
   type WarToastClose,

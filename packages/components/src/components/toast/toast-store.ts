@@ -63,7 +63,10 @@ function normalizeType(value: unknown): WarToastType {
   if (found) return found;
   if (!warnedTypes.has(key || typeof value)) {
     warnedTypes.add(key || typeof value);
-    devWarn('war-toaster', `Unknown toast type "${key || typeof value}"; using "neutral".`);
+    devWarn(
+      'war-toaster',
+      `Unknown toast type "${key || typeof value}"; using "neutral".`,
+    );
   }
   return 'neutral';
 }
@@ -248,7 +251,49 @@ export interface WarToastPromiseOptions extends WarToastOptions {
   cancelLabel?: string;
 }
 
+/** Timer source for a toaster; swap it for a virtual one in tests. */
+export interface WarToastClock {
+  now(): number;
+  setTimeout(run: () => void, ms: number): ReturnType<typeof setTimeout>;
+  clearTimeout(handle: ReturnType<typeof setTimeout> | undefined): void;
+  requestAnimationFrame?(run: (time: number) => void): number;
+}
+
+export type WarToastTimerEventType =
+  'start' | 'pause' | 'resume' | 'reset' | 'timeout';
+
+export interface WarToastTimerEvent {
+  type: WarToastTimerEventType;
+  id: string;
+  remaining: number;
+  at: number;
+}
+
+/** One step of the duration pipeline, recorded when `debugTiming` is on. */
+export interface WarToastTimingStep {
+  step:
+    | 'requested'
+    | 'type'
+    | 'reading'
+    | 'action'
+    | 'scale'
+    | 'reduced'
+    | 'clamp'
+    | 'final';
+  value: number;
+}
+
 export interface WarToasterConfig {
+  /** Injectable timers. Defaults to the global ones. */
+  clock?: WarToastClock;
+  /** Called for every timer start, pause, resume, reset and timeout. */
+  onTimer?: (event: WarToastTimerEvent) => void;
+  /** Record the duration pipeline of each toast for `getTimingTrace()`. */
+  debugTiming: boolean;
+  /** `auto` follows prefers-reduced-motion. */
+  reducedMotion: 'auto' | 'always' | 'never';
+  /** Multiplies finite durations while reduced motion is active. */
+  reducedMotionDurationMultiplier: number;
   defaultDuration: number;
   durationByType: Partial<Record<WarToastType, number>>;
   maxVisible: number;
@@ -326,6 +371,9 @@ const defaults: WarToasterConfig = {
   maxQueued: Infinity,
   maxMessageLength: 0,
   normalizeText: true,
+  debugTiming: false,
+  reducedMotion: 'never',
+  reducedMotionDurationMultiplier: 1,
 };
 
 // Bidi embeddings/overrides/isolates, zero-width and other invisible format characters.
@@ -346,6 +394,12 @@ export function cleanToastText(
   }
   return result;
 }
+
+const systemClock: WarToastClock = {
+  now: () => Date.now(),
+  setTimeout: (run, ms) => setTimeout(run, ms),
+  clearTimeout: (handle) => clearTimeout(handle),
+};
 
 const instances = new Map<string, ToasterStore>();
 let sequence = 0;
@@ -374,6 +428,42 @@ class ToasterStore {
     config: Partial<WarToasterConfig>,
   ) {
     this.config = { ...defaults, ...config };
+  }
+
+  private traces = new Map<string, WarToastTimingStep[]>();
+  private lastTrace: WarToastTimingStep[] = [];
+
+  get clock(): WarToastClock {
+    return this.config.clock ?? systemClock;
+  }
+
+  /** True when reduced motion is forced or the user prefers it. */
+  isReducedMotion(): boolean {
+    const mode = this.config.reducedMotion;
+    if (mode === 'always') return true;
+    if (mode === 'never') return false;
+    return (
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  /** Duration pipeline of a toast; empty unless `debugTiming` is on. */
+  getTimingTrace(id: string): readonly WarToastTimingStep[] {
+    return this.traces.get(id) ?? [];
+  }
+
+  private motionDelay(ms: number): number {
+    return this.isReducedMotion() ? 0 : ms;
+  }
+
+  private timer(type: WarToastTimerEventType, item: Item): void {
+    this.config.onTimer?.({
+      type,
+      id: item.snapshot.id,
+      remaining: item.remaining,
+      at: this.clock.now(),
+    });
   }
 
   configure(config: Partial<WarToasterConfig>): void {
@@ -464,12 +554,13 @@ class ToasterStore {
       priority: options.priority ?? 0,
       count: 1,
     });
+    if (this.config.debugTiming) this.traces.set(id, this.lastTrace);
     const item: Item = {
       snapshot,
       options,
       resolve,
       order: ++this.order,
-      createdAt: Date.now(),
+      createdAt: this.clock.now(),
       startedAt: 0,
       remaining: snapshot.duration,
       paused: new Set(this.pausedAll),
@@ -516,7 +607,7 @@ class ToasterStore {
       item.snapshot.state === 'queued' &&
       Number.isFinite(item.remaining)
     )
-      item.expiry = setTimeout(() => {
+      item.expiry = this.clock.setTimeout(() => {
         if (item.snapshot.state === 'queued')
           this.remove(key, { reason: 'timeout' });
       }, item.remaining);
@@ -647,6 +738,7 @@ class ToasterStore {
       item.paused.add(source);
       if (item.snapshot.state !== 'visible') continue;
       this.stopTimer(item);
+      this.timer('pause', item);
       this.move(item, 'paused', 'paused');
     }
   }
@@ -657,7 +749,7 @@ class ToasterStore {
       item.paused.delete(source);
       if (item.paused.size || item.snapshot.state !== 'paused') continue;
       this.move(item, 'visible', 'resumed');
-      this.startTimer(item);
+      this.startTimer(item, 'resume');
     }
   }
 
@@ -698,7 +790,7 @@ class ToasterStore {
     if (!item) return undefined;
     return item.timer === undefined
       ? item.remaining
-      : Math.max(0, item.remaining - (Date.now() - item.startedAt));
+      : Math.max(0, item.remaining - (this.clock.now() - item.startedAt));
   }
 
   getState(id: string): WarToastState | undefined {
@@ -853,9 +945,15 @@ class ToasterStore {
   ): number {
     const { duration } = options;
     const { readingSpeed, actionDuration, durationScale } = this.config;
+    const trace: WarToastTimingStep[] = [];
+    const note = (step: WarToastTimingStep['step'], value: number) => {
+      if (this.config.debugTiming) trace.push({ step, value });
+    };
+    note('requested', duration ?? Number.NaN);
     let fallback =
       this.config.durationByType[type] ??
       (type === 'loading' ? Infinity : this.config.defaultDuration);
+    note('type', fallback);
     if (readingSpeed > 0) {
       const text = [message, options.description]
         .map((part) =>
@@ -864,10 +962,12 @@ class ToasterStore {
         .join(' ');
       const words = text.split(/\s+/).filter(Boolean).length;
       fallback += Math.round((words * 60000) / readingSpeed);
+      note('reading', fallback);
     }
     if (options.action || options.actions?.length || options.input) {
       if (actionDuration === 'persistent') fallback = Infinity;
       if (actionDuration === 'extend') fallback += 5000;
+      note('action', fallback);
     }
     let value = duration ?? fallback;
     if (Number.isNaN(value) || value < 0) {
@@ -877,14 +977,23 @@ class ToasterStore {
     if (value === 0 || !Number.isFinite(value)) return Infinity;
     const { minDuration, maxDuration } = this.config;
     value *= durationScale > 0 ? durationScale : 1;
+    note('scale', value);
+    const slower = this.config.reducedMotionDurationMultiplier;
+    if (slower > 0 && slower !== 1 && this.isReducedMotion()) {
+      value *= slower;
+      note('reduced', value);
+    }
     if (minDuration > 0) value = Math.max(value, minDuration);
     if (maxDuration > 0) value = Math.min(value, maxDuration);
+    note('clamp', value);
+    note('final', Math.round(value));
+    this.lastTrace = trace;
     return Math.round(value);
   }
 
   private duplicateOf(options: WarToastOptions): Item | undefined {
     if (!options.dedupeKey) return undefined;
-    const since = Date.now() - this.config.dedupeWindow;
+    const since = this.clock.now() - this.config.dedupeWindow;
     return [...this.items.values()].find(
       (item) =>
         item.options.dedupeKey === options.dedupeKey &&
@@ -895,7 +1004,7 @@ class ToasterStore {
 
   private upsert(item: Item, patch: WarToastPatch): void {
     if (item.snapshot.state === 'exiting') {
-      clearTimeout(item.phase);
+      this.clock.clearTimeout(item.phase);
       item.close = undefined;
       this.move(item, 'visible', 'visible');
     }
@@ -955,16 +1064,16 @@ class ToasterStore {
     const go = () => {
       if (this.items.get(item.snapshot.id) !== item) return;
       if (item.expiry !== undefined) {
-        clearTimeout(item.expiry);
+        this.clock.clearTimeout(item.expiry);
         item.expiry = undefined;
         item.remaining = Math.max(
           0,
-          item.remaining - (Date.now() - item.createdAt),
+          item.remaining - (this.clock.now() - item.createdAt),
         );
       }
       this.move(item, 'entering', 'entering');
       item.options.onEnter?.(this.event('entering', item, 'queued'));
-      this.after(item, this.config.enterDuration, () => {
+      this.after(item, this.motionDelay(this.config.enterDuration), () => {
         this.move(item, 'visible', 'visible');
         item.options.onVisible?.(this.event('visible', item, 'entering'));
         if (item.paused.size) this.move(item, 'paused', 'paused');
@@ -996,14 +1105,17 @@ class ToasterStore {
     const finish = (value: T | undefined) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timeout);
+      this.clock.clearTimeout(timeout);
       done(value, vetoed);
     };
     const fail = (error: unknown) => {
       devWarn('war-toast', `a hook failed (${String(error)}); continuing.`);
       finish(undefined);
     };
-    const timeout = setTimeout(() => fail('timeout'), this.config.hookTimeout);
+    const timeout = this.clock.setTimeout(
+      () => fail('timeout'),
+      this.config.hookTimeout,
+    );
     try {
       const result = hook({
         toast: item.snapshot,
@@ -1020,29 +1132,31 @@ class ToasterStore {
   }
 
   private after(item: Item, delay: number, run: () => void): void {
-    clearTimeout(item.phase);
+    this.clock.clearTimeout(item.phase);
     if (delay <= 0) run();
-    else item.phase = setTimeout(run, delay);
+    else item.phase = this.clock.setTimeout(run, delay);
   }
 
-  private startTimer(item: Item): void {
+  private startTimer(item: Item, kind: WarToastTimerEventType = 'start'): void {
     this.stopTimer(item);
     if (!Number.isFinite(item.remaining)) return;
-    item.startedAt = Date.now();
-    item.timer = setTimeout(() => {
+    item.startedAt = this.clock.now();
+    this.timer(kind, item);
+    item.timer = this.clock.setTimeout(() => {
       item.timer = undefined;
       item.remaining = 0;
+      this.timer('timeout', item);
       this.dismiss(item.snapshot.id, { reason: 'timeout' });
     }, item.remaining);
   }
 
   private stopTimer(item: Item): void {
     if (item.timer === undefined) return;
-    clearTimeout(item.timer);
+    this.clock.clearTimeout(item.timer);
     item.timer = undefined;
     item.remaining = Math.max(
       0,
-      item.remaining - (Date.now() - item.startedAt),
+      item.remaining - (this.clock.now() - item.startedAt),
     );
   }
 
@@ -1050,7 +1164,7 @@ class ToasterStore {
     const running = item.snapshot.state === 'visible';
     this.stopTimer(item);
     item.remaining = item.snapshot.duration;
-    if (running) this.startTimer(item);
+    if (running) this.startTimer(item, 'reset');
   }
 
   private exit(item: Item, close: WarToastClose): void {
@@ -1060,17 +1174,18 @@ class ToasterStore {
     const from = item.snapshot.state;
     this.move(item, 'exiting', 'exiting', close.reason);
     item.options.onExit?.(this.event('exiting', item, from));
-    this.after(item, this.config.exitDuration, () =>
+    this.after(item, this.motionDelay(this.config.exitDuration), () =>
       this.destroyItem(item, close),
     );
   }
 
   private destroyItem(item: Item, close: WarToastClose): void {
     this.stopTimer(item);
-    clearTimeout(item.phase);
-    clearTimeout(item.expiry);
+    this.clock.clearTimeout(item.phase);
+    this.clock.clearTimeout(item.expiry);
     const from = item.snapshot.state;
     this.items.delete(item.snapshot.id);
+    this.traces.delete(item.snapshot.id);
     this.move(item, 'removed', 'removed', close.reason);
     item.options.onRemoved?.(this.event('removed', item, from));
     item.resolve(close);
@@ -1101,7 +1216,7 @@ class ToasterStore {
       from,
       to: item.snapshot.state,
       reason: item.close?.reason,
-      timestamp: Date.now(),
+      timestamp: this.clock.now(),
       snapshot: item.snapshot,
       ...extra,
     };
