@@ -86,7 +86,18 @@ type NativeElement = HTMLElement & {
   publishOffsets?: boolean;
   unstyled?: boolean;
   hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
   testId?: string;
+  velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
+  scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
 
@@ -148,7 +159,18 @@ export interface WarDrawerProps extends Omit<
   | 'publishOffsets'
   | 'unstyled'
   | 'hash'
+  | 'closeOnBack'
+  | 'keyboardAware'
+  | 'directionSource'
+  | 'directionSelector'
+  | 'a11yWarnings'
   | 'testId'
+  | 'velocitySettle'
+  | 'mountStrategy'
+  | 'loadContent'
+  | 'fallback'
+  | 'contentState'
+  | 'scrolledToEnd'
   | 'bodyScroll'
   | 'onContentReady'
   | 'onContentDestroyed'
@@ -166,6 +188,11 @@ export interface WarDrawerProps extends Omit<
   | 'onSwipeStart'
   | 'onSwipeMove'
   | 'onSwipeEnd'
+  | 'onScrollEnd'
+  | 'onContentLoaded'
+  | 'onContentError'
+  | 'onHydrated'
+  | 'onSettle'
   | 'onSwipeCancel'
   | 'headerContent'
   | 'headerActionsContent'
@@ -227,7 +254,18 @@ export interface WarDrawerProps extends Omit<
   publishOffsets?: boolean;
   unstyled?: boolean;
   hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
   testId?: string;
+  velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
+  scrolledToEnd?: boolean;
   bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -245,6 +283,13 @@ export interface WarDrawerProps extends Omit<
   onSwipeStart?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
   onSwipeMove?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
   onSwipeEnd?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  onScrollEnd?: (event: CustomEvent<{ scrollTop: number }>) => void;
+  onContentLoaded?: (event: CustomEvent<object>) => void;
+  onContentError?: (event: CustomEvent<{ message: string }>) => void;
+  onHydrated?: (event: CustomEvent<{ open: boolean }>) => void;
+  onSettle?: (
+    event: CustomEvent<{ duration: number; velocity: number }>,
+  ) => void;
   onSwipeCancel?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
   headerContent?: ReactNode;
   headerActionsContent?: ReactNode;
@@ -310,7 +355,18 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       publishOffsets,
       unstyled,
       hash,
+      closeOnBack,
+      keyboardAware,
+      directionSource,
+      directionSelector,
+      a11yWarnings,
       testId,
+      velocitySettle,
+      mountStrategy,
+      loadContent,
+      fallback,
+      contentState,
+      scrolledToEnd,
       bodyScroll,
       onContentReady,
       onContentDestroyed,
@@ -328,6 +384,11 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       onSwipeStart,
       onSwipeMove,
       onSwipeEnd,
+      onScrollEnd,
+      onContentLoaded,
+      onContentError,
+      onHydrated,
+      onSettle,
       onSwipeCancel,
       headerContent,
       headerActionsContent,
@@ -402,7 +463,19 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (publishOffsets !== undefined) node.publishOffsets = publishOffsets;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (hash !== undefined) node.hash = hash;
+      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
+      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
+      if (directionSource !== undefined) node.directionSource = directionSource;
+      if (directionSelector !== undefined)
+        node.directionSelector = directionSelector;
+      if (a11yWarnings !== undefined) node.a11yWarnings = a11yWarnings;
       if (testId !== undefined) node.testId = testId;
+      if (velocitySettle !== undefined) node.velocitySettle = velocitySettle;
+      if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
+      if (loadContent !== undefined) node.loadContent = loadContent;
+      if (fallback !== undefined) node.fallback = fallback;
+      if (contentState !== undefined) node.contentState = contentState;
+      if (scrolledToEnd !== undefined) node.scrolledToEnd = scrolledToEnd;
       if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
         onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);
@@ -468,6 +541,28 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         onSwipeEnd?.(event as CustomEvent<WarDrawerSwipeDetail>);
       };
       node.addEventListener('war-swipe-end', handleonSwipeEnd);
+      const handleonScrollEnd = (event: Event) => {
+        onScrollEnd?.(event as CustomEvent<{ scrollTop: number }>);
+      };
+      node.addEventListener('war-scroll-end', handleonScrollEnd);
+      const handleonContentLoaded = (event: Event) => {
+        onContentLoaded?.(event as CustomEvent<object>);
+      };
+      node.addEventListener('war-content-loaded', handleonContentLoaded);
+      const handleonContentError = (event: Event) => {
+        onContentError?.(event as CustomEvent<{ message: string }>);
+      };
+      node.addEventListener('war-content-error', handleonContentError);
+      const handleonHydrated = (event: Event) => {
+        onHydrated?.(event as CustomEvent<{ open: boolean }>);
+      };
+      node.addEventListener('war-hydrated', handleonHydrated);
+      const handleonSettle = (event: Event) => {
+        onSettle?.(
+          event as CustomEvent<{ duration: number; velocity: number }>,
+        );
+      };
+      node.addEventListener('war-settle', handleonSettle);
       const handleonSwipeCancel = (event: Event) => {
         onSwipeCancel?.(event as CustomEvent<WarDrawerSwipeDetail>);
       };
@@ -492,6 +587,11 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         node.removeEventListener('war-swipe-start', handleonSwipeStart);
         node.removeEventListener('war-swipe-move', handleonSwipeMove);
         node.removeEventListener('war-swipe-end', handleonSwipeEnd);
+        node.removeEventListener('war-scroll-end', handleonScrollEnd);
+        node.removeEventListener('war-content-loaded', handleonContentLoaded);
+        node.removeEventListener('war-content-error', handleonContentError);
+        node.removeEventListener('war-hydrated', handleonHydrated);
+        node.removeEventListener('war-settle', handleonSettle);
         node.removeEventListener('war-swipe-cancel', handleonSwipeCancel);
       };
     });
