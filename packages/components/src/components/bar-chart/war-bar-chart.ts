@@ -1643,6 +1643,59 @@ export class WarBarChart extends WarElement {
   getPlotArea() {
     return { ...this.plotBox };
   }
+  private domainOverride: [number, number] | undefined;
+  private domainNow: [number, number] = [0, 0];
+  private domainTicks: number[] = [];
+  private domainReported = '';
+  /** Domain, ticks and pixel range of a value axis (`value` is the only id). */
+  getValueScale(axisId = 'value') {
+    if (axisId !== 'value') return undefined;
+    const horizontal = this.plotDirection === 'horizontal';
+    const box = this.plotBox;
+    return {
+      id: axisId,
+      type: this.valueAxis?.type ?? 'linear',
+      domain: [...this.domainNow] as [number, number],
+      ticks: [...this.domainTicks],
+      range: (horizontal
+        ? [box.x, box.x + box.width]
+        : [box.y + box.height, box.y]) as [number, number],
+    };
+  }
+  /** Fixes the domain until `resetValueDomain`; returns false for bad input. */
+  setValueDomain(axisId: string, domain: [number, number]): boolean {
+    const [min, max] = domain;
+    if (
+      axisId !== 'value' ||
+      !Number.isFinite(min) ||
+      !Number.isFinite(max) ||
+      min >= max
+    )
+      return false;
+    this.domainOverride = [min, max];
+    this.requestUpdate();
+    return true;
+  }
+  resetValueDomain(axisId = 'value'): void {
+    if (axisId !== 'value') return;
+    this.domainOverride = undefined;
+    this.requestUpdate();
+  }
+  /** Value at a pixel position of the value axis, honouring log and custom scales. */
+  invertValue(axisId: string, pixel: number): number {
+    const scale = this.getValueScale(axisId);
+    if (!scale || !this.scaleOf) return NaN;
+    let lo = scale.domain[0];
+    let hi = scale.domain[1];
+    const at = (v: number) => this.scaleOf!(v);
+    const rising = at(hi) > at(lo);
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mid) < pixel === rising) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
   valueToPixel(value: number): number {
     return this.scaleOf?.(value) ?? NaN;
   }
@@ -3884,6 +3937,13 @@ export class WarBarChart extends WarElement {
     const top = this.live.domainMax(peak);
     if (top !== undefined) valueAxis = { max: top, ...valueAxis };
     if (this.editor.expand) valueAxis = { ...valueAxis, ...this.editor.expand };
+    if (this.domainOverride)
+      valueAxis = {
+        ...valueAxis,
+        min: this.domainOverride[0],
+        max: this.domainOverride[1],
+        nice: false,
+      };
     if (this.adapt?.plan(width, height).fallback)
       return html`${this.adapt.fallback(
         this.rows.map((row, i) => ({
@@ -4034,6 +4094,21 @@ export class WarBarChart extends WarElement {
     const { plot, ticks, scale, band, bandStart } = layout;
     this.plotBox = plot;
     this.scaleOf = scale;
+    const domainNow: [number, number] = [layout.low, layout.high];
+    const domainKey = JSON.stringify(domainNow);
+    if (domainKey !== this.domainReported) {
+      const first = this.domainReported === '';
+      this.domainReported = domainKey;
+      this.domainNow = domainNow;
+      this.domainTicks = [...ticks];
+      if (!first)
+        queueMicrotask(() =>
+          this.emit('value-domain-change', {
+            axisId: 'value',
+            domain: domainNow,
+          }),
+        );
+    }
     this.notes.geometry = {
       ...layout,
       horizontal,
