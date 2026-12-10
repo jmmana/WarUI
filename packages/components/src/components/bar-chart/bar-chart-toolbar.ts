@@ -1,5 +1,6 @@
 /** Lazy part of `war-bar-chart`: toolbar, context menu and tool shortcuts. */
 import { html, nothing, type TemplateResult } from 'lit';
+import { physicalSide } from './bar-chart-i18n.js';
 import type {
   WarBarChartContextMenu,
   WarBarChartExportFormat,
@@ -16,6 +17,8 @@ import type {
 } from './bar-chart-types.js';
 
 export interface ToolbarHost extends HTMLElement {
+  /** True when the reading direction is right to left. */
+  readonly inlineReversed?: boolean;
   toolbar: boolean | WarBarChartToolbar | undefined;
   contextMenu: boolean | WarBarChartContextMenu | undefined;
   toolState: Record<string, WarBarChartToolState>;
@@ -404,7 +407,9 @@ export class ToolbarController {
         );
       }
     }
-    const side = options.position ?? 'top';
+    const side =
+      physicalSide(options.position, this.host.inlineReversed === true) ??
+      'top';
     let index = 0;
     return html`<div
       part="toolbar"

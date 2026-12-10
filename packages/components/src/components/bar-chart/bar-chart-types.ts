@@ -264,7 +264,8 @@ export interface WarBarChartStackLabels {
 }
 
 export interface WarBarChartLegend {
-  position?: 'top' | 'bottom' | 'left' | 'right';
+  /** `start` and `end` mirror in rtl; `left` and `right` are physical and never mirror. */
+  position?: 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
   align?: 'start' | 'center' | 'end';
   title?: string;
   formatter?: (label: string, index: number) => string;
@@ -355,7 +356,7 @@ export interface WarBarChartTooltip {
   /** `pointer` follows the mouse; `anchor` stays next to the bar. */
   position?: 'anchor' | 'pointer';
   /** Side of the bar; flips when there is no room. */
-  placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
+  placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
   anchorTo?: 'bar-end' | 'bar-center' | 'category';
   offset?: number;
   /** HTML with `{category}`, `{series}`, `{value}` and `{rows}`. */

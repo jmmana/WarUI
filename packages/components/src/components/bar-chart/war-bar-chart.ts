@@ -105,7 +105,13 @@ import {
   type Encoded,
 } from './bar-chart-conditional.js';
 import { barMotion, degradeTier, staggerRank } from './bar-chart-animation.js';
-import { dateLabel, isRtl, pseudo, translate } from './bar-chart-i18n.js';
+import {
+  dateLabel,
+  isRtl,
+  physicalSide,
+  pseudo,
+  translate,
+} from './bar-chart-i18n.js';
 import {
   download,
   fileName,
@@ -2867,6 +2873,11 @@ export class WarBarChart extends WarElement {
     return this.locale || this.closest('[lang]')?.getAttribute('lang') || '';
   }
 
+  /** True when the reading direction is right to left. */
+  get inlineReversed(): boolean {
+    return this.mirrored;
+  }
+
   private get mirrored(): boolean {
     if (this.textDirection === 'auto')
       return this.tongue ? isRtl(this.tongue) : this.direction === 'rtl';
@@ -3337,9 +3348,18 @@ export class WarBarChart extends WarElement {
   }
 
   private get legendOptions(): WarBarChartLegend {
-    return typeof this.legend === 'object'
-      ? responsiveLegend(this.legend, this.width || this.measured || 600)
-      : {};
+    if (typeof this.legend !== 'object') return {};
+    const options = responsiveLegend(
+      this.legend,
+      this.width || this.measured || 600,
+    );
+    return options.position
+      ? {
+          ...options,
+          position: physicalSide(options.position, this.mirrored) as
+            'top' | 'bottom' | 'left' | 'right',
+        }
+      : options;
   }
 
   private selectLegend(index: number): void {
@@ -3994,7 +4014,10 @@ export class WarBarChart extends WarElement {
         height: this.boxHeight,
       },
       {
-        placement: pointer ? 'right' : options?.placement,
+        placement: pointer
+          ? 'right'
+          : (physicalSide(options?.placement, this.mirrored) as
+              'auto' | 'top' | 'bottom' | 'left' | 'right' | undefined),
         offset: options?.offset,
         negative: shape.value < 0,
       },
@@ -5010,7 +5033,9 @@ export class WarBarChart extends WarElement {
     const rail =
       this.toolbar &&
       !bar?.overlay &&
-      (bar?.position === 'left' || bar?.position === 'right')
+      ['left', 'right'].includes(
+        physicalSide(bar?.position, this.mirrored) ?? '',
+      )
         ? 48
         : 0;
     const measured =

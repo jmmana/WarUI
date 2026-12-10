@@ -110,6 +110,16 @@ export function pseudo(text: string): string {
   return `[${marked}${'~'.repeat(Math.ceil(text.length / 3))}]`;
 }
 
+/** Maps `start` and `end` to `left` and `right` for the reading direction; other values pass through. */
+export function physicalSide<T extends string>(
+  side: T | 'start' | 'end' | undefined,
+  rtl: boolean,
+): T | 'left' | 'right' | undefined {
+  if (side === 'start') return rtl ? 'right' : 'left';
+  if (side === 'end') return rtl ? 'left' : 'right';
+  return side;
+}
+
 export function isRtl(locale: string): boolean {
   return /^(ar|he|fa|ur|ps|yi)\b/i.test(locale);
 }
