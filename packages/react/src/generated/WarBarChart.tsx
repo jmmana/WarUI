@@ -89,6 +89,8 @@ type NativeElement = HTMLElement & {
   silenceDeprecations?: boolean;
   barRadius?: number | undefined;
   valueAxisReversed?: boolean;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -283,6 +285,8 @@ export interface WarBarChartProps extends Omit<
   | 'silenceDeprecations'
   | 'barRadius'
   | 'valueAxisReversed'
+  | 'pixelSnap'
+  | 'pixelRatio'
   | 'experimental'
   | 'liveRender'
   | 'race'
@@ -483,6 +487,8 @@ export interface WarBarChartProps extends Omit<
   silenceDeprecations?: boolean;
   barRadius?: number | undefined;
   valueAxisReversed?: boolean;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -723,6 +729,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       silenceDeprecations,
       barRadius,
       valueAxisReversed,
+      pixelSnap,
+      pixelRatio,
       experimental,
       liveRender,
       race,
@@ -936,6 +944,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (barRadius !== undefined) node.barRadius = barRadius;
       if (valueAxisReversed !== undefined)
         node.valueAxisReversed = valueAxisReversed;
+      if (pixelSnap !== undefined) node.pixelSnap = pixelSnap;
+      if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
       if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;

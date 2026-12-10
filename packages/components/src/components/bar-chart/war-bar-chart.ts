@@ -429,6 +429,8 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    pixelSnap: { type: Boolean, attribute: 'pixel-snap' },
+    pixelRatio: { type: Number, attribute: 'pixel-ratio' },
     valueAxisReversed: { type: Boolean, attribute: 'value-axis-reversed' },
     remote: { attribute: false },
     validation: {},
@@ -504,7 +506,8 @@ export class WarBarChart extends WarElement {
     const chart = () => this;
     return {
       get perf() {
-        return chart().performance;
+        const { performance, pixelRatio } = chart();
+        return pixelRatio ? { ...performance, pixelRatio } : performance;
       },
       get pipeline() {
         return chart().pipeline;
@@ -691,6 +694,27 @@ export class WarBarChart extends WarElement {
   declare barRadius: number | undefined;
   /** Flips the growth direction of the bars, independent of text direction. */
   declare valueAxisReversed: boolean;
+  /** Rounds bar edges to whole device pixels so edges stay crisp. */
+  declare pixelSnap: boolean;
+  /** Backing-store scale of the canvas renderer; default is the device ratio. */
+  declare pixelRatio: number | undefined;
+  private ratioQuery: MediaQueryList | undefined;
+  private ratioWatch = (): void => {
+    this.watchRatio();
+    this.requestUpdate();
+  };
+  /** Re-renders when the device ratio changes, for example between monitors. */
+  private watchRatio(): void {
+    this.ratioQuery?.removeEventListener('change', this.ratioWatch);
+    const dpr = globalThis.devicePixelRatio;
+    if (!dpr || !globalThis.matchMedia) return;
+    this.ratioQuery = globalThis.matchMedia(`(resolution: ${dpr}dppx)`);
+    this.ratioQuery.addEventListener('change', this.ratioWatch);
+  }
+  /** The device pixel ratio the chart snaps and renders to. */
+  get effectivePixelRatio(): number {
+    return this.pixelRatio || globalThis.devicePixelRatio || 1;
+  }
   /** Opt in to experimental options without a warning. */
   declare experimental: boolean;
   private hub = new WarningHub();
@@ -2591,6 +2615,7 @@ export class WarBarChart extends WarElement {
     super.connectedCallback();
     this.live.attach();
     joinLinks(this);
+    this.watchRatio();
     if (typeof ResizeObserver === 'undefined') return;
     this.observer = new ResizeObserver(([entry]) => {
       const width = Math.round(entry?.contentRect.width ?? 0);
@@ -2606,6 +2631,7 @@ export class WarBarChart extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.ratioQuery?.removeEventListener('change', this.ratioWatch);
     this.observer?.disconnect();
     this.live.detach();
     leaveLinks(this);
@@ -4280,7 +4306,21 @@ export class WarBarChart extends WarElement {
       strategy: plan.strategy ?? '',
       hidden: [...plan.hidden],
     };
-    this.shapes = layout.shapes.map((shape) => ({
+    const snap = (shape: (typeof layout.shapes)[number]) => {
+      if (!this.pixelSnap) return shape;
+      const r = this.effectivePixelRatio;
+      const edge = (v: number) => Math.round(v * r) / r;
+      const x = edge(shape.x);
+      const y = edge(shape.y);
+      return {
+        ...shape,
+        x,
+        y,
+        width: edge(shape.x + shape.width) - x,
+        height: edge(shape.y + shape.height) - y,
+      };
+    };
+    this.shapes = layout.shapes.map(snap).map((shape) => ({
       ...shape,
       series: shown[shape.series]!,
       id: `${shape.category}-${shown[shape.series]!}`,

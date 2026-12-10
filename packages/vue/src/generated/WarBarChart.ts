@@ -86,6 +86,8 @@ type NativeElement = HTMLElement & {
   silenceDeprecations?: boolean;
   barRadius?: number | undefined;
   valueAxisReversed?: boolean;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
   experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -310,6 +312,8 @@ export const WarBarChart = defineComponent({
     silenceDeprecations: { type: Boolean, default: undefined },
     barRadius: { type: null as unknown as PropType<number | undefined> },
     valueAxisReversed: { type: Boolean, default: undefined },
+    pixelSnap: { type: Boolean, default: undefined },
+    pixelRatio: { type: null as unknown as PropType<number | undefined> },
     experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
@@ -787,6 +791,8 @@ export const WarBarChart = defineComponent({
         if (props.barRadius !== undefined) node.barRadius = props.barRadius;
         if (props.valueAxisReversed !== undefined)
           node.valueAxisReversed = props.valueAxisReversed;
+        if (props.pixelSnap !== undefined) node.pixelSnap = props.pixelSnap;
+        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
         if (props.experimental !== undefined)
           node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;

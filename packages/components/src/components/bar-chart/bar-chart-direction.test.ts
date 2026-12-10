@@ -51,3 +51,30 @@ describe('runtime orientation switch', () => {
     expect(chart.setOption('nope', 1)).toBe(false);
   });
 });
+
+describe('pixel snapping', () => {
+  it('snaps bar edges to device pixels and honours an override ratio', async () => {
+    const data = [
+      { month: 'a', sales: 33.3 },
+      { month: 'b', sales: 71.7 },
+      { month: 'c', sales: 12.1 },
+    ];
+    const chart = await mount({
+      data,
+      pixelSnap: true,
+      pixelRatio: 2,
+      width: 437,
+    });
+    expect(chart.effectivePixelRatio).toBe(2);
+    const rects = [...chart.shadowRoot!.querySelectorAll('.bar')].map(
+      (b) => b.getAttribute('d') ?? '',
+    );
+    const nums = rects
+      .join(' ')
+      .match(/-?\d+(\.\d+)?/g)!
+      .map(Number);
+    expect(nums.every((n) => Math.abs(n * 2 - Math.round(n * 2)) < 1e-6)).toBe(
+      true,
+    );
+  });
+});
