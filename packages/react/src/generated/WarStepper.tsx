@@ -79,6 +79,8 @@ type NativeElement = HTMLElement & {
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -180,6 +182,8 @@ export interface WarStepperProps extends Omit<
   | 'warnUnsaved'
   | 'unstyled'
   | 'debug'
+  | 'warningLevel'
+  | 'suppress'
   | 'label'
   | 'locale'
   | 'messages'
@@ -290,6 +294,8 @@ export interface WarStepperProps extends Omit<
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -404,6 +410,8 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       warnUnsaved,
       unstyled,
       debug,
+      warningLevel,
+      suppress,
       label,
       locale,
       messages,
@@ -527,6 +535,8 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       if (warnUnsaved !== undefined) node.warnUnsaved = warnUnsaved;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (debug !== undefined) node.debug = debug;
+      if (warningLevel !== undefined) node.warningLevel = warningLevel;
+      if (suppress !== undefined) node.suppress = suppress;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
       if (messages !== undefined) node.messages = messages;

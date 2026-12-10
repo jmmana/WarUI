@@ -78,6 +78,8 @@ type NativeElement = HTMLElement & {
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -206,6 +208,8 @@ export class WarStepper {
   readonly warnUnsaved = input<boolean>();
   readonly unstyled = input<boolean>();
   readonly debug = input<boolean>();
+  readonly warningLevel = input<'silent' | 'warn' | 'error' | 'throw'>();
+  readonly suppress = input<string[] | undefined>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -383,6 +387,10 @@ export class WarStepper {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const debug = this.debug();
       if (debug !== undefined) control.debug = debug;
+      const warningLevel = this.warningLevel();
+      if (warningLevel !== undefined) control.warningLevel = warningLevel;
+      const suppress = this.suppress();
+      if (suppress !== undefined) control.suppress = suppress;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();

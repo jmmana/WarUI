@@ -160,6 +160,8 @@ export class WarStepper extends WarKitElement {
     warnUnsaved: { type: Boolean, attribute: 'warn-unsaved' },
     unstyled: { type: Boolean, reflect: true },
     debug: { type: Boolean },
+    warningLevel: { attribute: 'warning-level' },
+    suppress: { attribute: false },
   };
 
   declare steps: WarStepperStep[];
@@ -220,6 +222,10 @@ export class WarStepper extends WarKitElement {
   declare warnUnsaved: boolean;
   declare unstyled: boolean;
   declare debug: boolean;
+  /** What `debug` does with each problem: `warn` (default), `error`, `throw` or `silent`. */
+  declare warningLevel: 'silent' | 'warn' | 'error' | 'throw';
+  /** Problem types that are never reported. */
+  declare suppress: string[] | undefined;
 
   private items: Item[] = [];
   private readonly completedIds = new Set<string>();
@@ -304,6 +310,7 @@ export class WarStepper extends WarKitElement {
     this.warnUnsaved = false;
     this.unstyled = false;
     this.debug = false;
+    this.warningLevel = 'warn';
   }
 
   /** The own locale, else the global default, else the inherited one. */
@@ -1098,8 +1105,12 @@ export class WarStepper extends WarKitElement {
     if (this.debug && !this.warned && this.items.length) {
       this.warned = true;
       for (const problem of this.audit()) {
+        if (this.suppress?.includes(problem.type)) continue;
         this.send('error', { code: problem.type, message: problem.message });
-        console.warn(`war-stepper: ${problem.message}`);
+        const text = `war-stepper: ${problem.message}`;
+        if (this.warningLevel === 'warn') console.warn(text);
+        else if (this.warningLevel === 'error') console.error(text);
+        else if (this.warningLevel === 'throw') throw new Error(text);
       }
     }
   }
