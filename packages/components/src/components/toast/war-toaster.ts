@@ -1547,7 +1547,7 @@ export class WarToaster extends WarElement {
       @keydown=${(event: KeyboardEvent) => this.onToastKey(event, toast)}
       @click=${(event: MouseEvent) => this.onBodyClick(event, toast)}
     >
-      ${headless ? content : this.renderFrame(toast, content, icon, hasClose, failed, closeMode)}
+      ${headless ? content : this.renderFrame(toast, content, icon, hasClose, failed)}
     </div>`;
   }
 
@@ -1557,7 +1557,6 @@ export class WarToaster extends WarElement {
     icon: unknown,
     hasClose: boolean,
     failed: string | undefined,
-    closeMode: string,
   ) {
     const names = this.classNames;
     return html`
