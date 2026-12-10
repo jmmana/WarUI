@@ -316,6 +316,18 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  weekendDays?: number[] | undefined;
+  disableWeekends?: boolean | undefined;
+  holidays?: { date: string; name: string }[] | undefined;
+  cellLabelFormatter?: ((date: Date) => string | undefined) | undefined;
+  heatmap?: Record<string, number> | undefined;
+  status?: 'success' | 'warning' | 'error' | undefined;
+  statusMessage?: string | undefined;
+  loading?: boolean | undefined;
+  loadingText?: string | undefined;
+  fieldPrefix?: string | undefined;
+  fieldSuffix?: string | undefined;
+  clearConfirm?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -821,6 +833,20 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
   readonly weekStrip = input<boolean | undefined>();
+  readonly weekendDays = input<number[] | undefined>();
+  readonly disableWeekends = input<boolean | undefined>();
+  readonly holidays = input<{ date: string; name: string }[] | undefined>();
+  readonly cellLabelFormatter = input<
+    ((date: Date) => string | undefined) | undefined
+  >();
+  readonly heatmap = input<Record<string, number> | undefined>();
+  readonly status = input<'success' | 'warning' | 'error' | undefined>();
+  readonly statusMessage = input<string | undefined>();
+  readonly loading = input<boolean | undefined>();
+  readonly loadingText = input<string | undefined>();
+  readonly fieldPrefix = input<string | undefined>();
+  readonly fieldSuffix = input<string | undefined>();
+  readonly clearConfirm = input<boolean | undefined>();
   readonly focusRingWidth = input<number | undefined>();
   readonly focusRingOffset = input<number | undefined>();
   readonly highContrast = input<boolean | undefined>();
@@ -1536,6 +1562,32 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
       const weekStrip = this.weekStrip();
       if (weekStrip !== undefined) control.weekStrip = weekStrip;
+      const weekendDays = this.weekendDays();
+      if (weekendDays !== undefined) control.weekendDays = weekendDays;
+      const disableWeekends = this.disableWeekends();
+      if (disableWeekends !== undefined)
+        control.disableWeekends = disableWeekends;
+      const holidays = this.holidays();
+      if (holidays !== undefined) control.holidays = holidays;
+      const cellLabelFormatter = this.cellLabelFormatter();
+      if (cellLabelFormatter !== undefined)
+        control.cellLabelFormatter = cellLabelFormatter;
+      const heatmap = this.heatmap();
+      if (heatmap !== undefined) control.heatmap = heatmap;
+      const status = this.status();
+      if (status !== undefined) control.status = status;
+      const statusMessage = this.statusMessage();
+      if (statusMessage !== undefined) control.statusMessage = statusMessage;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const loadingText = this.loadingText();
+      if (loadingText !== undefined) control.loadingText = loadingText;
+      const fieldPrefix = this.fieldPrefix();
+      if (fieldPrefix !== undefined) control.fieldPrefix = fieldPrefix;
+      const fieldSuffix = this.fieldSuffix();
+      if (fieldSuffix !== undefined) control.fieldSuffix = fieldSuffix;
+      const clearConfirm = this.clearConfirm();
+      if (clearConfirm !== undefined) control.clearConfirm = clearConfirm;
       const focusRingWidth = this.focusRingWidth();
       if (focusRingWidth !== undefined) control.focusRingWidth = focusRingWidth;
       const focusRingOffset = this.focusRingOffset();

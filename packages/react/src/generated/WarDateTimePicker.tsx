@@ -314,6 +314,18 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  weekendDays?: number[] | undefined;
+  disableWeekends?: boolean | undefined;
+  holidays?: { date: string; name: string }[] | undefined;
+  cellLabelFormatter?: ((date: Date) => string | undefined) | undefined;
+  heatmap?: Record<string, number> | undefined;
+  status?: 'success' | 'warning' | 'error' | undefined;
+  statusMessage?: string | undefined;
+  loading?: boolean | undefined;
+  loadingText?: string | undefined;
+  fieldPrefix?: string | undefined;
+  fieldSuffix?: string | undefined;
+  clearConfirm?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -669,6 +681,18 @@ export interface WarDateTimePickerProps extends Omit<
   | 'popupAnimation'
   | 'modalPopup'
   | 'weekStrip'
+  | 'weekendDays'
+  | 'disableWeekends'
+  | 'holidays'
+  | 'cellLabelFormatter'
+  | 'heatmap'
+  | 'status'
+  | 'statusMessage'
+  | 'loading'
+  | 'loadingText'
+  | 'fieldPrefix'
+  | 'fieldSuffix'
+  | 'clearConfirm'
   | 'focusRingWidth'
   | 'focusRingOffset'
   | 'highContrast'
@@ -1091,6 +1115,18 @@ export interface WarDateTimePickerProps extends Omit<
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  weekendDays?: number[] | undefined;
+  disableWeekends?: boolean | undefined;
+  holidays?: { date: string; name: string }[] | undefined;
+  cellLabelFormatter?: ((date: Date) => string | undefined) | undefined;
+  heatmap?: Record<string, number> | undefined;
+  status?: 'success' | 'warning' | 'error' | undefined;
+  statusMessage?: string | undefined;
+  loading?: boolean | undefined;
+  loadingText?: string | undefined;
+  fieldPrefix?: string | undefined;
+  fieldSuffix?: string | undefined;
+  clearConfirm?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -1511,6 +1547,18 @@ export const WarDateTimePicker = forwardRef<
     popupAnimation,
     modalPopup,
     weekStrip,
+    weekendDays,
+    disableWeekends,
+    holidays,
+    cellLabelFormatter,
+    heatmap,
+    status,
+    statusMessage,
+    loading,
+    loadingText,
+    fieldPrefix,
+    fieldSuffix,
+    clearConfirm,
     focusRingWidth,
     focusRingOffset,
     highContrast,
@@ -1937,6 +1985,19 @@ export const WarDateTimePicker = forwardRef<
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
     if (weekStrip !== undefined) node.weekStrip = weekStrip;
+    if (weekendDays !== undefined) node.weekendDays = weekendDays;
+    if (disableWeekends !== undefined) node.disableWeekends = disableWeekends;
+    if (holidays !== undefined) node.holidays = holidays;
+    if (cellLabelFormatter !== undefined)
+      node.cellLabelFormatter = cellLabelFormatter;
+    if (heatmap !== undefined) node.heatmap = heatmap;
+    if (status !== undefined) node.status = status;
+    if (statusMessage !== undefined) node.statusMessage = statusMessage;
+    if (loading !== undefined) node.loading = loading;
+    if (loadingText !== undefined) node.loadingText = loadingText;
+    if (fieldPrefix !== undefined) node.fieldPrefix = fieldPrefix;
+    if (fieldSuffix !== undefined) node.fieldSuffix = fieldSuffix;
+    if (clearConfirm !== undefined) node.clearConfirm = clearConfirm;
     if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
     if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;
     if (highContrast !== undefined) node.highContrast = highContrast;

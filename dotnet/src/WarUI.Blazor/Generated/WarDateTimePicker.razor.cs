@@ -236,6 +236,18 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
     [Parameter] public JsonElement? WeekStrip { get; set; }
+    [Parameter] public JsonElement? WeekendDays { get; set; }
+    [Parameter] public JsonElement? DisableWeekends { get; set; }
+    [Parameter] public JsonElement? Holidays { get; set; }
+    [Parameter] public JsonElement? CellLabelFormatter { get; set; }
+    [Parameter] public JsonElement? Heatmap { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public string? StatusMessage { get; set; }
+    [Parameter] public JsonElement? Loading { get; set; }
+    [Parameter] public string? LoadingText { get; set; }
+    [Parameter] public string? FieldPrefix { get; set; }
+    [Parameter] public string? FieldSuffix { get; set; }
+    [Parameter] public JsonElement? ClearConfirm { get; set; }
     [Parameter] public JsonElement? FocusRingWidth { get; set; }
     [Parameter] public JsonElement? FocusRingOffset { get; set; }
     [Parameter] public JsonElement? HighContrast { get; set; }
@@ -520,6 +532,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["status"] = Status,
+        ["status-message"] = StatusMessage,
+        ["loading-text"] = LoadingText,
+        ["field-prefix"] = FieldPrefix,
+        ["field-suffix"] = FieldSuffix,
         ["direction-source"] = DirectionSource,
         ["input-dir"] = InputDir,
         ["comparison-mode"] = ComparisonMode,
@@ -802,6 +819,18 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
             ["weekStrip"] = WeekStrip,
+            ["weekendDays"] = WeekendDays,
+            ["disableWeekends"] = DisableWeekends,
+            ["holidays"] = Holidays,
+            ["cellLabelFormatter"] = CellLabelFormatter,
+            ["heatmap"] = Heatmap,
+            ["status"] = Status,
+            ["statusMessage"] = StatusMessage,
+            ["loading"] = Loading,
+            ["loadingText"] = LoadingText,
+            ["fieldPrefix"] = FieldPrefix,
+            ["fieldSuffix"] = FieldSuffix,
+            ["clearConfirm"] = ClearConfirm,
             ["focusRingWidth"] = FocusRingWidth,
             ["focusRingOffset"] = FocusRingOffset,
             ["highContrast"] = HighContrast,

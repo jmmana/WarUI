@@ -701,6 +701,18 @@ export class WarDateTimePicker extends WarElement {
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
     weekStrip: { type: Boolean, attribute: 'week-strip' },
+    weekendDays: { attribute: false },
+    disableWeekends: { type: Boolean, attribute: 'disable-weekends' },
+    holidays: { attribute: false },
+    cellLabelFormatter: { attribute: false },
+    heatmap: { attribute: false },
+    status: { reflect: true },
+    statusMessage: { attribute: 'status-message' },
+    loading: { type: Boolean, reflect: true },
+    loadingText: { attribute: 'loading-text' },
+    fieldPrefix: { attribute: 'field-prefix' },
+    fieldSuffix: { attribute: 'field-suffix' },
+    clearConfirm: { type: Boolean, attribute: 'clear-confirm' },
     focusRingWidth: { type: Number, attribute: 'focus-ring-width' },
     focusRingOffset: { type: Number, attribute: 'focus-ring-offset' },
     highContrast: { type: Boolean, attribute: 'high-contrast', reflect: true },
@@ -1379,6 +1391,60 @@ export class WarDateTimePicker extends WarElement {
   declare modalPopup: boolean | undefined;
   /** Shows only the week holding the cursor; previous and next step seven days. */
   declare weekStrip: boolean | undefined;
+  /** Weekdays (0 = Sunday) treated as the weekend; defaults to the locale's. */
+  declare weekendDays: number[] | undefined;
+  /** Disables every weekend day. */
+  declare disableWeekends: boolean | undefined;
+  /** Named holidays marked on the grid and read out by screen readers. */
+  declare holidays: { date: string; name: string }[] | undefined;
+  /** Short text shown under a day, such as a price. Return undefined for none. */
+  declare cellLabelFormatter: ((date: Date) => string | undefined) | undefined;
+  /** Intensity per ISO day; days are shaded in five steps from the lowest to the highest value. */
+  declare heatmap: Record<string, number> | undefined;
+  /** Validation-like state shown under the field. */
+  declare status: 'success' | 'warning' | 'error' | undefined;
+  declare statusMessage: string | undefined;
+  /** Marks the picker busy and shows loadingText. */
+  declare loading: boolean | undefined;
+  declare loadingText: string | undefined;
+  declare fieldPrefix: string | undefined;
+  declare fieldSuffix: string | undefined;
+  /** Asks before the clear button empties the value. */
+  declare clearConfirm: boolean | undefined;
+  private confirmingClear = false;
+
+  /** Week settings the picker resolved for its locale and overrides. */
+  getWeekInfo(): { firstDay: number; weekend: number[]; minimalDays: number } {
+    const system = this.system();
+    return {
+      firstDay: system.weekStartsOn,
+      weekend: this.weekendList(),
+      minimalDays: this.minimalDaysInFirstWeek ?? 1,
+    };
+  }
+
+  private disabledWeekdayList(): number[] | undefined {
+    if (!this.disableWeekends) return this.disabledWeekdays;
+    return [
+      ...new Set([...(this.disabledWeekdays ?? []), ...this.weekendList()]),
+    ];
+  }
+
+  private weekendList(): number[] {
+    return this.weekendDays ?? this.weekendDays_();
+  }
+
+  private heatStep(iso: string): number | undefined {
+    const values = this.heatmap;
+    const v = values?.[iso];
+    if (!values || v === undefined) return undefined;
+    const all = Object.values(values);
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    return hi === lo
+      ? 3
+      : 1 + Math.min(4, Math.floor(((v - lo) / (hi - lo)) * 5));
+  }
   /** Focus ring thickness and offset in pixels (maps to --war-dtp-focus-width and -offset). */
   declare focusRingWidth: number | undefined;
   declare focusRingOffset: number | undefined;
@@ -2446,7 +2512,7 @@ export class WarDateTimePicker extends WarElement {
       ...this.constraints(),
       min: this.min,
       max: this.max,
-      disabledWeekdays: this.disabledWeekdays,
+      disabledWeekdays: this.disabledWeekdayList(),
     });
   }
 
@@ -2468,7 +2534,7 @@ export class WarDateTimePicker extends WarElement {
 
   private rules(): DayRuleSet {
     return {
-      weekdays: this.disabledWeekdays,
+      weekdays: this.disabledWeekdayList(),
       dates: this.disabledDates,
       ranges: this.disabledRanges,
       predicate: dayPredicate(
@@ -5328,6 +5394,13 @@ export class WarDateTimePicker extends WarElement {
   };
 
   private readonly onClear = (): void => {
+    if (this.clearConfirm && !this.confirmingClear) {
+      this.confirmingClear = true;
+      this.emit('clear-request', {});
+      this.requestUpdate();
+      return;
+    }
+    this.confirmingClear = false;
     this.markDirty();
     if (this.selection === 'range') {
       this.editing = undefined;
@@ -5970,12 +6043,21 @@ export class WarDateTimePicker extends WarElement {
       this.maxSelectionsBehavior !== 'replace-oldest' &&
       this.maxSelections !== undefined &&
       (this.selectedDates?.length ?? 0) >= this.maxSelections;
+    const holiday =
+      view === 'day'
+        ? this.holidays?.find((h) => h.date === isoDay(wall))
+        : undefined;
+    const cellText =
+      view === 'day' ? this.cellLabelFormatter?.(new Date(wall)) : undefined;
+    const heat = view === 'day' ? this.heatStep(isoDay(wall)) : undefined;
     const name = [
       dayLabel,
       full ? `Maximum of ${this.maxSelections} dates reached` : '',
       today ? todayName : '',
       rangeName,
       reason?.message ?? '',
+      holiday?.name ?? '',
+      cellText ?? '',
     ]
       .filter(Boolean)
       .join(', ');
@@ -5983,7 +6065,7 @@ export class WarDateTimePicker extends WarElement {
     const weekend =
       view === 'day' &&
       this.highlightWeekends &&
-      this.weekendDays().includes(new Date(wall).getUTCDay());
+      this.weekendList().includes(new Date(wall).getUTCDay());
     const marks =
       view === 'day'
         ? cellMarks(isoDay(wall), {
@@ -6030,6 +6112,9 @@ export class WarDateTimePicker extends WarElement {
         .join(' ')}
       style=${ifDefined(custom?.style)}
       ?data-weekend=${weekend}
+      ?data-holiday=${!!holiday}
+      data-label=${ifDefined(cellText)}
+      data-heat=${ifDefined(heat)}
       ?data-badged=${view === 'day' && !!this.dayBadges?.length}
       @pointerdown=${() => {
         this.dragStart(view, wall);
@@ -6120,7 +6205,7 @@ export class WarDateTimePicker extends WarElement {
     if (node) node.textContent = message ?? '';
   }
 
-  private weekendDays(): number[] {
+  private weekendDays_(): number[] {
     const locale = new Intl.Locale(this.formatLocale ?? this.i18n.locale);
     const info = locale as unknown as {
       getWeekInfo?: () => { weekend?: number[] };
@@ -7257,7 +7342,9 @@ export class WarDateTimePicker extends WarElement {
       : nothing;
     const input = html`${labelText}
       <div part="base" ?data-invalid=${invalid}>
+        ${this.fieldPrefix ? html`<span part="prefix">${this.fieldPrefix}</span>` : nothing}
         ${field}
+        ${this.fieldSuffix ? html`<span part="suffix">${this.fieldSuffix}</span>` : nothing}
         ${
           this.clearable &&
           model &&
@@ -7327,6 +7414,34 @@ export class WarDateTimePicker extends WarElement {
         this.parsePreview
           ? html`<div part="parse-preview" role="status">
               ${this.previewText()}
+            </div>`
+          : nothing
+      }
+      ${this.loading ? html`<div part="loading" role="status">${this.loadingText ?? 'Loading…'}</div>` : nothing}
+      ${this.status && this.statusMessage ? html`<div part="status" data-status=${this.status} role=${this.status === 'error' ? 'alert' : 'status'}>${this.statusMessage}</div>` : nothing}
+      ${
+        this.confirmingClear
+          ? html`<div
+              part="clear-confirm"
+              role="alertdialog"
+              aria-label="Clear the date?"
+            >
+              <button
+                type="button"
+                part="clear-confirm-yes"
+                @click=${this.onClear}
+              >
+                Clear</button
+              ><button
+                type="button"
+                part="clear-confirm-no"
+                @click=${() => {
+                  this.confirmingClear = false;
+                  this.requestUpdate();
+                }}
+              >
+                Keep
+              </button>
             </div>`
           : nothing
       }

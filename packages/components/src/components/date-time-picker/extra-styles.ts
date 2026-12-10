@@ -32,6 +32,51 @@ export const extraStyles = css`
     opacity: 0.6;
   }
 
+  .cell[data-label]::after {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.7em;
+    opacity: 0.8;
+  }
+
+  .cell[data-holiday] {
+    text-decoration: underline wavy;
+  }
+
+  .cell[data-heat] {
+    background: color-mix(
+      in srgb,
+      var(--war-color-primary) calc(var(--_heat, 1) * 18%),
+      transparent
+    );
+  }
+
+  .cell[data-heat='1'] {
+    --_heat: 1;
+  }
+  .cell[data-heat='2'] {
+    --_heat: 2;
+  }
+  .cell[data-heat='3'] {
+    --_heat: 3;
+  }
+  .cell[data-heat='4'] {
+    --_heat: 4;
+  }
+  .cell[data-heat='5'] {
+    --_heat: 5;
+  }
+
+  [part='status'][data-status='error'] {
+    color: var(--war-color-danger, currentcolor);
+  }
+  [part='status'][data-status='warning'] {
+    color: var(--war-color-warning, currentcolor);
+  }
+  [part='status'][data-status='success'] {
+    color: var(--war-color-success, currentcolor);
+  }
+
   .cell[data-comparison] {
     background: var(
       --war-comparison-bg,

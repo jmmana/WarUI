@@ -311,6 +311,18 @@ type NativeElement = HTMLElement & {
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
   weekStrip?: boolean | undefined;
+  weekendDays?: number[] | undefined;
+  disableWeekends?: boolean | undefined;
+  holidays?: { date: string; name: string }[] | undefined;
+  cellLabelFormatter?: ((date: Date) => string | undefined) | undefined;
+  heatmap?: Record<string, number> | undefined;
+  status?: 'success' | 'warning' | 'error' | undefined;
+  statusMessage?: string | undefined;
+  loading?: boolean | undefined;
+  loadingText?: string | undefined;
+  fieldPrefix?: string | undefined;
+  fieldSuffix?: string | undefined;
+  clearConfirm?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -1017,6 +1029,32 @@ export const WarDateTimePicker = defineComponent({
     },
     modalPopup: { type: null as unknown as PropType<boolean | undefined> },
     weekStrip: { type: null as unknown as PropType<boolean | undefined> },
+    weekendDays: { type: null as unknown as PropType<number[] | undefined> },
+    disableWeekends: { type: null as unknown as PropType<boolean | undefined> },
+    holidays: {
+      type: null as unknown as PropType<
+        { date: string; name: string }[] | undefined
+      >,
+    },
+    cellLabelFormatter: {
+      type: null as unknown as PropType<
+        ((date: Date) => string | undefined) | undefined
+      >,
+    },
+    heatmap: {
+      type: null as unknown as PropType<Record<string, number> | undefined>,
+    },
+    status: {
+      type: null as unknown as PropType<
+        'success' | 'warning' | 'error' | undefined
+      >,
+    },
+    statusMessage: { type: null as unknown as PropType<string | undefined> },
+    loading: { type: null as unknown as PropType<boolean | undefined> },
+    loadingText: { type: null as unknown as PropType<string | undefined> },
+    fieldPrefix: { type: null as unknown as PropType<string | undefined> },
+    fieldSuffix: { type: null as unknown as PropType<string | undefined> },
+    clearConfirm: { type: null as unknown as PropType<boolean | undefined> },
     focusRingWidth: { type: null as unknown as PropType<number | undefined> },
     focusRingOffset: { type: null as unknown as PropType<number | undefined> },
     highContrast: { type: null as unknown as PropType<boolean | undefined> },
@@ -1751,6 +1789,26 @@ export const WarDateTimePicker = defineComponent({
           node.popupAnimation = props.popupAnimation;
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
         if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
+        if (props.weekendDays !== undefined)
+          node.weekendDays = props.weekendDays;
+        if (props.disableWeekends !== undefined)
+          node.disableWeekends = props.disableWeekends;
+        if (props.holidays !== undefined) node.holidays = props.holidays;
+        if (props.cellLabelFormatter !== undefined)
+          node.cellLabelFormatter = props.cellLabelFormatter;
+        if (props.heatmap !== undefined) node.heatmap = props.heatmap;
+        if (props.status !== undefined) node.status = props.status;
+        if (props.statusMessage !== undefined)
+          node.statusMessage = props.statusMessage;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.loadingText !== undefined)
+          node.loadingText = props.loadingText;
+        if (props.fieldPrefix !== undefined)
+          node.fieldPrefix = props.fieldPrefix;
+        if (props.fieldSuffix !== undefined)
+          node.fieldSuffix = props.fieldSuffix;
+        if (props.clearConfirm !== undefined)
+          node.clearConfirm = props.clearConfirm;
         if (props.focusRingWidth !== undefined)
           node.focusRingWidth = props.focusRingWidth;
         if (props.focusRingOffset !== undefined)
