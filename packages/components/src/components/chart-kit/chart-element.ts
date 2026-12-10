@@ -12,23 +12,22 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
+import { cssomStyle } from '../../base/cssom-style.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import {
-  download,
-  fileName,
-  printSvg,
-  toCsv,
-  toPng,
-  toSvgText,
-} from '../bar-chart/bar-chart-export.js';
+import { toCsv, toSvgText } from '../bar-chart/bar-chart-export.js';
 import {
   renderLegend,
   type LegendEntry,
 } from '../bar-chart/bar-chart-legend.js';
 import { readPoints } from '../sparkline/sparkline-core.js';
+import {
+  chartFeatureLoaders,
+  exportTokens,
+  type ChartExportFeature,
+  type WarChartFeature,
+} from './chart-features.js';
 import { chartMessages } from './chart-messages.js';
 import { chartStyles } from './chart-styles.js';
 import type {
@@ -45,6 +44,7 @@ import type {
   WarChartTableData,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
 } from './chart-types.js';
 
 const tokens = ['primary', 'success', 'warning', 'danger', 'info', 'secondary'];
@@ -129,6 +129,10 @@ export abstract class WarChartElement extends WarElement {
     patterns: { type: Boolean },
     gradient: { type: Boolean },
     exportName: { type: String, attribute: 'export-name' },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    lazy: { type: Boolean },
+    featureState: { state: true },
     measured: { state: true },
     tip: { state: true },
     active: { state: true },
@@ -198,6 +202,13 @@ export abstract class WarChartElement extends WarElement {
   declare patterns: boolean;
   declare gradient: boolean;
   declare exportName: string;
+  /** Writing mode of the labels and legend; horizontal when empty. */
+  declare writingMode: WarChartWritingMode;
+  /** Line height of the text, as a multiplier. */
+  declare lineHeight: number | undefined;
+  /** Loads rarely used features (export, print) on first use; false loads them at once. */
+  declare lazy: boolean;
+  declare private featureState: '' | 'loading' | 'error';
 
   declare private measured: number;
   declare private tip: {
@@ -227,6 +238,11 @@ export abstract class WarChartElement extends WarElement {
   private anchor = '';
   private idle: (() => void)[] = [];
   private appliedTheme: string[] = [];
+  private readonly features = new Map<
+    WarChartFeature,
+    Promise<ChartExportFeature>
+  >();
+  private readonly loadedFeatureSet = new Set<WarChartFeature>();
   protected readonly uid = `war-chart-${Math.random().toString(36).slice(2, 8)}`;
 
   constructor() {
@@ -269,6 +285,9 @@ export abstract class WarChartElement extends WarElement {
     this.patterns = false;
     this.gradient = false;
     this.exportName = '{title}-{date}';
+    this.writingMode = '';
+    this.lazy = true;
+    this.featureState = '';
     this.measured = 0;
     this.tip = null;
     this.active = '';
@@ -689,8 +708,46 @@ export abstract class WarChartElement extends WarElement {
     });
   }
 
-  toPNG(scale = 2): Promise<Blob> {
-    return toPng(this.toSVG(), scale);
+  /**
+   * Loads a rarely used feature the first time it is needed; `featureState`
+   * shows a placeholder meanwhile and a plain message when loading fails.
+   */
+  async loadFeature(
+    name: WarChartFeature = 'export',
+  ): Promise<ChartExportFeature> {
+    let pending = this.features.get(name);
+    if (!pending) {
+      this.featureState = 'loading';
+      pending = chartFeatureLoaders[name]();
+      this.features.set(name, pending);
+    }
+    try {
+      const feature = await pending;
+      this.loadedFeatureSet.add(name);
+      this.featureState = '';
+      return feature;
+    } catch (error) {
+      this.features.delete(name);
+      this.loadedFeatureSet.delete(name);
+      this.featureState = 'error';
+      this.emit('feature-error', { feature: name, message: String(error) });
+      throw error;
+    }
+  }
+
+  /** Names of the features that are loaded now. */
+  get loadedFeatures(): WarChartFeature[] {
+    return [...this.loadedFeatureSet];
+  }
+
+  /** All design tokens the chart reads, as `--name: value;` lines. */
+  exportTokens(): string {
+    return exportTokens(this);
+  }
+
+  async toPNG(scale = 2): Promise<Blob> {
+    const feature = await this.loadFeature('export');
+    return feature.toPng(this.toSVG(), scale);
   }
 
   toCSV(): string {
@@ -704,6 +761,7 @@ export abstract class WarChartElement extends WarElement {
       csv: 'text/csv',
       json: 'application/json',
     };
+    const feature = await this.loadFeature('export');
     const blob =
       kind === 'png'
         ? await this.toPNG()
@@ -717,14 +775,22 @@ export abstract class WarChartElement extends WarElement {
             ],
             { type: type[kind] },
           );
-    download(
+    feature.download(
       blob,
-      fileName({ fileName: this.exportName }, this.heading || 'chart', kind),
+      feature.fileName(
+        { fileName: this.exportName },
+        this.heading || 'chart',
+        kind,
+      ),
     );
   }
 
   print(): void {
-    printSvg(this.toSVG(), this.heading || this.text.chart);
+    const title = this.heading || this.text.chart;
+    const svgText = this.toSVG();
+    void this.loadFeature('export')
+      .then((feature) => feature.printSvg(svgText, title))
+      .catch(() => undefined);
   }
 
   /** Resolves when rendering and value transitions have finished. */
@@ -779,6 +845,16 @@ export abstract class WarChartElement extends WarElement {
     if (changed.has('data') && changed.get('data') !== undefined)
       this.drillPath = [];
     if (changed.has('theme')) this.applyTheme();
+    if (changed.has('lineHeight')) {
+      if (this.lineHeight)
+        this.style.setProperty(
+          '--war-chart-line-height',
+          String(this.lineHeight),
+        );
+      else this.style.removeProperty('--war-chart-line-height');
+    }
+    if (changed.has('lazy') && !this.lazy && this.isConnected)
+      void this.loadFeature().catch(() => undefined);
     try {
       this.marks = this.buildMarks(this.records());
       this.failure = '';
@@ -848,7 +924,7 @@ export abstract class WarChartElement extends WarElement {
       part="mark ${selected ? 'mark-selected' : ''}"
       data-key=${mark.key}
       data-testid="mark"
-      style="--index:${index}"
+      style=${cssomStyle({ '--index': String(index) })}
       transform=${transform || nothing}
       tabindex=${mark.key === current ? 0 : -1}
       role=${button ? 'button' : 'img'}
@@ -870,8 +946,8 @@ export abstract class WarChartElement extends WarElement {
           m,
           i,
         ) => svg`<linearGradient id="${this.uid}-${i}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style="stop-color:color-mix(in srgb, ${m.color} 65%, var(--war-color-surface))"></stop>
-          <stop offset="1" style="stop-color:${m.color}"></stop></linearGradient>`,
+          <stop offset="0" stop-color="color-mix(in srgb, ${m.color} 65%, var(--war-color-surface))"></stop>
+          <stop offset="1" stop-color=${m.color}></stop></linearGradient>`,
       )}</defs>`;
     if (!this.patterns) return nothing;
     const motifs = [
@@ -887,8 +963,8 @@ export abstract class WarChartElement extends WarElement {
         m,
         i,
       ) => svg`<pattern id="${this.uid}-${i}" width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" style="fill:${m.color}"></rect>
-        <path d=${motifs[i % motifs.length]!} style="stroke:var(--war-color-surface);stroke-width:1.5;fill:none"></path></pattern>`,
+        <rect width="8" height="8" fill=${m.color}></rect>
+        <path d=${motifs[i % motifs.length]!} stroke="var(--war-color-surface)" stroke-width="1.5" fill="none"></path></pattern>`,
     )}</defs>`;
   }
 
@@ -1019,7 +1095,7 @@ export abstract class WarChartElement extends WarElement {
     if (this.tooltipFormat) return this.tooltipFormat(mark);
     return html`<span
         class="swatch"
-        style=${styleMap({ background: mark.color })}
+        style=${cssomStyle({ background: mark.color })}
       ></span>
       <strong>${mark.series ? `${mark.series} · ` : ''}${mark.label}</strong>
       <div>
@@ -1039,7 +1115,7 @@ export abstract class WarChartElement extends WarElement {
       class="tooltip ${tip.pinned ? 'pinned' : ''}"
       part="tooltip"
       role="tooltip"
-      style=${styleMap({ left: `${tip.x}px`, top: `${tip.y}px` })}
+      style=${cssomStyle({ left: `${tip.x}px`, top: `${tip.y}px` })}
     >
       ${this.tooltipContent(mark)}
     </div>`;
@@ -1095,7 +1171,7 @@ export abstract class WarChartElement extends WarElement {
     return html`<div
       class="state"
       part="state ${kind}"
-      style=${styleMap({ 'min-block-size': `${this.height}px` })}
+      style=${cssomStyle({ 'min-block-size': `${this.height}px` })}
       role=${kind === 'error' ? 'alert' : 'status'}
     >
       <slot name=${kind}>
@@ -1146,7 +1222,6 @@ export abstract class WarChartElement extends WarElement {
     return html`<figure
       class="head"
       part="chart"
-      style="margin:0"
       dir=${this.getAttribute('dir') ?? nothing}
     >
       ${
@@ -1180,7 +1255,10 @@ export abstract class WarChartElement extends WarElement {
                   width=${box.width}
                   height=${box.height}
                   viewBox="0 0 ${box.width} ${box.height}"
-                  style="--war-chart-duration:${this.duration}ms;--war-chart-stagger:${this.stagger}ms"
+                  style=${cssomStyle({
+                    '--war-chart-duration': `${this.duration}ms`,
+                    '--war-chart-stagger': `${this.stagger}ms`,
+                  })}
                   role="group"
                   aria-label="${name}, ${this.countText(marks.length)}"
                   aria-describedby=${this.description ? 'description' : nothing}
@@ -1262,6 +1340,17 @@ export abstract class WarChartElement extends WarElement {
       <p class="sr-only" role="status" aria-live="polite">
         ${this.announcement}
       </p>
+      ${
+        this.featureState
+          ? html`<p class="feature" part="feature" role="status">
+              ${
+                this.featureState === 'loading'
+                  ? text.featureLoading
+                  : text.featureError
+              }
+            </p>`
+          : nothing
+      }
     </figure>`;
   }
 
