@@ -7,6 +7,10 @@ import {
 } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import {
+  ratingProviderValues,
+  subscribeRatingConfig,
+} from '../rating/rating-config.js';
+import {
   field,
   seriesColor,
   toNumber,
@@ -20,6 +24,7 @@ import type {
 import {
   anglesFor,
   placeWords,
+  WordIndex,
   type WarWordCloudOverflow,
   type WarWordCloudRotation,
   type WarWordCloudScale,
@@ -388,6 +393,71 @@ export class WarWordCloud extends WarChartElement {
     this.editVersion = 0;
     this.legend = 'none';
     this.height = 320;
+    this.constructed = true;
+  }
+
+  /** Properties the page set itself; a `<war-ui-config>` provider never overrides them. */
+  private readonly explicit = new Set<string>();
+  private constructed = false;
+  private applyingProvider = false;
+
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: Parameters<WarChartElement['requestUpdate']>[2],
+  ): void {
+    if (
+      this.constructed &&
+      !this.applyingProvider &&
+      typeof name === 'string' &&
+      ['locale', 'theme', 'density'].includes(name)
+    )
+      this.explicit.add(name);
+    super.requestUpdate(name, oldValue, options);
+  }
+
+  private readonly applyProvider = (): void => {
+    const values = ratingProviderValues(this) as Record<string, unknown>;
+    this.applyingProvider = true;
+    for (const key of ['locale', 'theme', 'density'] as const) {
+      const value = values[key];
+      if (this.explicit.has(key) || typeof value !== 'string') continue;
+      (this as Record<string, unknown>)[key] = value;
+    }
+    this.applyingProvider = false;
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.applyProvider();
+    this.disposables.add(subscribeRatingConfig(this.applyProvider));
+  }
+
+  private wordIndex: WordIndex | undefined;
+
+  /** The word under a point, found through a quadtree; coordinates are those of `getLayoutItems()`. */
+  wordAt(x: number, y: number): string | undefined {
+    this.wordIndex ??= WordIndex.from(this.placements.values());
+    const key = this.wordIndex.queryPoint(x, y);
+    return key === undefined
+      ? undefined
+      : this.entries.find((w) => this.fold(w.text) === key)?.text;
+  }
+
+  /** True when two placed words overlap, judged by their boxes. */
+  hasOverlaps(): boolean {
+    const placed = [...this.placements.values()].filter((p) => p.placed);
+    for (let i = 0; i < placed.length; i += 1)
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const a = placed[i]!;
+        const b = placed[j]!;
+        if (
+          Math.abs(a.x - b.x) < (a.width + b.width) / 2 - 0.5 &&
+          Math.abs(a.y - b.y) < (a.height + b.height) / 2 - 0.5
+        )
+          return true;
+      }
+    return false;
   }
 
   // Data
@@ -830,6 +900,7 @@ export class WarWordCloud extends WarChartElement {
       },
     );
     this.placements = new Map(placed.map((p) => [p.key, p]));
+    this.wordIndex = undefined;
     this.stats.placed = placed.filter((p) => p.placed).length;
     this.stats.unplaced = placed.length - this.stats.placed;
     this.layoutDone = true;
