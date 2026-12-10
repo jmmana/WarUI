@@ -951,13 +951,20 @@ const demos: Record<string, ChartDemo> = {
     expected:
       'The theme tokens the chart draws with are read as an object or a CSS block. The chart sets no inline script and needs no nonce.',
     setup: ({ element, button, panel }) => {
-      const out = panel('exportTokens()');
+      const out = panel('exportChartTokens()');
       button(
         'As an object',
         () =>
-          (out.textContent = JSON.stringify(element.exportTokens(), null, 1)),
+          (out.textContent = JSON.stringify(
+            element.exportChartTokens(),
+            null,
+            1,
+          )),
       );
-      button('As CSS', () => (out.textContent = element.exportTokens('css')));
+      button(
+        'As CSS',
+        () => (out.textContent = element.exportChartTokens('css')),
+      );
     },
   },
   'A10-F02': {
