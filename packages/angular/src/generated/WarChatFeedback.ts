@@ -8,6 +8,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  ChatFeedbackValue,
+  WarChatExtraMessages,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   value?: ChatFeedbackValue | '';

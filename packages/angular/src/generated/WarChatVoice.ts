@@ -8,9 +8,13 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarChatExtraMessages,
+  WarChatVoiceRecognitionCtor,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  recognition?: RecognitionCtor | undefined;
+  recognition?: WarChatVoiceRecognitionCtor | undefined;
   listening?: boolean;
   interim?: string;
   locale?: string;
@@ -33,7 +37,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarChatVoice {
-  readonly recognition = input<RecognitionCtor | undefined>();
+  readonly recognition = input<WarChatVoiceRecognitionCtor | undefined>();
   readonly listening = input<boolean>();
   readonly interim = input<string>();
   readonly locale = input<string>();

@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { WarChatExtraMessages, WarChatShortcut } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   scope?: string;

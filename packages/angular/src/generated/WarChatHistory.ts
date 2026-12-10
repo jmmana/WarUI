@@ -8,10 +8,16 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  ChatMessage,
+  WarChatExtraMessages,
+  WarChatHistoryTemplateResult,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   messages?: ChatMessage[];
-  renderRow?: ((m: ChatMessage) => TemplateResult | string) | undefined;
+  renderRow?:
+    ((m: ChatMessage) => WarChatHistoryTemplateResult | string) | undefined;
   storeKey?: string;
   estimate?: number;
   overscan?: number;
@@ -43,7 +49,7 @@ type NativeElement = HTMLElement & {
 export class WarChatHistory {
   readonly messages = input<ChatMessage[]>();
   readonly renderRow = input<
-    ((m: ChatMessage) => TemplateResult | string) | undefined
+    ((m: ChatMessage) => WarChatHistoryTemplateResult | string) | undefined
   >();
   readonly storeKey = input<string>();
   readonly estimate = input<number>();

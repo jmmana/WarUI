@@ -504,7 +504,7 @@ export class WarChatMenu extends WarChatExtra {
   }
 }
 
-type RecognitionCtor = new () => {
+export type WarChatVoiceRecognitionCtor = new () => {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
@@ -533,10 +533,10 @@ export class WarChatVoice extends WarChatExtra {
     interim: { state: true },
   };
   /** Injectable recognition constructor; defaults to `SpeechRecognition` or `webkitSpeechRecognition`. */
-  declare recognition: RecognitionCtor | undefined;
+  declare recognition: WarChatVoiceRecognitionCtor | undefined;
   declare listening: boolean;
   declare interim: string;
-  private session: InstanceType<RecognitionCtor> | null = null;
+  private session: InstanceType<WarChatVoiceRecognitionCtor> | null = null;
 
   constructor() {
     super();
@@ -544,8 +544,8 @@ export class WarChatVoice extends WarChatExtra {
     this.interim = '';
   }
 
-  private get ctor(): RecognitionCtor | undefined {
-    const g = globalThis as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
+  private get ctor(): WarChatVoiceRecognitionCtor | undefined {
+    const g = globalThis as { SpeechRecognition?: WarChatVoiceRecognitionCtor; webkitSpeechRecognition?: WarChatVoiceRecognitionCtor };
     return this.recognition ?? g.SpeechRecognition ?? g.webkitSpeechRecognition;
   }
 

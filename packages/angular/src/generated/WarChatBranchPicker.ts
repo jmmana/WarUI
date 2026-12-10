@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   index?: number;

@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import type { StreamMetrics, WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   metrics?: StreamMetrics | undefined;

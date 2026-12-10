@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import type { ChatPlanTask, WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   tasks?: ChatPlanTask[];

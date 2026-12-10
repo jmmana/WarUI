@@ -8,6 +8,11 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  ChatExportFormat,
+  ChatMessage,
+  WarChatExtraMessages,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   format?: ChatExportFormat;

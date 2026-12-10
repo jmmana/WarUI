@@ -8,7 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarChatMenuItem } from '@warlockcode/warui';
+import type { WarChatExtraMessages, WarChatMenuItem } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   text?: string;

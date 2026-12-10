@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   kind?: 'date' | 'number' | 'bytes';

@@ -8,6 +8,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarChatCitationSource,
+  WarChatExtraMessages,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   sources?: WarChatCitationSource[];

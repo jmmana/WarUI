@@ -94,7 +94,7 @@ export class WarChatHistory extends WarChatExtra {
     highlight: { state: true },
   };
   declare messages: ChatMessage[];
-  declare renderRow: ((m: ChatMessage) => TemplateResult | string) | undefined;
+  declare renderRow: ((m: ChatMessage) => WarChatHistoryTemplateResult | string) | undefined;
   declare storeKey: string;
   declare estimate: number;
   declare overscan: number;
@@ -314,6 +314,9 @@ export class WarChatHistory extends WarChatExtra {
 
 import { directive, Directive, type PartInfo, PartType } from 'lit/directive.js';
 import type { ElementPart } from 'lit';
+
+/** Template a custom history row may return; named so generated wrappers can import it. */
+export type WarChatHistoryTemplateResult = TemplateResult;
 
 class ObserveDirective extends Directive {
   private current: Element | null = null;
