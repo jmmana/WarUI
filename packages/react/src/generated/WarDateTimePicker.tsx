@@ -326,6 +326,11 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showPendingIndicator?: boolean | undefined;
+  pendingIndicatorText?: string | undefined;
+  dismissBehavior?: 'commit' | 'discard' | undefined;
+  footerActions?: { id: string; label: string }[] | undefined;
+  announceStatus?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -693,6 +698,11 @@ export interface WarDateTimePickerProps extends Omit<
   | 'fieldPrefix'
   | 'fieldSuffix'
   | 'clearConfirm'
+  | 'showPendingIndicator'
+  | 'pendingIndicatorText'
+  | 'dismissBehavior'
+  | 'footerActions'
+  | 'announceStatus'
   | 'focusRingWidth'
   | 'focusRingOffset'
   | 'highContrast'
@@ -1127,6 +1137,11 @@ export interface WarDateTimePickerProps extends Omit<
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showPendingIndicator?: boolean | undefined;
+  pendingIndicatorText?: string | undefined;
+  dismissBehavior?: 'commit' | 'discard' | undefined;
+  footerActions?: { id: string; label: string }[] | undefined;
+  announceStatus?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -1559,6 +1574,11 @@ export const WarDateTimePicker = forwardRef<
     fieldPrefix,
     fieldSuffix,
     clearConfirm,
+    showPendingIndicator,
+    pendingIndicatorText,
+    dismissBehavior,
+    footerActions,
+    announceStatus,
     focusRingWidth,
     focusRingOffset,
     highContrast,
@@ -1998,6 +2018,13 @@ export const WarDateTimePicker = forwardRef<
     if (fieldPrefix !== undefined) node.fieldPrefix = fieldPrefix;
     if (fieldSuffix !== undefined) node.fieldSuffix = fieldSuffix;
     if (clearConfirm !== undefined) node.clearConfirm = clearConfirm;
+    if (showPendingIndicator !== undefined)
+      node.showPendingIndicator = showPendingIndicator;
+    if (pendingIndicatorText !== undefined)
+      node.pendingIndicatorText = pendingIndicatorText;
+    if (dismissBehavior !== undefined) node.dismissBehavior = dismissBehavior;
+    if (footerActions !== undefined) node.footerActions = footerActions;
+    if (announceStatus !== undefined) node.announceStatus = announceStatus;
     if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
     if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;
     if (highContrast !== undefined) node.highContrast = highContrast;

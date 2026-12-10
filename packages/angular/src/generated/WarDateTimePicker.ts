@@ -328,6 +328,11 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showPendingIndicator?: boolean | undefined;
+  pendingIndicatorText?: string | undefined;
+  dismissBehavior?: 'commit' | 'discard' | undefined;
+  footerActions?: { id: string; label: string }[] | undefined;
+  announceStatus?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -847,6 +852,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly fieldPrefix = input<string | undefined>();
   readonly fieldSuffix = input<string | undefined>();
   readonly clearConfirm = input<boolean | undefined>();
+  readonly showPendingIndicator = input<boolean | undefined>();
+  readonly pendingIndicatorText = input<string | undefined>();
+  readonly dismissBehavior = input<'commit' | 'discard' | undefined>();
+  readonly footerActions = input<{ id: string; label: string }[] | undefined>();
+  readonly announceStatus = input<boolean | undefined>();
   readonly focusRingWidth = input<number | undefined>();
   readonly focusRingOffset = input<number | undefined>();
   readonly highContrast = input<boolean | undefined>();
@@ -1588,6 +1598,19 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (fieldSuffix !== undefined) control.fieldSuffix = fieldSuffix;
       const clearConfirm = this.clearConfirm();
       if (clearConfirm !== undefined) control.clearConfirm = clearConfirm;
+      const showPendingIndicator = this.showPendingIndicator();
+      if (showPendingIndicator !== undefined)
+        control.showPendingIndicator = showPendingIndicator;
+      const pendingIndicatorText = this.pendingIndicatorText();
+      if (pendingIndicatorText !== undefined)
+        control.pendingIndicatorText = pendingIndicatorText;
+      const dismissBehavior = this.dismissBehavior();
+      if (dismissBehavior !== undefined)
+        control.dismissBehavior = dismissBehavior;
+      const footerActions = this.footerActions();
+      if (footerActions !== undefined) control.footerActions = footerActions;
+      const announceStatus = this.announceStatus();
+      if (announceStatus !== undefined) control.announceStatus = announceStatus;
       const focusRingWidth = this.focusRingWidth();
       if (focusRingWidth !== undefined) control.focusRingWidth = focusRingWidth;
       const focusRingOffset = this.focusRingOffset();

@@ -248,6 +248,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? FieldPrefix { get; set; }
     [Parameter] public string? FieldSuffix { get; set; }
     [Parameter] public JsonElement? ClearConfirm { get; set; }
+    [Parameter] public JsonElement? ShowPendingIndicator { get; set; }
+    [Parameter] public string? PendingIndicatorText { get; set; }
+    [Parameter] public string? DismissBehavior { get; set; }
+    [Parameter] public JsonElement? FooterActions { get; set; }
+    [Parameter] public JsonElement? AnnounceStatus { get; set; }
     [Parameter] public JsonElement? FocusRingWidth { get; set; }
     [Parameter] public JsonElement? FocusRingOffset { get; set; }
     [Parameter] public JsonElement? HighContrast { get; set; }
@@ -537,6 +542,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["loading-text"] = LoadingText,
         ["field-prefix"] = FieldPrefix,
         ["field-suffix"] = FieldSuffix,
+        ["pending-indicator-text"] = PendingIndicatorText,
+        ["dismiss-behavior"] = DismissBehavior,
         ["direction-source"] = DirectionSource,
         ["input-dir"] = InputDir,
         ["comparison-mode"] = ComparisonMode,
@@ -831,6 +838,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["fieldPrefix"] = FieldPrefix,
             ["fieldSuffix"] = FieldSuffix,
             ["clearConfirm"] = ClearConfirm,
+            ["showPendingIndicator"] = ShowPendingIndicator,
+            ["pendingIndicatorText"] = PendingIndicatorText,
+            ["dismissBehavior"] = DismissBehavior,
+            ["footerActions"] = FooterActions,
+            ["announceStatus"] = AnnounceStatus,
             ["focusRingWidth"] = FocusRingWidth,
             ["focusRingOffset"] = FocusRingOffset,
             ["highContrast"] = HighContrast,

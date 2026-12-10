@@ -323,6 +323,11 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showPendingIndicator?: boolean | undefined;
+  pendingIndicatorText?: string | undefined;
+  dismissBehavior?: 'commit' | 'discard' | undefined;
+  footerActions?: { id: string; label: string }[] | undefined;
+  announceStatus?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
   highContrast?: boolean | undefined;
@@ -1055,6 +1060,21 @@ export const WarDateTimePicker = defineComponent({
     fieldPrefix: { type: null as unknown as PropType<string | undefined> },
     fieldSuffix: { type: null as unknown as PropType<string | undefined> },
     clearConfirm: { type: null as unknown as PropType<boolean | undefined> },
+    showPendingIndicator: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    pendingIndicatorText: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    dismissBehavior: {
+      type: null as unknown as PropType<'commit' | 'discard' | undefined>,
+    },
+    footerActions: {
+      type: null as unknown as PropType<
+        { id: string; label: string }[] | undefined
+      >,
+    },
+    announceStatus: { type: null as unknown as PropType<boolean | undefined> },
     focusRingWidth: { type: null as unknown as PropType<number | undefined> },
     focusRingOffset: { type: null as unknown as PropType<number | undefined> },
     highContrast: { type: null as unknown as PropType<boolean | undefined> },
@@ -1809,6 +1829,16 @@ export const WarDateTimePicker = defineComponent({
           node.fieldSuffix = props.fieldSuffix;
         if (props.clearConfirm !== undefined)
           node.clearConfirm = props.clearConfirm;
+        if (props.showPendingIndicator !== undefined)
+          node.showPendingIndicator = props.showPendingIndicator;
+        if (props.pendingIndicatorText !== undefined)
+          node.pendingIndicatorText = props.pendingIndicatorText;
+        if (props.dismissBehavior !== undefined)
+          node.dismissBehavior = props.dismissBehavior;
+        if (props.footerActions !== undefined)
+          node.footerActions = props.footerActions;
+        if (props.announceStatus !== undefined)
+          node.announceStatus = props.announceStatus;
         if (props.focusRingWidth !== undefined)
           node.focusRingWidth = props.focusRingWidth;
         if (props.focusRingOffset !== undefined)

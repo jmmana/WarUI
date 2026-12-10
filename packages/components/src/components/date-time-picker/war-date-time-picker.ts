@@ -713,6 +713,14 @@ export class WarDateTimePicker extends WarElement {
     fieldPrefix: { attribute: 'field-prefix' },
     fieldSuffix: { attribute: 'field-suffix' },
     clearConfirm: { type: Boolean, attribute: 'clear-confirm' },
+    showPendingIndicator: {
+      type: Boolean,
+      attribute: 'show-pending-indicator',
+    },
+    pendingIndicatorText: { attribute: 'pending-indicator-text' },
+    dismissBehavior: { attribute: 'dismiss-behavior' },
+    footerActions: { attribute: false },
+    announceStatus: { type: Boolean, attribute: 'announce-status' },
     focusRingWidth: { type: Number, attribute: 'focus-ring-width' },
     focusRingOffset: { type: Number, attribute: 'focus-ring-offset' },
     highContrast: { type: Boolean, attribute: 'high-contrast', reflect: true },
@@ -1412,6 +1420,16 @@ export class WarDateTimePicker extends WarElement {
   /** Asks before the clear button empties the value. */
   declare clearConfirm: boolean | undefined;
   private confirmingClear = false;
+  /** Shows a note while a confirm-mode choice is not yet committed. */
+  declare showPendingIndicator: boolean | undefined;
+  declare pendingIndicatorText: string | undefined;
+  /** What closing the popup does to an uncommitted confirm-mode choice. */
+  declare dismissBehavior: 'commit' | 'discard' | undefined;
+  /** Extra footer buttons; a click emits `action-click` with the id. */
+  declare footerActions: { id: string; label: string }[] | undefined;
+  /** Reads status messages out through the live region. */
+  declare announceStatus: boolean | undefined;
+  private lastStatus: string | undefined;
 
   /** Week settings the picker resolved for its locale and overrides. */
   getWeekInfo(): { firstDay: number; weekend: number[]; minimalDays: number } {
@@ -3875,8 +3893,28 @@ export class WarDateTimePicker extends WarElement {
   private wasOpen = false;
 
   private reportOpen(): void {
+    const status = `${this.status ?? ''}:${this.statusMessage ?? ''}`;
+    if (
+      this.announceStatus &&
+      this.statusMessage &&
+      status !== this.lastStatus
+    ) {
+      this.lastStatus = status;
+      this.live = `${this.status ?? 'Note'}: ${this.statusMessage}`;
+      this.requestUpdate();
+    }
     if (this.open === this.wasOpen) return;
+    const wasOpen = this.wasOpen;
     this.wasOpen = this.open;
+    if (
+      wasOpen &&
+      !this.open &&
+      this.commitMode === 'confirm' &&
+      this.draft !== undefined
+    ) {
+      if (this.dismissBehavior === 'commit') this.onConfirm();
+      else if (this.dismissBehavior === 'discard') this.onCancel();
+    }
     this.emit('open-change', { open: this.open });
     if (this.open && this.modalPopup)
       this.renderRoot
@@ -7115,6 +7153,34 @@ export class WarDateTimePicker extends WarElement {
           : nothing
       }
       ${this.renderActions()}
+      ${
+        this.showPendingIndicator &&
+        this.commitMode === 'confirm' &&
+        this.draft !== undefined
+          ? html`<div part="pending-indicator" role="status">
+              ${this.pendingIndicatorText ?? 'Not saved yet'}
+            </div>`
+          : nothing
+      }
+      ${
+        this.footerActions?.length
+          ? html`<div part="footer-actions">
+              ${this.footerActions.map(
+                (a) =>
+                  html`<button
+                    type="button"
+                    part="footer-action"
+                    data-action=${a.id}
+                    @click=${() => {
+                      this.emit('action-click', { id: a.id });
+                    }}
+                  >
+                    ${a.label}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
       <slot name="footer"></slot>
       ${
         this.commitMode === 'confirm'
