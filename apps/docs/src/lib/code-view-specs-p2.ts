@@ -1,4 +1,5 @@
 /** P2 specs for SQL: search options, extra diagnostics, diff, copy and annotation features. */
+import { tokenize } from '../../../../packages/core/src/code-view/index.js';
 import {
   textOf,
   tick,
@@ -339,7 +340,141 @@ export const annotationSpecs: CodeViewSpec[] = [
   ),
 ];
 
+const dialectSpec = (
+  id: string,
+  title: string,
+  description: string,
+  expectedBehavior: string,
+  code: string,
+  language: string,
+  expects: CodeViewSpec['expects'],
+  check?: CodeViewSpec['check'],
+): CodeViewSpec => ({
+  id,
+  title,
+  description,
+  expectedBehavior,
+  code,
+  language,
+  expects,
+  ...(check ? { check } : {}),
+});
+
+export const dialectSpecs: CodeViewSpec[] = [
+  dialectSpec(
+    'CODEV-A21-F04',
+    'MySQL strings, escapes and charset introducers',
+    'In MySQL, backslash escapes stay inside the string, double-quoted text is a string and a charset introducer such as `_utf8mb4` belongs to the string that follows it. The `mysql-ansi` language treats double quotes as identifiers (ANSI_QUOTES).',
+    'Each literal is one string token; with `mysql-ansi` the double-quoted text becomes a quoted identifier.',
+    `SELECT _utf8mb4'texto', 'it\\'s', "dq" FROM t`,
+    'mysql',
+    [
+      ["_utf8mb4'texto'", 'string', 'introducer'],
+      ["'it\\'s'", 'string'],
+      ['"dq"', 'string'],
+    ],
+    () => {
+      const f: string[] = [];
+      const t = tokenize('SELECT "dq" FROM t', { language: 'mysql-ansi' });
+      if (!t.some((k) => k.category === 'identifier-quoted'))
+        f.push('ansi quotes');
+      return f;
+    },
+  ),
+  dialectSpec(
+    'CODEV-A21-F05',
+    'MySQL JSON operators and functions',
+    'The `->` and `->>` operators and the JSON functions (JSON_EXTRACT, JSON_TABLE, JSON_ARRAYAGG) are recognised in MySQL; the path stays a string and COLUMNS and PATH are keywords.',
+    'Operators and built-in functions get their categories.',
+    "SELECT d->>'$.a', d->'$.b', JSON_TABLE(d, '$[*]' COLUMNS (a INT PATH '$.a')), JSON_ARRAYAGG(x) FROM t",
+    'mysql',
+    [
+      ['->>', 'operator'],
+      ['->', 'operator'],
+      ["'$.a'", 'string'],
+      ['JSON_TABLE', 'function', 'builtin'],
+      ['JSON_ARRAYAGG', 'function', 'builtin'],
+      ['COLUMNS', 'keyword'],
+      ['PATH', 'keyword'],
+    ],
+  ),
+  dialectSpec(
+    'CODEV-A21-F08',
+    'SQLite PRAGMA, ATTACH and type affinity',
+    'PRAGMA names and values, ATTACH and DETACH, the table options WITHOUT ROWID and STRICT, and the affinity type names are recognised.',
+    'The pragma name is a keyword, its value a constant, the options carry `table-option`.',
+    "PRAGMA journal_mode = WAL;\nATTACH DATABASE 'x.db' AS x;\nCREATE TABLE t (a INTEGER, b TEXT) STRICT, WITHOUT ROWID;",
+    'sqlite',
+    [
+      ['PRAGMA', 'keyword-control'],
+      ['journal_mode', 'keyword', 'pragma'],
+      ['WAL', 'constant', 'pragma-value'],
+      ['ATTACH', 'keyword-control'],
+      ['STRICT', 'keyword-ddl', 'table-option'],
+      ['ROWID', 'keyword-ddl', 'table-option'],
+      ['INTEGER', 'type'],
+      ['TEXT', 'type'],
+    ],
+  ),
+  dialectSpec(
+    'CODEV-A21-F12',
+    'PL/SQL attributes, cursors and sequences',
+    '`%TYPE`, `%ROWTYPE`, `%FOUND` and similar attributes are one token; the cursor name in a CURSOR declaration is marked as a declaration; `seq.NEXTVAL` and BULK COLLECT / FORALL are recognised.',
+    'Attributes, the cursor declaration, the sequence pseudo-column and the bulk keywords get their own categories.',
+    'DECLARE\n  v t.col%TYPE;\n  CURSOR c IS SELECT 1 FROM dual;\nBEGIN\n  FETCH c BULK COLLECT INTO r;\n  IF c%FOUND THEN NULL; END IF;\n  FORALL i IN 1 .. 3 INSERT INTO t VALUES (s.NEXTVAL);\nEND;',
+    'plsql',
+    [
+      ['%TYPE', 'keyword', 'attribute'],
+      ['%FOUND', 'keyword', 'attribute'],
+      ['c', 'identifier', 'declaration'],
+      ['NEXTVAL', 'keyword', 'sequence'],
+      ['BULK', 'keyword-control'],
+      ['COLLECT', 'keyword-control'],
+      ['FORALL', 'keyword-control'],
+    ],
+  ),
+  dialectSpec(
+    'CODEV-A21-F13',
+    'Oracle-specific SQL',
+    'CONNECT BY, START WITH, PRIOR and NOCYCLE are keywords, `(+)` is one operator token and ROWNUM and DUAL are marked as built-ins.',
+    'Hierarchical keywords, the outer-join operator and the built-ins get their categories.',
+    'SELECT e.name FROM emp e, dept d WHERE e.d = d.id(+) AND ROWNUM < 3 START WITH mgr IS NULL CONNECT BY NOCYCLE PRIOR id = mgr;\nSELECT 1 FROM dual;',
+    'plsql',
+    [
+      ['(+)', 'operator', 'outer-join'],
+      ['CONNECT', 'keyword-dml'],
+      ['NOCYCLE', 'keyword-dml'],
+      ['PRIOR', 'keyword-dml'],
+      ['START', 'keyword-dml'],
+      ['ROWNUM', 'identifier', 'builtin'],
+      ['dual', 'identifier', 'builtin'],
+    ],
+  ),
+  dialectSpec(
+    'CODEV-A06-F13',
+    'psql meta-commands',
+    'A backslash command at the start of a line (`\\d`, `\\copy`, `\\i`) runs to the end of the line as a `meta` token and is not reported by the built-in checker. A backslash elsewhere is not a meta-command.',
+    'Meta-lines are styled as meta and raise no problems.',
+    "\\d users\nSELECT 1;\n\\copy t to 'x.csv'",
+    'plpgsql',
+    [
+      ['\\d users', 'keyword-control', 'meta'],
+      ["\\copy t to 'x.csv'", 'keyword-control', 'meta'],
+    ],
+    (el) => {
+      const f: string[] = [];
+      const d = el['allDiagnostics'] as readonly { line: number }[];
+      if (d.some((x) => x.line === 1 || x.line === 3))
+        f.push('meta line reported');
+      const t = tokenize('SELECT 1 \\ 2', { language: 'plpgsql' });
+      if (t.some((k) => k.modifiers.includes('meta'))) f.push('mid-line meta');
+      return f;
+    },
+  ),
+];
+
 export const p2Specs: CodeViewSpec[] = [
+  ...dialectSpecs,
   ...diffSpecs,
   ...annotationSpecs,
   spec(

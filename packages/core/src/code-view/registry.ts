@@ -65,6 +65,9 @@ const builtins: LanguageDefinition[] = [
     'pl/pgsql',
   ]),
   sqlLanguage('mysql', 'MySQL', 'mysql', ['mariadb', 'maria']),
+  sqlLanguage('mysql-ansi', 'MySQL (ANSI quotes)', 'mysql-ansi', [
+    'mysql-ansi-quotes',
+  ]),
   sqlLanguage('sqlite', 'SQLite', 'sqlite', ['sqlite3']),
   sqlLanguage('plsql', 'PL/SQL', 'plsql', [
     'oracle',
