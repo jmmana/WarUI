@@ -11,10 +11,13 @@ import {
 import type {
   WarCodeViewAction,
   WarCodeViewAnnotation,
+  WarCodeViewCallout,
   WarCodeViewCopySource,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
+  WarCodeViewInlayHint,
   WarCodeViewLineMarks,
+  WarCodeViewLineWidget,
   WarCodeViewValidator,
 } from '@warlockcode/warui';
 
@@ -65,10 +68,18 @@ type NativeElement = HTMLElement & {
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -157,10 +168,18 @@ export class WarCodeView {
   readonly searchTerms = input<readonly string[]>();
   readonly highlightTerm = input<string>();
   readonly annotations = input<readonly WarCodeViewAnnotation[]>();
+  readonly lineWidgets = input<readonly WarCodeViewLineWidget[]>();
+  readonly inlayHints = input<readonly WarCodeViewInlayHint[]>();
+  readonly showInlayHints = input<boolean>();
+  readonly announceInlayHints = input<boolean>();
+  readonly occurrenceHighlight = input<boolean>();
+  readonly callouts = input<readonly WarCodeViewCallout[]>();
   readonly hoverProvider = input<WarCodeViewHoverProvider | undefined>();
   readonly compareTo = input<string | null | undefined>();
   readonly diffLayout = input<'inline' | 'split'>();
   readonly diffIgnore = input<string>();
+  readonly diffContext = input<number>();
+  readonly formatDiff = input<boolean>();
   readonly theme = input<string>();
   readonly density = input<string>();
   readonly variant = input<string>();
@@ -278,6 +297,20 @@ export class WarCodeView {
       if (highlightTerm !== undefined) control.highlightTerm = highlightTerm;
       const annotations = this.annotations();
       if (annotations !== undefined) control.annotations = annotations;
+      const lineWidgets = this.lineWidgets();
+      if (lineWidgets !== undefined) control.lineWidgets = lineWidgets;
+      const inlayHints = this.inlayHints();
+      if (inlayHints !== undefined) control.inlayHints = inlayHints;
+      const showInlayHints = this.showInlayHints();
+      if (showInlayHints !== undefined) control.showInlayHints = showInlayHints;
+      const announceInlayHints = this.announceInlayHints();
+      if (announceInlayHints !== undefined)
+        control.announceInlayHints = announceInlayHints;
+      const occurrenceHighlight = this.occurrenceHighlight();
+      if (occurrenceHighlight !== undefined)
+        control.occurrenceHighlight = occurrenceHighlight;
+      const callouts = this.callouts();
+      if (callouts !== undefined) control.callouts = callouts;
       const hoverProvider = this.hoverProvider();
       if (hoverProvider !== undefined) control.hoverProvider = hoverProvider;
       const compareTo = this.compareTo();
@@ -286,6 +319,10 @@ export class WarCodeView {
       if (diffLayout !== undefined) control.diffLayout = diffLayout;
       const diffIgnore = this.diffIgnore();
       if (diffIgnore !== undefined) control.diffIgnore = diffIgnore;
+      const diffContext = this.diffContext();
+      if (diffContext !== undefined) control.diffContext = diffContext;
+      const formatDiff = this.formatDiff();
+      if (formatDiff !== undefined) control.formatDiff = formatDiff;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const density = this.density();

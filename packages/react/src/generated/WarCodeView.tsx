@@ -3,10 +3,13 @@ import '@warlockcode/warui/components/code-view/war-code-view';
 import type {
   WarCodeViewAction,
   WarCodeViewAnnotation,
+  WarCodeViewCallout,
   WarCodeViewCopySource,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
+  WarCodeViewInlayHint,
   WarCodeViewLineMarks,
+  WarCodeViewLineWidget,
   WarCodeViewValidator,
 } from '@warlockcode/warui';
 import {
@@ -66,10 +69,18 @@ type NativeElement = HTMLElement & {
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -131,10 +142,18 @@ export interface WarCodeViewProps extends Omit<
   | 'searchTerms'
   | 'highlightTerm'
   | 'annotations'
+  | 'lineWidgets'
+  | 'inlayHints'
+  | 'showInlayHints'
+  | 'announceInlayHints'
+  | 'occurrenceHighlight'
+  | 'callouts'
   | 'hoverProvider'
   | 'compareTo'
   | 'diffLayout'
   | 'diffIgnore'
+  | 'diffContext'
+  | 'formatDiff'
   | 'theme'
   | 'density'
   | 'variant'
@@ -204,10 +223,18 @@ export interface WarCodeViewProps extends Omit<
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -280,10 +307,18 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       searchTerms,
       highlightTerm,
       annotations,
+      lineWidgets,
+      inlayHints,
+      showInlayHints,
+      announceInlayHints,
+      occurrenceHighlight,
+      callouts,
       hoverProvider,
       compareTo,
       diffLayout,
       diffIgnore,
+      diffContext,
+      formatDiff,
       theme,
       density,
       variant,
@@ -363,10 +398,20 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       if (searchTerms !== undefined) node.searchTerms = searchTerms;
       if (highlightTerm !== undefined) node.highlightTerm = highlightTerm;
       if (annotations !== undefined) node.annotations = annotations;
+      if (lineWidgets !== undefined) node.lineWidgets = lineWidgets;
+      if (inlayHints !== undefined) node.inlayHints = inlayHints;
+      if (showInlayHints !== undefined) node.showInlayHints = showInlayHints;
+      if (announceInlayHints !== undefined)
+        node.announceInlayHints = announceInlayHints;
+      if (occurrenceHighlight !== undefined)
+        node.occurrenceHighlight = occurrenceHighlight;
+      if (callouts !== undefined) node.callouts = callouts;
       if (hoverProvider !== undefined) node.hoverProvider = hoverProvider;
       if (compareTo !== undefined) node.compareTo = compareTo;
       if (diffLayout !== undefined) node.diffLayout = diffLayout;
       if (diffIgnore !== undefined) node.diffIgnore = diffIgnore;
+      if (diffContext !== undefined) node.diffContext = diffContext;
+      if (formatDiff !== undefined) node.formatDiff = formatDiff;
       if (theme !== undefined) node.theme = theme;
       if (density !== undefined) node.density = density;
       if (variant !== undefined) node.variant = variant;
