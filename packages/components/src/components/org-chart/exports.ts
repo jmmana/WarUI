@@ -6,7 +6,10 @@ export {
   type WarOrgChartLink,
   type WarOrgChartRelations,
   type WarOrgChartRule,
+  type WarOrgChartKeymap,
   type WarOrgChartShape,
+  type WarOrgChartSummaryItem,
+  type WarOrgChartTourStep,
   type WarOrgChartStats,
   type WarOrgChartUsage,
 } from './war-org-chart.js';

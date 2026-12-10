@@ -271,6 +271,8 @@ type NativeElement = HTMLElement & {
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
+  floatingLabel?: boolean;
+  reserveMessage?: boolean;
   stickyGroups?: boolean;
   multiple?: boolean;
   maxSelected?: number;
@@ -811,6 +813,8 @@ export const WarSelect = defineComponent({
     },
     labelPosition: { type: null as unknown as PropType<'top' | 'inline'> },
     fullWidth: { type: Boolean, default: undefined },
+    floatingLabel: { type: Boolean, default: undefined },
+    reserveMessage: { type: Boolean, default: undefined },
     stickyGroups: { type: Boolean, default: undefined },
     multiple: { type: Boolean, default: undefined },
     maxSelected: Number,
@@ -1429,6 +1433,10 @@ export const WarSelect = defineComponent({
         if (props.labelPosition !== undefined)
           node.labelPosition = props.labelPosition;
         if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
+        if (props.floatingLabel !== undefined)
+          node.floatingLabel = props.floatingLabel;
+        if (props.reserveMessage !== undefined)
+          node.reserveMessage = props.reserveMessage;
         if (props.stickyGroups !== undefined)
           node.stickyGroups = props.stickyGroups;
         if (props.multiple !== undefined) node.multiple = props.multiple;
