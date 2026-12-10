@@ -9,7 +9,7 @@ import { warCodeViewTestKit } from '../../../../packages/components/src/componen
 import {
   registerWarCodeViewTheme,
   WarCodeView,
-} from '../../../../packages/components/src/components/code-view/war-code-view.js';
+} from '@warlockcode/warui/components/code-view/war-code-view';
 import {
   textOf,
   tick,
