@@ -68,7 +68,11 @@ export function valueTicks(
     );
     return { low: ticks[0]!, high: ticks.at(-1)!, ticks };
   }
-  const custom = customScale(axis.type)?.({ min, max });
+  const custom = customScale(axis.type)?.({
+    min,
+    max,
+    constant: axis.symlogConstant,
+  });
   if (custom) {
     const [from, to] = custom.nice?.(min, max) ?? [min, max];
     const low = axis.min ?? (axis.nice === false ? min : from);
@@ -320,7 +324,11 @@ export function barLayout(input: {
     width: Math.max(0, width - left - endRoom - (pad.right ?? 0)),
     height: Math.max(0, height - top - bottomRoom - (pad.bottom ?? 0)),
   };
-  const custom = customScale(valueAxis.type)?.({ min: low, max: high });
+  const custom = customScale(valueAxis.type)?.({
+    min: low,
+    max: high,
+    constant: valueAxis.symlogConstant,
+  });
   const unit = (v: number) =>
     custom ? custom.map(v) : log ? Math.log10(Math.max(v, low)) : v;
   const scale = (value: number) => {

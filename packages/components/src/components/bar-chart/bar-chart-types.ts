@@ -120,6 +120,8 @@ export interface WarBarChartValueAxis {
   /** Minor ticks between two major ones. */
   minorTicks?: number;
   negativeColor?: string;
+  /** Width of the linear zone around zero of the `symlog` scale. Default 1. */
+  symlogConstant?: number;
 }
 
 export interface WarBarChartPadding {
