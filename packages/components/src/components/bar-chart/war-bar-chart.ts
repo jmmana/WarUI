@@ -57,6 +57,7 @@ import {
   type WarningLevel,
   type WarningSuppression,
 } from './bar-chart-warnings.js';
+import { buildPdf, rasterise, type WarBarChartPdf } from './bar-chart-pdf.js';
 import {
   autoRows,
   pageCaption,
@@ -123,6 +124,7 @@ import {
   download,
   fileName,
   printSvg,
+  embedAssets,
   toCsv,
   toJsonText,
   toPng,
@@ -2091,8 +2093,16 @@ export class WarBarChart extends WarElement {
     return toSvgText(this.renderRoot.querySelector('svg')!, this.exportOptions);
   }
   /** The chart in a format, without downloading it. */
-  async toBlob(format: 'png' | 'svg' | 'csv' | 'json'): Promise<Blob> {
+  async toBlob(format: 'png' | 'svg' | 'csv' | 'json' | 'pdf'): Promise<Blob> {
     if (format === 'png') return toPng(this.toSVG(), this.exportOptions?.scale);
+    if (format === 'pdf') return this.exportPDF();
+    if (
+      format === 'svg' &&
+      (this.exportOptions?.embedFonts || this.exportOptions?.embedImages)
+    )
+      return new Blob([await embedAssets(this.toSVG(), this.exportOptions)], {
+        type: 'image/svg+xml',
+      });
     const [body, type] =
       format === 'svg'
         ? [this.toSVG(), 'image/svg+xml']
@@ -2105,7 +2115,15 @@ export class WarBarChart extends WarElement {
   /** Runs one toolbar action. Resolves to false when cancelled or failed. */
   async exportChart(
     format:
-      'png' | 'svg' | 'csv' | 'json' | 'copy' | 'copy-data' | 'print' | 'share',
+      | 'png'
+      | 'svg'
+      | 'csv'
+      | 'json'
+      | 'pdf'
+      | 'copy'
+      | 'copy-data'
+      | 'print'
+      | 'share',
   ): Promise<boolean> {
     if (!this.emit('export', { format }, { cancelable: true })) return false;
     try {
@@ -2135,12 +2153,107 @@ export class WarBarChart extends WarElement {
       } else download(await this.toBlob(format), name(format));
       this.announce('exported');
       this.emit('export-end', { format });
+      this.emit('export-complete', { format });
       return true;
     } catch (error) {
       this.announce('exportFailed');
       this.emit('export-error', { format, error: String(error) });
       return false;
     }
+  }
+
+  /** Plain-language description of the chart: extremes and trend, in the chart locale. */
+  generateDescription(): string {
+    const values = this.rows
+      .map((row) => row.values.find((v) => v !== null) ?? null)
+      .filter((v): v is number => v !== null);
+    const first = values[0];
+    const last = values.at(-1);
+    const trend =
+      first === undefined || last === undefined || values.length < 2
+        ? ''
+        : ` ${this.text(last > first ? 'trendUp' : last < first ? 'trendDown' : 'trendFlat')}`;
+    return `${this.summary()}${trend}`;
+  }
+
+  /** The chart as a PDF 1.7 file built in the browser: vector paths and text, or a raster picture. */
+  async exportPDF(options: WarBarChartPdf = {}): Promise<Blob> {
+    const pdf: WarBarChartPdf = { ...this.exportOptions?.pdf, ...options };
+    await document.fonts?.ready;
+    const svgText = this.toSVG();
+    const root = new DOMParser().parseFromString(
+      svgText,
+      'image/svg+xml',
+    ).documentElement;
+    const width = Number(root.getAttribute('width'));
+    const height = Number(root.getAttribute('height'));
+    const description =
+      pdf.description ??
+      this.exportOptions?.accessibility?.description ??
+      this.generateDescription();
+    const bytes = buildPdf({
+      svg: pdf.mode === 'raster' ? undefined : root,
+      image:
+        pdf.mode === 'raster'
+          ? await rasterise(
+              svgText,
+              width,
+              height,
+              pdf.scale ?? this.exportOptions?.scale ?? 2,
+            )
+          : undefined,
+      width,
+      height,
+      options: {
+        ...pdf,
+        description,
+        language: pdf.language ?? (this.tongue || 'en'),
+        table: pdf.table,
+      },
+      title: this.exportOptions?.title ?? this.label,
+      date: new Date(),
+      locale: this.tongue || undefined,
+    });
+    return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+  }
+
+  /** What each export can do here, with the reason for any gap. */
+  exportCapabilities(): Record<
+    string,
+    { available: boolean; reason?: string }
+  > {
+    const yes = { available: true };
+    const no = (reason: string) => ({ available: false, reason });
+    const canvas =
+      typeof document !== 'undefined' &&
+      document.createElement('canvas').getContext('2d') !== null;
+    return {
+      svg: yes,
+      csv: yes,
+      json: yes,
+      png: canvas ? yes : no('Canvas is not available.'),
+      pdf: typeof Blob === 'function' ? yes : no('Blob is not available.'),
+      print:
+        typeof window.print === 'function'
+          ? yes
+          : no('Printing is not available.'),
+      copy:
+        typeof ClipboardItem === 'function' && navigator.clipboard
+          ? yes
+          : no('The clipboard cannot write images here.'),
+      share:
+        typeof navigator.share === 'function'
+          ? yes
+          : no('Web Share is not available.'),
+      worker:
+        typeof Worker === 'function' && this.exportOptions?.workerUrl
+          ? yes
+          : no(
+              typeof Worker === 'function'
+                ? 'No same-origin workerUrl is set.'
+                : 'Workers are not available.',
+            ),
+    };
   }
 
   /** Everything the user changed, as plain JSON. */

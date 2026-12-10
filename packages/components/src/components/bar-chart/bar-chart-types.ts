@@ -1,4 +1,5 @@
 import type { WarBarChartAxisBreak } from './bar-chart-breaks.js';
+import type { WarBarChartPdf } from './bar-chart-pdf.js';
 export type { WarBarChartAxisBreak };
 /** Public option types of `war-bar-chart`. */
 export type WarBarChartAccessor =
@@ -678,6 +679,25 @@ export interface WarBarChartCsvOptions {
 }
 
 export interface WarBarChartExport {
+  /** PDF page setup, metadata, mode and tagging. */
+  pdf?: WarBarChartPdf;
+  /** Inline fonts as data URLs in SVG exports. */
+  embedFonts?: boolean;
+  /** Font binaries by family, to avoid fetching them. */
+  fonts?: Record<string, ArrayBuffer | Uint8Array>;
+  /** Inline images as data URLs in SVG exports. */
+  embedImages?: boolean;
+  crossOrigin?: 'anonymous' | 'use-credentials';
+  /** Same-origin URL of a worker script used for large exports. */
+  workerUrl?: string;
+  /** Nonce for style elements the export injects. */
+  nonce?: string;
+  accessibility?: { description?: string };
+  svg?: { role?: string };
+  /** Serialise large CSV exports off the main thread. */
+  useWorker?: boolean;
+  /** Rows per chunk of a large export. Default 5000. */
+  chunkSize?: number;
   /** False leaves reference lines and annotations out of images. */
   includeAnnotations?: boolean;
   /** Buttons above the chart: built-in ids or custom actions. */

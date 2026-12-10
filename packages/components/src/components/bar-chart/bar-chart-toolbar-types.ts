@@ -27,7 +27,7 @@ export interface WarBarChartToolItem extends WarBarChartToolState {
   run?: () => void;
 }
 
-export type WarBarChartExportFormat = 'png' | 'svg' | 'csv' | 'json';
+export type WarBarChartExportFormat = 'png' | 'svg' | 'csv' | 'json' | 'pdf';
 
 export interface WarBarChartToolbar {
   visible?: boolean;
