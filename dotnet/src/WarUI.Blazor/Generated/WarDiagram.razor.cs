@@ -121,6 +121,9 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? PreserveLayoutOnUpdate { get; set; }
     [Parameter] public JsonElement? Layout { get; set; }
     [Parameter] public bool? ShowTypes { get; set; }
+    [Parameter] public double? GroupPadding { get; set; }
+    [Parameter] public bool? ShowGroupBorder { get; set; }
+    [Parameter] public JsonElement? CollapsedSize { get; set; }
     [Parameter] public JsonElement? Edges { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
@@ -220,6 +223,8 @@ public partial class WarDiagram : IAsyncDisposable
         ["a11y-connection-counts"] = A11yConnectionCounts,
         ["preserve-layout"] = PreserveLayoutOnUpdate,
         ["show-types"] = ShowTypes,
+        ["group-padding"] = GroupPadding,
+        ["show-group-border"] = ShowGroupBorder,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -351,6 +356,9 @@ public partial class WarDiagram : IAsyncDisposable
             ["preserveLayoutOnUpdate"] = PreserveLayoutOnUpdate,
             ["layout"] = Layout,
             ["showTypes"] = ShowTypes,
+            ["groupPadding"] = GroupPadding,
+            ["showGroupBorder"] = ShowGroupBorder,
+            ["collapsedSize"] = CollapsedSize,
             ["edges"] = Edges,
             ["options"] = Options,
             ["nodes"] = Nodes,
