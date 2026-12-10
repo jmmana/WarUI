@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import type {
   WarComboBoxCatalog,
+  WarComboBoxClassNames,
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
@@ -122,6 +123,7 @@ type NativeElement = HTMLElement & {
   statusMessage?: string;
   floatingLabel?: boolean;
   unstyled?: boolean;
+  classNames?: WarComboBoxClassNames | undefined;
   clearIcon?: string;
   toggleIcon?: string;
   checkIcons?: string;
@@ -352,6 +354,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly statusMessage = input<string>();
   readonly floatingLabel = input<boolean>();
   readonly unstyled = input<boolean>();
+  readonly classNames = input<WarComboBoxClassNames | undefined>();
   readonly clearIcon = input<string>();
   readonly toggleIcon = input<string>();
   readonly checkIcons = input<string>();
@@ -651,6 +654,8 @@ export class WarComboBox implements ControlValueAccessor {
       if (floatingLabel !== undefined) control.floatingLabel = floatingLabel;
       const unstyled = this.unstyled();
       if (unstyled !== undefined) control.unstyled = unstyled;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
       const clearIcon = this.clearIcon();
       if (clearIcon !== undefined) control.clearIcon = clearIcon;
       const toggleIcon = this.toggleIcon();
