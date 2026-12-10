@@ -328,6 +328,8 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  debug?: boolean | undefined;
+  debugFilter?: string[] | undefined;
   showPendingIndicator?: boolean | undefined;
   pendingIndicatorText?: string | undefined;
   dismissBehavior?: 'commit' | 'discard' | undefined;
@@ -852,6 +854,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly fieldPrefix = input<string | undefined>();
   readonly fieldSuffix = input<string | undefined>();
   readonly clearConfirm = input<boolean | undefined>();
+  readonly debug = input<boolean | undefined>();
+  readonly debugFilter = input<string[] | undefined>();
   readonly showPendingIndicator = input<boolean | undefined>();
   readonly pendingIndicatorText = input<string | undefined>();
   readonly dismissBehavior = input<'commit' | 'discard' | undefined>();
@@ -1598,6 +1602,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (fieldSuffix !== undefined) control.fieldSuffix = fieldSuffix;
       const clearConfirm = this.clearConfirm();
       if (clearConfirm !== undefined) control.clearConfirm = clearConfirm;
+      const debug = this.debug();
+      if (debug !== undefined) control.debug = debug;
+      const debugFilter = this.debugFilter();
+      if (debugFilter !== undefined) control.debugFilter = debugFilter;
       const showPendingIndicator = this.showPendingIndicator();
       if (showPendingIndicator !== undefined)
         control.showPendingIndicator = showPendingIndicator;

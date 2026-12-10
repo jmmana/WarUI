@@ -713,6 +713,8 @@ export class WarDateTimePicker extends WarElement {
     fieldPrefix: { attribute: 'field-prefix' },
     fieldSuffix: { attribute: 'field-suffix' },
     clearConfirm: { type: Boolean, attribute: 'clear-confirm' },
+    debug: { type: Boolean },
+    debugFilter: { attribute: false },
     showPendingIndicator: {
       type: Boolean,
       attribute: 'show-pending-indicator',
@@ -1420,6 +1422,12 @@ export class WarDateTimePicker extends WarElement {
   /** Asks before the clear button empties the value. */
   declare clearConfirm: boolean | undefined;
   private confirmingClear = false;
+  /** Records every event the picker emits into `eventLog` (newest last, 200 kept). */
+  declare debug: boolean | undefined;
+  /** Event names to record; all when empty. */
+  declare debugFilter: string[] | undefined;
+  readonly eventLog: { name: string; source?: string; cancelable: boolean }[] =
+    [];
   /** Shows a note while a confirm-mode choice is not yet committed. */
   declare showPendingIndicator: boolean | undefined;
   declare pendingIndicatorText: string | undefined;
@@ -4250,6 +4258,19 @@ export class WarDateTimePicker extends WarElement {
     options: { cancelable?: boolean } = {},
   ): boolean {
     const ok = super.emit(name, detail, options);
+    if (
+      this.debug &&
+      (!this.debugFilter?.length || this.debugFilter.includes(name))
+    ) {
+      this.eventLog.push({
+        name,
+        cancelable: !!options.cancelable,
+        ...((detail as { source?: string } | undefined)?.source
+          ? { source: (detail as { source: string }).source }
+          : {}),
+      });
+      if (this.eventLog.length > 200) this.eventLog.shift();
+    }
     const source = (detail as { source?: string } | undefined)?.source;
     this.hub.dispatch(
       name,

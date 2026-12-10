@@ -326,6 +326,8 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  debug?: boolean | undefined;
+  debugFilter?: string[] | undefined;
   showPendingIndicator?: boolean | undefined;
   pendingIndicatorText?: string | undefined;
   dismissBehavior?: 'commit' | 'discard' | undefined;
@@ -698,6 +700,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'fieldPrefix'
   | 'fieldSuffix'
   | 'clearConfirm'
+  | 'debug'
+  | 'debugFilter'
   | 'showPendingIndicator'
   | 'pendingIndicatorText'
   | 'dismissBehavior'
@@ -1137,6 +1141,8 @@ export interface WarDateTimePickerProps extends Omit<
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  debug?: boolean | undefined;
+  debugFilter?: string[] | undefined;
   showPendingIndicator?: boolean | undefined;
   pendingIndicatorText?: string | undefined;
   dismissBehavior?: 'commit' | 'discard' | undefined;
@@ -1574,6 +1580,8 @@ export const WarDateTimePicker = forwardRef<
     fieldPrefix,
     fieldSuffix,
     clearConfirm,
+    debug,
+    debugFilter,
     showPendingIndicator,
     pendingIndicatorText,
     dismissBehavior,
@@ -2018,6 +2026,8 @@ export const WarDateTimePicker = forwardRef<
     if (fieldPrefix !== undefined) node.fieldPrefix = fieldPrefix;
     if (fieldSuffix !== undefined) node.fieldSuffix = fieldSuffix;
     if (clearConfirm !== undefined) node.clearConfirm = clearConfirm;
+    if (debug !== undefined) node.debug = debug;
+    if (debugFilter !== undefined) node.debugFilter = debugFilter;
     if (showPendingIndicator !== undefined)
       node.showPendingIndicator = showPendingIndicator;
     if (pendingIndicatorText !== undefined)
