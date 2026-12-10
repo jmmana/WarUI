@@ -26,11 +26,6 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/components/**/war-*.js",
-    "./dist/components/gauge/gauge-element.js",
-    "./dist/components/gauge/gauge-radial.js",
-    "./dist/components/gauge/gauge-linear.js",
-    "./dist/components/gauge/radial.js",
-    "./dist/components/gauge/linear.js",
     "./dist/ssr.js"
   ],
   "files": [
