@@ -21,7 +21,6 @@ import {
   renderLegend,
   type LegendEntry,
 } from '../bar-chart/bar-chart-legend.js';
-import { readPoints } from '../sparkline/sparkline-core.js';
 import {
   chartFeatureLoaders,
   exportTokens,
