@@ -60,7 +60,7 @@ it('A06-F12 actions become links and run through a cancelable event', async () =
   expect(chart.getActionLinks('cto').map((link) => link.id)).toEqual(['mail']);
   const seen: string[] = [];
   chart.addEventListener('war-action', (event) => {
-    seen.push((event as CustomEvent<{ href: string }>).detail.href);
+    seen.push((event as unknown as CustomEvent<{ href: string }>).detail.href);
     event.preventDefault();
   });
   expect(chart.runAction('ceo', 'mail')).toBe(true);
