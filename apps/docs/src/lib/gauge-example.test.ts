@@ -3,7 +3,7 @@ import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
   // The Angular example imports the built package.
-  ['../examples/gauge/*.ts', '!../examples/gauge/GAUG-A08-F04.ts'],
+  ['../examples/gauge/*.ts', '!../examples/gauge/GAUG-A08-F0[45].ts'],
   { eager: true },
 );
 
