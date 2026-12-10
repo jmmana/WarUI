@@ -11,6 +11,7 @@ import { selectDisplayStyles } from './select-display-styles.js';
 import { selectActionStyles } from './select-action-styles.js';
 import { selectMultiStyles } from './select-multi-styles.js';
 import { type WarSelectFilter } from './select-search.js';
+import { selectStateStyles } from './select-state-styles.js';
 import { selectStyles } from './select-styles.js';
 
 import {
@@ -91,6 +92,16 @@ export abstract class SelectElement extends WarElement {
     status: { reflect: true },
     labelPosition: { attribute: 'label-position', reflect: true },
     fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
+    floatingLabel: {
+      type: Boolean,
+      attribute: 'floating-label',
+      reflect: true,
+    },
+    reserveMessage: {
+      type: Boolean,
+      attribute: 'reserve-message',
+      reflect: true,
+    },
     stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
     multiple: { type: Boolean, reflect: true },
     maxSelected: { type: Number, attribute: 'max-selected' },
@@ -164,6 +175,7 @@ export abstract class SelectElement extends WarElement {
     selectStyles,
     selectMultiStyles,
     selectActionStyles,
+    selectStateStyles,
     selectDisplayStyles,
   ];
 
@@ -245,6 +257,10 @@ export abstract class SelectElement extends WarElement {
   declare status: 'default' | 'warning' | 'success';
   declare labelPosition: 'top' | 'inline';
   declare fullWidth: boolean;
+  /** The label sits in the field and floats up once there is a value or focus. */
+  declare floatingLabel: boolean;
+  /** Keeps room for the hint and error line so the layout does not jump. */
+  declare reserveMessage: boolean;
   declare stickyGroups: boolean;
   /** Several values; `value` is then a list. */
   declare multiple: boolean;
@@ -444,6 +460,8 @@ export abstract class SelectElement extends WarElement {
       status: 'default',
       labelPosition: 'top',
       fullWidth: false,
+      floatingLabel: false,
+      reserveMessage: false,
       stickyGroups: false,
       multiple: false,
       maxSelected: 0,
