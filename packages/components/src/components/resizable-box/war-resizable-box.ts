@@ -41,6 +41,19 @@ const NAMES: Record<string, string> = {
   sw: 'resiBottomLeft',
 };
 
+/** Properties a `<war-ui-config>` provider can default. */
+export interface WarResizableBoxDiagnostic {
+  code: 'no-label' | 'no-bounds' | 'no-keyboard-step';
+  message: string;
+}
+
+const PROVIDED = [
+  'locale',
+  'theme',
+  'density',
+  'respectReducedMotion',
+] as const;
+
 /**
  * @tag war-resizable-box
  *
@@ -61,14 +74,6 @@ const NAMES: Record<string, string> = {
  * @cssprop --war-resi-handle-active - Handle colour while resizing.
  * @cssprop --war-resi-focus-ring - Focus ring colour.
  */
-/** Properties a `<war-ui-config>` provider can default. */
-const PROVIDED = [
-  'locale',
-  'theme',
-  'density',
-  'respectReducedMotion',
-] as const;
-
 export class WarResizableBox extends WarKitElement {
   static readonly suffix = 'resizable-box';
 
@@ -262,11 +267,8 @@ export class WarResizableBox extends WarKitElement {
   private warnedDiagnostics = false;
 
   /** Accessibility and usage problems of this configuration, as data. */
-  getDiagnostics(): {
-    code: 'no-label' | 'no-bounds' | 'no-keyboard-step';
-    message: string;
-  }[] {
-    const found: ReturnType<WarResizableBox['getDiagnostics']> = [];
+  getDiagnostics(): WarResizableBoxDiagnostic[] {
+    const found: WarResizableBoxDiagnostic[] = [];
     if (!this.label)
       found.push({
         code: 'no-label',
