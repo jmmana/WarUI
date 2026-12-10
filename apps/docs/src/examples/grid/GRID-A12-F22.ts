@@ -1,5 +1,8 @@
 import { mountGridDemo } from './_demo/index.js';
-import { createHistoryTransactions } from '@warlockcode/warui-core';
+import {
+  createHistoryTransactions,
+  createRangeHistory,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
@@ -10,7 +13,7 @@ interface Row {
 }
 
 const snippet =
-  "import { defineWarGrid, createHistoryTransactions } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\nconst s: Record<string, boolean> = { t: false };\nconst pairs = (): [string, string][] => {\nconst data: Record<string, number> = { a: 100, b: 200, c: 300 };\nconst history = createRangeHistory({\n  apply: (writes) => writes.forEach((w) => (data[w.rowId] = w.value as number)),\n});\nconst tx = createHistoryTransactions(history);\ntx.beginTransaction('Apply 10% discount');\nfor (const id of Object.keys(data)) {\n  tx.applyEdits('discount', [{ rowId: id, columnId: 'price', oldValue: data[id], newValue: data[id]! * 0.9 }]);\n}\nif (s.t) tx.rollbackTransaction();\nelse tx.commitTransaction();\nreturn [\n  ['Prices', Object.values(data).join(', ')],\n  ['History entries', history.getEntries().join(', ') || 'none'],\n  ['Outcome', s.t ? 'rolled back, nothing changed' : 'committed as one entry'],\n];\n};\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Transactions and history API\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs().map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
+  "import { defineWarGrid, createHistoryTransactions, createRangeHistory } from '@warlockcode/warui-core';\n\ndefineWarGrid();\n\nconst s: Record<string, boolean> = { t: false };\nconst pairs = (): [string, string][] => {\nconst data: Record<string, number> = { a: 100, b: 200, c: 300 };\nconst history = createRangeHistory({\n  apply: (writes) => writes.forEach((w) => (data[w.rowId] = w.value as number)),\n});\nconst tx = createHistoryTransactions(history);\ntx.beginTransaction('Apply 10% discount');\nfor (const id of Object.keys(data)) {\n  tx.applyEdits('discount', [{ rowId: id, columnId: 'price', oldValue: data[id], newValue: data[id]! * 0.9 }]);\n}\nif (s.t) tx.rollbackTransaction();\nelse tx.commitTransaction();\nreturn [\n  ['Prices', Object.values(data).join(', ')],\n  ['History entries', history.getEntries().join(', ') || 'none'],\n  ['Outcome', s.t ? 'rolled back, nothing changed' : 'committed as one entry'],\n];\n};\n\nconst grid = document.createElement('war-grid');\ngrid.label = \"Transactions and history API\";\ngrid.columns = [\n  { id: 'input', field: 'input', header: 'Case', width: 260 },\n  { id: 'result', field: 'result', header: 'Outcome', width: 340 },\n];\ngrid.rowData = pairs().map(([input, result], i) => ({ id: String(i + 1), input, result }));\ngrid.height = 320;\ntarget.append(grid);\n";
 
 export default {
   featureId: 'GRID-A12-F22',
