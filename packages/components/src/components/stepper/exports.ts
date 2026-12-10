@@ -37,5 +37,5 @@ export {
 export {
   createStepperState,
   type WarStepperHeadless,
-  type WarStepperStateOptions,
+  type WarStepperHeadlessOptions,
 } from './stepper-state.js';
