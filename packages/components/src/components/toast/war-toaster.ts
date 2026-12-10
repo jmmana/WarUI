@@ -1,3 +1,7 @@
+import {
+  resolveToastLayout,
+  type WarToastResponsiveRule,
+} from './toast-responsive.js';
 import { css, html, nothing, type CSSResultGroup } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -192,6 +196,9 @@ export class WarToaster extends WarElement {
     pauseOnBlur: { type: Boolean, attribute: 'pause-on-blur' },
     pauseScope: { type: String, attribute: 'pause-scope' },
     hotkey: { type: String },
+    responsive: { attribute: false },
+    breakpoints: { attribute: false },
+    fullWidthBelow: { type: Number, attribute: 'full-width-below' },
     stackOrder: { type: String, attribute: 'stack-order' },
     collapsed: { type: Boolean, reflect: true },
     contained: { type: Boolean, reflect: true },
@@ -586,6 +593,16 @@ export class WarToaster extends WarElement {
         :host([density='spacious']:not([unstyled])) [part~='toast'] {
           padding: var(--war-space-lg, 1.5rem);
         }
+        :host([data-full-width]) {
+          inline-size: calc(
+            100vw - 2 *
+              var(
+                --war-toaster-offset-inline,
+                var(--war-toaster-offset, var(--war-space-md))
+              )
+          );
+          inset-inline: var(--_inline) auto;
+        }
         :host([position^='top']) [part~='toast'] {
           --_y: -0.5rem;
         }
@@ -746,6 +763,15 @@ export class WarToaster extends WarElement {
   declare pauseOnBlur: boolean;
   declare pauseScope: WarToasterPauseScope;
   declare hotkey: string | undefined;
+  /** Per-breakpoint overrides (position, maxVisible, width) merged smallest to largest. */
+  declare responsive: Record<string, WarToastResponsiveRule> | undefined;
+  declare breakpoints: Record<string, number> | undefined;
+  /** Below this viewport width toasts span the full width minus the offsets. */
+  declare fullWidthBelow: number | undefined;
+  private viewportWidth = 0;
+  private baseRule:
+    { position: WarToasterPosition; applied?: WarToasterPosition } | undefined;
+  private effectiveMax: number | undefined;
   declare stackOrder: WarToasterStackOrder;
   declare collapsed: boolean;
   declare contained: boolean;
@@ -892,6 +918,16 @@ export class WarToaster extends WarElement {
         media.removeEventListener?.('change', onSystem);
     });
     const doc = this.ownerDocument;
+    const viewWindow = doc.defaultView;
+    const onResize = () => {
+      this.viewportWidth = viewWindow?.innerWidth ?? 0;
+      this.requestUpdate();
+    };
+    onResize();
+    viewWindow?.addEventListener('resize', onResize);
+    this.disposables.add(() =>
+      viewWindow?.removeEventListener('resize', onResize),
+    );
     const visibility = () => {
       if (this.noPauseOnPageHidden) return;
       if (doc.visibilityState === 'hidden')
@@ -921,10 +957,36 @@ export class WarToaster extends WarElement {
     });
   }
 
+  private applyResponsive(): void {
+    if (!this.responsive && this.fullWidthBelow === undefined) {
+      this.effectiveMax = undefined;
+      this.toggleAttribute('data-full-width', false);
+      return;
+    }
+    if (
+      !this.baseRule ||
+      (this.baseRule.applied ?? this.baseRule.position) !== this.position
+    )
+      this.baseRule = { position: this.position };
+    const layout = resolveToastLayout(
+      this.viewportWidth,
+      this.responsive,
+      this.breakpoints,
+      this.fullWidthBelow,
+    );
+    const next = layout.position ?? this.baseRule.position;
+    this.baseRule.applied = next;
+    if (this.position !== next) this.position = next;
+    this.effectiveMax = layout.maxVisible;
+    this.toggleAttribute('data-full-width', layout.fullWidth);
+    this.dataset['breakpoints'] = layout.matched.join(' ');
+  }
+
   protected override willUpdate(): void {
     if (this.bound && this.bound.id !== this.toasterId) this.bind();
+    this.applyResponsive();
     const config: Partial<WarToasterConfig> = {
-      maxVisible: this.maxVisible,
+      maxVisible: this.effectiveMax ?? this.maxVisible,
       defaultDuration: this.defaultDuration,
       durationByType: this.durationByType,
       queueOverflow: this.queueOverflow,
