@@ -10,6 +10,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarSankeyDiagramAlign,
   WarSankeyDiagramLabels,
   WarSankeyDiagramLinkColor,
@@ -24,6 +25,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -109,6 +111,9 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 export interface WarSankeyDiagramProps extends Omit<
@@ -195,6 +200,9 @@ export interface WarSankeyDiagramProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -207,6 +215,8 @@ export interface WarSankeyDiagramProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   nodes?: WarSankeyDiagramNode[] | undefined;
   sourceField?: string;
@@ -290,6 +300,9 @@ export interface WarSankeyDiagramProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -302,6 +315,8 @@ export interface WarSankeyDiagramProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
@@ -389,6 +404,9 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       patterns,
       gradient,
       exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -401,6 +419,9 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -493,6 +514,9 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };
@@ -560,6 +584,24 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       };
     });
 
-    return createElement('war-sankey-diagram', { ...attributes, ref: element });
+    return createElement(
+      'war-sankey-diagram',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );
