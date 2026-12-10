@@ -8,7 +8,7 @@ export default toastExample({
   expectedBehavior:
     'Under reduced motion the duration is multiplied by 1.5 and the countdown moves in 25% steps.',
   controls: [
-    choice('mode', 'reducedMotion', ['auto', 'always', 'never'], 'always'),
+    choice('mode', 'reducedMotion', 'always', ['auto', 'always', 'never']),
   ],
   code: "createToaster({ reducedMotion: 'always', reducedMotionDurationMultiplier: 1.5 });",
   run({ toast, region, button, log, create, store, toasterId, values }) {

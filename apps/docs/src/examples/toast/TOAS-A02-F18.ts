@@ -7,7 +7,7 @@ export default toastExample({
   expectedBehavior:
     'In text mode the markup shows literally. In html mode only allowlisted tags stay and the log lists what was removed. No payload runs.',
   controls: [
-    choice('mode', 'contentMode', ['text', 'html'], 'html'),
+    choice('mode', 'contentMode', 'html', ['text', 'html']),
     text(
       'html',
       'Content',
