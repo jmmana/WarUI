@@ -129,7 +129,10 @@ describe('axis warnings', () => {
   it('reports unknown axes, split stacks and sync conflicts once', async () => {
     const codes: string[] = [];
     await mount({
-      data: [{ m: 'a', p: -20, q: 300 }, { m: 'b', p: 80, q: 100 }],
+      data: [
+        { m: 'a', p: -20, q: 300 },
+        { m: 'b', p: 80, q: 100 },
+      ],
       categoryKey: 'm',
       layout: 'stacked',
       series: [
