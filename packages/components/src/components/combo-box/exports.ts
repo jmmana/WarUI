@@ -16,3 +16,18 @@ export type {
   WarComboBoxClassNames,
   WarComboBoxPartState,
 } from './combo-class-names.js';
+export {
+  composeMiddleware,
+  defineWarComboBoxPlugin,
+  groupCollapse,
+  recentSelections,
+  type MiddlewareContext,
+  type MiddlewareOperation,
+  type PluginContext,
+  type StateChangeAction,
+  type StateChangeEvent,
+  type WarComboBoxMiddleware,
+  type WarComboBoxPlugin,
+  type WarComboBoxState,
+  type WarComboBoxStateReducer,
+} from './combo-extend.js';

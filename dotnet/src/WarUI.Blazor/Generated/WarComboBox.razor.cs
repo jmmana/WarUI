@@ -98,6 +98,11 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? ValueTemplate { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public JsonElement? StateReducer { get; set; }
+    [Parameter] public JsonElement? Middleware { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
+    [Parameter] public bool? Devtools { get; set; }
+    [Parameter] public string? DebugLabel { get; set; }
     [Parameter] public string? PopupMode { get; set; }
     [Parameter] public JsonElement? SheetSnapPoints { get; set; }
     [Parameter] public double? SheetInitialSnap { get; set; }
@@ -303,6 +308,8 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["devtools"] = Devtools,
+        ["debug-label"] = DebugLabel,
         ["popup-mode"] = PopupMode,
         ["sheet-initial-snap"] = SheetInitialSnap,
         ["sheet-dismiss-on-swipe"] = SheetDismissOnSwipe,
@@ -513,6 +520,11 @@ public partial class WarComboBox : IAsyncDisposable
             ["emptyTemplate"] = EmptyTemplate,
             ["valueTemplate"] = ValueTemplate,
             ["columns"] = Columns,
+            ["stateReducer"] = StateReducer,
+            ["middleware"] = Middleware,
+            ["plugins"] = Plugins,
+            ["devtools"] = Devtools,
+            ["debugLabel"] = DebugLabel,
             ["popupMode"] = PopupMode,
             ["sheetSnapPoints"] = SheetSnapPoints,
             ["sheetInitialSnap"] = SheetInitialSnap,

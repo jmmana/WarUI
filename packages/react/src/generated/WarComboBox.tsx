@@ -6,9 +6,12 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
+  WarComboBoxMiddleware,
+  WarComboBoxPlugin,
   WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
+  WarComboBoxStateReducer,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -93,6 +96,11 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  stateReducer?: WarComboBoxStateReducer | undefined;
+  middleware?: readonly WarComboBoxMiddleware[];
+  plugins?: readonly WarComboBoxPlugin[];
+  devtools?: boolean;
+  debugLabel?: string;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -305,6 +313,11 @@ export interface WarComboBoxProps extends Omit<
   | 'emptyTemplate'
   | 'valueTemplate'
   | 'columns'
+  | 'stateReducer'
+  | 'middleware'
+  | 'plugins'
+  | 'devtools'
+  | 'debugLabel'
   | 'popupMode'
   | 'sheetSnapPoints'
   | 'sheetInitialSnap'
@@ -532,6 +545,11 @@ export interface WarComboBoxProps extends Omit<
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  stateReducer?: WarComboBoxStateReducer | undefined;
+  middleware?: readonly WarComboBoxMiddleware[];
+  plugins?: readonly WarComboBoxPlugin[];
+  devtools?: boolean;
+  debugLabel?: string;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -779,6 +797,11 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       emptyTemplate,
       valueTemplate,
       columns,
+      stateReducer,
+      middleware,
+      plugins,
+      devtools,
+      debugLabel,
       popupMode,
       sheetSnapPoints,
       sheetInitialSnap,
@@ -1018,6 +1041,11 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
       if (valueTemplate !== undefined) node.valueTemplate = valueTemplate;
       if (columns !== undefined) node.columns = columns;
+      if (stateReducer !== undefined) node.stateReducer = stateReducer;
+      if (middleware !== undefined) node.middleware = middleware;
+      if (plugins !== undefined) node.plugins = plugins;
+      if (devtools !== undefined) node.devtools = devtools;
+      if (debugLabel !== undefined) node.debugLabel = debugLabel;
       if (popupMode !== undefined) node.popupMode = popupMode;
       if (sheetSnapPoints !== undefined) node.sheetSnapPoints = sheetSnapPoints;
       if (sheetInitialSnap !== undefined)

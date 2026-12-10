@@ -16,9 +16,12 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
+  WarComboBoxMiddleware,
+  WarComboBoxPlugin,
   WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
+  WarComboBoxStateReducer,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -95,6 +98,11 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  stateReducer?: WarComboBoxStateReducer | undefined;
+  middleware?: readonly WarComboBoxMiddleware[];
+  plugins?: readonly WarComboBoxPlugin[];
+  devtools?: boolean;
+  debugLabel?: string;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -367,6 +375,11 @@ export class WarComboBox implements ControlValueAccessor {
   readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
   readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly stateReducer = input<WarComboBoxStateReducer | undefined>();
+  readonly middleware = input<readonly WarComboBoxMiddleware[]>();
+  readonly plugins = input<readonly WarComboBoxPlugin[]>();
+  readonly devtools = input<boolean>();
+  readonly debugLabel = input<string>();
   readonly popupMode = input<'popover' | 'bottomSheet'>();
   readonly sheetSnapPoints = input<readonly number[]>();
   readonly sheetInitialSnap = input<number>();
@@ -696,6 +709,16 @@ export class WarComboBox implements ControlValueAccessor {
       if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
       const columns = this.columns();
       if (columns !== undefined) control.columns = columns;
+      const stateReducer = this.stateReducer();
+      if (stateReducer !== undefined) control.stateReducer = stateReducer;
+      const middleware = this.middleware();
+      if (middleware !== undefined) control.middleware = middleware;
+      const plugins = this.plugins();
+      if (plugins !== undefined) control.plugins = plugins;
+      const devtools = this.devtools();
+      if (devtools !== undefined) control.devtools = devtools;
+      const debugLabel = this.debugLabel();
+      if (debugLabel !== undefined) control.debugLabel = debugLabel;
       const popupMode = this.popupMode();
       if (popupMode !== undefined) control.popupMode = popupMode;
       const sheetSnapPoints = this.sheetSnapPoints();

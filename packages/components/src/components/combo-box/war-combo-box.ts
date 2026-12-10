@@ -16,6 +16,18 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
+import {
+  DebugLog,
+  composeMiddleware,
+  type MiddlewareContext,
+  type MiddlewareOperation,
+  type PluginContext,
+  type StateChangeAction,
+  type WarComboBoxMiddleware,
+  type WarComboBoxPlugin,
+  type WarComboBoxState,
+  type WarComboBoxStateReducer,
+} from './combo-extend.js';
 import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
 import type { TreeRow } from '@warlockcode/warui-core';
@@ -296,6 +308,11 @@ export class WarComboBox extends WarAutocomplete {
     stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
     collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
     selectableGroups: { type: Boolean, attribute: 'selectable-groups' },
+    stateReducer: { attribute: false },
+    middleware: { attribute: false },
+    plugins: { attribute: false },
+    devtools: { type: Boolean },
+    debugLabel: { attribute: 'debug-label' },
     popupMode: { attribute: 'popup-mode', reflect: true },
     sheetSnapPoints: { attribute: false },
     sheetInitialSnap: { type: Number, attribute: 'sheet-initial-snap' },
@@ -460,6 +477,14 @@ export class WarComboBox extends WarAutocomplete {
   declare emptyTemplate: ((query: string) => unknown) | undefined;
   declare valueTemplate: ((item: unknown) => unknown) | undefined;
   declare columns: readonly WarComboBoxColumn[] | undefined;
+  /** Intercepts every state transition and returns the changes to apply. */
+  declare stateReducer: WarComboBoxStateReducer | undefined;
+  /** `(ctx, next)` functions that wrap filter, select, open and create. */
+  declare middleware: readonly WarComboBoxMiddleware[];
+  declare plugins: readonly WarComboBoxPlugin[];
+  /** Records events, reducer diffs and middleware traces locally for `inspect()`. */
+  declare devtools: boolean;
+  declare debugLabel: string;
   /** `popover` (default) or `bottomSheet`: a draggable sheet for touch devices. */
   declare popupMode: 'popover' | 'bottomSheet';
   /** Heights the sheet snaps to, as fractions of the viewport. */
@@ -671,6 +696,11 @@ export class WarComboBox extends WarAutocomplete {
     this.emptyTemplate = undefined;
     this.valueTemplate = undefined;
     this.columns = undefined;
+    this.stateReducer = undefined;
+    this.middleware = [];
+    this.plugins = [];
+    this.devtools = false;
+    this.debugLabel = '';
     this.popupMode = 'popover';
     this.sheetSnapPoints = [0.5, 0.95];
     this.sheetInitialSnap = 0.5;
@@ -967,6 +997,7 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('plugins')) this.installPlugins();
     if (this.treeMode) {
       if (this.treeDirty) {
         this.treeDirty = false;
@@ -1101,6 +1132,14 @@ export class WarComboBox extends WarAutocomplete {
 
   protected override setOpen(open: boolean): void {
     if (open === this.open) return;
+    const asked = this.reduce(this.action ?? (open ? 'open' : 'close'), {
+      open,
+    });
+    if (asked.open !== undefined && asked.open === this.open) return;
+    if (this.pipeline.length) {
+      const ctx = this.through('open', open, undefined, () => undefined);
+      if (ctx.stopped) return;
+    }
     if (
       !this.emit(
         open ? 'before-open' : 'before-close',
@@ -1164,7 +1203,21 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override move(direction: 1 | -1): void {
+    const before = this.currentState();
     super.move(direction);
+    if (this.stateReducer || this.devtools) {
+      const proposed = this.tracker.index;
+      const final = this.reduce(
+        'highlight',
+        { highlightedIndex: proposed },
+        before,
+      );
+      if (
+        final.highlightedIndex !== undefined &&
+        final.highlightedIndex !== proposed
+      )
+        this.tracker.setActiveIndex(final.highlightedIndex);
+    }
     void this.updateComplete.then(() => this.showActive());
   }
 
@@ -2056,6 +2109,8 @@ export class WarComboBox extends WarAutocomplete {
 
   /** Releases workers, observers, timers, caches and listeners. */
   destroy(): void {
+    this.removePlugins();
+    this.debug.clear();
     this.fast.destroy();
     clearTimeout(this.filterTimer);
     this.filterTimer = undefined;
@@ -2116,6 +2171,163 @@ export class WarComboBox extends WarAutocomplete {
       };
     if (!answer.indices) return all;
     return answer.indices.map((i) => all[i]!);
+  }
+
+  private readonly debug = new DebugLog();
+  private installed: {
+    plugin: WarComboBoxPlugin;
+    ctx: PluginContext;
+    off: (() => void) | undefined;
+  }[] = [];
+  private action: StateChangeAction | undefined;
+  private chooseDepth = 0;
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (this.devtools && name !== 'debug') {
+      const entry = this.debug.record('event', name, detail);
+      if (entry) super.emit('debug', entry);
+    }
+    return super.emit(name, detail, options);
+  }
+
+  private currentState(): WarComboBoxState {
+    return {
+      open: this.open,
+      inputValue: this.inputValue,
+      highlightedIndex: this.tracker.index,
+      value: this.multiple ? this.selectedValues : this.selectedValue,
+    };
+  }
+
+  /** Lets `stateReducer` adjust a transition. Returns the changes to apply. */
+  private reduce(
+    type: StateChangeAction,
+    changes: Partial<WarComboBoxState>,
+    state: WarComboBoxState = this.currentState(),
+  ): Partial<WarComboBoxState> {
+    if (!this.stateReducer && !this.devtools) return changes;
+    const final = this.stateReducer
+      ? { ...changes, ...this.stateReducer(state, { type, changes }) }
+      : changes;
+    if (this.devtools) {
+      const entry = this.debug.record('reducer', type, {
+        proposed: changes,
+        final,
+      });
+      if (entry) super.emit('debug', entry);
+      this.debug.snapshot(state);
+    }
+    return final;
+  }
+
+  private get pipeline(): WarComboBoxMiddleware[] {
+    return [
+      ...this.installed.flatMap((i) => i.plugin.middleware ?? []),
+      ...this.middleware,
+    ];
+  }
+
+  /** Runs `last` inside the middleware chain. Returns the context. */
+  private through<T>(
+    operation: MiddlewareOperation,
+    input: T,
+    result: unknown,
+    last: (ctx: MiddlewareContext<T>) => void,
+  ): MiddlewareContext<T> {
+    const ctx: MiddlewareContext<T> = {
+      operation,
+      input,
+      result,
+      stopped: false,
+    };
+    const list = this.pipeline;
+    if (!list.length) {
+      last(ctx);
+      return ctx;
+    }
+    composeMiddleware(list)(ctx, () => last(ctx));
+    if (this.devtools) {
+      const entry = this.debug.record('middleware', operation, {
+        layers: list.map((l) => l.name || 'anonymous'),
+        stopped: ctx.stopped,
+      });
+      if (entry) super.emit('debug', entry);
+    }
+    return ctx;
+  }
+
+  /** What the devtools recorded: state, events, reducer diffs, middleware traces and plugins. */
+  inspect(): {
+    label: string;
+    state: WarComboBoxState;
+    events: unknown[];
+    reducer: unknown[];
+    middleware: unknown[];
+    plugins: { name: string; version: string }[];
+    snapshots: number;
+  } {
+    const of = (kind: string) =>
+      this.debug.entries.filter((e) => e.kind === kind);
+    return {
+      label: this.debugLabel,
+      state: this.currentState(),
+      events: of('event'),
+      reducer: of('reducer'),
+      middleware: of('middleware'),
+      plugins: this.installed.map((i) => ({
+        name: i.plugin.name,
+        version: i.plugin.version,
+      })),
+      snapshots: this.debug.snapshots.length,
+    };
+  }
+
+  /** Pauses or resumes recording. */
+  recordDebug(on: boolean): void {
+    this.debug.paused = !on;
+  }
+
+  /** The recorded trace as JSON text. Nothing is sent anywhere. */
+  exportTrace(): string {
+    return this.debug.export();
+  }
+
+  /** Goes back to a recorded state (time travel). */
+  restoreSnapshot(index: number): boolean {
+    const snap = this.debug.snapshots[index];
+    if (!snap) return false;
+    this.model.setInputValue(snap.inputValue, { emitEvent: false });
+    this.setOpen(snap.open);
+    this.requestUpdate();
+    return true;
+  }
+
+  private installPlugins(): void {
+    this.removePlugins();
+    for (const plugin of this.plugins) {
+      const ctx: PluginContext = {
+        host: this as unknown as PluginContext['host'],
+        options: { ...plugin.options },
+      };
+      const off = plugin.setup?.(ctx);
+      this.installed.push({
+        plugin,
+        ctx,
+        off: typeof off === 'function' ? off : undefined,
+      });
+      if (this.devtools) this.debug.record('plugin', plugin.name, 'setup');
+    }
+  }
+
+  private removePlugins(): void {
+    for (const { plugin, ctx, off } of this.installed.splice(0)) {
+      off?.();
+      plugin.teardown?.(ctx);
+    }
   }
 
   protected override optionParts(option: OptionItem<unknown>): string {
@@ -2245,6 +2457,17 @@ export class WarComboBox extends WarAutocomplete {
   protected override filterOptions(
     query: string,
   ): readonly OptionItem<unknown>[] {
+    if (!this.pipeline.length) return this.filterCore(query);
+    const ctx = this.through('filter', query, undefined, (c) => {
+      c.result = this.filterCore(query);
+    });
+    return (
+      (ctx.result as readonly OptionItem<unknown>[] | undefined) ??
+      this.optionModel.options
+    );
+  }
+
+  private filterCore(query: string): readonly OptionItem<unknown>[] {
     if (this.treeMode) return this.treeResults(query);
     if (query && !this.emit('filtering', { query }, { cancelable: true }))
       return this.optionModel.options;
@@ -2396,6 +2619,34 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override choose(option: OptionItem<unknown>): void {
+    if (
+      this.chooseDepth === 0 &&
+      (this.pipeline.length || this.stateReducer || this.devtools)
+    ) {
+      this.chooseDepth = 1;
+      this.action = 'select';
+      try {
+        const ctx = this.through('select', option, undefined, () =>
+          this.choose(option),
+        );
+        if (!ctx.stopped && this.stateReducer) {
+          const final = this.reduce('select', {
+            inputValue: this.inputValue,
+          });
+          if (
+            final.inputValue !== undefined &&
+            final.inputValue !== this.inputValue
+          ) {
+            this.model.setInputValue(final.inputValue, { emitEvent: false });
+            this.requestUpdate();
+          }
+        }
+      } finally {
+        this.chooseDepth = 0;
+        this.action = undefined;
+      }
+      return;
+    }
     if (this.treeMode && this.treeChoose(option)) return;
     if (option.id === MORE) {
       this.source?.loadMore();
@@ -2911,6 +3162,17 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   private createFrom(text: string): boolean {
+    if (this.pipeline.length) {
+      let done = false;
+      const ctx = this.through('create', text, undefined, () => {
+        done = this.createCore(text);
+      });
+      return ctx.stopped ? false : done;
+    }
+    return this.createCore(text);
+  }
+
+  private createCore(text: string): boolean {
     const value = text.trim();
     if (!value) return false;
     const refused = this.validateTag?.(value);

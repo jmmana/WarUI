@@ -5,9 +5,12 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
+  WarComboBoxMiddleware,
+  WarComboBoxPlugin,
   WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
+  WarComboBoxStateReducer,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -90,6 +93,11 @@ type NativeElement = HTMLElement & {
   emptyTemplate?: ((query: string) => unknown) | undefined;
   valueTemplate?: ((item: unknown) => unknown) | undefined;
   columns?: readonly WarComboBoxColumn[] | undefined;
+  stateReducer?: WarComboBoxStateReducer | undefined;
+  middleware?: readonly WarComboBoxMiddleware[];
+  plugins?: readonly WarComboBoxPlugin[];
+  devtools?: boolean;
+  debugLabel?: string;
   popupMode?: 'popover' | 'bottomSheet';
   sheetSnapPoints?: readonly number[];
   sheetInitialSnap?: number;
@@ -400,6 +408,17 @@ export const WarComboBox = defineComponent({
         readonly WarComboBoxColumn[] | undefined
       >,
     },
+    stateReducer: {
+      type: null as unknown as PropType<WarComboBoxStateReducer | undefined>,
+    },
+    middleware: {
+      type: null as unknown as PropType<readonly WarComboBoxMiddleware[]>,
+    },
+    plugins: {
+      type: null as unknown as PropType<readonly WarComboBoxPlugin[]>,
+    },
+    devtools: { type: Boolean, default: undefined },
+    debugLabel: String,
     popupMode: { type: null as unknown as PropType<'popover' | 'bottomSheet'> },
     sheetSnapPoints: { type: null as unknown as PropType<readonly number[]> },
     sheetInitialSnap: Number,
@@ -764,6 +783,12 @@ export const WarComboBox = defineComponent({
         if (props.valueTemplate !== undefined)
           node.valueTemplate = props.valueTemplate;
         if (props.columns !== undefined) node.columns = props.columns;
+        if (props.stateReducer !== undefined)
+          node.stateReducer = props.stateReducer;
+        if (props.middleware !== undefined) node.middleware = props.middleware;
+        if (props.plugins !== undefined) node.plugins = props.plugins;
+        if (props.devtools !== undefined) node.devtools = props.devtools;
+        if (props.debugLabel !== undefined) node.debugLabel = props.debugLabel;
         if (props.popupMode !== undefined) node.popupMode = props.popupMode;
         if (props.sheetSnapPoints !== undefined)
           node.sheetSnapPoints = props.sheetSnapPoints;
