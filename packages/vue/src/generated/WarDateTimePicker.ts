@@ -324,6 +324,14 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
+  cellDataProvider?:
+    | ((
+        range: { start: string; end: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, string>>)
+    | undefined;
+  cellDataCache?: boolean | undefined;
   debug?: boolean | undefined;
   debugFilter?: string[] | undefined;
   showPendingIndicator?: boolean | undefined;
@@ -1067,6 +1075,21 @@ export const WarDateTimePicker = defineComponent({
     fieldPrefix: { type: null as unknown as PropType<string | undefined> },
     fieldSuffix: { type: null as unknown as PropType<string | undefined> },
     clearConfirm: { type: null as unknown as PropType<boolean | undefined> },
+    showWeekYearHint: {
+      type: null as unknown as PropType<
+        'never' | 'boundary' | 'always' | undefined
+      >,
+    },
+    cellDataProvider: {
+      type: null as unknown as PropType<
+        | ((
+            range: { start: string; end: string },
+            signal: AbortSignal,
+          ) => Promise<Record<string, string>>)
+        | undefined
+      >,
+    },
+    cellDataCache: { type: null as unknown as PropType<boolean | undefined> },
     debug: { type: null as unknown as PropType<boolean | undefined> },
     debugFilter: { type: null as unknown as PropType<string[] | undefined> },
     showPendingIndicator: {
@@ -1848,6 +1871,12 @@ export const WarDateTimePicker = defineComponent({
           node.fieldSuffix = props.fieldSuffix;
         if (props.clearConfirm !== undefined)
           node.clearConfirm = props.clearConfirm;
+        if (props.showWeekYearHint !== undefined)
+          node.showWeekYearHint = props.showWeekYearHint;
+        if (props.cellDataProvider !== undefined)
+          node.cellDataProvider = props.cellDataProvider;
+        if (props.cellDataCache !== undefined)
+          node.cellDataCache = props.cellDataCache;
         if (props.debug !== undefined) node.debug = props.debug;
         if (props.debugFilter !== undefined)
           node.debugFilter = props.debugFilter;

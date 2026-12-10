@@ -716,6 +716,9 @@ export class WarDateTimePicker extends WarElement {
     fieldPrefix: { attribute: 'field-prefix' },
     fieldSuffix: { attribute: 'field-suffix' },
     clearConfirm: { type: Boolean, attribute: 'clear-confirm' },
+    showWeekYearHint: { attribute: 'show-week-year-hint' },
+    cellDataProvider: { attribute: false },
+    cellDataCache: { type: Boolean, attribute: 'cell-data-cache' },
     debug: { type: Boolean },
     debugFilter: { attribute: false },
     showPendingIndicator: {
@@ -1425,6 +1428,67 @@ export class WarDateTimePicker extends WarElement {
   /** Asks before the clear button empties the value. */
   declare clearConfirm: boolean | undefined;
   private confirmingClear = false;
+  /** Shows the week-based year beside a week number: never, only across a year boundary, or always. */
+  declare showWeekYearHint: 'never' | 'boundary' | 'always' | undefined;
+
+  private weekYearHint(n: { weekYear: number }, month: number) {
+    const mode = this.showWeekYearHint ?? 'never';
+    if (mode === 'never') return nothing;
+    if (mode === 'boundary' && n.weekYear === wallParts(month).year)
+      return nothing;
+    return html`<sup part="week-year">${n.weekYear}</sup>`;
+  }
+  /** Loads short labels (prices, availability) for the visible month; gets a signal that aborts when stale. */
+  declare cellDataProvider:
+    | ((
+        range: { start: string; end: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, string>>)
+    | undefined;
+  /** Keeps loaded months instead of asking again (default true). */
+  declare cellDataCache: boolean | undefined;
+  private cellData = new Map<string, Record<string, string>>();
+  private cellDataState: 'idle' | 'loading' | 'error' = 'idle';
+  private cellDataKey: string | undefined;
+  private cellDataAbort: AbortController | undefined;
+
+  /** First and last ISO day of the month the grid shows. */
+  getVisibleRange(): { start: string; end: string } {
+    const b = periodBounds('month', this.cursor, this.periodOptions);
+    return { start: isoDay(b.start), end: isoDay(b.end) };
+  }
+
+  private loadCellData(force = false): void {
+    const load = this.cellDataProvider;
+    if (!load || this.view !== 'day') return;
+    const range = this.getVisibleRange();
+    const key = range.start;
+    if (key === this.cellDataKey && !force) return;
+    this.cellDataKey = key;
+    this.cellDataAbort?.abort();
+    if (this.cellDataCache !== false && this.cellData.has(key) && !force) {
+      this.cellDataState = 'idle';
+      return;
+    }
+    const ctl = new AbortController();
+    this.cellDataAbort = ctl;
+    this.cellDataState = 'loading';
+    this.requestUpdate();
+    load(range, ctl.signal).then(
+      (data) => {
+        if (ctl.signal.aborted) return;
+        this.cellData.set(key, data);
+        this.cellDataState = 'idle';
+        this.requestUpdate();
+      },
+      (error: unknown) => {
+        if (ctl.signal.aborted) return;
+        this.cellDataState = 'error';
+        this.emit('cell-data-error', { range, error });
+        this.requestUpdate();
+      },
+    );
+  }
   /** Records every event the picker emits into `eventLog` (newest last, 200 kept). */
   declare debug: boolean | undefined;
   /** Event names to record; all when empty. */
@@ -1443,9 +1507,19 @@ export class WarDateTimePicker extends WarElement {
   private lastStatus: string | undefined;
 
   /** Week settings the picker resolved for its locale and overrides. */
-  getWeekInfo(): { firstDay: number; weekend: number[]; minimalDays: number } {
+  getWeekInfo(date?: Date): {
+    firstDay: number;
+    weekend: number[];
+    minimalDays: number;
+    weekYear?: number;
+    week?: number;
+  } {
     const system = this.system();
+    const n = date
+      ? weekNumber(date.getTime(), this.numberSystem())
+      : undefined;
     return {
+      ...(n ? { weekYear: n.weekYear, week: n.week } : {}),
       firstDay: system.weekStartsOn,
       weekend: this.weekendList(),
       minimalDays: this.minimalDaysInFirstWeek ?? 1,
@@ -4115,6 +4189,7 @@ export class WarDateTimePicker extends WarElement {
     this.syncTheme();
     this.centerWheel();
     this.loadMonth();
+    this.loadCellData();
     this.syncForm();
     this.reportContext();
     this.syncPopupOptions();
@@ -6157,7 +6232,10 @@ export class WarDateTimePicker extends WarElement {
         ? this.holidays?.find((h) => h.date === isoDay(wall))
         : undefined;
     const cellText =
-      view === 'day' ? this.cellLabelFormatter?.(new Date(wall)) : undefined;
+      view === 'day'
+        ? (this.cellLabelFormatter?.(new Date(wall)) ??
+          this.cellData.get(this.getVisibleRange().start)?.[isoDay(wall)])
+        : undefined;
     const heat = view === 'day' ? this.heatStep(isoDay(wall)) : undefined;
     const name = [
       dayLabel,
@@ -6591,13 +6669,13 @@ export class WarDateTimePicker extends WarElement {
                       this.onWeekNumber(week, n);
                     }}
                   >
-                    ${n.text}
+                    ${n.text}${this.weekYearHint(n, month)}
                   </button>`
                 : html`<span
                     class="week-number"
                     data-week-number
                     aria-label=${this.i18n.message('dtpWeek', { value: n.text })}
-                    >${n.text}</span
+                    >${n.text}${this.weekYearHint(n, month)}</span
                   >`
               : nothing
           }
@@ -7583,6 +7661,24 @@ export class WarDateTimePicker extends WarElement {
               ${this.previewText()}
             </div>`
           : nothing
+      }
+      ${
+        this.cellDataState === 'loading'
+          ? html`<div part="cell-loading" role="status">Loading…</div>`
+          : this.cellDataState === 'error'
+            ? html`<div part="cell-error" role="alert">
+                Could not load.
+                <button
+                  type="button"
+                  part="cell-retry"
+                  @click=${() => {
+                    this.loadCellData(true);
+                  }}
+                >
+                  Retry
+                </button>
+              </div>`
+            : nothing
       }
       ${this.loading ? html`<div part="loading" role="status">${this.loadingText ?? 'Loading…'}</div>` : nothing}
       ${this.status && this.statusMessage ? html`<div part="status" data-status=${this.status} role=${this.status === 'error' ? 'alert' : 'status'}>${this.statusMessage}</div>` : nothing}

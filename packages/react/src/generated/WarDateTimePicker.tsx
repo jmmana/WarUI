@@ -327,6 +327,14 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
+  cellDataProvider?:
+    | ((
+        range: { start: string; end: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, string>>)
+    | undefined;
+  cellDataCache?: boolean | undefined;
   debug?: boolean | undefined;
   debugFilter?: string[] | undefined;
   showPendingIndicator?: boolean | undefined;
@@ -705,6 +713,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'fieldPrefix'
   | 'fieldSuffix'
   | 'clearConfirm'
+  | 'showWeekYearHint'
+  | 'cellDataProvider'
+  | 'cellDataCache'
   | 'debug'
   | 'debugFilter'
   | 'showPendingIndicator'
@@ -1148,6 +1159,14 @@ export interface WarDateTimePickerProps extends Omit<
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
+  cellDataProvider?:
+    | ((
+        range: { start: string; end: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, string>>)
+    | undefined;
+  cellDataCache?: boolean | undefined;
   debug?: boolean | undefined;
   debugFilter?: string[] | undefined;
   showPendingIndicator?: boolean | undefined;
@@ -1591,6 +1610,9 @@ export const WarDateTimePicker = forwardRef<
     fieldPrefix,
     fieldSuffix,
     clearConfirm,
+    showWeekYearHint,
+    cellDataProvider,
+    cellDataCache,
     debug,
     debugFilter,
     showPendingIndicator,
@@ -2039,6 +2061,11 @@ export const WarDateTimePicker = forwardRef<
     if (fieldPrefix !== undefined) node.fieldPrefix = fieldPrefix;
     if (fieldSuffix !== undefined) node.fieldSuffix = fieldSuffix;
     if (clearConfirm !== undefined) node.clearConfirm = clearConfirm;
+    if (showWeekYearHint !== undefined)
+      node.showWeekYearHint = showWeekYearHint;
+    if (cellDataProvider !== undefined)
+      node.cellDataProvider = cellDataProvider;
+    if (cellDataCache !== undefined) node.cellDataCache = cellDataCache;
     if (debug !== undefined) node.debug = debug;
     if (debugFilter !== undefined) node.debugFilter = debugFilter;
     if (showPendingIndicator !== undefined)

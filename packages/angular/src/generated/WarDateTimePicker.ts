@@ -329,6 +329,14 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
+  cellDataProvider?:
+    | ((
+        range: { start: string; end: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, string>>)
+    | undefined;
+  cellDataCache?: boolean | undefined;
   debug?: boolean | undefined;
   debugFilter?: string[] | undefined;
   showPendingIndicator?: boolean | undefined;
@@ -859,6 +867,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly fieldPrefix = input<string | undefined>();
   readonly fieldSuffix = input<string | undefined>();
   readonly clearConfirm = input<boolean | undefined>();
+  readonly showWeekYearHint = input<
+    'never' | 'boundary' | 'always' | undefined
+  >();
+  readonly cellDataProvider = input<
+    | ((
+        range: { start: string; end: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, string>>)
+    | undefined
+  >();
+  readonly cellDataCache = input<boolean | undefined>();
   readonly debug = input<boolean | undefined>();
   readonly debugFilter = input<string[] | undefined>();
   readonly showPendingIndicator = input<boolean | undefined>();
@@ -1613,6 +1632,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (fieldSuffix !== undefined) control.fieldSuffix = fieldSuffix;
       const clearConfirm = this.clearConfirm();
       if (clearConfirm !== undefined) control.clearConfirm = clearConfirm;
+      const showWeekYearHint = this.showWeekYearHint();
+      if (showWeekYearHint !== undefined)
+        control.showWeekYearHint = showWeekYearHint;
+      const cellDataProvider = this.cellDataProvider();
+      if (cellDataProvider !== undefined)
+        control.cellDataProvider = cellDataProvider;
+      const cellDataCache = this.cellDataCache();
+      if (cellDataCache !== undefined) control.cellDataCache = cellDataCache;
       const debug = this.debug();
       if (debug !== undefined) control.debug = debug;
       const debugFilter = this.debugFilter();

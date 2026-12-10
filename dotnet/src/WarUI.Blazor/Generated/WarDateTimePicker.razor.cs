@@ -248,6 +248,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? FieldPrefix { get; set; }
     [Parameter] public string? FieldSuffix { get; set; }
     [Parameter] public JsonElement? ClearConfirm { get; set; }
+    [Parameter] public string? ShowWeekYearHint { get; set; }
+    [Parameter] public JsonElement? CellDataProvider { get; set; }
+    [Parameter] public JsonElement? CellDataCache { get; set; }
     [Parameter] public JsonElement? Debug { get; set; }
     [Parameter] public JsonElement? DebugFilter { get; set; }
     [Parameter] public JsonElement? ShowPendingIndicator { get; set; }
@@ -546,6 +549,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["loading-text"] = LoadingText,
         ["field-prefix"] = FieldPrefix,
         ["field-suffix"] = FieldSuffix,
+        ["show-week-year-hint"] = ShowWeekYearHint,
         ["pending-indicator-text"] = PendingIndicatorText,
         ["dismiss-behavior"] = DismissBehavior,
         ["direction-source"] = DirectionSource,
@@ -842,6 +846,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["fieldPrefix"] = FieldPrefix,
             ["fieldSuffix"] = FieldSuffix,
             ["clearConfirm"] = ClearConfirm,
+            ["showWeekYearHint"] = ShowWeekYearHint,
+            ["cellDataProvider"] = CellDataProvider,
+            ["cellDataCache"] = CellDataCache,
             ["debug"] = Debug,
             ["debugFilter"] = DebugFilter,
             ["showPendingIndicator"] = ShowPendingIndicator,
