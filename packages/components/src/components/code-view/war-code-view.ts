@@ -7,7 +7,6 @@ type FormatSqlOptions = codeView.FormatSqlOptions;
 type LanguageDefinition = codeView.LanguageDefinition;
 type LineRange = codeView.LineRange;
 type LineTokens = codeView.LineTokens;
-import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import {
@@ -111,7 +110,7 @@ export function registerWarCodeViewTheme(
 }
 
 export type WarCodeViewCopySource =
-  'visible' | 'raw' | 'formatted' | 'markdown' | 'before' | 'after';
+  'visible' | 'raw' | 'formatted' | 'markdown' | 'before' | 'after' | 'html';
 export type WarCodeViewStatus = 'unchecked' | 'checking' | 'valid' | 'issues';
 
 export interface WarCodeViewHighlightContext {
@@ -173,6 +172,7 @@ interface Seg {
   /** Offset of the segment in its line. */
   start: number;
   mods?: readonly string[];
+  br?: { depth: number; invalid: boolean; id: number };
   diag?: CodeDiagnostic;
   index?: number;
   mark?: string;
@@ -227,6 +227,8 @@ const cssLength =
  * @cssprop --war-code-view-background
  */
 export class WarCodeView extends WarElement {
+  /** Version label used in the coexistence warning. */
+  static readonly version = `token-contract ${codeView.TOKEN_CONTRACT_VERSION}`;
   static override styles = [WarElement.styles, codeViewStyles];
   static override properties = {
     code: { type: String },
@@ -285,6 +287,15 @@ export class WarCodeView extends WarElement {
     occurrenceHighlight: { type: Boolean, attribute: 'occurrence-highlight' },
     callouts: { attribute: false },
     embeddedLanguages: { attribute: false },
+    reading: { type: String, reflect: true },
+    _cur: { state: true },
+    _goto: { state: true },
+    bracketColors: {
+      type: Boolean,
+      attribute: 'bracket-colors',
+      reflect: true,
+    },
+    _brActive: { state: true },
     showWhitespace: {
       type: Boolean,
       attribute: 'show-whitespace',
@@ -384,6 +395,11 @@ export class WarCodeView extends WarElement {
   declare occurrenceHighlight: boolean;
   declare callouts: readonly WarCodeViewCallout[];
   declare embeddedLanguages: readonly codeView.EmbeddedRule[];
+  declare reading: string;
+  declare _cur: number;
+  declare _goto: boolean;
+  declare bracketColors: boolean;
+  declare _brActive: number;
   declare showWhitespace: boolean;
   declare streamingCaret: boolean;
   declare motion: string;
@@ -501,6 +517,11 @@ export class WarCodeView extends WarElement {
     this.occurrenceHighlight = false;
     this.callouts = [];
     this.embeddedLanguages = [];
+    this.reading = 'continuous';
+    this._cur = 1;
+    this._goto = false;
+    this.bracketColors = false;
+    this._brActive = -1;
     this.showWhitespace = false;
     this.streamingCaret = false;
     this.motion = 'auto';
@@ -693,7 +714,19 @@ export class WarCodeView extends WarElement {
       return false;
     let ok = false;
     try {
-      await this.ownerDocument.defaultView?.navigator.clipboard.writeText(text);
+      const win = this.ownerDocument.defaultView;
+      const Item = (win as unknown as { ClipboardItem?: typeof ClipboardItem })
+        ?.ClipboardItem;
+      if (source === 'html' && Item && win?.navigator.clipboard.write) {
+        await win.navigator.clipboard.write([
+          new Item({
+            'text/html': new Blob([this.highlightedHtml()], {
+              type: 'text/html',
+            }),
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+          }),
+        ]);
+      } else await win?.navigator.clipboard.writeText(text);
       ok = true;
     } catch {
       ok = false;
@@ -703,6 +736,45 @@ export class WarCodeView extends WarElement {
     clearTimeout(this.copyTimer);
     if (ok) this.copyTimer = setTimeout(() => (this._copied = false), 2000);
     return ok;
+  }
+
+  /**
+   * Markup for the clipboard: every text is escaped and the colours are read from the rendered
+   * tokens, so the theme in use is what gets pasted. The markup is a string for the clipboard and is
+   * never parsed into the page (CODEV-A15-F11).
+   */
+  highlightedHtml(): string {
+    const esc = (t: string): string =>
+      t
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    const win = this.ownerDocument.defaultView;
+    const colors = new Map<string, string>();
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(
+      '[class^="t-"]',
+    )) {
+      const cat = [...el.classList].find((c) => c.startsWith('t-'))?.slice(2);
+      const color = win?.getComputedStyle(el).color;
+      if (cat && color && !colors.has(cat)) colors.set(cat, color);
+    }
+    const body = this.rawLines
+      .map((line, i) => {
+        let at = 0;
+        let out = '';
+        for (const t of this.tokenCache.lines[i] ?? []) {
+          if (t.start > at) out += esc(line.slice(at, t.start));
+          const color = colors.get(t.category);
+          const text = esc(line.slice(t.start, t.end));
+          out += color ? `<font color="${esc(color)}">${text}</font>` : text;
+          at = t.end;
+        }
+        return out + esc(line.slice(at));
+      })
+      .join('\n');
+    return `<pre><code>${body}</code></pre>`;
   }
 
   /** The shown lines from `a` to `b` (1-based, inclusive), joined with line feeds. */
@@ -1613,6 +1685,55 @@ export class WarCodeView extends WarElement {
     return local.length ? applyOverlays(base, local, len) : base;
   }
 
+  private brKey = '';
+  private brMap = new Map<
+    string,
+    { depth: number; invalid: boolean; id: number }
+  >();
+
+  /** Pairs brackets across the whole text; strings and comments are not punctuation tokens, so they are ignored (CODEV-A03-F15). */
+  private brackets(): Map<
+    string,
+    { depth: number; invalid: boolean; id: number }
+  > {
+    const key = `${this._rev}|${this.visible.length}|${this.langDef.id}`;
+    if (key === this.brKey) return this.brMap;
+    this.brKey = key;
+    const map = new Map<
+      string,
+      { depth: number; invalid: boolean; id: number }
+    >();
+    const stack: { ch: string; at: string; id: number }[] = [];
+    const pairs: Record<string, string> = { ')': '(', ']': '[' };
+    let id = 0;
+    this.tokenCache.lines.forEach((toks, li) => {
+      const line = this.rawLines[li] ?? '';
+      for (const t of toks) {
+        if (t.category !== 'punctuation' || t.end - t.start !== 1) continue;
+        const ch = line[t.start]!;
+        const at = `${li}:${t.start}`;
+        if (ch === '(' || ch === '[') {
+          const mine = id++;
+          stack.push({ ch, at, id: mine });
+          map.set(at, { depth: stack.length - 1, invalid: true, id: mine });
+        } else if (ch === ')' || ch === ']') {
+          const top = stack[stack.length - 1];
+          if (top && top.ch === pairs[ch]) {
+            stack.pop();
+            map.set(at, { depth: stack.length, invalid: false, id: top.id });
+            map.set(top.at, {
+              depth: stack.length,
+              invalid: false,
+              id: top.id,
+            });
+          } else map.set(at, { depth: 0, invalid: true, id: id++ });
+        }
+      }
+    });
+    this.brMap = map;
+    return map;
+  }
+
   private embKey = '';
   private embCache: TokenOverlay[] = [];
   private embeddedFor(): TokenOverlay[] {
@@ -1827,6 +1948,7 @@ export class WarCodeView extends WarElement {
     const marks = this.marks.get(i + 1) ?? [];
     const anns = this.annByLine.get(i + 1) ?? [];
     const current = this.hits[this._matchIndex];
+    const brs = this.bracketColors ? this.brackets() : null;
     const cuts = new Set<number>([0, line.length]);
     for (const t of tokens) {
       cuts.add(t.start);
@@ -1884,6 +2006,12 @@ export class WarCodeView extends WarElement {
             }
           : {}),
         ...(ann ? { ann } : {}),
+        ...(brs && inTok && tok.category === 'punctuation'
+          ? (() => {
+              const b = brs.get(`${i}:${a}`);
+              return b ? { br: b } : {};
+            })()
+          : {}),
       });
     }
     return segs;
@@ -1972,6 +2100,15 @@ export class WarCodeView extends WarElement {
         >${shown}</span
       >`;
     else if (s.cat === 'text') out = shown;
+    else if (s.br)
+      out = html`<span
+        class=${`t-${s.cat} br br-${s.br.depth % 4}${s.br.invalid ? ' br-invalid' : ''}`}
+        part=${`token token-${s.cat} bracket`}
+        data-s=${s.start}
+        data-br=${s.br.id}
+        ?data-br-active=${this._brActive === s.br.id}
+        >${shown}</span
+      >`;
     else
       out = html`<span
         class=${`t-${s.cat}`}
@@ -2059,13 +2196,15 @@ export class WarCodeView extends WarElement {
       class="line"
       part=${`line${highlighted ? ' line-highlight' : ''}${worst ? ` line-${worst}` : ''}${kind ? ` line-${kind}` : ''}`}
       data-line=${n}
+      role=${this.reading === 'lines' ? 'listitem' : nothing}
+      aria-label=${this.reading === 'lines' ? formatCodeView(m.lineAnnounce, { n: this.lineLabel(i), text: full.slice(0, 200) }) : nothing}
       data-caret=${this.streaming && this.streamingCaret && this.motion !== 'none' && n === this.rawLines.length ? '' : nothing}
       data-selected=${this._sel && n >= this._sel[0] && n <= this._sel[1] ? '' : nothing}
       data-mark=${kind ?? nothing}
       data-diff=${row?.kind ?? nothing}
       ?data-highlight=${highlighted}
       ?data-current=${current}
-      tabindex="-1"
+      tabindex=${this.reading === 'lines' && n === this._cur ? '0' : '-1'}
     >
       <span class="gutter" part="gutter" aria-hidden="true"
         >${this.lineNumbers ? html`<span class="ln" part="line-number">${this.lineLabel(i)}</span>` : nothing}<span
@@ -2097,8 +2236,45 @@ export class WarCodeView extends WarElement {
     )}`;
   }
 
+  /** Moves focus to a shown line (1-based); the position survives a change of reading mode. */
+  focusLine(n: number): boolean {
+    const total = this.rawLines.length;
+    if (!total) return false;
+    this._cur = Math.max(1, Math.min(total, Math.floor(n)));
+    void this.scrollToLine(this._cur).then(() => {
+      this.renderRoot
+        .querySelector<HTMLElement>(`.line[data-line="${this._cur}"]`)
+        ?.focus();
+    });
+    return true;
+  }
+
+  private onLinesKey(event: KeyboardEvent): boolean {
+    const mod = event.ctrlKey || event.metaKey;
+    const total = this.rawLines.length;
+    const keys: Record<string, number> = {
+      ArrowDown: this._cur + 1,
+      ArrowUp: this._cur - 1,
+      Home: 1,
+      End: total,
+    };
+    if (mod && event.key.toLowerCase() === 'g') {
+      event.preventDefault();
+      this._goto = true;
+      void this.updateComplete.then(() =>
+        this.renderRoot.querySelector<HTMLInputElement>('.goto-input')?.focus(),
+      );
+      return true;
+    }
+    if (mod || !(event.key in keys)) return false;
+    event.preventDefault();
+    this.focusLine(keys[event.key]!);
+    return true;
+  }
+
   private onKeydown(event: KeyboardEvent): void {
     const mod = event.ctrlKey || event.metaKey;
+    if (this.reading === 'lines' && this.onLinesKey(event)) return;
     if (event.key === 'F7' && this.diffRows && !this.noShortcuts) {
       event.preventDefault();
       if (event.shiftKey) this.previousChange();
@@ -2216,6 +2392,11 @@ export class WarCodeView extends WarElement {
   }
 
   private onCodeOver(e: Event): void {
+    if (this.bracketColors) {
+      const br = (e.target as HTMLElement | null)?.closest?.('[data-br]');
+      const id = br ? Number(br.getAttribute('data-br')) : -1;
+      if (id !== this._brActive) this._brActive = id;
+    }
     if (this.inspect) {
       const el = (e.target as HTMLElement | null)?.closest?.('[data-s]');
       const cls = el ? [...el.classList].find((c) => c.startsWith('t-')) : '';
@@ -2596,6 +2777,7 @@ export class WarCodeView extends WarElement {
           class="code"
           part="code"
           dir="ltr"
+          role=${this.reading === 'lines' ? 'list' : nothing}
           data-layout=${this.diffRows ? this.diffLayout : nothing}
           data-ws=${this.showWhitespace ? '' : nothing}
           data-line-select=${this.lineSelect ? '' : nothing}
@@ -2714,6 +2896,29 @@ export class WarCodeView extends WarElement {
           : nothing
       }
       ${
+        this._goto
+          ? html`<div class="find goto" part="goto" role="search">
+              <input
+                type="number"
+                class="goto-input"
+                part="find-input"
+                min="1"
+                aria-label=${m.gotoLine}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === 'Escape') this._goto = false;
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this._goto = false;
+                    this.focusLine(
+                      Number((e.target as HTMLInputElement).value),
+                    );
+                  }
+                }}
+              />
+            </div>`
+          : nothing
+      }
+      ${
         this._sel
           ? html`<div class="sel-bar" part="sel-bar">
               <button
@@ -2752,7 +2957,32 @@ export class WarCodeView extends WarElement {
   }
 }
 
-defineWarElement('code-view', WarCodeView);
+/**
+ * Registers `<war-code-view>`; a second definition from another bundle is skipped with a warning
+ * that names both versions, instead of throwing (CODEV-A19-F12). Pass a scoped registry to let
+ * two versions live in different shadow roots.
+ */
+export function registerWarCodeView(
+  registry:
+    | Pick<CustomElementRegistry, 'get' | 'define'>
+    | undefined = globalThis.customElements,
+  ctor: CustomElementConstructor = WarCodeView,
+): { defined: boolean; skipped: boolean } {
+  if (!registry) return { defined: false, skipped: false };
+  const existing = registry.get('war-code-view');
+  if (existing && existing !== ctor) {
+    const v = (c: unknown): string =>
+      String((c as { version?: string }).version ?? 'unknown');
+    console.warn(
+      `war-code-view is already defined (version ${v(existing)}); skipping the definition of version ${v(ctor)}.`,
+    );
+    return { defined: false, skipped: true };
+  }
+  if (!existing) registry.define('war-code-view', ctor);
+  return { defined: !existing, skipped: false };
+}
+
+registerWarCodeView();
 
 declare global {
   interface HTMLElementTagNameMap {

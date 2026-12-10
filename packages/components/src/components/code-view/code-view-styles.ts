@@ -439,6 +439,25 @@ export const codeViewStyles = css`
     list-style: none;
     font-family: var(--war-code-view-font);
   }
+  .br-0 {
+    color: var(--war-code-view-bracket-1, var(--war-color-primary));
+  }
+  .br-1 {
+    color: var(--war-code-view-bracket-2, var(--war-color-success));
+  }
+  .br-2 {
+    color: var(--war-code-view-bracket-3, var(--war-color-warning));
+  }
+  .br-3 {
+    color: var(--war-code-view-bracket-4, var(--war-color-info));
+  }
+  .br-invalid {
+    text-decoration: underline wavy;
+  }
+  .br[data-br-active] {
+    outline: 1px solid var(--war-color-focus-ring);
+    font-weight: bold;
+  }
   mark.m-term {
     background: var(--war-color-neutral-container);
   }

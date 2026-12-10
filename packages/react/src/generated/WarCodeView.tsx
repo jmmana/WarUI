@@ -81,6 +81,8 @@ type NativeElement = HTMLElement & {
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  reading?: string;
+  bracketColors?: boolean;
   showWhitespace?: boolean;
   streamingCaret?: boolean;
   motion?: string;
@@ -160,6 +162,8 @@ export interface WarCodeViewProps extends Omit<
   | 'occurrenceHighlight'
   | 'callouts'
   | 'embeddedLanguages'
+  | 'reading'
+  | 'bracketColors'
   | 'showWhitespace'
   | 'streamingCaret'
   | 'motion'
@@ -247,6 +251,8 @@ export interface WarCodeViewProps extends Omit<
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  reading?: string;
+  bracketColors?: boolean;
   showWhitespace?: boolean;
   streamingCaret?: boolean;
   motion?: string;
@@ -337,6 +343,8 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       occurrenceHighlight,
       callouts,
       embeddedLanguages,
+      reading,
+      bracketColors,
       showWhitespace,
       streamingCaret,
       motion,
@@ -437,6 +445,8 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       if (callouts !== undefined) node.callouts = callouts;
       if (embeddedLanguages !== undefined)
         node.embeddedLanguages = embeddedLanguages;
+      if (reading !== undefined) node.reading = reading;
+      if (bracketColors !== undefined) node.bracketColors = bracketColors;
       if (showWhitespace !== undefined) node.showWhitespace = showWhitespace;
       if (streamingCaret !== undefined) node.streamingCaret = streamingCaret;
       if (motion !== undefined) node.motion = motion;

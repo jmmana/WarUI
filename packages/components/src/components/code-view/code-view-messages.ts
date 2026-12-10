@@ -1,5 +1,7 @@
 export interface WarCodeViewMessages {
   region: string;
+  lineAnnounce: string;
+  gotoLine: string;
   copyLines: string;
   calloutMarker: string;
   calloutBack: string;
@@ -65,6 +67,8 @@ export interface WarCodeViewMessages {
 
 const en: WarCodeViewMessages = {
   region: 'Code, {language}',
+  lineAnnounce: 'Line {n}: {text}',
+  gotoLine: 'Go to line',
   copyLines: 'Copy lines {a}-{b}',
   calloutMarker: 'Callout {n}: go to explanation',
   calloutBack: 'Back to callout {n}',
@@ -131,6 +135,8 @@ const en: WarCodeViewMessages = {
 
 const es: WarCodeViewMessages = {
   region: 'Codigo, {language}',
+  lineAnnounce: 'Linea {n}: {text}',
+  gotoLine: 'Ir a la linea',
   copyLines: 'Copiar lineas {a}-{b}',
   calloutMarker: 'Llamada {n}: ir a la explicacion',
   calloutBack: 'Volver a la llamada {n}',

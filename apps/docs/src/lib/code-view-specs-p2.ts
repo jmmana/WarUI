@@ -10,6 +10,7 @@ import {
   tokenize,
   tryFormatSql,
 } from '../../../../packages/core/src/code-view/index.js';
+import { registerWarCodeView } from '../../../../packages/components/src/components/code-view/war-code-view.js';
 import {
   textOf,
   tick,
@@ -822,7 +823,169 @@ export const adapterSpecs: CodeViewSpec[] = [
   ),
 ];
 
+export const a11ySpecs: CodeViewSpec[] = [
+  spec(
+    'CODEV-A03-F15',
+    'Bracket pair colourisation and matching',
+    '`bracket-colors` colours round and square brackets by nesting depth (four colours, then they cycle) and hovering or focusing a bracket outlines its pair. Brackets without a pair are underlined. Brackets in strings and comments are ignored.',
+    'Depth classes cycle, the pair is outlined and unmatched brackets are marked.',
+    "SELECT ((a + (b * (c - (d)))))\nFROM t WHERE x IN (1, 2) AND y = '(' -- )\nAND z = 1)",
+    async (el) => {
+      const f: string[] = [];
+      const br = qa(el, '.br');
+      const depths = br
+        .slice(0, 5)
+        .map((n) => n.className.match(/br-(\d)/)![1]);
+      if (depths.slice(0, 5).join() !== '0,1,2,3,0') f.push(`depths ${depths}`);
+      const invalid = qa(el, '.br-invalid');
+      if (invalid.length !== 1 || invalid[0]!.textContent !== ')')
+        f.push(`invalid ${invalid.length}`);
+      if (br.some((n) => n.closest('.t-string, .t-comment')))
+        f.push('string bracket');
+      const first = br[0]!;
+      first.dispatchEvent(new Event('mouseover', { bubbles: true }));
+      await tick(el);
+      const active = qa(el, '[data-br-active]');
+      if (active.length !== 2) f.push(`active ${active.length}`);
+      if (active[1]?.textContent !== ')') f.push('pair is not the closer');
+      first.dispatchEvent(new Event('focusin', { bubbles: true }));
+      await tick(el);
+      if (textOf(el) !== el['code']) f.push('text changed');
+      return f;
+    },
+    { bracketColors: true },
+  ),
+  spec(
+    'CODEV-A15-F11',
+    'Copy as highlighted HTML',
+    '`copy-source="html"` writes `text/html` and `text/plain` to the clipboard. All text in the markup is escaped, the colours are read from the tokens as rendered, and the markup is only a string for the clipboard: no DOM node is made from it.',
+    'The markup escapes hostile text; the plain text is unchanged.',
+    "SELECT '<img src=x onerror=alert(1)>' AS a, 1 & 2 FROM t",
+    async (el) => {
+      const f: string[] = [];
+      const markup = el['highlightedHtml']() as string;
+      if (/<img/i.test(markup)) f.push('raw tag in markup');
+      if (!markup.includes('&lt;img src=x onerror=alert(1)&gt;'))
+        f.push('not escaped');
+      if (!markup.includes('1 &amp; 2')) f.push('ampersand');
+      if (!markup.startsWith('<pre><code>')) f.push('wrapper');
+      if (qa(el, 'pre, code').length) f.push('markup in the page');
+      const seen: Array<{ text: string; source: string }> = [];
+      el.addEventListener('war-code-view-copy', (e) => {
+        seen.push((e as CustomEvent).detail);
+        e.preventDefault();
+      });
+      await el['copy']();
+      if (seen[0]?.source !== 'html') f.push('source');
+      if (seen[0]?.text !== el['code']) f.push('plain text changed');
+      return f;
+    },
+    { copySource: 'html' },
+  ),
+  spec(
+    'CODEV-A14-F12',
+    'Line-by-line reading mode',
+    '`reading="lines"` turns the body into a list: every line is a list item named "Line n: text", the arrow keys, Home and End move between lines and Ctrl+G opens a go-to-line field. Switching the mode keeps the current line. Off by default.',
+    'Lines have numbered names, keys move the focus and the position survives a mode change.',
+    'SELECT a\nFROM t\nWHERE x = 1\nORDER BY a',
+    async (el) => {
+      const f: string[] = [];
+      const key = (k: string, extra: KeyboardEventInit = {}) =>
+        q(el, '.scroller')!.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: k,
+            bubbles: true,
+            cancelable: true,
+            ...extra,
+          }),
+        );
+      if (q(el, '.code')?.getAttribute('role') !== 'list')
+        f.push('no list role');
+      const names = qa(el, '.line').map((n) => n.getAttribute('aria-label'));
+      if (names[1] !== 'Line 2: FROM t') f.push(`name ${names[1]}`);
+      key('ArrowDown');
+      key('ArrowDown');
+      await wait(5);
+      await tick(el);
+      if (el['_cur'] !== 3) f.push(`arrows ${el['_cur']}`);
+      key('End');
+      await tick(el);
+      if (el['_cur'] !== 4) f.push('End');
+      key('Home');
+      await tick(el);
+      if (el['_cur'] !== 1) f.push('Home');
+      key('g', { ctrlKey: true });
+      await tick(el);
+      if (!q(el, '.goto-input')?.getAttribute('aria-label'))
+        f.push('no go-to field');
+      const input = q<HTMLInputElement>(el, '.goto-input')!;
+      input.value = '3';
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+      await tick(el);
+      if (el['_cur'] !== 3) f.push('go to line');
+      el['reading'] = 'continuous';
+      await tick(el);
+      if (q(el, '.code')?.getAttribute('role')) f.push('mode not removed');
+      if (el['_cur'] !== 3) f.push('position lost');
+      return f;
+    },
+    { reading: 'lines' },
+  ),
+  spec(
+    'CODEV-A19-F12',
+    'Coexistence and scoped registration',
+    '`registerWarCodeView(registry?)` skips a second definition with a warning that names both versions instead of throwing. A scoped registry can be passed so two versions live in different shadow roots.',
+    'A second definition is skipped with a warning and no exception.',
+    'SELECT 1',
+    () => {
+      const f: string[] = [];
+      const defs = new Map<string, unknown>();
+      const registry = {
+        get: (n: string) => defs.get(n) as CustomElementConstructor | undefined,
+        define: (n: string, c: CustomElementConstructor) => void defs.set(n, c),
+      };
+      class Other extends HTMLElement {
+        static version = 'other-bundle 9';
+      }
+      const warnings: string[] = [];
+      const warn = console.warn;
+      console.warn = (m: string) => void warnings.push(String(m));
+      try {
+        const a = registerWarCodeView(registry);
+        if (!a.defined) f.push('first definition');
+        const b = registerWarCodeView(registry, Other);
+        if (!b.skipped || b.defined) f.push('second not skipped');
+        const same = registerWarCodeView(registry);
+        if (same.skipped) f.push('same class warned');
+      } catch {
+        f.push('threw');
+      } finally {
+        console.warn = warn;
+      }
+      if (warnings.length !== 1) f.push(`warnings ${warnings.length}`);
+      if (
+        !/other-bundle 9/.test(warnings[0] ?? '') ||
+        !/token-contract/.test(warnings[0] ?? '')
+      )
+        f.push('warning does not name both versions');
+      const scoped = new Map<string, unknown>();
+      const r2 = registerWarCodeView(
+        {
+          get: (n) => scoped.get(n) as never,
+          define: (n, c) => void scoped.set(n, c),
+        },
+        Other,
+      );
+      if (!r2.defined) f.push('scoped registry');
+      return f;
+    },
+  ),
+];
+
 export const p2Specs: CodeViewSpec[] = [
+  ...a11ySpecs,
   ...adapterSpecs,
   ...embeddedSpecs,
   ...viewSpecs,
