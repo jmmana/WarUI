@@ -23,6 +23,14 @@ export const barChartStyles = css`
   .grid-line {
     stroke: var(--war-color-border-subtle);
   }
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   :host([data-touch-scrub]) svg {
     touch-action: none;
   }

@@ -32,6 +32,15 @@ export const english: WarBarChartMessages = {
   share: 'Share',
   exported: 'Exported',
   exportFailed: 'Export failed',
+  category: 'Category',
+  total: 'Total',
+  stacked: 'Stacked',
+  grouped: 'Grouped',
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  chartSummary:
+    '{kind} {direction} bar chart. {categories} categories. Series: {series}. Highest {highest}. Lowest {lowest}.',
+  barDescription: '{category}, {series}: {value}',
 };
 
 const spanish: WarBarChartMessages = {
@@ -61,6 +70,15 @@ const spanish: WarBarChartMessages = {
   share: 'Compartir',
   exported: 'Exportado',
   exportFailed: 'Falló la exportación',
+  category: 'Categoría',
+  total: 'Total',
+  stacked: 'apilado',
+  grouped: 'agrupado',
+  vertical: 'vertical',
+  horizontal: 'horizontal',
+  chartSummary:
+    'Gráfico de barras {direction} {kind}. {categories} categorías. Series: {series}. Máximo {highest}. Mínimo {lowest}.',
+  barDescription: '{category}, {series}: {value}',
 };
 
 /** Looks `key` up in the exact locale, its language, then English. */

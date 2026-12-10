@@ -521,6 +521,7 @@ export class WarBarChart extends WarElement {
     selectedKeys: { attribute: false },
     barLabelFormatter: { attribute: false },
     ariaLabelFormatter: { attribute: false },
+    accessibleTable: { type: Boolean, attribute: 'accessible-table' },
     styleMemoKey: { attribute: false },
     incrementalUpdate: { type: Boolean, attribute: 'incremental-update' },
     ariaEncodingSummary: { attribute: false },
@@ -1739,6 +1740,8 @@ export class WarBarChart extends WarElement {
       },
     };
   }
+  /** Keeps a visually hidden data table in the page for assistive technology. */
+  declare accessibleTable: boolean;
   /** Fully overrides the accessible name of each bar. */
   declare ariaLabelFormatter:
     ((bar: WarBarChartBarEvent) => string) | undefined;
@@ -4228,7 +4231,15 @@ export class WarBarChart extends WarElement {
     const describe = (shape: BarShape) =>
       `${this.format(shape.value)} (${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)})`;
     const names = this.seriesList.map((_, i) => this.seriesLabel(i)).join(', ');
-    return `${this.isStacked ? 'Stacked' : 'Grouped'} ${this.direct} bar chart. ${this.rows.length} categories. Series: ${names}. Highest ${describe(byValue.at(-1)!)}. Lowest ${describe(byValue[0]!)}.${this.encodingSummary()}`;
+    const text = this.text('chartSummary', {
+      kind: this.text(this.isStacked ? 'stacked' : 'grouped'),
+      direction: this.text(this.direct),
+      categories: String(this.rows.length),
+      series: names,
+      highest: describe(byValue.at(-1)!),
+      lowest: describe(byValue[0]!),
+    });
+    return `${text}${this.encodingSummary()}`;
   }
 
   /** Plain-language summary of the active encoding, e.g. `4 color classes, top 3 highlighted`. */
@@ -4904,10 +4915,10 @@ export class WarBarChart extends WarElement {
   private renderTable() {
     const totals = this.isStacked;
     const heads = [
-      'Category',
+      this.text('category'),
       ...this.seriesList.map((_, i) => this.seriesLabel(i)),
     ];
-    if (totals) heads.push('Total');
+    if (totals) heads.push(this.text('total'));
     const encoded = Boolean(this.dataTableView && this.encoding);
     if (encoded) heads.push('Class', 'Emphasis');
     const emphasis = (i: number) => {
@@ -5561,7 +5572,7 @@ export class WarBarChart extends WarElement {
           this.hovered = undefined;
         }}
       >
-        <title id="${this.uid}-title">${this.label}</title>
+        <title id="${this.uid}-title">${this.ariaLabel ?? this.label}</title>
         <desc id="${this.uid}-desc">${this.description} ${this.summary()}</desc>
         ${this.renderPatterns()}
         ${this.look?.defs(
@@ -5747,7 +5758,14 @@ export class WarBarChart extends WarElement {
               aria-label=${
                 this.ariaLabelFormatter?.(this.barEvent(shape)) ??
                 this.barLabelFormatter?.(this.barEvent(shape)) ??
-                `${this.dataLabels?.template ? `${[this.labelText(shape, this.dataLabels, NaN)].flat().join(' ')}. ` : ''}${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}${
+                `${this.dataLabels?.template ? `${[this.labelText(shape, this.dataLabels, NaN)].flat().join(' ')}. ` : ''}${this.text(
+                  'barDescription',
+                  {
+                    category: this.categoryText(shape.category),
+                    series: this.seriesLabel(shape.series),
+                    value: this.tooltipValue(shape),
+                  },
+                )}${
                   this.styles_.get(shape.id)?.label
                     ? `, ${this.styles_.get(shape.id)!.label}`
                     : ''
@@ -5985,9 +6003,21 @@ export class WarBarChart extends WarElement {
             </button>`
           : nothing
       }
-      ${this.showDataTable ? this.renderTable() : nothing} ${this.notes.below()}
-      ${this.editor.below()} ${this.tools?.overlay() ?? nothing}
-      ${this.access?.overlay() ?? nothing} ${this.adapt?.overlay() ?? nothing}
+      ${this.showDataTable ? this.renderTable() : nothing}
+      ${
+        this.accessibleTable && !this.showDataTable
+          ? html`<div
+              class="visually-hidden"
+              lang=${this.tongue || nothing}
+              dir=${this.mirrored || (!this.textDirection && this.tongue !== '' && isRtl(this.tongue)) ? 'rtl' : 'ltr'}
+            >
+              ${this.renderTable()}
+            </div>`
+          : nothing
+      }
+      ${this.notes.below()} ${this.editor.below()}
+      ${this.tools?.overlay() ?? nothing} ${this.access?.overlay() ?? nothing}
+      ${this.adapt?.overlay() ?? nothing}
       <p class="sr">${this.summary()}</p>
       <p class="sr plugin-summary"></p>
       ${
