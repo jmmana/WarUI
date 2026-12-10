@@ -46,6 +46,9 @@ type NativeElement = HTMLElement & {
   resizableCells?: boolean;
   animated?: boolean;
   tooltips?: boolean;
+  overflow?: 'wrap' | 'truncate' | 'scroll';
+  virtual?: boolean;
+  masonry?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -122,6 +125,9 @@ export interface WarGridSystemProps extends Omit<
   | 'resizableCells'
   | 'animated'
   | 'tooltips'
+  | 'overflow'
+  | 'virtual'
+  | 'masonry'
   | 'label'
   | 'locale'
   | 'messages'
@@ -200,6 +206,9 @@ export interface WarGridSystemProps extends Omit<
   resizableCells?: boolean;
   animated?: boolean;
   tooltips?: boolean;
+  overflow?: 'wrap' | 'truncate' | 'scroll';
+  virtual?: boolean;
+  masonry?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -282,6 +291,9 @@ export const WarGridSystem = forwardRef<HTMLElement, WarGridSystemProps>(
       resizableCells,
       animated,
       tooltips,
+      overflow,
+      virtual,
+      masonry,
       label,
       locale,
       messages,
@@ -370,6 +382,9 @@ export const WarGridSystem = forwardRef<HTMLElement, WarGridSystemProps>(
       if (resizableCells !== undefined) node.resizableCells = resizableCells;
       if (animated !== undefined) node.animated = animated;
       if (tooltips !== undefined) node.tooltips = tooltips;
+      if (overflow !== undefined) node.overflow = overflow;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (masonry !== undefined) node.masonry = masonry;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
       if (messages !== undefined) node.messages = messages;

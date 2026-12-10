@@ -69,6 +69,29 @@ export const chartStyles = css`
   }
   svg text {
     unicode-bidi: plaintext;
+    line-height: var(--war-chart-line-height, normal);
+  }
+  :host([writing-mode='vertical-rl']) svg text,
+  :host([writing-mode='vertical-rl']) .legend {
+    writing-mode: vertical-rl;
+  }
+  :host([writing-mode='vertical-lr']) svg text,
+  :host([writing-mode='vertical-lr']) .legend {
+    writing-mode: vertical-lr;
+  }
+  :host([writing-mode]) svg text {
+    text-orientation: mixed;
+    overflow: visible;
+  }
+  .legend {
+    line-height: var(--war-chart-line-height, normal);
+  }
+  dt.strong {
+    font-weight: 600;
+  }
+  .feature {
+    margin: 0.25rem 0 0;
+    font-size: 0.8em;
   }
   .mark {
     cursor: pointer;
