@@ -89,6 +89,9 @@ export const chartStyles = css`
   dt.strong {
     font-weight: 600;
   }
+  :host([zoomed]) svg {
+    overflow: hidden;
+  }
   .feature {
     margin: 0.25rem 0 0;
     font-size: 0.8em;

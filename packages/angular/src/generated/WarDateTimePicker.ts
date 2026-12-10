@@ -23,6 +23,7 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerOffsetLabelFormat,
   WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
@@ -30,9 +31,14 @@ import type {
   WarDateTimePickerReversePolicy,
   WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
+  WarDateTimePickerStepRounding,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
+  WarDateTimePickerValueMode,
   WarDateTimePickerYearRange,
+  WarDateTimePickerZoneFallback,
+  WarDateTimePickerZoneMessageKey,
+  WarDateTimePickerZoneProvider,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -177,6 +183,22 @@ type NativeElement = HTMLElement & {
     ((quarter: number, wall: number) => string) | undefined;
   decadeLabelFormatter?: ((startYear: number) => string) | undefined;
   secondStep?: number;
+  hourStep?: number;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number;
+  stepRounding?: WarDateTimePickerStepRounding;
+  showNowButton?: boolean | undefined;
+  nowLabel?: string | undefined;
+  nowRounding?: 'none' | 'step';
+  timeView?: 'columns' | 'list';
+  listInterval?: number;
+  listStart?: string | undefined;
+  listEnd?: string | undefined;
+  durationFrom?: string | undefined;
+  timePanelPosition?: 'start' | 'end';
+  showChips?: boolean | undefined;
+  chipLimit?: number | undefined;
+  chipText?: ((day: string) => string) | undefined;
   autoAdvanceToTime?: boolean;
   showInput?: boolean;
   mobilePresentation?: 'sheet' | 'fullscreen';
@@ -260,6 +282,29 @@ type NativeElement = HTMLElement & {
   formatValue?: ((date: Date, text: string) => string) | undefined;
   headerFormats?: WarDateTimePickerHeaderFormats | undefined;
   zoneDisplay?: 'offset' | 'name' | undefined;
+  displayTimeZone?: string | undefined;
+  valueTimeZone?: string | undefined;
+  valueMode?: WarDateTimePickerValueMode | undefined;
+  timeZoneFallback?: WarDateTimePickerZoneFallback | undefined;
+  showOffsetLabel?: boolean | undefined;
+  offsetLabelFormat?: WarDateTimePickerOffsetLabelFormat | undefined;
+  showZoneSelector?: boolean | undefined;
+  zoneChoices?: readonly string[] | undefined;
+  zoneSearch?: boolean | undefined;
+  zoneGroupBy?: 'region' | 'offset' | 'none' | undefined;
+  zoneLabelFormatter?: ((id: string, offset: string) => string) | undefined;
+  zoneChangePolicy?: 'keep-instant' | 'keep-wall' | undefined;
+  gapPolicy?: 'forward' | 'backward' | 'reject' | undefined;
+  overlapPolicy?: 'earlier' | 'later' | 'reject' | 'prompt' | undefined;
+  preserveInboundFormat?: boolean | undefined;
+  allowZoneInInput?: boolean | undefined;
+  abbreviationMap?: Readonly<Record<string, number>> | undefined;
+  timeZoneProvider?: WarDateTimePickerZoneProvider | undefined;
+  offsetLabelRounding?: 'round' | 'truncate' | 'seconds' | undefined;
+  announceAdjustments?: boolean | undefined;
+  announcementVerbosity?: 'terse' | 'verbose' | undefined;
+  zoneMessages?:
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   parsePreview?: boolean | undefined;
   popupOffset?: number | undefined;
   keepOnOutside?: boolean | undefined;
@@ -595,6 +640,22 @@ export class WarDateTimePicker implements ControlValueAccessor {
     ((startYear: number) => string) | undefined
   >();
   readonly secondStep = input<number>();
+  readonly hourStep = input<number>();
+  readonly showMilliseconds = input<boolean | undefined>();
+  readonly millisecondStep = input<number>();
+  readonly stepRounding = input<WarDateTimePickerStepRounding>();
+  readonly showNowButton = input<boolean | undefined>();
+  readonly nowLabel = input<string | undefined>();
+  readonly nowRounding = input<'none' | 'step'>();
+  readonly timeView = input<'columns' | 'list'>();
+  readonly listInterval = input<number>();
+  readonly listStart = input<string | undefined>();
+  readonly listEnd = input<string | undefined>();
+  readonly durationFrom = input<string | undefined>();
+  readonly timePanelPosition = input<'start' | 'end'>();
+  readonly showChips = input<boolean | undefined>();
+  readonly chipLimit = input<number | undefined>();
+  readonly chipText = input<((day: string) => string) | undefined>();
   readonly autoAdvanceToTime = input<boolean>();
   readonly showInput = input<boolean>();
   readonly mobilePresentation = input<'sheet' | 'fullscreen'>();
@@ -688,6 +749,44 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly headerFormats = input<WarDateTimePickerHeaderFormats | undefined>();
   readonly zoneDisplay = input<'offset' | 'name' | undefined>();
+  readonly displayTimeZone = input<string | undefined>();
+  readonly valueTimeZone = input<string | undefined>();
+  readonly valueMode = input<WarDateTimePickerValueMode | undefined>();
+  readonly timeZoneFallback = input<
+    WarDateTimePickerZoneFallback | undefined
+  >();
+  readonly showOffsetLabel = input<boolean | undefined>();
+  readonly offsetLabelFormat = input<
+    WarDateTimePickerOffsetLabelFormat | undefined
+  >();
+  readonly showZoneSelector = input<boolean | undefined>();
+  readonly zoneChoices = input<readonly string[] | undefined>();
+  readonly zoneSearch = input<boolean | undefined>();
+  readonly zoneGroupBy = input<'region' | 'offset' | 'none' | undefined>();
+  readonly zoneLabelFormatter = input<
+    ((id: string, offset: string) => string) | undefined
+  >();
+  readonly zoneChangePolicy = input<'keep-instant' | 'keep-wall' | undefined>();
+  readonly gapPolicy = input<'forward' | 'backward' | 'reject' | undefined>();
+  readonly overlapPolicy = input<
+    'earlier' | 'later' | 'reject' | 'prompt' | undefined
+  >();
+  readonly preserveInboundFormat = input<boolean | undefined>();
+  readonly allowZoneInInput = input<boolean | undefined>();
+  readonly abbreviationMap = input<
+    Readonly<Record<string, number>> | undefined
+  >();
+  readonly timeZoneProvider = input<
+    WarDateTimePickerZoneProvider | undefined
+  >();
+  readonly offsetLabelRounding = input<
+    'round' | 'truncate' | 'seconds' | undefined
+  >();
+  readonly announceAdjustments = input<boolean | undefined>();
+  readonly announcementVerbosity = input<'terse' | 'verbose' | undefined>();
+  readonly zoneMessages = input<
+    Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined
+  >();
   readonly parsePreview = input<boolean | undefined>();
   readonly popupOffset = input<number | undefined>();
   readonly keepOnOutside = input<boolean | undefined>();
@@ -1136,6 +1235,41 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.decadeLabelFormatter = decadeLabelFormatter;
       const secondStep = this.secondStep();
       if (secondStep !== undefined) control.secondStep = secondStep;
+      const hourStep = this.hourStep();
+      if (hourStep !== undefined) control.hourStep = hourStep;
+      const showMilliseconds = this.showMilliseconds();
+      if (showMilliseconds !== undefined)
+        control.showMilliseconds = showMilliseconds;
+      const millisecondStep = this.millisecondStep();
+      if (millisecondStep !== undefined)
+        control.millisecondStep = millisecondStep;
+      const stepRounding = this.stepRounding();
+      if (stepRounding !== undefined) control.stepRounding = stepRounding;
+      const showNowButton = this.showNowButton();
+      if (showNowButton !== undefined) control.showNowButton = showNowButton;
+      const nowLabel = this.nowLabel();
+      if (nowLabel !== undefined) control.nowLabel = nowLabel;
+      const nowRounding = this.nowRounding();
+      if (nowRounding !== undefined) control.nowRounding = nowRounding;
+      const timeView = this.timeView();
+      if (timeView !== undefined) control.timeView = timeView;
+      const listInterval = this.listInterval();
+      if (listInterval !== undefined) control.listInterval = listInterval;
+      const listStart = this.listStart();
+      if (listStart !== undefined) control.listStart = listStart;
+      const listEnd = this.listEnd();
+      if (listEnd !== undefined) control.listEnd = listEnd;
+      const durationFrom = this.durationFrom();
+      if (durationFrom !== undefined) control.durationFrom = durationFrom;
+      const timePanelPosition = this.timePanelPosition();
+      if (timePanelPosition !== undefined)
+        control.timePanelPosition = timePanelPosition;
+      const showChips = this.showChips();
+      if (showChips !== undefined) control.showChips = showChips;
+      const chipLimit = this.chipLimit();
+      if (chipLimit !== undefined) control.chipLimit = chipLimit;
+      const chipText = this.chipText();
+      if (chipText !== undefined) control.chipText = chipText;
       const autoAdvanceToTime = this.autoAdvanceToTime();
       if (autoAdvanceToTime !== undefined)
         control.autoAdvanceToTime = autoAdvanceToTime;
@@ -1270,6 +1404,64 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (headerFormats !== undefined) control.headerFormats = headerFormats;
       const zoneDisplay = this.zoneDisplay();
       if (zoneDisplay !== undefined) control.zoneDisplay = zoneDisplay;
+      const displayTimeZone = this.displayTimeZone();
+      if (displayTimeZone !== undefined)
+        control.displayTimeZone = displayTimeZone;
+      const valueTimeZone = this.valueTimeZone();
+      if (valueTimeZone !== undefined) control.valueTimeZone = valueTimeZone;
+      const valueMode = this.valueMode();
+      if (valueMode !== undefined) control.valueMode = valueMode;
+      const timeZoneFallback = this.timeZoneFallback();
+      if (timeZoneFallback !== undefined)
+        control.timeZoneFallback = timeZoneFallback;
+      const showOffsetLabel = this.showOffsetLabel();
+      if (showOffsetLabel !== undefined)
+        control.showOffsetLabel = showOffsetLabel;
+      const offsetLabelFormat = this.offsetLabelFormat();
+      if (offsetLabelFormat !== undefined)
+        control.offsetLabelFormat = offsetLabelFormat;
+      const showZoneSelector = this.showZoneSelector();
+      if (showZoneSelector !== undefined)
+        control.showZoneSelector = showZoneSelector;
+      const zoneChoices = this.zoneChoices();
+      if (zoneChoices !== undefined) control.zoneChoices = zoneChoices;
+      const zoneSearch = this.zoneSearch();
+      if (zoneSearch !== undefined) control.zoneSearch = zoneSearch;
+      const zoneGroupBy = this.zoneGroupBy();
+      if (zoneGroupBy !== undefined) control.zoneGroupBy = zoneGroupBy;
+      const zoneLabelFormatter = this.zoneLabelFormatter();
+      if (zoneLabelFormatter !== undefined)
+        control.zoneLabelFormatter = zoneLabelFormatter;
+      const zoneChangePolicy = this.zoneChangePolicy();
+      if (zoneChangePolicy !== undefined)
+        control.zoneChangePolicy = zoneChangePolicy;
+      const gapPolicy = this.gapPolicy();
+      if (gapPolicy !== undefined) control.gapPolicy = gapPolicy;
+      const overlapPolicy = this.overlapPolicy();
+      if (overlapPolicy !== undefined) control.overlapPolicy = overlapPolicy;
+      const preserveInboundFormat = this.preserveInboundFormat();
+      if (preserveInboundFormat !== undefined)
+        control.preserveInboundFormat = preserveInboundFormat;
+      const allowZoneInInput = this.allowZoneInInput();
+      if (allowZoneInInput !== undefined)
+        control.allowZoneInInput = allowZoneInInput;
+      const abbreviationMap = this.abbreviationMap();
+      if (abbreviationMap !== undefined)
+        control.abbreviationMap = abbreviationMap;
+      const timeZoneProvider = this.timeZoneProvider();
+      if (timeZoneProvider !== undefined)
+        control.timeZoneProvider = timeZoneProvider;
+      const offsetLabelRounding = this.offsetLabelRounding();
+      if (offsetLabelRounding !== undefined)
+        control.offsetLabelRounding = offsetLabelRounding;
+      const announceAdjustments = this.announceAdjustments();
+      if (announceAdjustments !== undefined)
+        control.announceAdjustments = announceAdjustments;
+      const announcementVerbosity = this.announcementVerbosity();
+      if (announcementVerbosity !== undefined)
+        control.announcementVerbosity = announcementVerbosity;
+      const zoneMessages = this.zoneMessages();
+      if (zoneMessages !== undefined) control.zoneMessages = zoneMessages;
       const parsePreview = this.parsePreview();
       if (parsePreview !== undefined) control.parsePreview = parsePreview;
       const popupOffset = this.popupOffset();
