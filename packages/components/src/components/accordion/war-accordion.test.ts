@@ -135,7 +135,7 @@ describe('war-accordion keyboard and read-only', () => {
       const element = await setup();
       const events: string[] = [];
       element.addEventListener('war-search-change', (e) =>
-        events.push((e as CustomEvent).detail.query),
+        events.push((e as CustomEvent<{ query: string }>).detail.query),
       );
       element.setSearchQuery('REFUND');
       await settle(element);
@@ -261,7 +261,7 @@ describe('war-accordion keyboard and read-only', () => {
       expect(total).toBeGreaterThan(1);
       const events: number[] = [];
       element.addEventListener('war-active-match-change', (e) =>
-        events.push((e as CustomEvent).detail.index),
+        events.push((e as CustomEvent<{ index: number }>).detail.index),
       );
       element.nextMatch();
       expect(element.activeMatchIndex).toBe(1);
@@ -292,7 +292,7 @@ describe('war-accordion keyboard and read-only', () => {
       tags.v1 = 'a';
       const sources: string[] = [];
       element.addEventListener('war-filter-change', (e) =>
-        sources.push((e as CustomEvent).detail.source),
+        sources.push((e as CustomEvent<{ source: string }>).detail.source),
       );
       element.refreshFilter();
       await settle(element);
