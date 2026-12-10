@@ -1,5 +1,6 @@
 /** Pure geometry of `war-bar-chart`: scales, ticks and bar rectangles. */
 import { breakTicks, breakUnit, normalizeBreaks } from './bar-chart-breaks.js';
+import { durationTicks, timeTicks } from './bar-chart-time.js';
 import { customScale } from './bar-chart-scales.js';
 import type {
   WarBarChartCategoryAxis,
@@ -59,6 +60,15 @@ export function valueTicks(
   count: number,
   axis: WarBarChartValueAxis,
 ): { low: number; high: number; ticks: number[] } {
+  if (axis.type === 'time' || axis.type === 'duration') {
+    const low = axis.min ?? min;
+    const high = axis.max ?? (max > low ? max : low + 1);
+    const ticks =
+      axis.type === 'time'
+        ? timeTicks(low, high, count, axis.timeZone ?? 'UTC', axis.timeInterval)
+        : durationTicks(low, high, count);
+    return { low, high, ticks };
+  }
   if (axis.type === 'log') {
     const low = axis.min && axis.min > 0 ? axis.min : 1;
     const top = Math.ceil(Math.log10(Math.max(axis.max ?? max, low * 10)));
@@ -267,7 +277,9 @@ export function barLayout(input: {
       ranges.push([from, to]);
     }
   });
-  const includeZero = valueAxis.includeZero ?? input.lowKeys?.every((k) => !k);
+  const timed = valueAxis.type === 'time' || valueAxis.type === 'duration';
+  const includeZero =
+    valueAxis.includeZero ?? (timed ? false : input.lowKeys?.every((k) => !k));
   if (includeZero !== false) values.push(base);
   const { low, high, ticks } = valueTicks(
     values.length ? Math.min(...values) : 0,

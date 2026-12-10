@@ -104,7 +104,7 @@ export interface WarBarChartCategoryEvent {
 
 export interface WarBarChartValueAxis {
   /** `linear`, `log` or a name given to `WarBarChart.registerScale`. */
-  type?: 'linear' | 'log' | (string & {});
+  type?: 'linear' | 'log' | 'time' | 'duration' | (string & {});
   min?: number;
   max?: number;
   /** Extend the domain to round numbers. Default true. */
@@ -131,6 +131,12 @@ export interface WarBarChartValueAxis {
   ariaTickFormatter?: (value: number) => string;
   /** Ranges removed or compressed on the axis, with a break glyph. */
   breaks?: WarBarChartAxisBreak[];
+  /** IANA zone, `UTC` (default) or `local`, of a `time` axis. */
+  timeZone?: string;
+  /** `time` tick unit; `auto` picks one for the span. */
+  timeInterval?: 'auto' | 'hour' | 'day' | 'week' | 'month' | 'year';
+  /** `date` (default), `datetime` or `time` labels of a `time` axis. */
+  timeFormat?: 'date' | 'datetime' | 'time';
   /** Collision strategy of the tick labels. Unset keeps every label. */
   labelOverlap?: 'thin' | 'rotate' | 'wrap' | 'truncate' | 'none';
   /** Angle of `rotate`, in degrees. Default -45. */

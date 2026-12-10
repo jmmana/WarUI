@@ -125,6 +125,9 @@ type NativeElement = HTMLElement & {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Start and end fields of a floating bar on a `time` or `duration` axis. */
+    valueStart?: string;
+    valueEnd?: string;
     /** Paint order: a higher value paints later, on top. Default 0. */
     zIndex?: number;
     /** Heading under which the legend lists the series. */
@@ -388,6 +391,9 @@ export class WarBarChart {
       pattern?: 'diagonal' | 'dots' | 'horizontal';
       /** False starts the series hidden. */
       visible?: boolean;
+      /** Start and end fields of a floating bar on a `time` or `duration` axis. */
+      valueStart?: string;
+      valueEnd?: string;
       /** Paint order: a higher value paints later, on top. Default 0. */
       zIndex?: number;
       /** Heading under which the legend lists the series. */

@@ -10,6 +10,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
+import { formatDuration, formatTime, toMs } from './bar-chart-time.js';
 import { planTicks } from './bar-chart-ticks.js';
 import { glyphPath, suggestBreak } from './bar-chart-breaks.js';
 import {
@@ -733,6 +734,18 @@ export class WarBarChart extends WarElement {
   /** Paints the hovered or focused series on top; restored on leave or blur. */
   declare raiseOnHover: boolean;
   private raisedSeries: number | undefined;
+  /** Series with `valueStart` and `valueEnd` read as floating range bars. */
+  private timedSeries(): NonNullable<WarBarChart['series']> {
+    return (this.series ?? []).map((item) =>
+      item.valueEnd
+        ? {
+            ...item,
+            key: item.valueEnd,
+            lowKey: item.valueStart ?? item.lowKey,
+          }
+        : item,
+    );
+  }
   private focusedShape() {
     return this.matches(':focus-within')
       ? this.shapes.find((s) => s.id === this.active)
@@ -1147,6 +1160,9 @@ export class WarBarChart extends WarElement {
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
+    /** Start and end fields of a floating bar on a `time` or `duration` axis. */
+    valueStart?: string;
+    valueEnd?: string;
     /** Paint order: a higher value paints later, on top. Default 0. */
     zIndex?: number;
     /** Heading under which the legend lists the series. */
@@ -3106,6 +3122,21 @@ export class WarBarChart extends WarElement {
       }
     }
     if (
+      Array.isArray(data) &&
+      (this.valueAxis?.type === 'time' || this.valueAxis?.type === 'duration')
+    ) {
+      const fields = this.timedSeries().flatMap((item) =>
+        [item.key, item.lowKey].filter(
+          (k): k is string => typeof k === 'string',
+        ),
+      );
+      const keys = fields.length ? fields : [String(this.valueKey)];
+      data = (data as Record<string, unknown>[]).map((record) => ({
+        ...record,
+        ...Object.fromEntries(keys.map((key) => [key, toMs(record[key])])),
+      }));
+    }
+    if (
       this.thinning &&
       Array.isArray(data) &&
       (this.series?.length ?? 0) < 2
@@ -3148,7 +3179,7 @@ export class WarBarChart extends WarElement {
       data,
       categoryKey: this.level?.categoryKey ?? this.categoryKey,
       valueKey: this.level?.valueKey ?? this.valueKey,
-      series: this.series ?? [],
+      series: this.timedSeries(),
       seriesField: this.seriesField,
       valueFields: this.valueFields,
       categories: this.categories,
@@ -3411,6 +3442,17 @@ export class WarBarChart extends WarElement {
   }
 
   private format(value: number): string {
+    const kind = this.valueAxis?.type;
+    if (!this.valueFormatter && kind === 'time')
+      return formatTime(
+        value,
+        this.valueAxis?.timeZone ?? 'UTC',
+        this.valueAxis?.timeFormat === 'date'
+          ? undefined
+          : (this.valueAxis?.timeFormat ?? 'datetime'),
+      );
+    if (!this.valueFormatter && kind === 'duration')
+      return formatDuration(value);
     if (this.valueFormatter)
       return this.valueFormatter(value, { locale: this.tongue });
     const named = barFormatters.get(this.numberFormat);
