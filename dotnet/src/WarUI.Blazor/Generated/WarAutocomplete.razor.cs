@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarAutocompleteVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
+public sealed record WarAutocompleteLoadingChangeDetail([property: JsonPropertyName("loading")] bool Loading);
 public sealed record WarAutocompleteInputDetail([property: JsonPropertyName("text")] string Text, [property: JsonPropertyName("reason")] string Reason);
 
 public partial class WarAutocomplete : IAsyncDisposable
@@ -50,7 +51,40 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? GroupBy { get; set; }
     [Parameter] public string? LoadingText { get; set; }
     [Parameter] public string? ErrorText { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public JsonElement? ListMaxHeight { get; set; }
+    [Parameter] public JsonElement? PopupGap { get; set; }
+    [Parameter] public bool? OpenOnFocus { get; set; }
+    [Parameter] public bool? ClickToggle { get; set; }
+    [Parameter] public bool? SelectOnTab { get; set; }
+    [Parameter] public string? IconField { get; set; }
+    [Parameter] public string? MetaField { get; set; }
+    [Parameter] public bool? Dividers { get; set; }
+    [Parameter] public string? HeaderText { get; set; }
+    [Parameter] public string? FooterText { get; set; }
+    [Parameter] public string? DisabledReasonField { get; set; }
+    [Parameter] public bool? Truncate { get; set; }
+    [Parameter] public string? PopupPlacement { get; set; }
+    [Parameter] public string? ListWidth { get; set; }
+    [Parameter] public string? InputRateMode { get; set; }
+    [Parameter] public string? ThrottleEdges { get; set; }
+    [Parameter] public string? RetryText { get; set; }
+    [Parameter] public double? RetryAttempts { get; set; }
+    [Parameter] public double? RetryBaseMs { get; set; }
+    [Parameter] public double? TimeoutMs { get; set; }
+    [Parameter] public bool? CancelOnClose { get; set; }
+    [Parameter] public JsonElement? AdaptiveDebounce { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public string? LoadMode { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public string? LoadMoreText { get; set; }
+    [Parameter] public string? LoadingMoreText { get; set; }
+    [Parameter] public string? EndText { get; set; }
+    [Parameter] public bool? ShowTotal { get; set; }
+    [Parameter] public JsonElement? DedupeKey { get; set; }
     [Parameter] public EventCallback<WarAutocompleteVirtualRangeDetail> OnVirtualRange { get; set; }
+    [Parameter] public EventCallback<WarAutocompleteLoadingChangeDetail> OnLoadingChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarAutocompleteInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
@@ -89,6 +123,33 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["overscan"] = Overscan,
         ["loading-text"] = LoadingText,
         ["error-text"] = ErrorText,
+        ["loading-delay"] = LoadingDelay,
+        ["open-on-focus"] = OpenOnFocus,
+        ["click-toggle"] = ClickToggle,
+        ["select-on-tab"] = SelectOnTab,
+        ["icon-field"] = IconField,
+        ["meta-field"] = MetaField,
+        ["dividers"] = Dividers,
+        ["header-text"] = HeaderText,
+        ["footer-text"] = FooterText,
+        ["disabled-reason-field"] = DisabledReasonField,
+        ["truncate"] = Truncate,
+        ["popup-placement"] = PopupPlacement,
+        ["list-width"] = ListWidth,
+        ["input-rate-mode"] = InputRateMode,
+        ["throttle-edges"] = ThrottleEdges,
+        ["retry-text"] = RetryText,
+        ["retry-attempts"] = RetryAttempts,
+        ["retry-base-ms"] = RetryBaseMs,
+        ["timeout-ms"] = TimeoutMs,
+        ["cancel-on-close"] = CancelOnClose,
+        ["page-size"] = PageSize,
+        ["load-mode"] = LoadMode,
+        ["load-threshold"] = LoadThreshold,
+        ["load-more-text"] = LoadMoreText,
+        ["loading-more-text"] = LoadingMoreText,
+        ["end-text"] = EndText,
+        ["show-total"] = ShowTotal,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -100,6 +161,8 @@ public partial class WarAutocomplete : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-virtual-range"] = nameof(ReceiveOnVirtualRange),
+                ["war-loading-change"] = nameof(ReceiveOnLoadingChange),
+                ["war-request"] = nameof(ReceiveOnRequest),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-open"] = nameof(ReceiveOnOpen),
@@ -141,6 +204,37 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["groupBy"] = GroupBy,
             ["loadingText"] = LoadingText,
             ["errorText"] = ErrorText,
+            ["loadingDelay"] = LoadingDelay,
+            ["listMaxHeight"] = ListMaxHeight,
+            ["popupGap"] = PopupGap,
+            ["openOnFocus"] = OpenOnFocus,
+            ["clickToggle"] = ClickToggle,
+            ["selectOnTab"] = SelectOnTab,
+            ["iconField"] = IconField,
+            ["metaField"] = MetaField,
+            ["dividers"] = Dividers,
+            ["headerText"] = HeaderText,
+            ["footerText"] = FooterText,
+            ["disabledReasonField"] = DisabledReasonField,
+            ["truncate"] = Truncate,
+            ["popupPlacement"] = PopupPlacement,
+            ["listWidth"] = ListWidth,
+            ["inputRateMode"] = InputRateMode,
+            ["throttleEdges"] = ThrottleEdges,
+            ["retryText"] = RetryText,
+            ["retryAttempts"] = RetryAttempts,
+            ["retryBaseMs"] = RetryBaseMs,
+            ["timeoutMs"] = TimeoutMs,
+            ["cancelOnClose"] = CancelOnClose,
+            ["adaptiveDebounce"] = AdaptiveDebounce,
+            ["pageSize"] = PageSize,
+            ["loadMode"] = LoadMode,
+            ["loadThreshold"] = LoadThreshold,
+            ["loadMoreText"] = LoadMoreText,
+            ["loadingMoreText"] = LoadingMoreText,
+            ["endText"] = EndText,
+            ["showTotal"] = ShowTotal,
+            ["dedupeKey"] = DedupeKey,
         });
     }
 
@@ -148,6 +242,18 @@ public partial class WarAutocomplete : IAsyncDisposable
     public async Task ReceiveOnVirtualRange(WarAutocompleteVirtualRangeDetail detail)
     {
         await OnVirtualRange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadingChange(WarAutocompleteLoadingChangeDetail detail)
+    {
+        await OnLoadingChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRequest(JsonElement detail)
+    {
+        await OnRequest.InvokeAsync(detail);
     }
 
     [JSInvokable]
