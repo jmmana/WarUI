@@ -15,6 +15,13 @@ import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
 import { formatDuration, formatTime, toMs } from './bar-chart-time.js';
 import {
+  brushRect,
+  brushed,
+  dragLength,
+  type BrushRect,
+  type WarBarChartBrush,
+} from './bar-chart-brush.js';
+import {
   Motion,
   countAt,
   exitFrames,
@@ -456,6 +463,7 @@ export class WarBarChart extends WarElement {
     silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
     barRadius: { type: Number, attribute: 'bar-radius' },
     experimental: { type: Boolean },
+    brush: { attribute: false },
     sync: { attribute: false },
     touch: { attribute: false },
     syncZero: { type: Boolean, attribute: 'sync-zero' },
@@ -949,6 +957,71 @@ export class WarBarChart extends WarElement {
   get syncGroup(): string | undefined {
     return this.sync?.group;
   }
+  /** Selects bars by dragging a rectangle over the plot. */
+  declare brush: WarBarChartBrush | undefined;
+  private brushDrag:
+    | { from: { x: number; y: number }; rect?: BrushRect; active: boolean }
+    | undefined;
+  private brushing: BrushRect | undefined;
+  private brushPoint(event: PointerEvent): { x: number; y: number } {
+    const box = (event.currentTarget as Element).getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  }
+  private brushStart(event: PointerEvent): boolean {
+    if (!this.brush?.enabled || event.button > 0) return false;
+    const at = this.brushPoint(event);
+    const plot = this.plotBox;
+    if (
+      at.x < plot.x ||
+      at.x > plot.x + plot.width ||
+      at.y < plot.y ||
+      at.y > plot.y + plot.height
+    )
+      return false;
+    this.brushDrag = { from: at, active: false };
+    return true;
+  }
+  private brushMove(event: PointerEvent): void {
+    const drag = this.brushDrag;
+    const options = this.brush;
+    if (!drag || !options) return;
+    const to = this.brushPoint(event);
+    if (
+      !drag.active &&
+      dragLength(drag.from, to, options.mode) < (options.minDragPx ?? 4)
+    )
+      return;
+    drag.active = true;
+    const rect = brushRect(drag.from, to, this.plotBox, options.mode);
+    drag.rect = rect;
+    this.brushing = rect;
+    this.hovered = undefined;
+    if (options.live) {
+      const { shapes, range } = brushed(this.shapes, rect);
+      const keys = shapes.map((s) => this.barEvent(s).key);
+      this.emit('brush', { range, keys });
+      if (this.selectionMode !== 'none') this.setSelection(keys);
+    }
+    this.requestUpdate();
+  }
+  private brushEnd(): void {
+    const drag = this.brushDrag;
+    this.brushDrag = undefined;
+    this.brushing = undefined;
+    if (!drag?.active || !drag.rect) {
+      this.requestUpdate();
+      return;
+    }
+    const { shapes, range } = brushed(this.shapes, drag.rect);
+    const keys = shapes.map((s) => this.barEvent(s).key);
+    if (this.selectionMode !== 'none') this.setSelection(keys);
+    this.emit('brush-end', { range, keys });
+    // The click that ends a drag must not toggle a bar.
+    this.suppressClick = true;
+    setTimeout(() => (this.suppressClick = false), 0);
+    this.requestUpdate();
+  }
+  private suppressClick = false;
   /** Tap, long press and scroll tolerance of touch input. */
   declare touch: WarBarChartTouch | undefined;
   private lastPointer: 'mouse' | 'touch' | 'pen' | 'keyboard' = 'mouse';
@@ -5035,10 +5108,15 @@ export class WarBarChart extends WarElement {
         }}
         @pointerdown=${(event: PointerEvent) => {
           this.touchEvent(event, 'down');
+          if (this.brushStart(event)) return;
           this.zoomer.down(event);
         }}
         @pointermove=${(event: PointerEvent) => {
           this.touchEvent(event, 'move');
+          if (this.brushDrag) {
+            this.brushMove(event);
+            return;
+          }
           if (event.pointerType === 'touch' && this.touchConfigured) return;
           this.zoomer.move(event);
           if (this.tooltipOptions?.position === 'pointer') {
@@ -5054,10 +5132,16 @@ export class WarBarChart extends WarElement {
         }}
         @pointerup=${(event: PointerEvent) => {
           this.touchEvent(event, 'up');
+          if (this.brushDrag) {
+            this.brushEnd();
+            return;
+          }
           this.zoomer.up(event);
         }}
         @pointercancel=${(event: PointerEvent) => {
           this.gesture.cancel();
+          this.brushDrag = undefined;
+          this.brushing = undefined;
           this.zoomer.up(event);
         }}
         @keydown=${(event: KeyboardEvent) => {
@@ -5462,6 +5546,14 @@ export class WarBarChart extends WarElement {
         }
         <g class="plugin-layer"></g>
         ${this.editor.overlay()} ${this.live.overlay()}
+        ${
+          this.brushing
+            ? svg`<rect class="brush select-brush" part="brush"
+                x=${this.brushing.x0} y=${this.brushing.y0}
+                width=${this.brushing.x1 - this.brushing.x0}
+                height=${this.brushing.y1 - this.brushing.y0}></rect>`
+            : nothing
+        }
         ${
           this.zoomer.brush
             ? svg`<rect class="brush"

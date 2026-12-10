@@ -93,3 +93,54 @@ describe('touch in the chart', () => {
     expect(clicks[0]!.pointerType).toBe('mouse');
   });
 });
+
+describe('brush selection', () => {
+  const drag = async (
+    chart: WarBarChart,
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+  ) => {
+    await send(chart, 'pointerdown', a.x, a.y, 'mouse');
+    await send(chart, 'pointermove', b.x, b.y, 'mouse');
+    await send(chart, 'pointerup', b.x, b.y, 'mouse');
+  };
+  it('selects the bars under the dragged range and reports brush-end once', async () => {
+    const chart = await mount({
+      brush: { enabled: true, mode: 'x' },
+      selectionMode: 'multiple',
+    });
+    const ends: { keys: string[]; range: { categories: number[] } }[] = [];
+    chart.addEventListener('war-brush-end', (e) =>
+      ends.push((e as CustomEvent<(typeof ends)[number]>).detail),
+    );
+    const a = centre(chart, 0);
+    const b = centre(chart, 1);
+    await drag(chart, a, b);
+    expect(ends).toHaveLength(1);
+    expect(ends[0]!.keys).toEqual(['Jan|Value', 'Feb|Value']);
+    expect(ends[0]!.range.categories).toEqual([0, 1]);
+    expect(chart.selectedKeys).toEqual(['Jan|Value', 'Feb|Value']);
+    expect(all(chart, '.select-brush')).toHaveLength(0);
+  });
+  it('live reports while dragging; short drags do nothing; disabled brush is inert', async () => {
+    const chart = await mount({
+      brush: { enabled: true, live: true, minDragPx: 20 },
+      selectionMode: 'multiple',
+    });
+    const live: unknown[] = [];
+    chart.addEventListener('war-brush', (e) =>
+      live.push((e as CustomEvent<unknown>).detail),
+    );
+    const a = centre(chart, 0);
+    await send(chart, 'pointerdown', a.x, a.y, 'mouse');
+    await send(chart, 'pointermove', a.x + 5, a.y, 'mouse');
+    expect(live).toHaveLength(0);
+    await send(chart, 'pointermove', a.x + 120, a.y, 'mouse');
+    expect(live.length).toBeGreaterThan(0);
+    expect(all(chart, '.select-brush')).toHaveLength(1);
+    await send(chart, 'pointerup', a.x + 120, a.y, 'mouse');
+    const off = await mount({ selectionMode: 'multiple' });
+    await drag(off, centre(off, 0), centre(off, 2));
+    expect(off.selectedKeys).toEqual([]);
+  });
+});
