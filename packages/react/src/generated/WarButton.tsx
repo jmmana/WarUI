@@ -126,6 +126,7 @@ type NativeElement = HTMLElement & {
   iconGap?: string | undefined;
   iconMirror?: boolean;
   iconStates?: Record<string, string> | undefined;
+  iconLoader?: ((name: string) => Promise<string>) | undefined;
   iconPressed?: string | undefined;
   descriptionPlacement?: 'below' | 'hidden' | undefined;
   describeDescription?: boolean;
@@ -345,6 +346,7 @@ export interface WarButtonProps extends Omit<
   | 'iconGap'
   | 'iconMirror'
   | 'iconStates'
+  | 'iconLoader'
   | 'iconPressed'
   | 'descriptionPlacement'
   | 'describeDescription'
@@ -593,6 +595,7 @@ export interface WarButtonProps extends Omit<
   iconGap?: string | undefined;
   iconMirror?: boolean;
   iconStates?: Record<string, string> | undefined;
+  iconLoader?: ((name: string) => Promise<string>) | undefined;
   iconPressed?: string | undefined;
   descriptionPlacement?: 'below' | 'hidden' | undefined;
   describeDescription?: boolean;
@@ -837,6 +840,7 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       iconGap,
       iconMirror,
       iconStates,
+      iconLoader,
       iconPressed,
       descriptionPlacement,
       describeDescription,
@@ -1049,6 +1053,7 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       if (iconGap !== undefined) node.iconGap = iconGap;
       if (iconMirror !== undefined) node.iconMirror = iconMirror;
       if (iconStates !== undefined) node.iconStates = iconStates;
+      if (iconLoader !== undefined) node.iconLoader = iconLoader;
       if (iconPressed !== undefined) node.iconPressed = iconPressed;
       if (descriptionPlacement !== undefined)
         node.descriptionPlacement = descriptionPlacement;
