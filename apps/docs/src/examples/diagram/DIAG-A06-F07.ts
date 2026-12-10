@@ -21,7 +21,7 @@ export default createDiagramFeatureExample({
   controls: [
     { name: 'radius', label: 'radius', type: 'number', default: 220 },
     { name: 'startAngle', label: 'startAngle', type: 'number', default: -90 },
-    { name: 'clockwise', label: 'clockwise', type: 'checkbox', default: True },
+    { name: 'clockwise', label: 'clockwise', type: 'checkbox', default: true },
   ],
   setup(element, values) {
     const { nodes, edges } = graph();

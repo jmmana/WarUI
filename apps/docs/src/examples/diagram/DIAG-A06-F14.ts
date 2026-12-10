@@ -24,7 +24,7 @@ export default createDiagramFeatureExample({
       name: 'packComponents',
       label: 'packComponents',
       type: 'checkbox',
-      default: True,
+      default: true,
     },
   ],
   setup(element, values) {

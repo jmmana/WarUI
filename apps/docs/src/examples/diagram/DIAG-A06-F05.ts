@@ -24,7 +24,7 @@ export default createDiagramFeatureExample({
       name: 'compactLeaves',
       label: 'compactLeaves',
       type: 'checkbox',
-      default: True,
+      default: true,
     },
   ],
   setup(element, values) {
