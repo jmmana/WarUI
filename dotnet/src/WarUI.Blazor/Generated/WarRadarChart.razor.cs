@@ -17,6 +17,11 @@ public partial class WarRadarChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? AvoidOverlap { get; set; }
+    [Parameter] public JsonElement? AxisPriority { get; set; }
+    [Parameter] public double? Zoom { get; set; }
+    [Parameter] public JsonElement? Pan { get; set; }
+    [Parameter] public bool? ZoomControls { get; set; }
     [Parameter] public JsonElement? Indicators { get; set; }
     [Parameter] public JsonElement? Series { get; set; }
     [Parameter] public string? Preset { get; set; }
@@ -111,6 +116,9 @@ public partial class WarRadarChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["avoid-overlap"] = AvoidOverlap,
+        ["zoom"] = Zoom,
+        ["zoom-controls"] = ZoomControls,
         ["preset"] = Preset,
         ["grid"] = Grid,
         ["bands"] = Bands,
@@ -184,6 +192,11 @@ public partial class WarRadarChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["avoidOverlap"] = AvoidOverlap,
+            ["axisPriority"] = AxisPriority,
+            ["zoom"] = Zoom,
+            ["pan"] = Pan,
+            ["zoomControls"] = ZoomControls,
             ["indicators"] = Indicators,
             ["series"] = Series,
             ["preset"] = Preset,

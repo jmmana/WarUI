@@ -406,3 +406,69 @@ describe('war-multi-select virtual scroll', () => {
     expect(el.selectedValues).toEqual(['Item 099999']);
   });
 });
+
+describe('war-multi-select chips and history', () => {
+  const part = (el: WarMultiSelect, name: string) =>
+    el.shadowRoot?.querySelector<HTMLElement>(`[part=${name}]`) ?? null;
+
+  it('collapses extra chips into a +n more button and expands on click', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria', 'Belgium', 'Brazil', 'Canada'];
+      e.maxTagCount = 2;
+    });
+    expect(chips(el)).toEqual(['Austria', 'Belgium']);
+    expect(part(el, 'overflow')?.textContent.trim()).toBe('+2 more');
+    part(el, 'overflow')?.click();
+    await el.updateComplete;
+    expect(chips(el)).toHaveLength(4);
+  });
+
+  it('keeps locked values on clear and hides their remove button', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria', 'Belgium'];
+      e.lockedValues = ['Austria'];
+      e.clearable = true;
+    });
+    expect(el.shadowRoot?.querySelectorAll('[part=chip-remove]')).toHaveLength(
+      1,
+    );
+    part(el, 'clear')?.click();
+    expect(el.selectedValues).toEqual(['Austria']);
+  });
+
+  it('lets a listener cancel a chip removal', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria', 'Belgium'];
+    });
+    el.addEventListener('war-tag-remove', (e) => e.preventDefault());
+    part(el, 'chip-remove')?.click();
+    expect(el.selectedValues).toHaveLength(2);
+  });
+
+  it('reorders chips and undoes and redoes changes', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria', 'Belgium', 'Brazil'];
+      e.reorderable = true;
+    });
+    expect(el.moveValue(0, 2)).toBe(true);
+    expect(el.selectedValues).toEqual(['Belgium', 'Brazil', 'Austria']);
+    expect(el.undo()).toBe(true);
+    expect(el.selectedValues).toEqual(['Austria', 'Belgium', 'Brazil']);
+    expect(el.redo()).toBe(true);
+    expect(el.selectedValues).toEqual(['Belgium', 'Brazil', 'Austria']);
+  });
+
+  it('inverts the visible selection and shows text and count modes', async () => {
+    const el = await create((e) => {
+      e.value = ['Austria'];
+    });
+    el.invert();
+    expect(el.selectedValues).toHaveLength(4);
+    el.displayMode = 'count';
+    await el.updateComplete;
+    expect(part(el, 'summary')?.textContent.trim()).toBe('4 selected');
+    el.displayMode = 'text';
+    await el.updateComplete;
+    expect(part(el, 'summary')?.textContent).toContain('Belgium');
+  });
+});

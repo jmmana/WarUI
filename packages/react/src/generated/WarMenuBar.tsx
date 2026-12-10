@@ -48,6 +48,12 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   numberingSystem?: string;
   testId?: string;
+  brand?: string;
+  palette?: string;
+  inputMode?: 'auto' | 'touch' | 'pointer';
+  gestures?: boolean;
+  swipeThreshold?: number;
+  lazyMenus?: boolean;
   clock?: (() => number) | undefined;
 };
 
@@ -89,6 +95,12 @@ export interface WarMenuBarProps extends Omit<
   | 'pseudoLocale'
   | 'numberingSystem'
   | 'testId'
+  | 'brand'
+  | 'palette'
+  | 'inputMode'
+  | 'gestures'
+  | 'swipeThreshold'
+  | 'lazyMenus'
   | 'clock'
   | 'onCommand'
   | 'onMenuChange'
@@ -134,6 +146,12 @@ export interface WarMenuBarProps extends Omit<
   pseudoLocale?: boolean;
   numberingSystem?: string;
   testId?: string;
+  brand?: string;
+  palette?: string;
+  inputMode?: 'auto' | 'touch' | 'pointer';
+  gestures?: boolean;
+  swipeThreshold?: number;
+  lazyMenus?: boolean;
   clock?: (() => number) | undefined;
   onCommand?: (event: CustomEvent<{ id: string }>) => void;
   onMenuChange?: (event: CustomEvent<{ id: string; open: boolean }>) => void;
@@ -185,6 +203,12 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
       pseudoLocale,
       numberingSystem,
       testId,
+      brand,
+      palette,
+      inputMode,
+      gestures,
+      swipeThreshold,
+      lazyMenus,
       clock,
       onCommand,
       onMenuChange,
@@ -242,6 +266,12 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
       if (testId !== undefined) node.testId = testId;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (inputMode !== undefined) node.inputMode = inputMode;
+      if (gestures !== undefined) node.gestures = gestures;
+      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
+      if (lazyMenus !== undefined) node.lazyMenus = lazyMenus;
       if (clock !== undefined) node.clock = clock;
       const handleonCommand = (event: Event) => {
         onCommand?.(event as CustomEvent<{ id: string }>);

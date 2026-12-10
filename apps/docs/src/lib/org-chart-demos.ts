@@ -947,6 +947,67 @@ const demos: Record<string, ChartDemo> = {
         element.getSuccessionGaps().join(', '),
       ),
   },
+  'A02-F11': {
+    expected:
+      'The chart switches between rows and rings around the root; connectors become straight lines on rings.',
+    props: { layoutMode: 'radial' },
+    setup: ({ element, button }) => {
+      button('Tree', () => (element.layoutMode = 'tree'));
+      button('Radial', () => (element.layoutMode = 'radial'));
+    },
+  },
+  'A02-F12': {
+    expected:
+      'The chart is split into overlapping pages for the chosen paper; Fit puts it on one page.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('getPrintPages()');
+      const show = (paper: string, fit = false) => {
+        const pages = element.getPrintPages({ paper, fit });
+        out.textContent = `${paper}${fit ? ' (fit)' : ''}: ${pages.length} page(s)`;
+      };
+      for (const paper of ['a4', 'a3', 'letter'])
+        button(paper, () => show(paper));
+      button('Fit to one page', () => show('a4', true));
+    },
+  },
+  'A06-F12': {
+    expected:
+      'Each person has email and call links built from their record; running one fires a cancelable war-action event.',
+    props: {
+      detailPanel: true,
+      actions: [
+        { id: 'mail', label: 'Email', field: 'email' },
+        { id: 'call', label: 'Call', field: 'phone', scheme: 'tel' },
+      ],
+      data: people.map((p) => ({
+        ...p,
+        email: `${p.id}@example.org`,
+        phone: '+1 555 0100',
+      })),
+    },
+    setup: ({ element, button, panel }) => {
+      const out = panel('war-action');
+      element.addEventListener('war-action', (event) => {
+        event.preventDefault();
+        out.textContent = JSON.stringify((event as CustomEvent).detail);
+      });
+      button('Email the CTO', () => element.runAction('cto', 'mail'));
+      button('Call the CFO', () => element.runAction('cfo', 'call'));
+    },
+  },
+  'A10-F12': {
+    expected:
+      'The helper sets data, toggles a branch and reads the node count without touching internal markup.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('warOrgChartTestUtils');
+      button('Toggle the CTO branch', async () => {
+        const { warOrgChartTestUtils } = await import('@warlockcode/warui');
+        const utils = warOrgChartTestUtils(element);
+        await utils.interact({ type: 'toggle', key: 'cto' });
+        out.textContent = JSON.stringify(utils.state());
+      });
+    },
+  },
   'A08-F12': {
     expected:
       'The theme tokens the chart draws with are read as an object or a CSS block. The chart sets no inline script and needs no nonce.',
