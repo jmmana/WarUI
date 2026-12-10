@@ -83,6 +83,12 @@ type NativeElement = HTMLElement & {
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
   remote?: WarBarChartRemote | undefined;
+  onWarning?: ((warning: WarWarning) => void) | undefined;
+  warningLevel?: WarningLevel | undefined;
+  suppressWarnings?: WarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -270,6 +276,12 @@ export interface WarBarChartProps extends Omit<
   | 'validation'
   | 'debugPanel'
   | 'remote'
+  | 'onWarning'
+  | 'warningLevel'
+  | 'suppressWarnings'
+  | 'silenceDeprecations'
+  | 'barRadius'
+  | 'experimental'
   | 'liveRender'
   | 'race'
   | 'playback'
@@ -463,6 +475,12 @@ export interface WarBarChartProps extends Omit<
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
   remote?: WarBarChartRemote | undefined;
+  onWarning?: ((warning: WarWarning) => void) | undefined;
+  warningLevel?: WarningLevel | undefined;
+  suppressWarnings?: WarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -696,6 +714,12 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       validation,
       debugPanel,
       remote,
+      onWarning,
+      warningLevel,
+      suppressWarnings,
+      silenceDeprecations,
+      barRadius,
+      experimental,
       liveRender,
       race,
       playback,
@@ -899,6 +923,14 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (validation !== undefined) node.validation = validation;
       if (debugPanel !== undefined) node.debugPanel = debugPanel;
       if (remote !== undefined) node.remote = remote;
+      if (onWarning !== undefined) node.onWarning = onWarning;
+      if (warningLevel !== undefined) node.warningLevel = warningLevel;
+      if (suppressWarnings !== undefined)
+        node.suppressWarnings = suppressWarnings;
+      if (silenceDeprecations !== undefined)
+        node.silenceDeprecations = silenceDeprecations;
+      if (barRadius !== undefined) node.barRadius = barRadius;
+      if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
       if (playback !== undefined) node.playback = playback;

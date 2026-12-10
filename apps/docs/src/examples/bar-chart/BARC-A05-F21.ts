@@ -9,6 +9,7 @@ export default barChartExample({
     'A zigzag marks each end of the break and ticks inside it are hidden.',
   code: '  valueAxis: { breaks: [{ from: 100, to: 900, gapSize: 16 }] }, // chart.suggestAxisBreak()',
   props: {
+    experimental: true,
     data: [
       { month: 'Jan', sales: 40 },
       { month: 'Feb', sales: 75 },

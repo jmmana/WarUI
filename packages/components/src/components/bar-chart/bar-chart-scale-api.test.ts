@@ -33,7 +33,15 @@ describe('programmatic scale API', () => {
     );
     const seen: unknown[] = [];
     chart.addEventListener('war-value-domain-change', (e) =>
-      seen.push((e as CustomEvent).detail),
+      seen.push(
+        (
+          e as CustomEvent<{
+            reason: string;
+            previous: number[];
+            next: number[];
+          }>
+        ).detail,
+      ),
     );
     chart.setValueDomain('value', [1, 5000]);
     await chart.updateComplete;
@@ -72,7 +80,15 @@ describe('domainMode', () => {
     const chart = await mount({ data: rows(100) });
     const seen: { reason: string; previous: number[]; next: number[] }[] = [];
     chart.addEventListener('war-value-domain-change', (e) =>
-      seen.push((e as CustomEvent).detail),
+      seen.push(
+        (
+          e as CustomEvent<{
+            reason: string;
+            previous: number[];
+            next: number[];
+          }>
+        ).detail,
+      ),
     );
     chart.data = rows(1000);
     await chart.updateComplete;
@@ -119,7 +135,7 @@ describe('axis breaks in the chart', () => {
     );
     expect(broken.describeValueAxis()).toContain('Scale break');
     const ticks = [...broken.shadowRoot!.querySelectorAll('.value-tick')].map(
-      (n) => Number(n.textContent!.replace(/\D/g, '')),
+      (n) => Number(n.textContent.replace(/\D/g, '')),
     );
     expect(ticks.some((t) => t > 100 && t < 900)).toBe(false);
   });

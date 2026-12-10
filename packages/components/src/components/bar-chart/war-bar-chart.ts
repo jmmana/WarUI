@@ -12,6 +12,23 @@ import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
 import { glyphPath, suggestBreak } from './bar-chart-breaks.js';
 import {
+  DeprecationTracker,
+  WarningHub,
+  buildInfo,
+  clamp01,
+  conflicts,
+  deprecations,
+  experimentalUse,
+  migrateOptions,
+  securityReport,
+  stability,
+  version,
+  type SecurityReport,
+  type WarWarning,
+  type WarningLevel,
+  type WarningSuppression,
+} from './bar-chart-warnings.js';
+import {
   RemoteController,
   type WarBarChartRemote,
 } from './bar-chart-remote.js';
@@ -406,6 +423,12 @@ export class WarBarChart extends WarElement {
     categoryFormat: { attribute: false },
     categoryUtc: { type: Boolean, attribute: 'category-utc' },
     schema: { attribute: false },
+    onWarning: { attribute: false },
+    warningLevel: { attribute: 'warning-level' },
+    suppressWarnings: { attribute: false },
+    silenceDeprecations: { type: Boolean, attribute: 'silence-deprecations' },
+    barRadius: { type: Number, attribute: 'bar-radius' },
+    experimental: { type: Boolean },
     remote: { attribute: false },
     validation: {},
     debugPanel: { type: Boolean, attribute: 'debug-panel' },
@@ -654,6 +677,72 @@ export class WarBarChart extends WarElement {
   /** Cancels the request in flight, if any. */
   abort(): void {
     this.fetcher.abort();
+  }
+  /** Receives every warning; without it warnings go to the console. */
+  declare onWarning: ((warning: WarWarning) => void) | undefined;
+  /** `off`, `warn` (default) or `error`, which throws in development builds. */
+  declare warningLevel: WarningLevel | undefined;
+  /** Warning codes to hide; each needs a reason. */
+  declare suppressWarnings: WarningSuppression[] | undefined;
+  /** Hides deprecation warnings; the aliases keep working. */
+  declare silenceDeprecations: boolean;
+  /** @deprecated Since 0.2.0, removed in 1.0.0. Use `cornerRadius`. */
+  declare barRadius: number | undefined;
+  /** Opt in to experimental options without a warning. */
+  declare experimental: boolean;
+  private hub = new WarningHub();
+  private tracker = new DeprecationTracker();
+  /** Version, stamped at release. */
+  static readonly version = version;
+  static readonly buildInfo = buildInfo;
+  /** Every active deprecation with its lifecycle metadata. */
+  static readonly deprecations = deprecations;
+  static readonly stability = stability;
+  /** Rewrites deprecated option names to their replacements. */
+  static migrateOptions = migrateOptions;
+  /** Serialisable report of the active security and privacy posture. */
+  getSecurityReport(): SecurityReport {
+    return securityReport(this.getOptions(), version);
+  }
+  /** Suppression reasons of the last pass, for a summary. */
+  getSuppressedWarnings(): Record<string, string> {
+    return Object.fromEntries(this.hub.suppressed);
+  }
+  private checkWarnings(): void {
+    const used = new Set<string>();
+    const both = new Set<string>();
+    if (this.barRadius !== undefined) {
+      used.add('barRadius');
+      if (this.cornerRadius && this.cornerRadius !== this.barRadius)
+        both.add('barRadius');
+    }
+    const found = [
+      ...conflicts({
+        layout: this.layout,
+        stacked: this.stacked,
+        valueAxis: this.valueAxis,
+        barPadding: this.barPadding,
+        label: this.label,
+        ariaLabelledby: this.getAttribute('aria-labelledby') ?? undefined,
+      }),
+      ...this.tracker.check(used, both, this.silenceDeprecations),
+      ...experimentalUse(
+        [
+          this.transforms?.length ? 'transforms' : '',
+          this.remote ? 'remote' : '',
+          this.valueAxis?.domainMode ? 'valueAxis.domainMode' : '',
+          this.valueAxis?.breaks?.length ? 'valueAxis.breaks' : '',
+        ].filter(Boolean),
+        this.experimental,
+      ),
+    ];
+    const level = this.warningLevel ?? 'warn';
+    const fresh = this.hub.update(found, {
+      level,
+      suppress: this.suppressWarnings,
+      onWarning: this.onWarning,
+    });
+    for (const warning of fresh) this.emit('warning', warning);
   }
   private dataIssues: DataIssue[] = [];
   private issuesKey = '';
@@ -1655,14 +1744,15 @@ export class WarBarChart extends WarElement {
     if (axisId !== 'value') return undefined;
     const horizontal = this.plotDirection === 'horizontal';
     const box = this.plotBox;
+    const range: [number, number] = horizontal
+      ? [box.x, box.x + box.width]
+      : [box.y + box.height, box.y];
     return {
       id: axisId,
       type: this.valueAxis?.type ?? 'linear',
-      domain: [...this.domainNow] as [number, number],
+      domain: [this.domainNow[0], this.domainNow[1]] as [number, number],
       ticks: [...this.domainTicks],
-      range: (horizontal
-        ? [box.x, box.x + box.width]
-        : [box.y + box.height, box.y]) as [number, number],
+      range: range,
     };
   }
   /** Fixes the domain until `resetValueDomain`; returns false for bad input. */
@@ -2899,6 +2989,9 @@ export class WarBarChart extends WarElement {
       this.startOrientation = this.orientation;
       this.startTable = this.showDataTable;
     }
+    if (changed.has('barRadius') && !this.cornerRadius && this.barRadius)
+      this.cornerRadius = this.barRadius;
+    this.checkWarnings();
     this.loadFeatures();
     if (changed.has('remote')) this.fetcher.configure(this.remote);
     this.look?.apply();
@@ -4071,7 +4164,7 @@ export class WarBarChart extends WarElement {
         padding: secondRoom ? { right: 48 } : this.padding,
         gapRatio: this.categoryGapRatio,
         outerRatio: this.outerPaddingRatio,
-        barPadding: this.barPadding,
+        barPadding: clamp01(this.barPadding),
         overlap: this.layout === 'overlapped' ? (this.barOverlap ?? 0.5) : 0,
         barWidth: this.barWidth,
         minWidth: this.barMinWidth,

@@ -9,6 +9,7 @@ export default barChartExample({
     'Large values grow the domain; small values afterwards keep it. The event logs previous, next and reason.',
   code: "  valueAxis: { domainMode: 'grow-only', transitionDuration: 300 },",
   props: {
+    experimental: true,
     valueAxis: { domainMode: 'grow-only', transitionDuration: 300 },
     onEvent: 'war-value-domain-change',
     buttons: [

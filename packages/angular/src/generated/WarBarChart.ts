@@ -82,6 +82,12 @@ type NativeElement = HTMLElement & {
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
   remote?: WarBarChartRemote | undefined;
+  onWarning?: ((warning: WarWarning) => void) | undefined;
+  warningLevel?: WarningLevel | undefined;
+  suppressWarnings?: WarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -325,6 +331,12 @@ export class WarBarChart {
   readonly validation = input<'off' | 'warn' | 'strict' | undefined>();
   readonly debugPanel = input<boolean>();
   readonly remote = input<WarBarChartRemote | undefined>();
+  readonly onWarning = input<((warning: WarWarning) => void) | undefined>();
+  readonly warningLevel = input<WarningLevel | undefined>();
+  readonly suppressWarnings = input<WarningSuppression[] | undefined>();
+  readonly silenceDeprecations = input<boolean>();
+  readonly barRadius = input<number | undefined>();
+  readonly experimental = input<boolean>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
   readonly playback = input<WarBarChartPlayback | undefined>();
@@ -600,6 +612,20 @@ export class WarBarChart {
       if (debugPanel !== undefined) control.debugPanel = debugPanel;
       const remote = this.remote();
       if (remote !== undefined) control.remote = remote;
+      const onWarning = this.onWarning();
+      if (onWarning !== undefined) control.onWarning = onWarning;
+      const warningLevel = this.warningLevel();
+      if (warningLevel !== undefined) control.warningLevel = warningLevel;
+      const suppressWarnings = this.suppressWarnings();
+      if (suppressWarnings !== undefined)
+        control.suppressWarnings = suppressWarnings;
+      const silenceDeprecations = this.silenceDeprecations();
+      if (silenceDeprecations !== undefined)
+        control.silenceDeprecations = silenceDeprecations;
+      const barRadius = this.barRadius();
+      if (barRadius !== undefined) control.barRadius = barRadius;
+      const experimental = this.experimental();
+      if (experimental !== undefined) control.experimental = experimental;
       const liveRender = this.liveRender();
       if (liveRender !== undefined) control.liveRender = liveRender;
       const race = this.race();

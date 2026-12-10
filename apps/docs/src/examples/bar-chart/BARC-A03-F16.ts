@@ -33,6 +33,7 @@ export default barChartExample({
     'Only the last year chosen is loaded; aborted requests never update the chart.',
   code: "  remote: { url: '/sales', params: { year: 2024 }, debounceMs: 150, transformResponse: (body) => body.items },",
   props: {
+    experimental: true,
     data: [],
     setup(chart: HTMLElement & { remote?: unknown }, target: HTMLElement) {
       const doc = target.ownerDocument;

@@ -80,6 +80,12 @@ type NativeElement = HTMLElement & {
   validation?: 'off' | 'warn' | 'strict' | undefined;
   debugPanel?: boolean;
   remote?: WarBarChartRemote | undefined;
+  onWarning?: ((warning: WarWarning) => void) | undefined;
+  warningLevel?: WarningLevel | undefined;
+  suppressWarnings?: WarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -289,6 +295,20 @@ export const WarBarChart = defineComponent({
     remote: {
       type: null as unknown as PropType<WarBarChartRemote | undefined>,
     },
+    onWarning: {
+      type: null as unknown as PropType<
+        ((warning: WarWarning) => void) | undefined
+      >,
+    },
+    warningLevel: {
+      type: null as unknown as PropType<WarningLevel | undefined>,
+    },
+    suppressWarnings: {
+      type: null as unknown as PropType<WarningSuppression[] | undefined>,
+    },
+    silenceDeprecations: { type: Boolean, default: undefined },
+    barRadius: { type: null as unknown as PropType<number | undefined> },
+    experimental: { type: Boolean, default: undefined },
     liveRender: {
       type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
     },
@@ -755,6 +775,16 @@ export const WarBarChart = defineComponent({
         if (props.validation !== undefined) node.validation = props.validation;
         if (props.debugPanel !== undefined) node.debugPanel = props.debugPanel;
         if (props.remote !== undefined) node.remote = props.remote;
+        if (props.onWarning !== undefined) node.onWarning = props.onWarning;
+        if (props.warningLevel !== undefined)
+          node.warningLevel = props.warningLevel;
+        if (props.suppressWarnings !== undefined)
+          node.suppressWarnings = props.suppressWarnings;
+        if (props.silenceDeprecations !== undefined)
+          node.silenceDeprecations = props.silenceDeprecations;
+        if (props.barRadius !== undefined) node.barRadius = props.barRadius;
+        if (props.experimental !== undefined)
+          node.experimental = props.experimental;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;
         if (props.race !== undefined) node.race = props.race;
         if (props.playback !== undefined) node.playback = props.playback;

@@ -9,6 +9,7 @@ export default barChartExample({
     'Reordering the steps changes the result; getProcessedData({ stage }) shows each stage.',
   code: "  transforms: [{ type: 'filter', field: 'sales', op: 'lt', value: 90 }, { type: 'topN', n: 3, field: 'sales' }],",
   props: {
+    experimental: true,
     data: [
       { month: 'Jan', sales: 42 },
       { month: 'Feb', sales: 78 },

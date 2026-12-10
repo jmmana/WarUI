@@ -8,6 +8,7 @@ export default barChartExample({
   expectedBehavior: 'Quarters on the axis, one bar per product in each.',
   code: "  transforms: [{ type: 'pivot', rowField: 'q', columnField: 'product', valueField: 'n' }], series: [{ key: 'A' }, { key: 'B' }], categoryKey: 'q',",
   props: {
+    experimental: true,
     data: [
       { q: 'Q1', product: 'A', n: 10 },
       { q: 'Q1', product: 'B', n: 20 },

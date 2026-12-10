@@ -9,6 +9,7 @@ export default barChartExample({
     'Breaks are sorted; the compressed range keeps a reduced slice of its length.',
   code: "  valueAxis: { breaks: [{ from: 100, to: 400, style: 'zigzag' }, { from: 600, to: 900, mode: 'compress', compressRatio: 0.2, style: 'straight' }] },",
   props: {
+    experimental: true,
     data: [
       { month: 'Jan', sales: 40 },
       { month: 'Feb', sales: 500 },
