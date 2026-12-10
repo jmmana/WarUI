@@ -144,7 +144,7 @@ it('COMB-A13-F13 / COMB-A13-F14 transferred options are reused and the loader is
   const { writeTransfer, optionsFromTransferOrLoader } =
     await import('./combo-transfer.js');
   document.body.innerHTML = writeTransfer('countries', [
-    'Peru',
+    'Panama',
     '</script><b>x',
   ]);
   let calls = 0;
@@ -153,7 +153,7 @@ it('COMB-A13-F13 / COMB-A13-F14 transferred options are reused and the loader is
     return Promise.resolve(['Chile']);
   };
   const first = await optionsFromTransferOrLoader('countries', load);
-  expect(first).toEqual({ options: ['Peru', '</script><b>x'], fetched: false });
+  expect(first).toEqual({ options: ['Panama', '</script><b>x'], fetched: false });
   expect(calls).toBe(0);
   const second = await optionsFromTransferOrLoader('other', load);
   expect(second.fetched).toBe(true);
@@ -165,7 +165,7 @@ it('COMB-A13-F12 a combo box inside a form submits its value by name (server act
   const form = document.createElement('form');
   const box = document.createElement('war-combo-box') as WarComboBox;
   box.name = 'country';
-  box.options = ['Peru', 'Chile'];
+  box.options = ['Panama', 'Chile'];
   box.value = 'Chile';
   form.append(box);
   document.body.append(form);

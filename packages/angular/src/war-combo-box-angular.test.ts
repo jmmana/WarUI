@@ -13,7 +13,7 @@ import { WarComboBox } from '@warui/angular-test-generated/WarComboBox.js';
 class Host {
   readonly control = new FormControl('Lisbon', {
     nonNullable: true,
-    validators: [Validators.required],
+    validators: [(c) => Validators.required(c)],
   });
   readonly options = signal(['Lisbon', 'Oslo', 'Lima']);
 }
