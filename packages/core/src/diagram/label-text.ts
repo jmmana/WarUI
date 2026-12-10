@@ -108,7 +108,7 @@ export function renderLabelTemplate(template: string, data: unknown, missing = '
       if (value === null || typeof value !== 'object') return missing;
       value = (value as Record<string, unknown>)[key];
     }
-    return value === undefined || value === null ? missing : String(value);
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : missing;
   });
 }
 
