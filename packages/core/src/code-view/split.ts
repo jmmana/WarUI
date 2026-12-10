@@ -20,6 +20,8 @@ export function splitStatements(
   options: { language?: string; dialect?: string } = {},
 ): SqlStatement[] {
   const def = resolveLanguage(options.language, options.dialect);
+  if (def.dialect === 'mysql' && /^[ \t]*delimiter[ \t]+\S/im.test(text))
+    return splitWithDelimiter(text, options);
   const out: SqlStatement[] = [];
   if (def.family !== 'sql') {
     return /\S/.test(text)
@@ -101,4 +103,75 @@ export function splitStatements(
 
 function lastEnd(tokens: ReturnType<typeof tokenize>, before: number): number {
   return tokens[before - 1]?.end ?? 0;
+}
+
+/**
+ * MySQL scripts: `DELIMITER x` lines change the terminator until the next DELIMITER line, so a routine
+ * body with semicolons stays one statement (CODEV-A21-F03). DELIMITER lines are recognized at line start.
+ */
+function splitWithDelimiter(
+  text: string,
+  options: { language?: string; dialect?: string },
+): SqlStatement[] {
+  const out: SqlStatement[] = [];
+  let delim = ';';
+  let chunkStart = 0;
+  let begin = -1;
+  const flushChunk = (end: number): void => {
+    const chunk = text.slice(chunkStart, end);
+    if (!/\S/.test(chunk)) return;
+    if (delim === ';') {
+      for (const st of splitStatements(chunk, options))
+        out.push({
+          ...st,
+          start: st.start + chunkStart,
+          end: st.end + chunkStart,
+        });
+    } else {
+      const lead = chunk.search(/\S/);
+      const body = chunk.trimEnd();
+      out.push({
+        start: chunkStart + lead,
+        end: chunkStart + body.length,
+        text: body.slice(lead),
+        terminator: 'none',
+      });
+    }
+  };
+  let offset = 0;
+  for (const raw of text.split('\n')) {
+    const lineStart = offset;
+    offset += raw.length + 1;
+    const m = /^[ \t]*delimiter[ \t]+(\S+)[ \t]*\r?$/i.exec(raw);
+    if (m) {
+      flushChunk(lineStart);
+      out.push({
+        start: lineStart + raw.search(/\S/),
+        end: lineStart + raw.trimEnd().length,
+        text: raw.trim(),
+        terminator: 'batch',
+      });
+      delim = m[1]!;
+      chunkStart = Math.min(text.length, offset);
+      begin = -1;
+      continue;
+    }
+    if (delim !== ';' && raw.trimEnd().endsWith(delim)) {
+      const end = lineStart + raw.trimEnd().length - delim.length;
+      const chunk = text.slice(chunkStart, end);
+      if (/\S/.test(chunk)) {
+        const lead = chunk.search(/\S/);
+        out.push({
+          start: chunkStart + lead,
+          end,
+          text: chunk.slice(lead).trimEnd(),
+          terminator: 'none',
+        });
+      }
+      chunkStart = Math.min(text.length, offset);
+    }
+  }
+  void begin;
+  flushChunk(text.length);
+  return out;
 }

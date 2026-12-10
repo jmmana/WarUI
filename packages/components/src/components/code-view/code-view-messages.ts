@@ -25,6 +25,28 @@ export interface WarCodeViewMessages {
   truncated: string;
   lines: string;
   hiddenCharacter: string;
+  find: string;
+  findPlaceholder: string;
+  findNext: string;
+  findPrevious: string;
+  findClose: string;
+  noMatches: string;
+  matchesOne: string;
+  matchesOther: string;
+  matchPosition: string;
+  download: string;
+  collapsedLines: string;
+  expandedLines: string;
+  showMoreChars: string;
+  explain: string;
+  moreActions: string;
+  emptyCode: string;
+  diffAdded: string;
+  diffRemoved: string;
+  detected: string;
+  linesOne: string;
+  formatWhenComplete: string;
+  moreLines: string;
 }
 
 const en: WarCodeViewMessages = {
@@ -55,6 +77,28 @@ const en: WarCodeViewMessages = {
   truncated: 'Showing the first {shown} of {total} characters.',
   lines: '{n} lines',
   hiddenCharacter: 'Hidden character {code}',
+  find: 'Find',
+  findPlaceholder: 'Find in code',
+  findNext: 'Next match',
+  findPrevious: 'Previous match',
+  findClose: 'Close find',
+  noMatches: 'No matches',
+  matchesOne: '1 match',
+  matchesOther: '{n} matches',
+  matchPosition: 'Match {i} of {n}',
+  download: 'Download',
+  collapsedLines: 'Show {n} more lines',
+  expandedLines: 'Show fewer lines',
+  showMoreChars: 'Show {n} more characters',
+  explain: 'Explain',
+  moreActions: 'More actions',
+  emptyCode: 'No code to show.',
+  diffAdded: 'Added line',
+  diffRemoved: 'Removed line',
+  detected: 'Language detected: {language}',
+  linesOne: '1 line',
+  formatWhenComplete: 'Available when the code is complete',
+  moreLines: '{n} more lines are not shown.',
 };
 
 const es: WarCodeViewMessages = {
@@ -86,6 +130,28 @@ const es: WarCodeViewMessages = {
   truncated: 'Se muestran los primeros {shown} de {total} caracteres.',
   lines: '{n} lineas',
   hiddenCharacter: 'Caracter oculto {code}',
+  find: 'Buscar',
+  findPlaceholder: 'Buscar en el codigo',
+  findNext: 'Coincidencia siguiente',
+  findPrevious: 'Coincidencia anterior',
+  findClose: 'Cerrar busqueda',
+  noMatches: 'Sin coincidencias',
+  matchesOne: '1 coincidencia',
+  matchesOther: '{n} coincidencias',
+  matchPosition: 'Coincidencia {i} de {n}',
+  download: 'Descargar',
+  collapsedLines: 'Mostrar {n} lineas mas',
+  expandedLines: 'Mostrar menos lineas',
+  showMoreChars: 'Mostrar {n} caracteres mas',
+  explain: 'Explicar',
+  moreActions: 'Mas acciones',
+  emptyCode: 'No hay codigo que mostrar.',
+  diffAdded: 'Linea agregada',
+  diffRemoved: 'Linea eliminada',
+  detected: 'Lenguaje detectado: {language}',
+  linesOne: '1 linea',
+  formatWhenComplete: 'Disponible cuando el codigo esta completo',
+  moreLines: 'No se muestran {n} lineas mas.',
 };
 
 const catalogs: Record<string, WarCodeViewMessages> = { en, es };
@@ -112,4 +178,24 @@ export function formatCodeView(
   return template.replace(/\{(\w+)\}/g, (_, k: string) =>
     String(values[k] ?? ''),
   );
+}
+
+/** Locale-aware count text with plural rules and digit grouping (CODEV-A13-F12). */
+export function countText(
+  messages: Pick<WarCodeViewMessages, 'matchesOne' | 'matchesOther'>,
+  n: number,
+  locale: string,
+  one: 'matchesOne' | 'linesOne' = 'matchesOne',
+  other: 'matchesOther' | 'lines' = 'matchesOther',
+): string {
+  const m = messages as unknown as Record<string, string>;
+  let rule = n === 1 ? 'one' : 'other';
+  let shown = String(n);
+  try {
+    rule = new Intl.PluralRules(locale || 'en').select(n);
+    shown = new Intl.NumberFormat(locale || 'en').format(n);
+  } catch {
+    /* unknown locale: English rules */
+  }
+  return formatCodeView(rule === 'one' ? m[one]! : m[other]!, { n: shown });
 }

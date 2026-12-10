@@ -106,7 +106,8 @@ export function summarizeDiagnostics(
   return s;
 }
 
-
 function asText(value: unknown): string {
-  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : '';
 }
