@@ -244,6 +244,81 @@ describe('toast scope and queue bounds', () => {
   });
 });
 
+describe('toaster i18n and text safety', () => {
+  const mountRegion = async (
+    id: string,
+    props: Record<string, unknown> = {},
+  ) => {
+    const store = createToaster({
+      id,
+      bufferBeforeMount: false,
+      enterDuration: 0,
+      exitDuration: 0,
+    });
+    const region = document.createElement('war-toaster') as WarToaster;
+    region.setAttribute('toaster-id', id);
+    Object.assign(region, props);
+    document.body.append(region);
+    await region.updateComplete;
+    return { region, store };
+  };
+  const q = (region: WarToaster, sel: string) =>
+    region.shadowRoot!.querySelector<HTMLElement>(sel)!;
+
+  it('merges message overrides, interpolates and pluralizes', async () => {
+    const { region, store } = await mountRegion('i18n', {
+      messages: {
+        toastCloseWithTitle: 'Cerrar: {title}',
+        toastQueued: {
+          type: 'plural',
+          argument: 'count',
+          variants: { one: '# en espera', other: '# en espera (varios)' },
+        },
+      },
+    });
+    store.configure({ maxVisible: 1 });
+    store.show('Subida', { duration: Infinity });
+    store.show('b');
+    store.show('c');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(q(region, '[part="close"]').getAttribute('aria-label')).toBe(
+      'Cerrar: Subida',
+    );
+    expect(q(region, '[part="queued"]').textContent).toContain('varios');
+    expect(q(region, '[part="region"]').getAttribute('aria-label')).toBe(
+      'Notifications',
+    );
+    region.messages = { toastRegion: 'Avisos' };
+    await region.updateComplete;
+    expect(q(region, '[part="region"]').getAttribute('aria-label')).toBe(
+      'Avisos',
+    );
+    region.remove();
+    store.destroy();
+  });
+
+  it('pseudo-localizes, isolates direction and strips invisible characters', async () => {
+    const { region, store } = await mountRegion('pseudo', { pseudo: true });
+    store.show('a‮b​c', { duration: Infinity });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(q(region, '[part="region"]').getAttribute('aria-label')).toMatch(
+      /^\[.*~+\]$/,
+    );
+    expect(q(region, '[part="title"]').textContent).toContain('abc');
+    expect(q(region, '[part="title"]').getAttribute('dir')).toBe('auto');
+    expect(q(region, '[data-testid="war-toast-neutral"]')).toBeTruthy();
+    region.remove();
+    store.destroy();
+  });
+
+  it('truncates long text on a code point', () => {
+    const store = createToaster({ id: 'long', maxMessageLength: 4 });
+    const { id } = store.show('😀😀😀😀😀😀');
+    expect(store.find((t) => t.id === id)!.message).toBe('😀😀😀…');
+    store.destroy();
+  });
+});
+
 describe('toast content and variants', () => {
   const mountRegion = async (id: string) => {
     const store = createToaster({
