@@ -49,6 +49,7 @@ type NativeElement = HTMLElement & {
   debounce?: number;
   loadingText?: string;
   errorText?: string;
+  locale?: string;
 };
 
 @Component({
@@ -118,6 +119,7 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly debounce = input<number>();
   readonly loadingText = input<string>();
   readonly errorText = input<string>();
+  readonly locale = input<string>();
   readonly create = output<CustomEvent<{ value: string }>>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
@@ -212,6 +214,8 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (loadingText !== undefined) control.loadingText = loadingText;
       const errorText = this.errorText();
       if (errorText !== undefined) control.errorText = errorText;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
     });
   }
 
