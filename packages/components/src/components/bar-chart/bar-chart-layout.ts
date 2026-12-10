@@ -1,4 +1,5 @@
 /** Pure geometry of `war-bar-chart`: scales, ticks and bar rectangles. */
+import { breakTicks, breakUnit, normalizeBreaks } from './bar-chart-breaks.js';
 import { customScale } from './bar-chart-scales.js';
 import type {
   WarBarChartCategoryAxis,
@@ -329,8 +330,26 @@ export function barLayout(input: {
     max: high,
     constant: valueAxis.symlogConstant,
   });
+  const axisBreaks = normalizeBreaks(valueAxis.breaks, low, high).breaks;
+  const plotLength = horizontal ? plot.width : plot.height;
+  const removed = axisBreaks.reduce((sum, b) => sum + b.to - b.from, 0);
+  const gapPx = axisBreaks.reduce((sum, b) => sum + (b.gapSize ?? 12), 0);
+  const gapUnits =
+    axisBreaks.length && plotLength > gapPx
+      ? ((high - low - removed) * (gapPx / axisBreaks.length)) /
+        (plotLength - gapPx)
+      : 0;
+  const broken = axisBreaks.length
+    ? breakUnit(axisBreaks, gapUnits)
+    : undefined;
   const unit = (v: number) =>
-    custom ? custom.map(v) : log ? Math.log10(Math.max(v, low)) : v;
+    broken
+      ? broken(v)
+      : custom
+        ? custom.map(v)
+        : log
+          ? Math.log10(Math.max(v, low))
+          : v;
   const scale = (value: number) => {
     let share = (unit(value) - unit(low)) / (unit(high) - unit(low));
     if (valueAxis.reverse) share = 1 - share;
@@ -408,7 +427,8 @@ export function barLayout(input: {
   });
   return {
     shapes,
-    ticks,
+    ticks: axisBreaks.length ? breakTicks(ticks, axisBreaks) : ticks,
+    breaks: axisBreaks,
     scale,
     plot,
     band,

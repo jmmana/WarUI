@@ -98,3 +98,29 @@ describe('value axis description', () => {
     expect(chart.describeValueAxis()).toBe('Custom words');
   });
 });
+
+describe('axis breaks in the chart', () => {
+  it('collapses the range, hides its ticks and draws glyphs', async () => {
+    const data = [
+      { month: 'a', sales: 10 },
+      { month: 'b', sales: 20 },
+      { month: 'c', sales: 1000 },
+    ];
+    const plain = await mount({ data });
+    const broken = await mount({
+      data,
+      valueAxis: { breaks: [{ from: 100, to: 900 }] },
+    });
+    expect(broken.shadowRoot!.querySelectorAll('.axis-break')).toHaveLength(2);
+    expect(plain.shadowRoot!.querySelectorAll('.axis-break')).toHaveLength(0);
+    // the 10 and 20 bars are much taller once the gap is gone
+    expect(broken.valueToPixel(0) - broken.valueToPixel(20)).toBeGreaterThan(
+      2 * (plain.valueToPixel(0) - plain.valueToPixel(20)),
+    );
+    expect(broken.describeValueAxis()).toContain('Scale break');
+    const ticks = [...broken.shadowRoot!.querySelectorAll('.value-tick')].map(
+      (n) => Number(n.textContent!.replace(/\D/g, '')),
+    );
+    expect(ticks.some((t) => t > 100 && t < 900)).toBe(false);
+  });
+});

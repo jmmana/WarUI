@@ -26,6 +26,16 @@ export const barChartStyles = css`
   .axis {
     stroke: var(--war-barchart-axis-line-color, var(--war-color-border));
   }
+  .axis-break {
+    stroke: var(--war-color-on-surface);
+    stroke-width: 2;
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .axis-break {
+      stroke: CanvasText;
+    }
+  }
   .value-tick,
   .category-tick {
     fill: var(--war-barchart-axis-label-color, var(--war-color-on-surface));

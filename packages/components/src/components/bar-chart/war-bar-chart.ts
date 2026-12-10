@@ -10,6 +10,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
+import { glyphPath, suggestBreak } from './bar-chart-breaks.js';
 import {
   RemoteController,
   type WarBarChartRemote,
@@ -2325,6 +2326,11 @@ export class WarBarChart extends WarElement {
     this.emit('group-toggle', { path, collapsed });
   }
 
+  /** A break over the largest gap of the data, when that gap is over half of the domain. */
+  suggestAxisBreak(): { from: number; to: number } | undefined {
+    return suggestBreak(this.shapes.map((shape) => shape.value));
+  }
+
   /** Plain-language description of the value axis: scale, domain, unit and reversal. */
   describeValueAxis(): string {
     const axis = this.valueAxis ?? {};
@@ -2340,6 +2346,8 @@ export class WarBarChart extends WarElement {
     const [min, max] = this.domainNow;
     const unit = axis.title ? ` ${axis.title}` : '';
     const parts = [`Value axis, ${kind}, ${say(min)} to ${say(max)}${unit}.`];
+    for (const b of axis.breaks ?? [])
+      parts.push(`Scale break ${say(b.from)} to ${say(b.to)}.`);
     if (axis.reverse) parts.push('Reversed.');
     return parts.join(' ');
   }
@@ -4128,7 +4136,7 @@ export class WarBarChart extends WarElement {
       (this.animation || undefined)?.threshold,
     );
     const values = this.shapes.map((shape) => shape.value);
-    const { plot, ticks, scale, band, bandStart } = layout;
+    const { plot, ticks, scale, band, bandStart, breaks } = layout;
     this.plotBox = plot;
     this.scaleOf = scale;
     const domainNow: [number, number] = [layout.low, layout.high];
@@ -4328,6 +4336,18 @@ export class WarBarChart extends WarElement {
               text-anchor=${horizontal ? 'middle' : valueSide ? 'start' : 'end'}
               dominant-baseline=${horizontal ? 'auto' : 'middle'}>${tickText(tick)}</text>`;
           })}
+          ${breaks.flatMap((b) =>
+            [b.from, b.to].map(
+              (value) =>
+                svg`<path class="axis-break" part="axis-break" fill="none" d=${glyphPath(
+                  b.style,
+                  horizontal ? scale(value) : plot.x,
+                  horizontal ? plot.y : scale(value),
+                  horizontal ? plot.height : plot.width,
+                  horizontal,
+                )}></path>`,
+            ),
+          )}
           ${minor.map((tick) => {
             const at = scale(tick);
             const edge = horizontal ? plot.y + plot.height : plot.x;

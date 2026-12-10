@@ -1,3 +1,5 @@
+import type { WarBarChartAxisBreak } from './bar-chart-breaks.js';
+export type { WarBarChartAxisBreak };
 /** Public option types of `war-bar-chart`. */
 export type WarBarChartAccessor =
   string | number | ((datum: unknown) => unknown);
@@ -127,6 +129,8 @@ export interface WarBarChartValueAxis {
   ariaDescription?: string;
   /** Formats the domain ends in the generated description. */
   ariaTickFormatter?: (value: number) => string;
+  /** Ranges removed or compressed on the axis, with a break glyph. */
+  breaks?: WarBarChartAxisBreak[];
   domainMode?: 'auto' | 'grow-only' | 'locked';
   /** Length of the domain animation in ms. 0 or reduced motion: instant. */
   transitionDuration?: number;
