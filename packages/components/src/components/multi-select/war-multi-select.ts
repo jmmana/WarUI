@@ -21,6 +21,7 @@ import {
   type MultiChange,
   type OptionItem,
 } from '@warlockcode/warui-core';
+import { MsI18n } from './ms-i18n.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -124,6 +125,7 @@ export class WarMultiSelect extends WarElement {
     debounce: { type: Number },
     loadingText: { attribute: 'loading-text' },
     errorText: { attribute: 'error-text' },
+    locale: { reflect: true },
     open: { state: true },
     query: { state: true },
     tick: { state: true },
@@ -284,6 +286,8 @@ export class WarMultiSelect extends WarElement {
   declare debounce: number;
   declare loadingText: string;
   declare errorText: string;
+  /** Locale of the built-in texts (es, en); other locales fall back to English. */
+  declare locale: string;
   declare private open: boolean;
   declare private query: string;
   declare private tick: number;
@@ -347,6 +351,7 @@ export class WarMultiSelect extends WarElement {
     this.debounce = 250;
     this.loadingText = 'Loading…';
     this.errorText = 'Could not load results';
+    this.locale = '';
     this.open = false;
     this.query = '';
     this.tick = 0;
@@ -476,6 +481,19 @@ export class WarMultiSelect extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('locale') && this.locale) {
+      const i18n = new MsI18n(this.locale);
+      this.noResultsText = i18n.t('noResults');
+      this.loadingText = i18n.t('loading');
+      this.errorText = i18n.t('error');
+      this.selectAllText = i18n.t('selectAll');
+      this.clearAllText = i18n.t('clearAll');
+      this.dir =
+        this.dir ||
+        (this.locale.startsWith('ar') || this.locale.startsWith('he')
+          ? 'rtl'
+          : '');
+    }
     if (changed.has('dataSource') || changed.has('debounce')) {
       if (this.dataSource) this.setupSource();
       else this.teardownSource();

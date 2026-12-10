@@ -17,6 +17,7 @@ public sealed record WarComboBoxOpenRequestDetail([property: JsonPropertyName("o
 public sealed record WarComboBoxFilteringDetail([property: JsonPropertyName("query")] string Query);
 public sealed record WarComboBoxWarningDetail([property: JsonPropertyName("code")] string Code, [property: JsonPropertyName("message")] string Message);
 public sealed record WarComboBoxVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
+public sealed record WarComboBoxLoadingChangeDetail([property: JsonPropertyName("loading")] bool Loading);
 
 public partial class WarComboBox : IAsyncDisposable
 {
@@ -163,6 +164,34 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupBy { get; set; }
     [Parameter] public string? LoadingText { get; set; }
     [Parameter] public string? ErrorText { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public JsonElement? ListMaxHeight { get; set; }
+    [Parameter] public JsonElement? PopupGap { get; set; }
+    [Parameter] public bool? ClickToggle { get; set; }
+    [Parameter] public bool? SelectOnTab { get; set; }
+    [Parameter] public string? MetaField { get; set; }
+    [Parameter] public bool? Dividers { get; set; }
+    [Parameter] public string? HeaderText { get; set; }
+    [Parameter] public string? FooterText { get; set; }
+    [Parameter] public string? DisabledReasonField { get; set; }
+    [Parameter] public bool? Truncate { get; set; }
+    [Parameter] public string? PopupPlacement { get; set; }
+    [Parameter] public string? ListWidth { get; set; }
+    [Parameter] public string? InputRateMode { get; set; }
+    [Parameter] public string? ThrottleEdges { get; set; }
+    [Parameter] public string? RetryText { get; set; }
+    [Parameter] public double? RetryAttempts { get; set; }
+    [Parameter] public double? RetryBaseMs { get; set; }
+    [Parameter] public double? TimeoutMs { get; set; }
+    [Parameter] public bool? CancelOnClose { get; set; }
+    [Parameter] public JsonElement? AdaptiveDebounce { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public string? LoadMode { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public string? LoadingMoreText { get; set; }
+    [Parameter] public string? EndText { get; set; }
+    [Parameter] public bool? ShowTotal { get; set; }
+    [Parameter] public JsonElement? DedupeKey { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarComboBoxInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarComboBoxFilterChangeDetail> OnFilterChange { get; set; }
@@ -180,6 +209,8 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnRemoved { get; set; }
     [Parameter] public EventCallback<WarComboBoxWarningDetail> OnWarning { get; set; }
     [Parameter] public EventCallback<WarComboBoxVirtualRangeDetail> OnVirtualRange { get; set; }
+    [Parameter] public EventCallback<WarComboBoxLoadingChangeDetail> OnLoadingChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public RenderFragment? ToggleIconContent { get; set; }
     [Parameter] public RenderFragment? LoadingContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
@@ -291,6 +322,30 @@ public partial class WarComboBox : IAsyncDisposable
         ["overscan"] = Overscan,
         ["loading-text"] = LoadingText,
         ["error-text"] = ErrorText,
+        ["loading-delay"] = LoadingDelay,
+        ["click-toggle"] = ClickToggle,
+        ["select-on-tab"] = SelectOnTab,
+        ["meta-field"] = MetaField,
+        ["dividers"] = Dividers,
+        ["header-text"] = HeaderText,
+        ["footer-text"] = FooterText,
+        ["disabled-reason-field"] = DisabledReasonField,
+        ["truncate"] = Truncate,
+        ["popup-placement"] = PopupPlacement,
+        ["list-width"] = ListWidth,
+        ["input-rate-mode"] = InputRateMode,
+        ["throttle-edges"] = ThrottleEdges,
+        ["retry-text"] = RetryText,
+        ["retry-attempts"] = RetryAttempts,
+        ["retry-base-ms"] = RetryBaseMs,
+        ["timeout-ms"] = TimeoutMs,
+        ["cancel-on-close"] = CancelOnClose,
+        ["page-size"] = PageSize,
+        ["load-mode"] = LoadMode,
+        ["load-threshold"] = LoadThreshold,
+        ["loading-more-text"] = LoadingMoreText,
+        ["end-text"] = EndText,
+        ["show-total"] = ShowTotal,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -318,6 +373,8 @@ public partial class WarComboBox : IAsyncDisposable
                 ["war-removed"] = nameof(ReceiveOnRemoved),
                 ["war-warning"] = nameof(ReceiveOnWarning),
                 ["war-virtual-range"] = nameof(ReceiveOnVirtualRange),
+                ["war-loading-change"] = nameof(ReceiveOnLoadingChange),
+                ["war-request"] = nameof(ReceiveOnRequest),
             });
         }
 
@@ -461,6 +518,34 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupBy"] = GroupBy,
             ["loadingText"] = LoadingText,
             ["errorText"] = ErrorText,
+            ["loadingDelay"] = LoadingDelay,
+            ["listMaxHeight"] = ListMaxHeight,
+            ["popupGap"] = PopupGap,
+            ["clickToggle"] = ClickToggle,
+            ["selectOnTab"] = SelectOnTab,
+            ["metaField"] = MetaField,
+            ["dividers"] = Dividers,
+            ["headerText"] = HeaderText,
+            ["footerText"] = FooterText,
+            ["disabledReasonField"] = DisabledReasonField,
+            ["truncate"] = Truncate,
+            ["popupPlacement"] = PopupPlacement,
+            ["listWidth"] = ListWidth,
+            ["inputRateMode"] = InputRateMode,
+            ["throttleEdges"] = ThrottleEdges,
+            ["retryText"] = RetryText,
+            ["retryAttempts"] = RetryAttempts,
+            ["retryBaseMs"] = RetryBaseMs,
+            ["timeoutMs"] = TimeoutMs,
+            ["cancelOnClose"] = CancelOnClose,
+            ["adaptiveDebounce"] = AdaptiveDebounce,
+            ["pageSize"] = PageSize,
+            ["loadMode"] = LoadMode,
+            ["loadThreshold"] = LoadThreshold,
+            ["loadingMoreText"] = LoadingMoreText,
+            ["endText"] = EndText,
+            ["showTotal"] = ShowTotal,
+            ["dedupeKey"] = DedupeKey,
         });
     }
 
@@ -571,6 +656,18 @@ public partial class WarComboBox : IAsyncDisposable
     public async Task ReceiveOnVirtualRange(WarComboBoxVirtualRangeDetail detail)
     {
         await OnVirtualRange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadingChange(WarComboBoxLoadingChangeDetail detail)
+    {
+        await OnLoadingChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRequest(JsonElement detail)
+    {
+        await OnRequest.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
