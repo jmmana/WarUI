@@ -1638,13 +1638,7 @@ export class WarCodeView extends WarElement {
     const m = this.msg;
     const side = this.diffRows && this.diffLayout === 'split' ? row : undefined;
     const text = html`<span class="text" part="text"
-      >${
-        row && row.kind !== 'same'
-          ? html`<span class="sr-only"
-              >${row.kind === 'added' ? m.diffAdded : m.diffRemoved}:
-            </span>`
-          : nothing
-      }${this.segments(i).map((x) => this.renderSeg(x))}${
+      >${this.segments(i).map((x) => this.renderSeg(x))}${
         cut
           ? html`<button
               type="button"
@@ -1659,6 +1653,12 @@ export class WarCodeView extends WarElement {
           : nothing
       }</span
     >`;
+    const srPrefix =
+      row && row.kind !== 'same'
+        ? html`<span class="sr-only"
+            >${row.kind === 'added' ? m.diffAdded : m.diffRemoved}:
+          </span>`
+        : nothing;
     const empty = html`<span
       class="text empty-side"
       aria-hidden="true"
@@ -1681,7 +1681,7 @@ export class WarCodeView extends WarElement {
           title=${title ?? nothing}
         ></span
       ></span>
-      ${side ? (side.kind === 'added' ? html`${empty}${text}` : side.kind === 'removed' ? html`${text}${empty}` : html`${text}${text}`) : text}
+      ${srPrefix}${side ? (side.kind === 'added' ? html`${empty}${text}` : side.kind === 'removed' ? html`${text}${empty}` : html`${text}${text}`) : text}
     </div>`;
   }
 
@@ -1759,9 +1759,7 @@ export class WarCodeView extends WarElement {
       '[data-s]',
     ) as HTMLElement | null;
     if (!el) return null;
-    const line = Number(
-      (el.closest('.line') as HTMLElement | null)?.dataset['line'],
-    );
+    const line = Number(el.closest<HTMLElement>('.line')?.dataset['line']);
     const cls = [...el.classList].find((c) => c.startsWith('t-'));
     return {
       text: el.textContent ?? '',

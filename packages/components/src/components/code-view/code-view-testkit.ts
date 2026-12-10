@@ -1,6 +1,6 @@
 import type { WarCodeView } from './war-code-view.js';
 
-type Props = Partial<Record<keyof WarCodeView | string, unknown>>;
+type Props = Record<string, unknown>;
 
 const mounted = new Set<WarCodeView>();
 
@@ -11,8 +11,8 @@ export const warCodeViewTestKit = {
     props: Props = {},
     parent: ParentNode = document.body,
   ): Promise<WarCodeView> {
-    await import('./war-code-view.js');
-    const el = document.createElement('war-code-view') as WarCodeView;
+    const { WarCodeView: Viewer } = await import('./war-code-view.js');
+    const el = new Viewer();
     Object.assign(el, props);
     parent.append(el);
     mounted.add(el);

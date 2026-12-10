@@ -366,7 +366,7 @@ export interface SchemaTokenInfo {
   status: 'known' | 'unknown';
 }
 
-const fold = (name: string, _dialect: string): string =>
+const fold = (name: string): string =>
   name.replace(/^["`\[]|["`\]]$/g, '').toLowerCase();
 
 /**
@@ -381,10 +381,7 @@ export function classifyWithSchema(
   const dialect = options.dialect ?? '';
   const tables = new Map<string, Set<string>>();
   for (const [t, cols] of Object.entries(schema))
-    tables.set(
-      fold(t.split('.').pop()!, dialect),
-      new Set(cols.map((c) => fold(c, dialect))),
-    );
+    tables.set(fold(t.split('.').pop()!), new Set(cols.map((c) => fold(c))));
   const toks = tokenize(code, {
     language: options.language ?? 'sql',
     ...(dialect ? { dialect } : {}),
@@ -400,12 +397,12 @@ export function classifyWithSchema(
   );
   const used = aliases
     .filter((a) => a.kind === 'table')
-    .map((a) => fold(a.target!.split('.').pop()!, dialect));
+    .map((a) => fold(a.target!.split('.').pop()!));
   const out: SchemaTokenInfo[] = [];
   const names: string[] = [];
   for (const t of toks)
     if (t.category === 'identifier' && t.modifiers.includes('table'))
-      names.push(fold(code.slice(t.start, t.end), dialect));
+      names.push(fold(code.slice(t.start, t.end)));
   const inScope = [...new Set([...names, ...used])].filter((n) => !ctes.has(n));
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i]!;
@@ -416,7 +413,7 @@ export function classifyWithSchema(
         start: t.start,
         end: t.end,
         kind: 'table',
-        status: tables.has(fold(raw, dialect)) ? 'known' : 'unknown',
+        status: tables.has(fold(raw)) ? 'known' : 'unknown',
       });
     } else if (t.category === 'identifier' && t.modifiers.includes('column')) {
       if (aliases.some((a) => a.start === t.start)) continue;
@@ -427,14 +424,14 @@ export function classifyWithSchema(
           .slice(toks[i - 2]!.start, toks[i - 2]!.end)
           .toLowerCase();
         const target = byAlias.get(q) ?? q;
-        scope = [fold(target.split('.').pop()!, dialect)];
+        scope = [fold(target.split('.').pop()!)];
       }
       if (
         scope.length === 0 ||
         scope.some((s) => ctes.has(s) || !tables.has(s))
       )
         continue;
-      const f = fold(raw, dialect);
+      const f = fold(raw);
       if (
         aliases.some((a) => a.kind === 'column' && a.alias.toLowerCase() === f)
       )
@@ -500,7 +497,8 @@ export function verdictDiagnostics(
   source = 'guard',
 ): CodeDiagnostic[] {
   if (!verdict || !Array.isArray(verdict.reasons)) return [];
-  return verdict.reasons.map((r) => ({
+  const reasons: NonNullable<GuardVerdict['reasons']> = verdict.reasons;
+  return reasons.map((r) => ({
     line: Math.max(1, Math.floor(r.line ?? 1)),
     column: Math.max(1, Math.floor(r.column ?? 1)),
     severity: r.severity ?? (verdict.allowed === false ? 'error' : 'warning'),
@@ -611,9 +609,10 @@ export function diffTokens(
   let i = 0;
   let j = 0;
   while (i < m || j < n) {
-    if (i < m && j < n && key(x[i]!) === key(y[j]!))
-      (out.push({ kind: 'same', text: y[j++]! }), i++);
-    else if (j < n && (i === m || table[i]![j + 1]! > table[i + 1]![j]!))
+    if (i < m && j < n && key(x[i]!) === key(y[j]!)) {
+      out.push({ kind: 'same', text: y[j++]! });
+      i++;
+    } else if (j < n && (i === m || table[i]![j + 1]! > table[i + 1]![j]!))
       out.push({ kind: 'added', text: y[j++]! });
     else out.push({ kind: 'removed', text: x[i++]! });
   }
@@ -750,12 +749,12 @@ export function findSuspicious(text: string): SuspiciousChar[] {
   for (const m of text.matchAll(word))
     if (/[A-Za-z]/.test(m[0]) && confusables.test(m[0]))
       for (let k = 0; k < m[0].length; k++)
-        if (confusables.test(m[0][k]!))
+        if (confusables.test(m[0].charAt(k)))
           out.push({
-            index: m.index! + k,
-            char: m[0][k]!,
+            index: m.index + k,
+            char: m[0].charAt(k),
             kind: 'confusable',
-            code: cp(m[0][k]!),
+            code: cp(m[0].charAt(k)),
           });
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
