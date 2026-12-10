@@ -23,7 +23,7 @@ export function bindCurrencyForm(
     onBlur?: () => void;
   } = {},
 ): WarCurrencyFormBinding {
-  let initial = field.money;
+  const initial = field.money;
   let touched = false;
   const same = (
     a: WarCurrencyInputMoney | null,
