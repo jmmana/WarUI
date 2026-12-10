@@ -202,3 +202,4 @@ export * from './dock/diff.js';
 export { clone as cloneLayout } from './dock/tree.js';
 export * from './dock/splits.js';
 export * from './dock/tabs.js';
+export * from './dock/docking.js';
