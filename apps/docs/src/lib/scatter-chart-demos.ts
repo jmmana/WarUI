@@ -3,6 +3,7 @@ import {
   check,
   choice,
   firstKey,
+  q,
   watch,
   type ChartDemo,
   type ChartElement,
@@ -975,6 +976,167 @@ const demos: Record<string, ChartDemo> = {
         list.append(entry);
       });
       button('Reset', () => element.resetView());
+    },
+  },
+  'A02-F10': {
+    expected:
+      'A far outlier no longer crushes the cloud: the cut is marked on the axis, and reversing flips the scale.',
+    props: {
+      data: [...data, { label: 'Far', x: 6.5, y: 400, size: 20 }],
+      yTitle: 'Score',
+      table: 'visible',
+    },
+    controls: [
+      check('cut', 'Cut the empty range (80 to 380)', true),
+      check('reverse', 'Reverse the y axis'),
+    ],
+    from: (v) => ({
+      axisBreaks: v.cut ? [{ axis: 'y', from: 80, to: 380 }] : [],
+      invertY: v.reverse,
+    }),
+  },
+  'A05-F01': {
+    expected:
+      'Large sets stay responsive: at most maxPoints are drawn, the read-out shows the step, and zooming in draws more of them.',
+    controls: [
+      choice('count', 'Points', '20000', ['2000', '20000', '100000']),
+      choice('limit', 'maxPoints', '1500', ['500', '1500', '5000']),
+    ],
+    from: (v) => ({
+      data: cloud(Number(v.count)),
+      maxPoints: Number(v.limit),
+      table: 'toggle',
+    }),
+    setup({ element, button, panel }) {
+      const out = panel('Level of detail');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          const drawn = q(element, '.mark').length;
+          out.textContent = `drawn ${drawn} of ${element.data.length}, every ${element.detailStep} point(s)`;
+        });
+      button('Zoom in', () => {
+        element.zoom(4);
+        refresh();
+      });
+      button('Reset', () => {
+        element.resetView();
+        refresh();
+      });
+      refresh();
+    },
+  },
+  'A08-F12': {
+    expected:
+      'Export tokens lists every token with contrast data; Style policy shows the nonce and how many style elements the chart creates.',
+    props: { nonce: 'abc123', theme: 'dark', yTitle: 'Score' },
+    setup({ element, button, panel }) {
+      const out = panel('Result');
+      button('Export tokens', () => {
+        const css = element.exportTokens('.my-chart');
+        out.textContent = `${css.split('\n').length} lines\n${css.split('\n').slice(0, 8).join('\n')}`;
+      });
+      button('Style policy', () => {
+        const r = element.styleReport();
+        out.textContent = `${r.styleElements} style tags, ${r.adoptedSheets} adopted sheets, nonce ${r.nonce}`;
+      });
+    },
+  },
+  'A09-F12': {
+    expected:
+      'The text parts turn with the writing mode, the y title stands upright in vertical modes, and tall scripts are not clipped.',
+    props: {
+      ...{ xTitle: '時間', yTitle: '点数', table: 'toggle' },
+      data: data.map((d, i) => ({
+        ...d,
+        label: ['東京', 'ภาษาไทย', 'العربية', 'Ada'][i % 4] + i,
+      })),
+    },
+    controls: [
+      choice('mode', 'Writing mode', 'vertical-rl', [
+        'horizontal-tb',
+        'vertical-rl',
+        'vertical-lr',
+      ]),
+      choice('height', 'Line height', '1.8', ['1.2', '1.8', '2.4']),
+    ],
+    from: (v) => ({ writingMode: v.mode, textLineHeight: v.height }),
+  },
+  'A10-F03': {
+    expected:
+      'The Angular component takes data as a signal input, raises itemClick and works without zones.',
+    props: { table: 'toggle' },
+    async setup({ element, log }) {
+      try {
+        const { setupAngular } =
+          await import('./scatter-chart-angular-demo.js');
+        await setupAngular(element, data, log);
+      } catch (error) {
+        // Unit tests run without the Angular build; the docs site has it.
+        log(`The Angular wrapper is not available here: ${String(error)}`);
+      }
+    },
+  },
+  'A10-F04': {
+    expected:
+      'The Vue component takes data as a prop and emits item-click with the point.',
+    async setup({ element, log }) {
+      const [{ WarScatterChart }, { createApp, h, ref }] = await Promise.all([
+        import('@warlockcode/warui-vue'),
+        import('vue'),
+      ]);
+      const host = element.ownerDocument.createElement('div');
+      element.replaceWith(host);
+      const clicked = ref('nothing clicked');
+      createApp({
+        render: () =>
+          h('div', [
+            h(WarScatterChart, {
+              label: 'Vue scatter',
+              data,
+              table: 'toggle',
+              onItemClick: (e: CustomEvent<{ key?: string }>) => {
+                clicked.value = `clicked ${e.detail.key}`;
+                log(`Vue emitted item-click: ${e.detail.key}`);
+              },
+            }),
+            h('p', `State: ${clicked.value}`),
+          ]),
+      }).mount(host);
+    },
+  },
+  'A10-F07': {
+    expected:
+      'Markup like a server sends it, with the data as an attribute, becomes a working chart once the element is defined.',
+    setup({ element, doc, log, panel }) {
+      const out = panel('Hydration');
+      // What a server would send: the element with JSON data, before any script ran.
+      const host = doc.createElement('div');
+      const json = JSON.stringify(data.slice(0, 4)).replaceAll('"', '&quot;');
+      host.innerHTML = `<war-scatter-chart label="Rendered on the server" data="${json}"></war-scatter-chart>`;
+      element.replaceWith(host);
+      const chart = host.firstElementChild as ChartElement;
+      void chart.updateComplete.then(() => {
+        const points = q(chart, '.mark').length;
+        log(`hydrated with ${points} points from the attribute`);
+        out.textContent = `${points} points, label "${chart.label}"`;
+      });
+    },
+  },
+  'A10-F12': {
+    expected:
+      'warScatterTestKit lists the points and clicks one the way a test would.',
+    async setup({ element, button, panel }) {
+      const { warScatterTestKit: kit } =
+        await import('@warlockcode/warui/components/scatter-chart/framework-test-kit');
+      const out = panel('Test kit');
+      button('pointKeys()', () => {
+        out.textContent = kit.pointKeys(element as never).join(', ');
+      });
+      button("clickPoint('Ada')", () => {
+        void kit.clickPoint(element as never, 'Ada').then((detail) => {
+          out.textContent = `item-click: ${detail?.key}`;
+        });
+      });
     },
   },
 };

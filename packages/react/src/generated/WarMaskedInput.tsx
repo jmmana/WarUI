@@ -10,6 +10,7 @@ import type {
   WarMaskedInputValidator,
   WarTextBoxAction,
   WarTextBoxAsyncValidator,
+  WarTextBoxCountMode,
   WarTextBoxMaskTokens,
   WarTextBoxMaskType,
   WarTextBoxMessageFormatter,
@@ -87,7 +88,7 @@ type NativeElement = HTMLElement & {
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: 'character' | 'word' | 'byte';
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -366,6 +367,7 @@ export interface WarMaskedInputProps extends Omit<
   | 'onModeChange'
   | 'onError'
   | 'onSubmit'
+  | 'onCountChange'
   | 'onLineCountChange'
   | 'onHeightChange'
   | 'onOverflowChange'
@@ -445,7 +447,7 @@ export interface WarMaskedInputProps extends Omit<
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: 'character' | 'word' | 'byte';
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -556,6 +558,7 @@ export interface WarMaskedInputProps extends Omit<
   onModeChange?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
   onSubmit?: (event: CustomEvent<unknown>) => void;
+  onCountChange?: (event: CustomEvent<unknown>) => void;
   onLineCountChange?: (event: CustomEvent<unknown>) => void;
   onHeightChange?: (event: CustomEvent<unknown>) => void;
   onOverflowChange?: (event: CustomEvent<unknown>) => void;
@@ -748,6 +751,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       onModeChange,
       onError,
       onSubmit,
+      onCountChange,
       onLineCountChange,
       onHeightChange,
       onOverflowChange,
@@ -977,6 +981,10 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
         onSubmit?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-submit', handleonSubmit);
+      const handleonCountChange = (event: Event) => {
+        onCountChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-count-change', handleonCountChange);
       const handleonLineCountChange = (event: Event) => {
         onLineCountChange?.(event as CustomEvent<unknown>);
       };
@@ -1046,6 +1054,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
         node.removeEventListener('war-mode-change', handleonModeChange);
         node.removeEventListener('war-error', handleonError);
         node.removeEventListener('war-submit', handleonSubmit);
+        node.removeEventListener('war-count-change', handleonCountChange);
         node.removeEventListener(
           'war-line-count-change',
           handleonLineCountChange,
