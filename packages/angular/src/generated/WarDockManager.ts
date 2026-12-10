@@ -8,6 +8,13 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarDockOverflow,
+  WarDockTabContext,
+  WarDockTabPosition,
+  WarDockTabSizing,
+} from '@warlockcode/warui';
+import type { DockLayout, DockPane } from '@warlockcode/warui-core';
 
 type NativeElement = HTMLElement & {
   layout?: DockLayout | null;
