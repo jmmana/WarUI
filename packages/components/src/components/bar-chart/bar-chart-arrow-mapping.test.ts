@@ -16,9 +16,9 @@ describe('direction-aware arrows', () => {
   it('visual mapping in rtl: ArrowLeft advances the logical index', async () => {
     const chart = await mount({ textDirection: 'rtl' });
     const seen = vi.fn();
-    chart.addEventListener('war-focused-index-change', (e) =>
-      seen((e as CustomEvent).detail),
-    );
+    chart.addEventListener('war-focused-index-change', (e) => {
+      seen((e as CustomEvent<unknown>).detail);
+    });
     press(chart, '0-0', 'ArrowLeft');
     expect(seen).toHaveBeenCalledWith(
       expect.objectContaining({ index: 1, previous: 0 }),
@@ -34,25 +34,25 @@ describe('direction-aware arrows', () => {
       keyboard: { arrowMapping: 'logical' },
     });
     const seen = vi.fn();
-    logical.addEventListener('war-focused-index-change', (e) =>
-      seen((e as CustomEvent).detail),
-    );
+    logical.addEventListener('war-focused-index-change', (e) => {
+      seen((e as CustomEvent<unknown>).detail);
+    });
     press(logical, '0-0', 'ArrowRight');
     expect(seen).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
     const ltr = await mount({});
     const ltrSeen = vi.fn();
-    ltr.addEventListener('war-focused-index-change', (e) =>
-      ltrSeen((e as CustomEvent).detail),
-    );
+    ltr.addEventListener('war-focused-index-change', (e) => {
+      ltrSeen((e as CustomEvent<unknown>).detail);
+    });
     press(ltr, '0-0', 'ArrowRight');
     expect(ltrSeen).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
   });
   it('Home focuses logical index 0 in both directions and horizontal bars use vertical arrows', async () => {
     const rtl = await mount({ textDirection: 'rtl' });
     const seen = vi.fn();
-    rtl.addEventListener('war-focused-index-change', (e) =>
-      seen((e as CustomEvent).detail),
-    );
+    rtl.addEventListener('war-focused-index-change', (e) => {
+      seen((e as CustomEvent<unknown>).detail);
+    });
     press(rtl, '2-0', 'Home');
     expect(seen).toHaveBeenCalledWith(expect.objectContaining({ index: 0 }));
     const horizontal = await mount({
@@ -60,9 +60,9 @@ describe('direction-aware arrows', () => {
       orientation: 'horizontal',
     });
     const hSeen = vi.fn();
-    horizontal.addEventListener('war-focused-index-change', (e) =>
-      hSeen((e as CustomEvent).detail),
-    );
+    horizontal.addEventListener('war-focused-index-change', (e) => {
+      hSeen((e as CustomEvent<unknown>).detail);
+    });
     press(horizontal, '0-0', 'ArrowDown');
     expect(hSeen).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
   });

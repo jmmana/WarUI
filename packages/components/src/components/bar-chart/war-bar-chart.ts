@@ -1767,7 +1767,7 @@ export class WarBarChart extends WarElement {
     const data = Array.isArray(this.driller.data) ? this.driller.data : [];
     const pages: { svg: string; caption: string }[] = [];
     for (const [i, [from, to]] of ranges.entries()) {
-      const page = document.createElement('war-bar-chart') as WarBarChart;
+      const page = document.createElement('war-bar-chart');
       for (const key of (
         this.constructor as typeof WarBarChart
       ).elementProperties.keys()) {
@@ -3465,8 +3465,7 @@ export class WarBarChart extends WarElement {
     return options.position
       ? {
           ...options,
-          position: physicalSide(options.position, this.mirrored) as
-            'top' | 'bottom' | 'left' | 'right',
+          position: physicalSide(options.position, this.mirrored),
         }
       : options;
   }
@@ -4125,8 +4124,10 @@ export class WarBarChart extends WarElement {
       {
         placement: pointer
           ? 'right'
-          : (physicalSide(options?.placement, this.mirrored) as
-              'auto' | 'top' | 'bottom' | 'left' | 'right' | undefined),
+          : physicalSide<'auto' | 'top' | 'bottom' | 'left' | 'right'>(
+              options?.placement,
+              this.mirrored,
+            ),
         offset: options?.offset,
         negative: shape.value < 0,
       },

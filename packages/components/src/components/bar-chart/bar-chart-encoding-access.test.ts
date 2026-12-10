@@ -30,10 +30,10 @@ describe('accessible encoding', () => {
   });
   it('the description summarises the encoding in brief and verbose forms', async () => {
     const brief = await mount({ ...base, ariaEncodingSummary: 'brief' });
-    const text = brief.shadowRoot!.querySelector('desc')!.textContent!;
+    const text = brief.shadowRoot!.querySelector('desc')!.textContent;
     expect(text).toContain('3 color classes, top 1 highlighted');
     const verbose = await mount({ ...base, ariaEncodingSummary: 'verbose' });
-    const long = verbose.shadowRoot!.querySelector('desc')!.textContent!;
+    const long = verbose.shadowRoot!.querySelector('desc')!.textContent;
     expect(long).toContain('Healthy');
     expect(long).toContain('Low');
     const own = await mount({
@@ -56,14 +56,14 @@ describe('accessible encoding', () => {
       showDataTable: true,
     });
     const heads = all(chart, 'th[scope="col"]').map((h) =>
-      h.textContent!.trim(),
+      h.textContent.trim(),
     );
     expect(heads).toEqual(expect.arrayContaining(['Class', 'Emphasis']));
-    const cells = all(chart, 'tbody tr')[2]!.textContent!;
+    const cells = all(chart, 'tbody tr')[2]!.textContent;
     expect(cells).toContain('Low');
     const plain = await mount({ ...base, showDataTable: true });
     expect(
-      all(plain, 'th[scope="col"]').map((h) => h.textContent!.trim()),
+      all(plain, 'th[scope="col"]').map((h) => h.textContent.trim()),
     ).not.toContain('Class');
   });
   it('forced colors keep the classes apart with patterns and outlines', async () => {

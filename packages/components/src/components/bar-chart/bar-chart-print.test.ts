@@ -29,7 +29,7 @@ describe('print pagination', () => {
       ...new DOMParser()
         .parseFromString(svg, 'image/svg+xml')
         .querySelectorAll('text'),
-    ].map((node) => node.textContent!.trim());
+    ].map((node) => node.textContent.trim());
   it('renders one frame per page on the same value scale with each category once', async () => {
     const chart = await mount({
       data: many,

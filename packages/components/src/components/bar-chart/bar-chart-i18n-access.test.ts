@@ -4,7 +4,7 @@ import { all, mount } from './bar-chart-test-kit.js';
 afterEach(() => document.body.replaceChildren());
 
 const desc = (chart: Awaited<ReturnType<typeof mount>>) =>
-  chart.shadowRoot!.querySelector('desc')!.textContent!;
+  chart.shadowRoot!.querySelector('desc')!.textContent;
 
 describe('localized accessible text', () => {
   it('the summary uses catalog templates with formatted values and a custom template wins', async () => {
@@ -40,7 +40,7 @@ describe('localized accessible text', () => {
     const holder = chart.shadowRoot!.querySelector('.visually-hidden')!;
     expect(holder.getAttribute('lang')).toBe('ar-EG');
     expect(holder.getAttribute('dir')).toBe('rtl');
-    expect(holder.querySelector('th')!.textContent!.trim()).toBe('الفئة');
+    expect(holder.querySelector('th')!.textContent.trim()).toBe('الفئة');
     const plain = await mount({});
     expect(plain.shadowRoot!.querySelector('.visually-hidden')).toBeNull();
   });

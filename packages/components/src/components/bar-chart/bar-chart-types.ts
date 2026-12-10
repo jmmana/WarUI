@@ -672,7 +672,7 @@ export interface WarBarChartCsvOptions {
   /** Writes numbers with the chart locale. Default false: raw numbers are safest. */
   localeNumbers?: boolean;
   /** `auto` uses `;` when the locale decimal separator is a comma. Default `auto`. */
-  delimiter?: 'auto' | string;
+  delimiter?: string;
   /** Headers come from the message catalog (`header.<name>`). */
   translateHeaders?: boolean;
 }
