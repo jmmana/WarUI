@@ -1,5 +1,11 @@
 export { WarToast } from './war-toast.js';
 export {
+  WarToastBadge,
+  WarToastCenter,
+  type WarToastCenterGroupBy,
+  type WarToastCenterPlacement,
+} from './war-toast-center.js';
+export {
   WarToaster,
   type WarToasterActionDismiss,
   type WarToasterActionDuration,
@@ -40,6 +46,28 @@ export {
   type WarToastVirtualClock,
 } from './toast-testing.js';
 export {
+  getBridgeCapabilities,
+  getNotificationPermission,
+  requestNotificationPermission,
+  type WarToastBridgeCapabilities,
+  type WarToastNotificationBridge,
+} from './toast-native.js';
+export {
+  HISTORY_SCHEMA_VERSION,
+  WarToastHistory,
+  plainText,
+  type WarToastHistoryChange,
+  type WarToastHistoryConfig,
+  type WarToastHistoryEntry,
+  type WarToastHistoryFilter,
+  type WarToastHistoryMarkRead,
+  type WarToastHistoryOptions,
+  type WarToastHistoryReason,
+  type WarToastStorageAdapter,
+  type WarToastSyncConfig,
+  type WarToastSyncMessage,
+} from './toast-history.js';
+export {
   getRegisteredTypes,
   getTemplate,
   registerTemplate,
@@ -62,6 +90,8 @@ export {
   type WarToastActionDismiss,
   type WarToastActionDuration,
   type WarToastClock,
+  type WarToastRestoreConfig,
+  type WarToastRestoreRecord,
   type WarToastContentMode,
   type WarToastSecurityEvent,
   type WarToastSecurityEventType,

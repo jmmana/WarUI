@@ -1,5 +1,17 @@
 import { devWarn } from '../../base/dev-warn.js';
 import {
+  plainText,
+  WarToastHistory,
+  type WarToastHistoryOptions,
+  type WarToastHistoryEntry,
+  type WarToastHistoryFilter,
+} from './toast-history.js';
+import {
+  bridgeDefaults,
+  notifyNative,
+  type WarToastNotificationBridge,
+} from './toast-native.js';
+import {
   DEFAULT_SCHEMES,
   isSafeUrl,
   sanitizeHtml,
@@ -252,6 +264,20 @@ export interface WarToastOptions {
   /** Content above the text and below it. */
   header?: WarToastContent;
   footer?: WarToastContent;
+  /** Also send a native notification. Needs `notificationBridge`. */
+  native?: boolean;
+  /** Never expires and is saved for `restoreToasts()`. */
+  persistent?: boolean;
+  /** Save this toast for `restoreToasts()`. */
+  restore?: boolean;
+  /** `false` keeps this toast out of the history. */
+  history?: boolean;
+  /** Change or drop this toast's history entry; return `null` to skip it. */
+  historyRedact?: (entry: WarToastHistoryEntry) => WarToastHistoryEntry | null;
+  /** Never written to storage; cleared with the history. */
+  sensitive?: boolean;
+  /** Other tabs dismiss this toast too (needs `history.sync`). */
+  syncDismiss?: boolean;
   /** `html` passes string content through the allowlist sanitizer. */
   contentMode?: WarToastContentMode;
   /** Your sanitizer for `html` mode; `null` is refused and shows text. */
@@ -432,7 +458,35 @@ export interface WarToastTimingStep {
   value: number;
 }
 
+export interface WarToastRestoreConfig {
+  enabled: boolean;
+  storage: 'memory' | 'session' | 'local';
+  storageKey: string;
+  /** Saved toasts older than this are dropped; `0` keeps them. */
+  maxAgeMs: number;
+  /** Save every toast, not only those with `restore: true`. */
+  all: boolean;
+  onToastRestore?: (toast: WarToastRestoreRecord) => void;
+}
+
+/** What is stored for a toast: text and plain options only, never functions. */
+export interface WarToastRestoreRecord {
+  id: string;
+  message: string;
+  description?: string;
+  type: string;
+  /** Milliseconds left when saved; `null` for a toast that does not expire. */
+  remaining: number | null;
+  savedAt: number;
+}
+
 export interface WarToasterConfig {
+  /** Bring saved toasts back after a remount, route change or reload. */
+  restore?: Partial<WarToastRestoreConfig> | boolean;
+  /** Send native browser notifications for toasts with `native: true`. */
+  notificationBridge?: Partial<WarToastNotificationBridge>;
+  /** Keep a log of dismissed toasts. `true` turns on the defaults. */
+  history?: boolean | WarToastHistoryOptions;
   /** Default content mode. Text is never parsed as HTML. */
   contentMode: WarToastContentMode;
   sanitize?: WarToastSanitizer;
@@ -555,6 +609,25 @@ export function cleanToastText(
   return result;
 }
 
+/** Maps a close reason to one of the documented history reasons. */
+function historyReason(reason: WarToastDismissReason): string {
+  if (['click', 'escape'].includes(reason)) return 'user';
+  if (
+    [
+      'timeout',
+      'user',
+      'action',
+      'swipe',
+      'synced',
+      'native-fallback',
+    ].includes(reason)
+  )
+    return reason;
+  return 'programmatic';
+}
+
+const memoryRestore = new Map<string, string>();
+
 const systemClock: WarToastClock = {
   now: () => Date.now(),
   setTimeout: (run, ms) => setTimeout(run, ms),
@@ -588,6 +661,161 @@ class ToasterStore {
     config: Partial<WarToasterConfig>,
   ) {
     this.config = { ...defaults, ...config };
+    this.history = new WarToastHistory(() => this.clock);
+    this.history.onRemoteDismiss((key) =>
+      this.dismiss(key, { reason: 'synced' }),
+    );
+    if (config.history !== undefined) this.history.configure(config.history);
+    if (config.restore) this.restoreToasts();
+  }
+
+  readonly history: WarToastHistory;
+
+  getHistory(filter?: WarToastHistoryFilter): WarToastHistoryEntry[] {
+    return this.history.get(filter);
+  }
+
+  getEntry(id: string): WarToastHistoryEntry | undefined {
+    return this.history.getEntry(id);
+  }
+
+  subscribeHistory(
+    listener: Parameters<WarToastHistory['subscribe']>[0],
+  ): () => void {
+    return this.history.subscribe(listener);
+  }
+
+  getUnreadCount(): number {
+    return this.history.unreadCount;
+  }
+
+  markRead(ids: string | readonly string[]): number {
+    return this.history.markRead(ids);
+  }
+
+  markUnread(ids: string | readonly string[]): number {
+    return this.history.markUnread(ids);
+  }
+
+  markAllRead(): number {
+    return this.history.markAllRead();
+  }
+
+  clearHistory(filter?: WarToastHistoryFilter): number {
+    return this.history.clear(filter);
+  }
+
+  removeEntry(id: string): boolean {
+    return this.history.remove(id);
+  }
+
+  private restored = false;
+  private leaving = false;
+
+  private restoreConfig(): WarToastRestoreConfig | undefined {
+    const input = this.config.restore;
+    if (!input) return undefined;
+    return {
+      enabled: true,
+      storage: 'memory',
+      storageKey: `war-toast-restore:${this.id}`,
+      maxAgeMs: 0,
+      all: false,
+      ...(input === true ? {} : input),
+    };
+  }
+
+  private restoreStore(
+    config: WarToastRestoreConfig,
+  ): Pick<Storage, 'getItem' | 'setItem'> {
+    try {
+      if (config.storage === 'session') return globalThis.sessionStorage;
+      if (config.storage === 'local') return globalThis.localStorage;
+    } catch {
+      // Storage blocked: fall back to memory below.
+    }
+    return {
+      getItem: (key) => memoryRestore.get(key) ?? null,
+      setItem: (key, value) => void memoryRestore.set(key, value),
+    };
+  }
+
+  /** Writes the toasts that should survive a remount. Plain data only. */
+  private saveRestorable(): void {
+    const config = this.restoreConfig();
+    if (!config?.enabled || this.leaving) return;
+    const records: WarToastRestoreRecord[] = [];
+    for (const item of this.items.values()) {
+      if (!config.all && !item.options.restore && !item.options.persistent)
+        continue;
+      if (item.options.sensitive) continue;
+      const left = this.getRemaining(item.snapshot.id) ?? item.remaining;
+      records.push({
+        id: item.snapshot.id,
+        message: plainText(item.snapshot.message) ?? '',
+        description: plainText(item.snapshot.description),
+        type: item.snapshot.type,
+        remaining: Number.isFinite(left) ? left : null,
+        savedAt: this.clock.now(),
+      });
+    }
+    try {
+      this.restoreStore(config).setItem(
+        config.storageKey,
+        JSON.stringify(records),
+      );
+    } catch (error) {
+      devWarn('war-toast', `could not save toasts (${String(error)}).`);
+    }
+  }
+
+  /** Shows the saved toasts again with the time they had left. Returns how many. */
+  restoreToasts(): number {
+    const config = this.restoreConfig();
+    if (!config?.enabled || this.restored) return 0;
+    this.restored = true;
+    let records: WarToastRestoreRecord[] = [];
+    try {
+      records = JSON.parse(
+        this.restoreStore(config).getItem(config.storageKey) ?? '[]',
+      ) as WarToastRestoreRecord[];
+    } catch {
+      records = [];
+    }
+    let count = 0;
+    const now = this.clock.now();
+    for (const record of records) {
+      const age = now - record.savedAt;
+      if (config.maxAgeMs > 0 && age > config.maxAgeMs) continue;
+      const left =
+        record.remaining === null ? Infinity : record.remaining - age;
+      if (left <= 0 || this.items.has(record.id)) continue;
+      this.show(record.message, {
+        id: record.id,
+        type: record.type,
+        description: record.description,
+        duration: Number.isFinite(left) ? left : 0,
+        restore: true,
+      });
+      config.onToastRestore?.(record);
+      count++;
+    }
+    return count;
+  }
+
+  /** Sends a native notification when asked; may keep the toast out of the page. */
+  private nativeBridge(
+    snapshot: WarToastSnapshot,
+    options: WarToastOptions,
+    id: string,
+  ): void {
+    const bridge = this.config.notificationBridge;
+    if (!options.native || !bridge?.enabled) return;
+    const rules = { ...bridgeDefaults, ...bridge };
+    const result = notifyNative(snapshot, rules);
+    if (result === 'fallback' && rules.fallback === 'history-only') {
+      this.remove(id, { reason: 'native-fallback' });
+    }
   }
 
   private securityListeners = new Set<(event: WarToastSecurityEvent) => void>();
@@ -722,6 +950,8 @@ class ToasterStore {
 
   configure(config: Partial<WarToasterConfig>): void {
     Object.assign(this.config, config);
+    if (config.history !== undefined) this.history.configure(config.history);
+    if (config.restore) this.restoreToasts();
     this.promote();
   }
 
@@ -860,6 +1090,8 @@ class ToasterStore {
       Math.max(0, waiting.length - this.config.maxQueued),
     ))
       this.remove(old.snapshot.id, { reason: 'overflow' });
+    this.nativeBridge(snapshot, options, id);
+    this.saveRestorable();
     const { signal } = options;
     if (signal) {
       const abort = () => item.handle.dismiss({ reason: 'aborted' });
@@ -1158,10 +1390,7 @@ class ToasterStore {
     listener: (event: WarToastEventMap[K]) => void,
   ): () => void {
     const set = this.listeners.get(name) ?? new Set();
-    this.listeners.set(
-      name,
-      set.add(listener as (event: WarToastEvent) => void),
-    );
+    this.listeners.set(name, set.add(listener));
     return () => this.off(name, listener);
   }
 
@@ -1169,9 +1398,7 @@ class ToasterStore {
     name: K,
     listener: (event: WarToastEventMap[K]) => void,
   ): void {
-    this.listeners
-      .get(name)
-      ?.delete(listener as (event: WarToastEvent) => void);
+    this.listeners.get(name)?.delete(listener);
   }
 
   promise<T>(
@@ -1237,10 +1464,12 @@ class ToasterStore {
 
   /** Removes every toast and listener, then forgets this instance. */
   destroy(): void {
+    this.leaving = true;
     for (const item of [...this.items.values()])
       this.remove(item.snapshot.id, { reason: 'unmount' });
     this.listeners.clear();
     this.subscribers.clear();
+    this.history.destroy();
     instances.delete(this.id);
   }
 
@@ -1298,7 +1527,7 @@ class ToasterStore {
       if (actionDuration === 'extend') fallback += 5000;
       note('action', fallback);
     }
-    let value = duration ?? fallback;
+    let value = options.persistent ? Infinity : (duration ?? fallback);
     if (Number.isNaN(value) || value < 0) {
       devWarn('war-toast', `invalid duration ${value}; using the default.`);
       value = fallback;
@@ -1500,6 +1729,8 @@ class ToasterStore {
     if (item.snapshot.state === 'queued') return this.destroyItem(item, close);
     this.stopTimer(item);
     item.close = close;
+    if (item.options.syncDismiss && close.reason !== 'synced')
+      this.history.broadcastDismiss(item.snapshot.id);
     const from = item.snapshot.state;
     this.move(item, 'exiting', 'exiting', close.reason);
     item.options.onExit?.(this.event('exiting', item, from));
@@ -1513,7 +1744,14 @@ class ToasterStore {
     this.clock.clearTimeout(item.phase);
     this.clock.clearTimeout(item.expiry);
     const from = item.snapshot.state;
+    if (from !== 'queued')
+      this.history.record(item.snapshot, historyReason(close.reason), {
+        history: item.options.history,
+        redact: item.options.historyRedact,
+        sensitive: item.options.sensitive,
+      });
     this.items.delete(item.snapshot.id);
+    this.saveRestorable();
     this.traces.delete(item.snapshot.id);
     this.move(item, 'removed', 'removed', close.reason);
     item.options.onRemoved?.(this.event('removed', item, from));
@@ -1624,6 +1862,15 @@ export type WarToastApi = Shortcut & {
     | 'once'
     | 'onDismissed'
     | 'onAction'
+    | 'getHistory'
+    | 'getEntry'
+    | 'subscribeHistory'
+    | 'getUnreadCount'
+    | 'markRead'
+    | 'markUnread'
+    | 'markAllRead'
+    | 'clearHistory'
+    | 'removeEntry'
     | 'promise'
   >;
 
@@ -1667,6 +1914,15 @@ export function toastFor(toasterId = 'default'): WarToastApi {
     'once',
     'onDismissed',
     'onAction',
+    'getHistory',
+    'getEntry',
+    'subscribeHistory',
+    'getUnreadCount',
+    'markRead',
+    'markUnread',
+    'markAllRead',
+    'clearHistory',
+    'removeEntry',
     'promise',
   ] as const)
     api[name] = (...args: unknown[]) => {
