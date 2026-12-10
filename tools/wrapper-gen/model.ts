@@ -103,8 +103,12 @@ export function publicTypeImport(element: ElementModel): string {
     ...(stem ? [stem] : []),
     ...(inheritedTypePrefixes[prefix] ?? []),
   ];
+  // WarChat extras also use the un-prefixed chat data types (ChatMessage, ChatAttachment, ...).
+  const chatTypes = prefix.startsWith('WarChat')
+    ? '|Chat[A-Z][A-Za-z0-9_]*|StreamMetrics|WarChat[A-Za-z0-9_]+'
+    : '';
   const componentTypePattern = new RegExp(
-    `\\b(?:${prefixes.join('|')})[A-Za-z0-9_]+\\b`,
+    `\\b(?:(?:${prefixes.join('|')})[A-Za-z0-9_]+${chatTypes})\\b`,
     'g',
   );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
