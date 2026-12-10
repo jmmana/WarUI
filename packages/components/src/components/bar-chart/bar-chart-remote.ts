@@ -60,8 +60,10 @@ export class RemoteController {
     try {
       const fetcher =
         remote.fetch ??
-        (async (u: string, init: { signal: AbortSignal }) =>
-          (await fetch(u, init)).json());
+        (async (u: string, init: { signal: AbortSignal }): Promise<unknown> => {
+          const response = await fetch(u, init);
+          return (await response.json()) as unknown;
+        });
       const body = await fetcher(url, { signal: control.signal });
       if (control.signal.aborted) return;
       const rows = remote.transformResponse
