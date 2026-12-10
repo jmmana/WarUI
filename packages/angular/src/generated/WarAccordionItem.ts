@@ -8,6 +8,10 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarAccordionTrigger,
+  WarAccordionTriggerZone,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   value?: string;

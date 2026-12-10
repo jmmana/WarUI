@@ -17,3 +17,7 @@ export {
   type WarAccordionItemIndicatorPosition,
   type WarAccordionItemSubtitlePosition,
 } from './war-accordion-item.js';
+export type {
+  WarAccordionTrigger,
+  WarAccordionTriggerZone,
+} from './war-accordion-item.js';
