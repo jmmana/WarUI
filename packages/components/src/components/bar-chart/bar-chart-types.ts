@@ -124,6 +124,8 @@ export interface WarBarChartCategoryEvent {
 }
 
 export interface WarBarChartValueAxis {
+  /** Draws no tick labels; the scale still applies. */
+  hidden?: boolean;
   /** `linear`, `log` or a name given to `WarBarChart.registerScale`. */
   type?: 'linear' | 'log' | 'time' | 'duration' | (string & {});
   min?: number;

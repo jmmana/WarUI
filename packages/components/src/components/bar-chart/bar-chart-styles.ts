@@ -23,6 +23,11 @@ export const barChartStyles = css`
   .grid-line {
     stroke: var(--war-color-border-subtle);
   }
+  @media print {
+    :host(:not([data-paginate])) {
+      break-inside: avoid;
+    }
+  }
   .visually-hidden {
     position: absolute;
     inline-size: 1px;

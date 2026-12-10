@@ -58,6 +58,13 @@ import {
   type WarningSuppression,
 } from './bar-chart-warnings.js';
 import {
+  autoRows,
+  pageCaption,
+  pageRanges,
+  printPages,
+  type WarBarChartPrint,
+} from './bar-chart-print.js';
+import {
   aggregateRows,
   type WarBarChartAggregation,
   type WarBarChartVirtualization,
@@ -523,6 +530,7 @@ export class WarBarChart extends WarElement {
     selectedKeys: { attribute: false },
     barLabelFormatter: { attribute: false },
     ariaLabelFormatter: { attribute: false },
+    print: { attribute: false },
     keyboard: { attribute: false },
     accessibleTable: { type: Boolean, attribute: 'accessible-table' },
     styleMemoKey: { attribute: false },
@@ -1743,6 +1751,62 @@ export class WarBarChart extends WarElement {
       },
     };
   }
+  /** Print pagination: pages, repeated axes and legends, captions. */
+  declare print: WarBarChartPrint | undefined;
+  /** One SVG per printed page, all on the value scale of the whole chart. */
+  async getPrintPages(): Promise<{ svg: string; caption: string }[]> {
+    const options = this.print ?? {};
+    const rows = this.exportRows();
+    const perPage = options.paginate
+      ? options.rowsPerPage === undefined || options.rowsPerPage === 'auto'
+        ? autoRows(720, this.direct === 'horizontal' ? 24 : 12)
+        : options.rowsPerPage
+      : Math.max(1, rows.length);
+    const ranges = pageRanges(rows.length, perPage);
+    const [low, high] = this.domainNow;
+    const data = Array.isArray(this.driller.data) ? this.driller.data : [];
+    const pages: { svg: string; caption: string }[] = [];
+    for (const [i, [from, to]] of ranges.entries()) {
+      const page = document.createElement('war-bar-chart') as WarBarChart;
+      for (const key of (
+        this.constructor as typeof WarBarChart
+      ).elementProperties.keys()) {
+        const value = (this as unknown as Record<string, unknown>)[String(key)];
+        if (value !== undefined)
+          (page as unknown as Record<string, unknown>)[String(key)] = value;
+      }
+      Object.assign(page, {
+        data:
+          data.length === rows.length
+            ? data.slice(from, to)
+            : rows.slice(from, to).map((r) => r.datum),
+        zoom: undefined,
+        viewport: undefined,
+        toolbar: undefined,
+        animation: false,
+        print: undefined,
+        drilldown: undefined,
+        aggregation: undefined,
+        valueAxis: {
+          ...(this.valueAxis ?? {}),
+          min: low,
+          max: high,
+          nice: false,
+          ...(options.repeatAxes === false && i > 0 ? { hidden: true } : {}),
+        },
+        legend: options.repeatLegend === false && i > 0 ? false : this.legend,
+      });
+      page.style.cssText = 'position:fixed;left:-99999px;top:0';
+      document.body.append(page);
+      await page.updateComplete;
+      pages.push({
+        svg: page.toSVG(),
+        caption: pageCaption(options.pageCaption, i + 1, ranges.length),
+      });
+      page.remove();
+    }
+    return pages;
+  }
   /** Arrow key mapping of the bars. */
   declare keyboard: WarBarChartKeyboard | undefined;
   /** Keeps a visually hidden data table in the page for assistive technology. */
@@ -2058,6 +2122,8 @@ export class WarBarChart extends WarElement {
             delimiter: '\t',
           }),
         );
+      else if (format === 'print' && this.print?.paginate)
+        printPages(await this.getPrintPages(), this.label);
       else if (format === 'print') printSvg(this.toSVG(), this.label);
       else if (format === 'share') {
         const file = new File([await this.toBlob('png')], name('png'), {
@@ -5344,6 +5410,7 @@ export class WarBarChart extends WarElement {
     if (forced && strategy !== 'patterns')
       for (const style of this.styles_.values())
         if (style.label) style.outline = true;
+    this.toggleAttribute('data-paginate', Boolean(this.print?.paginate));
     this.toggleAttribute('data-forced-colors', this.forcedColorsOn());
     const tier = degradeTier(
       this.shapes.length,
@@ -5625,7 +5692,7 @@ export class WarBarChart extends WarElement {
                     y1=${horizontal ? plot.y : at} y2=${horizontal ? plot.y + plot.height : at}></line>`
                 : nothing
             }${
-              tickPlan.hidden.has(tickIndex)
+              tickPlan.hidden.has(tickIndex) || this.valueAxis?.hidden
                 ? nothing
                 : svg`<text class="value-tick" part="tick"
               x=${horizontal ? at : valueSide ? plot.x + plot.width + 6 : plot.x - 6} y=${horizontal ? plot.y + plot.height + 16 : at}
