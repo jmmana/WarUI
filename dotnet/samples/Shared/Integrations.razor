@@ -84,6 +84,11 @@
         <output aria-label="Split button model">@(splitOpen == true ? "open" : "closed") @saved</output>
     </section>
 
+    <section aria-label="Scatter chart">
+        <WarScatterChart Label="Scores" Data="ScatterData" OnItemClick="PickPoint" />
+        <output aria-label="Scatter chart model">@(scatterPicked ?? "none")</output>
+    </section>
+
     <h2 id="intro">Introduction</h2>
     <p style="min-block-size: 60vh">First section.</p>
     <h2 id="usage">Usage</h2>
@@ -93,6 +98,15 @@
 @code {
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
     private static string Show(JsonElement? value) => value?.GetRawText() ?? "";
+
+    private static readonly JsonElement ScatterData = Json(new[]
+    {
+        new { label = "Ada", x = 1, y = 40 },
+        new { label = "Bo", x = 2, y = 55 },
+        new { label = "Cy", x = 3, y = 70 },
+    });
+    private string? scatterPicked;
+    private void PickPoint(JsonElement detail) => scatterPicked = detail.GetProperty("key").GetString();
 
     private static readonly JsonElement Fruits = Json(new[]
     {

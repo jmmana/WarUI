@@ -3,6 +3,7 @@ import '@warlockcode/warui/components/text-box/war-text-box';
 import type {
   WarTextBoxAction,
   WarTextBoxAsyncValidator,
+  WarTextBoxCountMode,
   WarTextBoxMaskTokens,
   WarTextBoxMaskType,
   WarTextBoxMessageFormatter,
@@ -29,7 +30,7 @@ type NativeElement = HTMLElement & {
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: 'character' | 'word' | 'byte';
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -253,6 +254,7 @@ export interface WarTextBoxProps extends Omit<
   | 'inlineHint'
   | 'value'
   | 'onSubmit'
+  | 'onCountChange'
   | 'onLineCountChange'
   | 'onHeightChange'
   | 'onOverflowChange'
@@ -281,7 +283,7 @@ export interface WarTextBoxProps extends Omit<
   textCase?: 'none' | 'upper' | 'lower';
   trim?: 'none' | 'blur' | 'input';
   counter?: '' | 'used' | 'remaining';
-  countMode?: 'character' | 'word' | 'byte';
+  countMode?: WarTextBoxCountMode;
   maxWords?: number | undefined;
   clearable?: boolean;
   revealable?: boolean;
@@ -388,6 +390,7 @@ export interface WarTextBoxProps extends Omit<
   inlineHint?: string;
   value?: string;
   onSubmit?: (event: CustomEvent<unknown>) => void;
+  onCountChange?: (event: CustomEvent<unknown>) => void;
   onLineCountChange?: (event: CustomEvent<unknown>) => void;
   onHeightChange?: (event: CustomEvent<unknown>) => void;
   onOverflowChange?: (event: CustomEvent<unknown>) => void;
@@ -525,6 +528,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       inlineHint,
       value,
       onSubmit,
+      onCountChange,
       onLineCountChange,
       onHeightChange,
       onOverflowChange,
@@ -683,6 +687,10 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
         onSubmit?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-submit', handleonSubmit);
+      const handleonCountChange = (event: Event) => {
+        onCountChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-count-change', handleonCountChange);
       const handleonLineCountChange = (event: Event) => {
         onLineCountChange?.(event as CustomEvent<unknown>);
       };
@@ -748,6 +756,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       node.addEventListener('war-validation-change', handleonValidationChange);
       return () => {
         node.removeEventListener('war-submit', handleonSubmit);
+        node.removeEventListener('war-count-change', handleonCountChange);
         node.removeEventListener(
           'war-line-count-change',
           handleonLineCountChange,

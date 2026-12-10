@@ -9,6 +9,10 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarAccordionContentRenderer,
+  WarAccordionItemMount,
+  WarAccordionLoadState,
+  WarAccordionLoader,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
@@ -38,6 +42,14 @@ type NativeElement = HTMLElement & {
   easing?: string | undefined;
   accent?: string;
   ready?: boolean;
+  mount?: WarAccordionItemMount;
+  contentHtml?: string;
+  loader?: WarAccordionLoader | undefined;
+  renderContent?: WarAccordionContentRenderer | undefined;
+  template?: HTMLTemplateElement | undefined;
+  loadingDelay?: number;
+  pending?: boolean;
+  loadState?: WarAccordionLoadState;
 };
 
 @Component({
@@ -85,6 +97,14 @@ export class WarAccordionItem {
   readonly easing = input<string | undefined>();
   readonly accent = input<string>();
   readonly ready = input<boolean>();
+  readonly mount = input<WarAccordionItemMount>();
+  readonly contentHtml = input<string>();
+  readonly loader = input<WarAccordionLoader | undefined>();
+  readonly renderContent = input<WarAccordionContentRenderer | undefined>();
+  readonly template = input<HTMLTemplateElement | undefined>();
+  readonly loadingDelay = input<number>();
+  readonly pending = input<boolean>();
+  readonly loadState = input<WarAccordionLoadState>();
   readonly accordionItemToggle = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -144,6 +164,22 @@ export class WarAccordionItem {
       if (accent !== undefined) control.accent = accent;
       const ready = this.ready();
       if (ready !== undefined) control.ready = ready;
+      const mount = this.mount();
+      if (mount !== undefined) control.mount = mount;
+      const contentHtml = this.contentHtml();
+      if (contentHtml !== undefined) control.contentHtml = contentHtml;
+      const loader = this.loader();
+      if (loader !== undefined) control.loader = loader;
+      const renderContent = this.renderContent();
+      if (renderContent !== undefined) control.renderContent = renderContent;
+      const template = this.template();
+      if (template !== undefined) control.template = template;
+      const loadingDelay = this.loadingDelay();
+      if (loadingDelay !== undefined) control.loadingDelay = loadingDelay;
+      const pending = this.pending();
+      if (pending !== undefined) control.pending = pending;
+      const loadState = this.loadState();
+      if (loadState !== undefined) control.loadState = loadState;
     });
   }
 

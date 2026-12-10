@@ -263,3 +263,34 @@ export const f12 = gauge({
     void c.element.updateComplete.then(show);
   },
 });
+
+export const f04 = gauge({
+  id: 'GAUG-A09-F04',
+  title: 'Hybrid HiDPI Canvas 2D renderer for extreme tick/ring density',
+  expected:
+    'Canvas drops the shadow DOM to a few nodes; the dial and its meter semantics stay the same.',
+  props: {
+    showNeedle: true,
+    majorTickInterval: 5,
+    minorTicksPerInterval: 4,
+    renderer: 'auto',
+  },
+  controls: [
+    choice('renderer', 'Renderer', 'auto', ['auto', 'svg', 'canvas']),
+    choice('major', 'Major ticks every', '5', ['25', '5', '1']),
+  ],
+  from: (v) => ({
+    renderer: v.renderer,
+    majorTickInterval: Number(v.major) || 5,
+  }),
+  setup(c) {
+    setters(c, 10, 90);
+    watch(
+      c,
+      'Renderer',
+      () =>
+        `${c.element.activeRenderer}; ${c.element.shadowRoot!.querySelectorAll('*').length} nodes in the shadow root`,
+    );
+  },
+  code: '<war-gauge renderer="auto" major-tick-interval="1" minor-ticks-per-interval="3"></war-gauge>',
+});

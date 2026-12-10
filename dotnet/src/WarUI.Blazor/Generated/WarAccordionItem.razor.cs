@@ -41,6 +41,14 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? Easing { get; set; }
     [Parameter] public string? Accent { get; set; }
     [Parameter] public bool? Ready { get; set; }
+    [Parameter] public JsonElement? Mount { get; set; }
+    [Parameter] public string? ContentHtml { get; set; }
+    [Parameter] public JsonElement? Loader { get; set; }
+    [Parameter] public JsonElement? RenderContent { get; set; }
+    [Parameter] public JsonElement? Template { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public JsonElement? LoadState { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAccordionItemToggle { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? TitleContent { get; set; }
@@ -73,6 +81,9 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["easing"] = Easing,
         ["accent"] = Accent,
         ["ready"] = Ready,
+        ["content-html"] = ContentHtml,
+        ["loading-delay"] = LoadingDelay,
+        ["pending"] = Pending,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -114,6 +125,14 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["easing"] = Easing,
             ["accent"] = Accent,
             ["ready"] = Ready,
+            ["mount"] = Mount,
+            ["contentHtml"] = ContentHtml,
+            ["loader"] = Loader,
+            ["renderContent"] = RenderContent,
+            ["template"] = Template,
+            ["loadingDelay"] = LoadingDelay,
+            ["pending"] = Pending,
+            ["loadState"] = LoadState,
         });
     }
 
