@@ -60,6 +60,22 @@ type NativeElement = HTMLElement & {
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
   maxQueued?: number | undefined;
+  maxMessageLength?: number | undefined;
+  normalizeText?: boolean | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudo?: boolean;
   transition?: WarToasterTransition;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
@@ -124,6 +140,25 @@ export const WarToaster = defineComponent({
     },
     bypassPriority: { type: null as unknown as PropType<number | undefined> },
     maxQueued: { type: null as unknown as PropType<number | undefined> },
+    maxMessageLength: { type: null as unknown as PropType<number | undefined> },
+    normalizeText: { type: null as unknown as PropType<boolean | undefined> },
+    messages: {
+      type: null as unknown as PropType<
+        | Readonly<
+            Record<
+              string,
+              | string
+              | {
+                  type: 'plural' | 'select';
+                  argument: string;
+                  variants: Record<string, unknown>;
+                }
+            >
+          >
+        | undefined
+      >,
+    },
+    pseudo: { type: Boolean, default: undefined },
     transition: { type: null as unknown as PropType<WarToasterTransition> },
     exitTransition: {
       type: null as unknown as PropType<WarToasterTransition | undefined>,
@@ -220,6 +255,12 @@ export const WarToaster = defineComponent({
         if (props.bypassPriority !== undefined)
           node.bypassPriority = props.bypassPriority;
         if (props.maxQueued !== undefined) node.maxQueued = props.maxQueued;
+        if (props.maxMessageLength !== undefined)
+          node.maxMessageLength = props.maxMessageLength;
+        if (props.normalizeText !== undefined)
+          node.normalizeText = props.normalizeText;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.pseudo !== undefined) node.pseudo = props.pseudo;
         if (props.transition !== undefined) node.transition = props.transition;
         if (props.exitTransition !== undefined)
           node.exitTransition = props.exitTransition;
