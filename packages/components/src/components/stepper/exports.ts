@@ -26,3 +26,11 @@ export {
   type WarStepperStatusDef,
   type WarStepperVariant,
 } from './war-stepper.js';
+export {
+  WarStepperHarness,
+  createStepFixtures,
+  warStepperLocators,
+  type WarStepFixtureOptions,
+  type WarStepperLocators,
+  type WarStepperStepHandle,
+} from './stepper-testing.js';
