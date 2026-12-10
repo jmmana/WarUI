@@ -2,6 +2,10 @@ import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
+  ratingProviderValues,
+  subscribeRatingConfig,
+} from '../rating/rating-config.js';
+import {
   boxConstrain,
   boxParseHandles,
   boxParseRatio,
@@ -56,6 +60,9 @@ const NAMES: Record<string, string> = {
  * @cssprop --war-resi-handle-active - Handle colour while resizing.
  * @cssprop --war-resi-focus-ring - Focus ring colour.
  */
+/** Properties a `<war-ui-config>` provider can default. */
+const PROVIDED = ['locale', 'theme', 'density', 'respectReducedMotion'] as const;
+
 export class WarResizableBox extends WarKitElement {
   static readonly suffix = 'resizable-box';
 
@@ -159,12 +166,45 @@ export class WarResizableBox extends WarKitElement {
     this.unstyled = false;
     this.animated = false;
     this.respectReducedMotion = true;
+    this.constructed = true;
   }
+
+  /** Properties the page set itself; the provider never overrides them. */
+  private readonly explicit = new Set<string>();
+  private constructed = false;
+  private applyingProvider = false;
+
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: Parameters<WarKitElement['requestUpdate']>[2],
+  ): void {
+    if (
+      this.constructed &&
+      !this.applyingProvider &&
+      typeof name === 'string' &&
+      PROVIDED.includes(name as (typeof PROVIDED)[number])
+    )
+      this.explicit.add(name);
+    super.requestUpdate(name, oldValue, options);
+  }
+
+  private readonly applyProvider = (): void => {
+    const values = ratingProviderValues(this) as Record<string, unknown>;
+    this.applyingProvider = true;
+    for (const key of PROVIDED) {
+      if (this.explicit.has(key) || values[key] === undefined) continue;
+      (this as Record<string, unknown>)[key] = values[key];
+    }
+    this.applyingProvider = false;
+  };
 
   // -------------------------------------------------------- lifecycle
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.applyProvider();
+    this.disposables.add(subscribeRatingConfig(this.applyProvider));
     // Sizes are applied before the first paint, so nothing shifts.
     this.initial ??= {
       width: this.width === null ? '' : String(this.width),
@@ -466,7 +506,35 @@ export class WarResizableBox extends WarKitElement {
 
   private readonly noSelect = (event: Event): void => event.preventDefault();
 
+  private pendingMove: PointerEvent | undefined;
+  private moveFrame = 0;
+
+  /** Pointer moves are applied at most once per frame; the latest position wins. */
   private move(event: PointerEvent): void {
+    if (!this.drag || event.pointerId !== this.drag.pointerId) return;
+    this.pendingMove = event;
+    const view = this.ownerDocument.defaultView;
+    if (!view?.requestAnimationFrame) {
+      this.flushMove();
+      return;
+    }
+    this.moveFrame ||= view.requestAnimationFrame(() => {
+      this.moveFrame = 0;
+      this.flushMove();
+    });
+  }
+
+  private flushMove(): void {
+    const event = this.pendingMove;
+    this.pendingMove = undefined;
+    if (this.moveFrame) {
+      this.ownerDocument.defaultView?.cancelAnimationFrame(this.moveFrame);
+      this.moveFrame = 0;
+    }
+    if (event) this.applyMove(event);
+  }
+
+  private applyMove(event: PointerEvent): void {
     const drag = this.drag;
     if (!drag || event.pointerId !== drag.pointerId) return;
     const rtl = this.direction === 'rtl';
@@ -507,10 +575,12 @@ export class WarResizableBox extends WarKitElement {
 
   private finish(event: PointerEvent): void {
     if (!this.drag || event.pointerId !== this.drag.pointerId) return;
+    this.flushMove();
     this.endDrag(true);
   }
 
   private endDrag(emit: boolean): void {
+    this.pendingMove = undefined;
     const drag = this.drag;
     this.drag = null;
     this.ownerDocument.removeEventListener('selectstart', this.noSelect);
