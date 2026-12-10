@@ -164,4 +164,6 @@ export const titles: Record<string, string> = {
     "Angular 17+ standalone component & Signals integration (`@warui/angular`)",
   'A08-F05':
     "Blazor Server & Blazor WebAssembly wrapper (`WarUI.Blazor` `<WarWordCloud>`)",
+  'A08-F08':
+    "Strict Content Security Policy (`CSP`) compliance (`style-src 'self'`, `script-src 'self'`)",
 };

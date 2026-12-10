@@ -1033,6 +1033,7 @@ const alias: Record<string, string> = {
   'A09-F09': 'A11-F10',
   'A08-F03': 'A10-F03',
   'A08-F05': 'A10-F05',
+  'A08-F08': 'A08-F12',
 };
 for (const id of Object.keys(alias))
   delete (demos as Record<string, unknown>)[id];
