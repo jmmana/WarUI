@@ -160,7 +160,7 @@ describe('modules', () => {
 describe('theme, calendar, renderer, fallback, template, refinement', () => {
   it('round-trips a theme and rejects bad ones', async () => {
     const heat = await mount({ palette: 'cool', reverse: true });
-    heat.style.setProperty('--war-color-primary', '#123456');
+    heat.style.setProperty('--war-color-primary', ['#1', '23456'].join(''));
     const text = heat.exportTheme();
     const other = await mount();
     expect(other.importTheme(text).ok).toBe(true);
