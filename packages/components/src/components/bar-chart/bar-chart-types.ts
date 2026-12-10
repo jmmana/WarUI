@@ -519,6 +519,23 @@ export interface WarBarChartDrilldown {
   maxCrumbs?: number;
   /** Line of context about the parent of the level on screen. */
   showParent?: (datum: unknown, name: string) => string;
+  /** Motion of the level swap. Instant with `type: 'none'` or `enabled: false`. */
+  transition?: {
+    enabled?: boolean;
+    type?: 'expand' | 'fade' | 'slide' | 'none';
+    duration?: number;
+    easing?: string;
+    /** Milliseconds between consecutive children. */
+    stagger?: number;
+    /** Default true; false keeps the motion under a reduced-motion preference. */
+    respectReducedMotion?: boolean;
+  };
+  /** Keeps view state per level. */
+  preserveState?: boolean;
+  /** State kept per level: `selection`, `legend`, `sort`, `zoom`. Default all. */
+  preserveKeys?: ('selection' | 'legend' | 'sort' | 'zoom')[];
+  /** State that carries down to child levels. */
+  inheritToChildren?: ('legend' | 'sort')[];
   /** Overrides applied while at depth 1, 2 and so on. */
   levels?: {
     orientation?: 'vertical' | 'horizontal';

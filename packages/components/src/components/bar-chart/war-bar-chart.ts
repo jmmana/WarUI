@@ -1044,6 +1044,28 @@ export class WarBarChart extends WarElement {
   }
   private suppressClick = false;
   private zoomJump = false;
+  private pendingView: WarBarChartViewport | undefined;
+  /** Motion of a drill swap: `drilldown.transition` sets the enter motion of the new level. */
+  private drillMotion() {
+    const t = this.drilldown?.transition;
+    const move = this.driller.move;
+    if (!move || !t || this.animation === false) return undefined;
+    if (t.enabled === false || t.type === 'none') return false as const;
+    const type = t.type ?? 'expand';
+    const enter: 'grow' | 'fade' | 'slide' =
+      move === 'up' && type === 'expand'
+        ? 'fade'
+        : type === 'expand'
+          ? 'grow'
+          : type;
+    return {
+      ...this.animation,
+      enter,
+      duration: t.duration ?? this.animation?.duration,
+      easing: t.easing ?? this.animation?.easing,
+      stagger: t.stagger ?? this.animation?.stagger,
+    };
+  }
   /** Motion of a render caused by zooming: `zoom.animation` overrides the update timing. */
   private zoomMotion() {
     const own = this.zoomOptions?.animation;
@@ -2712,8 +2734,30 @@ export class WarBarChart extends WarElement {
       ) => this.emit(name, detail, options),
       announce: (key: string, values?: Record<string, unknown>) =>
         this.announce(key, values),
+      captureState: () => {
+        const keys = this.drilldown?.preserveKeys ?? [
+          'selection',
+          'legend',
+          'sort',
+          'zoom',
+        ];
+        const all: Record<string, unknown> = {
+          selection: [...this.selectedKeys],
+          legend: [...this.hiddenSeries],
+          sort: this.sort,
+          zoom: this.zoomer.enabled ? { ...this.zoomer.view } : undefined,
+        };
+        return Object.fromEntries(keys.map((k) => [k, all[k]]));
+      },
+      restoreState: (state: Record<string, unknown>) => {
+        this.selectedKeys = (state.selection as string[] | undefined) ?? [];
+        this.hiddenSeries = (state.legend as string[] | undefined) ?? [];
+        this.sort = state.sort as WarBarChartSort | undefined;
+        this.pendingView = state.zoom as WarBarChartViewport | undefined;
+      },
       changed: () => {
-        this.viewport = undefined;
+        this.viewport = this.pendingView;
+        this.pendingView = undefined;
         this.hovered = undefined;
         this.active = '';
         this.requestUpdate();
@@ -3718,8 +3762,11 @@ export class WarBarChart extends WarElement {
     this.syncPortal();
     this.toggleAttribute(
       'data-motion-always',
-      this.zoomOptions?.animation?.respectReducedMotion === false,
+      this.zoomOptions?.animation?.respectReducedMotion === false ||
+        (Boolean(this.driller.move) &&
+          this.drilldown?.transition?.respectReducedMotion === false),
     );
+    this.driller.move = undefined;
     this.zoomJump = false;
     this.playDomainTransition();
     this.runMotion();
@@ -5458,7 +5505,9 @@ export class WarBarChart extends WarElement {
                 this.interaction?.cursor?.bar ??
                 ''
               };fill:${this.fillOf(shape)};${this.barLook(shape)}${barMotion({
-                options: still ? false : this.zoomMotion(),
+                options: still
+                  ? false
+                  : (this.drillMotion() ?? this.zoomMotion()),
                 series: (
                   this.seriesList[shape.series] as {
                     animation?: WarBarChartAnimation;
