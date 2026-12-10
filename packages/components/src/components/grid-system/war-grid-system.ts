@@ -110,6 +110,9 @@ export class WarGridSystem extends WarKitElement {
     resizableCells: { type: Boolean, attribute: 'resizable-cells' },
     animated: { type: Boolean },
     tooltips: { type: Boolean },
+    overflow: { reflect: true },
+    virtual: { type: Boolean, reflect: true },
+    masonry: { type: Boolean, reflect: true },
   };
 
   declare columns: number;
@@ -144,6 +147,12 @@ export class WarGridSystem extends WarKitElement {
   declare resizableCells: boolean;
   declare animated: boolean;
   declare tooltips: boolean;
+  /** What a cell does with content wider than itself: `wrap`, `truncate` or `scroll`. */
+  declare overflow: 'wrap' | 'truncate' | 'scroll';
+  /** Cells outside the viewport skip rendering (content-visibility) while keeping their size and focus. */
+  declare virtual: boolean;
+  /** Cells of different heights are packed into columns; the document order is kept. */
+  declare masonry: boolean;
 
   private width = 0;
   private current = 'base';
@@ -191,6 +200,9 @@ export class WarGridSystem extends WarKitElement {
     this.resizableCells = false;
     this.animated = false;
     this.tooltips = false;
+    this.overflow = 'wrap';
+    this.virtual = false;
+    this.masonry = false;
   }
 
   // ---------------------------------------------------------- lifecycle
@@ -483,8 +495,31 @@ export class WarGridSystem extends WarKitElement {
       cell.setAttribute('aria-setsize', String(visible.length));
       if (!cell.hasAttribute('role')) cell.setAttribute('role', 'listitem');
     });
+    this.pack(grid);
     if (this.animated) this.flip();
     this.requestStats();
+  }
+
+  /** Masonry: one-pixel rows, each cell spans as many rows as its height needs. */
+  private pack(grid: HTMLElement): void {
+    const cells = this.cells();
+    if (!this.masonry) {
+      for (const cell of cells) cell.removeAttribute('data-masonry');
+      return;
+    }
+    const gap =
+      parseFloat(getComputedStyle(grid).columnGap) ||
+      parseFloat(getComputedStyle(grid).rowGap) ||
+      0;
+    grid.style.gridAutoRows = '1px';
+    grid.style.rowGap = '0';
+    for (const cell of cells) {
+      if (cell.hidden) continue;
+      cell.setAttribute('data-masonry', '');
+      cell.style.alignSelf = 'start';
+      const height = cell.getBoundingClientRect().height;
+      cell.style.gridRow = `span ${Math.max(1, Math.ceil(height + gap))}`;
+    }
   }
 
   private requestStats(): void {
