@@ -56,6 +56,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public string? LoadingText { get; set; }
     [Parameter] public string? ErrorText { get; set; }
+    [Parameter] public string? Locale { get; set; }
     [Parameter] public EventCallback<WarMultiSelectCreateDetail> OnCreate { get; set; }
     [Parameter] public EventCallback<WarMultiSelectVirtualRangeDetail> OnVirtualRange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -97,6 +98,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["debounce"] = Debounce,
         ["loading-text"] = LoadingText,
         ["error-text"] = ErrorText,
+        ["locale"] = Locale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -155,6 +157,7 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["debounce"] = Debounce,
             ["loadingText"] = LoadingText,
             ["errorText"] = ErrorText,
+            ["locale"] = Locale,
         });
     }
 
