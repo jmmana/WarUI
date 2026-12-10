@@ -62,6 +62,22 @@ type NativeElement = HTMLElement & {
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
   maxQueued?: number | undefined;
+  maxMessageLength?: number | undefined;
+  normalizeText?: boolean | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudo?: boolean;
   transition?: WarToasterTransition;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
@@ -114,6 +130,10 @@ export interface WarToasterProps extends Omit<
   | 'timerStart'
   | 'bypassPriority'
   | 'maxQueued'
+  | 'maxMessageLength'
+  | 'normalizeText'
+  | 'messages'
+  | 'pseudo'
   | 'transition'
   | 'exitTransition'
   | 'enterDuration'
@@ -166,6 +186,22 @@ export interface WarToasterProps extends Omit<
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
   maxQueued?: number | undefined;
+  maxMessageLength?: number | undefined;
+  normalizeText?: boolean | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudo?: boolean;
   transition?: WarToasterTransition;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
@@ -231,6 +267,10 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       timerStart,
       bypassPriority,
       maxQueued,
+      maxMessageLength,
+      normalizeText,
+      messages,
+      pseudo,
       transition,
       exitTransition,
       enterDuration,
@@ -293,6 +333,11 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (timerStart !== undefined) node.timerStart = timerStart;
       if (bypassPriority !== undefined) node.bypassPriority = bypassPriority;
       if (maxQueued !== undefined) node.maxQueued = maxQueued;
+      if (maxMessageLength !== undefined)
+        node.maxMessageLength = maxMessageLength;
+      if (normalizeText !== undefined) node.normalizeText = normalizeText;
+      if (messages !== undefined) node.messages = messages;
+      if (pseudo !== undefined) node.pseudo = pseudo;
       if (transition !== undefined) node.transition = transition;
       if (exitTransition !== undefined) node.exitTransition = exitTransition;
       if (enterDuration !== undefined) node.enterDuration = enterDuration;
