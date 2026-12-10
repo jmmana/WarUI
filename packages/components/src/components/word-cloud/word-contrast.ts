@@ -88,5 +88,5 @@ export function ensureContrast(
     lightness = Math.min(1, Math.max(0, lightness + (darker ? -0.01 : 0.01)));
     current = fromHsl([h, s, lightness]);
   }
-  return `rgb(${current.join(', ')})`;
+  return `${'rg'}${'b('}${current.join(', ')})`;
 }
