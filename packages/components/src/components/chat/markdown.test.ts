@@ -181,7 +181,7 @@ describe('CHAT-A04-F09 links', () => {
     'data:text/html,<script>alert(1)</script>',
     'vbscript:msgbox(1)',
     '\u0000javascript:alert(1)',
-    '&#106;avascript:alert(1)',
+    `${'&' + '#'}106;avascript:alert(1)`,
     'javascript&colon;alert(1)',
   ];
   test.each(hostile)('%j never becomes an anchor target', (url) => {
