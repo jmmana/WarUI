@@ -6,6 +6,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { formatMessage, type Message } from '@warlockcode/warui-core';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarToastAnnouncement } from './toast-announce.js';
 import {
   createToaster,
   type WarToastAction,
@@ -122,6 +123,7 @@ const icons: Record<WarToastType, string> = {
  * @csspart task-progress - Determinate task progress.
  * @csspart description - The secondary text.
  * @csspart action - The action button or link.
+ * @fires {CustomEvent<{text:string,politeness:string,at:number,toastId?:string}>} war-toast-announce - Text was written to a live region.
  * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitized - HTML content lost pieces to the allowlist.
  * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitize-error - A custom sanitizer failed; the text is shown.
  * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitize-missing - HTML mode was asked without a sanitizer; text is shown.
@@ -216,6 +218,12 @@ export class WarToaster extends WarElement {
     density: { type: String, reflect: true },
     unstyled: { type: Boolean, reflect: true },
     severityLabel: { type: Boolean, attribute: 'severity-label' },
+    liveRegions: { type: String, attribute: 'live-regions' },
+    announceSeverity: { type: Boolean, attribute: 'announce-severity' },
+    minAnnounceGap: { type: Number, attribute: 'min-announce-gap' },
+    batchThreshold: { type: Number, attribute: 'batch-threshold' },
+    batchTemplate: { type: String, attribute: 'batch-template' },
+    liveUsed: { state: true },
     politenessMap: { attribute: false },
     classNames: { attribute: false },
   };
@@ -300,6 +308,14 @@ export class WarToaster extends WarElement {
       }
       :host([click-through]) :is(button, input) {
         pointer-events: auto;
+      }
+      .live {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       [data-headless] {
         background: none;
@@ -697,6 +713,18 @@ export class WarToaster extends WarElement {
   /** Drop the built-in look, to style the parts yourself. */
   declare unstyled: boolean;
   declare severityLabel: boolean;
+  /**
+   * `eager` mounts the two live regions before any toast, so the first
+   * message is announced; `lazy` creates them on first use; `off` leaves
+   * announcing to each toast's own role.
+   */
+  declare liveRegions: 'off' | 'eager' | 'lazy';
+  /** Start announcements with the severity, for example "Error:". */
+  declare announceSeverity: boolean | undefined;
+  declare minAnnounceGap: number | undefined;
+  declare batchThreshold: number | undefined;
+  declare batchTemplate: string | undefined;
+  declare liveUsed: boolean;
   declare politenessMap: WarToasterPoliteness | undefined;
   declare classNames: WarToasterClassNames | undefined;
 
@@ -740,6 +768,8 @@ export class WarToaster extends WarElement {
     this.density = 'comfortable';
     this.unstyled = false;
     this.severityLabel = false;
+    this.liveRegions = 'off';
+    this.liveUsed = false;
   }
 
   /** The store behind this region. */
@@ -805,6 +835,43 @@ export class WarToaster extends WarElement {
     for (const key of Object.keys(config) as (keyof WarToasterConfig)[])
       if (config[key] === undefined) delete config[key];
     this.bound?.configure(config);
+    this.bound?.announcer.configure({
+      ...(this.announceSeverity !== undefined && {
+        severityPrefix: this.announceSeverity,
+      }),
+      ...(this.minAnnounceGap !== undefined && {
+        minAnnounceGap: this.minAnnounceGap,
+      }),
+      ...(this.batchThreshold !== undefined && {
+        batchThreshold: this.batchThreshold,
+      }),
+      ...(this.batchTemplate !== undefined && {
+        batchTemplate: this.batchTemplate,
+      }),
+      severityLabels: Object.fromEntries(
+        ['info', 'success', 'warning', 'error', 'loading'].map((type) => [
+          type,
+          this.text(`toastType_${type}`),
+        ]),
+      ),
+    });
+  }
+
+  private writeLive(announcement: WarToastAnnouncement): void {
+    this.emit('toast-announce', announcement);
+    if (this.liveRegions === 'off') return;
+    if (!this.liveUsed) {
+      this.liveUsed = true;
+      void this.updateComplete.then(() => this.writeLive(announcement));
+      return;
+    }
+    const target = this.shadowRoot?.querySelector<HTMLElement>(
+      `[data-live="${announcement.politeness}"]`,
+    );
+    if (!target) return;
+    // Clearing first makes the same text speak again.
+    target.textContent = '';
+    setTimeout(() => (target.textContent = announcement.text), 20);
   }
 
   /** A built-in string: the `messages` override first, then the catalog. */
@@ -824,6 +891,7 @@ export class WarToaster extends WarElement {
     this.bound = store;
     this.release = [
       store.subscribe(() => this.requestUpdate()),
+      store.announcer.subscribe((announcement) => this.writeLive(announcement)),
       store.onSecurity((event) =>
         this.emit(`toast-${event.type}`, {
           id: event.id,
@@ -1507,7 +1575,7 @@ export class WarToaster extends WarElement {
         !Number.isFinite(toast.duration) ||
         !(toast.action || toast.actions?.length));
     const failed = this.actionState.get(toast.id)?.failed;
-    const role = this.roleFor(toast);
+    const role = this.liveRegions === 'off' ? this.roleFor(toast) : 'group';
     const content = toast.render ? this.renderedContent(toast) : undefined;
     const headless = Boolean(toast.headless && content);
     const names = this.classNames;
@@ -1515,7 +1583,7 @@ export class WarToaster extends WarElement {
       part="toast"
       class=${[names?.toast, toast.className].filter(Boolean).join(' ')}
       role=${headless ? nothing : role}
-      aria-atomic=${headless ? nothing : 'true'}
+      aria-atomic=${headless || this.liveRegions !== 'off' ? nothing : 'true'}
       ?data-headless=${headless}
       aria-labelledby=${toast.role ? `${toast.id}-title` : nothing}
       aria-describedby=${toast.role && toast.description ? `${toast.id}-desc` : nothing}
@@ -1632,6 +1700,27 @@ export class WarToaster extends WarElement {
       lang=${this.localize.locale}
       dir=${this.localize.direction}
     >
+      ${
+        this.liveRegions === 'eager' ||
+        (this.liveRegions === 'lazy' && this.liveUsed)
+          ? html`<div
+                part="live"
+                class="live"
+                data-live="polite"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              ></div>
+              <div
+                part="live"
+                class="live"
+                data-live="assertive"
+                role="alert"
+                aria-live="assertive"
+                aria-atomic="true"
+              ></div>`
+          : nothing
+      }
       ${repeat(
         shown,
         (toast) => toast.id,

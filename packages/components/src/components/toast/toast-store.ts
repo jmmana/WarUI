@@ -7,6 +7,11 @@ import {
   type WarToastHistoryFilter,
 } from './toast-history.js';
 import {
+  composeAnnouncement,
+  WarToastAnnouncer,
+  type WarToastAnnounceConfig,
+} from './toast-announce.js';
+import {
   bridgeDefaults,
   notifyNative,
   type WarToastNotificationBridge,
@@ -264,6 +269,8 @@ export interface WarToastOptions {
   /** Content above the text and below it. */
   header?: WarToastContent;
   footer?: WarToastContent;
+  /** Replaces the spoken text; the visual content stays as it is. */
+  announceText?: string;
   /** Also send a native notification. Needs `notificationBridge`. */
   native?: boolean;
   /** Never expires and is saved for `restoreToasts()`. */
@@ -481,6 +488,12 @@ export interface WarToastRestoreRecord {
 }
 
 export interface WarToasterConfig {
+  /** Live-region queue: gaps, batching, severity prefix. Also `announce: { minIntervalMs, maxBatch, summaryTemplate }`. */
+  announce?: Partial<WarToastAnnounceConfig> & {
+    minIntervalMs?: number;
+    maxBatch?: number;
+    summaryTemplate?: string;
+  };
   /** Bring saved toasts back after a remount, route change or reload. */
   restore?: Partial<WarToastRestoreConfig> | boolean;
   /** Send native browser notifications for toasts with `native: true`. */
@@ -662,6 +675,8 @@ class ToasterStore {
   ) {
     this.config = { ...defaults, ...config };
     this.history = new WarToastHistory(() => this.clock);
+    this.announcer = new WarToastAnnouncer(() => this.clock);
+    this.applyAnnounce(config.announce);
     this.history.onRemoteDismiss((key) =>
       this.dismiss(key, { reason: 'synced' }),
     );
@@ -670,6 +685,23 @@ class ToasterStore {
   }
 
   readonly history: WarToastHistory;
+  readonly announcer: WarToastAnnouncer;
+
+  private applyAnnounce(input: WarToasterConfig['announce']): void {
+    if (!input) return;
+    const { minIntervalMs, maxBatch, summaryTemplate, ...rest } = input;
+    this.announcer.configure({
+      ...rest,
+      ...(minIntervalMs !== undefined && { minAnnounceGap: minIntervalMs }),
+      ...(maxBatch !== undefined && { batchThreshold: maxBatch }),
+      ...(summaryTemplate !== undefined && { batchTemplate: summaryTemplate }),
+    });
+  }
+
+  /** Speaks a message through the live regions without showing a toast. */
+  announce(text: string, politeness: 'polite' | 'assertive' = 'polite'): void {
+    this.announcer.announce(text, politeness);
+  }
 
   getHistory(filter?: WarToastHistoryFilter): WarToastHistoryEntry[] {
     return this.history.get(filter);
@@ -707,6 +739,21 @@ class ToasterStore {
 
   removeEntry(id: string): boolean {
     return this.history.remove(id);
+  }
+
+  private announceToast(item: Item): void {
+    const snapshot = item.snapshot;
+    const politeness =
+      snapshot.politeness ??
+      (snapshot.type === 'error' ? 'assertive' : 'polite');
+    this.announcer.announce(
+      composeAnnouncement(
+        { ...snapshot, announceText: item.options.announceText },
+        this.announcer.config,
+      ),
+      politeness,
+      snapshot.id,
+    );
   }
 
   private restored = false;
@@ -951,6 +998,7 @@ class ToasterStore {
   configure(config: Partial<WarToasterConfig>): void {
     Object.assign(this.config, config);
     if (config.history !== undefined) this.history.configure(config.history);
+    this.applyAnnounce(config.announce);
     if (config.restore) this.restoreToasts();
     this.promote();
   }
@@ -1470,6 +1518,7 @@ class ToasterStore {
     this.listeners.clear();
     this.subscribers.clear();
     this.history.destroy();
+    this.announcer.flush();
     instances.delete(this.id);
   }
 
@@ -1633,6 +1682,7 @@ class ToasterStore {
       item.options.onEnter?.(this.event('entering', item, 'queued'));
       this.after(item, this.motionDelay(this.config.enterDuration), () => {
         this.move(item, 'visible', 'visible');
+        this.announceToast(item);
         item.options.onVisible?.(this.event('visible', item, 'entering'));
         if (item.paused.size) this.move(item, 'paused', 'paused');
         else this.startTimer(item);
@@ -1862,6 +1912,7 @@ export type WarToastApi = Shortcut & {
     | 'once'
     | 'onDismissed'
     | 'onAction'
+    | 'announce'
     | 'getHistory'
     | 'getEntry'
     | 'subscribeHistory'
@@ -1914,6 +1965,7 @@ export function toastFor(toasterId = 'default'): WarToastApi {
     'once',
     'onDismissed',
     'onAction',
+    'announce',
     'getHistory',
     'getEntry',
     'subscribeHistory',

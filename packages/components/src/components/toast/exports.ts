@@ -46,6 +46,16 @@ export {
   type WarToastVirtualClock,
 } from './toast-testing.js';
 export {
+  captureAnnouncements,
+  composeAnnouncement,
+  createAnnouncementRecorder,
+  WarToastAnnouncer,
+  type WarToastAnnounceConfig,
+  type WarToastAnnouncement,
+  type WarToastAnnouncementRecorder,
+  type WarToastPoliteness,
+} from './toast-announce.js';
+export {
   getBridgeCapabilities,
   getNotificationPermission,
   requestNotificationPermission,
