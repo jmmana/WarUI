@@ -40,3 +40,42 @@ export function multiSelectApplyDuplicatePolicy<T>(
     duplicates,
   };
 }
+
+export type MultiSelectOptionsInput =
+  | readonly unknown[]
+  | Iterable<unknown>
+  | ((context: Record<string, unknown>) => Iterable<unknown>);
+
+/** Normalizes arrays, Sets, Maps (value to label), generators and factories to one array. Arrays keep identity. */
+export function multiSelectNormalizeOptions(
+  input: MultiSelectOptionsInput | null | undefined,
+  context: Record<string, unknown> = {},
+): readonly unknown[] {
+  if (input === null || input === undefined) return [];
+  const src = typeof input === 'function' ? input(context) : input;
+  if (Array.isArray(src)) return src as readonly unknown[];
+  if (src instanceof Map)
+    return [...(src as Map<unknown, unknown>)].map(([value, label]) => ({
+      value,
+      label: String(label),
+    }));
+  return [...(src as Iterable<unknown>)];
+}
+
+/** Merges a page into existing options by key: known keys are updated in place, new ones appended. */
+export function multiSelectMergeOptions<T>(
+  existing: readonly T[],
+  page: readonly T[],
+  keyOf: (option: T) => unknown,
+): readonly T[] {
+  const out = [...existing];
+  const at = new Map(out.map((o, i) => [keyOf(o), i] as const));
+  for (const o of page) {
+    const i = at.get(keyOf(o));
+    if (i === undefined) {
+      at.set(keyOf(o), out.length);
+      out.push(o);
+    } else out[i] = o;
+  }
+  return out;
+}

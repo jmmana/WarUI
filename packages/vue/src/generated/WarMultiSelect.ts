@@ -8,7 +8,8 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  options?: readonly unknown[];
+  options?: readonly unknown[] | MultiSelectOptionsInput;
+  optionsContext?: Record<string, unknown>;
   value?: readonly unknown[];
   placeholder?: string;
   label?: string;
@@ -83,7 +84,14 @@ export const WarMultiSelect = defineComponent({
   name: 'WarMultiSelect',
   inheritAttrs: false,
   props: {
-    options: { type: null as unknown as PropType<readonly unknown[]> },
+    options: {
+      type: null as unknown as PropType<
+        readonly unknown[] | MultiSelectOptionsInput
+      >,
+    },
+    optionsContext: {
+      type: null as unknown as PropType<Record<string, unknown>>,
+    },
     modelValue: { type: null as unknown as PropType<readonly unknown[]> },
     placeholder: String,
     label: String,
@@ -254,6 +262,8 @@ export const WarMultiSelect = defineComponent({
         const node = control.value;
         if (!node) return;
         if (props.options !== undefined) node.options = props.options;
+        if (props.optionsContext !== undefined)
+          node.optionsContext = props.optionsContext;
         if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.placeholder !== undefined)
           node.placeholder = props.placeholder;

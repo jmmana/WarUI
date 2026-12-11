@@ -118,3 +118,39 @@ describe('option accessors', () => {
     expect(el.value).toEqual([1]);
   });
 });
+
+describe('option sources', () => {
+  it('accepts a Set and a factory with context', async () => {
+    const el = await make((e) => {
+      e.options = new Set(['x', 'y']);
+    });
+    expect(el.select('x')).toBe(true);
+    el.optionsContext = { n: 'z' };
+    el.options = (c: Record<string, unknown>) => [c['n']];
+    await el.updateComplete;
+    expect(el.select('z')).toBe(true);
+  });
+  it('refreshOptions picks up in-place mutation', async () => {
+    const list = ['a'];
+    const el = await make((e) => {
+      e.options = list;
+    });
+    list.push('b');
+    el.refreshOptions();
+    await el.updateComplete;
+    expect(el.select('b')).toBe(true);
+  });
+  it('appendOptions merges by key', async () => {
+    const el = await make((e) => {
+      e.options = [{ value: 'a', label: 'A' }];
+      e.optionKey = 'value';
+    });
+    el.appendOptions([
+      { value: 'a', label: 'A2' },
+      { value: 'b', label: 'B' },
+    ]);
+    await el.updateComplete;
+    expect(el.select('b')).toBe(true);
+    expect((el.options as unknown[]).length).toBe(2);
+  });
+});

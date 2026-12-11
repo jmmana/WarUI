@@ -10,7 +10,8 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  options?: readonly unknown[];
+  options?: readonly unknown[] | MultiSelectOptionsInput;
+  optionsContext?: Record<string, unknown>;
   value?: readonly unknown[];
   placeholder?: string;
   label?: string;
@@ -84,6 +85,7 @@ type NativeElement = HTMLElement & {
 export interface WarMultiSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'options'
+  | 'optionsContext'
   | 'value'
   | 'placeholder'
   | 'label'
@@ -158,7 +160,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'onClear'
   | 'onReorder'
 > {
-  options?: readonly unknown[];
+  options?: readonly unknown[] | MultiSelectOptionsInput;
+  optionsContext?: Record<string, unknown>;
   value?: readonly unknown[];
   placeholder?: string;
   label?: string;
@@ -253,6 +256,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
   function WarMultiSelect(
     {
       options,
+      optionsContext,
       value,
       placeholder,
       label,
@@ -337,6 +341,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       const node = element.current;
       if (!node) return;
       if (options !== undefined) node.options = options;
+      if (optionsContext !== undefined) node.optionsContext = optionsContext;
       if (value !== undefined) node.value = value;
       if (placeholder !== undefined) node.placeholder = placeholder;
       if (label !== undefined) node.label = label;

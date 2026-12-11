@@ -24,6 +24,9 @@ import {
 import { MsI18n } from './ms-i18n.js';
 import {
   multiSelectApplyDuplicatePolicy,
+  multiSelectMergeOptions,
+  multiSelectNormalizeOptions,
+  type MultiSelectOptionsInput,
   type MultiSelectDuplicatePolicy,
 } from './ms-options.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -407,7 +410,9 @@ export class WarMultiSelect extends WarElement {
     `,
   ];
 
-  declare options: readonly unknown[];
+  declare options: readonly unknown[] | MultiSelectOptionsInput;
+  /** Context handed to an options factory (F16). */
+  optionsContext: Record<string, unknown> = {};
   declare value: readonly unknown[];
   declare placeholder: string;
   declare label: string;
@@ -686,6 +691,28 @@ export class WarMultiSelect extends WarElement {
     return r.options;
   }
 
+  /** Re-derives options after an in-place mutation of the array (F14). */
+  refreshOptions(): void {
+    this.requestUpdate('options');
+    this.requestUpdate('optionsContext');
+  }
+
+  /** Merges a page into the options by optionKey / valueField / identity (F22). */
+  appendOptions(page: readonly unknown[]): void {
+    const current = multiSelectNormalizeOptions(
+      this.options as MultiSelectOptionsInput,
+      this.optionsContext,
+    );
+    const key = this.optionKey;
+    const keyOf = (o: unknown): unknown =>
+      typeof key === 'function'
+        ? key(o)
+        : o !== null && typeof o === 'object'
+          ? (o as Record<string, unknown>)[key ?? this.valueField ?? 'value']
+          : o;
+    this.options = multiSelectMergeOptions(current, page, keyOf);
+  }
+
   /** Current selection as text through the serialize prop (JSON by default). */
   toSerialized(): string {
     const v = this.model.values;
@@ -911,6 +938,7 @@ export class WarMultiSelect extends WarElement {
     const rebuild =
       asyncChanged ||
       changed.has('options') ||
+      changed.has('optionsContext') ||
       changed.has('textField') ||
       changed.has('valueField') ||
       changed.has('descriptionField') ||
@@ -920,7 +948,12 @@ export class WarMultiSelect extends WarElement {
       changed.has('optionKey') ||
       changed.has('duplicatePolicy');
     if (rebuild) {
-      const raw = this.source ? (asyncItems ?? []) : this.options;
+      const raw = this.source
+        ? (asyncItems ?? [])
+        : multiSelectNormalizeOptions(
+            this.options as MultiSelectOptionsInput,
+            this.optionsContext,
+          );
       const keyFn = this.optionKey;
       const prepared = this.prepareOptions(raw);
       this.optionModel = new OptionModel<unknown>(prepared, {

@@ -23,6 +23,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public JsonElement? Options { get; set; }
+    [Parameter] public JsonElement? OptionsContext { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -172,6 +173,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["options"] = Options,
+            ["optionsContext"] = OptionsContext,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
             ["label"] = Label,

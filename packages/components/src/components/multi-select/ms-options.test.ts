@@ -33,3 +33,46 @@ describe('duplicate policy', () => {
     expect(multiSelectApplyDuplicatePolicy(u, key).options).toBe(u);
   });
 });
+
+import {
+  multiSelectMergeOptions,
+  multiSelectNormalizeOptions,
+} from './ms-options.js';
+
+describe('normalize and merge', () => {
+  it('accepts Set, Map, generator and factory', () => {
+    expect(multiSelectNormalizeOptions(new Set(['a', 'b']))).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(multiSelectNormalizeOptions(new Map([['x', 'X']]))).toEqual([
+      { value: 'x', label: 'X' },
+    ]);
+    function* g() {
+      yield 1;
+      yield 2;
+    }
+    expect(multiSelectNormalizeOptions(g())).toEqual([1, 2]);
+    expect(multiSelectNormalizeOptions((c) => [c['n']])).toEqual([undefined]);
+    expect(multiSelectNormalizeOptions((c) => [c['n']], { n: 3 })).toEqual([3]);
+  });
+  it('keeps array identity and handles null', () => {
+    const a = ['q'];
+    expect(multiSelectNormalizeOptions(a)).toBe(a);
+    expect(multiSelectNormalizeOptions(null)).toEqual([]);
+  });
+  it('merges by key, updating and appending', () => {
+    const r = multiSelectMergeOptions(
+      [
+        { id: 1, n: 'a' },
+        { id: 2, n: 'b' },
+      ],
+      [
+        { id: 2, n: 'B' },
+        { id: 3, n: 'c' },
+      ],
+      (o) => o.id,
+    );
+    expect(r.map((o) => o.n)).toEqual(['a', 'B', 'c']);
+  });
+});

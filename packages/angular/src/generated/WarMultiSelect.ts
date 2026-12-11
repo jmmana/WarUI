@@ -13,7 +13,8 @@ import {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
-  options?: readonly unknown[];
+  options?: readonly unknown[] | MultiSelectOptionsInput;
+  optionsContext?: Record<string, unknown>;
   value?: readonly unknown[];
   placeholder?: string;
   label?: string;
@@ -115,7 +116,8 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarMultiSelect implements ControlValueAccessor {
-  readonly options = input<readonly unknown[]>();
+  readonly options = input<readonly unknown[] | MultiSelectOptionsInput>();
+  readonly optionsContext = input<Record<string, unknown>>();
   readonly value = input<readonly unknown[]>();
   readonly placeholder = input<string>();
   readonly label = input<string>();
@@ -229,6 +231,8 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (!control) return;
       const options = this.options();
       if (options !== undefined) control.options = options;
+      const optionsContext = this.optionsContext();
+      if (optionsContext !== undefined) control.optionsContext = optionsContext;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const placeholder = this.placeholder();
