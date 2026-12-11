@@ -1,4 +1,19 @@
 export {
+  duplicateValues as duplicateSelectValues,
+  guardedLoad as guardedSelectLoad,
+  initialValuePolicy as selectInitialValuePolicy,
+  isolateLabel as isolateSelectLabel,
+  isServer as isSelectServer,
+  labelNode as selectLabelNode,
+  limitOptions as limitSelectOptions,
+  plainCopy as selectPlainCopy,
+  rankRecent as rankSelectRecent,
+  restoreSelection as restoreSelectSelection,
+  safeTemplate as safeSelectTemplate,
+  safeUrl as safeSelectUrl,
+  sanitizeSearch as sanitizeSelectSearch,
+} from './select-safety.js';
+export {
   ColumnFilter as SelectColumnFilter,
   GridCellEditor as SelectGridCellEditor,
   announceEdit as announceSelectEdit,
