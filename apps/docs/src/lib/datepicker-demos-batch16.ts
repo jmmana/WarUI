@@ -43,7 +43,7 @@ const fakeTemporal = {
 };
 
 /** Matrix demo for areas whose last features are conformance/test catalogues. */
-function matrix(
+export function matrix(
   title: string,
   checks: Array<[feature: string, expected: string, observe: () => string]>,
 ): Feature {
