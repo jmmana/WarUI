@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarAutocompleteFilterFn,
   WarComboBoxCatalog,
   WarComboBoxClassNames,
   WarComboBoxColumn,
@@ -27,7 +28,7 @@ type NativeElement = HTMLElement & {
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
   filterPredicate?: WarComboBoxPredicate | undefined;
-  maxResults?: number;
+  maxResults?: number | undefined;
   openOnFocus?: boolean;
   toggleLabel?: string;
   multiple?: boolean;
@@ -112,7 +113,7 @@ type NativeElement = HTMLElement & {
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
     Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
-  locale?: string;
+  locale?: string | undefined;
   catalog?: WarComboBoxCatalog | undefined;
   pseudo?: boolean;
   sort?: '' | 'asc' | 'desc' | 'relevance';
@@ -157,6 +158,28 @@ type NativeElement = HTMLElement & {
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
   highlight?: boolean;
+  matchMode?: 'contains' | 'startsWith';
+  ignoreWidth?: boolean;
+  collapseWhitespace?: boolean;
+  noTrimQuery?: boolean;
+  fuzzyThreshold?: number | undefined;
+  fuzzyMaxDistance?: number | undefined;
+  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
+  fieldWeights?: readonly number[] | undefined;
+  sortByScore?: boolean;
+  sortComparer?:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
+    | undefined;
+  filterFn?: WarAutocompleteFilterFn | undefined;
+  normalizer?:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  normalizerPosition?: 'before' | 'after' | undefined;
+  totalMatches?: number;
   virtualScroll?: boolean;
   itemHeight?: number;
   listHeight?: number;
@@ -245,7 +268,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly filterMode = input<WarComboBoxFilterMode>();
   readonly caseSensitive = input<boolean>();
   readonly filterPredicate = input<WarComboBoxPredicate | undefined>();
-  readonly maxResults = input<number>();
+  readonly maxResults = input<number | undefined>();
   readonly openOnFocus = input<boolean>();
   readonly toggleLabel = input<string>();
   readonly multiple = input<boolean>();
@@ -349,7 +372,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly keyBindings = input<
     Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined
   >();
-  readonly locale = input<string>();
+  readonly locale = input<string | undefined>();
   readonly catalog = input<WarComboBoxCatalog | undefined>();
   readonly pseudo = input<boolean>();
   readonly sort = input<'' | 'asc' | 'desc' | 'relevance'>();
@@ -397,6 +420,32 @@ export class WarComboBox implements ControlValueAccessor {
   >();
   readonly debounce = input<number>();
   readonly highlight = input<boolean>();
+  readonly matchMode = input<'contains' | 'startsWith'>();
+  readonly ignoreWidth = input<boolean>();
+  readonly collapseWhitespace = input<boolean>();
+  readonly noTrimQuery = input<boolean>();
+  readonly fuzzyThreshold = input<number | undefined>();
+  readonly fuzzyMaxDistance = input<number | undefined>();
+  readonly searchFields = input<
+    readonly ('label' | 'description' | 'value')[] | undefined
+  >();
+  readonly fieldWeights = input<readonly number[] | undefined>();
+  readonly sortByScore = input<boolean>();
+  readonly sortComparer = input<
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
+    | undefined
+  >();
+  readonly filterFn = input<WarAutocompleteFilterFn | undefined>();
+  readonly normalizer = input<
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined
+  >();
+  readonly normalizerPosition = input<'before' | 'after' | undefined>();
+  readonly totalMatches = input<number>();
   readonly virtualScroll = input<boolean>();
   readonly itemHeight = input<number>();
   readonly listHeight = input<number>();
@@ -736,6 +785,37 @@ export class WarComboBox implements ControlValueAccessor {
       if (debounce !== undefined) control.debounce = debounce;
       const highlight = this.highlight();
       if (highlight !== undefined) control.highlight = highlight;
+      const matchMode = this.matchMode();
+      if (matchMode !== undefined) control.matchMode = matchMode;
+      const ignoreWidth = this.ignoreWidth();
+      if (ignoreWidth !== undefined) control.ignoreWidth = ignoreWidth;
+      const collapseWhitespace = this.collapseWhitespace();
+      if (collapseWhitespace !== undefined)
+        control.collapseWhitespace = collapseWhitespace;
+      const noTrimQuery = this.noTrimQuery();
+      if (noTrimQuery !== undefined) control.noTrimQuery = noTrimQuery;
+      const fuzzyThreshold = this.fuzzyThreshold();
+      if (fuzzyThreshold !== undefined) control.fuzzyThreshold = fuzzyThreshold;
+      const fuzzyMaxDistance = this.fuzzyMaxDistance();
+      if (fuzzyMaxDistance !== undefined)
+        control.fuzzyMaxDistance = fuzzyMaxDistance;
+      const searchFields = this.searchFields();
+      if (searchFields !== undefined) control.searchFields = searchFields;
+      const fieldWeights = this.fieldWeights();
+      if (fieldWeights !== undefined) control.fieldWeights = fieldWeights;
+      const sortByScore = this.sortByScore();
+      if (sortByScore !== undefined) control.sortByScore = sortByScore;
+      const sortComparer = this.sortComparer();
+      if (sortComparer !== undefined) control.sortComparer = sortComparer;
+      const filterFn = this.filterFn();
+      if (filterFn !== undefined) control.filterFn = filterFn;
+      const normalizer = this.normalizer();
+      if (normalizer !== undefined) control.normalizer = normalizer;
+      const normalizerPosition = this.normalizerPosition();
+      if (normalizerPosition !== undefined)
+        control.normalizerPosition = normalizerPosition;
+      const totalMatches = this.totalMatches();
+      if (totalMatches !== undefined) control.totalMatches = totalMatches;
       const virtualScroll = this.virtualScroll();
       if (virtualScroll !== undefined) control.virtualScroll = virtualScroll;
       const itemHeight = this.itemHeight();

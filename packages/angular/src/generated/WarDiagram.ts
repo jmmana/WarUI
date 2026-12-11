@@ -12,6 +12,7 @@ import type {
   DiagramAnimationConfig,
   DiagramConnector,
   DiagramEdgeFields,
+  DiagramLayer,
   DiagramLayoutOptions,
   DiagramMessages,
   DiagramModel,
@@ -34,6 +35,15 @@ type NativeElement = HTMLElement & {
   selectionAnnouncement?: string;
   pointerBubbling?: boolean;
   readOnly?: boolean;
+  activeLayer?: string;
+  nudgeStep?: number;
+  soloLayer?: string | undefined;
+  lockIndicators?: boolean;
+  editPolicy?:
+    ((request: { action: string; id: string }) => boolean) | undefined;
+  dragAxis?: 'both' | 'x' | 'y';
+  selectableTypes?: readonly string[] | undefined;
+  connectorLayer?: 'below' | 'above';
   readOnlyExceptions?: { actions?: string[]; layers?: string[] };
   strictLock?: boolean;
   tooltipEnabled?: boolean;
@@ -143,10 +153,14 @@ type NativeElement = HTMLElement & {
   preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
   showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
   edges?: DiagramConnector[];
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  layers?: readonly DiagramLayer[];
 };
 
 @Component({
@@ -184,6 +198,16 @@ export class WarDiagram {
   readonly selectionAnnouncement = input<string>();
   readonly pointerBubbling = input<boolean>();
   readonly readOnly = input<boolean>();
+  readonly activeLayer = input<string>();
+  readonly nudgeStep = input<number>();
+  readonly soloLayer = input<string | undefined>();
+  readonly lockIndicators = input<boolean>();
+  readonly editPolicy = input<
+    ((request: { action: string; id: string }) => boolean) | undefined
+  >();
+  readonly dragAxis = input<'both' | 'x' | 'y'>();
+  readonly selectableTypes = input<readonly string[] | undefined>();
+  readonly connectorLayer = input<'below' | 'above'>();
   readonly readOnlyExceptions = input<{
     actions?: string[];
     layers?: string[];
@@ -303,10 +327,14 @@ export class WarDiagram {
   readonly preserveLayoutOnUpdate = input<boolean>();
   readonly layout = input<DiagramLayoutOptions>();
   readonly showTypes = input<boolean>();
+  readonly groupPadding = input<number>();
+  readonly showGroupBorder = input<boolean>();
+  readonly collapsedSize = input<{ width: number; height: number }>();
   readonly edges = input<DiagramConnector[]>();
   readonly options = input<Record<string, unknown> | undefined>();
   readonly nodes = input<DiagramNode[]>();
   readonly connectors = input<DiagramConnector[]>();
+  readonly layers = input<readonly DiagramLayer[]>();
   readonly viewportChange = output<
     CustomEvent<{
       previous: DiagramViewportState;
@@ -390,6 +418,23 @@ export class WarDiagram {
         control.pointerBubbling = pointerBubbling;
       const readOnly = this.readOnly();
       if (readOnly !== undefined) control.readOnly = readOnly;
+      const activeLayer = this.activeLayer();
+      if (activeLayer !== undefined) control.activeLayer = activeLayer;
+      const nudgeStep = this.nudgeStep();
+      if (nudgeStep !== undefined) control.nudgeStep = nudgeStep;
+      const soloLayer = this.soloLayer();
+      if (soloLayer !== undefined) control.soloLayer = soloLayer;
+      const lockIndicators = this.lockIndicators();
+      if (lockIndicators !== undefined) control.lockIndicators = lockIndicators;
+      const editPolicy = this.editPolicy();
+      if (editPolicy !== undefined) control.editPolicy = editPolicy;
+      const dragAxis = this.dragAxis();
+      if (dragAxis !== undefined) control.dragAxis = dragAxis;
+      const selectableTypes = this.selectableTypes();
+      if (selectableTypes !== undefined)
+        control.selectableTypes = selectableTypes;
+      const connectorLayer = this.connectorLayer();
+      if (connectorLayer !== undefined) control.connectorLayer = connectorLayer;
       const readOnlyExceptions = this.readOnlyExceptions();
       if (readOnlyExceptions !== undefined)
         control.readOnlyExceptions = readOnlyExceptions;
@@ -619,6 +664,13 @@ export class WarDiagram {
       if (layout !== undefined) control.layout = layout;
       const showTypes = this.showTypes();
       if (showTypes !== undefined) control.showTypes = showTypes;
+      const groupPadding = this.groupPadding();
+      if (groupPadding !== undefined) control.groupPadding = groupPadding;
+      const showGroupBorder = this.showGroupBorder();
+      if (showGroupBorder !== undefined)
+        control.showGroupBorder = showGroupBorder;
+      const collapsedSize = this.collapsedSize();
+      if (collapsedSize !== undefined) control.collapsedSize = collapsedSize;
       const edges = this.edges();
       if (edges !== undefined) control.edges = edges;
       const options = this.options();
@@ -627,6 +679,8 @@ export class WarDiagram {
       if (nodes !== undefined) control.nodes = nodes;
       const connectors = this.connectors();
       if (connectors !== undefined) control.connectors = connectors;
+      const layers = this.layers();
+      if (layers !== undefined) control.layers = layers;
     });
   }
 

@@ -229,6 +229,50 @@ export {
   type DiagramLabelStyle,
   type DiagramNodeLabel,
 } from './labels.js';
+
+export {
+  DEFAULT_DIAGRAM_LAYER,
+  addDiagramLayer,
+  arrangeDiagramOrder,
+  createDiagramLayer,
+  diagramLayersToJson,
+  diagramNodeLayer,
+  diagramNodeOpacity,
+  isDiagramNodeLocked,
+  isDiagramNodeVisible,
+  normalizeDiagramLayers,
+  removeDiagramLayer,
+  renameDiagramLayer,
+  reorderDiagramLayer,
+  sortDiagramNodesByLayer,
+  updateDiagramLayer,
+  type DiagramArrange,
+  type DiagramLayer,
+} from './layers.js';
+export {
+  DIAGRAM_GROUP_HEADER,
+  DIAGRAM_GROUP_PADDING,
+  DIAGRAM_COLLAPSED_SIZE,
+  getDiagramChildren,
+  getDiagramDescendants,
+  getDiagramParent,
+  layoutDiagramGroups,
+  validateDiagramParent,
+  type DiagramGroupIssue,
+  type DiagramGroupLayout,
+  type DiagramGroupOptions,
+} from './groups.js';
+export {
+  DIAGRAM_MAX_EXPORT_PIXELS,
+  DiagramExportError,
+  escapeDiagramXml,
+  namespaceDiagramSvgIds,
+  readDiagramPngDpi,
+  resolveDiagramRasterSize,
+  setDiagramPngDpi,
+  type DiagramRasterOptions,
+  type DiagramRasterSize,
+} from './export.js';
 export * from './animation.js';
 export * from './i18n.js';
 export * from './label-text.js';

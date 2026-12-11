@@ -29,9 +29,24 @@ export const extraPickerStyles = css`
   .ends [aria-pressed='true'] {
     outline: 2px solid currentColor;
   }
-  [part='popup'][data-modal] {
+  [part='popup'][data-modal],
+  [part='popup'][data-backdrop] {
     box-shadow: 0 0 0 100vmax
       color-mix(in srgb, var(--war-color-on-surface) 40%, transparent);
+  }
+  [part='arrow'] {
+    position: absolute;
+    inline-size: var(--_arrow-size, 8px);
+    block-size: var(--_arrow-size, 8px);
+    background: inherit;
+    border: inherit;
+    rotate: 45deg;
+  }
+  [part='popup'][data-placement^='bottom'] > [part='arrow'] {
+    inset-block-start: calc(var(--_arrow-size, 8px) / -2);
+  }
+  [part='popup'][data-placement^='top'] > [part='arrow'] {
+    inset-block-end: calc(var(--_arrow-size, 8px) / -2);
   }
   @media (prefers-reduced-motion: no-preference) {
     [part='popup'][data-animation] {

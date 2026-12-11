@@ -30,6 +30,11 @@ import {
   type ResolvedWarCalendarOptions,
   type WarCalendarOptions,
 } from './options.js';
+import { annotateGrid } from './a11y.js';
+import { extraInputs } from './extra-options.js';
+import { Editor, type EditorEventMap, type EditorTarget } from './editor.js';
+import { Interactions, type InteractionEventMap } from './interactions.js';
+import type { SelectionRange } from './extra-options.js';
 import { normalizeBreakpoints, pickBreakpoint, type Breakpoint } from './breakpoints.js';
 import { parseLength } from './length.js';
 import {
@@ -67,6 +72,12 @@ import {
 import { measureLaneLimit, refitMonthOverflow, type EventViewOptions } from './event-render.js';
 import {
   buildView,
+  mountSlotLanes,
+  slotWindow,
+  stepDays,
+  unmountSlotLanes,
+  viewDays,
+  type DayLayout,
   isTimeGrid,
   isoDate,
   monthRange,
@@ -77,6 +88,16 @@ import {
 export type { EventApi, EventInput, EventSourceInput };
 export { registerSourceAdapter, unregisterSourceAdapter } from './events.js';
 export type {
+  BusinessOverride,
+  BusinessRange,
+  EditChange,
+  EditorContext,
+  EditorField,
+  SelectionRange,
+  SlotContext,
+} from './extra-options.js';
+export type { EditorTarget } from './editor.js';
+export type {
   RegionContent,
   RegionName,
   RegionRenderContext,
@@ -85,7 +106,7 @@ export type {
   WarCalendarOptions,
 };
 
-export interface WarCalendarEventMap {
+export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap {
   regionvisibilitychange: { region: RegionName; visible: boolean };
   error: { region?: RegionName; event?: string; error: unknown };
   resize: {
@@ -248,6 +269,9 @@ export class WarCalendar {
   private passes = 0;
   private lastSize: { width: number; height: number } | undefined;
   private geometry: SlotGeometry;
+  private readonly interactions: Interactions;
+  private appliedTokens: string[] = [];
+  private readonly editor: Editor;
   private pendingScroll: (() => void) | undefined;
   private queuedScroll: (() => void) | undefined;
   private readonly warned = new Set<string>();
@@ -322,10 +346,54 @@ export class WarCalendar {
     el: HTMLElement | string | null | undefined,
     options: WarCalendarOptions = {},
   ) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
     this.el = resolveTarget(el);
     this.baseInput = sanitizeOptions(options as Record<string, unknown>, warn);
     this.resolved = DEFAULT_OPTIONS;
     this.geometry = { slotMinutes: 30, slotHeight: 24 };
+    this.interactions = new Interactions({
+      get root() {
+        return self.root;
+      },
+      options: () => this.resolved,
+      rtl: () => this.direction() === 'rtl',
+      view: () => this.resolved.view,
+      slotMinutes: () => this.geometry.slotMinutes,
+      slotHeight: () => this.geometry.slotHeight,
+      slotWindow: () => slotWindow(this.resolved, this.resolved.slotMinutes),
+      getEvent: (id) => this.getEventById(id),
+      getEvents: () => this.getEvents(),
+      updateEvent: (id, patch) => this.updateEvent(id, patch),
+      addEvent: (input) => this.addEvent(input),
+      fire: (type, detail) =>
+        !(this.emitter as unknown as Emitter<InteractionEventMap>).emit(type, detail).cancelled,
+      announce: (text) => {
+        if (this.live) this.live.textContent = text;
+      },
+      goTo: (date) => this.goTo(date),
+      step: (delta) => (delta > 0 ? this.next() : this.prev()),
+      edit: (target) => {
+        this.editor.open(target);
+      },
+    });
+    this.editor = new Editor({
+      get root() {
+        return self.root;
+      },
+      options: () => this.resolved,
+      defaultDuration: () => this.resolved.defaultTimedEventDuration as number,
+      getEvent: (id) => this.getEventById(id),
+      addEvent: (input) => this.addEvent(input),
+      updateEvent: (id, patch) => this.updateEvent(id, patch),
+      removeEvent: (id) => this.removeEvent(id),
+      fire: (type, detail) =>
+        !(this.emitter as unknown as Emitter<EditorEventMap>).emit(type, detail).cancelled,
+      announce: (text) => {
+        if (this.live) this.live.textContent = text;
+      },
+      pushUndo: (revert) => this.interactions.pushUndo(revert),
+    });
     this.recompute();
     this.committed = this.resolved;
     this.id = nextInstanceId(this.resolved.idPrefix);
@@ -404,6 +472,7 @@ export class WarCalendar {
     root.style.setProperty('box-sizing', 'border-box');
     root.style.setProperty('position', 'relative');
     this.root = root;
+    this.interactions.attach(root);
     if (this.resolved.visibilityStrategy === 'measure-then-show') {
       root.style.setProperty('visibility', 'hidden');
     }
@@ -532,6 +601,9 @@ export class WarCalendar {
     this.sizeFrame = undefined;
     this.scrollFrame = undefined;
     this.debug = undefined;
+    this.interactions.detach();
+    this.editor.dispose();
+    this.root?.querySelectorAll<HTMLElement>('.war-calendar__grid').forEach(unmountSlotLanes);
     this.root?.remove();
     this.root = undefined;
     this.live = undefined;
@@ -730,7 +802,8 @@ export class WarCalendar {
   focusDate(date: Date): void {
     if (!this.alive()) return;
     const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    this.focusIso = isoDate(day);
+    const target = isoDate(day);
+    this.focusIso = target;
     if (
       this.resolved.view === 'month' &&
       isoDate(day).slice(0, 7) !== isoDate(this.viewDate).slice(0, 7)
@@ -740,7 +813,7 @@ export class WarCalendar {
     const find = () =>
       this.entries
         .get('body')
-        ?.element?.querySelector<HTMLElement>(`[data-date="${this.focusIso}"]`);
+        ?.element?.querySelector<HTMLElement>(`[data-date="${target}"]`);
     if (!find()) this.refresh();
     const cell = find();
     if (cell) cell.focus();
@@ -748,19 +821,44 @@ export class WarCalendar {
 
   goTo(date: Date): void {
     if (!this.alive()) return;
-    this.viewDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    this.viewDate = this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
     this.flush();
+  }
+
+  /** Layout of the time-grid day columns for the current options. */
+  private dayLayout(): DayLayout {
+    return { dayCount: this.resolved.dayCount, hiddenDays: effectiveHidden(this.resolved.hiddenDays, this.resolved.weekendsVisible, this.resolved.weekendDays) };
+  }
+
+  private stepDays(): number | undefined {
+    return stepDays(this.resolved.view, this.dayLayout(), this.resolved.dateIncrement);
+  }
+
+  /** Keeps navigation inside `validRange`. */
+  private clampToValid(date: Date): Date {
+    const range = this.resolved.validRange;
+    if (!range) return date;
+    const parse = (value: string | Date | undefined): Date | null => {
+      if (value === undefined) return null;
+      const d = value instanceof Date ? value : new Date(`${value}T00:00:00`);
+      return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    };
+    const start = parse(range.start);
+    const end = parse(range.end);
+    if (start && date < start) return start;
+    if (end && date >= end) return new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+    return date;
   }
 
   next(): void {
     if (!this.alive()) return;
-    this.viewDate = shiftDate(this.viewDate, this.resolved.view, 1);
+    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, 1, this.stepDays()));
     this.flush();
   }
 
   prev(): void {
     if (!this.alive()) return;
-    this.viewDate = shiftDate(this.viewDate, this.resolved.view, -1);
+    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, -1, this.stepDays()));
     this.flush();
   }
 
@@ -1363,6 +1461,8 @@ export class WarCalendar {
         o.nowIndicator,
         o.autoContrastText,
         this.focusIso,
+        ...extraInputs(o),
+        o.compact === 'auto' ? this.activeBreakpoint : null,
       );
     }
     return inputs;
@@ -1388,6 +1488,7 @@ export class WarCalendar {
     this.geometry = {
       slotMinutes: this.resolved.slotMinutes,
       slotHeight: Math.round(this.resolved.slotHeight * DENSITY_SCALE[this.resolved.density]),
+      origin: slotWindow(this.resolved, this.resolved.slotMinutes).min,
     };
 
     for (const region of REGIONS) {
@@ -1419,6 +1520,7 @@ export class WarCalendar {
           const name = region.charAt(0).toUpperCase() + region.slice(1);
           lost = { announcement: element ? undefined : `${name} region hidden` };
         }
+        before.querySelectorAll<HTMLElement>('.war-calendar__grid').forEach(unmountSlotLanes);
         before.remove();
       }
       if (element) {
@@ -1439,6 +1541,10 @@ export class WarCalendar {
     });
 
     if (bodyRebuilt) {
+      this.entries
+        .get('body')
+        ?.element?.querySelectorAll<HTMLElement>('.war-calendar__grid')
+        .forEach((grid) => mountSlotLanes(grid, this.resolved));
       const first = snapshot === undefined;
       this.pendingScroll = () => {
         this.restoreScroll(first ? undefined : snapshot);
@@ -1455,11 +1561,43 @@ export class WarCalendar {
     for (const change of changes) this.emit('regionvisibilitychange', change);
     if (this.viewKey !== undefined && this.viewKey !== key) {
       this.emit('viewchange', { view: view, date: new Date(this.viewDate) });
+      if (this.live) this.live.textContent = this.title();
     }
     this.viewKey = key;
-    if (bodyRebuilt) this.refitEvents();
+    if (bodyRebuilt) {
+      this.refitEvents();
+      annotateGrid(root, undefined);
+      this.interactions.refresh();
+    }
     this.emitDatesSet();
     this.scheduleMidnight();
+  }
+
+  /** Selects a date or time range and emits `select`. */
+  select(start: Date, end: Date, allDay = false): boolean {
+    return this.alive() ? this.interactions.select(start, end, allDay) : false;
+  }
+
+  unselect(): void {
+    if (this.alive()) this.interactions.unselect();
+  }
+
+  getSelection(): SelectionRange | null {
+    return this.interactions.getSelection();
+  }
+
+  /** Opens the editor for an existing event (`{ id }`, details or edit mode) or a new one (`{ start }`). */
+  openEditor(target: EditorTarget): boolean {
+    return this.alive() ? this.editor.open(target) : false;
+  }
+
+  closeEditor(): void {
+    if (this.alive()) this.editor.close();
+  }
+
+  /** Reverts the most recent drag, resize or keyboard move. */
+  undoEdit(): boolean {
+    return this.alive() ? this.interactions.undo() : false;
   }
 
   /** Re-measures the month cells and re-applies the `'auto'` event limit. */
@@ -1492,8 +1630,10 @@ export class WarCalendar {
     if (view === 'day') {
       return { start: new Date(d.getFullYear(), d.getMonth(), d.getDate()), end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) };
     }
-    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
-    return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7) };
+    const days = viewDays(d, 'week', this.dayLayout());
+    const first = days[0] as Date;
+    const last = days[days.length - 1] as Date;
+    return { start: first, end: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1) };
   }
 
   /** Pushes event options into the store when they changed. */
@@ -1571,6 +1711,7 @@ export class WarCalendar {
       onEventClick: (event, element) => {
         o.eventClick?.(event, element);
         this.emit('eventclick', { event, element });
+        if (o.editor) this.editor.open({ id: event.id });
       },
       collision: o.eventCollision,
       maxColumns: o.maxEventColumns,
@@ -1578,6 +1719,9 @@ export class WarCalendar {
       allDaySlot: o.allDaySlot,
       allDayMaxRows: o.allDayMaxRows,
       nowIndicator: o.nowIndicator,
+      nowIndicatorContent: o.nowIndicatorContent,
+      eventClassNames: o.eventClassNames,
+      eventStyle: o.eventStyle,
       now: new Date(),
       locale: undefined,
     };
@@ -1651,6 +1795,11 @@ export class WarCalendar {
       if (o.themeClass) root.classList.add(o.themeClass);
       this.themeClass = o.themeClass;
     }
+    root.dataset.theme = o.theme;
+    root.style.setProperty('color-scheme', o.theme === 'dark' ? 'dark' : o.theme === 'light' ? 'light' : 'light dark');
+    for (const name of this.appliedTokens) if (!(name in o.tokens)) root.style.removeProperty(`--war-cal-${name}`);
+    for (const [name, value] of Object.entries(o.tokens)) root.style.setProperty(`--war-cal-${name}`, value);
+    this.appliedTokens = Object.keys(o.tokens);
     root.style.setProperty('background', 'var(--war-cal-body-bg, Canvas)');
     root.style.setProperty('color', 'var(--war-cal-fg, CanvasText)');
     root.style.setProperty('border-radius', 'var(--war-cal-radius, 0)');
@@ -1778,7 +1927,7 @@ export class WarCalendar {
   }
 
   private title(): string {
-    return viewTitle(this.resolved.view, this.viewDate, this.localeTag());
+    return viewTitle(this.resolved.view, this.viewDate, this.localeTag(), this.dayLayout());
   }
 
   private defaultTitle(doc: Document): HTMLElement {
@@ -1803,7 +1952,7 @@ export class WarCalendar {
     return {
       firstDay,
       locale: this.localeTag(),
-      headerFormat: o.dayHeaderFormat,
+      headerFormat: typeof o.dayHeaderFormat === 'string' ? o.dayHeaderFormat : 'short',
       showAdjacent: o.showAdjacentDays,
       dimmed: o.adjacentDaysStyle === 'dimmed',
       weekendDays: o.weekendDays,
@@ -1840,6 +1989,14 @@ export class WarCalendar {
       title: this.title(),
       id: this.id,
       eventView: this.eventView(),
+      extra: {
+        options: this.resolved,
+        compact: this.resolved.compact === 'auto' ? this.activeBreakpoint === 'xs' : this.resolved.compact,
+        onNavLink: (date) => {
+          this.viewDate = date;
+          this.setView('day');
+        },
+      },
     });
   }
 
@@ -1850,10 +2007,27 @@ export class WarCalendar {
     return cell && cell.closest('.war-calendar__grid') ? cell : null;
   }
 
+  /** Emits `dateclick` for a time-grid slot; the date carries the slot's start time. */
+  private emitSlotClick(event: MouseEvent | KeyboardEvent): boolean {
+    const slot = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__slot[data-date]');
+    const iso = slot?.dataset.date;
+    if (!slot || !iso || slot.dataset.disabled !== undefined) return false;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    const minutes = Number(slot.dataset.minutes ?? 0);
+    this.emit('dateclick', {
+      date: new Date(y, m - 1, d, Math.floor(minutes / 60), minutes % 60),
+      iso,
+      adjacent: false,
+      originalEvent: event,
+    });
+    return true;
+  }
+
   private readonly onBodyClick = (event: MouseEvent): void => {
+    if (this.emitSlotClick(event)) return;
     const cell = this.cellOf(event);
     const iso = cell?.dataset.date;
-    if (!cell || !iso) return;
+    if (!cell || !iso || cell.dataset.disabled !== undefined) return;
     const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
     this.emit('dateclick', {
       date: new Date(y, m - 1, d),
@@ -1879,6 +2053,7 @@ export class WarCalendar {
 
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
+    if ((event.key === 'Enter' || event.key === ' ') && this.emitSlotClick(event)) return;
     const cell = this.cellOf(event);
     const iso = cell?.dataset.date;
     if (!cell || !iso) return;

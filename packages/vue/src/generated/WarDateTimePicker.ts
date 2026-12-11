@@ -310,6 +310,29 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
@@ -993,6 +1016,55 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<'fade' | 'scale' | 'slide' | undefined>,
     },
     modalPopup: { type: null as unknown as PropType<boolean | undefined> },
+    weekStrip: { type: null as unknown as PropType<boolean | undefined> },
+    focusRingWidth: { type: null as unknown as PropType<number | undefined> },
+    focusRingOffset: { type: null as unknown as PropType<number | undefined> },
+    highContrast: { type: null as unknown as PropType<boolean | undefined> },
+    directionSource: {
+      type: null as unknown as PropType<'dom' | 'locale' | undefined>,
+    },
+    observeDirection: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    bidiIsolation: { type: null as unknown as PropType<boolean | undefined> },
+    inputDir: {
+      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
+    },
+    comparison: { type: null as unknown as PropType<boolean | undefined> },
+    comparisonMode: {
+      type: null as unknown as PropType<
+        'previousPeriod' | 'previousYear' | 'custom' | undefined
+      >,
+    },
+    comparisonAlign: {
+      type: null as unknown as PropType<'date' | 'weekday' | undefined>,
+    },
+    comparisonValue: {
+      type: null as unknown as PropType<
+        { start: string; end: string } | undefined
+      >,
+    },
+    comparisonLabel: { type: null as unknown as PropType<string | undefined> },
+    comparisonInputLayout: {
+      type: null as unknown as PropType<
+        'inline' | 'stacked' | 'hidden' | undefined
+      >,
+    },
+    comparisonSeparator: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    backdrop: { type: null as unknown as PropType<boolean | undefined> },
+    closeOnBackdropClick: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    zIndex: { type: null as unknown as PropType<number | undefined> },
+    showArrow: { type: null as unknown as PropType<boolean | undefined> },
+    arrowSize: { type: null as unknown as PropType<number | undefined> },
+    maxPopupHeight: { type: null as unknown as PropType<number | undefined> },
+    positionTarget: { type: null as unknown as PropType<string | undefined> },
+    resizeBehavior: {
+      type: null as unknown as PropType<'reposition' | 'close' | undefined>,
+    },
     reversePolicy: {
       type: null as unknown as PropType<
         WarDateTimePickerReversePolicy | undefined
@@ -1678,6 +1750,45 @@ export const WarDateTimePicker = defineComponent({
         if (props.popupAnimation !== undefined)
           node.popupAnimation = props.popupAnimation;
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
+        if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
+        if (props.focusRingWidth !== undefined)
+          node.focusRingWidth = props.focusRingWidth;
+        if (props.focusRingOffset !== undefined)
+          node.focusRingOffset = props.focusRingOffset;
+        if (props.highContrast !== undefined)
+          node.highContrast = props.highContrast;
+        if (props.directionSource !== undefined)
+          node.directionSource = props.directionSource;
+        if (props.observeDirection !== undefined)
+          node.observeDirection = props.observeDirection;
+        if (props.bidiIsolation !== undefined)
+          node.bidiIsolation = props.bidiIsolation;
+        if (props.inputDir !== undefined) node.inputDir = props.inputDir;
+        if (props.comparison !== undefined) node.comparison = props.comparison;
+        if (props.comparisonMode !== undefined)
+          node.comparisonMode = props.comparisonMode;
+        if (props.comparisonAlign !== undefined)
+          node.comparisonAlign = props.comparisonAlign;
+        if (props.comparisonValue !== undefined)
+          node.comparisonValue = props.comparisonValue;
+        if (props.comparisonLabel !== undefined)
+          node.comparisonLabel = props.comparisonLabel;
+        if (props.comparisonInputLayout !== undefined)
+          node.comparisonInputLayout = props.comparisonInputLayout;
+        if (props.comparisonSeparator !== undefined)
+          node.comparisonSeparator = props.comparisonSeparator;
+        if (props.backdrop !== undefined) node.backdrop = props.backdrop;
+        if (props.closeOnBackdropClick !== undefined)
+          node.closeOnBackdropClick = props.closeOnBackdropClick;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.showArrow !== undefined) node.showArrow = props.showArrow;
+        if (props.arrowSize !== undefined) node.arrowSize = props.arrowSize;
+        if (props.maxPopupHeight !== undefined)
+          node.maxPopupHeight = props.maxPopupHeight;
+        if (props.positionTarget !== undefined)
+          node.positionTarget = props.positionTarget;
+        if (props.resizeBehavior !== undefined)
+          node.resizeBehavior = props.resizeBehavior;
         if (props.reversePolicy !== undefined)
           node.reversePolicy = props.reversePolicy;
         if (props.showRangeEnds !== undefined)
