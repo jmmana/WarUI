@@ -67,6 +67,9 @@ type NativeElement = HTMLElement & {
   layoutMode?: WarWordCloudLayoutMode;
   seed?: number;
   palette?: WarWordCloudPalette;
+  enforceContrast?: boolean;
+  minContrastRatio?: number;
+  contrastBackground?: string;
   colorFn?: ((word: WarWordCloudWord, index: number) => string) | undefined;
   wordDecorator?: ((word: WarWordCloudWord) => string) | undefined;
   showDelta?: boolean;
@@ -172,6 +175,9 @@ export const WarWordCloud = defineComponent({
     layoutMode: { type: null as unknown as PropType<WarWordCloudLayoutMode> },
     seed: Number,
     palette: { type: null as unknown as PropType<WarWordCloudPalette> },
+    enforceContrast: { type: Boolean, default: undefined },
+    minContrastRatio: Number,
+    contrastBackground: String,
     colorFn: {
       type: null as unknown as PropType<
         ((word: WarWordCloudWord, index: number) => string) | undefined
@@ -342,6 +348,12 @@ export const WarWordCloud = defineComponent({
         if (props.layoutMode !== undefined) node.layoutMode = props.layoutMode;
         if (props.seed !== undefined) node.seed = props.seed;
         if (props.palette !== undefined) node.palette = props.palette;
+        if (props.enforceContrast !== undefined)
+          node.enforceContrast = props.enforceContrast;
+        if (props.minContrastRatio !== undefined)
+          node.minContrastRatio = props.minContrastRatio;
+        if (props.contrastBackground !== undefined)
+          node.contrastBackground = props.contrastBackground;
         if (props.colorFn !== undefined) node.colorFn = props.colorFn;
         if (props.wordDecorator !== undefined)
           node.wordDecorator = props.wordDecorator;

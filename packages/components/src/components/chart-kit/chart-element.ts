@@ -1205,6 +1205,11 @@ export abstract class WarChartElement extends WarElement {
     return { width: Math.round(width), height: this.height };
   }
 
+  /** True when there is nothing to draw; the empty state is shown instead. */
+  protected hasNoData(): boolean {
+    return !this.marks.some((m) => Number.isFinite(m.value));
+  }
+
   override render() {
     const text = this.text;
     const state =
@@ -1212,7 +1217,7 @@ export abstract class WarChartElement extends WarElement {
         ? 'loading'
         : this.error || this.failure || this.sourceState === 'error'
           ? 'error'
-          : !this.marks.some((m) => Number.isFinite(m.value))
+          : this.hasNoData()
             ? 'empty'
             : '';
     const box = this.plotBox();

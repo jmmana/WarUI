@@ -21,6 +21,7 @@ import type {
 import {
   binGrid,
   cluster,
+  coarsen,
   combineValues,
   correlationGrid,
   densityGrid,
@@ -33,6 +34,16 @@ import {
   type WarHeatmapLinkage,
   type WarHeatmapMerge,
 } from './heatmap-data.js';
+import {
+  loadHeatmapModule,
+  loadedHeatmapModules,
+  type HeatmapModuleName,
+} from './heatmap-modules.js';
+import { THEME_OPTIONS, parseTheme, serializeTheme } from './heatmap-theme.js';
+import type { CrunchJob, CrunchTask } from './heatmap-crunch.js';
+import type { TileLoader, TileManager } from './heatmap-tiles.js';
+/** Loads one tile of a tiled heatmap. */
+export type WarHeatmapTileLoader = TileLoader;
 
 export type WarHeatmapVariant =
   | 'matrix'
@@ -211,7 +222,41 @@ export class WarHeatmap extends WarChartElement {
     summary: { type: Boolean },
     detail_: { state: true },
     overrides: { state: true },
+    calendarSystem: { type: String, attribute: 'calendar-system' },
+    tileLoader: { attribute: false },
+    tileSize: { type: Number, attribute: 'tile-size' },
+    renderer: { type: String },
+    autoThreshold: { type: Number, attribute: 'auto-threshold' },
+    tooltipTemplate: { attribute: false },
+    refinementSteps: { type: Number, attribute: 'refinement-steps' },
+    refineDelay: { type: Number, attribute: 'refine-delay' },
+    worker: { type: Boolean },
+    refineStep: { state: true },
   };
+
+  /** Calendar for month and week labels (`islamic`, `persian`, `buddhist`, `japanese`); dates stay absolute. */
+  declare calendarSystem: string;
+  /** Loads the values of a tile; only tiles near the viewport are requested. `rows` and `columns` give the extent. */
+  declare tileLoader: WarHeatmapTileLoader | undefined;
+  declare tileSize: number;
+  /** `svg`, `canvas` or `auto` (canvas above `autoThreshold` cells). Canvas paints rectangular cells. */
+  declare renderer: 'auto' | 'svg' | 'canvas';
+  declare autoThreshold: number;
+  /** Custom tooltip content from `{ row, column, value, text }`. */
+  declare tooltipTemplate:
+    | ((context: {
+        row: string;
+        column: string;
+        value: number | null;
+        text: string;
+      }) => unknown)
+    | undefined;
+  /** Number of refinement steps; 0 draws the full picture at once. */
+  declare refinementSteps: number;
+  declare refineDelay: number;
+  /** Run `runJob()` in a worker. */
+  declare worker: boolean;
+  declare private refineStep: number;
 
   declare variant: WarHeatmapVariant;
   declare rows: string[] | undefined;
@@ -329,11 +374,37 @@ export class WarHeatmap extends WarChartElement {
   private brushing = '';
   private dragged = '';
   private visibleCells = 0;
+  private useCanvas = false;
+  private paint: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    fill: string;
+    opacity: number;
+  }[] = [];
+  private paintBox = { x: 0, y: 0, width: 0, height: 0 };
+  private colorCache = new Map<string, string>();
+  private tiles?: TileManager;
+  private tileMatrix: (number | null)[][] = [];
+  private tileRange = '';
+  private tileFlush?: ReturnType<typeof setTimeout>;
+  private refineTimer?: ReturnType<typeof setTimeout>;
+  private job?: CrunchJob;
   private cost = 0;
 
   constructor() {
     super();
     this.variant = 'matrix';
+    this.calendarSystem = '';
+    this.tileLoader = undefined;
+    this.tileSize = 16;
+    this.renderer = 'svg';
+    this.autoThreshold = 2000;
+    this.refinementSteps = 0;
+    this.refineDelay = 120;
+    this.worker = false;
+    this.refineStep = 0;
     this.xField = 'x';
     this.yField = 'y';
     this.secondaryField = '';
@@ -424,6 +495,7 @@ export class WarHeatmap extends WarChartElement {
         weekStart: this.weekStart,
         locale: this.resolvedLocale,
         hour12: this.hour12,
+        calendar: this.calendarSystem,
         combine: this.combine,
       });
     if (v === 'correlation') return correlationGrid(records);
@@ -530,6 +602,8 @@ export class WarHeatmap extends WarChartElement {
       this.leaves = tree.order;
       g = rows(tree.order);
     }
+    if (this.refinementSteps > 0 && this.refineStep < this.refinementSteps)
+      g = coarsen(g, 2 ** (this.refinementSteps - this.refineStep));
     return g;
   }
 
@@ -934,6 +1008,16 @@ export class WarHeatmap extends WarChartElement {
   }
 
   protected override tooltipContent(mark: WarChartMark): unknown {
+    if (this.tooltipTemplate) {
+      const cell = this.cells.get(mark.key);
+      if (cell)
+        return this.tooltipTemplate({
+          row: this.grid.rows[cell.row]!,
+          column: this.grid.columns[cell.column]!,
+          value: cell.value,
+          text: this.describe(mark),
+        });
+    }
     return this.tooltipFormat ? this.tooltipFormat(mark) : this.describe(mark);
   }
 
@@ -955,6 +1039,307 @@ export class WarHeatmap extends WarChartElement {
     const table = this.renderRoot.querySelector('svg');
     table?.setAttribute('role', 'group');
     table?.setAttribute('aria-roledescription', 'heat map grid');
+    this.paintCanvas();
+    if (changed.has('tileLoader') || changed.has('tileSize'))
+      void this.startTiles();
+    if (
+      this.refinementSteps > 0 &&
+      ['data', 'rows', 'columns', 'variant', 'refinementSteps', 'cluster'].some(
+        (key) => changed.has(key),
+      )
+    )
+      this.restartRefinement();
+    if (this.refinementSteps === 0 && this.refineStep !== 0)
+      this.refineStep = 0;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this.refineTimer);
+    clearTimeout(this.tileFlush);
+    this.tileFlush = undefined;
+    this.tiles?.destroy();
+    this.job?.cancel();
+  }
+
+  protected override hasNoData(): boolean {
+    // Tiles arrive later: the empty grid is drawn so the visible range can be requested.
+    return this.tileLoader ? false : super.hasNoData();
+  }
+
+  /** Which backend drew the last picture. */
+  getRenderer(): 'svg' | 'canvas' {
+    return this.useCanvas ? 'canvas' : 'svg';
+  }
+
+  private cssColor(value: string): string {
+    let found = this.colorCache.get(value);
+    if (found) return found;
+    const probe = this.ownerDocument.createElement('span');
+    probe.style.setProperty('color', value);
+    this.renderRoot.append(probe);
+    found = getComputedStyle(probe).color || 'transparent';
+    probe.remove();
+    this.colorCache.set(value, found);
+    return found;
+  }
+
+  /** Paints the cell fills of the canvas backend under the interactive SVG layer. */
+  private paintCanvas(): void {
+    const plot = this.renderRoot.querySelector<HTMLElement>('.plot');
+    let canvas = this.renderRoot.querySelector<HTMLCanvasElement>(
+      'canvas[part="paint"]',
+    );
+    if (!this.useCanvas || !plot) {
+      canvas?.remove();
+      return;
+    }
+    const svgNode = plot.querySelector('svg');
+    if (!svgNode) return;
+    if (!canvas) {
+      canvas = this.ownerDocument.createElement('canvas');
+      canvas.setAttribute('part', 'paint');
+      canvas.setAttribute('aria-hidden', 'true');
+      plot.prepend(canvas);
+    }
+    const ratio = this.ownerDocument.defaultView?.devicePixelRatio || 1;
+    const box = svgNode.getBoundingClientRect();
+    const host = plot.getBoundingClientRect();
+    const width = Number(svgNode.getAttribute('width')) || box.width;
+    const height = Number(svgNode.getAttribute('height')) || box.height;
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    canvas.style.setProperty('position', 'absolute');
+    canvas.style.setProperty('pointer-events', 'none');
+    canvas.style.setProperty('inset-block-start', `${box.top - host.top}px`);
+    canvas.style.setProperty('inset-inline-start', `${box.left - host.left}px`);
+    canvas.style.setProperty('inline-size', `${width}px`);
+    canvas.style.setProperty('block-size', `${height}px`);
+    const context = canvas.getContext?.('2d');
+    if (!context) return;
+    context.scale(ratio, ratio);
+    const clip = this.paintBox;
+    context.save();
+    context.beginPath();
+    context.rect(clip.x, clip.y, clip.width, clip.height);
+    context.clip();
+    for (const cell of this.paint) {
+      context.globalAlpha = cell.opacity;
+      context.fillStyle = this.cssColor(cell.fill);
+      context.beginPath();
+      if (this.radius > 0 && context.roundRect)
+        context.roundRect(cell.x, cell.y, cell.width, cell.height, this.radius);
+      else context.rect(cell.x, cell.y, cell.width, cell.height);
+      context.fill();
+    }
+    context.restore();
+  }
+
+  override toSVG(): string {
+    const node = this.renderRoot.querySelector('svg');
+    const canvas = this.renderRoot.querySelector<HTMLCanvasElement>(
+      'canvas[part="paint"]',
+    );
+    if (!node || !canvas || !this.useCanvas) return super.toSVG();
+    // The canvas layer is part of the picture: embed it as an image while exporting.
+    const image = this.ownerDocument.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'image',
+    );
+    image.setAttribute('href', canvas.toDataURL?.('image/png') ?? '');
+    image.setAttribute('width', node.getAttribute('width') ?? '');
+    image.setAttribute('height', node.getAttribute('height') ?? '');
+    node.prepend(image);
+    try {
+      return super.toSVG();
+    } finally {
+      image.remove();
+    }
+  }
+
+  private restartRefinement(): void {
+    clearTimeout(this.refineTimer);
+    this.refineStep = 0;
+    const step = () => {
+      this.refineTimer = setTimeout(() => {
+        this.refineStep++;
+        if (this.refineStep >= this.refinementSteps) {
+          this.say('Heat map complete');
+          this.emit('refined', { steps: this.refinementSteps });
+        } else step();
+      }, this.refineDelay);
+    };
+    step();
+  }
+
+  private async startTiles(): Promise<void> {
+    this.tiles?.destroy();
+    this.tiles = undefined;
+    this.tileRange = '';
+    if (!this.tileLoader) return;
+    const { TileManager: Manager } =
+      await loadHeatmapModule<typeof import('./heatmap-tiles.js')>('tiles');
+    const rows = this.rows ?? [];
+    const columns = this.columns ?? [];
+    this.tileMatrix = rows.map(() => columns.map(() => null));
+    this.tiles = new Manager(
+      this.tileLoader,
+      Math.max(1, this.tileSize),
+      { rows: rows.length, columns: columns.length },
+      {
+        loaded: (tile, values) => {
+          values.forEach((line, r) =>
+            line.forEach((value, c) => {
+              const target = this.tileMatrix[tile.row0 + r];
+              if (target) target[tile.column0 + c] = value;
+            }),
+          );
+          // One update per frame, however many tiles arrive together.
+          if (!this.tileFlush)
+            this.tileFlush = setTimeout(() => {
+              this.tileFlush = undefined;
+              this.data = this.tileMatrix.map((line) => [...line]);
+            }, 16);
+          this.emit('tile-loaded', { row0: tile.row0, column0: tile.column0 });
+        },
+        failed: (tile, error) =>
+          this.emit('tile-failed', {
+            row0: tile.row0,
+            column0: tile.column0,
+            message: String(error),
+          }),
+        change: (counts) => {
+          this.say(
+            counts.failed
+              ? `${counts.failed} tiles failed to load`
+              : counts.loading
+                ? `Loading ${counts.loading} tiles`
+                : 'All visible tiles loaded',
+          );
+        },
+      },
+    );
+    this.data = this.tileMatrix.map((line) => [...line]);
+    this.requestUpdate();
+  }
+
+  private watchTiles(rows: [number, number], columns: [number, number]): void {
+    const key = `${rows.join(',')}|${columns.join(',')}`;
+    if (key === this.tileRange) return;
+    this.tileRange = key;
+    queueMicrotask(() => this.tiles?.view(rows, columns));
+  }
+
+  /** Tries the tiles that failed again. */
+  retryTiles(): void {
+    this.tiles?.retryFailed();
+  }
+
+  /** Counts of tiles that are loading, loaded or failed. */
+  getTileStatus(): { loading: number; loaded: number; failed: number } {
+    return this.tiles?.counts() ?? { loading: 0, loaded: 0, failed: 0 };
+  }
+
+  /** Runs a heavy bin or aggregate job in a worker (when `worker` is set) and shows the result. */
+  async runJob(task: CrunchTask): Promise<{ inWorker: boolean }> {
+    this.job?.cancel();
+    const { runCrunch } =
+      await loadHeatmapModule<typeof import('./heatmap-crunch.js')>('crunch');
+    const job = runCrunch(task, {
+      worker: this.worker,
+      onProgress: (fraction) => this.emit('progress', { fraction }),
+    });
+    this.job = job;
+    try {
+      const result = await job.promise;
+      this.rows = result.grid.map((_, i) => `y${i + 1}`);
+      this.columns = (result.grid[0] ?? []).map((_, i) => `x${i + 1}`);
+      this.data = result.grid;
+      this.say('Job finished');
+      return { inWorker: result.inWorker };
+    } finally {
+      if (this.job === job) this.job = undefined;
+    }
+  }
+
+  /** Stops the running job; its promise rejects with an AbortError. */
+  cancelJob(): void {
+    this.job?.cancel();
+    this.job = undefined;
+    this.say('Job cancelled');
+  }
+
+  /** Loads an optional module now, once; failures reject and the next call tries again. */
+  async loadModule(name: HeatmapModuleName): Promise<void> {
+    try {
+      await loadHeatmapModule(name);
+      this.say(`${name} module ready`);
+      this.emit('module-loaded', { name });
+    } catch (error) {
+      this.emit('module-failed', { name, message: String(error) });
+      throw error;
+    }
+  }
+
+  /** Starts loading modules in the background. */
+  preload(...names: HeatmapModuleName[]): void {
+    for (const name of names) void this.loadModule(name).catch(() => {});
+  }
+
+  /** Names of the optional modules that were requested so far. */
+  getLoadedModules(): HeatmapModuleName[] {
+    return loadedHeatmapModules();
+  }
+
+  /** The theme as JSON: palette options and the `--war-*` tokens set on the element. */
+  exportTheme(): string {
+    const options: Record<string, unknown> = {};
+    for (const key of Object.keys(THEME_OPTIONS))
+      options[key] = (this as unknown as Record<string, unknown>)[key];
+    const tokens: Record<string, string> = {};
+    for (let i = 0; i < this.style.length; i++) {
+      const name = this.style.item(i);
+      if (name.startsWith('--war-'))
+        tokens[name] = this.style.getPropertyValue(name);
+    }
+    return serializeTheme(options, tokens);
+  }
+
+  /** Applies a theme document; returns the reason when it is rejected and announces it. */
+  importTheme(text: string): { ok: boolean; error?: string } {
+    const parsed = parseTheme(text);
+    if (!parsed.ok) {
+      this.say(parsed.error);
+      this.emit('theme-error', { message: parsed.error });
+      return { ok: false, error: parsed.error };
+    }
+    Object.assign(this, parsed.theme.options);
+    for (const [name, value] of Object.entries(parsed.theme.tokens))
+      this.style.setProperty(name, value);
+    return { ok: true };
+  }
+
+  /** Version of the theme document format. */
+  readonly themeVersion = 1;
+
+  /** A readable table of the data for servers and no-script pages; the client replaces it on upgrade. */
+  staticFallback(): string {
+    const escape = (text: string) =>
+      text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const { header, rows } = this.getTableData();
+    return `<table><caption>${escape(this.heading || 'Heat map')}</caption><thead><tr>${header
+      .map((h) => `<th scope="col">${escape(String(h))}</th>`)
+      .join('')}</tr></thead><tbody>${rows
+      .map(
+        (row) =>
+          `<tr><th scope="row">${escape(row.category ?? '')}</th>${row.values
+            .map(
+              (v) =>
+                `<td>${v === null ? '' : escape(this.formatValue(v))}</td>`,
+            )
+            .join('')}</tr>`,
+      )
+      .join('')}</tbody></table>`;
   }
 
   protected override activate(mark: WarChartMark, extend = false): void {
@@ -1068,6 +1453,23 @@ export class WarHeatmap extends WarChartElement {
       colX(i) + w > x0 - 0.5 && colX(i) < x0 + width + 0.5;
     const inY = (i: number) =>
       rowY(i) + h > top - 0.5 && rowY(i) < top + height + 0.5;
+    if (this.tiles) {
+      const rowsSeen = g.rows.map((_, i) => i).filter(inY);
+      const columnsSeen = g.columns.map((_, i) => i).filter(inX);
+      if (rowsSeen.length && columnsSeen.length)
+        this.watchTiles(
+          [rowsSeen[0]!, rowsSeen.at(-1)!],
+          [columnsSeen[0]!, columnsSeen.at(-1)!],
+        );
+    }
+    this.useCanvas =
+      this.renderer === 'canvas' ||
+      (this.renderer === 'auto' &&
+        g.rows.length * g.columns.length > this.autoThreshold);
+    this.useCanvas &&=
+      this.shape === 'rect' && !this.patterns && !this.gradient;
+    this.paint = [];
+    this.paintBox = { x: x0, y: top, width, height };
     const out: SVGTemplateResult[] = [];
     const cells: SVGTemplateResult[] = [];
     const focus = this.crosshair ? this.cells.get(this.active) : undefined;
@@ -1128,6 +1530,18 @@ export class WarHeatmap extends WarChartElement {
         : this.patterns || this.gradient
           ? this.fill(mark, index)
           : mark.color;
+      let paintedFill = fill;
+      if (this.useCanvas && !missing && !this.sizeCells) {
+        this.paint.push({
+          x: context.x,
+          y: context.y,
+          width: context.width,
+          height: context.height,
+          fill,
+          opacity,
+        });
+        paintedFill = 'transparent';
+      }
       const t =
         cell.value === null ? 0 : this.position(...this.colorValue(mark.key));
       const dark = (this.reverse ? 1 - t : t) > 0.55;
@@ -1155,7 +1569,7 @@ export class WarHeatmap extends WarChartElement {
         svg`<g style=${styleMap({ opacity: String(opacity) })}>${this.mark(
           mark,
           index,
-          svg`<g style="fill:${fill};stroke:${strong ? 'var(--war-color-on-surface)' : this.borderWidth || missing ? 'var(--war-color-border)' : 'none'};stroke-width:${strong ? 3 : this.borderWidth || 1}">${this.outline(context, split ? 1 : scale)}</g>
+          svg`<g style="fill:${paintedFill};stroke:${strong ? 'var(--war-color-on-surface)' : this.borderWidth || missing ? 'var(--war-color-border)' : 'none'};stroke-width:${strong ? 3 : this.borderWidth || 1}">${this.outline(context, split ? 1 : scale)}</g>
             ${split ? svg`<path part="split" d="M${context.x + context.width} ${context.y}V${context.y + context.height}H${context.x}Z" style="fill:${mix('var(--war-color-surface)', 'var(--war-color-danger)', Math.abs(second) / secondMax)}"></path>` : ''}
             ${
               showLabel || icon

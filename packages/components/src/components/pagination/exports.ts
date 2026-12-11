@@ -23,3 +23,18 @@ export {
   type WarPaginationRequest,
   type WarPaginationResponse,
 } from './pagination-data.js';
+export {
+  createPaginationController,
+  type WarPaginationController,
+  type WarPaginationControllerState,
+} from './pagination-controller.js';
+export {
+  bigPageCount,
+  bigPageItems,
+  bigRange,
+  clampBig,
+  precisionWarning,
+  toBig,
+  type BigRange,
+} from './pagination-bigint.js';
+export type { WarPaginationBigNumeric } from './war-pagination.js';

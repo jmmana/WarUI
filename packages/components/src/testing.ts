@@ -16,4 +16,13 @@ export { warSearchBoxTestUtils } from './components/search-box/tooling.js';
 export { warInputGroupTestUtils } from './components/input-group/input-group-model.js';
 export { warCurrencyTestUtils } from './components/currency-input/currency-test-utils.js';
 export { warTestUtils as warNumericTestUtils } from './components/numeric-text-box/numeric-test-utils.js';
+export {
+  advanceToastTimers,
+  createVirtualClock,
+  flushToasts,
+  runToastQueue,
+  useNativeTimers,
+  waitForToastIdle,
+  type WarToastVirtualClock,
+} from './components/toast/toast-testing.js';
 export { findInnerControl } from './find-inner-control.js';
