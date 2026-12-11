@@ -22,7 +22,7 @@ export interface DashboardExampleSpec {
   api: NonNullable<Example['api']>;
   /** Source shown for every framework (the engine is framework-free). */
   code: string;
-  render(target: HTMLElement, values: DemoValues, doc: Document): void;
+  render(target: HTMLElement, values: DemoValues, doc: Document): void | Promise<void>;
 }
 
 export function dashboardExample(spec: DashboardExampleSpec): Example {

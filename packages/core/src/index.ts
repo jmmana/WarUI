@@ -203,3 +203,32 @@ export { clone as cloneLayout } from './dock/tree.js';
 export * from './dock/splits.js';
 export * from './dock/tabs.js';
 export * from './dock/docking.js';
+export {
+  dashboardParsePanelAttrs,
+  dashboardNormalizeDefinitions,
+  dashboardCreateTypeRegistry,
+  dashboardPanelOps,
+  dashboardHeaderModel,
+  dashboardSplitActions,
+  dashboardBodyOverflow,
+  dashboardChromeParts,
+  dashboardRenderContent,
+  dashboardLazyGate,
+  dashboardLoadContent,
+  dashboardRefresher,
+  dashboardResizeNotifier,
+  dashboardLifecycle,
+  dashboardContentCache,
+  dashboardGuardContent,
+  dashboardPanelAria,
+  dashboardSerializeDefinitions,
+  dashboardRestoreDefinitions,
+  dashboardNesting,
+  type DashboardPanelDefinition,
+  type DashboardChrome,
+  type DashboardHeaderAction,
+  type DashboardDefinitionIssue,
+  type DashboardNormalizedPanel,
+  type DashboardContentState,
+  type DashboardPanelType,
+} from './dashboard/panel-definitions.js';
