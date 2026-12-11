@@ -1,4 +1,86 @@
 export {
+  duplicateValues as duplicateSelectValues,
+  guardedLoad as guardedSelectLoad,
+  initialValuePolicy as selectInitialValuePolicy,
+  isolateLabel as isolateSelectLabel,
+  isServer as isSelectServer,
+  labelNode as selectLabelNode,
+  limitOptions as limitSelectOptions,
+  plainCopy as selectPlainCopy,
+  rankRecent as rankSelectRecent,
+  restoreSelection as restoreSelectSelection,
+  safeTemplate as safeSelectTemplate,
+  safeUrl as safeSelectUrl,
+  sanitizeSearch as sanitizeSelectSearch,
+} from './select-safety.js';
+export {
+  ColumnFilter as SelectColumnFilter,
+  GridCellEditor as SelectGridCellEditor,
+  announceEdit as announceSelectEdit,
+  cellChips as selectCellChips,
+  cellLabel as selectCellLabel,
+  filterCounts as selectFilterCounts,
+  keyOwner as selectGridKeyOwner,
+  nextEditable as nextSelectEditable,
+  rowOptions as selectRowOptions,
+  type EditTrigger as SelectEditTrigger,
+  type CommitMode as SelectCommitMode,
+} from './select-grid.js';
+export {
+  AllExceptSelection,
+  auditSelectAccessibility,
+  remoteWindow as selectRemoteWindow,
+  resolveInBatches as resolveSelectInBatches,
+  type AuditFinding as SelectAuditFinding,
+} from './select-remote.js';
+export {
+  closeOnBack as closeSelectOnBack,
+  densityForPointer as selectDensityForPointer,
+  fromNativeSelect,
+  haptic as selectHaptic,
+  inEdgeZone as inSelectEdgeZone,
+  isTap as isSelectTap,
+  keyboardInset as selectKeyboardInset,
+  nearestSnap as nearestSelectSnap,
+  needsDismissConfirm as needsSelectDismissConfirm,
+  shouldDismissSwipe as shouldDismissSelectSwipe,
+  toNativeSelect,
+} from './select-touch.js';
+export {
+  formatOptionLabel,
+  graphemeSafeRange,
+  selectGraphemes,
+  isolateSelectBidi,
+  loadSelectLocale,
+  selectLocaleChain,
+  selectMirrorsInRtl,
+  popupInlineAlign,
+  pseudoLocalizeSelect,
+  registerSelectLocale,
+  selectSearchDirection,
+  translateSelect,
+  type WarSelectLocalePack,
+} from './select-intl.js';
+export {
+  auditBuiltInSchemes,
+  auditSelectContrast,
+  createSelectTheme,
+  inheritSelectPortalTheme,
+  resolveSelectTheme,
+  setStoredTheme,
+  themeBootScript,
+  watchSystemScheme,
+  type WarSelectScheme,
+  type WarSelectThemeName,
+} from './select-theme.js';
+export type {
+  WarSelectClassNames,
+  WarSelectPartClass,
+  WarSelectPartStyle,
+  WarSelectPartStyles,
+} from './select-parts.js';
+export type { WarSelectAsyncValidator } from './select-async-validate.js';
+export {
   WarSelect,
   type WarSelectAccessor,
   type WarSelectChangeDetail,
@@ -10,6 +92,11 @@ export {
   type WarSelectOptionState,
   type WarSelectValidator,
 } from './war-select.js';
+export {
+  WarSelectRequestCache,
+  type WarSelectRequestDetail,
+  type WarSelectRequestStage,
+} from './select-loader.js';
 export type {
   WarSelectAvailability,
   WarSelectContext,
@@ -30,7 +117,11 @@ export type {
   WarSelectSearchField,
   WarSelectTieBreaker,
 } from './select-rank.js';
-export { WarSelectError, type WarSelectResult } from './select-types.js';
+export {
+  WarSelectError,
+  type WarSelectResult,
+  type WarSelectSchema,
+} from './select-types.js';
 export type {
   WarSelectActionItem,
   WarSelectActionName,
@@ -61,3 +152,10 @@ export type {
   WarSelectState,
   WarSelectStateKey,
 } from './select-storage.js';
+export { position as selectPosition } from './select-position.js';
+export * from './select-policy.js';
+export * from './select-platform.js';
+export * from './select-core.js';
+export * from './select-headless.js';
+export * from './select-harness.js';
+export * from './select-docs.js';

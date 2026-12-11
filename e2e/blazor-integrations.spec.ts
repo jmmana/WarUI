@@ -114,6 +114,24 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Speed dial')).toHaveText('closed');
     });
 
+    test('binds the sizes of the splitter', async ({ page }) => {
+      const splitter = section(page, 'Splitter');
+      await splitter.getByRole('separator').first().focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(model(page, 'Splitter')).toContainText('%');
+    });
+
+    test('binds the currency amount as an exact decimal', async ({ page }) => {
+      const field = section(page, 'Currency input').getByRole('spinbutton');
+      await field.fill('1234.56');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('1234.56 0');
+      await field.click();
+      await field.fill('0.10');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('0.1 0');
+    });
+
     test('binds the active slide of the carousel and moves it from C#', async ({
       page,
     }) => {

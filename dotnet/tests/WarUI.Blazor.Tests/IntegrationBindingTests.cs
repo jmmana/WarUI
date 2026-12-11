@@ -44,6 +44,27 @@ public sealed class IntegrationBindingTests
     }
 
     [Fact]
+    public async Task BindsTheCurrencyAmountAsAnExactDecimal()
+    {
+        await using var context = Create();
+        decimal? total = null;
+        var cut = context.Render<WarCurrencyInput>(p => p
+            .Bind(c => c.Amount, total, next => total = next));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(
+            JsonDocument.Parse("{\"value\":1234567890.12}").RootElement));
+        Assert.Equal(1234567890.12m, total);
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(
+            JsonDocument.Parse("{\"value\":0.1}").RootElement));
+        Assert.Equal(0.1m, total);
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnChange(
+            JsonDocument.Parse("{\"value\":null}").RootElement));
+        Assert.Null(total);
+    }
+
+    [Fact]
     public async Task BindsTheInputGroupText()
     {
         await using var context = Create();
@@ -129,6 +150,19 @@ public sealed class IntegrationBindingTests
 
         Assert.Equal("usage", section);
         Assert.Contains("Contents", cut.Markup);
+    }
+
+    [Fact]
+    public async Task BindsTheSplitterSizesFromTheResizeEvent()
+    {
+        await using var context = Create();
+        JsonElement? sizes = null;
+        var cut = context.Render<WarSplitter>(p => p
+            .Bind(c => c.Sizes, sizes, next => sizes = next));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnResize(Json(new { sizes = new[] { "35%", "65%" }, cause = "pointer" })));
+
+        Assert.Equal("[\"35%\",\"65%\"]", sizes?.GetRawText());
     }
 
     [Fact]

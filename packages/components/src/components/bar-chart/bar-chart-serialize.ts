@@ -1,4 +1,4 @@
-/** Client-side export of `war-bar-chart`: CSV, JSON, SVG and PNG. */
+/** Pure serializers of `war-bar-chart` (CSV, JSON, SVG): no browser APIs, safe to import eagerly. */
 import type { WarBarChartExport, WarBarChartRow } from './bar-chart-types.js';
 
 export function toCsv(
@@ -9,6 +9,10 @@ export function toCsv(
   const delimiter = options.delimiter ?? ',';
   const cell = (value: unknown) => {
     if (value === null || value === undefined) return '';
+    if (typeof value === 'number' && options.numberFormatter) {
+      const text = options.numberFormatter(value);
+      return text.includes(delimiter) ? `"${text}"` : text;
+    }
     let text = typeof value === 'number' ? String(value) : `${value as string}`;
     // A leading =, +, - or @ would run as a formula in a spreadsheet.
     if (
@@ -112,6 +116,10 @@ export function toSvgText(
         fill: options.background,
       }),
     );
+  copy.setAttribute('role', options.svg?.role ?? 'img');
+  const desc = copy.querySelector('desc');
+  if (desc && options.accessibility?.description)
+    desc.textContent = options.accessibility.description;
   copy.setAttribute('xmlns', NS);
   copy.setAttribute('height', String(height));
   copy.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -119,3 +127,5 @@ export function toSvgText(
   copy.removeAttribute('class');
   return new XMLSerializer().serializeToString(copy);
 }
+
+/** Rasterises SVG text on a canvas; nothing leaves the browser. */

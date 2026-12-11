@@ -53,6 +53,9 @@ export function barMotion(input: {
   horizontal: boolean;
   tier: number;
   rank: number;
+  /** Index of the series inside its stack, for sequential segments. */
+  segment?: number;
+  stacked?: boolean;
 }): string {
   const { options, horizontal, tier, rank } = input;
   if (options === false || options?.enabled === false || tier >= 3)
@@ -67,8 +70,13 @@ export function barMotion(input: {
       : type === 'slide'
         ? `war-slide-${horizontal ? 'x' : 'y'}`
         : 'war-bar-in';
+  const sequential = input.stacked && own.stack?.mode === 'sequential';
   const delay =
-    (own.delay ?? 0) + (tier ? 0 : Math.round(rank * (own.stagger ?? 0)));
+    (own.delay ?? 0) +
+    (tier ? 0 : Math.round(rank * (own.stagger ?? 0))) +
+    (sequential && !tier
+      ? (input.segment ?? 0) * (own.stack?.segmentDelay ?? time / 2)
+      : 0);
   const update = duration(own.updateDuration, time);
   const moves =
     own.update === false || tier >= 2

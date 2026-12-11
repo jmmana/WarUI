@@ -20,6 +20,36 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Performance { get; set; }
     [Parameter] public JsonElement? Pipeline { get; set; }
     [Parameter] public JsonElement? Streaming { get; set; }
+    [Parameter] public JsonElement? MaxItems { get; set; }
+    [Parameter] public JsonElement? Transforms { get; set; }
+    [Parameter] public JsonElement? CategoryType { get; set; }
+    [Parameter] public JsonElement? CategoryParse { get; set; }
+    [Parameter] public JsonElement? CategoryFormat { get; set; }
+    [Parameter] public JsonElement? CategoryUtc { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public string? Validation { get; set; }
+    [Parameter] public bool? DebugPanel { get; set; }
+    [Parameter] public JsonElement? Remote { get; set; }
+    [Parameter] public JsonElement? OnWarning { get; set; }
+    [Parameter] public JsonElement? WarningLevel { get; set; }
+    [Parameter] public JsonElement? SuppressWarnings { get; set; }
+    [Parameter] public bool? SilenceDeprecations { get; set; }
+    [Parameter] public JsonElement? BarRadius { get; set; }
+    [Parameter] public bool? ValueAxisReversed { get; set; }
+    [Parameter] public bool? PixelSnap { get; set; }
+    [Parameter] public JsonElement? PixelRatio { get; set; }
+    [Parameter] public JsonElement? Thinning { get; set; }
+    [Parameter] public JsonElement? Aggregation { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? ThinningStrategy { get; set; }
+    [Parameter] public JsonElement? OnRenderComplete { get; set; }
+    [Parameter] public bool? RaiseOnHover { get; set; }
+    [Parameter] public bool? SyncZero { get; set; }
+    [Parameter] public bool? AlignTicks { get; set; }
+    [Parameter] public JsonElement? Sync { get; set; }
+    [Parameter] public JsonElement? Brush { get; set; }
+    [Parameter] public JsonElement? Touch { get; set; }
+    [Parameter] public bool? Experimental { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
     [Parameter] public JsonElement? Playback { get; set; }
@@ -28,6 +58,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? DefaultData { get; set; }
     [Parameter] public JsonElement? GridLines { get; set; }
     [Parameter] public JsonElement? ReferenceLines { get; set; }
+    [Parameter] public JsonElement? ThresholdLines { get; set; }
     [Parameter] public JsonElement? Bands { get; set; }
     [Parameter] public JsonElement? ValueAxes { get; set; }
     [Parameter] public JsonElement? StatLines { get; set; }
@@ -82,6 +113,16 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Hover { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public JsonElement? SelectedKeys { get; set; }
+    [Parameter] public JsonElement? StyleMemoKey { get; set; }
+    [Parameter] public bool? IncrementalUpdate { get; set; }
+    [Parameter] public JsonElement? Print { get; set; }
+    [Parameter] public JsonElement? Keyboard { get; set; }
+    [Parameter] public bool? AccessibleTable { get; set; }
+    [Parameter] public JsonElement? AriaLabelFormatter { get; set; }
+    [Parameter] public JsonElement? AriaEncodingSummary { get; set; }
+    [Parameter] public JsonElement? EncodingDescription { get; set; }
+    [Parameter] public JsonElement? DataTableView { get; set; }
+    [Parameter] public JsonElement? ForcedColors { get; set; }
     [Parameter] public JsonElement? BarLabelFormatter { get; set; }
     [Parameter] public bool? TableToggle { get; set; }
     [Parameter] public JsonElement? Breakpoints { get; set; }
@@ -180,7 +221,6 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBreakpointChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnRenderComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPluginError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLimitExceeded { get; set; }
@@ -192,6 +232,12 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnExport { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExportEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExportError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAggregationChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnThresholdChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnThresholdChangeEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFocusedIndexChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExportProgress { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExportCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeDrillDown { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDrillDown { get; set; }
@@ -203,6 +249,15 @@ public partial class WarBarChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["validation"] = Validation,
+        ["debug-panel"] = DebugPanel,
+        ["silence-deprecations"] = SilenceDeprecations,
+        ["value-axis-reversed"] = ValueAxisReversed,
+        ["pixel-snap"] = PixelSnap,
+        ["raise-on-hover"] = RaiseOnHover,
+        ["sync-zero"] = SyncZero,
+        ["align-ticks"] = AlignTicks,
+        ["experimental"] = Experimental,
         ["series-field"] = SeriesField,
         ["aggregate"] = Aggregate,
         ["null-policy"] = NullPolicy,
@@ -221,6 +276,8 @@ public partial class WarBarChart : IAsyncDisposable
         ["stack-order"] = StackOrder,
         ["collapse-empty-slots"] = CollapseEmptySlots,
         ["selection-mode"] = SelectionMode,
+        ["incremental-update"] = IncrementalUpdate,
+        ["accessible-table"] = AccessibleTable,
         ["table-toggle"] = TableToggle,
         ["palette"] = Palette,
         ["orientation"] = Orientation,
@@ -284,7 +341,6 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-theme-change"] = nameof(ReceiveOnThemeChange),
                 ["war-breakpoint-change"] = nameof(ReceiveOnBreakpointChange),
                 ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
-                ["war-render-complete"] = nameof(ReceiveOnRenderComplete),
                 ["war-plugin-error"] = nameof(ReceiveOnPluginError),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-limit-exceeded"] = nameof(ReceiveOnLimitExceeded),
@@ -296,6 +352,12 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-export"] = nameof(ReceiveOnExport),
                 ["war-export-end"] = nameof(ReceiveOnExportEnd),
                 ["war-export-error"] = nameof(ReceiveOnExportError),
+                ["war-aggregation-change"] = nameof(ReceiveOnAggregationChange),
+                ["war-threshold-change"] = nameof(ReceiveOnThresholdChange),
+                ["war-threshold-change-end"] = nameof(ReceiveOnThresholdChangeEnd),
+                ["war-focused-index-change"] = nameof(ReceiveOnFocusedIndexChange),
+                ["war-export-progress"] = nameof(ReceiveOnExportProgress),
+                ["war-export-cancel"] = nameof(ReceiveOnExportCancel),
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
                 ["war-before-drill-down"] = nameof(ReceiveOnBeforeDrillDown),
                 ["war-drill-down"] = nameof(ReceiveOnDrillDown),
@@ -311,6 +373,36 @@ public partial class WarBarChart : IAsyncDisposable
             ["performance"] = Performance,
             ["pipeline"] = Pipeline,
             ["streaming"] = Streaming,
+            ["maxItems"] = MaxItems,
+            ["transforms"] = Transforms,
+            ["categoryType"] = CategoryType,
+            ["categoryParse"] = CategoryParse,
+            ["categoryFormat"] = CategoryFormat,
+            ["categoryUtc"] = CategoryUtc,
+            ["schema"] = Schema,
+            ["validation"] = Validation,
+            ["debugPanel"] = DebugPanel,
+            ["remote"] = Remote,
+            ["onWarning"] = OnWarning,
+            ["warningLevel"] = WarningLevel,
+            ["suppressWarnings"] = SuppressWarnings,
+            ["silenceDeprecations"] = SilenceDeprecations,
+            ["barRadius"] = BarRadius,
+            ["valueAxisReversed"] = ValueAxisReversed,
+            ["pixelSnap"] = PixelSnap,
+            ["pixelRatio"] = PixelRatio,
+            ["thinning"] = Thinning,
+            ["aggregation"] = Aggregation,
+            ["virtualization"] = Virtualization,
+            ["thinningStrategy"] = ThinningStrategy,
+            ["onRenderComplete"] = OnRenderComplete,
+            ["raiseOnHover"] = RaiseOnHover,
+            ["syncZero"] = SyncZero,
+            ["alignTicks"] = AlignTicks,
+            ["sync"] = Sync,
+            ["brush"] = Brush,
+            ["touch"] = Touch,
+            ["experimental"] = Experimental,
             ["liveRender"] = LiveRender,
             ["race"] = Race,
             ["playback"] = Playback,
@@ -319,6 +411,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["defaultData"] = DefaultData,
             ["gridLines"] = GridLines,
             ["referenceLines"] = ReferenceLines,
+            ["thresholdLines"] = ThresholdLines,
             ["bands"] = Bands,
             ["valueAxes"] = ValueAxes,
             ["statLines"] = StatLines,
@@ -373,6 +466,16 @@ public partial class WarBarChart : IAsyncDisposable
             ["hover"] = Hover,
             ["selectionMode"] = SelectionMode,
             ["selectedKeys"] = SelectedKeys,
+            ["styleMemoKey"] = StyleMemoKey,
+            ["incrementalUpdate"] = IncrementalUpdate,
+            ["print"] = Print,
+            ["keyboard"] = Keyboard,
+            ["accessibleTable"] = AccessibleTable,
+            ["ariaLabelFormatter"] = AriaLabelFormatter,
+            ["ariaEncodingSummary"] = AriaEncodingSummary,
+            ["encodingDescription"] = EncodingDescription,
+            ["dataTableView"] = DataTableView,
+            ["forcedColors"] = ForcedColors,
             ["barLabelFormatter"] = BarLabelFormatter,
             ["tableToggle"] = TableToggle,
             ["breakpoints"] = Breakpoints,
@@ -600,12 +703,6 @@ public partial class WarBarChart : IAsyncDisposable
     }
 
     [JSInvokable]
-    public async Task ReceiveOnRenderComplete(JsonElement detail)
-    {
-        await OnRenderComplete.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
     public async Task ReceiveOnPluginError(JsonElement detail)
     {
         await OnPluginError.InvokeAsync(detail);
@@ -669,6 +766,42 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnExportError(JsonElement detail)
     {
         await OnExportError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAggregationChange(JsonElement detail)
+    {
+        await OnAggregationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnThresholdChange(JsonElement detail)
+    {
+        await OnThresholdChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnThresholdChangeEnd(JsonElement detail)
+    {
+        await OnThresholdChangeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFocusedIndexChange(JsonElement detail)
+    {
+        await OnFocusedIndexChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExportProgress(JsonElement detail)
+    {
+        await OnExportProgress.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExportCancel(JsonElement detail)
+    {
+        await OnExportCancel.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -36,12 +36,16 @@ public partial class WarSplitter : IAsyncDisposable
     [Parameter] public string? GripText { get; set; }
     [Parameter] public JsonElement? Presets { get; set; }
     [Parameter] public bool? Rearrange { get; set; }
+    [Parameter] public bool? Dockable { get; set; }
+    [Parameter] public bool? Floatable { get; set; }
     [Parameter] public string? Link { get; set; }
     [Parameter] public JsonElement? Breakpoints { get; set; }
     [Parameter] public double? StackBelow { get; set; }
     [Parameter] public double? CollapseBelow { get; set; }
     [Parameter] public double? DrawerBelow { get; set; }
     [Parameter] public bool? SafeAreas { get; set; }
+    [Parameter] public bool? KeyboardAvoidance { get; set; }
+    [Parameter] public double? SafeAreaOffset { get; set; }
     [Parameter] public bool? ShowSize { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -91,8 +95,11 @@ public partial class WarSplitter : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCollapse { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnReorder { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDock { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFloat { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
+    [Parameter] public EventCallback<JsonElement?> SizesChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -108,11 +115,15 @@ public partial class WarSplitter : IAsyncDisposable
         ["grip"] = Grip,
         ["grip-text"] = GripText,
         ["rearrange"] = Rearrange,
+        ["dockable"] = Dockable,
+        ["floatable"] = Floatable,
         ["link"] = Link,
         ["stack-below"] = StackBelow,
         ["collapse-below"] = CollapseBelow,
         ["drawer-below"] = DrawerBelow,
         ["safe-areas"] = SafeAreas,
+        ["keyboard-avoidance"] = KeyboardAvoidance,
+        ["safe-area-offset"] = SafeAreaOffset,
         ["show-size"] = ShowSize,
         ["label"] = Label,
         ["locale"] = Locale,
@@ -162,6 +173,8 @@ public partial class WarSplitter : IAsyncDisposable
                 ["war-collapse"] = nameof(ReceiveOnCollapse),
                 ["war-close"] = nameof(ReceiveOnClose),
                 ["war-reorder"] = nameof(ReceiveOnReorder),
+                ["war-dock"] = nameof(ReceiveOnDock),
+                ["war-float"] = nameof(ReceiveOnFloat),
             });
         }
 
@@ -187,12 +200,16 @@ public partial class WarSplitter : IAsyncDisposable
             ["gripText"] = GripText,
             ["presets"] = Presets,
             ["rearrange"] = Rearrange,
+            ["dockable"] = Dockable,
+            ["floatable"] = Floatable,
             ["link"] = Link,
             ["breakpoints"] = Breakpoints,
             ["stackBelow"] = StackBelow,
             ["collapseBelow"] = CollapseBelow,
             ["drawerBelow"] = DrawerBelow,
             ["safeAreas"] = SafeAreas,
+            ["keyboardAvoidance"] = KeyboardAvoidance,
+            ["safeAreaOffset"] = SafeAreaOffset,
             ["showSize"] = ShowSize,
             ["label"] = Label,
             ["locale"] = Locale,
@@ -246,6 +263,11 @@ public partial class WarSplitter : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnResize(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("sizes", out var sizes))
+        {
+            Sizes = sizes.Clone();
+            await SizesChanged.InvokeAsync(Sizes);
+        }
         await OnResize.InvokeAsync(detail);
     }
 
@@ -283,6 +305,18 @@ public partial class WarSplitter : IAsyncDisposable
     public async Task ReceiveOnReorder(JsonElement detail)
     {
         await OnReorder.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDock(JsonElement detail)
+    {
+        await OnDock.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFloat(JsonElement detail)
+    {
+        await OnFloat.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
