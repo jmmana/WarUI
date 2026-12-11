@@ -314,6 +314,29 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
@@ -646,6 +669,29 @@ export interface WarDateTimePickerProps extends Omit<
   | 'scrollPolicy'
   | 'popupAnimation'
   | 'modalPopup'
+  | 'weekStrip'
+  | 'focusRingWidth'
+  | 'focusRingOffset'
+  | 'highContrast'
+  | 'directionSource'
+  | 'observeDirection'
+  | 'bidiIsolation'
+  | 'inputDir'
+  | 'comparison'
+  | 'comparisonMode'
+  | 'comparisonAlign'
+  | 'comparisonValue'
+  | 'comparisonLabel'
+  | 'comparisonInputLayout'
+  | 'comparisonSeparator'
+  | 'backdrop'
+  | 'closeOnBackdropClick'
+  | 'zIndex'
+  | 'showArrow'
+  | 'arrowSize'
+  | 'maxPopupHeight'
+  | 'positionTarget'
+  | 'resizeBehavior'
   | 'reversePolicy'
   | 'showRangeEnds'
   | 'noSameDay'
@@ -1045,6 +1091,29 @@ export interface WarDateTimePickerProps extends Omit<
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
@@ -1442,6 +1511,29 @@ export const WarDateTimePicker = forwardRef<
     scrollPolicy,
     popupAnimation,
     modalPopup,
+    weekStrip,
+    focusRingWidth,
+    focusRingOffset,
+    highContrast,
+    directionSource,
+    observeDirection,
+    bidiIsolation,
+    inputDir,
+    comparison,
+    comparisonMode,
+    comparisonAlign,
+    comparisonValue,
+    comparisonLabel,
+    comparisonInputLayout,
+    comparisonSeparator,
+    backdrop,
+    closeOnBackdropClick,
+    zIndex,
+    showArrow,
+    arrowSize,
+    maxPopupHeight,
+    positionTarget,
+    resizeBehavior,
     reversePolicy,
     showRangeEnds,
     noSameDay,
@@ -1845,6 +1937,33 @@ export const WarDateTimePicker = forwardRef<
     if (scrollPolicy !== undefined) node.scrollPolicy = scrollPolicy;
     if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
     if (modalPopup !== undefined) node.modalPopup = modalPopup;
+    if (weekStrip !== undefined) node.weekStrip = weekStrip;
+    if (focusRingWidth !== undefined) node.focusRingWidth = focusRingWidth;
+    if (focusRingOffset !== undefined) node.focusRingOffset = focusRingOffset;
+    if (highContrast !== undefined) node.highContrast = highContrast;
+    if (directionSource !== undefined) node.directionSource = directionSource;
+    if (observeDirection !== undefined)
+      node.observeDirection = observeDirection;
+    if (bidiIsolation !== undefined) node.bidiIsolation = bidiIsolation;
+    if (inputDir !== undefined) node.inputDir = inputDir;
+    if (comparison !== undefined) node.comparison = comparison;
+    if (comparisonMode !== undefined) node.comparisonMode = comparisonMode;
+    if (comparisonAlign !== undefined) node.comparisonAlign = comparisonAlign;
+    if (comparisonValue !== undefined) node.comparisonValue = comparisonValue;
+    if (comparisonLabel !== undefined) node.comparisonLabel = comparisonLabel;
+    if (comparisonInputLayout !== undefined)
+      node.comparisonInputLayout = comparisonInputLayout;
+    if (comparisonSeparator !== undefined)
+      node.comparisonSeparator = comparisonSeparator;
+    if (backdrop !== undefined) node.backdrop = backdrop;
+    if (closeOnBackdropClick !== undefined)
+      node.closeOnBackdropClick = closeOnBackdropClick;
+    if (zIndex !== undefined) node.zIndex = zIndex;
+    if (showArrow !== undefined) node.showArrow = showArrow;
+    if (arrowSize !== undefined) node.arrowSize = arrowSize;
+    if (maxPopupHeight !== undefined) node.maxPopupHeight = maxPopupHeight;
+    if (positionTarget !== undefined) node.positionTarget = positionTarget;
+    if (resizeBehavior !== undefined) node.resizeBehavior = resizeBehavior;
     if (reversePolicy !== undefined) node.reversePolicy = reversePolicy;
     if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
     if (noSameDay !== undefined) node.noSameDay = noSameDay;

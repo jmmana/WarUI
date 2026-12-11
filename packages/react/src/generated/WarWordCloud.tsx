@@ -71,6 +71,9 @@ type NativeElement = HTMLElement & {
   layoutMode?: WarWordCloudLayoutMode;
   seed?: number;
   palette?: WarWordCloudPalette;
+  enforceContrast?: boolean;
+  minContrastRatio?: number;
+  contrastBackground?: string;
   colorFn?: ((word: WarWordCloudWord, index: number) => string) | undefined;
   wordDecorator?: ((word: WarWordCloudWord) => string) | undefined;
   showDelta?: boolean;
@@ -170,6 +173,9 @@ export interface WarWordCloudProps extends Omit<
   | 'layoutMode'
   | 'seed'
   | 'palette'
+  | 'enforceContrast'
+  | 'minContrastRatio'
+  | 'contrastBackground'
   | 'colorFn'
   | 'wordDecorator'
   | 'showDelta'
@@ -280,6 +286,9 @@ export interface WarWordCloudProps extends Omit<
   layoutMode?: WarWordCloudLayoutMode;
   seed?: number;
   palette?: WarWordCloudPalette;
+  enforceContrast?: boolean;
+  minContrastRatio?: number;
+  contrastBackground?: string;
   colorFn?: ((word: WarWordCloudWord, index: number) => string) | undefined;
   wordDecorator?: ((word: WarWordCloudWord) => string) | undefined;
   showDelta?: boolean;
@@ -394,6 +403,9 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       layoutMode,
       seed,
       palette,
+      enforceContrast,
+      minContrastRatio,
+      contrastBackground,
       colorFn,
       wordDecorator,
       showDelta,
@@ -516,6 +528,11 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       if (layoutMode !== undefined) node.layoutMode = layoutMode;
       if (seed !== undefined) node.seed = seed;
       if (palette !== undefined) node.palette = palette;
+      if (enforceContrast !== undefined) node.enforceContrast = enforceContrast;
+      if (minContrastRatio !== undefined)
+        node.minContrastRatio = minContrastRatio;
+      if (contrastBackground !== undefined)
+        node.contrastBackground = contrastBackground;
       if (colorFn !== undefined) node.colorFn = colorFn;
       if (wordDecorator !== undefined) node.wordDecorator = wordDecorator;
       if (showDelta !== undefined) node.showDelta = showDelta;
