@@ -327,5 +327,47 @@ ${name === 'WarAlertDialog' ? '        Answer(false);\n' : ''}        try
     }
 }
 `;
-  return { razor, code };
+  return {
+    razor,
+    code: name === 'WarCurrencyInput' ? currencyAmount(code) : code,
+  };
+}
+
+/**
+ * The currency field also binds to `decimal?`: the amount reaches C# as the
+ * exact decimal of the JSON number and goes back the same way.
+ */
+function currencyAmount(code: string): string {
+  const swap = (from: string, to: string): void => {
+    if (!code.includes(from)) throw new Error(`WarCurrencyInput: ${from}`);
+    code = code.replace(from, to);
+  };
+  swap(
+    '    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }',
+    `    /// <summary>The amount as an exact decimal; use <c>@bind-Amount</c>.</summary>
+    [Parameter] public decimal? Amount { get; set; }
+    [Parameter] public EventCallback<decimal?> AmountChanged { get; set; }
+    [Parameter] public Expression<Func<decimal?>>? AmountExpression { get; set; }
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }`,
+  );
+  swap(
+    '            ["value"] = Value,',
+    '            ["value"] = Amount.HasValue ? JsonSerializer.SerializeToElement(Amount.Value) : Value,',
+  );
+  swap(
+    '            Value = next.Clone();',
+    `            Value = next.Clone();
+            if (next.ValueKind is JsonValueKind.Number or JsonValueKind.Null)
+            {
+                var amount = next.ValueKind == JsonValueKind.Number ? next.GetDecimal() : (decimal?)null;
+                if (amount != Amount)
+                {
+                    Amount = amount;
+                    await AmountChanged.InvokeAsync(Amount);
+                    if (EditContext is not null && AmountExpression is not null)
+                        EditContext.NotifyFieldChanged(FieldIdentifier.Create(AmountExpression));
+                }
+            }`,
+  );
+  return code;
 }
