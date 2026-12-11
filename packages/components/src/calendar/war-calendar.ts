@@ -136,6 +136,7 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
     originalEvent: MouseEvent | KeyboardEvent;
   };
   datefocus: { date: Date; iso: string };
+  weeknumberclick: { start: Date; end: Date; week: number; originalEvent: Event };
   beforemount: Record<string, never>;
   mount: Record<string, never>;
   /** Return `false` from a handler to cancel the update. */
@@ -2023,7 +2024,50 @@ export class WarCalendar {
     return true;
   }
 
+  /** Applies `adjacentDayClickAction` / `weekNumberAction` after the matching event fired. */
+  private applyDayAction(cell: HTMLElement, iso: string): void {
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    if (!cell.classList.contains('war-cal-day--other-month')) return;
+    const action = this.resolved.adjacentDayClickAction;
+    if (action === 'navigate') this.gotoDate(new Date(y, m - 1, d));
+    else if (action === 'select')
+      this.select(new Date(y, m - 1, d), new Date(y, m - 1, d + 1), true);
+  }
+
+  private weekNumberClick(th: HTMLElement, event: Event): void {
+    const row = th.closest('tr');
+    const days = [...(row?.querySelectorAll<HTMLElement>('td[data-date]') ?? [])];
+    const first = days[0]?.dataset.date;
+    const last = days[days.length - 1]?.dataset.date;
+    if (!first || !last) return;
+    const parse = (iso: string) => {
+      const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+      return new Date(y, m - 1, d);
+    };
+    const start = parse(first);
+    const end = parse(last);
+    const text = th.textContent ?? '';
+    this.emit('weeknumberclick', {
+      start,
+      end,
+      week: Number(text.replace(/\D+/g, '')) || 0,
+      originalEvent: event,
+    });
+    const action = this.resolved.weekNumberAction;
+    if (action === 'select')
+      this.select(start, new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1), true);
+    else if (action === 'navigate') {
+      this.viewDate = start;
+      this.setView('week');
+    }
+  }
+
   private readonly onBodyClick = (event: MouseEvent): void => {
+    const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
+    if (wn && wn.closest('.war-calendar__grid')) {
+      this.weekNumberClick(wn, event);
+      return;
+    }
     if (this.emitSlotClick(event)) return;
     const cell = this.cellOf(event);
     const iso = cell?.dataset.date;
@@ -2035,6 +2079,7 @@ export class WarCalendar {
       adjacent: cell.classList.contains('war-cal-day--other-month'),
       originalEvent: event,
     });
+    this.applyDayAction(cell, iso);
   };
 
   private readonly onBodyFocus = (event: FocusEvent): void => {
@@ -2054,6 +2099,12 @@ export class WarCalendar {
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
     if ((event.key === 'Enter' || event.key === ' ') && this.emitSlotClick(event)) return;
+    const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
+    if (wn && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      this.weekNumberClick(wn, event);
+      return;
+    }
     const cell = this.cellOf(event);
     const iso = cell?.dataset.date;
     if (!cell || !iso) return;
@@ -2067,6 +2118,7 @@ export class WarCalendar {
         adjacent: cell.classList.contains('war-cal-day--other-month'),
         originalEvent: event,
       });
+      this.applyDayAction(cell, iso);
       return;
     }
     const settings = this.monthSettings();

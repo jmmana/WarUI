@@ -60,6 +60,10 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   /** Month view: render days of the previous and next month. */
   showAdjacentDays?: boolean;
   adjacentDaysStyle?: 'normal' | 'dimmed';
+  /** What activating a leading/trailing day does besides `dateclick`. */
+  adjacentDayClickAction?: 'navigate' | 'select' | 'none';
+  /** What activating a week number does: nothing, select the row, or open the week view. */
+  weekNumberAction?: 'none' | 'select' | 'navigate';
   /** Weekdays (0 = Sunday) that get the weekend class. */
   weekendDays?: number[];
   /** Mark days before today with the past class. */
@@ -194,6 +198,8 @@ const defaults: ResolvedWarCalendarOptions = {
   dayHeaderFormat: 'short',
   showAdjacentDays: true,
   adjacentDaysStyle: 'dimmed',
+  adjacentDayClickAction: 'none',
+  weekNumberAction: 'none',
   weekendDays: [0, 6],
   highlightPast: false,
   now: null,
@@ -335,6 +341,8 @@ const CHECKS: Readonly<Record<string, Check>> = {
       : 'must be "narrow", "short", "long", Intl options or a function',
   showAdjacentDays: bool,
   adjacentDaysStyle: oneOf('normal', 'dimmed'),
+  adjacentDayClickAction: oneOf('navigate', 'select', 'none'),
+  weekNumberAction: oneOf('none', 'select', 'navigate'),
   weekendDays: weekdays(false),
   highlightPast: bool,
   now: (v) =>
