@@ -153,3 +153,4 @@ export * from './select-platform.js';
 export * from './select-core.js';
 export * from './select-headless.js';
 export * from './select-harness.js';
+export * from './select-docs.js';
