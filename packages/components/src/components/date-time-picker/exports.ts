@@ -95,3 +95,4 @@ export * from './date-adapters.js';
 export * from './performance.js';
 export * from './framework-adapters.js';
 export * from './grid-integration.js';
+export * from './testing-helpers.js';
