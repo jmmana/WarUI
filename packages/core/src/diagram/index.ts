@@ -392,3 +392,4 @@ export {
   type DiagramLayoutRunner,
   type DiagramNestedLayoutResult,
 } from './layout-advanced.js';
+export * from './palette.js';
