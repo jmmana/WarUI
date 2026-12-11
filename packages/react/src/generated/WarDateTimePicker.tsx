@@ -476,6 +476,7 @@ type NativeElement = HTMLElement & {
   iconMirror?:
     | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
     | undefined;
+  todayTimeZone?: string | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -935,6 +936,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'ambiguityMode'
   | 'inputDir'
   | 'iconMirror'
+  | 'todayTimeZone'
   | 'restoreFocus'
   | 'dayDescriptionFormatter'
   | 'inRangeLabel'
@@ -1497,6 +1499,7 @@ export interface WarDateTimePickerProps extends Omit<
   iconMirror?:
     | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
     | undefined;
+  todayTimeZone?: string | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -2021,6 +2024,7 @@ export const WarDateTimePicker = forwardRef<
     ambiguityMode,
     inputDir,
     iconMirror,
+    todayTimeZone,
     restoreFocus,
     dayDescriptionFormatter,
     inRangeLabel,
@@ -2576,6 +2580,7 @@ export const WarDateTimePicker = forwardRef<
     if (ambiguityMode !== undefined) node.ambiguityMode = ambiguityMode;
     if (inputDir !== undefined) node.inputDir = inputDir;
     if (iconMirror !== undefined) node.iconMirror = iconMirror;
+    if (todayTimeZone !== undefined) node.todayTimeZone = todayTimeZone;
     if (restoreFocus !== undefined) node.restoreFocus = restoreFocus;
     if (dayDescriptionFormatter !== undefined)
       node.dayDescriptionFormatter = dayDescriptionFormatter;

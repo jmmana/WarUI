@@ -892,6 +892,7 @@ export class WarDateTimePicker extends WarElement {
     shiftExtend: { type: Boolean, attribute: 'shift-extend' },
     shiftExtendMode: { attribute: 'shift-extend-mode' },
     restoreFocus: { attribute: 'restore-focus' },
+    todayTimeZone: { attribute: 'today-time-zone' },
     sanitizeInput: { type: Boolean, attribute: 'sanitize-input' },
     ambiguityMode: { attribute: 'ambiguity-mode' },
     inputDir: { attribute: 'input-dir' },
@@ -1799,6 +1800,8 @@ export class WarDateTimePicker extends WarElement {
   declare iconMirror:
     | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
     | undefined;
+  /** IANA zone that decides which calendar day counts as today. */
+  declare todayTimeZone: string | undefined;
   declare restoreFocus: 'trigger' | 'end-input' | 'none' | undefined;
   /** Appends text to every day cell's description. */
   declare dayDescriptionFormatter:
@@ -5917,6 +5920,13 @@ export class WarDateTimePicker extends WarElement {
 
   private nowWall(): number {
     const instant = this.now?.() ?? Date.now();
+    if (this.todayTimeZone) {
+      try {
+        return instantToWall(instant, this.todayTimeZone);
+      } catch {
+        /* unknown zone: fall back to the display zone */
+      }
+    }
     return this.model ? this.model.toWall(instant) : instant;
   }
 
