@@ -16,7 +16,7 @@ const allModules = import.meta.glob<{ default: Example }>(
 const modules = Object.fromEntries(
   Object.entries(allModules).filter(
     ([, module]) =>
-      !/^DIAG-A02-F(10|11|12|13|21|22|24|25|26|27)$/.test(module.default.featureId),
+      !/^DIAG-A02-F(10|11|12|13|14|21|22|24|25|26|27)$/.test(module.default.featureId),
   ),
 );
 
