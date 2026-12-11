@@ -12,6 +12,7 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   formatTick,
+  readField,
   niceDomain,
   resolveSeries,
   runs,
@@ -28,6 +29,13 @@ import {
   type Resolved,
   type ResolvedSeries,
 } from './line-chart-core.js';
+import {
+  lineChartChanged,
+  lineChartShape,
+  lineChartToCsv,
+  type LineDataOptions,
+  type LineShaped,
+} from './line-chart-data.js';
 import { lineChartStyles } from './line-chart-styles.js';
 
 export interface WarLineChartGrid {
@@ -132,6 +140,8 @@ const DATA_KEYS = [
   'palette',
   'colorAssignment',
   'xAxis',
+  'dataOptions',
+  'dataVersion',
 ];
 
 /**
@@ -169,6 +179,10 @@ export class WarLineChart extends WarElement {
           v === 'false' || v === 'off' ? false : v === null ? undefined : true,
       },
     },
+    dataOptions: { attribute: false },
+    source: { attribute: false },
+    dataVersion: { attribute: false },
+    sourceState: { state: true },
     xAxis: { attribute: 'x-axis', converter: jsonConverter },
     yAxis: { attribute: 'y-axis', converter: jsonConverter },
     tooltip: { converter: jsonConverter },
@@ -207,6 +221,14 @@ export class WarLineChart extends WarElement {
   /** `false` or `{ enabled: false }` turns every animation off. */
   declare animation:
     boolean | { enabled?: boolean; duration?: number } | undefined;
+  declare dataOptions: LineDataOptions | undefined;
+  /** A promise, a function returning one, a subscribable or an async iterable that supplies data. */
+  declare source: unknown;
+  declare dataVersion: unknown;
+  declare private sourceState: {
+    status: 'idle' | 'loading' | 'error' | 'ready';
+    error?: unknown;
+  };
   declare xAxis: WarLineChartXAxis | undefined;
   declare yAxis: WarLineChartYAxis | undefined;
   declare tooltip: WarLineChartTooltip | undefined;
@@ -233,6 +255,14 @@ export class WarLineChart extends WarElement {
   private version = 0;
   private observer: ResizeObserver | undefined;
   private warnedName = '';
+  private lastInput: unknown;
+  private lastVersion: unknown;
+  private forceResolve = false;
+  private sourceToken = 0;
+  private unsubscribe: (() => void) | undefined;
+  private shaped: LineShaped | undefined;
+  private pending: unknown[] | undefined;
+  private pendingTimer: ReturnType<typeof setTimeout> | undefined;
   private shown = '';
 
   constructor() {
@@ -260,6 +290,151 @@ export class WarLineChart extends WarElement {
   }
   get issues(): readonly LineIssue[] {
     return this.resolved.issues;
+  }
+
+  /** Adds records at the end (or the start) and caps the length with `dataOptions.maxPoints`. Never mutates the old array. */
+  appendPoints(rows: unknown[], where: 'end' | 'start' = 'end'): void {
+    const base = Array.isArray(this.data) ? this.data : [];
+    let next = where === 'end' ? [...base, ...rows] : [...rows, ...base];
+    const max = this.dataOptions?.maxPoints;
+    if (max !== undefined && next.length > max)
+      next =
+        where === 'end' ? next.slice(next.length - max) : next.slice(0, max);
+    this.data = next;
+  }
+  prependPoints(rows: unknown[]): void {
+    this.appendPoints(rows, 'start');
+  }
+  /** Queues records and applies them together once per `interval` ms (default: next frame, 16 ms). `dataOptions.maxPoints` drops the oldest. */
+  pushBatched(rows: unknown[], interval = 16): void {
+    this.pending = [...(this.pending ?? []), ...rows];
+    if (this.pendingTimer !== undefined) return;
+    this.pendingTimer = setTimeout(() => {
+      this.pendingTimer = undefined;
+      const batch = this.pending ?? [];
+      this.pending = undefined;
+      this.appendPoints(batch);
+    }, interval);
+  }
+  /** Runs the `source` again (retry after an error, or a new view). */
+  async reload(): Promise<void> {
+    const token = ++this.sourceToken;
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    const src = this.source;
+    if (src === undefined || src === null) {
+      this.sourceState = { status: 'idle' };
+      return;
+    }
+    const mode = this.dataOptions?.sourceMode ?? 'replace';
+    const apply = (rows: unknown) => {
+      if (token !== this.sourceToken) return;
+      const list = Array.isArray(rows)
+        ? rows
+        : rows === undefined
+          ? []
+          : [rows];
+      if (mode === 'append') this.appendPoints(list);
+      else this.data = rows as unknown[];
+    };
+    this.sourceState = { status: 'loading' };
+    try {
+      const value =
+        typeof src === 'function'
+          ? (
+              src as (c: { resolution: number; signal: AbortSignal }) => unknown
+            )({
+              resolution: this.chartWidth,
+              signal: new AbortController().signal,
+            })
+          : src;
+      const sub = value as {
+        subscribe?: (cb: (v: unknown) => void) => unknown;
+        [Symbol.asyncIterator]?: () => AsyncIterator<unknown>;
+        then?: unknown;
+      };
+      if (typeof sub?.then === 'function') {
+        const rows = await (value as Promise<unknown>);
+        apply(rows);
+      } else if (typeof sub?.subscribe === 'function') {
+        const off = sub.subscribe((v) => apply(v));
+        this.unsubscribe = () => {
+          if (typeof off === 'function') (off as () => void)();
+          else
+            (off as { unsubscribe?: () => void } | undefined)?.unsubscribe?.();
+        };
+      } else if (typeof sub?.[Symbol.asyncIterator] === 'function') {
+        this.sourceState = { status: 'ready' };
+        for await (const v of value as AsyncIterable<unknown>) apply(v);
+        return;
+      } else apply(value);
+      if (token === this.sourceToken) this.sourceState = { status: 'ready' };
+    } catch (error) {
+      if (token === this.sourceToken)
+        this.sourceState = { status: 'error', error };
+    }
+  }
+  /** Forces a re-read of the data, for `changeDetection: 'manual'` and mutable buffers. */
+  invalidate(): void {
+    this.forceResolve = true;
+    this.requestUpdate('data');
+  }
+  /** The normalized model after parsing, ordering and transforms; a copy. */
+  getModel(): {
+    categories: string[];
+    series: { id: string; name: string; values: (number | null)[] }[];
+    offsets: Record<string, string>;
+  } {
+    return {
+      categories: [...this.resolved.categories],
+      series: this.resolved.series.map((s) => ({
+        id: s.id,
+        name: s.name,
+        values: s.points.map((p) => p?.value ?? null),
+      })),
+      offsets: Object.fromEntries(
+        Object.entries(this.shaped?.offsets ?? {}).map(([k, v]) => [
+          k,
+          String(v),
+        ]),
+      ),
+    };
+  }
+  toJSON(): string {
+    return JSON.stringify(this.getModel());
+  }
+  toCsv(): string {
+    const m = this.getModel();
+    return lineChartToCsv(
+      ['category', ...m.series.map((s) => s.name)],
+      m.categories.map((c, i) => [c, ...m.series.map((s) => s.values[i])]),
+    );
+  }
+  /** The source record, its index and parsed values for one point. */
+  getPoint(
+    seriesId: string,
+    index: number,
+  ):
+    | { datum: unknown; index: number; category: string; value: number | null }
+    | undefined {
+    const p = this.resolved.series.find((s) => s.id === seriesId)?.points[
+      index
+    ];
+    return p?.datum === undefined
+      ? undefined
+      : {
+          datum: p.datum,
+          index: p.index,
+          category: p.category,
+          value: p.value,
+        };
+  }
+  /** Looks up a record by `dataOptions.pointKey`. */
+  findByKey(key: unknown): unknown {
+    const field = this.dataOptions?.pointKey;
+    return field && Array.isArray(this.data)
+      ? this.data.find((r) => readField(r, field) === key)
+      : undefined;
   }
 
   /** The axis `x` (categories) or `y` (the rendered domain). */
@@ -321,11 +496,52 @@ export class WarLineChart extends WarElement {
   override willUpdate(changed: PropertyValues): void {
     if (!this.hasUpdated || DATA_KEYS.some((k) => changed.has(k))) {
       const m = this.markers ?? {};
+      const prev = this.lastInput;
+      const stale =
+        this.hasUpdated &&
+        prev &&
+        !this.forceResolve &&
+        ![
+          'series',
+          'categoryKey',
+          'valueKey',
+          'xField',
+          'yField',
+          'missing',
+          'curve',
+          'markers',
+          'palette',
+          'colorAssignment',
+          'xAxis',
+          'dataOptions',
+        ].some((k) => changed.has(k)) &&
+        !lineChartChanged(
+          { data: prev, version: this.lastVersion },
+          {
+            data: this.data,
+            version: this.dataVersion ?? this.dataOptions?.version,
+          },
+          this.dataOptions?.changeDetection,
+        );
+      this.lastInput = this.data;
+      this.lastVersion = this.dataVersion ?? this.dataOptions?.version;
+      if (stale) return;
+      this.forceResolve = false;
+      const shaped = lineChartShape(
+        {
+          data: this.data,
+          series: Array.isArray(this.series) ? this.series : [],
+          categoryKey: this.xField ?? this.categoryKey,
+          valueKey: this.yField ?? this.valueKey,
+        },
+        this.dataOptions,
+      );
+      this.shaped = shaped;
       this.resolved = resolveSeries({
-        data: Array.isArray(this.data) ? this.data : [],
-        series: Array.isArray(this.series) ? this.series : [],
-        categoryKey: this.xField ?? this.categoryKey,
-        valueKey: this.yField ?? this.valueKey,
+        data: shaped.data,
+        series: shaped.series,
+        categoryKey: shaped.categoryKey,
+        valueKey: shaped.valueKey,
         missing: this.missing,
         curve: this.curve,
         markers: { visible: m.visible !== false, size: m.size ?? 6 },
@@ -334,6 +550,7 @@ export class WarLineChart extends WarElement {
         categoryOrder: this.xAxis?.categoryOrder ?? 'data',
         seriesName: (n) => this.localize.message('lineChartSeriesN', { n }),
       });
+      this.resolved.issues.unshift(...shaped.issues);
       this.version++;
       this.active = undefined;
     }
@@ -346,6 +563,8 @@ export class WarLineChart extends WarElement {
 
   override disconnectedCallback(): void {
     this.unobserve();
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
     super.disconnectedCallback();
   }
 
@@ -379,6 +598,7 @@ export class WarLineChart extends WarElement {
   }
 
   override updated(changed: PropertyValues): void {
+    if (changed.has('source')) void this.reload();
     this.toggleAttribute('data-fill-height', this.height === '100%');
     if (this.theme === 'light' || this.theme === 'dark')
       this.setAttribute('data-war-theme', this.theme);
@@ -706,10 +926,29 @@ export class WarLineChart extends WarElement {
           ></rect>
         </svg>`,
       )}
-      ${tip} ${showLegend ? this.renderLegend() : nothing}
-      ${this.renderTable(domain)}
+      ${this.renderSourceState()} ${tip}
+      ${showLegend ? this.renderLegend() : nothing} ${this.renderTable(domain)}
       <div class="sr-only" role="status" aria-live="polite">${live}</div>
     </div>`;
+  }
+
+  private renderSourceState(): TemplateResult | typeof nothing {
+    const st = this.sourceState;
+    if (!st || st.status === 'idle' || st.status === 'ready') return nothing;
+    return st.status === 'loading'
+      ? html`<div part="status" class="status" role="status">
+          ${this.localize.message('lineChartLoading')}
+        </div>`
+      : html`<div part="status" class="status" role="alert">
+          ${this.localize.message('lineChartError')}
+          <button
+            type="button"
+            class="retry"
+            @click=${() => void this.reload()}
+          >
+            ${this.localize.message('lineChartRetry')}
+          </button>
+        </div>`;
   }
 
   private renderLegend(): TemplateResult {

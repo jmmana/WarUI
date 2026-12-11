@@ -34,6 +34,9 @@ type NativeElement = HTMLElement & {
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  dataOptions?: LineDataOptions | undefined;
+  source?: unknown;
+  dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
@@ -79,6 +82,9 @@ export class WarLineChart {
   readonly animation = input<
     boolean | { enabled?: boolean; duration?: number } | undefined
   >();
+  readonly dataOptions = input<LineDataOptions | undefined>();
+  readonly source = input<unknown>();
+  readonly dataVersion = input<unknown>();
   readonly xAxis = input<WarLineChartXAxis | undefined>();
   readonly yAxis = input<WarLineChartYAxis | undefined>();
   readonly tooltip = input<WarLineChartTooltip | undefined>();
@@ -127,6 +133,12 @@ export class WarLineChart {
         control.colorAssignment = colorAssignment;
       const animation = this.animation();
       if (animation !== undefined) control.animation = animation;
+      const dataOptions = this.dataOptions();
+      if (dataOptions !== undefined) control.dataOptions = dataOptions;
+      const source = this.source();
+      if (source !== undefined) control.source = source;
+      const dataVersion = this.dataVersion();
+      if (dataVersion !== undefined) control.dataVersion = dataVersion;
       const xAxis = this.xAxis();
       if (xAxis !== undefined) control.xAxis = xAxis;
       const yAxis = this.yAxis();

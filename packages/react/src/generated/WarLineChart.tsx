@@ -34,6 +34,9 @@ type NativeElement = HTMLElement & {
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  dataOptions?: LineDataOptions | undefined;
+  source?: unknown;
+  dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
@@ -61,6 +64,9 @@ export interface WarLineChartProps extends Omit<
   | 'palette'
   | 'colorAssignment'
   | 'animation'
+  | 'dataOptions'
+  | 'source'
+  | 'dataVersion'
   | 'xAxis'
   | 'yAxis'
   | 'tooltip'
@@ -90,6 +96,9 @@ export interface WarLineChartProps extends Omit<
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  dataOptions?: LineDataOptions | undefined;
+  source?: unknown;
+  dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
@@ -123,6 +132,9 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       palette,
       colorAssignment,
       animation,
+      dataOptions,
+      source,
+      dataVersion,
       xAxis,
       yAxis,
       tooltip,
@@ -161,6 +173,9 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       if (palette !== undefined) node.palette = palette;
       if (colorAssignment !== undefined) node.colorAssignment = colorAssignment;
       if (animation !== undefined) node.animation = animation;
+      if (dataOptions !== undefined) node.dataOptions = dataOptions;
+      if (source !== undefined) node.source = source;
+      if (dataVersion !== undefined) node.dataVersion = dataVersion;
       if (xAxis !== undefined) node.xAxis = xAxis;
       if (yAxis !== undefined) node.yAxis = yAxis;
       if (tooltip !== undefined) node.tooltip = tooltip;

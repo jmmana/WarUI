@@ -84,6 +84,10 @@ export const lineChartStyles = [
     .hit {
       fill: transparent;
     }
+    .status {
+      padding: var(--war-space-2, 0.5rem);
+      color: var(--war-color-text-muted, inherit);
+    }
     .legend {
       display: flex;
       flex-wrap: wrap;

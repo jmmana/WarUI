@@ -51,7 +51,16 @@ export interface LineIssue {
     | 'duplicate-id'
     | 'missing-field'
     | 'missing-category'
-    | 'duplicate-category';
+    | 'duplicate-category'
+    | 'duplicate-x'
+    | 'non-finite'
+    | 'unparseable'
+    | 'bad-time'
+    | 'unsorted-x'
+    | 'schema-required'
+    | 'schema-null'
+    | 'schema-type'
+    | 'schema-range';
   message: string;
   series?: string;
 }
