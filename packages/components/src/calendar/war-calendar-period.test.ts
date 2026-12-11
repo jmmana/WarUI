@@ -373,3 +373,57 @@ describe('picker mode (CALE-A07-F01..F04, F10, F16, F21..F24)', () => {
     expect(host.querySelector('td[data-date="2026-05-01"]')).not.toBeNull();
   });
 });
+
+describe('resource view options (CALE-A06-F03, F07, F08, F12, F14, F15, F19, F25)', () => {
+  const resources = [
+    { id: 'b', title: 'Bravo', order: 2, hours: '09:00-17:00', extendedProps: { floor: '2' } },
+    { id: 'a', title: 'Alpha', order: 1, extendedProps: { floor: '1' } },
+  ];
+  const evs = [
+    { id: 'x', title: 'One', start: '2026-03-11T09:00', end: '2026-03-11T10:00', resourceIds: ['a'] },
+    { id: 'y', title: 'Two', start: '2026-03-11T09:30', end: '2026-03-11T10:30', resourceIds: ['b'] },
+  ];
+  const ids = () => [...host.querySelectorAll<HTMLElement>('.war-calendar__resource-row')].map((r) => r.dataset.resourceId);
+  it('keeps given order or sorts', () => {
+    const c = mount({ periodView: 'resources', resources, events: evs });
+    expect(ids()).toEqual(['b', 'a']);
+    c.setOptions({ resourceSort: true });
+    c.flush();
+    expect(ids()).toEqual(['a', 'b']);
+  });
+  it('clamps the pane width and shows tiers per zoom', () => {
+    const c = mount({ periodView: 'resources', resources, events: evs, resourcePaneWidth: 9999, resourceZoom: 'week' });
+    const wrap = host.querySelector<HTMLElement>('.war-calendar__period');
+    expect(wrap?.dataset.pane).toBe('480');
+    expect(host.querySelectorAll('.war-calendar__tier')).toHaveLength(2);
+    expect(host.querySelector<HTMLElement>('.war-calendar__tier--day')?.dataset.cells).toBe('7');
+    c.setOptions({ resourceZoom: 'month' });
+    c.flush();
+    expect(host.querySelector('.war-calendar__tier--month')).not.toBeNull();
+  });
+  it('renders extra columns, custom labels and per-resource hours', () => {
+    mount({
+      periodView: 'resources',
+      resources,
+      events: evs,
+      resourceColumns: [{ key: 'floor', title: 'Floor' }],
+      resourceLabelContent: (r: { title: string }) => `* ${r.title}`,
+    });
+    expect(host.querySelector('[data-resource-id="b"] .war-calendar__resource-col')?.textContent).toBe('2');
+    expect(host.querySelector('[data-resource-id="a"] .war-calendar__resource-label')?.textContent).toBe('* Alpha');
+    expect(host.querySelector<HTMLElement>('[data-resource-id="b"]')?.dataset.hours).toBe('09:00-17:00');
+  });
+  it('refuses an overlapping move when overlap is off', () => {
+    const c = mount({ periodView: 'resources', resources, events: evs, resourceAllowOverlap: false });
+    expect(c.moveEventToResource('x', 'a', 'b')).toBe(false);
+    expect(host.querySelector('[data-resource-id="a"] [data-event-id="x"]')).not.toBeNull();
+  });
+  it('round-trips view state', () => {
+    const c = mount({ periodView: 'resources', resources, events: evs });
+    c.setResourceViewState('{"collapsed":["a"],"query":"br","paneWidth":300,"zoom":"week"}');
+    expect(ids()).toEqual(['b']);
+    expect(JSON.parse(c.getResourceViewState())).toMatchObject({ collapsed: ['a'], query: 'br', paneWidth: 300, zoom: 'week' });
+    c.setResourceViewState('garbage');
+    expect(ids()).toEqual(['b', 'a']);
+  });
+});

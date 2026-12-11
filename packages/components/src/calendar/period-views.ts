@@ -10,6 +10,7 @@ import {
   calendarStackLanes,
   calendarUtilisation,
   calendarVisibleWindow,
+  calendarTimelineTiers,
   type CalendarResource,
 } from './resources.js';
 import type { EventApi } from './events.js';
@@ -50,6 +51,11 @@ export interface PeriodViewContext {
   virtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
   layout?: 'timeline' | 'columns';
   collapsed?: ReadonlySet<string>;
+  resourceSort?: boolean;
+  paneWidth?: number;
+  labelContent?: ((r: CalendarResource) => string | Node) | null;
+  resourceColumns?: readonly { key: string; title: string }[];
+  zoom?: 'day' | 'week' | 'month';
   picker?: {
     selected: ReadonlySet<string>;
     preview: ReadonlySet<string>;
@@ -318,7 +324,26 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
   const wrap = doc.createElement('div');
   wrap.className = 'war-calendar__period war-calendar__period--resources';
   wrap.setAttribute('role', 'treegrid');
-  const filtered = calendarFilterResources(calendarSortResources(ctx.resources ?? [], undefined, ctx.locale), ctx.resourceFilter ?? '');
+  const base = ctx.resourceSort ? calendarSortResources(ctx.resources ?? [], undefined, ctx.locale) : [...(ctx.resources ?? [])];
+  const filtered = calendarFilterResources(base, ctx.resourceFilter ?? '');
+  wrap.dataset.pane = String(ctx.paneWidth ?? 240);
+  wrap.style.setProperty('--war-cal-pane', `${ctx.paneWidth ?? 240}px`);
+  wrap.dataset.zoom = ctx.zoom ?? 'day';
+  const head = doc.createElement('div');
+  head.className = 'war-calendar__resource-tiers';
+  head.setAttribute('role', 'row');
+  head.style.setProperty('position', 'sticky');
+  head.style.setProperty('inset-block-start', '0');
+  const dayStart = new Date(ctx.date.getFullYear(), ctx.date.getMonth(), ctx.date.getDate());
+  const tierRange = { start: dayStart, end: new Date(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate() + (ctx.zoom === 'month' ? 90 : ctx.zoom === 'week' ? 7 : 1)) };
+  for (const tier of calendarTimelineTiers(tierRange, ctx.zoom ?? 'day', ctx.locale)) {
+    const t = doc.createElement('div');
+    t.className = `war-calendar__tier war-calendar__tier--${tier.unit}`;
+    t.textContent = tier.cells.map((c) => c.label).join(' | ');
+    t.dataset.cells = String(tier.cells.length);
+    head.append(t);
+  }
+  wrap.append(head);
   const byRes = calendarEventsByResource(
     ctx.events.map((e) => ({ id: e.id, start: e.start, end: e.renderEnd, resourceIds: e.resourceIds })),
   );
@@ -356,7 +381,9 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
       const label = doc.createElement('div');
       label.className = 'war-calendar__resource-label';
       label.setAttribute('role', 'rowheader');
-      label.textContent = r.title;
+      if (ctx.labelContent) setContent(label, ctx.labelContent(r));
+      else label.textContent = r.title;
+      if (r.hours) el.dataset.hours = r.hours;
       const events = (byRes.get(r.id) ?? []).filter((e) => e.start < day.end && e.end > day.start);
       const { lanes, count } = calendarStackLanes(events);
       el.dataset.lanes = String(count);
@@ -376,7 +403,16 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
         el.dataset.utilisation = u.ratio.toFixed(2);
         if (u.overbooked) el.dataset.overbooked = '';
       }
-      el.append(label, lane);
+      el.append(label);
+      for (const col of ctx.resourceColumns ?? []) {
+        const cell = doc.createElement('div');
+        cell.className = 'war-calendar__resource-col';
+        cell.setAttribute('role', 'gridcell');
+        cell.dataset.key = col.key;
+        cell.textContent = String(r.extendedProps?.[col.key] ?? '');
+        el.append(cell);
+      }
+      el.append(lane);
       wrap.append(el);
     }
   }

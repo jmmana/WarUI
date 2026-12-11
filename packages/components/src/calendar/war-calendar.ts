@@ -69,7 +69,13 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
-import { calendarMoveEventResource } from './resources.js';
+import {
+  calendarClampPaneWidth,
+  calendarMoveEventResource,
+  calendarOverlapAllowed,
+  calendarParseViewState,
+  calendarSerializeViewState,
+} from './resources.js';
 import {
   calendarHoverPreview,
   calendarPickerIso,
@@ -1525,6 +1531,11 @@ export class WarCalendar {
         o.resourceGroupBy,
         o.resourceVirtual,
         o.resourceLayout,
+        o.resourceSort,
+        o.resourcePaneWidth,
+        o.resourceLabelContent,
+        o.resourceColumns,
+        o.resourceZoom,
         o.pickerMode,
         o.pickerMonths,
         o.pickerMin,
@@ -2117,6 +2128,11 @@ export class WarCalendar {
         resourceFilter: o.resourceFilter,
         resourceGroupBy: o.resourceGroupBy,
         virtual: o.resourceVirtual,
+        resourceSort: o.resourceSort,
+        paneWidth: o.resourcePaneWidth,
+        labelContent: o.resourceLabelContent,
+        resourceColumns: o.resourceColumns,
+        zoom: o.resourceZoom,
         layout: o.resourceLayout,
         collapsed: this.resourcesCollapsed,
         ...(o.periodView === 'picker' ? { picker: this.pickerView() } : {}),
@@ -2332,12 +2348,41 @@ export class WarCalendar {
     this.emitPicker(true);
   }
 
+  /** Serialised resource view state (collapsed rows, filter, pane width, zoom). */
+  getResourceViewState(): string {
+    const o = this.resolved;
+    return calendarSerializeViewState({
+      collapsed: [...this.resourcesCollapsed],
+      query: o.resourceFilter,
+      paneWidth: calendarClampPaneWidth(o.resourcePaneWidth),
+      zoom: o.resourceZoom,
+      scrollTop: 0,
+    });
+  }
+
+  /** Restores state from `getResourceViewState`; bad input falls back to defaults. */
+  setResourceViewState(text: string | null): void {
+    if (!this.alive()) return;
+    const s = calendarParseViewState(text);
+    this.resourcesCollapsed = new Set(s.collapsed);
+    this.setOptions({ resourceFilter: s.query, resourcePaneWidth: s.paneWidth, resourceZoom: s.zoom }, { pinned: true });
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
   /** Moves an event from one resource to another (what a drop between rows does). */
   moveEventToResource(id: string, from: string, to: string): boolean {
     if (!this.alive()) return false;
     const event = this.store.getEventById(id);
     if (!event) return false;
     const next = calendarMoveEventResource(event.resourceIds, from, to);
+    if (!this.resolved.resourceAllowOverlap) {
+      const others = this.store
+        .getEvents({ start: event.start, end: event.renderEnd })
+        .filter((e) => e.resourceIds.includes(to))
+        .map((e) => ({ id: e.id, start: e.start, end: e.renderEnd }));
+      if (!calendarOverlapAllowed({ id: event.id, start: event.start, end: event.renderEnd }, others, { allowOverlap: false })) return false;
+    }
     const updated = this.store.updateEvent(id, { resourceIds: next });
     if (updated) this.agendaVersion += 1;
     this.flush();

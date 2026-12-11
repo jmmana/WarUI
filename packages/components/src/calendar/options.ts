@@ -71,6 +71,20 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   resourceFilter?: string;
   /** Resource view: group rows by the `group` field. */
   resourceGroupBy?: boolean;
+  /** Resource view: sort rows by order then title. */
+  resourceSort?: boolean;
+  /** Resource view: width in px of the label pane (clamped 120-480). */
+  resourcePaneWidth?: number;
+  /** Resource view: custom label content. */
+  resourceLabelContent?: ((resource: import('./resources.js').CalendarResource) => string | Node) | null;
+  /** Resource view: extra columns, each showing `extendedProps[key]`. */
+  resourceColumns?: readonly { key: string; title: string }[];
+  /** Resource view: zoom of the header tiers. */
+  resourceZoom?: 'day' | 'week' | 'month';
+  /** Resource view: refuse moves that overlap events on the target resource. */
+  resourceAllowOverlap?: boolean;
+  /** Resource view: events shown as blocked-time backgrounds when `display` is `background`. */
+  resourceBackgroundEvents?: boolean;
   /** Resource view: render only the rows near the viewport (`rowHeight` px each). */
   resourceVirtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
   /** Resource view: layout, rows (`timeline`) or one column per resource (`columns`). */
@@ -267,6 +281,13 @@ const defaults: ResolvedWarCalendarOptions = {
   resources: [],
   resourceFilter: '',
   resourceGroupBy: false,
+  resourceSort: false,
+  resourcePaneWidth: 240,
+  resourceLabelContent: null,
+  resourceColumns: [],
+  resourceZoom: 'day',
+  resourceAllowOverlap: true,
+  resourceBackgroundEvents: true,
   resourceVirtual: null,
   resourceLayout: 'timeline',
   yearColumns: null,
@@ -435,6 +456,13 @@ const CHECKS: Readonly<Record<string, Check>> = {
     Array.isArray(v) && v.every((r) => r && typeof (r as { id?: unknown }).id === 'string') ? ok(v) : 'must be a list of { id, title } objects',
   resourceFilter: (v) => (typeof v === 'string' ? ok(v) : 'must be a string'),
   resourceGroupBy: bool,
+  resourceSort: bool,
+  resourcePaneWidth: (v) => (typeof v === 'number' && Number.isFinite(v) ? ok(Math.min(480, Math.max(120, v))) : 'must be a number'),
+  resourceLabelContent: fnOrNull,
+  resourceColumns: (v) => (Array.isArray(v) && v.every((c) => c && typeof (c as { key?: unknown }).key === 'string') ? ok(v) : 'must be a list of { key, title }'),
+  resourceZoom: oneOf('day', 'week', 'month'),
+  resourceAllowOverlap: bool,
+  resourceBackgroundEvents: bool,
   resourceVirtual: (v) =>
     v === null ||
     (typeof v === 'object' && v !== null && [(v as { rowHeight?: unknown }).rowHeight, (v as { height?: unknown }).height].every((n) => typeof n === 'number' && n > 0))

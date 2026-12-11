@@ -7,6 +7,8 @@ export interface CalendarResource {
   group?: string;
   order?: number;
   capacityMinutes?: number;
+  /** Working window `HH:MM-HH:MM` for this resource; the lane marks time outside it. */
+  hours?: string;
   extendedProps?: Readonly<Record<string, unknown>>;
 }
 
