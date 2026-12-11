@@ -226,7 +226,7 @@ type NativeElement = HTMLElement & {
   separatorAdvances?: boolean;
   segmentWrap?: 'wrap' | 'clamp' | 'roll';
   pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none';
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
   clearAllShortcut?: 'ctrl-backspace' | 'none';
   allowPartialOnBlur?: boolean;
   parseFormats?: string[] | undefined;
@@ -496,6 +496,14 @@ type NativeElement = HTMLElement & {
   exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
   rangeMonths?: number | undefined;
   numberOfMonths?: number | undefined;
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
@@ -944,7 +952,9 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     snapTypedToStep: {
-      type: null as unknown as PropType<'nearest' | 'floor' | 'none'>,
+      type: null as unknown as PropType<
+        'nearest' | 'floor' | 'none' | 'reject'
+      >,
     },
     clearAllShortcut: {
       type: null as unknown as PropType<'ctrl-backspace' | 'none'>,
@@ -1585,6 +1595,22 @@ export const WarDateTimePicker = defineComponent({
     exclusiveEnd: { type: null as unknown as PropType<boolean | undefined> },
     showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
     noSameDay: { type: null as unknown as PropType<boolean | undefined> },
+    shiftOnSelect: {
+      type: null as unknown as PropType<
+        'none' | 'start-to-first-pane' | undefined
+      >,
+    },
+    scrollMode: { type: null as unknown as PropType<boolean | undefined> },
+    scrollMonths: { type: null as unknown as PropType<number | undefined> },
+    virtualize: { type: null as unknown as PropType<boolean | undefined> },
+    overscanMonths: { type: null as unknown as PropType<number | undefined> },
+    infiniteScroll: { type: null as unknown as PropType<boolean | undefined> },
+    stickyMonthHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    scrollBehavior: {
+      type: null as unknown as PropType<'auto' | 'smooth' | undefined>,
+    },
     rangeMonths: { type: null as unknown as PropType<number | undefined> },
     numberOfMonths: { type: null as unknown as PropType<number | undefined> },
     panelOrientation: {
@@ -1861,6 +1887,16 @@ export const WarDateTimePicker = defineComponent({
     ) => event instanceof CustomEvent,
     invalid: (event: CustomEvent<{ text: string; reason: string }>) =>
       event instanceof CustomEvent,
+    'before-commit': (
+      event: CustomEvent<{ value: { start: string; end: string } }>,
+    ) => event instanceof CustomEvent,
+    'hydrate-reconcile': (
+      event: CustomEvent<{
+        serverToday: string;
+        clientToday: string;
+        reconciled: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
     'range-violation': (
       event: CustomEvent<{
         attempted: unknown;
@@ -2503,6 +2539,20 @@ export const WarDateTimePicker = defineComponent({
         if (props.showRangeEnds !== undefined)
           node.showRangeEnds = props.showRangeEnds;
         if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
+        if (props.shiftOnSelect !== undefined)
+          node.shiftOnSelect = props.shiftOnSelect;
+        if (props.scrollMode !== undefined) node.scrollMode = props.scrollMode;
+        if (props.scrollMonths !== undefined)
+          node.scrollMonths = props.scrollMonths;
+        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
+        if (props.overscanMonths !== undefined)
+          node.overscanMonths = props.overscanMonths;
+        if (props.infiniteScroll !== undefined)
+          node.infiniteScroll = props.infiniteScroll;
+        if (props.stickyMonthHeaders !== undefined)
+          node.stickyMonthHeaders = props.stickyMonthHeaders;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
         if (props.rangeMonths !== undefined)
           node.rangeMonths = props.rangeMonths;
         if (props.numberOfMonths !== undefined)
@@ -2721,6 +2771,20 @@ export const WarDateTimePicker = defineComponent({
             event: CustomEvent<{ text: string; reason: string }>,
           ) => {
             emit('invalid', event);
+          },
+          'on:war-before-commit': (
+            event: CustomEvent<{ value: { start: string; end: string } }>,
+          ) => {
+            emit('before-commit', event);
+          },
+          'on:war-hydrate-reconcile': (
+            event: CustomEvent<{
+              serverToday: string;
+              clientToday: string;
+              reconciled: boolean;
+            }>,
+          ) => {
+            emit('hydrate-reconcile', event);
           },
           'on:war-range-violation': (
             event: CustomEvent<{

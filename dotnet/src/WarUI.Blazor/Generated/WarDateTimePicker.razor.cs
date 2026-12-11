@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarDateTimePickerInvalidDetail([property: JsonPropertyName("text")] string Text, [property: JsonPropertyName("reason")] string Reason);
+public sealed record WarDateTimePickerHydrateReconcileDetail([property: JsonPropertyName("serverToday")] string ServerToday, [property: JsonPropertyName("clientToday")] string ClientToday, [property: JsonPropertyName("reconciled")] bool Reconciled);
 public sealed record WarDateTimePickerMaxSelectionsReachedDetail([property: JsonPropertyName("max")] double Max, [property: JsonPropertyName("day")] string Day);
 public sealed record WarDateTimePickerPlacementChangeDetail([property: JsonPropertyName("placement")] string Placement);
 public sealed record WarDateTimePickerSelectionModeChangeDetail([property: JsonPropertyName("selection")] string Selection, [property: JsonPropertyName("reason")] string Reason);
@@ -368,6 +369,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ExclusiveEnd { get; set; }
     [Parameter] public JsonElement? ShowRangeEnds { get; set; }
     [Parameter] public JsonElement? NoSameDay { get; set; }
+    [Parameter] public string? ShiftOnSelect { get; set; }
+    [Parameter] public JsonElement? ScrollMode { get; set; }
+    [Parameter] public JsonElement? ScrollMonths { get; set; }
+    [Parameter] public JsonElement? Virtualize { get; set; }
+    [Parameter] public JsonElement? OverscanMonths { get; set; }
+    [Parameter] public JsonElement? InfiniteScroll { get; set; }
+    [Parameter] public JsonElement? StickyMonthHeaders { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
     [Parameter] public JsonElement? RangeMonths { get; set; }
     [Parameter] public JsonElement? NumberOfMonths { get; set; }
     [Parameter] public string? PanelOrientation { get; set; }
@@ -478,6 +487,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerInvalidDetail> OnInvalid { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeCommit { get; set; }
+    [Parameter] public EventCallback<WarDateTimePickerHydrateReconcileDetail> OnHydrateReconcile { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRangeViolation { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDatesChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeSelectionChange { get; set; }
@@ -659,6 +670,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["preview-description-template"] = PreviewDescriptionTemplate,
         ["adjust-mode"] = AdjustMode,
         ["shift-extend-mode"] = ShiftExtendMode,
+        ["shift-on-select"] = ShiftOnSelect,
+        ["scroll-behavior"] = ScrollBehavior,
         ["panel-orientation"] = PanelOrientation,
         ["year-order"] = YearOrder,
         ["default-start-time"] = DefaultStartTime,
@@ -703,6 +716,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-value-input"] = nameof(ReceiveOnValueInput),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-invalid"] = nameof(ReceiveOnInvalid),
+                ["war-before-commit"] = nameof(ReceiveOnBeforeCommit),
+                ["war-hydrate-reconcile"] = nameof(ReceiveOnHydrateReconcile),
                 ["war-range-violation"] = nameof(ReceiveOnRangeViolation),
                 ["war-dates-change"] = nameof(ReceiveOnDatesChange),
                 ["war-before-selection-change"] = nameof(ReceiveOnBeforeSelectionChange),
@@ -1064,6 +1079,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["exclusiveEnd"] = ExclusiveEnd,
             ["showRangeEnds"] = ShowRangeEnds,
             ["noSameDay"] = NoSameDay,
+            ["shiftOnSelect"] = ShiftOnSelect,
+            ["scrollMode"] = ScrollMode,
+            ["scrollMonths"] = ScrollMonths,
+            ["virtualize"] = Virtualize,
+            ["overscanMonths"] = OverscanMonths,
+            ["infiniteScroll"] = InfiniteScroll,
+            ["stickyMonthHeaders"] = StickyMonthHeaders,
+            ["scrollBehavior"] = ScrollBehavior,
             ["rangeMonths"] = RangeMonths,
             ["numberOfMonths"] = NumberOfMonths,
             ["panelOrientation"] = PanelOrientation,
@@ -1190,6 +1213,18 @@ public partial class WarDateTimePicker : IAsyncDisposable
     public async Task ReceiveOnInvalid(WarDateTimePickerInvalidDetail detail)
     {
         await OnInvalid.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeCommit(JsonElement detail)
+    {
+        await OnBeforeCommit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHydrateReconcile(WarDateTimePickerHydrateReconcileDetail detail)
+    {
+        await OnHydrateReconcile.InvokeAsync(detail);
     }
 
     [JSInvokable]

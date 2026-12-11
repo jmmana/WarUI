@@ -229,7 +229,7 @@ type NativeElement = HTMLElement & {
   separatorAdvances?: boolean;
   segmentWrap?: 'wrap' | 'clamp' | 'roll';
   pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none';
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
   clearAllShortcut?: 'ctrl-backspace' | 'none';
   allowPartialOnBlur?: boolean;
   parseFormats?: string[] | undefined;
@@ -499,6 +499,14 @@ type NativeElement = HTMLElement & {
   exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
   rangeMonths?: number | undefined;
   numberOfMonths?: number | undefined;
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
@@ -961,6 +969,14 @@ export interface WarDateTimePickerProps extends Omit<
   | 'exclusiveEnd'
   | 'showRangeEnds'
   | 'noSameDay'
+  | 'shiftOnSelect'
+  | 'scrollMode'
+  | 'scrollMonths'
+  | 'virtualize'
+  | 'overscanMonths'
+  | 'infiniteScroll'
+  | 'stickyMonthHeaders'
+  | 'scrollBehavior'
   | 'rangeMonths'
   | 'numberOfMonths'
   | 'panelOrientation'
@@ -1071,6 +1087,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onValueInput'
   | 'onValueChange'
   | 'onInvalid'
+  | 'onBeforeCommit'
+  | 'onHydrateReconcile'
   | 'onRangeViolation'
   | 'onDatesChange'
   | 'onBeforeSelectionChange'
@@ -1258,7 +1276,7 @@ export interface WarDateTimePickerProps extends Omit<
   separatorAdvances?: boolean;
   segmentWrap?: 'wrap' | 'clamp' | 'roll';
   pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none';
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
   clearAllShortcut?: 'ctrl-backspace' | 'none';
   allowPartialOnBlur?: boolean;
   parseFormats?: string[] | undefined;
@@ -1528,6 +1546,14 @@ export interface WarDateTimePickerProps extends Omit<
   exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
   rangeMonths?: number | undefined;
   numberOfMonths?: number | undefined;
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
@@ -1656,6 +1682,16 @@ export interface WarDateTimePickerProps extends Omit<
     }>,
   ) => void;
   onInvalid?: (event: CustomEvent<{ text: string; reason: string }>) => void;
+  onBeforeCommit?: (
+    event: CustomEvent<{ value: { start: string; end: string } }>,
+  ) => void;
+  onHydrateReconcile?: (
+    event: CustomEvent<{
+      serverToday: string;
+      clientToday: string;
+      reconciled: boolean;
+    }>,
+  ) => void;
   onRangeViolation?: (
     event: CustomEvent<{
       attempted: unknown;
@@ -2055,6 +2091,14 @@ export const WarDateTimePicker = forwardRef<
     exclusiveEnd,
     showRangeEnds,
     noSameDay,
+    shiftOnSelect,
+    scrollMode,
+    scrollMonths,
+    virtualize,
+    overscanMonths,
+    infiniteScroll,
+    stickyMonthHeaders,
+    scrollBehavior,
     rangeMonths,
     numberOfMonths,
     panelOrientation,
@@ -2165,6 +2209,8 @@ export const WarDateTimePicker = forwardRef<
     onValueInput,
     onValueChange,
     onInvalid,
+    onBeforeCommit,
+    onHydrateReconcile,
     onRangeViolation,
     onDatesChange,
     onBeforeSelectionChange,
@@ -2620,6 +2666,15 @@ export const WarDateTimePicker = forwardRef<
     if (exclusiveEnd !== undefined) node.exclusiveEnd = exclusiveEnd;
     if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
     if (noSameDay !== undefined) node.noSameDay = noSameDay;
+    if (shiftOnSelect !== undefined) node.shiftOnSelect = shiftOnSelect;
+    if (scrollMode !== undefined) node.scrollMode = scrollMode;
+    if (scrollMonths !== undefined) node.scrollMonths = scrollMonths;
+    if (virtualize !== undefined) node.virtualize = virtualize;
+    if (overscanMonths !== undefined) node.overscanMonths = overscanMonths;
+    if (infiniteScroll !== undefined) node.infiniteScroll = infiniteScroll;
+    if (stickyMonthHeaders !== undefined)
+      node.stickyMonthHeaders = stickyMonthHeaders;
+    if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
     if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;
     if (numberOfMonths !== undefined) node.numberOfMonths = numberOfMonths;
     if (panelOrientation !== undefined)
@@ -2771,6 +2826,22 @@ export const WarDateTimePicker = forwardRef<
       onInvalid?.(event as CustomEvent<{ text: string; reason: string }>);
     };
     node.addEventListener('war-invalid', handleonInvalid);
+    const handleonBeforeCommit = (event: Event) => {
+      onBeforeCommit?.(
+        event as CustomEvent<{ value: { start: string; end: string } }>,
+      );
+    };
+    node.addEventListener('war-before-commit', handleonBeforeCommit);
+    const handleonHydrateReconcile = (event: Event) => {
+      onHydrateReconcile?.(
+        event as CustomEvent<{
+          serverToday: string;
+          clientToday: string;
+          reconciled: boolean;
+        }>,
+      );
+    };
+    node.addEventListener('war-hydrate-reconcile', handleonHydrateReconcile);
     const handleonRangeViolation = (event: Event) => {
       onRangeViolation?.(
         event as CustomEvent<{
@@ -2861,6 +2932,11 @@ export const WarDateTimePicker = forwardRef<
       node.removeEventListener('war-value-input', handleonValueInput);
       node.removeEventListener('war-value-change', handleonValueChange);
       node.removeEventListener('war-invalid', handleonInvalid);
+      node.removeEventListener('war-before-commit', handleonBeforeCommit);
+      node.removeEventListener(
+        'war-hydrate-reconcile',
+        handleonHydrateReconcile,
+      );
       node.removeEventListener('war-range-violation', handleonRangeViolation);
       node.removeEventListener('war-dates-change', handleonDatesChange);
       node.removeEventListener(

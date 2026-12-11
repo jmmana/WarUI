@@ -14,6 +14,23 @@ export const extraPickerStyles = css`
     flex-wrap: nowrap;
     overflow-x: auto;
   }
+  .months[data-scroll] {
+    flex-wrap: nowrap;
+    flex-direction: column;
+    overflow-y: auto;
+    max-height: var(--war-scroll-height, 24rem);
+    gap: 0;
+  }
+  .months[data-scroll] .month {
+    min-height: var(--war-month-height, 18rem);
+    box-sizing: border-box;
+  }
+  .months[data-sticky] .month-title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--war-surface, inherit);
+  }
   .months[data-orientation='vertical'] {
     flex-direction: column;
   }

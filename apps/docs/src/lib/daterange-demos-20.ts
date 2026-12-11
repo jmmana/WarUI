@@ -2,10 +2,7 @@ import {
   clampPanes,
   distributeFragment,
   monthGrid,
-  shiftPanesOnSelect,
   snapToStep,
-  topMonthAt,
-  virtualWindow,
 } from '@warlockcode/warui';
 import type { Feature } from './datetime-feature.js';
 
@@ -24,9 +21,8 @@ const limit = (text: string) =>
 export const rangeDemos20: Record<string, Feature> = {
   'DATE-A03-F13': {
     title: 'Paste a single date or a partial value',
-    behaviour: limit(
-      'Fragments fill consecutive segments from the focused one.',
-    ),
+    behaviour:
+      'Pasting 2025 or 03/2025 into the segmented input fills the matching segments from the focused one.',
     props: range({ inputMode: 'segments' }),
     setup: (h) => {
       for (const f of ['2025', '03/2025', '15', '2025-03-15'])
@@ -58,14 +54,17 @@ export const rangeDemos20: Record<string, Feature> = {
   },
   'DATE-A03-F28': {
     title: 'Segment step and range customization',
-    behaviour: limit('Typed minutes snap to the step by the chosen policy.'),
-    props: range({ inputMode: 'segments' }),
+    behaviour:
+      'Typed minutes snap to the step by the chosen policy; reject refuses off-step values with a parse error.',
+    props: range({
+      inputMode: 'segments',
+      snapTypedToStep: 'reject',
+      minuteStep: 15,
+    }),
     setup: (h) => {
       for (const b of ['nearest', 'floor', 'reject'] as const)
         h.button(`07 and 44 with ${b}`, () =>
-          h.log(
-            `${b}: ${snapToStep(7, 15, b)} ${snapToStep(44, 15, b)}`,
-          ),
+          h.log(`${b}: ${snapToStep(7, 15, b)} ${snapToStep(44, 15, b)}`),
         );
     },
   },
@@ -86,7 +85,9 @@ export const rangeDemos20: Record<string, Feature> = {
     props: range({ timeZone: 'America/New_York' }),
     setup: (h) => {
       const g = monthGrid(2024, 3);
-      h.log(`${g.length} cells, ${new Set(g).size} unique, ${g[0]}..${g.at(-1)}`);
+      h.log(
+        `${g.length} cells, ${new Set(g).size} unique, ${g[0]}..${g.at(-1)}`,
+      );
     },
   },
   'DATE-A05-F05': {
@@ -95,54 +96,48 @@ export const rangeDemos20: Record<string, Feature> = {
     props: range({ numberOfMonths: 2 }),
     setup: (h) =>
       h.button('left to the right pane month', () =>
-        h.log(
-          JSON.stringify(clampPanes({ left: 3, right: 3 }, 'left', false)),
-        ),
+        h.log(JSON.stringify(clampPanes({ left: 3, right: 3 }, 'left', false))),
       ),
   },
   'DATE-A05-F17': {
     title: 'Stable view during range selection',
-    behaviour: limit('start-to-first-pane moves the clicked month left.'),
-    props: range({ numberOfMonths: 2 }),
-    setup: (h) => {
-      for (const m of ['none', 'start-to-first-pane'] as const)
-        h.button(`shiftOnSelect ${m}`, () =>
-          h.log(
-            JSON.stringify(
-              shiftPanesOnSelect({ left: 2, right: 3 }, 'right', m),
-            ),
-          ),
-        );
-    },
+    behaviour:
+      'With shiftOnSelect start-to-first-pane, starting a range in the right pane moves that month to the first pane; fires before-commit on completion.',
+    props: range({
+      numberOfMonths: 2,
+      shiftOnSelect: 'start-to-first-pane',
+    }),
   },
   'DATE-A05-F20': {
     title: 'Continuous vertical scrolling mode',
-    behaviour: limit('The first month past the viewport top is computed.'),
-    props: range({ numberOfMonths: 3 }),
-    setup: (h) =>
-      h.button('scroll 250px', () =>
-        h.log(`top month ${topMonthAt(250, [100, 100, 100])}`),
-      ),
+    behaviour:
+      'Months render in one scrollable column; scroll to change the visible month and select across them.',
+    props: range({ scrollMode: true, scrollMonths: 24 }),
   },
   'DATE-A05-F21': {
     title: 'Virtualized and infinite month list',
-    behaviour: limit('Rendered months stay at visible plus twice the overscan.'),
-    props: range({ numberOfMonths: 2 }),
-    setup: (h) => {
-      for (const o of [1, 2, 4])
-        h.button(`overscan ${o}`, () =>
-          h.log(`${virtualWindow(500, 2, o, 1000).count} months in the DOM`),
-        );
-    },
+    behaviour:
+      'Only months near the viewport render days; infiniteScroll adds a year when the end nears.',
+    props: range({
+      scrollMode: true,
+      scrollMonths: 120,
+      virtualize: true,
+      overscanMonths: 1,
+      infiniteScroll: true,
+    }),
   },
   'DATE-A05-F22': {
     title: 'Sticky month headers and scroll-to-month in continuous mode',
-    behaviour: limit('The header month follows the scroll offset.'),
-    props: range({ numberOfMonths: 3 }),
+    behaviour:
+      'Month headers stick to the top while scrolling; scrollToMonth() jumps to a month.',
+    props: range({
+      scrollMode: true,
+      scrollMonths: 24,
+      stickyMonthHeaders: true,
+      scrollBehavior: 'smooth',
+    }),
     setup: (h) =>
-      h.button('scroll 120px', () =>
-        h.log(`header month ${topMonthAt(120, [100, 120, 100])}`),
-      ),
+      h.button('scroll to June 2024', () => h.el.scrollToMonth('2024-06-01')),
   },
   'DATE-A05-F26': {
     title: 'Custom navigation and caption templates',
@@ -158,7 +153,9 @@ export const rangeDemos20: Record<string, Feature> = {
   },
   'DATE-A02-F18': {
     title: 'Third-party library adapters',
-    behaviour: limit('The core stays dependency-free; ISO days convert anywhere.'),
+    behaviour: limit(
+      'The core stays dependency-free; ISO days convert anywhere.',
+    ),
     props: range({}),
   },
   'DATE-A02-F19': {

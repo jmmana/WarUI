@@ -103,6 +103,13 @@ import {
 import {
   createCapabilities,
   createEventStamper,
+  clampPanes,
+  distributeFragment,
+  offsetOfMonth,
+  shiftPanesOnSelect,
+  snapToStep,
+  topMonthAt,
+  virtualWindow,
   toExclusiveEnd,
   type PickerCapabilities,
 } from './range-more.js';
@@ -392,6 +399,8 @@ export type WarDateTimePickerZoneMessageKey = ZoneMessageKey;
  * @fires {CustomEvent<{value: unknown, previousValue: unknown, source: string}>} war-value-input - A parseable intermediate value.
  * @fires {CustomEvent<{value: unknown, previousValue: unknown, source: string}>} war-value-change - A committed value that differs from the last one.
  * @fires {CustomEvent<{text: string, reason: string}>} war-invalid - The text cannot become a value.
+ * @fires {CustomEvent<{value: {start: string, end: string}}>} war-before-commit - Cancelable; fires before a complete range is committed.
+ * @fires {CustomEvent<{serverToday: string, clientToday: string, reconciled: boolean}>} war-hydrate-reconcile - After hydration of server markup that carried data-ssr-today.
  * @fires {CustomEvent<{attempted: unknown, bound: string, limit: unknown, policy: string}>} war-range-violation - A value broke min or max.
  * @fires {CustomEvent<{value: string[], added: string[], removed: string[], source: string}>} war-dates-change - The multiple selection changed.
  * @fires {CustomEvent<{value: unknown, source: string, mode: string, setValue: (value: unknown) => void}>} war-before-selection-change - Cancelable; fired before a selection is applied.
@@ -926,6 +935,14 @@ export class WarDateTimePicker extends WarElement {
     exclusiveEnd: { type: Boolean, attribute: 'exclusive-end' },
     showRangeEnds: { type: Boolean, attribute: 'show-range-ends' },
     noSameDay: { type: Boolean, attribute: 'no-same-day' },
+    shiftOnSelect: { attribute: 'shift-on-select' },
+    scrollMode: { type: Boolean, attribute: 'scroll-mode' },
+    scrollMonths: { type: Number, attribute: 'scroll-months' },
+    virtualize: { type: Boolean },
+    overscanMonths: { type: Number, attribute: 'overscan-months' },
+    infiniteScroll: { type: Boolean, attribute: 'infinite-scroll' },
+    stickyMonthHeaders: { type: Boolean, attribute: 'sticky-month-headers' },
+    scrollBehavior: { attribute: 'scroll-behavior' },
     rangeMonths: { type: Number, attribute: 'range-months' },
     numberOfMonths: { type: Number, attribute: 'number-of-months' },
     panelOrientation: { attribute: 'panel-orientation' },
@@ -1427,7 +1444,7 @@ export class WarDateTimePicker extends WarElement {
   declare separatorAdvances: boolean;
   declare segmentWrap: 'wrap' | 'clamp' | 'roll';
   declare pageStep: Partial<Record<string, number>> | undefined;
-  declare snapTypedToStep: 'nearest' | 'floor' | 'none';
+  declare snapTypedToStep: 'nearest' | 'floor' | 'none' | 'reject';
   declare clearAllShortcut: 'ctrl-backspace' | 'none';
   declare allowPartialOnBlur: boolean;
   declare parseFormats: string[] | undefined;
@@ -1850,6 +1867,19 @@ export class WarDateTimePicker extends WarElement {
   declare exclusiveEnd: boolean | undefined;
   declare showRangeEnds: boolean | undefined;
   declare noSameDay: boolean | undefined;
+  /** With several panes, `start-to-first-pane` moves the clicked month to the first pane. */
+  declare shiftOnSelect: 'none' | 'start-to-first-pane' | undefined;
+  /** Renders the months in one scrollable column instead of paging. */
+  declare scrollMode: boolean | undefined;
+  /** Months in the scrollable column (1 to 1200). */
+  declare scrollMonths: number | undefined;
+  /** In scroll mode, only months near the viewport render their days. */
+  declare virtualize: boolean | undefined;
+  declare overscanMonths: number | undefined;
+  /** Extends the scrollable list by a year when the end nears. */
+  declare infiniteScroll: boolean | undefined;
+  declare stickyMonthHeaders: boolean | undefined;
+  declare scrollBehavior: 'auto' | 'smooth' | undefined;
   declare rangeMonths: number | undefined;
   /** Month panels (1 to 4); the arrows then move all of them together. */
   declare numberOfMonths: number | undefined;
@@ -3288,6 +3318,13 @@ export class WarDateTimePicker extends WarElement {
 
   /** Stores a range chosen by the user and announces it. */
   private applyRange(range: WarDateTimePickerRange, history = true): void {
+    if (
+      history &&
+      range.start &&
+      range.end &&
+      !this.emit('before-commit', { value: { ...range } }, { cancelable: true })
+    )
+      return;
     if (history) this.beginCombined();
     if (history) {
       this.past.push({ ...(this.rangeValue ?? EMPTY_RANGE) });
@@ -3328,6 +3365,7 @@ export class WarDateTimePicker extends WarElement {
     const current = this.rangeValue ?? EMPTY_RANGE;
     const day = isoDay(wall);
     if (this.pickPeriodDay(day, source)) return;
+    this.shiftPanesForPick(wall, current);
     const reversed = !!current.start && !current.end && day < current.start;
     if (this.allowOpenStart && this.activeEnd === 'end' && !current.start) {
       const open = { start: null, end: day };
@@ -4897,7 +4935,10 @@ export class WarDateTimePicker extends WarElement {
         this.snapTypedToStep === 'nearest' && this.precisionMode === undefined
           ? 'round'
           : this.precisionMode,
-      minuteStep: this.snapTypedToStep === 'none' ? undefined : this.minuteStep,
+      minuteStep:
+        this.snapTypedToStep === 'none' || this.snapTypedToStep === 'reject'
+          ? undefined
+          : this.minuteStep,
       min: this.min,
       max: this.max,
       outOfRange:
@@ -5083,6 +5124,17 @@ export class WarDateTimePicker extends WarElement {
     this.toggleAttribute('data-pointer', this.coarse);
     if (this.coarse) this.setAttribute('data-pointer', 'coarse');
     this.scheduleRollover();
+    const serverToday = this.getAttribute('data-ssr-today');
+    if (serverToday !== null)
+      void this.updateComplete.then(() => {
+        const clientToday = isoDay(this.todayWall());
+        this.emit('hydrate-reconcile', {
+          serverToday,
+          clientToday,
+          reconciled: serverToday !== clientToday,
+        });
+        this.requestUpdate();
+      });
   }
 
   private readonly i18n = new LocalizeController(this);
@@ -6486,8 +6538,41 @@ export class WarDateTimePicker extends WarElement {
       for (const c of text) this.typeSegmentChar(c);
       return;
     }
+    if (this.segmented && this.pasteFragment(text)) return;
     this.pasteText(text);
   };
+
+  /** Spreads a partial paste such as 2025 or 03/2025 over the segments from the focused one. */
+  private pasteFragment(text: string): boolean {
+    const e = this.ensureEditor();
+    if (!e || this.locked || !/^\d[\d\s/.\-]*$/.test(text.trim())) return false;
+    const parsed = this.parseText(text);
+    if (parsed !== 'empty' && !('reason' in parsed)) return false;
+    const order = e.segments
+      .map((s) => s.kind)
+      .filter(
+        (k): k is 'year' | 'month' | 'day' =>
+          k === 'year' || k === 'month' || k === 'day',
+      );
+    const focused = e.segments[e.active]?.kind;
+    const from = Math.max(
+      0,
+      order.indexOf(focused as 'year' | 'month' | 'day'),
+    );
+    const values = distributeFragment(text, order, from);
+    const kinds = order.filter((k) => values[k] !== undefined);
+    if (!kinds.length) return false;
+    for (const kind of kinds) {
+      e.focusKind(kind);
+      const digits = String(values[kind]).padStart(
+        kind === 'year' ? 4 : 2,
+        '0',
+      );
+      for (const c of digits) this.typeSegmentChar(c);
+    }
+    this.emit('paste', { text, fragment: kinds });
+    return true;
+  }
 
   // ---- announcements ----------------------------------------------------------------------
 
@@ -6789,6 +6874,18 @@ export class WarDateTimePicker extends WarElement {
     const model = this.model;
     const e = this.editor;
     if (!model || !e) return;
+    const minute = e.partial()['minute'];
+    if (
+      this.snapTypedToStep === 'reject' &&
+      this.minuteStep &&
+      typeof minute === 'number' &&
+      snapToStep(minute, this.minuteStep, 'reject') === undefined
+    ) {
+      this.emit('parse-error', { text: e.text(), reason: 'off-step' });
+      this.say('error', { text: e.text() });
+      this.refresh();
+      return;
+    }
     const t = this.triggers();
     if (t === undefined || t.includes('enter')) {
       if (model.commit())
@@ -7926,6 +8023,31 @@ export class WarDateTimePicker extends WarElement {
     return Math.min(Math.max(Math.trunc(wanted || 1), 1), most);
   }
 
+  /** Starting a range in the right pane moves that month to the first pane when opted in. */
+  private shiftPanesForPick(
+    wall: number,
+    current: WarDateTimePickerRange,
+  ): void {
+    if (
+      this.shiftOnSelect !== 'start-to-first-pane' ||
+      this.view !== 'day' ||
+      this.panelCount < 2 ||
+      (current.start && !current.end)
+    )
+      return;
+    const left = wallParts(this.firstMonth());
+    const clicked = wallParts(wall);
+    const offset = (clicked.year - left.year) * 12 + clicked.month - left.month;
+    const panes = shiftPanesOnSelect(
+      { left: 0, right: 1 },
+      offset >= 1 ? 'right' : 'left',
+      'start-to-first-pane',
+    );
+    const next = clampPanes(panes, 'right', false);
+    if (next.left === 0) return;
+    this.leftMonth = Date.UTC(clicked.year, clicked.month - 1, 1);
+  }
+
   private monthStep(value: number | undefined, fallback: number): number {
     if (value === undefined) return fallback;
     if (Number.isInteger(value) && value > 0) return value;
@@ -7999,7 +8121,114 @@ export class WarDateTimePicker extends WarElement {
     return this.leftMonth as number;
   }
 
+  private scrollPx = 0;
+  private scrollViewport = 0;
+  private monthPx = 288;
+  private scrollTopMonth = 0;
+  private scrollExtra = 0;
+  private scrollBase: number | undefined;
+
+  private get scrollTotal(): number {
+    const wanted = Math.trunc(this.scrollMonths || 12);
+    return Math.min(Math.max(wanted, 1), 1200) + this.scrollExtra;
+  }
+
+  private readonly onMonthsScroll = (event: Event): void => {
+    const el = event.currentTarget as HTMLElement;
+    this.scrollPx = el.scrollTop;
+    this.scrollViewport = el.clientHeight;
+    const first = el.querySelector<HTMLElement>('.month');
+    if (first && first.offsetHeight > 0) this.monthPx = first.offsetHeight;
+    const heights = Array.from(
+      { length: this.scrollTotal },
+      () => this.monthPx,
+    );
+    const top = topMonthAt(this.scrollPx, heights);
+    if (top !== this.scrollTopMonth) {
+      this.scrollTopMonth = top;
+      const p = wallParts(this.scrollBase ?? this.cursor);
+      this.emit('visible-month-change', {
+        index: top,
+        month: isoDay(Date.UTC(p.year, p.month - 1 + top, 1)),
+      });
+    }
+    const visible = Math.ceil(this.scrollViewport / this.monthPx) || 1;
+    if (
+      this.infiniteScroll &&
+      top + visible + 2 >= this.scrollTotal &&
+      this.scrollTotal < 1200
+    )
+      this.scrollExtra += 12;
+    this.requestUpdate();
+  };
+
+  /** Scrolls the continuous list to a month, by index or an ISO day. */
+  scrollToMonth(target: number | string): boolean {
+    const el = this.renderRoot.querySelector<HTMLElement>(
+      '.months[data-scroll]',
+    );
+    if (!el || !this.scrollMode) return false;
+    let index = target;
+    if (typeof target === 'string') {
+      const base_ = this.scrollBase ?? this.cursor;
+      const base = wallParts(base_);
+      const want = wallParts(dayWall(target) ?? base_);
+      index = (want.year - base.year) * 12 + want.month - base.month;
+    }
+    index = Math.min(Math.max(index as number, 0), this.scrollTotal - 1);
+    const heights = Array.from(
+      { length: this.scrollTotal },
+      () => this.monthPx,
+    );
+    el.scrollTo?.({
+      top: offsetOfMonth(index, heights),
+      behavior: this.scrollBehavior ?? 'auto',
+    });
+    return true;
+  }
+
+  private renderScrollMonths() {
+    const base = (this.scrollBase ??= this.cursor);
+    const p = wallParts(base);
+    const total = this.scrollTotal;
+    const visible = Math.ceil(this.scrollViewport / this.monthPx) || 1;
+    const win = this.virtualize
+      ? virtualWindow(
+          this.scrollTopMonth,
+          visible,
+          Math.max(0, this.overscanMonths ?? 1),
+          total,
+        )
+      : { start: 0, end: total, count: total };
+    return html`<div
+      class="months"
+      part="months"
+      role="group"
+      data-scroll
+      data-sticky=${ifDefined(this.stickyMonthHeaders ? '' : undefined)}
+      data-orientation="vertical"
+      @scroll=${this.onMonthsScroll}
+    >
+      ${Array.from({ length: total }, (_, i) => {
+        const month = Date.UTC(p.year, p.month - 1 + i, 1);
+        const live = i >= win.start && i < win.end;
+        return html`<div
+          class="month"
+          part="month"
+          data-index=${i}
+          data-rendered=${live}
+        >
+          <div class="month-title">${this.headerText(month)}</div>
+          ${live ? this.renderDays(month, true) : nothing}
+        </div>`;
+      })}
+    </div>`;
+  }
+
   private renderMonths() {
+    if (this.scrollMode && this.view === 'day')
+      return this.renderScrollMonths();
+    this.scrollBase = undefined;
     const count = this.panelCount;
     if (count === 1) return this.renderDays(this.cursor, false);
     const left = this.firstMonth();

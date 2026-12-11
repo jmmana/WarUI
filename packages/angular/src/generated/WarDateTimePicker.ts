@@ -231,7 +231,7 @@ type NativeElement = HTMLElement & {
   separatorAdvances?: boolean;
   segmentWrap?: 'wrap' | 'clamp' | 'roll';
   pageStep?: Partial<Record<string, number>> | undefined;
-  snapTypedToStep?: 'nearest' | 'floor' | 'none';
+  snapTypedToStep?: 'nearest' | 'floor' | 'none' | 'reject';
   clearAllShortcut?: 'ctrl-backspace' | 'none';
   allowPartialOnBlur?: boolean;
   parseFormats?: string[] | undefined;
@@ -501,6 +501,14 @@ type NativeElement = HTMLElement & {
   exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
+  shiftOnSelect?: 'none' | 'start-to-first-pane' | undefined;
+  scrollMode?: boolean | undefined;
+  scrollMonths?: number | undefined;
+  virtualize?: boolean | undefined;
+  overscanMonths?: number | undefined;
+  infiniteScroll?: boolean | undefined;
+  stickyMonthHeaders?: boolean | undefined;
+  scrollBehavior?: 'auto' | 'smooth' | undefined;
   rangeMonths?: number | undefined;
   numberOfMonths?: number | undefined;
   panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
@@ -633,6 +641,8 @@ type NativeElement = HTMLElement & {
       (war-value-input)="handleonValueInput($event)"
       (war-value-change)="handleonValueChange($event)"
       (war-invalid)="handleonInvalid($event)"
+      (war-before-commit)="handleonBeforeCommit($event)"
+      (war-hydrate-reconcile)="handleonHydrateReconcile($event)"
       (war-range-violation)="handleonRangeViolation($event)"
       (war-dates-change)="handleonDatesChange($event)"
       (war-before-selection-change)="handleonBeforeSelectionChange($event)"
@@ -858,7 +868,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly separatorAdvances = input<boolean>();
   readonly segmentWrap = input<'wrap' | 'clamp' | 'roll'>();
   readonly pageStep = input<Partial<Record<string, number>> | undefined>();
-  readonly snapTypedToStep = input<'nearest' | 'floor' | 'none'>();
+  readonly snapTypedToStep = input<'nearest' | 'floor' | 'none' | 'reject'>();
   readonly clearAllShortcut = input<'ctrl-backspace' | 'none'>();
   readonly allowPartialOnBlur = input<boolean>();
   readonly parseFormats = input<string[] | undefined>();
@@ -1198,6 +1208,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly exclusiveEnd = input<boolean | undefined>();
   readonly showRangeEnds = input<boolean | undefined>();
   readonly noSameDay = input<boolean | undefined>();
+  readonly shiftOnSelect = input<'none' | 'start-to-first-pane' | undefined>();
+  readonly scrollMode = input<boolean | undefined>();
+  readonly scrollMonths = input<number | undefined>();
+  readonly virtualize = input<boolean | undefined>();
+  readonly overscanMonths = input<number | undefined>();
+  readonly infiniteScroll = input<boolean | undefined>();
+  readonly stickyMonthHeaders = input<boolean | undefined>();
+  readonly scrollBehavior = input<'auto' | 'smooth' | undefined>();
   readonly rangeMonths = input<number | undefined>();
   readonly numberOfMonths = input<number | undefined>();
   readonly panelOrientation = input<
@@ -1346,6 +1364,15 @@ export class WarDateTimePicker implements ControlValueAccessor {
     >();
   readonly invalidEvent =
     output<CustomEvent<{ text: string; reason: string }>>();
+  readonly beforeCommit =
+    output<CustomEvent<{ value: { start: string; end: string } }>>();
+  readonly hydrateReconcile = output<
+    CustomEvent<{
+      serverToday: string;
+      clientToday: string;
+      reconciled: boolean;
+    }>
+  >();
   readonly rangeViolation = output<
     CustomEvent<{
       attempted: unknown;
@@ -2191,6 +2218,23 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (showRangeEnds !== undefined) control.showRangeEnds = showRangeEnds;
       const noSameDay = this.noSameDay();
       if (noSameDay !== undefined) control.noSameDay = noSameDay;
+      const shiftOnSelect = this.shiftOnSelect();
+      if (shiftOnSelect !== undefined) control.shiftOnSelect = shiftOnSelect;
+      const scrollMode = this.scrollMode();
+      if (scrollMode !== undefined) control.scrollMode = scrollMode;
+      const scrollMonths = this.scrollMonths();
+      if (scrollMonths !== undefined) control.scrollMonths = scrollMonths;
+      const virtualize = this.virtualize();
+      if (virtualize !== undefined) control.virtualize = virtualize;
+      const overscanMonths = this.overscanMonths();
+      if (overscanMonths !== undefined) control.overscanMonths = overscanMonths;
+      const infiniteScroll = this.infiniteScroll();
+      if (infiniteScroll !== undefined) control.infiniteScroll = infiniteScroll;
+      const stickyMonthHeaders = this.stickyMonthHeaders();
+      if (stickyMonthHeaders !== undefined)
+        control.stickyMonthHeaders = stickyMonthHeaders;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
       const rangeMonths = this.rangeMonths();
       if (rangeMonths !== undefined) control.rangeMonths = rangeMonths;
       const numberOfMonths = this.numberOfMonths();
@@ -2480,6 +2524,24 @@ export class WarDateTimePicker implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ text: string; reason: string }>;
 
     this.invalidEvent.emit(customEvent);
+  }
+
+  protected handleonBeforeCommit(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: { start: string; end: string };
+    }>;
+
+    this.beforeCommit.emit(customEvent);
+  }
+
+  protected handleonHydrateReconcile(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      serverToday: string;
+      clientToday: string;
+      reconciled: boolean;
+    }>;
+
+    this.hydrateReconcile.emit(customEvent);
   }
 
   protected handleonRangeViolation(event: Event): void {
