@@ -103,6 +103,8 @@ export abstract class SelectQuery extends SelectSource {
       if (this.working.length >= this.maxSelected)
         return this.say(this.text('maxReached', this.maxSelected));
     if (this.canCreate && !this.canCreate(text)) return;
+    const rejected = this.createValidator?.(text);
+    if (rejected) return this.say(rejected);
     const before = { text };
     let wanted = text;
     Object.defineProperty(before, 'setText', {

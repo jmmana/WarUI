@@ -27,6 +27,7 @@ import type {
   WarSelectRecentStorage,
   WarSelectRequestCache,
   WarSelectRule,
+  WarSelectSchema,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
@@ -288,6 +289,9 @@ type NativeElement = HTMLElement & {
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -864,6 +868,13 @@ export const WarSelect = defineComponent({
     filterDuringComposition: { type: Boolean, default: undefined },
     validators: {
       type: null as unknown as PropType<readonly WarSelectValidator[]>,
+    },
+    schema: { type: null as unknown as PropType<WarSelectSchema | undefined> },
+    dependsOn: { type: null as unknown as PropType<readonly string[]> },
+    createValidator: {
+      type: null as unknown as PropType<
+        ((text: string) => string | null | undefined) | undefined
+      >,
     },
     validateOn: {
       type: null as unknown as PropType<
@@ -1583,6 +1594,10 @@ export const WarSelect = defineComponent({
         if (props.filterDuringComposition !== undefined)
           node.filterDuringComposition = props.filterDuringComposition;
         if (props.validators !== undefined) node.validators = props.validators;
+        if (props.schema !== undefined) node.schema = props.schema;
+        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
+        if (props.createValidator !== undefined)
+          node.createValidator = props.createValidator;
         if (props.validateOn !== undefined) node.validateOn = props.validateOn;
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.variant !== undefined) node.variant = props.variant;

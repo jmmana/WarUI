@@ -306,8 +306,15 @@ export class WarSelect extends SelectPersist {
 
   private keptScroll = -1;
   private viewport: ResizeObserver | undefined;
+  private watchedForm: HTMLFormElement | null = null;
+  private readonly revalidate = (event: Event) => {
+    const name = (event.target as HTMLInputElement | null)?.name;
+    if (name && this.dependsOn.includes(name)) this.syncForm();
+  };
 
   override disconnectedCallback(): void {
+    this.watchedForm?.removeEventListener('change', this.revalidate);
+    this.watchedForm = null;
     this.viewport?.disconnect();
     this.viewport = undefined;
     super.disconnectedCallback();
@@ -359,6 +366,12 @@ export class WarSelect extends SelectPersist {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncForm();
+    const form = this.internals?.form ?? this.closest('form');
+    if (form !== this.watchedForm) {
+      this.watchedForm?.removeEventListener('change', this.revalidate);
+      form?.addEventListener('change', this.revalidate);
+      this.watchedForm = form;
+    }
     if (!this.shown) return;
     if (this.keptScroll >= 0) {
       const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');

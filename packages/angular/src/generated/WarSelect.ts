@@ -38,6 +38,7 @@ import type {
   WarSelectRecentStorage,
   WarSelectRequestCache,
   WarSelectRule,
+  WarSelectSchema,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
@@ -293,6 +294,9 @@ type NativeElement = HTMLElement & {
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -746,6 +750,11 @@ export class WarSelect implements ControlValueAccessor {
   readonly typeaheadTimeout = input<number>();
   readonly filterDuringComposition = input<boolean>();
   readonly validators = input<readonly WarSelectValidator[]>();
+  readonly schema = input<WarSelectSchema | undefined>();
+  readonly dependsOn = input<readonly string[]>();
+  readonly createValidator = input<
+    ((text: string) => string | null | undefined) | undefined
+  >();
   readonly validateOn = input<'submit' | 'blur' | 'change' | 'always'>();
   readonly messages = input<WarSelectMessageOverrides>();
   readonly variant = input<'outlined' | 'filled' | 'borderless'>();
@@ -1488,6 +1497,13 @@ export class WarSelect implements ControlValueAccessor {
         control.filterDuringComposition = filterDuringComposition;
       const validators = this.validators();
       if (validators !== undefined) control.validators = validators;
+      const schema = this.schema();
+      if (schema !== undefined) control.schema = schema;
+      const dependsOn = this.dependsOn();
+      if (dependsOn !== undefined) control.dependsOn = dependsOn;
+      const createValidator = this.createValidator();
+      if (createValidator !== undefined)
+        control.createValidator = createValidator;
       const validateOn = this.validateOn();
       if (validateOn !== undefined) control.validateOn = validateOn;
       const messages = this.messages();

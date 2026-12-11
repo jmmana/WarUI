@@ -28,6 +28,7 @@ import type {
   WarSelectRecentStorage,
   WarSelectRequestCache,
   WarSelectRule,
+  WarSelectSchema,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
@@ -291,6 +292,9 @@ type NativeElement = HTMLElement & {
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -598,6 +602,9 @@ export interface WarSelectProps extends Omit<
   | 'typeaheadTimeout'
   | 'filterDuringComposition'
   | 'validators'
+  | 'schema'
+  | 'dependsOn'
+  | 'createValidator'
   | 'validateOn'
   | 'messages'
   | 'variant'
@@ -971,6 +978,9 @@ export interface WarSelectProps extends Omit<
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -1430,6 +1440,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       typeaheadTimeout,
       filterDuringComposition,
       validators,
+      schema,
+      dependsOn,
+      createValidator,
       validateOn,
       messages,
       variant,
@@ -1855,6 +1868,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (filterDuringComposition !== undefined)
         node.filterDuringComposition = filterDuringComposition;
       if (validators !== undefined) node.validators = validators;
+      if (schema !== undefined) node.schema = schema;
+      if (dependsOn !== undefined) node.dependsOn = dependsOn;
+      if (createValidator !== undefined) node.createValidator = createValidator;
       if (validateOn !== undefined) node.validateOn = validateOn;
       if (messages !== undefined) node.messages = messages;
       if (variant !== undefined) node.variant = variant;

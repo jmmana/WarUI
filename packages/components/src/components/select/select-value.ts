@@ -302,11 +302,68 @@ export abstract class SelectValue extends SelectElement {
     if (this.required && this.empty) return this.text('required');
     if (this.multiple && this.list.length < this.minSelected)
       return this.text('minReached', this.minSelected);
+    const context = this.fieldContext();
     for (const validator of this.validators) {
-      const message = validator(value, this.selected?.option ?? null);
+      const message = validator(value, this.selected?.option ?? null, context);
       if (message) return message;
     }
+    const check = this.schema?.['~standard'].validate(value);
+    if (check && !(check instanceof Promise) && check.issues?.length)
+      return check.issues[0]!.message;
     return '';
+  }
+
+  /** Values of the other fields of the form, for cross-field rules. */
+  protected fieldContext(): { values: Record<string, unknown> } {
+    const values: Record<string, unknown> = {};
+    const form = this.internals?.form ?? this.closest('form');
+    if (form)
+      for (const [key, value] of new FormData(form).entries())
+        if (key !== this.name) values[key] = value;
+    return { values };
+  }
+
+  /** Focuses the select when it is the first invalid field; returns whether it was invalid. */
+  focusIfInvalid(): boolean {
+    if (!this.problem) return false;
+    this.renderRoot?.querySelector<HTMLElement>('[part=trigger]')?.focus();
+    return true;
+  }
+
+  /** What a page-level error summary needs to link to this field. */
+  errorSummaryItem(): {
+    id: string;
+    name: string;
+    label: string;
+    message: string;
+  } | null {
+    const message = this.problem;
+    if (!message) return null;
+    return { id: this.uid, name: this.name, label: this.label, message };
+  }
+
+  /** The versioned controlled-field contract: value, name, error and handlers. */
+  getFieldContract() {
+    return {
+      version: 1,
+      name: this.name,
+      value: this.getValue(),
+      error: this.problem,
+      onChange: (value: unknown) =>
+        (this as unknown as { setValue(v: unknown): void }).setValue(value),
+      onBlur: () => this.dispatchEvent(new FocusEvent('blur')),
+    };
+  }
+
+  /** Reads a selection from a query string or form data, using the element's `name`. */
+  static valueFrom(
+    source: URLSearchParams | FormData,
+    name: string,
+    multiple = false,
+  ): string | string[] | null {
+    const all = source.getAll(name).map(String);
+    if (multiple) return all;
+    return all[0] ?? null;
   }
 
   protected formText(value: unknown): string {

@@ -19,6 +19,7 @@ import { selectStyles } from './select-styles.js';
 
 import {
   type WarSelectOptionState,
+  type WarSelectSchema,
   type WarSelectValidator,
 } from './select-types.js';
 
@@ -114,6 +115,9 @@ export abstract class SelectElement extends WarElement {
       attribute: 'filter-during-composition',
     },
     validators: { attribute: false },
+    schema: { attribute: false },
+    dependsOn: { attribute: false },
+    createValidator: { attribute: false },
     validateOn: { attribute: 'validate-on' },
     messages: { attribute: false },
     variant: { reflect: true },
@@ -323,6 +327,13 @@ export abstract class SelectElement extends WarElement {
   declare typeaheadTimeout: number;
   declare filterDuringComposition: boolean;
   declare validators: readonly WarSelectValidator[];
+  /** A Standard Schema object that validates the value. */
+  declare schema: WarSelectSchema | undefined;
+  /** Names of sibling fields whose change revalidates this one. */
+  declare dependsOn: readonly string[];
+  /** Returns a message to reject a created value. */
+  declare createValidator:
+    ((text: string) => string | null | undefined) | undefined;
   declare validateOn: 'submit' | 'blur' | 'change' | 'always';
   declare messages: WarSelectMessageOverrides;
   declare variant: 'outlined' | 'filled' | 'borderless';
@@ -564,6 +575,9 @@ export abstract class SelectElement extends WarElement {
       typeaheadTimeout: 500,
       filterDuringComposition: false,
       validators: [],
+      schema: undefined,
+      dependsOn: [],
+      createValidator: undefined,
       validateOn: 'submit',
       messages: {},
       variant: 'outlined',

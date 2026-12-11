@@ -268,6 +268,9 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public double? TypeaheadTimeout { get; set; }
     [Parameter] public bool? FilterDuringComposition { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public JsonElement? DependsOn { get; set; }
+    [Parameter] public JsonElement? CreateValidator { get; set; }
     [Parameter] public string? ValidateOn { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Variant { get; set; }
@@ -900,6 +903,9 @@ public partial class WarSelect : IAsyncDisposable
             ["typeaheadTimeout"] = TypeaheadTimeout,
             ["filterDuringComposition"] = FilterDuringComposition,
             ["validators"] = Validators,
+            ["schema"] = Schema,
+            ["dependsOn"] = DependsOn,
+            ["createValidator"] = CreateValidator,
             ["validateOn"] = ValidateOn,
             ["messages"] = Messages,
             ["variant"] = Variant,
