@@ -20,7 +20,6 @@ import {
   seriesPath,
   stackTops,
   dashArray,
-  markerPath,
   valueStops,
   type Domain,
   type LabelOptions,
@@ -50,6 +49,17 @@ import {
   type LineDataOptions,
   type LineShaped,
 } from './line-chart-data.js';
+import {
+  LINE_CHART_HC_SHAPES,
+  lineChartDrawMarkers,
+  lineChartMergeMarker,
+  lineChartNearest,
+  lineChartPointKey,
+  lineChartPointMarker,
+  lineChartRenderMarker,
+  lineChartResolveColor,
+  type LineMarkerPos,
+} from './line-chart-markers.js';
 import { lineChartStyles } from './line-chart-styles.js';
 
 export interface WarLineChartGrid {
@@ -199,6 +209,9 @@ export class WarLineChart extends WarElement {
     y2Axis: { attribute: false },
     hiddenIds: { state: true },
     emphasized: { state: true },
+    selectedKeys: { state: true },
+    keySeries: { state: true },
+    announcement: { state: true },
     source: { attribute: false },
     dataVersion: { attribute: false },
     sourceState: { state: true },
@@ -245,6 +258,10 @@ export class WarLineChart extends WarElement {
   declare y2Axis: WarLineChartYAxis | undefined;
   declare private hiddenIds: ReadonlySet<string>;
   declare private emphasized: string | undefined;
+  declare private selectedKeys: ReadonlySet<string>;
+  declare private keySeries: string | undefined;
+  declare private announcement: string;
+  private markPos: LineMarkerPos[] = [];
   /** A promise, a function returning one, a subscribable or an async iterable that supplies data. */
   declare source: unknown;
   declare dataVersion: unknown;
@@ -305,6 +322,8 @@ export class WarLineChart extends WarElement {
     this.label = '';
     this.measured = { width: 0, height: 0 };
     this.hiddenIds = new Set();
+    this.selectedKeys = new Set();
+    this.announcement = '';
   }
 
   /** How many times the data was parsed since it last changed. */
@@ -738,7 +757,26 @@ export class WarLineChart extends WarElement {
     });
   }
 
+  private drawCanvas(): void {
+    const cv =
+      this.renderRoot.querySelector<HTMLCanvasElement>('.marker-canvas');
+    const ctx = cv?.getContext?.('2d');
+    if (!cv || !ctx) return;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    lineChartDrawMarkers(
+      ctx,
+      this.markPos,
+      (c) => lineChartResolveColor(this, c),
+      this.selectedKeys,
+    );
+  }
+
   override updated(changed: PropertyValues): void {
+    this.drawCanvas();
+    this.style.setProperty(
+      '--war-linechart-duration',
+      `${this.animated ? this.duration : 0}ms`,
+    );
     if (changed.has('source')) void this.reload();
     this.toggleAttribute('data-fill-height', this.height === '100%');
     if (this.theme === 'light' || this.theme === 'dark')
@@ -874,6 +912,87 @@ export class WarLineChart extends WarElement {
     this.active = index;
   }
 
+  // ---- selection and hover -------------------------------------------------
+
+  private renderHover(
+    s: ResolvedSeries,
+    x: number,
+    y: number,
+    index: number,
+  ): TemplateResult {
+    const h = s.markers.hover ?? {};
+    const r = (h.size ?? 10) / 2;
+    const focus = this.keySeries === s.id;
+    return svg`${h.halo ? svg`<circle class="halo" cx=${x} cy=${y} r=${r + h.halo} fill=${h.fill ?? s.color} opacity="0.25"></circle>` : nothing}<circle class="marker active-marker ${focus ? 'focus-marker' : ''}" data-series=${s.id} data-index=${index} cx=${x} cy=${y} r=${r} fill=${h.fill ?? s.color} stroke=${h.stroke ?? nothing} stroke-width=${h.strokeWidth ?? nothing}></circle>`;
+  }
+
+  /** Selected points as `{ seriesId, index }`. */
+  getSelectedPoints(): { seriesId: string; index: number }[] {
+    return [...this.selectedKeys].map((k) => {
+      const at = k.lastIndexOf('|');
+      return { seriesId: k.slice(0, at), index: Number(k.slice(at + 1)) };
+    });
+  }
+  private setSelection(next: Set<string>): void {
+    this.selectedKeys = next;
+    this.emit('selection-change', { points: this.getSelectedPoints() });
+  }
+  /** Selects a point; `single` mode replaces the selection, `multiple` adds to it. */
+  selectPoint(seriesId: string, index: number): void {
+    const mode = this.markers?.selection ?? 'single';
+    if (mode === 'none') return;
+    const key = lineChartPointKey(seriesId, index);
+    const next =
+      mode === 'multiple' ? new Set(this.selectedKeys) : new Set<string>();
+    next.add(key);
+    this.setSelection(next);
+  }
+  deselectPoint(seriesId: string, index: number): void {
+    const next = new Set(this.selectedKeys);
+    if (next.delete(lineChartPointKey(seriesId, index)))
+      this.setSelection(next);
+  }
+  clearSelection(): void {
+    if (this.selectedKeys.size) this.setSelection(new Set());
+  }
+  togglePoint(seriesId: string, index: number): void {
+    if (this.selectedKeys.has(lineChartPointKey(seriesId, index)))
+      this.deselectPoint(seriesId, index);
+    else this.selectPoint(seriesId, index);
+  }
+  private svgPoint(
+    clientX: number,
+    clientY: number,
+    svgEl: SVGSVGElement,
+  ): { x: number; y: number } {
+    const box = svgEl.getBoundingClientRect();
+    const k = box.width ? this.chartWidth / box.width : 1;
+    return { x: (clientX - box.left) * k, y: (clientY - box.top) * k };
+  }
+  private onClick = (event: MouseEvent): void => {
+    const mode = this.markers?.selection;
+    if (!mode || mode === 'none') return;
+    const pt = this.svgPoint(
+      event.clientX,
+      event.clientY,
+      event.currentTarget as unknown as SVGSVGElement,
+    );
+    const hit = lineChartNearest(
+      this.markPos,
+      pt.x,
+      pt.y,
+      this.markers?.hitRadius ?? 12,
+    );
+    if (hit) this.togglePoint(hit.seriesId, hit.index);
+    else if (mode === 'single') this.clearSelection();
+  };
+  private announce(seriesId: string, index: number): void {
+    const s = this.resolved.series.find((x) => x.id === seriesId);
+    const p = s?.points[index];
+    if (!s || !p) return;
+    this.announcement = `${s.name}, ${p.category}: ${p.value ?? ''}`;
+  }
+
   // ---- interaction ---------------------------------------------------------
 
   private plot = { left: 0, top: 0, width: 0, height: 0 };
@@ -893,6 +1012,22 @@ export class WarLineChart extends WarElement {
 
   private onMove = (event: PointerEvent): void => {
     if (this.tooltipMode === 'none') return;
+    const mk = this.markers;
+    if (mk && (mk.hitRadius !== undefined || mk.snap === false)) {
+      const pt = this.svgPoint(
+        event.clientX,
+        event.clientY,
+        event.currentTarget as unknown as SVGSVGElement,
+      );
+      const hit = lineChartNearest(
+        this.markPos,
+        pt.x,
+        pt.y,
+        mk.snap === false ? (mk.hitRadius ?? 8) : undefined,
+      );
+      this.active = hit?.index;
+      return;
+    }
     this.active =
       this.indexAt(
         event.clientX,
@@ -900,6 +1035,7 @@ export class WarLineChart extends WarElement {
       ) ?? undefined;
   };
   private onLeave = (): void => {
+    this.keySeries = undefined;
     this.active = undefined;
   };
   private onKey = (event: KeyboardEvent): void => {
@@ -913,7 +1049,26 @@ export class WarLineChart extends WarElement {
       next = Math.min(n - 1, cur + (rtl ? -1 : 1));
     else if (event.key === 'ArrowLeft')
       next = Math.max(0, (cur < 0 ? n : cur) + (rtl ? 1 : -1));
-    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      const vis = this.resolved.series.filter((x) => x.visible);
+      if (!vis.length) return;
+      const at = vis.findIndex((x) => x.id === this.keySeries);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const pick = vis[(at + step + vis.length * 2) % vis.length]!;
+      this.keySeries = pick.id;
+      event.preventDefault();
+      if (this.active === undefined) this.active = 0;
+      this.announce(pick.id, this.active);
+      return;
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      const sid =
+        this.keySeries ?? this.resolved.series.find((x) => x.visible)?.id;
+      if (sid && this.active !== undefined && this.markers?.selection) {
+        event.preventDefault();
+        this.togglePoint(sid, this.active);
+      }
+      return;
+    } else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = n - 1;
     else if (event.key === 'Escape') {
       this.active = undefined;
@@ -921,6 +1076,8 @@ export class WarLineChart extends WarElement {
     } else return;
     event.preventDefault();
     this.active = Math.max(0, Math.min(n - 1, next));
+    this.keySeries ??= this.resolved.series.find((x) => x.visible)?.id;
+    if (this.keySeries) this.announce(this.keySeries, this.active);
   };
 
   // ---- rendering -----------------------------------------------------------
@@ -1152,6 +1309,13 @@ export class WarLineChart extends WarElement {
     };
     const fillsBelow = painted.map((s) => fillOf(s, 'below'));
     const fillsAbove = painted.map((s) => fillOf(s, 'above'));
+    this.markPos = [];
+    const mkRoot = this.markers ?? {};
+    const totalPts = visible.reduce((a, s) => a + s.points.length, 0);
+    const canvasOn =
+      mkRoot.renderer === 'canvas' ||
+      (mkRoot.renderer === 'auto' &&
+        totalPts > (mkRoot.canvasThreshold ?? 2000));
     const lines = painted.map((s) => {
       if (!s.visible || s.noLine) return nothing;
       const at = s.axis === 'y2' ? yAt2 : yAt;
@@ -1216,20 +1380,68 @@ export class WarLineChart extends WarElement {
                   ? sLo
                   : sLo + ((sv - smin) / (smax - smin)) * (sHi - sLo);
             if (special) size *= hl?.scale ?? 1.6;
+            const hc = !!mk.highContrast;
+            if (hc) size = Math.max(size, 9);
             const cx = xAt(p.index);
             const cy = at(top1 ? (top1[p.index] ?? p.raw!) : p.raw!);
-            const attrs = {
-              fill: mk.fill ?? s.color,
-              stroke: mk.stroke ?? undefined,
+            const mctx = {
+              seriesId: s.id,
+              index: p.index,
+              category: p.category,
+              value: p.raw!,
+              datum: p.datum,
             };
+            const ov = lineChartMergeMarker(
+              mk.style?.(mctx),
+              lineChartPointMarker(p.datum),
+            );
+            const baseShape =
+              hc && mk.shape === 'circle' && !mk.cycle
+                ? LINE_CHART_HC_SHAPES[s.slot % LINE_CHART_HC_SHAPES.length]!
+                : mk.shape;
+            const shape = ov.shape ?? baseShape;
+            size = ov.size ?? size;
+            const fill = ov.fill ?? mk.fill ?? s.color;
+            const stroke = ov.stroke ?? mk.stroke ?? undefined;
+            const strokeWidth = ov.strokeWidth ?? (hc ? 2 : mk.strokeWidth);
+            const isShown = ov.visible !== false;
+            this.markPos.push({
+              seriesId: s.id,
+              index: p.index,
+              x: cx,
+              y: cy,
+              r: size / 2,
+              color: s.color,
+              shape,
+              fill,
+              stroke,
+              strokeWidth,
+              visible: isShown,
+            });
+            if (!isShown || canvasOn) return nothing;
             const kind = special
               ? 'highlight'
               : isolated && dense
                 ? 'isolated'
                 : 'normal';
-            return mk.shape === 'circle'
-              ? svg`<circle class="marker" part="marker" data-kind=${kind} data-mode=${mk.mode} cx=${cx} cy=${cy} r=${size / 2} fill=${attrs.fill} stroke=${attrs.stroke ?? nothing} stroke-width=${mk.strokeWidth ?? nothing} opacity=${mk.opacity ?? nothing}></circle>`
-              : svg`<path class="marker" part="marker" data-kind=${kind} data-mode=${mk.mode} data-shape=${mk.shape} d=${markerPath(mk.shape, cx, cy, size / 2)} fill=${mk.shape === 'cross' ? 'none' : attrs.fill} stroke=${mk.shape === 'cross' ? (mk.stroke ?? s.color) : (attrs.stroke ?? nothing)} stroke-width=${mk.strokeWidth ?? nothing} opacity=${mk.opacity ?? nothing}></path>`;
+            return lineChartRenderMarker({
+              shape,
+              symbols: mk.symbols,
+              custom: mk.render?.(mctx),
+              cx,
+              cy,
+              size,
+              fill,
+              stroke,
+              strokeWidth,
+              opacity: ov.opacity ?? mk.opacity,
+              kind,
+              mode: mk.mode,
+              seriesId: s.id,
+              index: p.index,
+              selected: this.selectedKeys.has(lineChartPointKey(s.id, p.index)),
+              anim: mk.animation,
+            });
           })
         : nothing;
       const flow = st.flow && this.animated && !!dash;
@@ -1285,7 +1497,14 @@ export class WarLineChart extends WarElement {
           ${visible.map((s) => {
             const p = s.points[activeIdx];
             return p && p.value !== null
-              ? svg`<circle class="marker active-marker" cx=${xAt(activeIdx)} cy=${(s.axis === 'y2' ? yAt2 : yAt)(tops.get(s.id)?.[activeIdx] ?? p.value)} r="5" fill=${s.color}></circle>`
+              ? this.renderHover(
+                  s,
+                  xAt(activeIdx),
+                  (s.axis === 'y2' ? yAt2 : yAt)(
+                    tops.get(s.id)?.[activeIdx] ?? p.value,
+                  ),
+                  activeIdx,
+                )
               : nothing;
           })}</g>`;
 
@@ -1333,6 +1552,7 @@ export class WarLineChart extends WarElement {
           @keydown=${this.onKey}
           @blur=${this.onLeave}
           @pointermove=${this.onMove}
+          @click=${this.onClick}
           @pointerleave=${this.onLeave}
         >
           ${gridY}${gridX}${yAxis}${yAxis2}${xAxis}${fillsBelow}${lines}${fillsAbove}${above ? html`` : nothing}${activeMarks}
@@ -1346,9 +1566,22 @@ export class WarLineChart extends WarElement {
           ></rect>
         </svg>`,
       )}
+      ${
+        canvasOn
+          ? html`<canvas
+              class="marker-canvas"
+              part="marker-canvas"
+              width=${W}
+              height=${H}
+              aria-hidden="true"
+            ></canvas>`
+          : nothing
+      }
       ${this.renderSourceState()} ${tip}
       ${showLegend ? this.renderLegend() : nothing} ${this.renderTable(domain)}
-      <div class="sr-only" role="status" aria-live="polite">${live}</div>
+      <div class="sr-only" role="status" aria-live="polite">
+        ${this.keySeries ? this.announcement : live}
+      </div>
     </div>`;
   }
 
@@ -1394,6 +1627,69 @@ export class WarLineChart extends WarElement {
     this.moveSeries(id, at + (ev.key === 'ArrowUp' ? -1 : 1));
   }
 
+  /** Legend icon: the series line with its marker shape, fill and stroke. */
+  private legendIcon(id: string, color: string): TemplateResult {
+    const rs = this.resolved.series.find((x) => x.id === id);
+    const mk = rs?.markers;
+    const plain =
+      !mk ||
+      (mk.shape === 'circle' &&
+        !mk.symbols &&
+        !mk.fill &&
+        !mk.stroke &&
+        !mk.highContrast &&
+        !mk.cycle);
+    if (!rs || !mk?.visible || mk.mode === 'never' || plain)
+      return html`<span
+        class="swatch"
+        style="background:${color}"
+        aria-hidden="true"
+      ></span>`;
+    const hc = mk.highContrast && mk.shape === 'circle' && !mk.cycle;
+    const shape = hc
+      ? LINE_CHART_HC_SHAPES[rs.slot % LINE_CHART_HC_SHAPES.length]!
+      : mk.shape;
+    const marker = lineChartRenderMarker({
+      shape,
+      symbols: mk.symbols,
+      custom: undefined,
+      cx: 12,
+      cy: 6,
+      size: Math.min(10, Math.max(6, mk.size)),
+      fill: mk.fill ?? color,
+      stroke: mk.stroke,
+      strokeWidth: mk.strokeWidth,
+      opacity: mk.opacity,
+      kind: 'legend',
+      cls: 'legend-marker',
+      mode: 'always',
+      seriesId: id,
+      index: -1,
+      selected: false,
+      anim: undefined,
+    });
+    const dash = dashArray(rs.stroke.dash);
+    return html`<svg
+      class="swatch swatch-marker"
+      part="legend-icon"
+      width="24"
+      height="12"
+      viewBox="0 0 24 12"
+      aria-hidden="true"
+    >
+      <line
+        x1="0"
+        x2="24"
+        y1="6"
+        y2="6"
+        stroke=${color}
+        stroke-width="2"
+        stroke-dasharray=${dash || nothing}
+      ></line>
+      ${marker}
+    </svg>`;
+  }
+
   private renderLegend(): TemplateResult {
     return html`<ul
       class="legend"
@@ -1423,12 +1719,7 @@ export class WarLineChart extends WarElement {
                 @blur=${() => (this.emphasized = undefined)}
                 @keydown=${(ev: KeyboardEvent) => this.legendKey(ev, e.id)}
               >
-                <span
-                  class="swatch"
-                  style="background:${e.color}"
-                  aria-hidden="true"
-                ></span
-                >${e.name}
+                ${this.legendIcon(e.id, e.color)}${e.name}
               </button>
             </li>`,
       )}

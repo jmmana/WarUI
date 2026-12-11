@@ -1,3 +1,8 @@
+import type {
+  LineMarkerContext,
+  LineMarkerRender,
+  LineMarkerStyle,
+} from './line-chart-markers.js';
 import type { LineArea, LineBand } from './line-chart-area.js';
 export type { LineArea, LineBand };
 /** Pure data, scale, path and palette helpers of `war-line-chart`. No DOM, no other chart. */
@@ -52,8 +57,15 @@ export interface LineStroke {
 export interface LineMarkers {
   visible?: boolean;
   size?: number;
+  /** A built-in shape or the name of a registered `symbols` entry. */
   shape?:
-    'circle' | 'square' | 'diamond' | 'triangle' | 'triangleDown' | 'cross';
+    | 'circle'
+    | 'square'
+    | 'diamond'
+    | 'triangle'
+    | 'triangleDown'
+    | 'cross'
+    | (string & {});
   strokeWidth?: number;
   opacity?: number;
   /** Give each series the next shape of this list. */
@@ -75,6 +87,27 @@ export interface LineMarkers {
   mode?: 'always' | 'hover' | 'never';
   fill?: string;
   stroke?: string;
+  /** Custom symbols: SVG path data in a 0..1 unit box, used through `shape`. */
+  symbols?: Record<string, string>;
+  /** Returns a path (unit box) or an image url for one point. */
+  render?: (ctx: LineMarkerContext) => LineMarkerRender | undefined;
+  /** Style overrides computed per point, for example by value. */
+  style?: (ctx: LineMarkerContext) => LineMarkerStyle | undefined;
+  /** Style of the hovered or focused point; `halo` adds a ring of that extra radius. */
+  hover?: LineMarkerStyle & { halo?: number };
+  /** Pointer distance in pixels that still hits a marker. */
+  hitRadius?: number;
+  /** `true` (default) snaps the tooltip to the nearest x; `false` needs the pointer within `hitRadius`. */
+  snap?: boolean;
+  /** Click selection mode. */
+  selection?: 'none' | 'single' | 'multiple';
+  /** How markers enter. */
+  animation?: 'none' | 'fade' | 'scale';
+  /** Larger, outlined markers with a distinct shape per series. */
+  highContrast?: boolean;
+  /** `canvas` draws markers on a canvas; `auto` does so above `canvasThreshold` points. */
+  renderer?: 'svg' | 'canvas' | 'auto';
+  canvasThreshold?: number;
 }
 export interface LineStackOptions {
   id?: string;

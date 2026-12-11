@@ -136,6 +136,55 @@ export const lineChartStyles = [
       opacity: 0.5;
       text-decoration: line-through;
     }
+    .marker.selected {
+      stroke: var(--war-linechart-selected, var(--war-color-text));
+      stroke-width: 2.5;
+    }
+    .focus-marker {
+      stroke: var(--war-linechart-focus, var(--war-color-text));
+      stroke-width: 2;
+    }
+    .marker-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+    .marker[data-anim='fade'] {
+      animation: war-linechart-marker-fade 300ms ease-out
+        var(--war-linechart-duration, 600ms) both;
+    }
+    .marker[data-anim='scale'] {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: war-linechart-marker-scale 300ms ease-out
+        var(--war-linechart-duration, 600ms) both;
+    }
+    @keyframes war-linechart-marker-fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes war-linechart-marker-scale {
+      from {
+        transform: scale(0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marker[data-anim] {
+        animation: none;
+      }
+    }
+    @media (forced-colors: active) {
+      .marker {
+        forced-color-adjust: none;
+        fill: currentColor;
+        stroke: currentColor;
+      }
+      .marker.selected {
+        stroke-width: 3;
+      }
+    }
     .marker[data-mode='hover'] {
       opacity: 0;
     }
