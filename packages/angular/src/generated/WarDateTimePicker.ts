@@ -416,6 +416,41 @@ type NativeElement = HTMLElement & {
   rangePatterns?: boolean | undefined;
   combinedApply?: boolean | undefined;
   sharedKey?: string | undefined;
+  dayMeta?: Record<string, WarDayMeta> | undefined;
+  dayMetaResolver?: ((day: string) => WarDayMeta | undefined) | undefined;
+  holidays?: Record<string, string> | undefined;
+  holidayProvider?: ((year: number) => Record<string, string>) | undefined;
+  holidayDisplay?: 'dot' | 'background' | undefined;
+  disableHolidays?: boolean | undefined;
+  dayCategories?: Record<string, WarDayCategory> | undefined;
+  showLegend?: boolean | undefined;
+  legendPosition?: 'top' | 'bottom' | undefined;
+  dayTooltip?: boolean | undefined;
+  tooltipDelay?: number | undefined;
+  tooltipTemplate?:
+    | ((day: string, meta: WarDayMeta | undefined, loaded?: string) => unknown)
+    | undefined;
+  tooltipLoader?:
+    ((day: string, signal: AbortSignal) => Promise<string>) | undefined;
+  annotationAnnouncement?: boolean | undefined;
+  monthCaptionTemplate?:
+    | ((context: { year: number; month: number; label: string }) => unknown)
+    | undefined;
+  monthFooterTemplate?:
+    ((context: { year: number; month: number }) => unknown) | undefined;
+  weekdayHeaderTemplate?:
+    ((context: { weekday: number; label: string }) => unknown) | undefined;
+  footerTemplate?: (() => unknown) | undefined;
+  heatmap?: WarHeatmapOptions | undefined;
+  annotationPlacement?: 'below' | 'corner' | undefined;
+  dayMetaLoader?:
+    | ((
+        range: { from: string; to: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, WarDayMeta>>)
+    | undefined;
+  metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1023,6 +1058,51 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly rangePatterns = input<boolean | undefined>();
   readonly combinedApply = input<boolean | undefined>();
   readonly sharedKey = input<string | undefined>();
+  readonly dayMeta = input<Record<string, WarDayMeta> | undefined>();
+  readonly dayMetaResolver = input<
+    ((day: string) => WarDayMeta | undefined) | undefined
+  >();
+  readonly holidays = input<Record<string, string> | undefined>();
+  readonly holidayProvider = input<
+    ((year: number) => Record<string, string>) | undefined
+  >();
+  readonly holidayDisplay = input<'dot' | 'background' | undefined>();
+  readonly disableHolidays = input<boolean | undefined>();
+  readonly dayCategories = input<Record<string, WarDayCategory> | undefined>();
+  readonly showLegend = input<boolean | undefined>();
+  readonly legendPosition = input<'top' | 'bottom' | undefined>();
+  readonly dayTooltip = input<boolean | undefined>();
+  readonly tooltipDelay = input<number | undefined>();
+  readonly tooltipTemplate = input<
+    | ((day: string, meta: WarDayMeta | undefined, loaded?: string) => unknown)
+    | undefined
+  >();
+  readonly tooltipLoader = input<
+    ((day: string, signal: AbortSignal) => Promise<string>) | undefined
+  >();
+  readonly annotationAnnouncement = input<boolean | undefined>();
+  readonly monthCaptionTemplate = input<
+    | ((context: { year: number; month: number; label: string }) => unknown)
+    | undefined
+  >();
+  readonly monthFooterTemplate = input<
+    ((context: { year: number; month: number }) => unknown) | undefined
+  >();
+  readonly weekdayHeaderTemplate = input<
+    ((context: { weekday: number; label: string }) => unknown) | undefined
+  >();
+  readonly footerTemplate = input<(() => unknown) | undefined>();
+  readonly heatmap = input<WarHeatmapOptions | undefined>();
+  readonly annotationPlacement = input<'below' | 'corner' | undefined>();
+  readonly dayMetaLoader = input<
+    | ((
+        range: { from: string; to: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, WarDayMeta>>)
+    | undefined
+  >();
+  readonly metaLoadingDisplay = input<'spinner' | 'dim' | 'none' | undefined>();
+  readonly dayRenderKey = input<((day: string) => string) | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
   readonly keywordTokens = input<
@@ -1886,6 +1966,62 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (combinedApply !== undefined) control.combinedApply = combinedApply;
       const sharedKey = this.sharedKey();
       if (sharedKey !== undefined) control.sharedKey = sharedKey;
+      const dayMeta = this.dayMeta();
+      if (dayMeta !== undefined) control.dayMeta = dayMeta;
+      const dayMetaResolver = this.dayMetaResolver();
+      if (dayMetaResolver !== undefined)
+        control.dayMetaResolver = dayMetaResolver;
+      const holidays = this.holidays();
+      if (holidays !== undefined) control.holidays = holidays;
+      const holidayProvider = this.holidayProvider();
+      if (holidayProvider !== undefined)
+        control.holidayProvider = holidayProvider;
+      const holidayDisplay = this.holidayDisplay();
+      if (holidayDisplay !== undefined) control.holidayDisplay = holidayDisplay;
+      const disableHolidays = this.disableHolidays();
+      if (disableHolidays !== undefined)
+        control.disableHolidays = disableHolidays;
+      const dayCategories = this.dayCategories();
+      if (dayCategories !== undefined) control.dayCategories = dayCategories;
+      const showLegend = this.showLegend();
+      if (showLegend !== undefined) control.showLegend = showLegend;
+      const legendPosition = this.legendPosition();
+      if (legendPosition !== undefined) control.legendPosition = legendPosition;
+      const dayTooltip = this.dayTooltip();
+      if (dayTooltip !== undefined) control.dayTooltip = dayTooltip;
+      const tooltipDelay = this.tooltipDelay();
+      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
+      const tooltipTemplate = this.tooltipTemplate();
+      if (tooltipTemplate !== undefined)
+        control.tooltipTemplate = tooltipTemplate;
+      const tooltipLoader = this.tooltipLoader();
+      if (tooltipLoader !== undefined) control.tooltipLoader = tooltipLoader;
+      const annotationAnnouncement = this.annotationAnnouncement();
+      if (annotationAnnouncement !== undefined)
+        control.annotationAnnouncement = annotationAnnouncement;
+      const monthCaptionTemplate = this.monthCaptionTemplate();
+      if (monthCaptionTemplate !== undefined)
+        control.monthCaptionTemplate = monthCaptionTemplate;
+      const monthFooterTemplate = this.monthFooterTemplate();
+      if (monthFooterTemplate !== undefined)
+        control.monthFooterTemplate = monthFooterTemplate;
+      const weekdayHeaderTemplate = this.weekdayHeaderTemplate();
+      if (weekdayHeaderTemplate !== undefined)
+        control.weekdayHeaderTemplate = weekdayHeaderTemplate;
+      const footerTemplate = this.footerTemplate();
+      if (footerTemplate !== undefined) control.footerTemplate = footerTemplate;
+      const heatmap = this.heatmap();
+      if (heatmap !== undefined) control.heatmap = heatmap;
+      const annotationPlacement = this.annotationPlacement();
+      if (annotationPlacement !== undefined)
+        control.annotationPlacement = annotationPlacement;
+      const dayMetaLoader = this.dayMetaLoader();
+      if (dayMetaLoader !== undefined) control.dayMetaLoader = dayMetaLoader;
+      const metaLoadingDisplay = this.metaLoadingDisplay();
+      if (metaLoadingDisplay !== undefined)
+        control.metaLoadingDisplay = metaLoadingDisplay;
+      const dayRenderKey = this.dayRenderKey();
+      if (dayRenderKey !== undefined) control.dayRenderKey = dayRenderKey;
       const startName = this.startName();
       if (startName !== undefined) control.startName = startName;
       const endName = this.endName();

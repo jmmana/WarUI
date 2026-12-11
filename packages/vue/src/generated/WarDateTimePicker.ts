@@ -411,6 +411,41 @@ type NativeElement = HTMLElement & {
   rangePatterns?: boolean | undefined;
   combinedApply?: boolean | undefined;
   sharedKey?: string | undefined;
+  dayMeta?: Record<string, WarDayMeta> | undefined;
+  dayMetaResolver?: ((day: string) => WarDayMeta | undefined) | undefined;
+  holidays?: Record<string, string> | undefined;
+  holidayProvider?: ((year: number) => Record<string, string>) | undefined;
+  holidayDisplay?: 'dot' | 'background' | undefined;
+  disableHolidays?: boolean | undefined;
+  dayCategories?: Record<string, WarDayCategory> | undefined;
+  showLegend?: boolean | undefined;
+  legendPosition?: 'top' | 'bottom' | undefined;
+  dayTooltip?: boolean | undefined;
+  tooltipDelay?: number | undefined;
+  tooltipTemplate?:
+    | ((day: string, meta: WarDayMeta | undefined, loaded?: string) => unknown)
+    | undefined;
+  tooltipLoader?:
+    ((day: string, signal: AbortSignal) => Promise<string>) | undefined;
+  annotationAnnouncement?: boolean | undefined;
+  monthCaptionTemplate?:
+    | ((context: { year: number; month: number; label: string }) => unknown)
+    | undefined;
+  monthFooterTemplate?:
+    ((context: { year: number; month: number }) => unknown) | undefined;
+  weekdayHeaderTemplate?:
+    ((context: { weekday: number; label: string }) => unknown) | undefined;
+  footerTemplate?: (() => unknown) | undefined;
+  heatmap?: WarHeatmapOptions | undefined;
+  annotationPlacement?: 'below' | 'corner' | undefined;
+  dayMetaLoader?:
+    | ((
+        range: { from: string; to: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, WarDayMeta>>)
+    | undefined;
+  metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1311,6 +1346,95 @@ export const WarDateTimePicker = defineComponent({
     rangePatterns: { type: null as unknown as PropType<boolean | undefined> },
     combinedApply: { type: null as unknown as PropType<boolean | undefined> },
     sharedKey: { type: null as unknown as PropType<string | undefined> },
+    dayMeta: {
+      type: null as unknown as PropType<Record<string, WarDayMeta> | undefined>,
+    },
+    dayMetaResolver: {
+      type: null as unknown as PropType<
+        ((day: string) => WarDayMeta | undefined) | undefined
+      >,
+    },
+    holidays: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    holidayProvider: {
+      type: null as unknown as PropType<
+        ((year: number) => Record<string, string>) | undefined
+      >,
+    },
+    holidayDisplay: {
+      type: null as unknown as PropType<'dot' | 'background' | undefined>,
+    },
+    disableHolidays: { type: null as unknown as PropType<boolean | undefined> },
+    dayCategories: {
+      type: null as unknown as PropType<
+        Record<string, WarDayCategory> | undefined
+      >,
+    },
+    showLegend: { type: null as unknown as PropType<boolean | undefined> },
+    legendPosition: {
+      type: null as unknown as PropType<'top' | 'bottom' | undefined>,
+    },
+    dayTooltip: { type: null as unknown as PropType<boolean | undefined> },
+    tooltipDelay: { type: null as unknown as PropType<number | undefined> },
+    tooltipTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            day: string,
+            meta: WarDayMeta | undefined,
+            loaded?: string,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    tooltipLoader: {
+      type: null as unknown as PropType<
+        ((day: string, signal: AbortSignal) => Promise<string>) | undefined
+      >,
+    },
+    annotationAnnouncement: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    monthCaptionTemplate: {
+      type: null as unknown as PropType<
+        | ((context: { year: number; month: number; label: string }) => unknown)
+        | undefined
+      >,
+    },
+    monthFooterTemplate: {
+      type: null as unknown as PropType<
+        ((context: { year: number; month: number }) => unknown) | undefined
+      >,
+    },
+    weekdayHeaderTemplate: {
+      type: null as unknown as PropType<
+        ((context: { weekday: number; label: string }) => unknown) | undefined
+      >,
+    },
+    footerTemplate: {
+      type: null as unknown as PropType<(() => unknown) | undefined>,
+    },
+    heatmap: {
+      type: null as unknown as PropType<WarHeatmapOptions | undefined>,
+    },
+    annotationPlacement: {
+      type: null as unknown as PropType<'below' | 'corner' | undefined>,
+    },
+    dayMetaLoader: {
+      type: null as unknown as PropType<
+        | ((
+            range: { from: string; to: string },
+            signal: AbortSignal,
+          ) => Promise<Record<string, WarDayMeta>>)
+        | undefined
+      >,
+    },
+    metaLoadingDisplay: {
+      type: null as unknown as PropType<'spinner' | 'dim' | 'none' | undefined>,
+    },
+    dayRenderKey: {
+      type: null as unknown as PropType<((day: string) => string) | undefined>,
+    },
     startName: { type: null as unknown as PropType<string | undefined> },
     endName: { type: null as unknown as PropType<string | undefined> },
     keywordTokens: {
@@ -2153,6 +2277,47 @@ export const WarDateTimePicker = defineComponent({
         if (props.combinedApply !== undefined)
           node.combinedApply = props.combinedApply;
         if (props.sharedKey !== undefined) node.sharedKey = props.sharedKey;
+        if (props.dayMeta !== undefined) node.dayMeta = props.dayMeta;
+        if (props.dayMetaResolver !== undefined)
+          node.dayMetaResolver = props.dayMetaResolver;
+        if (props.holidays !== undefined) node.holidays = props.holidays;
+        if (props.holidayProvider !== undefined)
+          node.holidayProvider = props.holidayProvider;
+        if (props.holidayDisplay !== undefined)
+          node.holidayDisplay = props.holidayDisplay;
+        if (props.disableHolidays !== undefined)
+          node.disableHolidays = props.disableHolidays;
+        if (props.dayCategories !== undefined)
+          node.dayCategories = props.dayCategories;
+        if (props.showLegend !== undefined) node.showLegend = props.showLegend;
+        if (props.legendPosition !== undefined)
+          node.legendPosition = props.legendPosition;
+        if (props.dayTooltip !== undefined) node.dayTooltip = props.dayTooltip;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
+        if (props.tooltipTemplate !== undefined)
+          node.tooltipTemplate = props.tooltipTemplate;
+        if (props.tooltipLoader !== undefined)
+          node.tooltipLoader = props.tooltipLoader;
+        if (props.annotationAnnouncement !== undefined)
+          node.annotationAnnouncement = props.annotationAnnouncement;
+        if (props.monthCaptionTemplate !== undefined)
+          node.monthCaptionTemplate = props.monthCaptionTemplate;
+        if (props.monthFooterTemplate !== undefined)
+          node.monthFooterTemplate = props.monthFooterTemplate;
+        if (props.weekdayHeaderTemplate !== undefined)
+          node.weekdayHeaderTemplate = props.weekdayHeaderTemplate;
+        if (props.footerTemplate !== undefined)
+          node.footerTemplate = props.footerTemplate;
+        if (props.heatmap !== undefined) node.heatmap = props.heatmap;
+        if (props.annotationPlacement !== undefined)
+          node.annotationPlacement = props.annotationPlacement;
+        if (props.dayMetaLoader !== undefined)
+          node.dayMetaLoader = props.dayMetaLoader;
+        if (props.metaLoadingDisplay !== undefined)
+          node.metaLoadingDisplay = props.metaLoadingDisplay;
+        if (props.dayRenderKey !== undefined)
+          node.dayRenderKey = props.dayRenderKey;
         if (props.startName !== undefined) node.startName = props.startName;
         if (props.endName !== undefined) node.endName = props.endName;
         if (props.keywordTokens !== undefined)

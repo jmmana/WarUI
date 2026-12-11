@@ -302,6 +302,29 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? RangePatterns { get; set; }
     [Parameter] public JsonElement? CombinedApply { get; set; }
     [Parameter] public string? SharedKey { get; set; }
+    [Parameter] public JsonElement? DayMeta { get; set; }
+    [Parameter] public JsonElement? DayMetaResolver { get; set; }
+    [Parameter] public JsonElement? Holidays { get; set; }
+    [Parameter] public JsonElement? HolidayProvider { get; set; }
+    [Parameter] public string? HolidayDisplay { get; set; }
+    [Parameter] public JsonElement? DisableHolidays { get; set; }
+    [Parameter] public JsonElement? DayCategories { get; set; }
+    [Parameter] public JsonElement? ShowLegend { get; set; }
+    [Parameter] public string? LegendPosition { get; set; }
+    [Parameter] public JsonElement? DayTooltip { get; set; }
+    [Parameter] public JsonElement? TooltipDelay { get; set; }
+    [Parameter] public JsonElement? TooltipTemplate { get; set; }
+    [Parameter] public JsonElement? TooltipLoader { get; set; }
+    [Parameter] public JsonElement? AnnotationAnnouncement { get; set; }
+    [Parameter] public JsonElement? MonthCaptionTemplate { get; set; }
+    [Parameter] public JsonElement? MonthFooterTemplate { get; set; }
+    [Parameter] public JsonElement? WeekdayHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? FooterTemplate { get; set; }
+    [Parameter] public JsonElement? Heatmap { get; set; }
+    [Parameter] public string? AnnotationPlacement { get; set; }
+    [Parameter] public JsonElement? DayMetaLoader { get; set; }
+    [Parameter] public string? MetaLoadingDisplay { get; set; }
+    [Parameter] public JsonElement? DayRenderKey { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
     [Parameter] public JsonElement? KeywordTokens { get; set; }
@@ -588,6 +611,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["preset-dropdown-label"] = PresetDropdownLabel,
         ["preset-storage"] = PresetStorage,
         ["shared-key"] = SharedKey,
+        ["holiday-display"] = HolidayDisplay,
+        ["legend-position"] = LegendPosition,
+        ["annotation-placement"] = AnnotationPlacement,
+        ["meta-loading-display"] = MetaLoadingDisplay,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
         ["panel-orientation"] = PanelOrientation,
@@ -929,6 +956,29 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["rangePatterns"] = RangePatterns,
             ["combinedApply"] = CombinedApply,
             ["sharedKey"] = SharedKey,
+            ["dayMeta"] = DayMeta,
+            ["dayMetaResolver"] = DayMetaResolver,
+            ["holidays"] = Holidays,
+            ["holidayProvider"] = HolidayProvider,
+            ["holidayDisplay"] = HolidayDisplay,
+            ["disableHolidays"] = DisableHolidays,
+            ["dayCategories"] = DayCategories,
+            ["showLegend"] = ShowLegend,
+            ["legendPosition"] = LegendPosition,
+            ["dayTooltip"] = DayTooltip,
+            ["tooltipDelay"] = TooltipDelay,
+            ["tooltipTemplate"] = TooltipTemplate,
+            ["tooltipLoader"] = TooltipLoader,
+            ["annotationAnnouncement"] = AnnotationAnnouncement,
+            ["monthCaptionTemplate"] = MonthCaptionTemplate,
+            ["monthFooterTemplate"] = MonthFooterTemplate,
+            ["weekdayHeaderTemplate"] = WeekdayHeaderTemplate,
+            ["footerTemplate"] = FooterTemplate,
+            ["heatmap"] = Heatmap,
+            ["annotationPlacement"] = AnnotationPlacement,
+            ["dayMetaLoader"] = DayMetaLoader,
+            ["metaLoadingDisplay"] = MetaLoadingDisplay,
+            ["dayRenderKey"] = DayRenderKey,
             ["startName"] = StartName,
             ["endName"] = EndName,
             ["keywordTokens"] = KeywordTokens,

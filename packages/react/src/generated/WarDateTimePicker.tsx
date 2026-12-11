@@ -414,6 +414,41 @@ type NativeElement = HTMLElement & {
   rangePatterns?: boolean | undefined;
   combinedApply?: boolean | undefined;
   sharedKey?: string | undefined;
+  dayMeta?: Record<string, WarDayMeta> | undefined;
+  dayMetaResolver?: ((day: string) => WarDayMeta | undefined) | undefined;
+  holidays?: Record<string, string> | undefined;
+  holidayProvider?: ((year: number) => Record<string, string>) | undefined;
+  holidayDisplay?: 'dot' | 'background' | undefined;
+  disableHolidays?: boolean | undefined;
+  dayCategories?: Record<string, WarDayCategory> | undefined;
+  showLegend?: boolean | undefined;
+  legendPosition?: 'top' | 'bottom' | undefined;
+  dayTooltip?: boolean | undefined;
+  tooltipDelay?: number | undefined;
+  tooltipTemplate?:
+    | ((day: string, meta: WarDayMeta | undefined, loaded?: string) => unknown)
+    | undefined;
+  tooltipLoader?:
+    ((day: string, signal: AbortSignal) => Promise<string>) | undefined;
+  annotationAnnouncement?: boolean | undefined;
+  monthCaptionTemplate?:
+    | ((context: { year: number; month: number; label: string }) => unknown)
+    | undefined;
+  monthFooterTemplate?:
+    ((context: { year: number; month: number }) => unknown) | undefined;
+  weekdayHeaderTemplate?:
+    ((context: { weekday: number; label: string }) => unknown) | undefined;
+  footerTemplate?: (() => unknown) | undefined;
+  heatmap?: WarHeatmapOptions | undefined;
+  annotationPlacement?: 'below' | 'corner' | undefined;
+  dayMetaLoader?:
+    | ((
+        range: { from: string; to: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, WarDayMeta>>)
+    | undefined;
+  metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -828,6 +863,29 @@ export interface WarDateTimePickerProps extends Omit<
   | 'rangePatterns'
   | 'combinedApply'
   | 'sharedKey'
+  | 'dayMeta'
+  | 'dayMetaResolver'
+  | 'holidays'
+  | 'holidayProvider'
+  | 'holidayDisplay'
+  | 'disableHolidays'
+  | 'dayCategories'
+  | 'showLegend'
+  | 'legendPosition'
+  | 'dayTooltip'
+  | 'tooltipDelay'
+  | 'tooltipTemplate'
+  | 'tooltipLoader'
+  | 'annotationAnnouncement'
+  | 'monthCaptionTemplate'
+  | 'monthFooterTemplate'
+  | 'weekdayHeaderTemplate'
+  | 'footerTemplate'
+  | 'heatmap'
+  | 'annotationPlacement'
+  | 'dayMetaLoader'
+  | 'metaLoadingDisplay'
+  | 'dayRenderKey'
   | 'startName'
   | 'endName'
   | 'keywordTokens'
@@ -1325,6 +1383,41 @@ export interface WarDateTimePickerProps extends Omit<
   rangePatterns?: boolean | undefined;
   combinedApply?: boolean | undefined;
   sharedKey?: string | undefined;
+  dayMeta?: Record<string, WarDayMeta> | undefined;
+  dayMetaResolver?: ((day: string) => WarDayMeta | undefined) | undefined;
+  holidays?: Record<string, string> | undefined;
+  holidayProvider?: ((year: number) => Record<string, string>) | undefined;
+  holidayDisplay?: 'dot' | 'background' | undefined;
+  disableHolidays?: boolean | undefined;
+  dayCategories?: Record<string, WarDayCategory> | undefined;
+  showLegend?: boolean | undefined;
+  legendPosition?: 'top' | 'bottom' | undefined;
+  dayTooltip?: boolean | undefined;
+  tooltipDelay?: number | undefined;
+  tooltipTemplate?:
+    | ((day: string, meta: WarDayMeta | undefined, loaded?: string) => unknown)
+    | undefined;
+  tooltipLoader?:
+    ((day: string, signal: AbortSignal) => Promise<string>) | undefined;
+  annotationAnnouncement?: boolean | undefined;
+  monthCaptionTemplate?:
+    | ((context: { year: number; month: number; label: string }) => unknown)
+    | undefined;
+  monthFooterTemplate?:
+    ((context: { year: number; month: number }) => unknown) | undefined;
+  weekdayHeaderTemplate?:
+    ((context: { weekday: number; label: string }) => unknown) | undefined;
+  footerTemplate?: (() => unknown) | undefined;
+  heatmap?: WarHeatmapOptions | undefined;
+  annotationPlacement?: 'below' | 'corner' | undefined;
+  dayMetaLoader?:
+    | ((
+        range: { from: string; to: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, WarDayMeta>>)
+    | undefined;
+  metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
   keywordTokens?:
@@ -1804,6 +1897,29 @@ export const WarDateTimePicker = forwardRef<
     rangePatterns,
     combinedApply,
     sharedKey,
+    dayMeta,
+    dayMetaResolver,
+    holidays,
+    holidayProvider,
+    holidayDisplay,
+    disableHolidays,
+    dayCategories,
+    showLegend,
+    legendPosition,
+    dayTooltip,
+    tooltipDelay,
+    tooltipTemplate,
+    tooltipLoader,
+    annotationAnnouncement,
+    monthCaptionTemplate,
+    monthFooterTemplate,
+    weekdayHeaderTemplate,
+    footerTemplate,
+    heatmap,
+    annotationPlacement,
+    dayMetaLoader,
+    metaLoadingDisplay,
+    dayRenderKey,
     startName,
     endName,
     keywordTokens,
@@ -2303,6 +2419,35 @@ export const WarDateTimePicker = forwardRef<
     if (rangePatterns !== undefined) node.rangePatterns = rangePatterns;
     if (combinedApply !== undefined) node.combinedApply = combinedApply;
     if (sharedKey !== undefined) node.sharedKey = sharedKey;
+    if (dayMeta !== undefined) node.dayMeta = dayMeta;
+    if (dayMetaResolver !== undefined) node.dayMetaResolver = dayMetaResolver;
+    if (holidays !== undefined) node.holidays = holidays;
+    if (holidayProvider !== undefined) node.holidayProvider = holidayProvider;
+    if (holidayDisplay !== undefined) node.holidayDisplay = holidayDisplay;
+    if (disableHolidays !== undefined) node.disableHolidays = disableHolidays;
+    if (dayCategories !== undefined) node.dayCategories = dayCategories;
+    if (showLegend !== undefined) node.showLegend = showLegend;
+    if (legendPosition !== undefined) node.legendPosition = legendPosition;
+    if (dayTooltip !== undefined) node.dayTooltip = dayTooltip;
+    if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+    if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
+    if (tooltipLoader !== undefined) node.tooltipLoader = tooltipLoader;
+    if (annotationAnnouncement !== undefined)
+      node.annotationAnnouncement = annotationAnnouncement;
+    if (monthCaptionTemplate !== undefined)
+      node.monthCaptionTemplate = monthCaptionTemplate;
+    if (monthFooterTemplate !== undefined)
+      node.monthFooterTemplate = monthFooterTemplate;
+    if (weekdayHeaderTemplate !== undefined)
+      node.weekdayHeaderTemplate = weekdayHeaderTemplate;
+    if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
+    if (heatmap !== undefined) node.heatmap = heatmap;
+    if (annotationPlacement !== undefined)
+      node.annotationPlacement = annotationPlacement;
+    if (dayMetaLoader !== undefined) node.dayMetaLoader = dayMetaLoader;
+    if (metaLoadingDisplay !== undefined)
+      node.metaLoadingDisplay = metaLoadingDisplay;
+    if (dayRenderKey !== undefined) node.dayRenderKey = dayRenderKey;
     if (startName !== undefined) node.startName = startName;
     if (endName !== undefined) node.endName = endName;
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;

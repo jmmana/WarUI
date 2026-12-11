@@ -132,6 +132,9 @@ export type {
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
   WarDateTimePickerReselectMode,
+  WarDayMeta,
+  WarDayCategory,
+  WarHeatmapOptions,
   WarDateTimePickerCompareMode,
   WarDateTimePickerNamedRange,
   WarDateTimePickerOverlapPolicy,
@@ -200,6 +203,13 @@ import {
   type WarDateTimePickerNamedRange,
   type WarDateTimePickerOverlapPolicy,
 } from './range-compare.js';
+import {
+  annotationText,
+  heatLevel,
+  type WarDayCategory,
+  type WarDayMeta,
+  type WarHeatmapOptions,
+} from './range-annotations.js';
 import { AvailabilityStore } from './availability.js';
 import {
   commandFor,
@@ -837,6 +847,32 @@ export class WarDateTimePicker extends WarElement {
     rangePatterns: { type: Boolean, attribute: 'range-patterns' },
     combinedApply: { type: Boolean, attribute: 'combined-apply' },
     sharedKey: { attribute: 'shared-key' },
+    dayMeta: { attribute: false },
+    dayMetaResolver: { attribute: false },
+    holidays: { attribute: false },
+    holidayProvider: { attribute: false },
+    holidayDisplay: { attribute: 'holiday-display' },
+    disableHolidays: { type: Boolean, attribute: 'disable-holidays' },
+    dayCategories: { attribute: false },
+    showLegend: { type: Boolean, attribute: 'show-legend' },
+    legendPosition: { attribute: 'legend-position' },
+    dayTooltip: { type: Boolean, attribute: 'day-tooltip' },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay' },
+    tooltipTemplate: { attribute: false },
+    tooltipLoader: { attribute: false },
+    annotationAnnouncement: {
+      type: Boolean,
+      attribute: 'annotation-announcement',
+    },
+    monthCaptionTemplate: { attribute: false },
+    monthFooterTemplate: { attribute: false },
+    weekdayHeaderTemplate: { attribute: false },
+    footerTemplate: { attribute: false },
+    heatmap: { attribute: false },
+    annotationPlacement: { attribute: 'annotation-placement' },
+    dayMetaLoader: { attribute: false },
+    metaLoadingDisplay: { attribute: 'meta-loading-display' },
+    dayRenderKey: { attribute: false },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
     keywordTokens: { attribute: false },
@@ -1642,6 +1678,63 @@ export class WarDateTimePicker extends WarElement {
   declare sharedKey: string | undefined;
   private comparePicking: string | undefined;
   private combinedSnapshot: string | undefined;
+  /** Per-day annotations keyed by ISO day (dots, badge, price, category, tooltip, holiday, heat value). */
+  declare dayMeta: Record<string, WarDayMeta> | undefined;
+  declare dayMetaResolver:
+    ((day: string) => WarDayMeta | undefined) | undefined;
+  /** Holidays as `{ day: name }`, or computed per year by holidayProvider. */
+  declare holidays: Record<string, string> | undefined;
+  declare holidayProvider:
+    ((year: number) => Record<string, string>) | undefined;
+  declare holidayDisplay: 'dot' | 'background' | undefined;
+  declare disableHolidays: boolean | undefined;
+  declare dayCategories: Record<string, WarDayCategory> | undefined;
+  declare showLegend: boolean | undefined;
+  declare legendPosition: 'top' | 'bottom' | undefined;
+  /** Shows a tooltip after tooltipDelay ms on hover or focus. */
+  declare dayTooltip: boolean | undefined;
+  declare tooltipDelay: number | undefined;
+  declare tooltipTemplate:
+    | ((day: string, meta: WarDayMeta | undefined, loaded?: string) => unknown)
+    | undefined;
+  /** Loads tooltip text on demand; results are cached, a newer hover aborts the older request. */
+  declare tooltipLoader:
+    ((day: string, signal: AbortSignal) => Promise<string>) | undefined;
+  /** Adds the annotations to each day's accessible name. */
+  declare annotationAnnouncement: boolean | undefined;
+  declare monthCaptionTemplate:
+    | ((context: { year: number; month: number; label: string }) => unknown)
+    | undefined;
+  declare monthFooterTemplate:
+    ((context: { year: number; month: number }) => unknown) | undefined;
+  declare weekdayHeaderTemplate:
+    ((context: { weekday: number; label: string }) => unknown) | undefined;
+  declare footerTemplate: (() => unknown) | undefined;
+  declare heatmap: WarHeatmapOptions | undefined;
+  declare annotationPlacement: 'below' | 'corner' | undefined;
+  /** Loads metadata for the visible month; `invalidateMeta()` forces a reload. */
+  declare dayMetaLoader:
+    | ((
+        range: { from: string; to: string },
+        signal: AbortSignal,
+      ) => Promise<Record<string, WarDayMeta>>)
+    | undefined;
+  declare metaLoadingDisplay: 'spinner' | 'dim' | 'none' | undefined;
+  /** Cache key for a day's resolved metadata; unchanged keys skip the resolver. */
+  declare dayRenderKey: ((day: string) => string) | undefined;
+  private loadedMeta = new Map<string, WarDayMeta>();
+  private metaMonths = new Set<string>();
+  private metaPending = false;
+  private metaAbort: AbortController | undefined;
+  private tipDay: string | undefined;
+  private tipText = new Map<string, string>();
+  private tipTimer: ReturnType<typeof setTimeout> | undefined;
+  private tipAbort: AbortController | undefined;
+  private resolved = new Map<
+    string,
+    { key: string; meta: WarDayMeta | undefined }
+  >();
+  private holidayCache = new Map<number, Record<string, string>>();
   /** Form field names for the two ends; the range is then submitted as two entries. */
   declare startName: string | undefined;
   declare endName: string | undefined;
@@ -2905,7 +2998,11 @@ export class WarDateTimePicker extends WarElement {
       predicate: dayPredicate(
         this.constraints(),
         this.todayWall(),
-        this.isDateDisabled,
+        this.disableHolidays
+          ? (d: Date) =>
+              !!this.holidayFor(d.toISOString().slice(0, 10)) ||
+              (this.isDateDisabled?.(d) ?? false)
+          : this.isDateDisabled,
       ),
       unavailable: this.availability.days,
     };
@@ -5195,6 +5292,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.loadMeta();
     if (
       changed.has('displayTimeZone') &&
       changed.get('displayTimeZone') !== undefined
@@ -7257,6 +7355,17 @@ export class WarDateTimePicker extends WarElement {
       view === 'day' && this.selection === 'range'
         ? this.rangePosition(wall)
         : undefined;
+    const dayIso = view === 'day' ? isoDay(wall) : undefined;
+    const meta = dayIso && this.annotated ? this.getDayMeta(dayIso) : undefined;
+    const heat =
+      meta?.value !== undefined && this.heatmap
+        ? heatLevel(
+            meta.value,
+            this.heatRange().min,
+            this.heatRange().max,
+            this.heatmap,
+          )
+        : undefined;
     const markers =
       view === 'day' &&
       this.selection === 'range' &&
@@ -7280,6 +7389,9 @@ export class WarDateTimePicker extends WarElement {
       (this.selectedDates?.length ?? 0) >= this.maxSelections;
     const name = [
       dayLabel,
+      this.annotationAnnouncement
+        ? annotationText(meta, this.dayCategories)
+        : '',
       full ? `Maximum of ${this.maxSelections} dates reached` : '',
       today ? todayName : '',
       rangeName,
@@ -7349,6 +7461,15 @@ export class WarDateTimePicker extends WarElement {
       data-reason=${ifDefined(reason?.code)}
       data-range=${ifDefined(ranged?.part)}
       data-compare=${ifDefined(markers?.compare)}
+      data-heat=${ifDefined(heat)}
+      data-category=${ifDefined(meta?.category)}
+      ?data-holiday=${!!meta?.holiday}
+      data-holiday-display=${ifDefined(meta?.holiday ? (this.holidayDisplay ?? 'dot') : undefined)}
+      data-annotation=${ifDefined(meta ? (this.annotationPlacement ?? 'below') : undefined)}
+      @pointerenter=${() => this.showTip(dayIso)}
+      @pointerleave=${() => this.showTip(undefined)}
+      @blur=${() => this.showTip(undefined)}
+      aria-describedby=${ifDefined(dayIso && this.tipDay === dayIso ? `tip-${dayIso}` : undefined)}
       ?data-extra=${markers?.extra}
       ?data-overlap=${markers?.overlap}
       ?data-pattern=${this.rangePatterns}
@@ -7356,6 +7477,7 @@ export class WarDateTimePicker extends WarElement {
       @focus=${() => {
         this.previewRange(view, wall);
         this.showReason(reason?.message);
+        this.showTip(dayIso);
       }}
       tabindex=${focusable ? '0' : '-1'}
       ?disabled=${disabled}
@@ -7377,7 +7499,7 @@ export class WarDateTimePicker extends WarElement {
         this.pickCell(view, wall, event);
       }}
     >
-      ${this.cellBody(label, context, view === 'day' ? isoDay(wall) : undefined)}${marks?.content}${
+      ${this.cellBody(label, context, view === 'day' ? isoDay(wall) : undefined)}${marks?.content}${dayIso ? this.annotations(dayIso, meta) : nothing}${
         view === 'day' && this.secondaryCalendar
           ? html`<span class="second" aria-hidden="true"
               >${otherCalendarDay(wall, this.secondaryCalendar, this.textLocale)}</span
@@ -7599,7 +7721,210 @@ export class WarDateTimePicker extends WarElement {
     </div>`;
   }
 
+  /** Holiday name for an ISO day, from `holidays` or `holidayProvider`. */
+  private holidayFor(day: string): string | undefined {
+    const year = Number(day.slice(0, 4));
+    let table = this.holidays;
+    if (!table && this.holidayProvider) {
+      let cached = this.holidayCache.get(year);
+      if (!cached) {
+        cached = this.holidayProvider(year);
+        this.holidayCache.set(year, cached);
+      }
+      table = cached;
+    }
+    return table?.[day];
+  }
+
+  /** Metadata for a day: static map, loaded data, resolver (memoised by dayRenderKey), then holidays. */
+  getDayMeta(day: string): WarDayMeta | undefined {
+    let meta: WarDayMeta | undefined = {
+      ...this.dayMeta?.[day],
+      ...this.loadedMeta.get(day),
+    };
+    if (this.dayMetaResolver) {
+      const key = this.dayRenderKey?.(day);
+      const hit = key === undefined ? undefined : this.resolved.get(day);
+      if (hit && hit.key === key) meta = { ...meta, ...hit.meta };
+      else {
+        const fresh = this.dayMetaResolver(day);
+        if (key !== undefined) this.resolved.set(day, { key, meta: fresh });
+        meta = { ...meta, ...fresh };
+      }
+    }
+    const holiday = this.holidayFor(day);
+    if (holiday) meta.holiday = meta.holiday ?? holiday;
+    return Object.keys(meta).length ? meta : undefined;
+  }
+
+  /** True when any annotation feature is configured, so cells need metadata. */
+  private get annotated(): boolean {
+    return !!(
+      this.dayMeta ||
+      this.dayMetaResolver ||
+      this.holidays ||
+      this.holidayProvider ||
+      this.dayMetaLoader
+    );
+  }
+
+  private heatRange(): { min: number; max: number } {
+    const values = [
+      ...Object.values(this.dayMeta ?? {}),
+      ...this.loadedMeta.values(),
+    ]
+      .map((m) => m.value)
+      .filter((v): v is number => typeof v === 'number');
+    return { min: Math.min(...values, 0), max: Math.max(...values, 1) };
+  }
+
+  /** Forgets loaded and memoised metadata so the visible month is requested again. */
+  invalidateMeta(): void {
+    this.loadedMeta.clear();
+    this.metaMonths.clear();
+    this.resolved.clear();
+    this.holidayCache.clear();
+    this.requestUpdate();
+  }
+
+  private loadMeta(): void {
+    const load = this.dayMetaLoader;
+    if (!load || this.view !== 'day') return;
+    const { year, month } = wallParts(this.cursor);
+    const key = `${year}-${month}`;
+    if (this.metaMonths.has(key)) return;
+    this.metaMonths.add(key);
+    this.metaAbort?.abort();
+    const abort = (this.metaAbort = new AbortController());
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    this.metaPending = true;
+    this.requestUpdate();
+    void Promise.resolve()
+      .then(() =>
+        load(
+          {
+            from: `${year}-${pad(month)}-01`,
+            to: `${year}-${pad(month)}-${pad(last)}`,
+          },
+          abort.signal,
+        ),
+      )
+      .then((data) => {
+        if (abort.signal.aborted) return;
+        for (const [d, m] of Object.entries(data)) this.loadedMeta.set(d, m);
+      })
+      .catch((error: unknown) => {
+        this.metaMonths.delete(key);
+        this.emit('meta-error', { year, month, error });
+      })
+      .finally(() => {
+        if (abort.signal.aborted) return;
+        this.metaPending = false;
+        this.emit('meta-loaded', { year, month });
+        this.requestUpdate();
+      });
+  }
+
+  private showTip(day: string | undefined): void {
+    clearTimeout(this.tipTimer);
+    this.tipAbort?.abort();
+    if (!this.dayTooltip || !day) {
+      if (this.tipDay) {
+        this.tipDay = undefined;
+        this.requestUpdate();
+      }
+      return;
+    }
+    this.tipTimer = setTimeout(() => {
+      this.tipDay = day;
+      this.requestUpdate();
+      const load = this.tooltipLoader;
+      if (!load || this.tipText.has(day)) return;
+      const abort = (this.tipAbort = new AbortController());
+      void load(day, abort.signal)
+        .then((text) => {
+          if (abort.signal.aborted) return;
+          this.tipText.set(day, text);
+          this.requestUpdate();
+        })
+        .catch(() => undefined);
+    }, this.tooltipDelay ?? 300);
+  }
+
+  /** Annotation markup appended inside a day cell. */
+  private annotations(day: string, meta: WarDayMeta | undefined) {
+    if (!meta && this.tipDay !== day) return nothing;
+    const dots = meta?.dots ?? [];
+    const tip =
+      this.tipDay === day
+        ? this.tooltipTemplate
+          ? this.tooltipTemplate(day, meta, this.tipText.get(day))
+          : (this.tipText.get(day) ??
+            meta?.tooltip ??
+            (this.tooltipLoader ? '…' : ''))
+        : nothing;
+    return html`${
+      dots.length
+        ? html`<span part="day-dots" aria-hidden="true"
+            >${dots.map((d) => html`<i part="day-dot" data-dot=${d}></i>`)}</span
+          >`
+        : nothing
+    }${
+      meta?.badge !== undefined
+        ? html`<sup part="day-badge" aria-hidden="true">${meta.badge}</sup>`
+        : nothing
+    }${
+      meta?.price
+        ? html`<small part="day-price" aria-hidden="true">${meta.price}</small>`
+        : nothing
+    }${
+      tip !== nothing && tip !== ''
+        ? html`<span part="day-tooltip" role="tooltip" id=${`tip-${day}`}
+            >${tip}</span
+          >`
+        : nothing
+    }`;
+  }
+
+  private renderLegend() {
+    const cats = this.dayCategories;
+    const heat = this.heatmap?.legend;
+    if (!this.showLegend || (!cats && !heat)) return nothing;
+    return html`<ul
+      part="legend"
+      data-position=${this.legendPosition ?? 'bottom'}
+      aria-label="Legend"
+    >
+      ${Object.entries(cats ?? {}).map(
+        ([id, c]) =>
+          html`<li part="legend-item">
+            <i part="legend-swatch" data-category=${id}></i> ${c.label}
+          </li>`,
+      )}
+      ${heat ? html`<li part="legend-heat">${Array.from({ length: this.heatmap?.steps ?? 5 }, (_, i) => html`<i part="legend-swatch" data-heat=${i}></i>`)}</li>` : nothing}
+    </ul>`;
+  }
+
   private renderDays(month: number, multiple: boolean) {
+    const { year, month: m } = wallParts(month);
+    const label = this.headerText(month);
+    return html`${
+      this.monthCaptionTemplate
+        ? html`<div part="month-caption">
+            ${this.monthCaptionTemplate({ year, month: m, label })}
+          </div>`
+        : nothing
+    }${this.renderDaysGrid(month, multiple)}${
+      this.monthFooterTemplate
+        ? html`<div part="month-footer">
+            ${this.monthFooterTemplate({ year, month: m })}
+          </div>`
+        : nothing
+    }`;
+  }
+
+  private renderDaysGrid(month: number, multiple: boolean) {
     const p = wallParts(month);
     const system = this.system();
     const grid = monthGrid(p.year, p.month, {
@@ -7641,9 +7966,18 @@ export class WarDateTimePicker extends WarElement {
             : nothing
         }
         ${order.map(
-          (n) =>
+          (n, i) =>
             html`<span role="columnheader" abbr=${n.full} aria-label=${n.full}
-              ><span aria-hidden="true">${n.label}</span></span
+              ><span aria-hidden="true"
+                >${
+                  this.weekdayHeaderTemplate
+                    ? this.weekdayHeaderTemplate({
+                        weekday: (system.weekStartsOn + i) % 7,
+                        label: n.label,
+                      })
+                    : n.label
+                }</span
+              ></span
             >`,
         )}
       </div>
@@ -8336,6 +8670,15 @@ export class WarDateTimePicker extends WarElement {
         </div>`,
       )}
       ${this.renderRangeExtras()} ${this.renderRangeTime()}
+      ${this.renderCompare()} ${this.renderLegend()}
+      ${(() => {
+        const error =
+          this.selection === 'range' ? this.getRangeError() : undefined;
+        return error
+          ? html`<div part="range-error" role="alert">${error}</div>`
+          : nothing;
+      })()}
+      ${this.footerTemplate ? html`<div part="footer-template">${this.footerTemplate()}</div>` : nothing}
       ${
         this.showDisabledReason
           ? html`<div part="reason" role="status"></div>`

@@ -1,6 +1,152 @@
 import { css } from 'lit';
 
 export const extraStyles = css`
+  .cell {
+    position: relative;
+  }
+
+  [part='day-dots'] {
+    display: flex;
+    gap: 2px;
+    justify-content: center;
+  }
+
+  [part='day-dot'] {
+    width: var(--war-drp-dot-size, 4px);
+    height: var(--war-drp-dot-size, 4px);
+    border-radius: 50%;
+    background: var(--war-drp-dot-color, currentcolor);
+  }
+
+  [part='day-badge'] {
+    font-size: 0.6em;
+    padding: 0 2px;
+    border-radius: 999px;
+    background: var(
+      --war-drp-badge-bg,
+      color-mix(in srgb, currentcolor 20%, transparent)
+    );
+    color: var(--war-drp-badge-color, inherit);
+  }
+
+  [part='day-price'] {
+    display: block;
+    font-size: 0.6em;
+    color: var(--war-drp-price-color, inherit);
+  }
+
+  .cell[data-annotation='corner'] [part='day-badge'] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .cell[data-holiday][data-holiday-display='background'] {
+    background: var(
+      --war-drp-holiday-bg,
+      color-mix(in srgb, currentcolor 12%, transparent)
+    );
+  }
+
+  .cell[data-holiday][data-holiday-display='dot']::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 2px;
+    inset-inline-start: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--war-drp-holiday-color, currentcolor);
+  }
+
+  .cell[data-heat='0'] {
+    background: var(
+      --war-drp-heat-0,
+      color-mix(in srgb, currentcolor 4%, transparent)
+    );
+  }
+  .cell[data-heat='1'] {
+    background: var(
+      --war-drp-heat-1,
+      color-mix(in srgb, currentcolor 10%, transparent)
+    );
+  }
+  .cell[data-heat='2'] {
+    background: var(
+      --war-drp-heat-2,
+      color-mix(in srgb, currentcolor 18%, transparent)
+    );
+  }
+  .cell[data-heat='3'] {
+    background: var(
+      --war-drp-heat-3,
+      color-mix(in srgb, currentcolor 28%, transparent)
+    );
+  }
+  .cell[data-heat='4'] {
+    background: var(
+      --war-drp-heat-4,
+      color-mix(in srgb, currentcolor 40%, transparent)
+    );
+  }
+  .cell[data-heat='5'] {
+    background: var(
+      --war-drp-heat-5,
+      color-mix(in srgb, currentcolor 52%, transparent)
+    );
+  }
+  .cell[data-heat='6'] {
+    background: var(
+      --war-drp-heat-6,
+      color-mix(in srgb, currentcolor 64%, transparent)
+    );
+  }
+  .cell[data-heat='7'] {
+    background: var(
+      --war-drp-heat-7,
+      color-mix(in srgb, currentcolor 76%, transparent)
+    );
+  }
+
+  [part='legend'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    list-style: none;
+  }
+
+  [part='legend-swatch'] {
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    border: 1px solid currentcolor;
+  }
+
+  [part='day-tooltip'] {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: 50%;
+    z-index: 2;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid currentcolor;
+    background: Canvas;
+    color: CanvasText;
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    .cell[data-holiday]::after,
+    [part='day-dot'] {
+      background: CanvasText;
+    }
+
+    .cell[data-heat] {
+      border: 1px solid CanvasText;
+    }
+  }
+
   .cell[data-compare] {
     background: var(
       --war-drp-range-comparison-color,
