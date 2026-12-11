@@ -51,7 +51,7 @@ export function printHtml(
     .join('');
   const avoid =
     options.pageBreak === 'avoid' || options.pageBreak === undefined;
-  const css = `${size}${fitting}.chart{${avoid ? 'break-inside:avoid;' : ''}}table{border-collapse:collapse;width:100%;${options.pageBreak === 'before-table' ? 'break-before:page;' : ''}}thead{display:table-header-group}tr{break-inside:avoid}th,td{border:1px solid #888;padding:2px 6px;text-align:start}.legend{list-style:none;display:flex;gap:12px;padding:0}.sw{display:inline-block;width:10px;height:10px}${swatches}`;
+  const css = `${size}${fitting}.chart{${avoid ? 'break-inside:avoid;' : ''}}table{border-collapse:collapse;width:100%;${options.pageBreak === 'before-table' ? 'break-before:page;' : ''}}thead{display:table-header-group}tr{break-inside:avoid}th,td{border:1px solid color-mix(in srgb,currentColor 50%,transparent);padding:2px 6px;text-align:start}.legend{list-style:none;display:flex;gap:12px;padding:0}.sw{display:inline-block;width:10px;height:10px}${swatches}`;
   const key = legend
     ? `<ul class="legend">${legend.map((item, i) => `<li><span class="sw s${i}"></span> ${escapeHtml(item.label)}</li>`).join('')}</ul>`
     : '';

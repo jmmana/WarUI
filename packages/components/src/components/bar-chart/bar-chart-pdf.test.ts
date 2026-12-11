@@ -31,7 +31,7 @@ describe('pdf helpers', () => {
         title: 'T',
       }),
     ).toBe('T 1/2 d');
-    expect(parseColor('rgb(255, 0, 0)')?.rgb).toEqual([1, 0, 0]);
+    expect(parseColor('color(srgb 1 0 0)')?.rgb).toEqual([1, 0, 0]);
     expect(parseColor('none')).toBeUndefined();
     expect(pathOps('M0 0H10V5Z')).toBe('0 0 m 10 0 l 10 5 l h');
     expect(winAnsi('a…é€')).toBe('a...é?');
