@@ -30,6 +30,14 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? SelectionAnnouncement { get; set; }
     [Parameter] public bool? PointerBubbling { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? ActiveLayer { get; set; }
+    [Parameter] public double? NudgeStep { get; set; }
+    [Parameter] public string? SoloLayer { get; set; }
+    [Parameter] public bool? LockIndicators { get; set; }
+    [Parameter] public JsonElement? EditPolicy { get; set; }
+    [Parameter] public string? DragAxis { get; set; }
+    [Parameter] public JsonElement? SelectableTypes { get; set; }
+    [Parameter] public string? ConnectorLayer { get; set; }
     [Parameter] public JsonElement? ReadOnlyExceptions { get; set; }
     [Parameter] public bool? StrictLock { get; set; }
     [Parameter] public bool? TooltipEnabled { get; set; }
@@ -130,6 +138,7 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
     [Parameter] public JsonElement? Connectors { get; set; }
+    [Parameter] public JsonElement? Layers { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<WarDiagramConnectorClickDetail> OnConnectorClick { get; set; }
@@ -166,6 +175,12 @@ public partial class WarDiagram : IAsyncDisposable
         ["selectionAnnouncement"] = SelectionAnnouncement,
         ["pointer-bubbling"] = PointerBubbling,
         ["read-only"] = ReadOnly,
+        ["active-layer"] = ActiveLayer,
+        ["nudge-step"] = NudgeStep,
+        ["solo-layer"] = SoloLayer,
+        ["lock-indicators"] = LockIndicators,
+        ["drag-axis"] = DragAxis,
+        ["connector-layer"] = ConnectorLayer,
         ["strict-lock"] = StrictLock,
         ["tooltip-enabled"] = TooltipEnabled,
         ["tooltip-targets"] = TooltipTargets,
@@ -292,6 +307,14 @@ public partial class WarDiagram : IAsyncDisposable
             ["selectionAnnouncement"] = SelectionAnnouncement,
             ["pointerBubbling"] = PointerBubbling,
             ["readOnly"] = ReadOnly,
+            ["activeLayer"] = ActiveLayer,
+            ["nudgeStep"] = NudgeStep,
+            ["soloLayer"] = SoloLayer,
+            ["lockIndicators"] = LockIndicators,
+            ["editPolicy"] = EditPolicy,
+            ["dragAxis"] = DragAxis,
+            ["selectableTypes"] = SelectableTypes,
+            ["connectorLayer"] = ConnectorLayer,
             ["readOnlyExceptions"] = ReadOnlyExceptions,
             ["strictLock"] = StrictLock,
             ["tooltipEnabled"] = TooltipEnabled,
@@ -392,6 +415,7 @@ public partial class WarDiagram : IAsyncDisposable
             ["options"] = Options,
             ["nodes"] = Nodes,
             ["connectors"] = Connectors,
+            ["layers"] = Layers,
         });
     }
 

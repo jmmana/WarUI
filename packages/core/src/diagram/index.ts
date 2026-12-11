@@ -234,6 +234,25 @@ export * from './transform.js';
 
 export * from './ports.js';
 export {
+  DEFAULT_DIAGRAM_LAYER,
+  addDiagramLayer,
+  arrangeDiagramOrder,
+  createDiagramLayer,
+  diagramLayersToJson,
+  diagramNodeLayer,
+  diagramNodeOpacity,
+  isDiagramNodeLocked,
+  isDiagramNodeVisible,
+  normalizeDiagramLayers,
+  removeDiagramLayer,
+  renameDiagramLayer,
+  reorderDiagramLayer,
+  sortDiagramNodesByLayer,
+  updateDiagramLayer,
+  type DiagramArrange,
+  type DiagramLayer,
+} from './layers.js';
+export {
   DIAGRAM_GROUP_HEADER,
   DIAGRAM_GROUP_PADDING,
   DIAGRAM_COLLAPSED_SIZE,

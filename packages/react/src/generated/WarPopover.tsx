@@ -2,6 +2,8 @@
 import '@warlockcode/warui/components/popover/war-popover';
 import type {
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -136,6 +138,12 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  brand?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
@@ -243,6 +251,12 @@ export interface WarPopoverProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+  | 'brand'
+  | 'accentPalette'
+  | 'dataAdapter'
+  | 'rawData'
+  | 'maxItems'
+  | 'lazyParts'
   | 'boundary'
   | 'safeArea'
   | 'safeAreaPadding'
@@ -369,6 +383,12 @@ export interface WarPopoverProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  brand?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
@@ -495,6 +515,12 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       pseudoLocale,
       writingMode,
       testId,
+      brand,
+      accentPalette,
+      dataAdapter,
+      rawData,
+      maxItems,
+      lazyParts,
       boundary,
       safeArea,
       safeAreaPadding,
@@ -630,6 +656,12 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
+      if (brand !== undefined) node.brand = brand;
+      if (accentPalette !== undefined) node.accentPalette = accentPalette;
+      if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
+      if (rawData !== undefined) node.rawData = rawData;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
       if (boundary !== undefined) node.boundary = boundary;
       if (safeArea !== undefined) node.safeArea = safeArea;
       if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;

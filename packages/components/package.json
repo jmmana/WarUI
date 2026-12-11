@@ -21,6 +21,18 @@
     "./testing": {
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js"
+    },
+    "./testing/toast": {
+      "types": "./dist/testing-toast.d.ts",
+      "import": "./dist/testing-toast.js"
+    },
+    "./testing/toast-playwright": {
+      "types": "./dist/testing-toast-playwright.d.ts",
+      "import": "./dist/testing-toast-playwright.js"
+    },
+    "./testing/toast-cypress": {
+      "types": "./dist/testing-toast-cypress.d.ts",
+      "import": "./dist/testing-toast-cypress.js"
     }
   },
   "sideEffects": [

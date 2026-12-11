@@ -45,6 +45,13 @@ export {
   type WarCarouselSlideContext,
 } from './war-carousel-slide.directive.js';
 export {
+  WarChatTemplateDirective,
+  WarChatTemplatesDirective,
+  type WarChatBlockTemplateContext,
+  type WarChatPartTemplateContext,
+  type WarChatToolTemplateContext,
+} from './war-chat-templates.directive.js';
+export {
   WAR_UI_CONFIG,
   provideWarUI,
   type WarUIConfigOptions,
@@ -81,3 +88,9 @@ export { WarAnchorLink } from './generated/WarAnchorLink.js';
 export { WarAlertDialog } from './generated/WarAlertDialog.js';
 export { WarStepper } from './generated/WarStepper.js';
 export { WarDockManager } from './generated/WarDockManager.js';
+export {
+  WAR_TOAST_CONFIG,
+  WarToastService,
+  provideWarToast,
+  type WarToastConfig,
+} from './war-toast-service.js';
