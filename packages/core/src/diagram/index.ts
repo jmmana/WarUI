@@ -395,3 +395,4 @@ export {
 export * from './palette.js';
 export * from './group-tools.js';
 export * from './snapping.js';
+export * from './regions.js';
