@@ -34,6 +34,10 @@ import {
   type XY,
 } from './scatter-math.js';
 
+import type {
+  ChartExportFeature,
+} from '../chart-kit/chart-features.js';
+
 export type WarScatterShape = WarSparklineShape | 'cross';
 
 function luminance(hex: string | undefined): number | null {
@@ -327,6 +331,11 @@ export class WarScatterChart extends WarChartElement {
     this.cursor = null;
     this.band = null;
     this.height = 300;
+  }
+
+  /** SCAT-A11-F06: keep browser export utilities outside the basic view. */
+  protected override importFeature(): Promise<ChartExportFeature> {
+    return import('../bar-chart/bar-chart-export.js');
   }
 
   /** Number of records without usable coordinates. */
