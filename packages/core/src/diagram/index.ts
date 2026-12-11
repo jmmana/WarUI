@@ -405,3 +405,4 @@ export * from './diagram-types.js';
 export * from './minimap.js';
 export * from './validation.js';
 export * from './contextual-ui.js';
+export * from './api.js';
