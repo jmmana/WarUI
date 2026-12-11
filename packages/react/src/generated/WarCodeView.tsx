@@ -10,6 +10,7 @@ import type {
   WarCodeViewAnnotation,
   WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
   WarCodeViewInlayHint,
@@ -81,6 +82,18 @@ type NativeElement = HTMLElement & {
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
   reading?: string;
   bracketColors?: boolean;
   showWhitespace?: boolean;
@@ -162,6 +175,17 @@ export interface WarCodeViewProps extends Omit<
   | 'occurrenceHighlight'
   | 'callouts'
   | 'embeddedLanguages'
+  | 'embeddedSql'
+  | 'stripPrompts'
+  | 'elideAt'
+  | 'folding'
+  | 'jsonPath'
+  | 'jsonPathSyntax'
+  | 'lineAnchorPrefix'
+  | 'gutterMarkers'
+  | 'expandable'
+  | 'minSeverity'
+  | 'diagnosticActions'
   | 'reading'
   | 'bracketColors'
   | 'showWhitespace'
@@ -251,6 +275,18 @@ export interface WarCodeViewProps extends Omit<
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
   reading?: string;
   bracketColors?: boolean;
   showWhitespace?: boolean;
@@ -343,6 +379,17 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       occurrenceHighlight,
       callouts,
       embeddedLanguages,
+      embeddedSql,
+      stripPrompts,
+      elideAt,
+      folding,
+      jsonPath,
+      jsonPathSyntax,
+      lineAnchorPrefix,
+      gutterMarkers,
+      expandable,
+      minSeverity,
+      diagnosticActions,
       reading,
       bracketColors,
       showWhitespace,
@@ -445,6 +492,19 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       if (callouts !== undefined) node.callouts = callouts;
       if (embeddedLanguages !== undefined)
         node.embeddedLanguages = embeddedLanguages;
+      if (embeddedSql !== undefined) node.embeddedSql = embeddedSql;
+      if (stripPrompts !== undefined) node.stripPrompts = stripPrompts;
+      if (elideAt !== undefined) node.elideAt = elideAt;
+      if (folding !== undefined) node.folding = folding;
+      if (jsonPath !== undefined) node.jsonPath = jsonPath;
+      if (jsonPathSyntax !== undefined) node.jsonPathSyntax = jsonPathSyntax;
+      if (lineAnchorPrefix !== undefined)
+        node.lineAnchorPrefix = lineAnchorPrefix;
+      if (gutterMarkers !== undefined) node.gutterMarkers = gutterMarkers;
+      if (expandable !== undefined) node.expandable = expandable;
+      if (minSeverity !== undefined) node.minSeverity = minSeverity;
+      if (diagnosticActions !== undefined)
+        node.diagnosticActions = diagnosticActions;
       if (reading !== undefined) node.reading = reading;
       if (bracketColors !== undefined) node.bracketColors = bracketColors;
       if (showWhitespace !== undefined) node.showWhitespace = showWhitespace;
