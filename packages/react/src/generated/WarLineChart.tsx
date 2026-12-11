@@ -30,7 +30,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: LineMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
@@ -94,7 +94,7 @@ export interface WarLineChartProps extends Omit<
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: LineMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;

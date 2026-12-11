@@ -28,6 +28,7 @@ import {
   type LineColorAssignment,
   type LineCurve,
   type LineIssue,
+  type LineMarkers,
   type LineMissing,
   type LinePaletteName,
   type LinePoint,
@@ -233,7 +234,7 @@ export class WarLineChart extends WarElement {
   /** How null and absent values draw: a gap, a bridge or zero. */
   declare missing: WarLineChartMissing;
   declare curve: WarLineChartCurve;
-  declare markers: { visible?: boolean; size?: number } | undefined;
+  declare markers: LineMarkers | undefined;
   declare palette: WarLineChartPalette;
   declare colorAssignment: WarLineChartColorAssignment;
   /** `false` or `{ enabled: false }` turns every animation off. */
@@ -683,6 +684,7 @@ export class WarLineChart extends WarElement {
         missing: this.missing,
         curve: this.curve,
         markers: { visible: m.visible !== false, size: m.size ?? 6 },
+        markerOptions: m,
         palette: this.palette,
         colorAssignment: this.colorAssignment,
         categoryOrder: this.xAxis?.categoryOrder ?? 'data',
@@ -1176,14 +1178,59 @@ export class WarLineChart extends WarElement {
       const st = s.stroke;
       const dash = dashArray(st.dash);
       const dim = this.emphasized !== undefined && this.emphasized !== s.id;
-      const marks = s.markers.visible
-        ? s.points
-            .filter((p): p is LinePoint => !!p && p.raw !== null)
-            .map((p) =>
-              s.markers.shape === 'circle'
-                ? svg`<circle class="marker" part="marker" data-mode=${s.markers.mode} cx=${xAt(p.index)} cy=${at(p.raw!)} r=${s.markers.size / 2} fill=${s.markers.fill ?? s.color} stroke=${s.markers.stroke ?? nothing}></circle>`
-                : svg`<path class="marker" part="marker" data-mode=${s.markers.mode} data-shape=${s.markers.shape} d=${markerPath(s.markers.shape, xAt(p.index), at(p.raw!), s.markers.size / 2)} fill=${s.markers.fill ?? s.color} stroke=${s.markers.stroke ?? nothing}></path>`,
-            )
+      const mk = s.markers;
+      const valid = s.points.filter(
+        (p): p is LinePoint => !!p && p.raw !== null,
+      );
+      const spacing = s.points.length > 1 ? pw / (s.points.length - 1) : pw;
+      const sizes = mk.sizeField
+        ? valid.map((p) => toNumber(readField(p.datum, mk.sizeField!)))
+        : [];
+      const sizeNums = sizes.filter((v): v is number => v !== null);
+      const [sLo, sHi] = mk.sizeRange ?? [4, 16];
+      const smin = Math.min(...sizeNums);
+      const smax = Math.max(...sizeNums);
+      const rawVals = valid.map((p) => p.raw!);
+      const hl = mk.highlight;
+      const lo = Math.min(...rawVals);
+      const hi = Math.max(...rawVals);
+      const marks = mk.visible
+        ? valid.map((p, vi) => {
+            const first = vi === 0;
+            const last = vi === valid.length - 1;
+            const isolated =
+              s.points[p.index - 1]?.raw == null &&
+              s.points[p.index + 1]?.raw == null;
+            const special =
+              (hl?.first && first) ||
+              (hl?.last && last) ||
+              (hl?.min && p.raw === lo) ||
+              (hl?.max && p.raw === hi);
+            const dense = !!mk.minSpacing && spacing < mk.minSpacing;
+            if (dense && !special && !isolated) return nothing;
+            let size = mk.size;
+            const sv = sizes[vi];
+            if (mk.sizeField && sv !== null && sv !== undefined)
+              size =
+                smax === smin
+                  ? sLo
+                  : sLo + ((sv - smin) / (smax - smin)) * (sHi - sLo);
+            if (special) size *= hl?.scale ?? 1.6;
+            const cx = xAt(p.index);
+            const cy = at(top1 ? (top1[p.index] ?? p.raw!) : p.raw!);
+            const attrs = {
+              fill: mk.fill ?? s.color,
+              stroke: mk.stroke ?? undefined,
+            };
+            const kind = special
+              ? 'highlight'
+              : isolated && dense
+                ? 'isolated'
+                : 'normal';
+            return mk.shape === 'circle'
+              ? svg`<circle class="marker" part="marker" data-kind=${kind} data-mode=${mk.mode} cx=${cx} cy=${cy} r=${size / 2} fill=${attrs.fill} stroke=${attrs.stroke ?? nothing} stroke-width=${mk.strokeWidth ?? nothing} opacity=${mk.opacity ?? nothing}></circle>`
+              : svg`<path class="marker" part="marker" data-kind=${kind} data-mode=${mk.mode} data-shape=${mk.shape} d=${markerPath(mk.shape, cx, cy, size / 2)} fill=${mk.shape === 'cross' ? 'none' : attrs.fill} stroke=${mk.shape === 'cross' ? (mk.stroke ?? s.color) : (attrs.stroke ?? nothing)} stroke-width=${mk.strokeWidth ?? nothing} opacity=${mk.opacity ?? nothing}></path>`;
+          })
         : nothing;
       const flow = st.flow && this.animated && !!dash;
       const dom = s.axis === 'y2' && domain2 ? domain2 : domain;

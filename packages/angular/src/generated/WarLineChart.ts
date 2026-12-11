@@ -30,7 +30,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: LineMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
@@ -77,7 +77,7 @@ export class WarLineChart {
   readonly yField = input<string | undefined>();
   readonly missing = input<WarLineChartMissing>();
   readonly curve = input<WarLineChartCurve>();
-  readonly markers = input<{ visible?: boolean; size?: number } | undefined>();
+  readonly markers = input<LineMarkers | undefined>();
   readonly palette = input<WarLineChartPalette>();
   readonly colorAssignment = input<WarLineChartColorAssignment>();
   readonly animation = input<

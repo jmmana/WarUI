@@ -52,7 +52,25 @@ export interface LineStroke {
 export interface LineMarkers {
   visible?: boolean;
   size?: number;
-  shape?: 'circle' | 'square' | 'diamond' | 'triangle';
+  shape?:
+    'circle' | 'square' | 'diamond' | 'triangle' | 'triangleDown' | 'cross';
+  strokeWidth?: number;
+  opacity?: number;
+  /** Give each series the next shape of this list. */
+  cycle?: LineMarkers['shape'][];
+  /** Numeric field mapped to marker size within `sizeRange` pixels. */
+  sizeField?: string;
+  sizeRange?: [number, number];
+  /** Hide markers when points are closer than this many pixels. */
+  minSpacing?: number;
+  /** Larger distinct markers for the first, last, minimum and maximum points. */
+  highlight?: {
+    first?: boolean;
+    last?: boolean;
+    min?: boolean;
+    max?: boolean;
+    scale?: number;
+  };
   /** `hover` shows markers while the chart is hovered; `never` hides them. */
   mode?: 'always' | 'hover' | 'never';
   fill?: string;
@@ -121,7 +139,7 @@ export interface ResolvedSeries {
   curve: LineCurve;
   missing: LineMissing;
   markers: Required<Pick<LineMarkers, 'visible' | 'size' | 'shape' | 'mode'>> &
-    Pick<LineMarkers, 'fill' | 'stroke'>;
+    Omit<LineMarkers, 'visible' | 'size' | 'shape' | 'mode'>;
   stroke: LineStroke;
   tension: number;
   clamp: boolean;
@@ -271,6 +289,7 @@ export interface ResolveInput {
   missing: LineMissing;
   curve: LineCurve;
   markers: { visible: boolean; size: number };
+  markerOptions?: LineMarkers;
   palette: LinePaletteName;
   colorAssignment: LineColorAssignment;
   categoryOrder: 'data' | 'asc' | 'desc' | readonly string[];
@@ -432,10 +451,16 @@ export function resolveSeries(input: ResolveInput): Resolved {
           (def.markers?.visible ?? input.markers.visible) &&
           def.markers?.mode !== 'never',
         size: def.markers?.size ?? input.markers.size,
-        shape: def.markers?.shape ?? 'circle',
+        ...input.markerOptions,
+        ...def.markers,
+        shape:
+          def.markers?.shape ??
+          input.markerOptions?.cycle?.[i % input.markerOptions.cycle.length] ??
+          input.markerOptions?.shape ??
+          'circle',
         mode: def.markers?.mode ?? 'always',
-        fill: def.markers?.fill,
-        stroke: def.markers?.stroke,
+        fill: def.markers?.fill ?? input.markerOptions?.fill,
+        stroke: def.markers?.stroke ?? input.markerOptions?.stroke,
       },
       stroke: def.stroke ?? {},
       tension: def.tension ?? 0,
@@ -727,6 +752,10 @@ export function markerPath(
   y: number,
   r: number,
 ): string {
+  if (shape === 'cross')
+    return `M${f(x - r)} ${f(y - r)}L${f(x + r)} ${f(y + r)}M${f(x - r)} ${f(y + r)}L${f(x + r)} ${f(y - r)}`;
+  if (shape === 'triangleDown')
+    return `M${f(x)} ${f(y + r * 1.2)}L${f(x + r * 1.1)} ${f(y - r * 0.9)}L${f(x - r * 1.1)} ${f(y - r * 0.9)}z`;
   if (shape === 'square')
     return `M${f(x - r)} ${f(y - r)}h${f(2 * r)}v${f(2 * r)}h${f(-2 * r)}z`;
   if (shape === 'diamond')

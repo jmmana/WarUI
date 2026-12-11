@@ -28,7 +28,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: LineMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
@@ -61,11 +61,7 @@ export const WarLineChart = defineComponent({
     yField: { type: null as unknown as PropType<string | undefined> },
     missing: { type: null as unknown as PropType<WarLineChartMissing> },
     curve: { type: null as unknown as PropType<WarLineChartCurve> },
-    markers: {
-      type: null as unknown as PropType<
-        { visible?: boolean; size?: number } | undefined
-      >,
-    },
+    markers: { type: null as unknown as PropType<LineMarkers | undefined> },
     palette: { type: null as unknown as PropType<WarLineChartPalette> },
     colorAssignment: {
       type: null as unknown as PropType<WarLineChartColorAssignment>,
