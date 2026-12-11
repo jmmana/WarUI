@@ -83,6 +83,18 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
   hint?: string;
   errorMessage?: string;
   invalidState?: boolean;
@@ -332,6 +344,18 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'listPlacement'
+  | 'flip'
+  | 'flipMinSpace'
+  | 'shift'
+  | 'collisionBoundary'
+  | 'collisionPadding'
+  | 'fitToAvailableSpace'
+  | 'minPopupHeight'
+  | 'scrollBehavior'
+  | 'hideWhenDetached'
+  | 'zIndex'
+  | 'animation'
   | 'hint'
   | 'errorMessage'
   | 'invalidState'
@@ -548,6 +572,18 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
   hint?: string;
   errorMessage?: string;
   invalidState?: boolean;
@@ -809,6 +845,18 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      listPlacement,
+      flip,
+      flipMinSpace,
+      shift,
+      collisionBoundary,
+      collisionPadding,
+      fitToAvailableSpace,
+      minPopupHeight,
+      scrollBehavior,
+      hideWhenDetached,
+      zIndex,
+      animation,
       hint,
       errorMessage,
       invalidState,
@@ -1040,6 +1088,22 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (listPlacement !== undefined) node.listPlacement = listPlacement;
+      if (flip !== undefined) node.flip = flip;
+      if (flipMinSpace !== undefined) node.flipMinSpace = flipMinSpace;
+      if (shift !== undefined) node.shift = shift;
+      if (collisionBoundary !== undefined)
+        node.collisionBoundary = collisionBoundary;
+      if (collisionPadding !== undefined)
+        node.collisionPadding = collisionPadding;
+      if (fitToAvailableSpace !== undefined)
+        node.fitToAvailableSpace = fitToAvailableSpace;
+      if (minPopupHeight !== undefined) node.minPopupHeight = minPopupHeight;
+      if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+      if (hideWhenDetached !== undefined)
+        node.hideWhenDetached = hideWhenDetached;
+      if (zIndex !== undefined) node.zIndex = zIndex;
+      if (animation !== undefined) node.animation = animation;
       if (hint !== undefined) node.hint = hint;
       if (errorMessage !== undefined) node.errorMessage = errorMessage;
       if (invalidState !== undefined) node.invalidState = invalidState;

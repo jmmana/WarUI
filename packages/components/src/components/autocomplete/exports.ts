@@ -45,3 +45,11 @@ export {
   autoCompleteResolveKeyAction,
   type AutoCompleteKeyAction,
 } from './autocomplete-keys.js';
+export {
+  autoCompleteMirror,
+  autoCompletePosition,
+  type AutoCompletePlacement,
+  type AutoCompletePosition,
+  type AutoCompletePositionInput,
+  type AutoCompleteRect,
+} from './autocomplete-position.js';

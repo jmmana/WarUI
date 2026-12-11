@@ -192,6 +192,18 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public JsonElement? ListPlacement { get; set; }
+    [Parameter] public bool? Flip { get; set; }
+    [Parameter] public double? FlipMinSpace { get; set; }
+    [Parameter] public bool? Shift { get; set; }
+    [Parameter] public JsonElement? CollisionBoundary { get; set; }
+    [Parameter] public double? CollisionPadding { get; set; }
+    [Parameter] public bool? FitToAvailableSpace { get; set; }
+    [Parameter] public double? MinPopupHeight { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public bool? HideWhenDetached { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public string? Animation { get; set; }
     [Parameter] public string? Hint { get; set; }
     [Parameter] public bool? InvalidState { get; set; }
     [Parameter] public JsonElement? SpokenMessages { get; set; }
@@ -453,6 +465,15 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["flip"] = Flip,
+        ["flip-min-space"] = FlipMinSpace,
+        ["shift"] = Shift,
+        ["collision-padding"] = CollisionPadding,
+        ["fit-to-available-space"] = FitToAvailableSpace,
+        ["min-popup-height"] = MinPopupHeight,
+        ["scroll-behavior"] = ScrollBehavior,
+        ["hide-when-detached"] = HideWhenDetached,
+        ["animation"] = Animation,
         ["hint"] = Hint,
         ["invalid"] = InvalidState,
         ["aria-label-text"] = AriaLabelText,
@@ -725,6 +746,18 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["listPlacement"] = ListPlacement,
+            ["flip"] = Flip,
+            ["flipMinSpace"] = FlipMinSpace,
+            ["shift"] = Shift,
+            ["collisionBoundary"] = CollisionBoundary,
+            ["collisionPadding"] = CollisionPadding,
+            ["fitToAvailableSpace"] = FitToAvailableSpace,
+            ["minPopupHeight"] = MinPopupHeight,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["hideWhenDetached"] = HideWhenDetached,
+            ["zIndex"] = ZIndex,
+            ["animation"] = Animation,
             ["hint"] = Hint,
             ["invalidState"] = InvalidState,
             ["spokenMessages"] = SpokenMessages,

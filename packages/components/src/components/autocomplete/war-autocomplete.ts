@@ -38,6 +38,10 @@ import {
   type AutoCompleteOptionContext,
 } from './autocomplete-templates.js';
 import {
+  autoCompletePosition,
+  type AutoCompletePlacement,
+} from './autocomplete-position.js';
+import {
   autoCompleteDefaultKeys,
   autoCompleteKeyCombo,
   autoCompleteResolveKeyAction,
@@ -188,6 +192,18 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    listPlacement: { attribute: 'list-placement' },
+    flip: { type: Boolean },
+    flipMinSpace: { type: Number, attribute: 'flip-min-space' },
+    shift: { type: Boolean },
+    collisionBoundary: { attribute: false },
+    collisionPadding: { type: Number, attribute: 'collision-padding' },
+    fitToAvailableSpace: { type: Boolean, attribute: 'fit-to-available-space' },
+    minPopupHeight: { type: Number, attribute: 'min-popup-height' },
+    scrollBehavior: { attribute: 'scroll-behavior' },
+    hideWhenDetached: { type: Boolean, attribute: 'hide-when-detached' },
+    zIndex: { type: Number, attribute: 'z-index' },
+    animation: { reflect: true },
     hint: {},
     errorMessage: { attribute: 'error-message' },
     invalidState: { type: Boolean, attribute: 'invalid', reflect: true },
@@ -440,8 +456,10 @@ export class WarAutocomplete extends WarElement {
       [part='listbox'] {
         position: absolute;
         inset-inline: 0;
-        z-index: 10;
+        z-index: var(--war-autocomplete-z, var(--war-z-dropdown, 10));
         margin-block-start: var(--war-space-xs);
+        translate: var(--war-autocomplete-shift, 0) 0;
+        transform-origin: top center;
         max-block-size: var(--war-autocomplete-max-height, 16rem);
         overflow-y: auto;
         border: var(--war-border-width) solid var(--war-color-border);
@@ -454,6 +472,32 @@ export class WarAutocomplete extends WarElement {
       }
       [part='listbox'] {
         margin-block-start: var(--war-autocomplete-gap, var(--war-space-xs));
+      }
+      :host([data-placement='top']) [part='listbox'] {
+        inset-block-end: 100%;
+        margin-block-start: 0;
+        margin-block-end: var(--war-autocomplete-gap, var(--war-space-xs));
+        transform-origin: bottom center;
+      }
+      :host([data-anchor-hidden]) [part='listbox'] {
+        visibility: hidden;
+      }
+      :host([animation='fade']) [part='listbox'] {
+        animation: war-ac-fade 120ms ease-out;
+      }
+      :host([animation='scale']) [part='listbox'] {
+        animation: war-ac-scale 120ms ease-out;
+      }
+      @keyframes war-ac-fade {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes war-ac-scale {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
       }
       :host([popup-placement='top']) [part='listbox'] {
         inset-block-end: 100%;
@@ -534,7 +578,7 @@ export class WarAutocomplete extends WarElement {
       }
       @media (forced-colors: active) {
         [part='base'],
-        [part='list'] {
+        [part='listbox'] {
           border: 1px solid CanvasText;
         }
         [part~='option-active'] {
@@ -742,6 +786,24 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Where the list opens: `bottom-start` (default), `bottom-end`, `top-start`, `top-end`. */
+  declare listPlacement: AutoCompletePlacement;
+  /** Open on the opposite side when the preferred one lacks room. */
+  declare flip: boolean;
+  declare flipMinSpace: number;
+  /** Slide the list sideways to stay inside the boundary. */
+  declare shift: boolean;
+  /** Element whose box limits the list instead of the viewport. */
+  declare collisionBoundary: HTMLElement | undefined;
+  declare collisionPadding: number;
+  declare fitToAvailableSpace: boolean;
+  declare minPopupHeight: number;
+  /** Page scroll while open: follow the input, close, or leave the list alone. */
+  declare scrollBehavior: 'reposition' | 'close' | 'block';
+  declare hideWhenDetached: boolean;
+  declare zIndex: number | undefined;
+  declare animation: 'fade' | 'scale' | 'none';
+  private lastPlacement = '';
   /** Helper text linked with `aria-describedby`. */
   declare hint: string;
   /** Error text linked with `aria-errormessage`; shown while `invalid`. */
@@ -1035,6 +1097,16 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.listPlacement = 'bottom-start';
+    this.flip = true;
+    this.flipMinSpace = 0;
+    this.shift = true;
+    this.collisionPadding = 8;
+    this.fitToAvailableSpace = false;
+    this.minPopupHeight = 80;
+    this.scrollBehavior = 'reposition';
+    this.hideWhenDetached = false;
+    this.animation = 'none';
     this.hint = '';
     this.errorMessage = '';
     this.invalidState = false;
@@ -1342,6 +1414,8 @@ export class WarAutocomplete extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener('scroll', this.onScrollOrResize, true);
+    window.addEventListener('resize', this.onScrollOrResize);
     window.addEventListener('online', this.onConnectivity);
     window.addEventListener('offline', this.onConnectivity);
     this.initialValue ??= this.value;
@@ -1350,6 +1424,8 @@ export class WarAutocomplete extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener('scroll', this.onScrollOrResize, true);
+    window.removeEventListener('resize', this.onScrollOrResize);
     window.removeEventListener('online', this.onConnectivity);
     window.removeEventListener('offline', this.onConnectivity);
     this.teardownSource();
@@ -1859,6 +1935,18 @@ export class WarAutocomplete extends WarElement {
       const full = autoCompleteCompletionText(done, this.autofillCase);
       this.input.value = full;
       this.input.setSelectionRange(done.typed.length, full.length);
+    }
+    if (this.open || (changed as Map<string, unknown>).has('open')) {
+      if (this.open) this.reposition();
+      else {
+        this.removeAttribute('data-placement');
+        this.removeAttribute('data-flipped');
+      }
+    }
+    if (changed.has('zIndex')) {
+      if (this.zIndex === undefined)
+        this.style.removeProperty('--war-autocomplete-z');
+      else this.style.setProperty('--war-autocomplete-z', String(this.zIndex));
     }
     if (changed.has('listMaxHeight') || changed.has('popupGap')) {
       const set = (name: string, value: number | undefined): void => {
@@ -2523,6 +2611,81 @@ export class WarAutocomplete extends WarElement {
         `${this.pendingCompletion.label}, press ${this.autofill === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
       );
   }
+
+  /** Recomputes the list position (flip, shift, fit) from the current boxes. */
+  reposition(): void {
+    const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+    const base = this.shadowRoot?.querySelector<HTMLElement>('[part=base]');
+    if (!list || !base || !this.open) return;
+    const a = base.getBoundingClientRect();
+    const boundary = this.collisionBoundary?.getBoundingClientRect() ?? {
+      top: 0,
+      left: 0,
+      right: window.innerWidth,
+      bottom: window.innerHeight,
+    };
+    const cap =
+      this.listMaxHeight ??
+      parseFloat(
+        getComputedStyle(this).getPropertyValue(
+          '--war-autocomplete-max-height',
+        ),
+      ) ??
+      256;
+    const legacy = this.popupPlacement === 'top' ? 'top-start' : undefined;
+    const result = autoCompletePosition({
+      anchor: a,
+      popup: { width: list.offsetWidth, height: list.scrollHeight },
+      boundary,
+      placement: legacy ?? this.listPlacement,
+      flip: this.flip,
+      minSpace: this.flipMinSpace,
+      shift: this.shift,
+      padding: this.collisionPadding,
+      gap: this.popupGap ?? 4,
+      ...(Number.isFinite(cap) ? { maxHeight: cap } : {}),
+      fitToAvailableSpace: this.fitToAvailableSpace,
+      minHeight: this.minPopupHeight,
+      rtl: getComputedStyle(this).direction === 'rtl',
+    });
+    this.setAttribute(
+      'data-placement',
+      result.placement.split('-')[0] ?? 'bottom',
+    );
+    this.toggleAttribute('data-flipped', result.flipped);
+    this.toggleAttribute('data-shifted', result.shifted);
+    this.toggleAttribute(
+      'data-anchor-hidden',
+      this.hideWhenDetached &&
+        (a.bottom < boundary.top || a.top > boundary.bottom),
+    );
+    this.style.setProperty('--war-autocomplete-shift', `${result.shiftX}px`);
+    if (this.fitToAvailableSpace)
+      this.style.setProperty(
+        '--war-autocomplete-max-height',
+        `${result.maxHeight}px`,
+      );
+    if (result.placement !== this.lastPlacement) {
+      this.lastPlacement = result.placement;
+      this.emit('placement-change', {
+        placement: result.placement,
+        flipped: result.flipped,
+      });
+    }
+    this.emit('position-update', result);
+  }
+
+  private readonly onScrollOrResize = (event: Event): void => {
+    if (!this.open) return;
+    const inside =
+      event.target instanceof Node && this.shadowRoot?.contains(event.target);
+    if (inside) return;
+    if (this.scrollBehavior === 'close' && event.type === 'scroll')
+      this.setOpen(false);
+    else if (this.scrollBehavior === 'reposition' || event.type === 'resize')
+      this.reposition();
+    else if (this.scrollBehavior === 'block') event.preventDefault();
+  };
 
   /** The pending completion, if any. */
   getCompletion(): AutoCompleteCompletion | undefined {

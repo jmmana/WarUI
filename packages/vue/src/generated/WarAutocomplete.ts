@@ -81,6 +81,18 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
   hint?: string;
   errorMessage?: string;
   invalidState?: boolean;
@@ -417,6 +429,22 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    listPlacement: { type: null as unknown as PropType<AutoCompletePlacement> },
+    flip: { type: Boolean, default: undefined },
+    flipMinSpace: Number,
+    shift: { type: Boolean, default: undefined },
+    collisionBoundary: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
+    collisionPadding: Number,
+    fitToAvailableSpace: { type: Boolean, default: undefined },
+    minPopupHeight: Number,
+    scrollBehavior: {
+      type: null as unknown as PropType<'reposition' | 'close' | 'block'>,
+    },
+    hideWhenDetached: { type: Boolean, default: undefined },
+    zIndex: { type: null as unknown as PropType<number | undefined> },
+    animation: { type: null as unknown as PropType<'fade' | 'scale' | 'none'> },
     hint: String,
     errorMessage: String,
     invalidState: { type: Boolean, default: undefined },
@@ -872,6 +900,26 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.listPlacement !== undefined)
+          node.listPlacement = props.listPlacement;
+        if (props.flip !== undefined) node.flip = props.flip;
+        if (props.flipMinSpace !== undefined)
+          node.flipMinSpace = props.flipMinSpace;
+        if (props.shift !== undefined) node.shift = props.shift;
+        if (props.collisionBoundary !== undefined)
+          node.collisionBoundary = props.collisionBoundary;
+        if (props.collisionPadding !== undefined)
+          node.collisionPadding = props.collisionPadding;
+        if (props.fitToAvailableSpace !== undefined)
+          node.fitToAvailableSpace = props.fitToAvailableSpace;
+        if (props.minPopupHeight !== undefined)
+          node.minPopupHeight = props.minPopupHeight;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
+        if (props.hideWhenDetached !== undefined)
+          node.hideWhenDetached = props.hideWhenDetached;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.animation !== undefined) node.animation = props.animation;
         if (props.hint !== undefined) node.hint = props.hint;
         if (props.errorMessage !== undefined)
           node.errorMessage = props.errorMessage;

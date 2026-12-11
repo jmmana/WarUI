@@ -197,6 +197,18 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  listPlacement?: AutoCompletePlacement;
+  flip?: boolean;
+  flipMinSpace?: number;
+  shift?: boolean;
+  collisionBoundary?: HTMLElement | undefined;
+  collisionPadding?: number;
+  fitToAvailableSpace?: boolean;
+  minPopupHeight?: number;
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenDetached?: boolean;
+  zIndex?: number | undefined;
+  animation?: 'fade' | 'scale' | 'none';
   hint?: string;
   invalidState?: boolean;
   spokenMessages?:
@@ -625,6 +637,18 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly listPlacement = input<AutoCompletePlacement>();
+  readonly flip = input<boolean>();
+  readonly flipMinSpace = input<number>();
+  readonly shift = input<boolean>();
+  readonly collisionBoundary = input<HTMLElement | undefined>();
+  readonly collisionPadding = input<number>();
+  readonly fitToAvailableSpace = input<boolean>();
+  readonly minPopupHeight = input<number>();
+  readonly scrollBehavior = input<'reposition' | 'close' | 'block'>();
+  readonly hideWhenDetached = input<boolean>();
+  readonly zIndex = input<number | undefined>();
+  readonly animation = input<'fade' | 'scale' | 'none'>();
   readonly hint = input<string>();
   readonly invalidState = input<boolean>();
   readonly spokenMessages = input<
@@ -1194,6 +1218,34 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const listPlacement = this.listPlacement();
+      if (listPlacement !== undefined) control.listPlacement = listPlacement;
+      const flip = this.flip();
+      if (flip !== undefined) control.flip = flip;
+      const flipMinSpace = this.flipMinSpace();
+      if (flipMinSpace !== undefined) control.flipMinSpace = flipMinSpace;
+      const shift = this.shift();
+      if (shift !== undefined) control.shift = shift;
+      const collisionBoundary = this.collisionBoundary();
+      if (collisionBoundary !== undefined)
+        control.collisionBoundary = collisionBoundary;
+      const collisionPadding = this.collisionPadding();
+      if (collisionPadding !== undefined)
+        control.collisionPadding = collisionPadding;
+      const fitToAvailableSpace = this.fitToAvailableSpace();
+      if (fitToAvailableSpace !== undefined)
+        control.fitToAvailableSpace = fitToAvailableSpace;
+      const minPopupHeight = this.minPopupHeight();
+      if (minPopupHeight !== undefined) control.minPopupHeight = minPopupHeight;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
+      const hideWhenDetached = this.hideWhenDetached();
+      if (hideWhenDetached !== undefined)
+        control.hideWhenDetached = hideWhenDetached;
+      const zIndex = this.zIndex();
+      if (zIndex !== undefined) control.zIndex = zIndex;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
       const hint = this.hint();
       if (hint !== undefined) control.hint = hint;
       const invalidState = this.invalidState();
