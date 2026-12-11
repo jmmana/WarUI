@@ -35,9 +35,22 @@ export { WarSpinnerComponent } from './war-spinner.js';
 export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
 export {
+  WarAlertDialogContentDirective,
+  WarAlertDialogFooterDirective,
+  WarAlertDialogTriggerDirective,
+  type WarAlertDialogRef,
+} from './war-alert-dialog-directives.js';
+export {
   WarCarouselSlideDirective,
   type WarCarouselSlideContext,
 } from './war-carousel-slide.directive.js';
+export {
+  WarChatTemplateDirective,
+  WarChatTemplatesDirective,
+  type WarChatBlockTemplateContext,
+  type WarChatPartTemplateContext,
+  type WarChatToolTemplateContext,
+} from './war-chat-templates.directive.js';
 export {
   WAR_UI_CONFIG,
   provideWarUI,
@@ -72,5 +85,12 @@ export { WarTour } from './generated/WarTour.js';
 export { WarCandlestickChart } from './generated/WarCandlestickChart.js';
 export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
+export { WarAlertDialog } from './generated/WarAlertDialog.js';
 export { WarStepper } from './generated/WarStepper.js';
 export { WarDockManager } from './generated/WarDockManager.js';
+export {
+  WAR_TOAST_CONFIG,
+  WarToastService,
+  provideWarToast,
+  type WarToastConfig,
+} from './war-toast-service.js';

@@ -235,6 +235,29 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ScrollPolicy { get; set; }
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
+    [Parameter] public JsonElement? WeekStrip { get; set; }
+    [Parameter] public JsonElement? FocusRingWidth { get; set; }
+    [Parameter] public JsonElement? FocusRingOffset { get; set; }
+    [Parameter] public JsonElement? HighContrast { get; set; }
+    [Parameter] public string? DirectionSource { get; set; }
+    [Parameter] public JsonElement? ObserveDirection { get; set; }
+    [Parameter] public JsonElement? BidiIsolation { get; set; }
+    [Parameter] public string? InputDir { get; set; }
+    [Parameter] public JsonElement? Comparison { get; set; }
+    [Parameter] public string? ComparisonMode { get; set; }
+    [Parameter] public string? ComparisonAlign { get; set; }
+    [Parameter] public JsonElement? ComparisonValue { get; set; }
+    [Parameter] public string? ComparisonLabel { get; set; }
+    [Parameter] public string? ComparisonInputLayout { get; set; }
+    [Parameter] public string? ComparisonSeparator { get; set; }
+    [Parameter] public JsonElement? Backdrop { get; set; }
+    [Parameter] public JsonElement? CloseOnBackdropClick { get; set; }
+    [Parameter] public JsonElement? ZIndex { get; set; }
+    [Parameter] public JsonElement? ShowArrow { get; set; }
+    [Parameter] public JsonElement? ArrowSize { get; set; }
+    [Parameter] public JsonElement? MaxPopupHeight { get; set; }
+    [Parameter] public string? PositionTarget { get; set; }
+    [Parameter] public string? ResizeBehavior { get; set; }
     [Parameter] public JsonElement? ReversePolicy { get; set; }
     [Parameter] public JsonElement? ShowRangeEnds { get; set; }
     [Parameter] public JsonElement? NoSameDay { get; set; }
@@ -497,6 +520,15 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["direction-source"] = DirectionSource,
+        ["input-dir"] = InputDir,
+        ["comparison-mode"] = ComparisonMode,
+        ["comparison-align"] = ComparisonAlign,
+        ["comparison-label"] = ComparisonLabel,
+        ["comparison-input-layout"] = ComparisonInputLayout,
+        ["comparison-separator"] = ComparisonSeparator,
+        ["position-target"] = PositionTarget,
+        ["resize-behavior"] = ResizeBehavior,
         ["panel-orientation"] = PanelOrientation,
         ["year-order"] = YearOrder,
         ["default-start-time"] = DefaultStartTime,
@@ -769,6 +801,29 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["scrollPolicy"] = ScrollPolicy,
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
+            ["weekStrip"] = WeekStrip,
+            ["focusRingWidth"] = FocusRingWidth,
+            ["focusRingOffset"] = FocusRingOffset,
+            ["highContrast"] = HighContrast,
+            ["directionSource"] = DirectionSource,
+            ["observeDirection"] = ObserveDirection,
+            ["bidiIsolation"] = BidiIsolation,
+            ["inputDir"] = InputDir,
+            ["comparison"] = Comparison,
+            ["comparisonMode"] = ComparisonMode,
+            ["comparisonAlign"] = ComparisonAlign,
+            ["comparisonValue"] = ComparisonValue,
+            ["comparisonLabel"] = ComparisonLabel,
+            ["comparisonInputLayout"] = ComparisonInputLayout,
+            ["comparisonSeparator"] = ComparisonSeparator,
+            ["backdrop"] = Backdrop,
+            ["closeOnBackdropClick"] = CloseOnBackdropClick,
+            ["zIndex"] = ZIndex,
+            ["showArrow"] = ShowArrow,
+            ["arrowSize"] = ArrowSize,
+            ["maxPopupHeight"] = MaxPopupHeight,
+            ["positionTarget"] = PositionTarget,
+            ["resizeBehavior"] = ResizeBehavior,
             ["reversePolicy"] = ReversePolicy,
             ["showRangeEnds"] = ShowRangeEnds,
             ["noSameDay"] = NoSameDay,

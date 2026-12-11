@@ -69,6 +69,9 @@ type NativeElement = HTMLElement & {
   layoutMode?: WarWordCloudLayoutMode;
   seed?: number;
   palette?: WarWordCloudPalette;
+  enforceContrast?: boolean;
+  minContrastRatio?: number;
+  contrastBackground?: string;
   colorFn?: ((word: WarWordCloudWord, index: number) => string) | undefined;
   wordDecorator?: ((word: WarWordCloudWord) => string) | undefined;
   showDelta?: boolean;
@@ -193,6 +196,9 @@ export class WarWordCloud {
   readonly layoutMode = input<WarWordCloudLayoutMode>();
   readonly seed = input<number>();
   readonly palette = input<WarWordCloudPalette>();
+  readonly enforceContrast = input<boolean>();
+  readonly minContrastRatio = input<number>();
+  readonly contrastBackground = input<string>();
   readonly colorFn = input<
     ((word: WarWordCloudWord, index: number) => string) | undefined
   >();
@@ -357,6 +363,15 @@ export class WarWordCloud {
       if (seed !== undefined) control.seed = seed;
       const palette = this.palette();
       if (palette !== undefined) control.palette = palette;
+      const enforceContrast = this.enforceContrast();
+      if (enforceContrast !== undefined)
+        control.enforceContrast = enforceContrast;
+      const minContrastRatio = this.minContrastRatio();
+      if (minContrastRatio !== undefined)
+        control.minContrastRatio = minContrastRatio;
+      const contrastBackground = this.contrastBackground();
+      if (contrastBackground !== undefined)
+        control.contrastBackground = contrastBackground;
       const colorFn = this.colorFn();
       if (colorFn !== undefined) control.colorFn = colorFn;
       const wordDecorator = this.wordDecorator();

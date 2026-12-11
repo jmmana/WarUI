@@ -60,6 +60,8 @@ export interface ElementModel {
 }
 
 const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
+  WarImageViewer: ['WarTile'],
+  WarImageComparer: ['WarTile'],
   WarMaskedInput: ['WarTextBox'],
   WarPieChart: ['WarChart'],
   WarScatterChart: ['WarChart', 'WarScatter'],
@@ -73,6 +75,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarSunburst: ['WarChart', 'WarHierarchy'],
   WarCandlestickChart: ['WarChart'],
   WarCurrencyInput: ['WarNumericTextBox'],
+  WarComboBox: ['WarAutocomplete'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
   WarAppBar: ['WarMenuBar'],
@@ -115,12 +118,22 @@ export function publicTypeImport(element: ElementModel): string {
     // `nativeTypeImport` already brings the event map of native-typed elements.
     .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
     .sort();
-  const diagramTypes =
+  // War code view option types are plain aliases of the core namespace; the components package re-exports them.
+  if (prefix === 'WarCodeView') {
+    for (const name of ['CodeDiagnostic', 'FormatSqlOptions', 'LineRange', 'SchemaDef', 'TokenOverlay'])
+      if (new RegExp(`\\b${name}\\b`).test(source) && !componentTypes.includes(name))
+        componentTypes.push(name);
+  }
+  // Option types declared by the diagram element itself ship from the components package.
+  const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
+  const allDiagramTypes =
     prefix === 'WarDiagram'
       ? [
           ...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? []),
         ].sort()
       : [];
+  const diagramTypes = allDiagramTypes.filter((n) => !diagramElementTypes.has(n));
+  componentTypes.push(...allDiagramTypes.filter((n) => diagramElementTypes.has(n)));
   // WarDockManager types are named WarDock*; layout types come from core as Dock*.
   const dockComponentTypes =
     prefix === 'WarDockManager'

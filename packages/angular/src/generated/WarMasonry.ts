@@ -8,7 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarMasonryItemData } from '@warlockcode/warui';
+import type { WarMasonryItemData, WarMasonryPeer } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   columns?: number;
@@ -48,6 +48,53 @@ type NativeElement = HTMLElement & {
   observeResize?: boolean;
   breakpointSource?: 'container' | 'viewport';
   announceChanges?: boolean;
+  removalStrategy?: 'instant' | 'fade' | 'collapse';
+  virtual?: boolean;
+  overscan?: number;
+  estimateSize?: number;
+  renderBudget?: number;
+  columnsPortrait?: number;
+  columnsLandscape?: number;
+  collapseBelow?: number;
+  overflowMode?: 'hide' | 'show';
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+  printColumns?: number;
+  printTokens?: Record<string, string> | null;
+  dataSaver?: 'auto' | 'on' | 'off';
+  preferReducedData?: boolean;
+  useVisualViewport?: boolean;
+  snapToPixels?: boolean;
+  noJsFallback?: boolean;
+  ssrColumns?: number;
+  preset?: string;
+  spring?: boolean;
+  stiffness?: number;
+  damping?: number;
+  mass?: number;
+  motionFromTokens?: boolean;
+  performanceBudget?: number;
+  scrollAnimation?: 'none' | 'reveal' | 'rise';
+  animationGroup?: string;
+  syncWith?: WarMasonryPeer | null;
+  viewTransition?: boolean;
+  viewTransitionName?: string;
+  sharedElement?: boolean;
+  followPointer?: boolean;
+  dragElasticity?: number;
+  skipLink?: boolean;
+  skipLinkLabel?: string;
+  tokenMap?: Record<string, string> | null;
+  reserveFormatSpace?: boolean;
+  sampleValue?: string;
+  logicalIcons?: boolean;
+  itemDir?: 'inherit' | 'auto';
+  detectLanguage?: boolean;
+  itemLang?: string;
+  deferDuringComposition?: boolean;
+  culturalPacking?: boolean;
+  packPreference?: 'auto' | 'ltr' | 'rtl';
+  scheduler?: 'frame' | 'idle' | 'microtask';
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -86,7 +133,6 @@ type NativeElement = HTMLElement & {
   error?: string;
   emptyContent?: string;
   loadFeature?: (() => Promise<(host: Element) => string>) | null;
-  renderBudget?: number;
   testid?: string | null;
   clock?: (() => number) | null;
 };
@@ -154,6 +200,53 @@ export class WarMasonry {
   readonly observeResize = input<boolean>();
   readonly breakpointSource = input<'container' | 'viewport'>();
   readonly announceChanges = input<boolean>();
+  readonly removalStrategy = input<'instant' | 'fade' | 'collapse'>();
+  readonly virtual = input<boolean>();
+  readonly overscan = input<number>();
+  readonly estimateSize = input<number>();
+  readonly renderBudget = input<number>();
+  readonly columnsPortrait = input<number>();
+  readonly columnsLandscape = input<number>();
+  readonly collapseBelow = input<number>();
+  readonly overflowMode = input<'hide' | 'show'>();
+  readonly safeArea = input<boolean>();
+  readonly safeAreaPadding = input<number>();
+  readonly printColumns = input<number>();
+  readonly printTokens = input<Record<string, string> | null>();
+  readonly dataSaver = input<'auto' | 'on' | 'off'>();
+  readonly preferReducedData = input<boolean>();
+  readonly useVisualViewport = input<boolean>();
+  readonly snapToPixels = input<boolean>();
+  readonly noJsFallback = input<boolean>();
+  readonly ssrColumns = input<number>();
+  readonly preset = input<string>();
+  readonly spring = input<boolean>();
+  readonly stiffness = input<number>();
+  readonly damping = input<number>();
+  readonly mass = input<number>();
+  readonly motionFromTokens = input<boolean>();
+  readonly performanceBudget = input<number>();
+  readonly scrollAnimation = input<'none' | 'reveal' | 'rise'>();
+  readonly animationGroup = input<string>();
+  readonly syncWith = input<WarMasonryPeer | null>();
+  readonly viewTransition = input<boolean>();
+  readonly viewTransitionName = input<string>();
+  readonly sharedElement = input<boolean>();
+  readonly followPointer = input<boolean>();
+  readonly dragElasticity = input<number>();
+  readonly skipLink = input<boolean>();
+  readonly skipLinkLabel = input<string>();
+  readonly tokenMap = input<Record<string, string> | null>();
+  readonly reserveFormatSpace = input<boolean>();
+  readonly sampleValue = input<string>();
+  readonly logicalIcons = input<boolean>();
+  readonly itemDir = input<'inherit' | 'auto'>();
+  readonly detectLanguage = input<boolean>();
+  readonly itemLang = input<string>();
+  readonly deferDuringComposition = input<boolean>();
+  readonly culturalPacking = input<boolean>();
+  readonly packPreference = input<'auto' | 'ltr' | 'rtl'>();
+  readonly scheduler = input<'frame' | 'idle' | 'microtask'>();
   readonly layoutCount = input<number>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -194,7 +287,6 @@ export class WarMasonry {
   readonly loadFeature = input<
     (() => Promise<(host: Element) => string>) | null
   >();
-  readonly renderBudget = input<number>();
   readonly testid = input<string | null>();
   readonly clock = input<(() => number) | null>();
   readonly layout = output<CustomEvent<unknown>>();
@@ -295,6 +387,113 @@ export class WarMasonry {
       const announceChanges = this.announceChanges();
       if (announceChanges !== undefined)
         control.announceChanges = announceChanges;
+      const removalStrategy = this.removalStrategy();
+      if (removalStrategy !== undefined)
+        control.removalStrategy = removalStrategy;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const estimateSize = this.estimateSize();
+      if (estimateSize !== undefined) control.estimateSize = estimateSize;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const columnsPortrait = this.columnsPortrait();
+      if (columnsPortrait !== undefined)
+        control.columnsPortrait = columnsPortrait;
+      const columnsLandscape = this.columnsLandscape();
+      if (columnsLandscape !== undefined)
+        control.columnsLandscape = columnsLandscape;
+      const collapseBelow = this.collapseBelow();
+      if (collapseBelow !== undefined) control.collapseBelow = collapseBelow;
+      const overflowMode = this.overflowMode();
+      if (overflowMode !== undefined) control.overflowMode = overflowMode;
+      const safeArea = this.safeArea();
+      if (safeArea !== undefined) control.safeArea = safeArea;
+      const safeAreaPadding = this.safeAreaPadding();
+      if (safeAreaPadding !== undefined)
+        control.safeAreaPadding = safeAreaPadding;
+      const printColumns = this.printColumns();
+      if (printColumns !== undefined) control.printColumns = printColumns;
+      const printTokens = this.printTokens();
+      if (printTokens !== undefined) control.printTokens = printTokens;
+      const dataSaver = this.dataSaver();
+      if (dataSaver !== undefined) control.dataSaver = dataSaver;
+      const preferReducedData = this.preferReducedData();
+      if (preferReducedData !== undefined)
+        control.preferReducedData = preferReducedData;
+      const useVisualViewport = this.useVisualViewport();
+      if (useVisualViewport !== undefined)
+        control.useVisualViewport = useVisualViewport;
+      const snapToPixels = this.snapToPixels();
+      if (snapToPixels !== undefined) control.snapToPixels = snapToPixels;
+      const noJsFallback = this.noJsFallback();
+      if (noJsFallback !== undefined) control.noJsFallback = noJsFallback;
+      const ssrColumns = this.ssrColumns();
+      if (ssrColumns !== undefined) control.ssrColumns = ssrColumns;
+      const preset = this.preset();
+      if (preset !== undefined) control.preset = preset;
+      const spring = this.spring();
+      if (spring !== undefined) control.spring = spring;
+      const stiffness = this.stiffness();
+      if (stiffness !== undefined) control.stiffness = stiffness;
+      const damping = this.damping();
+      if (damping !== undefined) control.damping = damping;
+      const mass = this.mass();
+      if (mass !== undefined) control.mass = mass;
+      const motionFromTokens = this.motionFromTokens();
+      if (motionFromTokens !== undefined)
+        control.motionFromTokens = motionFromTokens;
+      const performanceBudget = this.performanceBudget();
+      if (performanceBudget !== undefined)
+        control.performanceBudget = performanceBudget;
+      const scrollAnimation = this.scrollAnimation();
+      if (scrollAnimation !== undefined)
+        control.scrollAnimation = scrollAnimation;
+      const animationGroup = this.animationGroup();
+      if (animationGroup !== undefined) control.animationGroup = animationGroup;
+      const syncWith = this.syncWith();
+      if (syncWith !== undefined) control.syncWith = syncWith;
+      const viewTransition = this.viewTransition();
+      if (viewTransition !== undefined) control.viewTransition = viewTransition;
+      const viewTransitionName = this.viewTransitionName();
+      if (viewTransitionName !== undefined)
+        control.viewTransitionName = viewTransitionName;
+      const sharedElement = this.sharedElement();
+      if (sharedElement !== undefined) control.sharedElement = sharedElement;
+      const followPointer = this.followPointer();
+      if (followPointer !== undefined) control.followPointer = followPointer;
+      const dragElasticity = this.dragElasticity();
+      if (dragElasticity !== undefined) control.dragElasticity = dragElasticity;
+      const skipLink = this.skipLink();
+      if (skipLink !== undefined) control.skipLink = skipLink;
+      const skipLinkLabel = this.skipLinkLabel();
+      if (skipLinkLabel !== undefined) control.skipLinkLabel = skipLinkLabel;
+      const tokenMap = this.tokenMap();
+      if (tokenMap !== undefined) control.tokenMap = tokenMap;
+      const reserveFormatSpace = this.reserveFormatSpace();
+      if (reserveFormatSpace !== undefined)
+        control.reserveFormatSpace = reserveFormatSpace;
+      const sampleValue = this.sampleValue();
+      if (sampleValue !== undefined) control.sampleValue = sampleValue;
+      const logicalIcons = this.logicalIcons();
+      if (logicalIcons !== undefined) control.logicalIcons = logicalIcons;
+      const itemDir = this.itemDir();
+      if (itemDir !== undefined) control.itemDir = itemDir;
+      const detectLanguage = this.detectLanguage();
+      if (detectLanguage !== undefined) control.detectLanguage = detectLanguage;
+      const itemLang = this.itemLang();
+      if (itemLang !== undefined) control.itemLang = itemLang;
+      const deferDuringComposition = this.deferDuringComposition();
+      if (deferDuringComposition !== undefined)
+        control.deferDuringComposition = deferDuringComposition;
+      const culturalPacking = this.culturalPacking();
+      if (culturalPacking !== undefined)
+        control.culturalPacking = culturalPacking;
+      const packPreference = this.packPreference();
+      if (packPreference !== undefined) control.packPreference = packPreference;
+      const scheduler = this.scheduler();
+      if (scheduler !== undefined) control.scheduler = scheduler;
       const layoutCount = this.layoutCount();
       if (layoutCount !== undefined) control.layoutCount = layoutCount;
       const label = this.label();
@@ -373,8 +572,6 @@ export class WarMasonry {
       if (emptyContent !== undefined) control.emptyContent = emptyContent;
       const loadFeature = this.loadFeature();
       if (loadFeature !== undefined) control.loadFeature = loadFeature;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
       const testid = this.testid();
       if (testid !== undefined) control.testid = testid;
       const clock = this.clock();

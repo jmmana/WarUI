@@ -88,6 +88,7 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   guardUnload?: boolean;
   cooldownMs?: number;
+  animationDuration?: number;
   steps?: WarAlertDialogStep[];
   step?: number;
   crossTabKey?: string;
@@ -204,6 +205,7 @@ export class WarAlertDialog {
   readonly testMode = input<boolean>();
   readonly guardUnload = input<boolean>();
   readonly cooldownMs = input<number>();
+  readonly animationDuration = input<number>();
   readonly steps = input<WarAlertDialogStep[]>();
   readonly step = input<number>();
   readonly crossTabKey = input<string>();
@@ -380,6 +382,9 @@ export class WarAlertDialog {
       if (guardUnload !== undefined) control.guardUnload = guardUnload;
       const cooldownMs = this.cooldownMs();
       if (cooldownMs !== undefined) control.cooldownMs = cooldownMs;
+      const animationDuration = this.animationDuration();
+      if (animationDuration !== undefined)
+        control.animationDuration = animationDuration;
       const steps = this.steps();
       if (steps !== undefined) control.steps = steps;
       const step = this.step();

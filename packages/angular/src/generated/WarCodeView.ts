@@ -9,6 +9,11 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  CodeDiagnostic,
+  FormatSqlOptions,
+  LineRange,
+  SchemaDef,
+  TokenOverlay,
   WarCodeViewAction,
   WarCodeViewAnnotation,
   WarCodeViewCallout,

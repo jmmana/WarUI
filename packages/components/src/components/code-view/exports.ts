@@ -29,3 +29,10 @@ export {
 export { warCodeViewTestKit } from './code-view-testkit.js';
 export { registerWarCodeViewTheme } from './war-code-view.js';
 export { warCodeViewBundleBudgets } from './bundle-budgets.js';
+
+import type { codeView } from '@warlockcode/warui-core';
+export type CodeDiagnostic = codeView.CodeDiagnostic;
+export type FormatSqlOptions = codeView.FormatSqlOptions;
+export type LineRange = codeView.LineRange;
+export type SchemaDef = codeView.SchemaDef;
+export type TokenOverlay = codeView.TokenOverlay;

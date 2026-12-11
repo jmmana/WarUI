@@ -9,6 +9,8 @@ import type {
   WarDropdownLayout,
   WarDropdownSurface,
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -276,6 +278,11 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
@@ -495,6 +502,11 @@ export interface WarDropdownButtonProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+  | 'accentPalette'
+  | 'dataAdapter'
+  | 'rawData'
+  | 'maxItems'
+  | 'lazyParts'
   | 'boundary'
   | 'safeArea'
   | 'safeAreaPadding'
@@ -762,6 +774,11 @@ export interface WarDropdownButtonProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
@@ -1022,6 +1039,11 @@ export const WarDropdownButton = forwardRef<
     pseudoLocale,
     writingMode,
     testId,
+    accentPalette,
+    dataAdapter,
+    rawData,
+    maxItems,
+    lazyParts,
     boundary,
     safeArea,
     safeAreaPadding,
@@ -1298,6 +1320,11 @@ export const WarDropdownButton = forwardRef<
     if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
     if (writingMode !== undefined) node.writingMode = writingMode;
     if (testId !== undefined) node.testId = testId;
+    if (accentPalette !== undefined) node.accentPalette = accentPalette;
+    if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
+    if (rawData !== undefined) node.rawData = rawData;
+    if (maxItems !== undefined) node.maxItems = maxItems;
+    if (lazyParts !== undefined) node.lazyParts = lazyParts;
     if (boundary !== undefined) node.boundary = boundary;
     if (safeArea !== undefined) node.safeArea = safeArea;
     if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;

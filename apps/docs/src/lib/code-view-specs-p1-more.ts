@@ -9,7 +9,7 @@ import { warCodeViewTestKit } from '../../../../packages/components/src/componen
 import {
   registerWarCodeViewTheme,
   WarCodeView,
-} from '../../../../packages/components/src/components/code-view/war-code-view.js';
+} from '@warlockcode/warui/components/code-view/war-code-view';
 import {
   textOf,
   tick,
@@ -961,7 +961,7 @@ export const moreSpecs: CodeViewSpec[] = [
     'select 1',
     async (el) => {
       const f: string[] = [];
-      const made: WarCodeView[] = [];
+      const made: Awaited<ReturnType<typeof warCodeViewTestKit.mount>>[] = [];
       for (let i = 0; i < 50; i++)
         made.push(
           await warCodeViewTestKit.mount({

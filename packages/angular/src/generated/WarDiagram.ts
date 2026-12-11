@@ -8,10 +8,12 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { DiagramTransformOptions } from '@warlockcode/warui';
 import type {
   DiagramAnimationConfig,
   DiagramConnector,
   DiagramEdgeFields,
+  DiagramLayer,
   DiagramLayoutOptions,
   DiagramMessages,
   DiagramModel,
@@ -29,11 +31,21 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  transformOptions?: DiagramTransformOptions;
   selectionMode?: 'none' | 'single' | 'multiple';
   clearOnBackgroundClick?: boolean;
   selectionAnnouncement?: string;
   pointerBubbling?: boolean;
   readOnly?: boolean;
+  activeLayer?: string;
+  nudgeStep?: number;
+  soloLayer?: string | undefined;
+  lockIndicators?: boolean;
+  editPolicy?:
+    ((request: { action: string; id: string }) => boolean) | undefined;
+  dragAxis?: 'both' | 'x' | 'y';
+  selectableTypes?: readonly string[] | undefined;
+  connectorLayer?: 'below' | 'above';
   readOnlyExceptions?: { actions?: string[]; layers?: string[] };
   strictLock?: boolean;
   tooltipEnabled?: boolean;
@@ -143,10 +155,14 @@ type NativeElement = HTMLElement & {
   preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
   showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
   edges?: DiagramConnector[];
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  layers?: readonly DiagramLayer[];
 };
 
 @Component({
@@ -158,6 +174,8 @@ type NativeElement = HTMLElement & {
     <war-diagram
       #control
       (war-viewport-change)="handleonViewportChange($event)"
+      (war-layout-start)="handleonLayoutStart($event)"
+      (war-layout-cancel)="handleonLayoutCancel($event)"
       (war-selection-change)="handleonSelectionChange($event)"
       (war-connector-click)="handleonConnectorClick($event)"
       (war-connector-hover)="handleonConnectorHover($event)"
@@ -169,6 +187,19 @@ type NativeElement = HTMLElement & {
       (war-read-only-change)="handleonReadOnlyChange($event)"
       (war-node-move)="handleonNodeMove($event)"
       (war-node-resize)="handleonNodeResize($event)"
+      (war-theme-change)="handleonThemeChange($event)"
+      (war-marquee-select)="handleonMarqueeSelect($event)"
+      (war-port-enter)="handleonPortEnter($event)"
+      (war-port-leave)="handleonPortLeave($event)"
+      (war-port-click)="handleonPortClick($event)"
+      (war-port-connect)="handleonPortConnect($event)"
+      (war-port-connect-rejected)="handleonPortConnectRejected($event)"
+      (war-port-add)="handleonPortAdd($event)"
+      (war-port-update)="handleonPortUpdate($event)"
+      (war-port-remove)="handleonPortRemove($event)"
+      (war-lasso-select)="handleonLassoSelect($event)"
+      (war-transform-resize)="handleonTransformResize($event)"
+      (war-transform-rotate)="handleonTransformRotate($event)"
       (war-shape-change)="handleonShapeChange($event)"
       (war-node-state-change)="handleonNodeStateChange($event)"
     >
@@ -179,11 +210,22 @@ export class WarDiagram {
   readonly model = input<DiagramModel>();
   readonly viewport = input<DiagramViewportState>();
   readonly selectedIds = input<string[]>();
+  readonly transformOptions = input<DiagramTransformOptions>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly clearOnBackgroundClick = input<boolean>();
   readonly selectionAnnouncement = input<string>();
   readonly pointerBubbling = input<boolean>();
   readonly readOnly = input<boolean>();
+  readonly activeLayer = input<string>();
+  readonly nudgeStep = input<number>();
+  readonly soloLayer = input<string | undefined>();
+  readonly lockIndicators = input<boolean>();
+  readonly editPolicy = input<
+    ((request: { action: string; id: string }) => boolean) | undefined
+  >();
+  readonly dragAxis = input<'both' | 'x' | 'y'>();
+  readonly selectableTypes = input<readonly string[] | undefined>();
+  readonly connectorLayer = input<'below' | 'above'>();
   readonly readOnlyExceptions = input<{
     actions?: string[];
     layers?: string[];
@@ -303,16 +345,23 @@ export class WarDiagram {
   readonly preserveLayoutOnUpdate = input<boolean>();
   readonly layout = input<DiagramLayoutOptions>();
   readonly showTypes = input<boolean>();
+  readonly groupPadding = input<number>();
+  readonly showGroupBorder = input<boolean>();
+  readonly collapsedSize = input<{ width: number; height: number }>();
   readonly edges = input<DiagramConnector[]>();
   readonly options = input<Record<string, unknown> | undefined>();
   readonly nodes = input<DiagramNode[]>();
   readonly connectors = input<DiagramConnector[]>();
+  readonly layers = input<readonly DiagramLayer[]>();
   readonly viewportChange = output<
     CustomEvent<{
       previous: DiagramViewportState;
       viewport: DiagramViewportState;
     }>
   >();
+  readonly layoutStart = output<CustomEvent<{ type: string; count: number }>>();
+  readonly layoutCancel =
+    output<CustomEvent<{ type: string; count: number }>>();
   readonly selectionChange = output<
     CustomEvent<{
       ids: string[];
@@ -358,6 +407,22 @@ export class WarDiagram {
       clamped: boolean;
     }>
   >();
+  readonly themeChange =
+    output<CustomEvent<{ theme: string; previous: string }>>();
+  readonly marqueeSelect = output<CustomEvent<{ ids: string[] }>>();
+  readonly portEnter = output<CustomEvent<Record<string, unknown>>>();
+  readonly portLeave = output<CustomEvent<Record<string, unknown>>>();
+  readonly portClick = output<CustomEvent<Record<string, unknown>>>();
+  readonly portConnect = output<CustomEvent<Record<string, unknown>>>();
+  readonly portConnectRejected = output<CustomEvent<Record<string, unknown>>>();
+  readonly portAdd = output<CustomEvent<Record<string, unknown>>>();
+  readonly portUpdate = output<CustomEvent<Record<string, unknown>>>();
+  readonly portRemove = output<CustomEvent<Record<string, unknown>>>();
+  readonly lassoSelect = output<CustomEvent<{ ids: string[] }>>();
+  readonly transformResize =
+    output<CustomEvent<{ ids: string[]; nodes: unknown[] }>>();
+  readonly transformRotate =
+    output<CustomEvent<{ ids: string[]; nodes: unknown[] }>>();
   readonly shapeChange =
     output<
       CustomEvent<{ id: string; previous: string | null; shape: string | null }>
@@ -377,6 +442,9 @@ export class WarDiagram {
       if (viewport !== undefined) control.viewport = viewport;
       const selectedIds = this.selectedIds();
       if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      const transformOptions = this.transformOptions();
+      if (transformOptions !== undefined)
+        control.transformOptions = transformOptions;
       const selectionMode = this.selectionMode();
       if (selectionMode !== undefined) control.selectionMode = selectionMode;
       const clearOnBackgroundClick = this.clearOnBackgroundClick();
@@ -390,6 +458,23 @@ export class WarDiagram {
         control.pointerBubbling = pointerBubbling;
       const readOnly = this.readOnly();
       if (readOnly !== undefined) control.readOnly = readOnly;
+      const activeLayer = this.activeLayer();
+      if (activeLayer !== undefined) control.activeLayer = activeLayer;
+      const nudgeStep = this.nudgeStep();
+      if (nudgeStep !== undefined) control.nudgeStep = nudgeStep;
+      const soloLayer = this.soloLayer();
+      if (soloLayer !== undefined) control.soloLayer = soloLayer;
+      const lockIndicators = this.lockIndicators();
+      if (lockIndicators !== undefined) control.lockIndicators = lockIndicators;
+      const editPolicy = this.editPolicy();
+      if (editPolicy !== undefined) control.editPolicy = editPolicy;
+      const dragAxis = this.dragAxis();
+      if (dragAxis !== undefined) control.dragAxis = dragAxis;
+      const selectableTypes = this.selectableTypes();
+      if (selectableTypes !== undefined)
+        control.selectableTypes = selectableTypes;
+      const connectorLayer = this.connectorLayer();
+      if (connectorLayer !== undefined) control.connectorLayer = connectorLayer;
       const readOnlyExceptions = this.readOnlyExceptions();
       if (readOnlyExceptions !== undefined)
         control.readOnlyExceptions = readOnlyExceptions;
@@ -619,6 +704,13 @@ export class WarDiagram {
       if (layout !== undefined) control.layout = layout;
       const showTypes = this.showTypes();
       if (showTypes !== undefined) control.showTypes = showTypes;
+      const groupPadding = this.groupPadding();
+      if (groupPadding !== undefined) control.groupPadding = groupPadding;
+      const showGroupBorder = this.showGroupBorder();
+      if (showGroupBorder !== undefined)
+        control.showGroupBorder = showGroupBorder;
+      const collapsedSize = this.collapsedSize();
+      if (collapsedSize !== undefined) control.collapsedSize = collapsedSize;
       const edges = this.edges();
       if (edges !== undefined) control.edges = edges;
       const options = this.options();
@@ -627,6 +719,8 @@ export class WarDiagram {
       if (nodes !== undefined) control.nodes = nodes;
       const connectors = this.connectors();
       if (connectors !== undefined) control.connectors = connectors;
+      const layers = this.layers();
+      if (layers !== undefined) control.layers = layers;
     });
   }
 
@@ -637,6 +731,18 @@ export class WarDiagram {
     }>;
 
     this.viewportChange.emit(customEvent);
+  }
+
+  protected handleonLayoutStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string; count: number }>;
+
+    this.layoutStart.emit(customEvent);
+  }
+
+  protected handleonLayoutCancel(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string; count: number }>;
+
+    this.layoutCancel.emit(customEvent);
   }
 
   protected handleonSelectionChange(event: Event): void {
@@ -729,6 +835,93 @@ export class WarDiagram {
     }>;
 
     this.nodeResize.emit(customEvent);
+  }
+
+  protected handleonThemeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      theme: string;
+      previous: string;
+    }>;
+
+    this.themeChange.emit(customEvent);
+  }
+
+  protected handleonMarqueeSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.marqueeSelect.emit(customEvent);
+  }
+
+  protected handleonPortEnter(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portEnter.emit(customEvent);
+  }
+
+  protected handleonPortLeave(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portLeave.emit(customEvent);
+  }
+
+  protected handleonPortClick(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portClick.emit(customEvent);
+  }
+
+  protected handleonPortConnect(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portConnect.emit(customEvent);
+  }
+
+  protected handleonPortConnectRejected(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portConnectRejected.emit(customEvent);
+  }
+
+  protected handleonPortAdd(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portAdd.emit(customEvent);
+  }
+
+  protected handleonPortUpdate(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portUpdate.emit(customEvent);
+  }
+
+  protected handleonPortRemove(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portRemove.emit(customEvent);
+  }
+
+  protected handleonLassoSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.lassoSelect.emit(customEvent);
+  }
+
+  protected handleonTransformResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      nodes: unknown[];
+    }>;
+
+    this.transformResize.emit(customEvent);
+  }
+
+  protected handleonTransformRotate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      nodes: unknown[];
+    }>;
+
+    this.transformRotate.emit(customEvent);
   }
 
   protected handleonShapeChange(event: Event): void {
