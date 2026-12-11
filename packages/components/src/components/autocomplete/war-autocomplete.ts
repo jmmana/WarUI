@@ -25,6 +25,12 @@ import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
 
+/** Custom matcher: return true to keep the option for the typed text. */
+export type WarAutocompleteFilterFn = (
+  option: OptionItem<unknown>,
+  query: string,
+) => boolean;
+
 /**
  * Text field with a filtered list of suggestions (WAI-ARIA combobox with a listbox popup).
  * @tag war-autocomplete
@@ -55,6 +61,15 @@ let nextId = 0;
  * @attr {number} list-height - Height in pixels of the list when `virtual-scroll` is set. Default 320.
  * @attr {number} overscan - Extra options rendered above and below the visible ones. Default 5.
  * @fires {CustomEvent<{startIndex: number, endIndex: number}>} war-virtual-range - The rendered window changed (end is exclusive).
+ * @attr {string} match-mode - Where the typed text may match: contains (default) or startsWith.
+ * @attr {boolean} case-sensitive - Match upper and lower case as different letters.
+ * @attr {boolean} ignore-width - Match full-width and half-width forms of the same character.
+ * @attr {boolean} collapse-whitespace - Treat runs of spaces as one space. Default true.
+ * @attr {boolean} no-trim-query - Keep leading and trailing spaces of the typed text.
+ * @attr {string} locale - Locale used for case folding, for example `tr`.
+ * @attr {number} fuzzy-threshold - Fuzzy matching: minimum score (0-100) to keep a match.
+ * @attr {number} fuzzy-max-distance - Fuzzy matching: most typos tolerated.
+ * @attr {number} max-results - Most options shown; the rest stay hidden (see `totalMatches`).
  * @attr {boolean} highlight - Mark the part of each option label that matches the typed text.
  * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
  * @attr {string} loading-text - Text shown while `dataSource` is loading.
@@ -141,6 +156,22 @@ export class WarAutocomplete extends WarElement {
     dataSource: { attribute: false },
     debounce: { type: Number },
     highlight: { type: Boolean },
+    matchMode: { attribute: 'match-mode' },
+    caseSensitive: { type: Boolean, attribute: 'case-sensitive' },
+    ignoreWidth: { type: Boolean, attribute: 'ignore-width' },
+    collapseWhitespace: { type: Boolean, attribute: 'collapse-whitespace' },
+    noTrimQuery: { type: Boolean, attribute: 'no-trim-query' },
+    locale: {},
+    fuzzyThreshold: { type: Number, attribute: 'fuzzy-threshold' },
+    fuzzyMaxDistance: { type: Number, attribute: 'fuzzy-max-distance' },
+    maxResults: { type: Number, attribute: 'max-results' },
+    searchFields: { attribute: false },
+    fieldWeights: { attribute: false },
+    sortByScore: { attribute: false },
+    sortComparer: { attribute: false },
+    filterFn: { attribute: false },
+    normalizer: { attribute: false },
+    normalizerPosition: { attribute: 'normalizer-position' },
     virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
     itemHeight: { type: Number, attribute: 'item-height' },
     listHeight: { type: Number, attribute: 'list-height' },
@@ -362,6 +393,38 @@ export class WarAutocomplete extends WarElement {
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
+  declare matchMode: 'contains' | 'startsWith';
+  declare caseSensitive: boolean;
+  declare ignoreWidth: boolean;
+  declare collapseWhitespace: boolean;
+  declare noTrimQuery: boolean;
+  declare locale: string | undefined;
+  declare fuzzyThreshold: number | undefined;
+  declare fuzzyMaxDistance: number | undefined;
+  declare maxResults: number | undefined;
+  /** Option fields searched: `label`, `description` and/or `value`. Default `['label']`. */
+  declare searchFields:
+    readonly ('label' | 'description' | 'value')[] | undefined;
+  /** Weight per entry of `searchFields`, same order. */
+  declare fieldWeights: readonly number[] | undefined;
+  /** Order matches by relevance (default true); false keeps the source order. */
+  declare sortByScore: boolean;
+  declare sortComparer:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
+    | undefined;
+  /** Replaces the built-in matching: return true to keep the option for the typed text. */
+  declare filterFn:
+    WarAutocompleteFilterFn | undefined;
+  declare normalizer:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  declare normalizerPosition: 'before' | 'after' | undefined;
+  /** How many options matched the last typed text, before `maxResults` cut the list. */
+  totalMatches = 0;
   declare virtualScroll: boolean;
   declare itemHeight: number;
   declare listHeight: number;
@@ -445,6 +508,8 @@ export class WarAutocomplete extends WarElement {
     this.clearable = false;
     this.allowCustom = false;
     this.minLength = 0;
+    this.sortByScore = true;
+    this.collapseWhitespace = true;
     this.escapeBehavior = 'close-only';
     this.blurBehavior = 'revert';
     this.match = 'substring';
@@ -755,7 +820,8 @@ export class WarAutocomplete extends WarElement {
       changed.has('textField') ||
       changed.has('valueField') ||
       changed.has('descriptionField') ||
-      changed.has('disabledField');
+      changed.has('disabledField') ||
+      changed.has('searchFields');
     if (rebuild) {
       this.optionModel = new OptionModel<unknown>(
         this.source ? (asyncItems ?? []) : this.options,
@@ -767,12 +833,44 @@ export class WarAutocomplete extends WarElement {
       rebuild ||
       changed.has('match') ||
       changed.has('ignoreDiacritics') ||
-      changed.has('minLength')
+      changed.has('minLength') ||
+      changed.has('matchMode') ||
+      changed.has('caseSensitive') ||
+      changed.has('ignoreWidth') ||
+      changed.has('collapseWhitespace') ||
+      changed.has('noTrimQuery') ||
+      changed.has('locale') ||
+      changed.has('fuzzyThreshold') ||
+      changed.has('fuzzyMaxDistance') ||
+      changed.has('fieldWeights') ||
+      changed.has('sortByScore') ||
+      changed.has('sortComparer') ||
+      changed.has('normalizer') ||
+      changed.has('normalizerPosition')
     ) {
       this.engine.update({
         strategy: this.match,
         ignoreDiacritics: this.ignoreDiacritics,
         minQueryLength: 0,
+        matchMode: this.matchMode === 'startsWith' ? 'startsWith' : 'contains',
+        caseSensitive: this.caseSensitive,
+        ignoreWidth: this.ignoreWidth,
+        collapseWhitespace: this.collapseWhitespace,
+        trim: !this.noTrimQuery,
+        rank: this.sortByScore,
+        ...(this.locale ? { locale: this.locale } : {}),
+        ...(this.fuzzyThreshold !== undefined
+          ? { fuzzyThreshold: this.fuzzyThreshold }
+          : {}),
+        ...(this.fuzzyMaxDistance !== undefined
+          ? { maxDistance: this.fuzzyMaxDistance }
+          : {}),
+        ...(this.fieldWeights ? { fieldWeights: this.fieldWeights } : {}),
+        ...(this.sortComparer ? { sortComparer: this.sortComparer } : {}),
+        ...(this.normalizer ? { normalizer: this.normalizer } : {}),
+        ...(this.normalizerPosition
+          ? { normalizerPosition: this.normalizerPosition }
+          : {}),
       });
     }
     this.model.update(this.modelProps());
@@ -830,6 +928,7 @@ export class WarAutocomplete extends WarElement {
         ? { descriptionField: this.descriptionField }
         : {}),
       ...(this.disabledField ? { disabledField: this.disabledField } : {}),
+      ...(this.searchFields ? { filterFields: this.searchFields } : {}),
     };
   }
 
@@ -952,9 +1051,20 @@ export class WarAutocomplete extends WarElement {
   /** The options that match the query, before grouping. Subclasses may filter differently. */
   protected filterOptions(query: string): readonly OptionItem<unknown>[] {
     if (this.source) return this.optionModel.options;
-    const hits = this.engine.search(query).hits;
+    if (this.filterFn) {
+      const fn = this.filterFn;
+      const all = this.optionModel.options.filter((o) => fn(o, query));
+      this.totalMatches = all.length;
+      return (this.maxResults ?? 0) > 0
+        ? all.slice(0, this.maxResults)
+        : all;
+    }
+    let hits = this.engine.search(query).hits;
+    this.totalMatches = hits.length;
+    if ((this.maxResults ?? 0) > 0) hits = hits.slice(0, this.maxResults);
+    const labelField = (this.searchFields ?? ['label']).indexOf('label');
     for (const hit of hits)
-      if (hit.field === 0 && hit.ranges.length > 0)
+      if (labelField >= 0 && hit.field === labelField && hit.ranges.length > 0)
         this.matchRanges.set(hit.option.id, hit.ranges);
     return hits.map((h) => h.option);
   }
