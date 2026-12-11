@@ -39,9 +39,22 @@ export interface WarBarChartReferenceLine {
   offscreenIndicator?: boolean;
   tooltip?: string;
   draggable?: boolean;
+  /** Same as `draggable`, plus a keyboard handle and threshold events. */
+  editable?: boolean;
+  /** Arrow key step; Shift multiplies by 10. */
+  step?: number;
   snap?: number;
   min?: number;
   max?: number;
+}
+
+/** Interactive editing of the reference lines that recolor bars. */
+export interface WarBarChartThresholdLines {
+  editable?: boolean;
+  /** Arrow key step. Default 1. */
+  step?: number;
+  /** `true` snaps to the nearest data value, a number to that grid. */
+  snap?: boolean | number;
 }
 
 export interface WarBarChartBand {
@@ -62,9 +75,31 @@ export interface WarBarChartBand {
 
 export interface WarBarChartValueAxisRef {
   id: string;
-  min: number;
-  max: number;
+  /** Fixed lower end. Omit to fit the series bound to the axis. */
+  min?: number;
+  /** Fixed upper end. */
+  max?: number;
   title?: string;
+  /** Side of the plot. The first axis defaults to `start`, others to `end`. */
+  position?: 'start' | 'end';
+  /** `linear` (default), `log` or a registered scale name. */
+  type?: string;
+  /** Extra distance in px from the plot edge, before the axis. */
+  offset?: number;
+  /** Space in px between this axis and the previous one on its side. */
+  gap?: number;
+  /** False hides the axis but keeps its scale. */
+  visible?: boolean;
+  /** Axes of one group share the position of zero. */
+  syncGroup?: string;
+  /** Id of the axis whose ticks this one lines up with. */
+  alignTo?: string;
+  numberFormat?: string;
+  currency?: string;
+  prefix?: string;
+  suffix?: string;
+  /** Tints the labels like the series bound to the axis. */
+  colorMatch?: boolean;
 }
 
 export interface WarBarChartStatLine {

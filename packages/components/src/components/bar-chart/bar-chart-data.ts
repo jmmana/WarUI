@@ -96,7 +96,7 @@ function invalidReason(
   if (Number.isNaN(value)) return { value: null, reason: 'not-a-number' };
   if (!Number.isFinite(value)) return { value: null, reason: 'infinite' };
   return { value };
-};
+}
 
 const toCategory = (raw: unknown): string => {
   if (raw instanceof Date) return raw.toISOString().slice(0, 10);
@@ -194,35 +194,37 @@ export function processData(input: PipelineInput) {
     });
   });
 
-  let rows: WarBarChartRow[] = [...grouped.values()].map(({ datum, cells, at }) => {
-    const category = toCategory(readPath(datum, input.categoryKey));
-    let drop = false;
-    const values = cells.map((list, s) => {
-      const numbers: number[] = [];
-      list.forEach((raw, k) => {
-        const { value, reason } = invalidReason(raw, input.coerce);
-        if (value !== null) numbers.push(value);
-        else if (reason) {
-          const mode = input.invalidValueMode ?? 'gap';
-          const rowIndex = at[s]![k]!;
-          const field = nameOf(s);
-          warnings.push({ category, series: field, value: raw });
-          if (mode === 'throw')
-            throw new TypeError(
-              `Invalid bar value at row ${rowIndex}, field "${field}": ${JSON.stringify(String(raw))}`,
-            );
-          diagnostics.push({ rowIndex, field, raw, reason, action: mode });
-          if (mode === 'zero') numbers.push(0);
-          if (mode === 'drop') drop = true;
-        }
+  let rows: WarBarChartRow[] = [...grouped.values()].map(
+    ({ datum, cells, at }) => {
+      const category = toCategory(readPath(datum, input.categoryKey));
+      let drop = false;
+      const values = cells.map((list, s) => {
+        const numbers: number[] = [];
+        list.forEach((raw, k) => {
+          const { value, reason } = invalidReason(raw, input.coerce);
+          if (value !== null) numbers.push(value);
+          else if (reason) {
+            const mode = input.invalidValueMode ?? 'gap';
+            const rowIndex = at[s]![k]!;
+            const field = nameOf(s);
+            warnings.push({ category, series: field, value: raw });
+            if (mode === 'throw')
+              throw new TypeError(
+                `Invalid bar value at row ${rowIndex}, field "${field}": ${JSON.stringify(String(raw))}`,
+              );
+            diagnostics.push({ rowIndex, field, raw, reason, action: mode });
+            if (mode === 'zero') numbers.push(0);
+            if (mode === 'drop') drop = true;
+          }
+        });
+        if (numbers.length) return reduce(numbers, input.aggregate);
+        return input.nullPolicy === 'zero' ? 0 : null;
       });
-      if (numbers.length) return reduce(numbers, input.aggregate);
-      return input.nullPolicy === 'zero' ? 0 : null;
-    });
-    const row = { category, datum, values };
-    if (drop) dropped.add(row);
-    return row;
-  });
+      const row = { category, datum, values };
+      if (drop) dropped.add(row);
+      return row;
+    },
+  );
   if (dropped.size) rows = rows.filter((row) => !dropped.has(row));
 
   if (input.nullPolicy === 'drop')
