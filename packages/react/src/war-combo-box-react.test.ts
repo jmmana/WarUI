@@ -51,10 +51,7 @@ test('COMB-A13-F02 React adapter: controlled value and ref', async () => {
 test('COMB-A13-F12 the generated React entry is a client component', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(
-    new URL(
-      './generated/WarComboBox.tsx',
-      `file://${process.cwd()}/packages/react/src/`,
-    ),
+    new URL('./generated/WarComboBox.tsx', import.meta.url),
     'utf8',
   );
   expect(source).toMatch(
