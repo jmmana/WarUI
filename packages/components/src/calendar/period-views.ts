@@ -11,6 +11,7 @@ import {
   calendarUtilisation,
   calendarVisibleWindow,
   calendarTimelineTiers,
+  calendarColumnGroups,
   type CalendarResource,
 } from './resources.js';
 import type { EventApi } from './events.js';
@@ -56,6 +57,9 @@ export interface PeriodViewContext {
   labelContent?: ((r: CalendarResource) => string | Node) | null;
   resourceColumns?: readonly { key: string; title: string }[];
   zoom?: 'day' | 'week' | 'month';
+  backgroundEvents?: boolean;
+  columnMode?: 'date-first' | 'resource-first';
+  columnDays?: number;
   picker?: {
     selected: ReadonlySet<string>;
     preview: ReadonlySet<string>;
@@ -343,6 +347,21 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
     t.dataset.cells = String(tier.cells.length);
     head.append(t);
   }
+  if ((ctx.columnDays ?? 1) > 1) {
+    const ds = Array.from({ length: ctx.columnDays ?? 1 }, (_, i) => calendarIsoDay(new Date(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate() + i)));
+    const cols = calendarColumnGroups(ds, filtered.map((r) => r.id), ctx.columnMode ?? 'date-first');
+    const strip = doc.createElement('div');
+    strip.className = 'war-calendar__resource-columns';
+    strip.dataset.mode = ctx.columnMode ?? 'date-first';
+    for (const c of cols) {
+      const cell = doc.createElement('span');
+      cell.dataset.date = c.date;
+      cell.dataset.resourceId = c.resourceId;
+      cell.textContent = `${c.date} ${c.resourceId}`;
+      strip.append(cell);
+    }
+    head.append(strip);
+  }
   wrap.append(head);
   const byRes = calendarEventsByResource(
     ctx.events.map((e) => ({ id: e.id, start: e.start, end: e.renderEnd, resourceIds: e.resourceIds })),
@@ -393,6 +412,11 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
         const api = ctx.events.find((x) => x.id === e.id);
         const chip = doc.createElement('div');
         chip.className = 'war-calendar__resource-event';
+        if (api?.extendedProps.display === 'background') {
+          if (!ctx.backgroundEvents) continue;
+          chip.classList.add('war-calendar__resource-blocked');
+          chip.dataset.blocked = '';
+        }
         chip.dataset.eventId = e.id;
         chip.dataset.lane = String(lanes.get(e.id) ?? 0);
         chip.textContent = `${time.format(e.start)} ${api?.title ?? ''}`.trim();

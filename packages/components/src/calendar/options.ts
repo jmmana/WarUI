@@ -85,6 +85,10 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   resourceAllowOverlap?: boolean;
   /** Resource view: events shown as blocked-time backgrounds when `display` is `background`. */
   resourceBackgroundEvents?: boolean;
+  /** Resource view: loads resources, sync or async; used when `resources` is empty. */
+  resourcesSource?: (() => readonly import('./resources.js').CalendarResource[] | Promise<readonly import('./resources.js').CalendarResource[]>) | null;
+  /** Resource view with several days: group columns by date or by resource. */
+  resourceColumnMode?: 'date-first' | 'resource-first';
   /** Resource view: render only the rows near the viewport (`rowHeight` px each). */
   resourceVirtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
   /** Resource view: layout, rows (`timeline`) or one column per resource (`columns`). */
@@ -288,6 +292,8 @@ const defaults: ResolvedWarCalendarOptions = {
   resourceZoom: 'day',
   resourceAllowOverlap: true,
   resourceBackgroundEvents: true,
+  resourcesSource: null,
+  resourceColumnMode: 'date-first',
   resourceVirtual: null,
   resourceLayout: 'timeline',
   yearColumns: null,
@@ -463,6 +469,8 @@ const CHECKS: Readonly<Record<string, Check>> = {
   resourceZoom: oneOf('day', 'week', 'month'),
   resourceAllowOverlap: bool,
   resourceBackgroundEvents: bool,
+  resourcesSource: fnOrNull,
+  resourceColumnMode: oneOf('date-first', 'resource-first'),
   resourceVirtual: (v) =>
     v === null ||
     (typeof v === 'object' && v !== null && [(v as { rowHeight?: unknown }).rowHeight, (v as { height?: unknown }).height].every((n) => typeof n === 'number' && n > 0))

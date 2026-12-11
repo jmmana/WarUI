@@ -148,6 +148,7 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   eventclick: { event: EventApi; element: HTMLElement };
   eventschange: { count: number };
   pickerchange: { mode: string; value: string[]; range: { start: string; end: string } | null; committed: boolean };
+  resourceselect: { resourceId: string; start: Date; end: Date };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
   /** Fires once per change of the visible range; `end` is exclusive. */
   datesset: { start: Date; end: Date; month: Date };
@@ -334,6 +335,8 @@ export class WarCalendar {
   private committed: ResolvedWarCalendarOptions;
   private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
   private agendaVersion = 0;
+  private fetchedResources: readonly import('./resources.js').CalendarResource[] = [];
+  private resourceLoad = 0;
   private pickerPending: string[] = [];
   private pickerCommitted: string[] = [];
   private pickerAnchor: string | null = null;
@@ -523,6 +526,7 @@ export class WarCalendar {
       this.firstLayout();
     }
     this.emitter.emit('mount', {});
+    if (this.resolved.resourcesSource) void this.refetchResources();
   }
 
   private firstLayout(): void {
@@ -1536,6 +1540,10 @@ export class WarCalendar {
         o.resourceLabelContent,
         o.resourceColumns,
         o.resourceZoom,
+        o.resourceBackgroundEvents,
+        o.resourceColumnMode,
+        o.resourcesSource,
+        this.fetchedResources,
         o.pickerMode,
         o.pickerMonths,
         o.pickerMin,
@@ -2124,7 +2132,6 @@ export class WarCalendar {
         selected: this.agendaSelected,
         markToday: o.agendaMarkToday,
         stickyHeaders: o.agendaStickyHeaders,
-        resources: o.resources,
         resourceFilter: o.resourceFilter,
         resourceGroupBy: o.resourceGroupBy,
         virtual: o.resourceVirtual,
@@ -2133,6 +2140,10 @@ export class WarCalendar {
         labelContent: o.resourceLabelContent,
         resourceColumns: o.resourceColumns,
         zoom: o.resourceZoom,
+        backgroundEvents: o.resourceBackgroundEvents,
+        columnMode: o.resourceColumnMode,
+        columnDays: o.resourceZoom === 'week' ? 7 : 1,
+        resources: o.resources.length > 0 ? o.resources : this.fetchedResources,
         layout: o.resourceLayout,
         collapsed: this.resourcesCollapsed,
         ...(o.periodView === 'picker' ? { picker: this.pickerView() } : {}),
@@ -2370,6 +2381,38 @@ export class WarCalendar {
     this.flush();
   }
 
+  /** Loads resources from `resourcesSource` (also call it to refetch). */
+  async refetchResources(): Promise<void> {
+    const source = this.resolved.resourcesSource;
+    if (!this.alive() || !source) return;
+    const ticket = ++this.resourceLoad;
+    const list = await source();
+    if (!this.alive() || ticket !== this.resourceLoad) return;
+    this.fetchedResources = [...list];
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  /** Scrolls a resource row into view and focuses it. */
+  scrollToResource(id: string): boolean {
+    const row = this.el.querySelector<HTMLElement>(`.war-calendar__resource-row[data-resource-id="${id}"]`);
+    if (!row) return false;
+    row.scrollIntoView?.({ block: 'nearest' });
+    row.tabIndex = 0;
+    row.focus();
+    return true;
+  }
+
+  /** Clicking a resource lane reports the resource and day (to create an event there). */
+  private resourceLaneClick(event: Event): boolean {
+    const lane = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__resource-lane');
+    const row = lane?.closest<HTMLElement>('.war-calendar__resource-row');
+    if (!lane || !row?.dataset.resourceId || (event.target as HTMLElement).closest('.war-calendar__resource-event')) return false;
+    const start = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth(), this.viewDate.getDate());
+    this.emit('resourceselect', { resourceId: row.dataset.resourceId, start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) });
+    return true;
+  }
+
   /** Moves an event from one resource to another (what a drop between rows does). */
   moveEventToResource(id: string, from: string, to: string): boolean {
     if (!this.alive()) return false;
@@ -2538,7 +2581,7 @@ export class WarCalendar {
   };
 
   private readonly onBodyClick = (event: MouseEvent): void => {
-    if (this.pickerClick(event)) return;
+    if (this.pickerClick(event) || this.resourceLaneClick(event)) return;
     if (this.pickPeriodDay(event) || this.agendaRowActivate(event)) return;
     const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
     if (wn && wn.closest('.war-calendar__grid')) {

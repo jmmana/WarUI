@@ -427,3 +427,45 @@ describe('resource view options (CALE-A06-F03, F07, F08, F12, F14, F15, F19, F25
     expect(ids()).toEqual(['b', 'a']);
   });
 });
+
+describe('resource view data and selection (CALE-A06-F02, F11, F17, F18, F21)', () => {
+  const list = [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }];
+  const ids = () => [...host.querySelectorAll<HTMLElement>('.war-calendar__resource-row')].map((r) => r.dataset.resourceId);
+  it('loads resources from an async source and refetches', async () => {
+    let n = 0;
+    const c = mount({ periodView: 'resources', events: [], resourcesSource: async () => (n++ === 0 ? list : [list[1]!]) });
+    await vi.waitFor(() => expect(ids()).toEqual(['a', 'b']));
+    await c.refetchResources();
+    expect(ids()).toEqual(['b']);
+  });
+  it('orders multi-day columns date-first or resource-first', () => {
+    const c = mount({ periodView: 'resources', resources: list, events: [], resourceZoom: 'week' });
+    const first = () => host.querySelector<HTMLElement>('.war-calendar__resource-columns span')?.dataset;
+    expect(first()?.resourceId).toBe('a');
+    c.setOptions({ resourceColumnMode: 'resource-first' });
+    c.flush();
+    expect(host.querySelectorAll('.war-calendar__resource-columns span')).toHaveLength(14);
+    expect(host.querySelector<HTMLElement>('.war-calendar__resource-columns')?.dataset.mode).toBe('resource-first');
+  });
+  it('reports a lane click with resource and day', () => {
+    const c = mount({ periodView: 'resources', resources: list, events: [] });
+    const seen: string[] = [];
+    c.on('resourceselect', (e) => seen.push(e.resourceId));
+    host.querySelector<HTMLElement>('[data-resource-id="b"] .war-calendar__resource-lane')?.click();
+    expect(seen).toEqual(['b']);
+  });
+  it('shows background events as blocked time only when enabled', () => {
+    const events = [{ id: 'k', title: 'Closed', start: '2026-03-11T12:00', end: '2026-03-11T13:00', resourceIds: ['a'], extendedProps: { display: 'background' } }];
+    const c = mount({ periodView: 'resources', resources: list, events });
+    expect(host.querySelector('[data-blocked]')).not.toBeNull();
+    c.setOptions({ resourceBackgroundEvents: false });
+    c.flush();
+    expect(host.querySelector('[data-blocked]')).toBeNull();
+  });
+  it('scrolls to and focuses a resource', () => {
+    const c = mount({ periodView: 'resources', resources: list, events: [] });
+    expect(c.scrollToResource('b')).toBe(true);
+    expect((document.activeElement as HTMLElement).dataset.resourceId).toBe('b');
+    expect(c.scrollToResource('zz')).toBe(false);
+  });
+});
