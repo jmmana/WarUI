@@ -55,6 +55,18 @@ import {
   type AutoCompleteValidator,
 } from './autocomplete-validation.js';
 import {
+  AutoCompleteBus,
+  autoCompleteResolvePlugins,
+  autoCompleteRunQuery,
+  autoCompleteRunResults,
+  autoCompleteRunSelection,
+  type AutoCompletePlugin,
+  type AutoCompleteQueryMiddleware,
+  type AutoCompleteResultsMiddleware,
+  type AutoCompleteSelectionMiddleware,
+  type AutoCompleteListener,
+} from './autocomplete-extend.js';
+import {
   autoCompleteDisplayName,
   autoCompleteMatchesWordStart,
   autoCompleteSafeLocale,
@@ -215,6 +227,10 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    queryMiddleware: { attribute: false },
+    resultsMiddleware: { attribute: false },
+    selectionMiddleware: { attribute: false },
+    plugins: { attribute: false },
     recentSearches: { attribute: false },
     emptyQuery: { attribute: false },
     suggestionContext: { attribute: 'suggestion-context' },
@@ -957,6 +973,18 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Runs before each search; return `null` to skip it. */
+  declare queryMiddleware: readonly AutoCompleteQueryMiddleware[] | undefined;
+  /** Runs on the matched options before they render. */
+  declare resultsMiddleware:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  /** Intercepts a pick: map the value or reject with `{ reject: message }`; may be async. */
+  declare selectionMiddleware:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  declare plugins: readonly AutoCompletePlugin[] | undefined;
+  private readonly bus = new AutoCompleteBus();
+  private installed: readonly AutoCompletePlugin[] = [];
+  private lastHighlight = '';
   /** Recent searches: `{ maxItems, ttlMs, namespace, storage, recordOn, isSensitive, private, label, limit, showWhileTyping }`. */
   declare recentSearches:
     | (HistoryConfig & {
@@ -1991,6 +2019,7 @@ export class WarAutocomplete extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('preset')) this.applyPreset();
+    if ((changed as Map<string, unknown>).has('plugins')) this.syncPlugins();
     if (
       changed.has('recentSearches') ||
       changed.has('emptyQuery') ||
@@ -2300,6 +2329,14 @@ export class WarAutocomplete extends WarElement {
       this.input.value = full;
       this.input.setSelectionRange(done.typed.length, full.length);
     }
+    const hl = this.tracker.active ? this.tracker.active.id : '';
+    if (hl !== this.lastHighlight) {
+      this.lastHighlight = hl;
+      this.emit('highlight-change', {
+        option: this.tracker.active?.item,
+        index: this.tracker.index,
+      });
+    }
     this.toggleAttribute('data-open', this.open);
     this.toggleAttribute('data-loading', this.requestPending);
     this.toggleAttribute('data-invalid', this.inputInvalid);
@@ -2370,6 +2407,24 @@ export class WarAutocomplete extends WarElement {
       if (this.metrics.record({ phase: 'filter', ms, count: out.length }))
         this.emit('metrics', { phase: 'filter', ms, count: out.length });
     }
+    const chain = [
+      ...(this.resultsMiddleware ?? []),
+      ...this.installed.flatMap((p) =>
+        p.resultsMiddleware
+          ? [
+              p.resultsMiddleware as AutoCompleteResultsMiddleware<
+                OptionItem<unknown>
+              >,
+            ]
+          : [],
+      ),
+    ];
+    if (chain.length > 0)
+      return autoCompleteRunResults(
+        chain,
+        out,
+        this.typed ? this.model.inputValue : '',
+      );
     if (this.maxRendered && out.length > this.maxRendered) {
       this.emit('budget', { rendered: this.maxRendered, total: out.length });
       return out.slice(0, this.maxRendered);
@@ -3167,6 +3222,12 @@ export class WarAutocomplete extends WarElement {
   protected setOpen(open: boolean): void {
     if (open === this.open) return;
     if (open && (this.disabled || this.readonly)) return;
+    if (
+      !this.emit(open ? 'before-open' : 'before-close', undefined, {
+        cancelable: true,
+      })
+    )
+      return;
     this.open = open;
     if (open) {
       this.everOpened = true;
@@ -3390,6 +3451,88 @@ export class WarAutocomplete extends WarElement {
     this.emit('section-pick', { section: item.section, text: item.text });
   }
 
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    this.bus.emit(name, detail);
+    return super.emit(name, detail, options);
+  }
+
+  /** Subscribes to an event by its short name (`change`, `open`, ...): same payload as `war-*`. */
+  on(name: string, listener: AutoCompleteListener): () => void {
+    return this.bus.on(name, listener);
+  }
+
+  off(name: string, listener: AutoCompleteListener): void {
+    this.bus.off(name, listener);
+  }
+
+  /** Registers a plugin; hooks and middleware join the chains in resolved order. */
+  use(plugin: AutoCompletePlugin): this {
+    this.plugins = [...(this.plugins ?? []), plugin];
+    return this;
+  }
+
+  /** Errors found when ordering the plugins (missing requires, conflicts, cycles). */
+  get pluginErrors(): readonly string[] {
+    return autoCompleteResolvePlugins(this.plugins ?? []).errors;
+  }
+
+  private syncPlugins(): void {
+    for (const p of this.installed) p.destroy?.();
+    const { order, errors } = autoCompleteResolvePlugins(this.plugins ?? []);
+    this.installed = order;
+    for (const p of order) p.install?.(this);
+    for (const e of errors) this.emit('plugin-error', { message: e });
+  }
+
+  private allQuery(): readonly AutoCompleteQueryMiddleware[] {
+    return [
+      ...(this.queryMiddleware ?? []),
+      ...this.installed.flatMap((p) =>
+        p.queryMiddleware ? [p.queryMiddleware] : [],
+      ),
+    ];
+  }
+
+  private allSelection(): readonly AutoCompleteSelectionMiddleware<unknown>[] {
+    return [
+      ...(this.selectionMiddleware ?? []),
+      ...this.installed.flatMap((p) =>
+        p.selectionMiddleware ? [p.selectionMiddleware] : [],
+      ),
+    ];
+  }
+
+  /** Moves the active option to an index or key and fires `highlight-change`. */
+  setHighlight(keyOrIndex: number | string): boolean {
+    const index =
+      typeof keyOrIndex === 'number'
+        ? keyOrIndex
+        : this.results.findIndex(
+            (o) => String(o.value) === keyOrIndex || o.label === keyOrIndex,
+          );
+    if (index < 0 || index >= this.results.length) return false;
+    this.tracker.setActiveIndex(index);
+    this.revealActive();
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Brings an option into view (and highlights it). */
+  scrollToOption(key: number | string): boolean {
+    const ok = this.setHighlight(key);
+    if (ok)
+      void this.updateComplete.then(() =>
+        this.shadowRoot
+          ?.querySelector('[part~=option-active]')
+          ?.scrollIntoView?.({ block: 'nearest' }),
+      );
+    return ok;
+  }
+
   /** Recomputes the list position (flip, shift, fit) from the current boxes. */
   reposition(): void {
     const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
@@ -3565,8 +3708,9 @@ export class WarAutocomplete extends WarElement {
     this.model.input(text);
     this.autoPages = 0;
     this.afterEdit();
+    const mapped = autoCompleteRunQuery(this.allQuery(), text);
     if (this.composer) this.refreshSections();
-    this.source?.input(text, this.model.isComposing);
+    if (mapped !== null) this.source?.input(mapped, this.model.isComposing);
     if (this.filterDelayMs > 0 && !this.source) {
       clearTimeout(this.filterTimer);
       const latest = text;
@@ -3591,6 +3735,29 @@ export class WarAutocomplete extends WarElement {
 
   protected choose(option: OptionItem<unknown>): void {
     if (option.disabled) return;
+    if (
+      !this.emit(
+        'before-select',
+        { value: this.optionModel.committedOf(option) },
+        { cancelable: true },
+      )
+    )
+      return;
+    const chain = this.allSelection();
+    if (chain.length > 0 && !this.multiple) {
+      void autoCompleteRunSelection(
+        chain,
+        this.optionModel.committedOf(option),
+      ).then((r) => {
+        if ('reject' in r) {
+          this.emit('select-rejected', { message: r.reject });
+          return;
+        }
+        this.model.select(r.value);
+        this.setOpen(false);
+      });
+      return;
+    }
     this.recordRecent(option.label, 'select');
     if (this.multiple) {
       this.multiChoose(option);

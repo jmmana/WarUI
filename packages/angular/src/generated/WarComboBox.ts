@@ -203,6 +203,12 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
+  resultsMiddleware?:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  selectionMiddleware?:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  plugins?: readonly AutoCompletePlugin[] | undefined;
   recentSearches?:
     | (HistoryConfig & {
         label?: string;
@@ -725,6 +731,16 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly queryMiddleware = input<
+    readonly AutoCompleteQueryMiddleware[] | undefined
+  >();
+  readonly resultsMiddleware = input<
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined
+  >();
+  readonly selectionMiddleware = input<
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined
+  >();
+  readonly plugins = input<readonly AutoCompletePlugin[] | undefined>();
   readonly recentSearches = input<
     | (HistoryConfig & {
         label?: string;
@@ -1396,6 +1412,17 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const queryMiddleware = this.queryMiddleware();
+      if (queryMiddleware !== undefined)
+        control.queryMiddleware = queryMiddleware;
+      const resultsMiddleware = this.resultsMiddleware();
+      if (resultsMiddleware !== undefined)
+        control.resultsMiddleware = resultsMiddleware;
+      const selectionMiddleware = this.selectionMiddleware();
+      if (selectionMiddleware !== undefined)
+        control.selectionMiddleware = selectionMiddleware;
+      const plugins = this.plugins();
+      if (plugins !== undefined) control.plugins = plugins;
       const recentSearches = this.recentSearches();
       if (recentSearches !== undefined) control.recentSearches = recentSearches;
       const emptyQuery = this.emptyQuery();

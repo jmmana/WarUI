@@ -192,6 +192,10 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public JsonElement? QueryMiddleware { get; set; }
+    [Parameter] public JsonElement? ResultsMiddleware { get; set; }
+    [Parameter] public JsonElement? SelectionMiddleware { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public JsonElement? RecentSearches { get; set; }
     [Parameter] public JsonElement? EmptyQuery { get; set; }
     [Parameter] public string? SuggestionContext { get; set; }
@@ -834,6 +838,10 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["queryMiddleware"] = QueryMiddleware,
+            ["resultsMiddleware"] = ResultsMiddleware,
+            ["selectionMiddleware"] = SelectionMiddleware,
+            ["plugins"] = Plugins,
             ["recentSearches"] = RecentSearches,
             ["emptyQuery"] = EmptyQuery,
             ["suggestionContext"] = SuggestionContext,

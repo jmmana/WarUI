@@ -88,3 +88,20 @@ export {
   type AutoCompleteNormalizeForm,
   type AutoCompleteStrings,
 } from './autocomplete-i18n.js';
+export {
+  AutoCompleteBus,
+  autoCompleteCreateHeadless,
+  autoCompleteRecentPlugin,
+  autoCompleteReduce,
+  autoCompleteResolvePlugins,
+  autoCompleteRunQuery,
+  autoCompleteRunResults,
+  autoCompleteRunSelection,
+  type AutoCompleteAction,
+  type AutoCompleteHeadlessState,
+  type AutoCompleteListener,
+  type AutoCompletePlugin,
+  type AutoCompleteQueryMiddleware,
+  type AutoCompleteResultsMiddleware,
+  type AutoCompleteSelectionMiddleware,
+} from './autocomplete-extend.js';

@@ -81,6 +81,12 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
+  resultsMiddleware?:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  selectionMiddleware?:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  plugins?: readonly AutoCompletePlugin[] | undefined;
   recentSearches?:
     | (HistoryConfig & {
         label?: string;
@@ -512,6 +518,27 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    queryMiddleware: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteQueryMiddleware[] | undefined
+      >,
+    },
+    resultsMiddleware: {
+      type: null as unknown as PropType<
+        | readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[]
+        | undefined
+      >,
+    },
+    selectionMiddleware: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined
+      >,
+    },
+    plugins: {
+      type: null as unknown as PropType<
+        readonly AutoCompletePlugin[] | undefined
+      >,
+    },
     recentSearches: {
       type: null as unknown as PropType<
         | (HistoryConfig & {
@@ -1138,6 +1165,13 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.queryMiddleware !== undefined)
+          node.queryMiddleware = props.queryMiddleware;
+        if (props.resultsMiddleware !== undefined)
+          node.resultsMiddleware = props.resultsMiddleware;
+        if (props.selectionMiddleware !== undefined)
+          node.selectionMiddleware = props.selectionMiddleware;
+        if (props.plugins !== undefined) node.plugins = props.plugins;
         if (props.recentSearches !== undefined)
           node.recentSearches = props.recentSearches;
         if (props.emptyQuery !== undefined) node.emptyQuery = props.emptyQuery;

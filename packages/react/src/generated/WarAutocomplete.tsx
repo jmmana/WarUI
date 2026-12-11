@@ -83,6 +83,12 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
+  resultsMiddleware?:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  selectionMiddleware?:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  plugins?: readonly AutoCompletePlugin[] | undefined;
   recentSearches?:
     | (HistoryConfig & {
         label?: string;
@@ -427,6 +433,10 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'queryMiddleware'
+  | 'resultsMiddleware'
+  | 'selectionMiddleware'
+  | 'plugins'
   | 'recentSearches'
   | 'emptyQuery'
   | 'suggestionContext'
@@ -710,6 +720,12 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
+  resultsMiddleware?:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  selectionMiddleware?:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  plugins?: readonly AutoCompletePlugin[] | undefined;
   recentSearches?:
     | (HistoryConfig & {
         label?: string;
@@ -1066,6 +1082,10 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      queryMiddleware,
+      resultsMiddleware,
+      selectionMiddleware,
+      plugins,
       recentSearches,
       emptyQuery,
       suggestionContext,
@@ -1364,6 +1384,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (queryMiddleware !== undefined) node.queryMiddleware = queryMiddleware;
+      if (resultsMiddleware !== undefined)
+        node.resultsMiddleware = resultsMiddleware;
+      if (selectionMiddleware !== undefined)
+        node.selectionMiddleware = selectionMiddleware;
+      if (plugins !== undefined) node.plugins = plugins;
       if (recentSearches !== undefined) node.recentSearches = recentSearches;
       if (emptyQuery !== undefined) node.emptyQuery = emptyQuery;
       if (suggestionContext !== undefined)

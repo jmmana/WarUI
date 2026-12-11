@@ -86,6 +86,10 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public JsonElement? QueryMiddleware { get; set; }
+    [Parameter] public JsonElement? ResultsMiddleware { get; set; }
+    [Parameter] public JsonElement? SelectionMiddleware { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public JsonElement? RecentSearches { get; set; }
     [Parameter] public JsonElement? EmptyQuery { get; set; }
     [Parameter] public string? SuggestionContext { get; set; }
@@ -560,6 +564,10 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
             ["multiple"] = Multiple,
+            ["queryMiddleware"] = QueryMiddleware,
+            ["resultsMiddleware"] = ResultsMiddleware,
+            ["selectionMiddleware"] = SelectionMiddleware,
+            ["plugins"] = Plugins,
             ["recentSearches"] = RecentSearches,
             ["emptyQuery"] = EmptyQuery,
             ["suggestionContext"] = SuggestionContext,

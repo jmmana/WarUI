@@ -201,6 +201,12 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
+  resultsMiddleware?:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  selectionMiddleware?:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  plugins?: readonly AutoCompletePlugin[] | undefined;
   recentSearches?:
     | (HistoryConfig & {
         label?: string;
@@ -620,6 +626,10 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'queryMiddleware'
+  | 'resultsMiddleware'
+  | 'selectionMiddleware'
+  | 'plugins'
   | 'recentSearches'
   | 'emptyQuery'
   | 'suggestionContext'
@@ -1015,6 +1025,12 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  queryMiddleware?: readonly AutoCompleteQueryMiddleware[] | undefined;
+  resultsMiddleware?:
+    readonly AutoCompleteResultsMiddleware<OptionItem<unknown>>[] | undefined;
+  selectionMiddleware?:
+    readonly AutoCompleteSelectionMiddleware<unknown>[] | undefined;
+  plugins?: readonly AutoCompletePlugin[] | undefined;
   recentSearches?:
     | (HistoryConfig & {
         label?: string;
@@ -1469,6 +1485,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      queryMiddleware,
+      resultsMiddleware,
+      selectionMiddleware,
+      plugins,
       recentSearches,
       emptyQuery,
       suggestionContext,
@@ -1875,6 +1895,12 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (queryMiddleware !== undefined) node.queryMiddleware = queryMiddleware;
+      if (resultsMiddleware !== undefined)
+        node.resultsMiddleware = resultsMiddleware;
+      if (selectionMiddleware !== undefined)
+        node.selectionMiddleware = selectionMiddleware;
+      if (plugins !== undefined) node.plugins = plugins;
       if (recentSearches !== undefined) node.recentSearches = recentSearches;
       if (emptyQuery !== undefined) node.emptyQuery = emptyQuery;
       if (suggestionContext !== undefined)
