@@ -192,6 +192,12 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
   freeSolo?: boolean;
   normalizeEntry?: ((text: string) => string) | undefined;
   trimEntries?: boolean;
@@ -687,6 +693,22 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    autofill: {
+      type: null as unknown as PropType<'none' | 'inline' | 'ghost'>,
+    },
+    autofillCase: { type: null as unknown as PropType<AutoCompleteCaseMode> },
+    autofillOnPaste: { type: Boolean, default: undefined },
+    completionMatcher: {
+      type: null as unknown as PropType<
+        AutoCompleteCompletionMatcher | undefined
+      >,
+    },
+    ghostAcceptKeys: { type: null as unknown as PropType<readonly string[]> },
+    preset: {
+      type: null as unknown as PropType<
+        'search' | 'form-field' | 'command' | undefined
+      >,
+    },
     freeSolo: { type: Boolean, default: undefined },
     normalizeEntry: {
       type: null as unknown as PropType<((text: string) => string) | undefined>,
@@ -1232,6 +1254,16 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.autofill !== undefined) node.autofill = props.autofill;
+        if (props.autofillCase !== undefined)
+          node.autofillCase = props.autofillCase;
+        if (props.autofillOnPaste !== undefined)
+          node.autofillOnPaste = props.autofillOnPaste;
+        if (props.completionMatcher !== undefined)
+          node.completionMatcher = props.completionMatcher;
+        if (props.ghostAcceptKeys !== undefined)
+          node.ghostAcceptKeys = props.ghostAcceptKeys;
+        if (props.preset !== undefined) node.preset = props.preset;
         if (props.freeSolo !== undefined) node.freeSolo = props.freeSolo;
         if (props.normalizeEntry !== undefined)
           node.normalizeEntry = props.normalizeEntry;

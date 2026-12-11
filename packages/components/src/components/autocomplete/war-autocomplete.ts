@@ -38,6 +38,14 @@ import {
   type AutoCompleteOptionContext,
 } from './autocomplete-templates.js';
 import {
+  autoCompleteCompletionText,
+  autoCompleteFindCompletion,
+  autoCompletePresets,
+  type AutoCompleteCaseMode,
+  type AutoCompleteCompletion,
+  type AutoCompleteCompletionMatcher,
+} from './autocomplete-completion.js';
+import {
   autoCompleteEntryKey,
   autoCompleteNormalizeEntry,
   autoCompleteTokenize,
@@ -174,6 +182,12 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    autofill: { reflect: true },
+    autofillCase: { attribute: 'autofill-case' },
+    autofillOnPaste: { type: Boolean, attribute: 'autofill-on-paste' },
+    completionMatcher: { attribute: false },
+    ghostAcceptKeys: { attribute: false },
+    preset: {},
     freeSolo: { type: Boolean, attribute: 'free-solo' },
     normalizeEntry: { attribute: false },
     trimEntries: { type: Boolean, attribute: 'trim-entries' },
@@ -368,6 +382,7 @@ export class WarAutocomplete extends WarElement {
         display: none;
       }
       [part='base'] {
+        position: relative;
         display: flex;
         align-items: center;
         gap: var(--war-space-xs);
@@ -461,6 +476,19 @@ export class WarAutocomplete extends WarElement {
       [part~='option'] {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
         cursor: pointer;
+      }
+      [part='ghost'] {
+        position: absolute;
+        inset-inline-start: var(--war-control-padding-inline);
+        inset-block: 0;
+        display: flex;
+        align-items: center;
+        pointer-events: none;
+        color: var(--war-color-on-disabled);
+        white-space: pre;
+      }
+      [part='ghost-typed'] {
+        visibility: hidden;
       }
       [part~='avatar'] {
         display: inline-flex;
@@ -636,6 +664,17 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** `inline` completes in the input (suffix selected); `ghost` shows a dimmed hint. */
+  declare autofill: 'none' | 'inline' | 'ghost';
+  declare autofillCase: AutoCompleteCaseMode;
+  declare autofillOnPaste: boolean;
+  declare completionMatcher: AutoCompleteCompletionMatcher | undefined;
+  /** Keys that accept a ghost hint at the end of the text. */
+  declare ghostAcceptKeys: readonly string[];
+  /** Named option bundle: `search`, `form-field` or `command`. */
+  declare preset: 'search' | 'form-field' | 'command' | undefined;
+  private pendingCompletion: AutoCompleteCompletion | undefined;
+  private lastInputType = '';
   /** Any typed text can become the value (same as `allow-custom`). */
   declare freeSolo: boolean;
   declare normalizeEntry: ((text: string) => string) | undefined;
@@ -880,6 +919,10 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.autofill = 'none';
+    this.autofillCase = 'preserve-typed';
+    this.autofillOnPaste = false;
+    this.ghostAcceptKeys = ['ArrowRight', 'End'];
     this.freeSolo = false;
     this.trimEntries = true;
     this.entryCase = 'none';
@@ -1374,6 +1417,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('preset')) this.applyPreset();
     if (
       changed.has('dataSource') ||
       changed.has('debounce') ||
@@ -1651,10 +1695,20 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected get ariaAutocomplete(): string {
-    return 'list';
+    return this.autofill === 'inline'
+      ? 'both'
+      : this.autofill === 'ghost'
+        ? 'list'
+        : 'list';
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    const done = this.pendingCompletion;
+    if (done && this.autofill === 'inline' && this.input) {
+      const full = autoCompleteCompletionText(done, this.autofillCase);
+      this.input.value = full;
+      this.input.setSelectionRange(done.typed.length, full.length);
+    }
     if (changed.has('listMaxHeight') || changed.has('popupGap')) {
       const set = (name: string, value: number | undefined): void => {
         if (value === undefined || !(value >= 0))
@@ -2298,6 +2352,60 @@ export class WarAutocomplete extends WarElement {
     }
   }
 
+  /** Computes the inline/ghost completion for the text just typed. */
+  private updateCompletion(text: string, event: InputEvent): void {
+    this.pendingCompletion = undefined;
+    if (this.autofill === 'none' || this.model.isComposing || event.isComposing)
+      return;
+    const type = event.inputType ?? '';
+    if (type.startsWith('delete')) return;
+    if (type === 'insertFromPaste' && !this.autofillOnPaste) return;
+    const labels = this.results.filter((o) => !o.disabled).map((o) => o.label);
+    this.pendingCompletion = autoCompleteFindCompletion(
+      text,
+      labels,
+      this.completionMatcher,
+      this.autofillCase,
+    );
+    if (this.pendingCompletion)
+      this.announce(
+        `${this.pendingCompletion.label}, press ${this.autofill === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
+      );
+  }
+
+  /** The pending completion, if any. */
+  getCompletion(): AutoCompleteCompletion | undefined {
+    return this.pendingCompletion;
+  }
+
+  /** Accepts the completion into the text. */
+  acceptCompletion(): boolean {
+    const c = this.pendingCompletion;
+    if (!c) return false;
+    this.pendingCompletion = undefined;
+    this.typed = true;
+    this.model.input(autoCompleteCompletionText(c, this.autofillCase));
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Drops the completion and keeps what was typed. */
+  dismissCompletion(): boolean {
+    if (!this.pendingCompletion) return false;
+    this.pendingCompletion = undefined;
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Replaces the text and recomputes the list without committing. */
+  setInput(text: string): void {
+    this.typed = true;
+    this.pendingCompletion = undefined;
+    this.model.input(text);
+    this.source?.input(text, false);
+    this.requestUpdate();
+  }
+
   private readonly onPaste = (event: ClipboardEvent): void => {
     if (!this.multiple || !this.freeText || !this.tokenizeOnPaste) return;
     const text = event.clipboardData?.getData('text') ?? '';
@@ -2308,6 +2416,13 @@ export class WarAutocomplete extends WarElement {
     const added = this.tokenize(text);
     this.emit('paste-tokens', { text, added });
   };
+
+  private applyPreset(): void {
+    if (!this.preset) return;
+    const p = autoCompletePresets[this.preset];
+    this.autofill = p.autofill;
+    this.autofillCase = p.autofillCase;
+  }
 
   private readonly onInput = (event: Event): void => {
     let text = (event.target as HTMLInputElement).value;
@@ -2341,9 +2456,11 @@ export class WarAutocomplete extends WarElement {
       }
     }
     this.typed = true;
+    this.lastInputType = (event as InputEvent).inputType ?? '';
     this.model.input(text);
     this.source?.input(text, this.model.isComposing);
     this.results = this.computeResults();
+    this.updateCompletion(text, event as InputEvent);
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(
       this.autoHighlight && this.results.length > 0 ? 0 : -1,
@@ -2387,6 +2504,31 @@ export class WarAutocomplete extends WarElement {
       event.isComposing
     )
       return;
+    if (this.pendingCompletion) {
+      const caretEnd =
+        this.input?.selectionStart === this.input?.value.length ||
+        this.autofill === 'ghost';
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.dismissCompletion();
+        return;
+      }
+      if (
+        this.autofill === 'ghost' &&
+        this.ghostAcceptKeys.includes(event.key) &&
+        caretEnd
+      ) {
+        event.preventDefault();
+        this.acceptCompletion();
+        return;
+      }
+      if (
+        this.autofill === 'inline' &&
+        (event.key === 'Enter' || event.key === 'Tab')
+      ) {
+        this.acceptCompletion();
+      }
+    }
     if (this.multiple && this.multiKeydown(event)) return;
     switch (event.key) {
       case 'ArrowDown':
@@ -2844,6 +2986,14 @@ export class WarAutocomplete extends WarElement {
           ${this.renderListEnd()} ${this.renderPaging(results.length)}
           ${this.footerText ? html`<div part="footer-text" role="presentation">${this.footerText}</div>` : nothing}
         </div>
+        ${
+          this.pendingCompletion && this.autofill === 'ghost'
+            ? html`<span part="ghost" aria-hidden="true"
+                ><span part="ghost-typed">${this.pendingCompletion.typed}</span
+                >${this.pendingCompletion.suffix}</span
+              >`
+            : nothing
+        }
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
         >

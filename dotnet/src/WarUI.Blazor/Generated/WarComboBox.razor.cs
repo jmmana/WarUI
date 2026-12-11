@@ -192,6 +192,12 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public string? Autofill { get; set; }
+    [Parameter] public JsonElement? AutofillCase { get; set; }
+    [Parameter] public bool? AutofillOnPaste { get; set; }
+    [Parameter] public JsonElement? CompletionMatcher { get; set; }
+    [Parameter] public JsonElement? GhostAcceptKeys { get; set; }
+    [Parameter] public string? Preset { get; set; }
     [Parameter] public bool? FreeSolo { get; set; }
     [Parameter] public JsonElement? NormalizeEntry { get; set; }
     [Parameter] public bool? TrimEntries { get; set; }
@@ -435,6 +441,9 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["autofill"] = Autofill,
+        ["autofill-on-paste"] = AutofillOnPaste,
+        ["preset"] = Preset,
         ["free-solo"] = FreeSolo,
         ["trim-entries"] = TrimEntries,
         ["entry-case"] = EntryCase,
@@ -696,6 +705,12 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["autofill"] = Autofill,
+            ["autofillCase"] = AutofillCase,
+            ["autofillOnPaste"] = AutofillOnPaste,
+            ["completionMatcher"] = CompletionMatcher,
+            ["ghostAcceptKeys"] = GhostAcceptKeys,
+            ["preset"] = Preset,
             ["freeSolo"] = FreeSolo,
             ["normalizeEntry"] = NormalizeEntry,
             ["trimEntries"] = TrimEntries,

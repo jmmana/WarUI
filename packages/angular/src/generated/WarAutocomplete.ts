@@ -86,6 +86,12 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
   freeSolo?: boolean;
   normalizeEntry?: ((text: string) => string) | undefined;
   trimEntries?: boolean;
@@ -352,6 +358,14 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
   readonly multiple = input<boolean>();
+  readonly autofill = input<'none' | 'inline' | 'ghost'>();
+  readonly autofillCase = input<AutoCompleteCaseMode>();
+  readonly autofillOnPaste = input<boolean>();
+  readonly completionMatcher = input<
+    AutoCompleteCompletionMatcher | undefined
+  >();
+  readonly ghostAcceptKeys = input<readonly string[]>();
+  readonly preset = input<'search' | 'form-field' | 'command' | undefined>();
   readonly freeSolo = input<boolean>();
   readonly normalizeEntry = input<((text: string) => string) | undefined>();
   readonly trimEntries = input<boolean>();
@@ -680,6 +694,21 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
       const multiple = this.multiple();
       if (multiple !== undefined) control.multiple = multiple;
+      const autofill = this.autofill();
+      if (autofill !== undefined) control.autofill = autofill;
+      const autofillCase = this.autofillCase();
+      if (autofillCase !== undefined) control.autofillCase = autofillCase;
+      const autofillOnPaste = this.autofillOnPaste();
+      if (autofillOnPaste !== undefined)
+        control.autofillOnPaste = autofillOnPaste;
+      const completionMatcher = this.completionMatcher();
+      if (completionMatcher !== undefined)
+        control.completionMatcher = completionMatcher;
+      const ghostAcceptKeys = this.ghostAcceptKeys();
+      if (ghostAcceptKeys !== undefined)
+        control.ghostAcceptKeys = ghostAcceptKeys;
+      const preset = this.preset();
+      if (preset !== undefined) control.preset = preset;
       const freeSolo = this.freeSolo();
       if (freeSolo !== undefined) control.freeSolo = freeSolo;
       const normalizeEntry = this.normalizeEntry();

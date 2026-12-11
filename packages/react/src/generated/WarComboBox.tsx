@@ -195,6 +195,12 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
   freeSolo?: boolean;
   normalizeEntry?: ((text: string) => string) | undefined;
   trimEntries?: boolean;
@@ -496,6 +502,12 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'autofill'
+  | 'autofillCase'
+  | 'autofillOnPaste'
+  | 'completionMatcher'
+  | 'ghostAcceptKeys'
+  | 'preset'
   | 'freeSolo'
   | 'normalizeEntry'
   | 'trimEntries'
@@ -801,6 +813,12 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  autofill?: 'none' | 'inline' | 'ghost';
+  autofillCase?: AutoCompleteCaseMode;
+  autofillOnPaste?: boolean;
+  completionMatcher?: AutoCompleteCompletionMatcher | undefined;
+  ghostAcceptKeys?: readonly string[];
+  preset?: 'search' | 'form-field' | 'command' | undefined;
   freeSolo?: boolean;
   normalizeEntry?: ((text: string) => string) | undefined;
   trimEntries?: boolean;
@@ -1137,6 +1155,12 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      autofill,
+      autofillCase,
+      autofillOnPaste,
+      completionMatcher,
+      ghostAcceptKeys,
+      preset,
       freeSolo,
       normalizeEntry,
       trimEntries,
@@ -1460,6 +1484,13 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (autofill !== undefined) node.autofill = autofill;
+      if (autofillCase !== undefined) node.autofillCase = autofillCase;
+      if (autofillOnPaste !== undefined) node.autofillOnPaste = autofillOnPaste;
+      if (completionMatcher !== undefined)
+        node.completionMatcher = completionMatcher;
+      if (ghostAcceptKeys !== undefined) node.ghostAcceptKeys = ghostAcceptKeys;
+      if (preset !== undefined) node.preset = preset;
       if (freeSolo !== undefined) node.freeSolo = freeSolo;
       if (normalizeEntry !== undefined) node.normalizeEntry = normalizeEntry;
       if (trimEntries !== undefined) node.trimEntries = trimEntries;

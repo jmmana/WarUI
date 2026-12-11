@@ -31,3 +31,11 @@ export {
   type AutoCompleteEntryOptions,
   type AutoCompleteEntryStatus,
 } from './autocomplete-entry.js';
+export {
+  autoCompleteCompletionText,
+  autoCompleteFindCompletion,
+  autoCompletePresets,
+  type AutoCompleteCaseMode,
+  type AutoCompleteCompletion,
+  type AutoCompleteCompletionMatcher,
+} from './autocomplete-completion.js';
