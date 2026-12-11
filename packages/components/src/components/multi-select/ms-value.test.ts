@@ -75,9 +75,8 @@ describe('ms-value', () => {
   });
   it('resolves labels without touching keys (F14)', async () => {
     const keys = ['k1'];
-    const r = await multiSelectResolveLabels(
-      keys,
-      async () => new Map([['k1', 'One']]),
+    const r = await multiSelectResolveLabels(keys, () =>
+      Promise.resolve(new Map([['k1', 'One']])),
     );
     expect(r.keys).toBe(keys);
     expect(r.labels.get('k1')).toBe('One');
