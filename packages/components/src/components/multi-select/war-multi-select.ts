@@ -23,6 +23,11 @@ import {
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
 import {
+  msChooseVariant,
+  type MsPanelVariant,
+  type MsWidthMode,
+} from './ms-placement.js';
+import {
   multiSelectBulkMessage,
   multiSelectCommandStates,
   multiSelectRestore,
@@ -203,6 +208,18 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    openOn: { attribute: false },
+    applyMode: { reflect: true, attribute: 'apply-mode' },
+    panelAnimation: {
+      type: Boolean,
+      reflect: true,
+      attribute: 'panel-animation',
+    },
+    positionStrategy: { reflect: true, attribute: 'position-strategy' },
+    widthMode: { reflect: true, attribute: 'width-mode' },
+    panelVariant: { reflect: true, attribute: 'panel-variant' },
+    fullscreenBreakpoint: { type: Number, attribute: 'fullscreen-breakpoint' },
+    mobileVariant: { attribute: 'mobile-variant' },
     commands: { attribute: false },
     toolbar: { type: Boolean },
     bulkTemplates: { attribute: false },
@@ -376,6 +393,46 @@ export class WarMultiSelect extends WarElement {
         background: none;
         border: 0;
         cursor: pointer;
+      }
+      :host([panel-animation]) [part='listbox'] {
+        animation: war-ms-open var(--war-ms-panel-duration, 150ms) ease-out;
+      }
+      @keyframes war-ms-open {
+        from {
+          opacity: 0;
+          transform: scale(0.98);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([panel-animation]) [part='listbox'] {
+          animation: none;
+        }
+      }
+      :host([position-strategy='fixed']) [part='listbox'] {
+        position: fixed;
+      }
+      [part='listbox'] {
+        z-index: var(--war-ms-panel-z, auto);
+      }
+      :host([width-mode='content']) [part='listbox'] {
+        inline-size: max-content;
+        min-inline-size: var(--war-ms-panel-min-width, 0);
+        max-inline-size: var(--war-ms-panel-max-width, none);
+      }
+      :host([width-mode='fixed']) [part='listbox'] {
+        inline-size: var(--war-ms-panel-width, 20rem);
+      }
+      :host([panel-variant='fullscreen']) [part='listbox'] {
+        position: fixed;
+        inset: 0;
+        max-block-size: none;
+        block-size: 100dvh;
+      }
+      :host([panel-variant='sheet']) [part='listbox'] {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        max-block-size: 60dvh;
       }
       [part='chip-spinner'] {
         inline-size: 0.8em;
@@ -697,6 +754,19 @@ export class WarMultiSelect extends WarElement {
   declare toolbar: boolean;
   /** Plural templates for the toolbar count ({n}). */
   declare bulkTemplates: MultiSelectBulkTemplates;
+  /** Which interactions open the panel. */
+  declare openOn: readonly ('click' | 'focus' | 'type')[];
+  /** deferred keeps changes as a draft until apply(). */
+  declare applyMode: 'immediate' | 'deferred';
+  /** Fade/scale the panel in (off under prefers-reduced-motion). */
+  declare panelAnimation: boolean;
+  declare positionStrategy: 'absolute' | 'fixed';
+  declare widthMode: MsWidthMode;
+  /** Resolved presentation: dropdown, fullscreen or sheet (set from the breakpoint). */
+  declare panelVariant: MsPanelVariant;
+  declare fullscreenBreakpoint: number;
+  declare mobileVariant: 'fullscreen' | 'sheet';
+  private draftBase: readonly unknown[] | undefined;
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -806,6 +876,14 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.openOn = ['click', 'type'];
+    this.applyMode = 'immediate';
+    this.panelAnimation = false;
+    this.positionStrategy = 'absolute';
+    this.widthMode = 'match';
+    this.panelVariant = 'dropdown';
+    this.fullscreenBreakpoint = 0;
+    this.mobileVariant = 'fullscreen';
     this.commands = [];
     this.toolbar = false;
     this.bulkTemplates = { one: '{n} selected', other: '{n} selected' };
@@ -1205,6 +1283,31 @@ export class WarMultiSelect extends WarElement {
             </button>`,
         )}
     </div>`;
+  }
+
+  /** Commits a deferred draft and closes the panel. */
+  apply(): void {
+    this.draftBase = undefined;
+    this.setOpen(false);
+    this.emit('apply', { value: [...this.model.values] });
+  }
+
+  /** Discards a deferred draft and closes the panel. */
+  cancel(): void {
+    this.setOpen(false);
+  }
+
+  private resolveVariant(): void {
+    if (this.fullscreenBreakpoint <= 0) return;
+    const coarse =
+      typeof matchMedia === 'function' &&
+      matchMedia('(pointer: coarse)').matches;
+    this.panelVariant = msChooseVariant(
+      globalThis.innerWidth,
+      coarse,
+      this.fullscreenBreakpoint,
+      this.mobileVariant,
+    );
   }
 
   /** Re-derives options after an in-place mutation of the array (F14). */
@@ -1703,6 +1806,15 @@ export class WarMultiSelect extends WarElement {
   private setOpen(open: boolean): void {
     if (open === this.open) return;
     if (open && this.locked) return;
+    if (open) {
+      this.draftBase =
+        this.applyMode === 'deferred' ? this.model.values : undefined;
+      this.resolveVariant();
+    } else if (this.draftBase) {
+      const base = this.draftBase;
+      this.draftBase = undefined;
+      this.model.setValue(base, { force: true, reason: 'api' });
+    }
     this.open = open;
     if (open) this.ensureLoaded('open');
     if (!open) {
@@ -1908,7 +2020,7 @@ export class WarMultiSelect extends WarElement {
     this.query = typed;
     this.source?.input(this.query);
     this.bulkMessage = '';
-    this.setOpen(true);
+    if (this.openOn.includes('type')) this.setOpen(true);
     this.results = this.computeResults();
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(-1);
@@ -2410,7 +2522,10 @@ export class WarMultiSelect extends WarElement {
     return html`
       <div
         part="base"
-        @focusin=${() => (this.focused = true)}
+        @focusin=${() => {
+          this.focused = true;
+          if (this.openOn.includes('focus')) this.setOpen(true);
+        }}
         @focusout=${this.onFocusout}
       >
         ${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
@@ -2433,7 +2548,9 @@ export class WarMultiSelect extends WarElement {
           @input=${this.onInput}
           @paste=${this.onPaste}
           @keydown=${this.onKeydown}
-          @click=${() => this.setOpen(true)}
+          @click=${() => {
+            if (this.openOn.includes('click')) this.setOpen(true);
+          }}
         />
         ${
           this.selectAll && !this.locked && this.results.length > 0
@@ -2464,6 +2581,7 @@ export class WarMultiSelect extends WarElement {
               />`
             : nothing
         }
+        <slot name="header" part="panel-header"></slot>
         <div
           part="listbox"
           role="listbox"
@@ -2488,6 +2606,13 @@ export class WarMultiSelect extends WarElement {
                 : this.source?.state === 'error'
                   ? html`<div part="empty error" role="presentation">
                       ${this.errorText}
+                      <button
+                        part="retry"
+                        type="button"
+                        @click=${() => this.source?.retry()}
+                      >
+                        Retry
+                      </button>
                     </div>`
                   : this.source && this.source.state !== 'empty'
                     ? nothing
@@ -2502,6 +2627,23 @@ export class WarMultiSelect extends WarElement {
           }
           ${this.renderCreateRow('last')}
         </div>
+        <slot name="footer" part="panel-footer"></slot>
+        ${
+          this.applyMode === 'deferred' && this.open
+            ? html`<div part="apply-bar">
+                <button part="apply" type="button" @click=${() => this.apply()}>
+                  Apply
+                </button>
+                <button
+                  part="cancel"
+                  type="button"
+                  @click=${() => this.cancel()}
+                >
+                  Cancel
+                </button>
+              </div>`
+            : nothing
+        }
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
         >

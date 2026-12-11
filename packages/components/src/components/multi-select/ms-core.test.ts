@@ -155,3 +155,38 @@ describe('ms locale hook', () => {
     el.remove();
   });
 });
+
+import {
+  msChooseVariant,
+  msFitHeight,
+  msKeyboardInset,
+  msPanelWidth,
+  msSheetSnap,
+  msShift,
+} from './ms-placement.js';
+
+describe('panel geometry helpers', () => {
+  it('width modes respect bounds', () => {
+    expect(msPanelWidth('match', 200, 400)).toBe(200);
+    expect(msPanelWidth('content', 200, 400, 0, 0, 300)).toBe(300);
+    expect(msPanelWidth('fixed', 200, 400, 120, 150)).toBe(150);
+  });
+  it('shift keeps the panel inside the boundary', () => {
+    expect(msShift(900, 300, 0, 1000)).toBe(700);
+    expect(msShift(-20, 300, 0, 1000)).toBe(0);
+    expect(msShift(10, 2000, 0, 1000)).toBe(0);
+  });
+  it('fit height uses the room on the side', () => {
+    const t = { top: 100, bottom: 140, left: 0, right: 0 };
+    expect(msFitHeight(t, 400, 'bottom')).toBe(252);
+    expect(msFitHeight(t, 400, 'top', 50)).toBe(50);
+  });
+  it('variant, keyboard inset and sheet snap', () => {
+    expect(msChooseVariant(400, false, 600)).toBe('fullscreen');
+    expect(msChooseVariant(900, true, 600, 'sheet')).toBe('sheet');
+    expect(msChooseVariant(900, false, 600)).toBe('dropdown');
+    expect(msKeyboardInset(800, 500, 0)).toBe(300);
+    expect(msSheetSnap(0.6, [0.5, 1])).toBe(0.5);
+    expect(msSheetSnap(0.1, [0.5, 1])).toBeNull();
+  });
+});

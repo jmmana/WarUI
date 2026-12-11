@@ -248,6 +248,25 @@ describe('war-multi-select async, groups and highlight', () => {
     expect(el.shadowRoot?.querySelector('[part~=error]')).not.toBeNull();
   });
 
+  it('retries a failed load from the Retry button', async () => {
+    let calls = 0;
+    const el = await create((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = () => {
+        calls++;
+        return calls === 1
+          ? Promise.reject(new Error('boom'))
+          : Promise.resolve([]);
+      };
+    });
+    await type(el, 'a');
+    await settle(el);
+    (el.shadowRoot?.querySelector('[part=retry]') as HTMLElement).click();
+    await settle(el);
+    expect(calls).toBeGreaterThan(1);
+  });
+
   it('renders groups with labels', async () => {
     const el = await create((e) => {
       e.options = [

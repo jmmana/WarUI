@@ -664,3 +664,59 @@ describe('bulk toolbar and persistence', () => {
     expect(changes).toBe(1);
   });
 });
+
+describe('panel behaviour', () => {
+  const q = (el: WarMultiSelect, sel: string) =>
+    el.shadowRoot?.querySelector(sel);
+  it('openOn limits what opens the panel', async () => {
+    const el = await make((e) => {
+      e.openOn = ['focus'];
+    });
+    const field = q(el, '[part=input]') as HTMLInputElement;
+    field.click();
+    expect(el.open).toBe(false);
+    field.dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true, composed: true }),
+    );
+    expect(el.open).toBe(true);
+  });
+  it('typing does not open when openOn omits type', async () => {
+    const el = await make((e) => {
+      e.openOn = ['click'];
+    });
+    el.setFilter('a');
+    const field = q(el, '[part=input]') as HTMLInputElement;
+    field.value = 'b';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(el.open).toBe(false);
+  });
+  it('renders header and footer slots', async () => {
+    const el = await make(() => undefined);
+    expect(q(el, 'slot[name=header]')).not.toBeNull();
+    expect(q(el, 'slot[name=footer]')).not.toBeNull();
+  });
+  it('deferred mode keeps a draft until apply and cancel reverts', async () => {
+    const el = await make((e) => {
+      e.applyMode = 'deferred';
+      e.value = ['Austria'];
+    });
+    el.show();
+    el.select('Brazil');
+    el.cancel();
+    expect(el.value).toEqual(['Austria']);
+    el.show();
+    el.select('Brazil');
+    await el.updateComplete;
+    (q(el, '[part=apply]') as HTMLElement).click();
+    expect(el.value).toEqual(['Austria', 'Brazil']);
+    expect(el.open).toBe(false);
+  });
+  it('resolves a fullscreen variant below the breakpoint', async () => {
+    const el = await make((e) => {
+      e.fullscreenBreakpoint = globalThis.innerWidth + 1;
+      e.mobileVariant = 'sheet';
+    });
+    el.show();
+    expect(el.panelVariant).toBe('sheet');
+  });
+});

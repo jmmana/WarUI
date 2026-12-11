@@ -108,6 +108,14 @@ type NativeElement = HTMLElement & {
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
+  openOn?: readonly ('click' | 'focus' | 'type')[];
+  applyMode?: 'immediate' | 'deferred';
+  panelAnimation?: boolean;
+  positionStrategy?: 'absolute' | 'fixed';
+  widthMode?: MsWidthMode;
+  panelVariant?: MsPanelVariant;
+  fullscreenBreakpoint?: number;
+  mobileVariant?: 'fullscreen' | 'sheet';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -231,6 +239,14 @@ export interface WarMultiSelectProps extends Omit<
   | 'commands'
   | 'toolbar'
   | 'bulkTemplates'
+  | 'openOn'
+  | 'applyMode'
+  | 'panelAnimation'
+  | 'positionStrategy'
+  | 'widthMode'
+  | 'panelVariant'
+  | 'fullscreenBreakpoint'
+  | 'mobileVariant'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -359,6 +375,14 @@ export interface WarMultiSelectProps extends Omit<
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
+  openOn?: readonly ('click' | 'focus' | 'type')[];
+  applyMode?: 'immediate' | 'deferred';
+  panelAnimation?: boolean;
+  positionStrategy?: 'absolute' | 'fixed';
+  widthMode?: MsWidthMode;
+  panelVariant?: MsPanelVariant;
+  fullscreenBreakpoint?: number;
+  mobileVariant?: 'fullscreen' | 'sheet';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -503,6 +527,14 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       commands,
       toolbar,
       bulkTemplates,
+      openOn,
+      applyMode,
+      panelAnimation,
+      positionStrategy,
+      widthMode,
+      panelVariant,
+      fullscreenBreakpoint,
+      mobileVariant,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -647,6 +679,16 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (commands !== undefined) node.commands = commands;
       if (toolbar !== undefined) node.toolbar = toolbar;
       if (bulkTemplates !== undefined) node.bulkTemplates = bulkTemplates;
+      if (openOn !== undefined) node.openOn = openOn;
+      if (applyMode !== undefined) node.applyMode = applyMode;
+      if (panelAnimation !== undefined) node.panelAnimation = panelAnimation;
+      if (positionStrategy !== undefined)
+        node.positionStrategy = positionStrategy;
+      if (widthMode !== undefined) node.widthMode = widthMode;
+      if (panelVariant !== undefined) node.panelVariant = panelVariant;
+      if (fullscreenBreakpoint !== undefined)
+        node.fullscreenBreakpoint = fullscreenBreakpoint;
+      if (mobileVariant !== undefined) node.mobileVariant = mobileVariant;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

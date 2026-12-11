@@ -111,6 +111,14 @@ type NativeElement = HTMLElement & {
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
+  openOn?: readonly ('click' | 'focus' | 'type')[];
+  applyMode?: 'immediate' | 'deferred';
+  panelAnimation?: boolean;
+  positionStrategy?: 'absolute' | 'fixed';
+  widthMode?: MsWidthMode;
+  panelVariant?: MsPanelVariant;
+  fullscreenBreakpoint?: number;
+  mobileVariant?: 'fullscreen' | 'sheet';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -278,6 +286,14 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly commands = input<readonly MultiSelectCommand[]>();
   readonly toolbar = input<boolean>();
   readonly bulkTemplates = input<MultiSelectBulkTemplates>();
+  readonly openOn = input<readonly ('click' | 'focus' | 'type')[]>();
+  readonly applyMode = input<'immediate' | 'deferred'>();
+  readonly panelAnimation = input<boolean>();
+  readonly positionStrategy = input<'absolute' | 'fixed'>();
+  readonly widthMode = input<MsWidthMode>();
+  readonly panelVariant = input<MsPanelVariant>();
+  readonly fullscreenBreakpoint = input<number>();
+  readonly mobileVariant = input<'fullscreen' | 'sheet'>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -546,6 +562,24 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (toolbar !== undefined) control.toolbar = toolbar;
       const bulkTemplates = this.bulkTemplates();
       if (bulkTemplates !== undefined) control.bulkTemplates = bulkTemplates;
+      const openOn = this.openOn();
+      if (openOn !== undefined) control.openOn = openOn;
+      const applyMode = this.applyMode();
+      if (applyMode !== undefined) control.applyMode = applyMode;
+      const panelAnimation = this.panelAnimation();
+      if (panelAnimation !== undefined) control.panelAnimation = panelAnimation;
+      const positionStrategy = this.positionStrategy();
+      if (positionStrategy !== undefined)
+        control.positionStrategy = positionStrategy;
+      const widthMode = this.widthMode();
+      if (widthMode !== undefined) control.widthMode = widthMode;
+      const panelVariant = this.panelVariant();
+      if (panelVariant !== undefined) control.panelVariant = panelVariant;
+      const fullscreenBreakpoint = this.fullscreenBreakpoint();
+      if (fullscreenBreakpoint !== undefined)
+        control.fullscreenBreakpoint = fullscreenBreakpoint;
+      const mobileVariant = this.mobileVariant();
+      if (mobileVariant !== undefined) control.mobileVariant = mobileVariant;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

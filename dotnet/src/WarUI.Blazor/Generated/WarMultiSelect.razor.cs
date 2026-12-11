@@ -118,6 +118,14 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? Commands { get; set; }
     [Parameter] public bool? Toolbar { get; set; }
     [Parameter] public JsonElement? BulkTemplates { get; set; }
+    [Parameter] public JsonElement? OpenOn { get; set; }
+    [Parameter] public string? ApplyMode { get; set; }
+    [Parameter] public bool? PanelAnimation { get; set; }
+    [Parameter] public string? PositionStrategy { get; set; }
+    [Parameter] public JsonElement? WidthMode { get; set; }
+    [Parameter] public JsonElement? PanelVariant { get; set; }
+    [Parameter] public double? FullscreenBreakpoint { get; set; }
+    [Parameter] public string? MobileVariant { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -213,6 +221,11 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["selected-first"] = SelectedFirst,
         ["cascade"] = Cascade,
         ["toolbar"] = Toolbar,
+        ["apply-mode"] = ApplyMode,
+        ["panel-animation"] = PanelAnimation,
+        ["position-strategy"] = PositionStrategy,
+        ["fullscreen-breakpoint"] = FullscreenBreakpoint,
+        ["mobile-variant"] = MobileVariant,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -342,6 +355,14 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["commands"] = Commands,
             ["toolbar"] = Toolbar,
             ["bulkTemplates"] = BulkTemplates,
+            ["openOn"] = OpenOn,
+            ["applyMode"] = ApplyMode,
+            ["panelAnimation"] = PanelAnimation,
+            ["positionStrategy"] = PositionStrategy,
+            ["widthMode"] = WidthMode,
+            ["panelVariant"] = PanelVariant,
+            ["fullscreenBreakpoint"] = FullscreenBreakpoint,
+            ["mobileVariant"] = MobileVariant,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

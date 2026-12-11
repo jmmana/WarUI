@@ -106,6 +106,14 @@ type NativeElement = HTMLElement & {
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
+  openOn?: readonly ('click' | 'focus' | 'type')[];
+  applyMode?: 'immediate' | 'deferred';
+  panelAnimation?: boolean;
+  positionStrategy?: 'absolute' | 'fixed';
+  widthMode?: MsWidthMode;
+  panelVariant?: MsPanelVariant;
+  fullscreenBreakpoint?: number;
+  mobileVariant?: 'fullscreen' | 'sheet';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -314,6 +322,22 @@ export const WarMultiSelect = defineComponent({
     toolbar: { type: Boolean, default: undefined },
     bulkTemplates: {
       type: null as unknown as PropType<MultiSelectBulkTemplates>,
+    },
+    openOn: {
+      type: null as unknown as PropType<
+        readonly ('click' | 'focus' | 'type')[]
+      >,
+    },
+    applyMode: { type: null as unknown as PropType<'immediate' | 'deferred'> },
+    panelAnimation: { type: Boolean, default: undefined },
+    positionStrategy: {
+      type: null as unknown as PropType<'absolute' | 'fixed'>,
+    },
+    widthMode: { type: null as unknown as PropType<MsWidthMode> },
+    panelVariant: { type: null as unknown as PropType<MsPanelVariant> },
+    fullscreenBreakpoint: Number,
+    mobileVariant: {
+      type: null as unknown as PropType<'fullscreen' | 'sheet'>,
     },
     beforeChange: {
       type: null as unknown as PropType<
@@ -570,6 +594,19 @@ export const WarMultiSelect = defineComponent({
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
         if (props.bulkTemplates !== undefined)
           node.bulkTemplates = props.bulkTemplates;
+        if (props.openOn !== undefined) node.openOn = props.openOn;
+        if (props.applyMode !== undefined) node.applyMode = props.applyMode;
+        if (props.panelAnimation !== undefined)
+          node.panelAnimation = props.panelAnimation;
+        if (props.positionStrategy !== undefined)
+          node.positionStrategy = props.positionStrategy;
+        if (props.widthMode !== undefined) node.widthMode = props.widthMode;
+        if (props.panelVariant !== undefined)
+          node.panelVariant = props.panelVariant;
+        if (props.fullscreenBreakpoint !== undefined)
+          node.fullscreenBreakpoint = props.fullscreenBreakpoint;
+        if (props.mobileVariant !== undefined)
+          node.mobileVariant = props.mobileVariant;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)
