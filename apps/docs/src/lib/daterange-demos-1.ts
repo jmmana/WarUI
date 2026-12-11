@@ -38,6 +38,48 @@ export const rangeDemos1: Record<string, Feature> = {
     props: range(),
     setup: (h) => log(h, 'range-change'),
   },
+  'DATE-A01-F02': {
+    title: 'Controlled and uncontrolled range value',
+    behaviour:
+      'The first picker is controlled through rangeValue; the second keeps its own state. The buttons drive the controlled one, and the parent can reject its changes.',
+    props: range({ rangeValue: { start: '2024-03-11', end: '2024-03-14' } }),
+    setup: (h) => {
+      const own = h.doc.createElement('war-date-time-picker');
+      Object.assign(
+        own,
+        range({
+          defaultRangeValue: { start: '2024-03-04', end: '2024-03-08' },
+        }),
+      );
+      h.el.after(own);
+      let reject = false;
+      let held = h.el.rangeValue;
+      h.el.addEventListener('war-range-change', (e) => {
+        const value = (e as CustomEvent<{ value: typeof held }>).detail.value;
+        h.log(`controlled onChange ${JSON.stringify(value)}`);
+        if (reject) h.el.rangeValue = held;
+        else held = value;
+      });
+      own.addEventListener('war-range-change', (e) => {
+        h.log(
+          `uncontrolled onChange ${JSON.stringify((e as CustomEvent).detail.value)}`,
+        );
+      });
+      h.button('Set to this week (controlled)', () => {
+        held = { start: '2024-03-11', end: '2024-03-17' };
+        h.el.rangeValue = held;
+      });
+      h.button('Toggle: parent rejects changes', () => {
+        reject = !reject;
+        h.log(`parent rejects: ${reject}`);
+      });
+      h.button('Reset', () => {
+        held = { start: '2024-03-11', end: '2024-03-14' };
+        h.el.rangeValue = held;
+        own.clearRange();
+      });
+    },
+  },
   'DATE-A01-F03': {
     title: 'Hover preview of tentative range',
     behaviour:
