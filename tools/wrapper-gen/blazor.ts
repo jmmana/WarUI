@@ -203,6 +203,13 @@ ${formMarkup}`;
         Value = JsonSerializer.SerializeToElement(detail.Value);${notifyForm}`;
       }
       if (model) changeLines = '';
+      if (tag === 'war-splitter' && name === 'war-resize')
+        changeLines = `
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("sizes", out var sizes))
+        {
+            Sizes = sizes.Clone();
+            await SizesChanged.InvokeAsync(Sizes);
+        }`;
       if (tag === 'war-carousel' && name === 'war-slide-change')
         changeLines = `
         if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("index", out var index) && index.ValueKind == JsonValueKind.Number)
@@ -262,7 +269,7 @@ public partial class ${name} : IAsyncDisposable
 ${properties.map(({ parameter, type }) => `    [Parameter] public ${type}? ${parameter} { get; set; }`).join('\n')}
 ${events.map(({ callback, type }) => `    [Parameter] public EventCallback<${type}> ${callback} { get; set; }`).join('\n')}
 ${slots.map(({ parameter }) => `    [Parameter] public RenderFragment? ${parameter} { get; set; }`).join('\n')}
-${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
+${tag === 'war-splitter' ? `    [Parameter] public EventCallback<JsonElement?> SizesChanged { get; set; }\n` : ''}${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
     tag === 'war-carousel'
       ? `    [Parameter] public EventCallback<double?> ActiveIndexChanged { get; set; }
     [Parameter] public EventCallback<bool?> AutoplayChanged { get; set; }
