@@ -7,6 +7,8 @@ import type {
   WarImageComparerNote,
   WarImageComparerPair,
   WarImageComparerResult,
+  WarImageDiffSource,
+  WarTileSource,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -67,6 +69,22 @@ type NativeElement = HTMLElement & {
   index?: number;
   thumbnails?: boolean;
   review?: boolean;
+  respectOrientation?: boolean;
+  showMetadata?: boolean;
+  placeholder?: string;
+  beforePlaceholder?: string;
+  afterPlaceholder?: string;
+  beforeTiles?: WarTileSource | null;
+  afterTiles?: WarTileSource | null;
+  showHistogram?: boolean;
+  sampleColor?: boolean;
+  detect?: '' | 'structural';
+  beforeText?: string;
+  afterText?: string;
+  lightbox?: boolean;
+  open?: boolean;
+  diffSource?: WarImageDiffSource | null;
+  diagnosticsPanel?: boolean;
   notes?: WarImageComparerNote[];
   annotating?: boolean;
   result?: WarImageComparerResult | null;
@@ -170,6 +188,22 @@ export interface WarImageComparerProps extends Omit<
   | 'index'
   | 'thumbnails'
   | 'review'
+  | 'respectOrientation'
+  | 'showMetadata'
+  | 'placeholder'
+  | 'beforePlaceholder'
+  | 'afterPlaceholder'
+  | 'beforeTiles'
+  | 'afterTiles'
+  | 'showHistogram'
+  | 'sampleColor'
+  | 'detect'
+  | 'beforeText'
+  | 'afterText'
+  | 'lightbox'
+  | 'open'
+  | 'diffSource'
+  | 'diagnosticsPanel'
   | 'notes'
   | 'annotating'
   | 'result'
@@ -271,6 +305,22 @@ export interface WarImageComparerProps extends Omit<
   index?: number;
   thumbnails?: boolean;
   review?: boolean;
+  respectOrientation?: boolean;
+  showMetadata?: boolean;
+  placeholder?: string;
+  beforePlaceholder?: string;
+  afterPlaceholder?: string;
+  beforeTiles?: WarTileSource | null;
+  afterTiles?: WarTileSource | null;
+  showHistogram?: boolean;
+  sampleColor?: boolean;
+  detect?: '' | 'structural';
+  beforeText?: string;
+  afterText?: string;
+  lightbox?: boolean;
+  open?: boolean;
+  diffSource?: WarImageDiffSource | null;
+  diagnosticsPanel?: boolean;
   notes?: WarImageComparerNote[];
   annotating?: boolean;
   result?: WarImageComparerResult | null;
@@ -381,6 +431,22 @@ export const WarImageComparer = forwardRef<HTMLElement, WarImageComparerProps>(
       index,
       thumbnails,
       review,
+      respectOrientation,
+      showMetadata,
+      placeholder,
+      beforePlaceholder,
+      afterPlaceholder,
+      beforeTiles,
+      afterTiles,
+      showHistogram,
+      sampleColor,
+      detect,
+      beforeText,
+      afterText,
+      lightbox,
+      open,
+      diffSource,
+      diagnosticsPanel,
       notes,
       annotating,
       result,
@@ -491,6 +557,26 @@ export const WarImageComparer = forwardRef<HTMLElement, WarImageComparerProps>(
       if (index !== undefined) node.index = index;
       if (thumbnails !== undefined) node.thumbnails = thumbnails;
       if (review !== undefined) node.review = review;
+      if (respectOrientation !== undefined)
+        node.respectOrientation = respectOrientation;
+      if (showMetadata !== undefined) node.showMetadata = showMetadata;
+      if (placeholder !== undefined) node.placeholder = placeholder;
+      if (beforePlaceholder !== undefined)
+        node.beforePlaceholder = beforePlaceholder;
+      if (afterPlaceholder !== undefined)
+        node.afterPlaceholder = afterPlaceholder;
+      if (beforeTiles !== undefined) node.beforeTiles = beforeTiles;
+      if (afterTiles !== undefined) node.afterTiles = afterTiles;
+      if (showHistogram !== undefined) node.showHistogram = showHistogram;
+      if (sampleColor !== undefined) node.sampleColor = sampleColor;
+      if (detect !== undefined) node.detect = detect;
+      if (beforeText !== undefined) node.beforeText = beforeText;
+      if (afterText !== undefined) node.afterText = afterText;
+      if (lightbox !== undefined) node.lightbox = lightbox;
+      if (open !== undefined) node.open = open;
+      if (diffSource !== undefined) node.diffSource = diffSource;
+      if (diagnosticsPanel !== undefined)
+        node.diagnosticsPanel = diagnosticsPanel;
       if (notes !== undefined) node.notes = notes;
       if (annotating !== undefined) node.annotating = annotating;
       if (result !== undefined) node.result = result;

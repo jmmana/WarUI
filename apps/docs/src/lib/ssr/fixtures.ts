@@ -16,6 +16,8 @@ export interface SsrFixture {
 export const ssrModules: Record<string, () => Promise<unknown>> = {
   'combo-box': () =>
     import('@warlockcode/warui/components/combo-box/war-combo-box'),
+  'grid-system': () =>
+    import('@warlockcode/warui/components/grid-system/war-grid-system'),
   'bottom-sheet': () =>
     import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet'),
   'alert-dialog': () =>
@@ -98,6 +100,30 @@ const combo = (extra: Record<string, string> = {}): SsrFixture => ({
 const base = {
   'combo-box': combo(),
   'combo-box-open': combo({ 'default-open': '', 'ssr-render-popup': '' }),
+  'grid-system': {
+    tag: 'war-grid-system',
+    component: 'grid-system',
+    attributes: { label: 'Dashboard', columns: '3', lang: 'en' },
+    properties: {
+      items: [
+        { id: 'sales', text: 'Sales' },
+        { id: 'orders', text: 'Orders' },
+        { id: 'stock', text: 'Stock' },
+      ],
+    },
+  },
+  'grid-system-es': {
+    tag: 'war-grid-system',
+    component: 'grid-system',
+    attributes: { label: 'Panel', columns: '3', lang: 'es' },
+    properties: {
+      items: [
+        { id: 'sales', text: 'Ventas' },
+        { id: 'orders', text: 'Pedidos' },
+        { id: 'stock', text: 'Inventario' },
+      ],
+    },
+  },
   'bottom-sheet': sheet(false),
   'bottom-sheet-open': sheet(true),
   'alert-dialog': alert(false),
