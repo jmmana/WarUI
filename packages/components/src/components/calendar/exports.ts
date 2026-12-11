@@ -70,3 +70,4 @@ export {
   calendarShiftPeriod,
   type CalendarPeriodView,
 } from '../../calendar/period-views.js';
+export * from '../../calendar/resources.js';
