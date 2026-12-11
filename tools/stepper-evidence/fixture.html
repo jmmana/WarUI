@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>WarStepper evidence fixture</title></head>
+<body><main><h1>Checkout</h1><war-stepper label="Checkout"></war-stepper></main>
+<script type="module">
+import '../../packages/components/src/components/stepper/war-stepper.ts';
+const stepper = document.querySelector('war-stepper');
+stepper.steps = [
+  { id: 'cart', label: 'Cart', content: 'Cart contents' },
+  { id: 'address', label: 'Address', content: 'Shipping address' },
+  { id: 'review', label: 'Review', content: 'Review order' },
+];
+await stepper.updateComplete;
+</script></body></html>
