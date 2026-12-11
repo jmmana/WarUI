@@ -137,6 +137,8 @@ type NativeElement = HTMLElement & {
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
@@ -332,6 +334,7 @@ type NativeElement = HTMLElement & {
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
@@ -542,6 +545,12 @@ export const WarSelect = defineComponent({
       >,
     },
     disableShortcuts: { type: Boolean, default: undefined },
+    keyBindings: {
+      type: null as unknown as PropType<Partial<Record<string, string>>>,
+    },
+    platform: {
+      type: null as unknown as PropType<'auto' | 'mac' | 'windows' | 'linux'>,
+    },
     actionItems: {
       type: null as unknown as PropType<readonly WarSelectActionItem[]>,
     },
@@ -944,6 +953,7 @@ export const WarSelect = defineComponent({
     collation: {
       type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
     },
+    selectOn: { type: null as unknown as PropType<'click' | 'pointerup'> },
     density: {
       type: null as unknown as PropType<'default' | 'compact' | 'comfortable'>,
     },
@@ -1295,6 +1305,9 @@ export const WarSelect = defineComponent({
           node.actionShortcuts = props.actionShortcuts;
         if (props.disableShortcuts !== undefined)
           node.disableShortcuts = props.disableShortcuts;
+        if (props.keyBindings !== undefined)
+          node.keyBindings = props.keyBindings;
+        if (props.platform !== undefined) node.platform = props.platform;
         if (props.actionItems !== undefined)
           node.actionItems = props.actionItems;
         if (props.source !== undefined) node.source = props.source;
@@ -1573,6 +1586,7 @@ export const WarSelect = defineComponent({
           node.renderEmpty = props.renderEmpty;
         if (props.sort !== undefined) node.sort = props.sort;
         if (props.collation !== undefined) node.collation = props.collation;
+        if (props.selectOn !== undefined) node.selectOn = props.selectOn;
         if (props.density !== undefined) node.density = props.density;
         if (props.mobileMode !== undefined) node.mobileMode = props.mobileMode;
         if (props.mobileBreakpoint !== undefined)

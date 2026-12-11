@@ -124,6 +124,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? PendingDismiss { get; set; }
     [Parameter] public JsonElement? ActionShortcuts { get; set; }
     [Parameter] public bool? DisableShortcuts { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public string? Platform { get; set; }
     [Parameter] public JsonElement? ActionItems { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? MapOrder { get; set; }
@@ -296,6 +298,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? RenderEmpty { get; set; }
     [Parameter] public string? Sort { get; set; }
     [Parameter] public JsonElement? Collation { get; set; }
+    [Parameter] public string? SelectOn { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
@@ -431,6 +434,7 @@ public partial class WarSelect : IAsyncDisposable
         ["show-pending-changes"] = ShowPendingChanges,
         ["pending-dismiss"] = PendingDismiss,
         ["disable-shortcuts"] = DisableShortcuts,
+        ["platform"] = Platform,
         ["map-value-mode"] = MapValueMode,
         ["value-coercion"] = ValueCoercion,
         ["orphan-policy"] = OrphanPolicy,
@@ -539,6 +543,7 @@ public partial class WarSelect : IAsyncDisposable
         ["overscan"] = Overscan,
         ["check-indicator"] = CheckIndicator,
         ["sort"] = Sort,
+        ["select-on"] = SelectOn,
         ["density"] = Density,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
@@ -713,6 +718,8 @@ public partial class WarSelect : IAsyncDisposable
             ["pendingDismiss"] = PendingDismiss,
             ["actionShortcuts"] = ActionShortcuts,
             ["disableShortcuts"] = DisableShortcuts,
+            ["keyBindings"] = KeyBindings,
+            ["platform"] = Platform,
             ["actionItems"] = ActionItems,
             ["source"] = Source,
             ["mapOrder"] = MapOrder,
@@ -885,6 +892,7 @@ public partial class WarSelect : IAsyncDisposable
             ["renderEmpty"] = RenderEmpty,
             ["sort"] = Sort,
             ["collation"] = Collation,
+            ["selectOn"] = SelectOn,
             ["density"] = Density,
             ["mobileMode"] = MobileMode,
             ["mobileBreakpoint"] = MobileBreakpoint,

@@ -140,6 +140,8 @@ type NativeElement = HTMLElement & {
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
@@ -335,6 +337,7 @@ type NativeElement = HTMLElement & {
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
@@ -439,6 +442,8 @@ export interface WarSelectProps extends Omit<
   | 'pendingDismiss'
   | 'actionShortcuts'
   | 'disableShortcuts'
+  | 'keyBindings'
+  | 'platform'
   | 'actionItems'
   | 'source'
   | 'mapOrder'
@@ -611,6 +616,7 @@ export interface WarSelectProps extends Omit<
   | 'renderEmpty'
   | 'sort'
   | 'collation'
+  | 'selectOn'
   | 'density'
   | 'mobileMode'
   | 'mobileBreakpoint'
@@ -779,6 +785,8 @@ export interface WarSelectProps extends Omit<
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
@@ -974,6 +982,7 @@ export interface WarSelectProps extends Omit<
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
@@ -1215,6 +1224,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       pendingDismiss,
       actionShortcuts,
       disableShortcuts,
+      keyBindings,
+      platform,
       actionItems,
       source,
       mapOrder,
@@ -1387,6 +1398,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       renderEmpty,
       sort,
       collation,
+      selectOn,
       density,
       mobileMode,
       mobileBreakpoint,
@@ -1587,6 +1599,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (actionShortcuts !== undefined) node.actionShortcuts = actionShortcuts;
       if (disableShortcuts !== undefined)
         node.disableShortcuts = disableShortcuts;
+      if (keyBindings !== undefined) node.keyBindings = keyBindings;
+      if (platform !== undefined) node.platform = platform;
       if (actionItems !== undefined) node.actionItems = actionItems;
       if (source !== undefined) node.source = source;
       if (mapOrder !== undefined) node.mapOrder = mapOrder;
@@ -1789,6 +1803,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (renderEmpty !== undefined) node.renderEmpty = renderEmpty;
       if (sort !== undefined) node.sort = sort;
       if (collation !== undefined) node.collation = collation;
+      if (selectOn !== undefined) node.selectOn = selectOn;
       if (density !== undefined) node.density = density;
       if (mobileMode !== undefined) node.mobileMode = mobileMode;
       if (mobileBreakpoint !== undefined)

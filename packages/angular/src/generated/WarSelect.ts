@@ -142,6 +142,8 @@ type NativeElement = HTMLElement & {
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
@@ -337,6 +339,7 @@ type NativeElement = HTMLElement & {
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
@@ -543,6 +546,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly actionShortcuts =
     input<Partial<Record<WarSelectActionName, string>>>();
   readonly disableShortcuts = input<boolean>();
+  readonly keyBindings = input<Partial<Record<string, string>>>();
+  readonly platform = input<'auto' | 'mac' | 'windows' | 'linux'>();
   readonly actionItems = input<readonly WarSelectActionItem[]>();
   readonly source = input<WarSelectSource | undefined>();
   readonly mapOrder = input<WarSelectMapOrder | undefined>();
@@ -781,6 +786,7 @@ export class WarSelect implements ControlValueAccessor {
   readonly renderEmpty = input<((query: string) => unknown) | undefined>();
   readonly sort = input<'none' | 'asc' | 'desc'>();
   readonly collation = input<Intl.CollatorOptions | undefined>();
+  readonly selectOn = input<'click' | 'pointerup'>();
   readonly density = input<'default' | 'compact' | 'comfortable'>();
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
@@ -1120,6 +1126,10 @@ export class WarSelect implements ControlValueAccessor {
       const disableShortcuts = this.disableShortcuts();
       if (disableShortcuts !== undefined)
         control.disableShortcuts = disableShortcuts;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const platform = this.platform();
+      if (platform !== undefined) control.platform = platform;
       const actionItems = this.actionItems();
       if (actionItems !== undefined) control.actionItems = actionItems;
       const source = this.source();
@@ -1503,6 +1513,8 @@ export class WarSelect implements ControlValueAccessor {
       if (sort !== undefined) control.sort = sort;
       const collation = this.collation();
       if (collation !== undefined) control.collation = collation;
+      const selectOn = this.selectOn();
+      if (selectOn !== undefined) control.selectOn = selectOn;
       const density = this.density();
       if (density !== undefined) control.density = density;
       const mobileMode = this.mobileMode();

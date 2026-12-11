@@ -129,7 +129,17 @@ export abstract class SelectRender extends SelectInput {
       data-action=${item.action ?? nothing}
       @pointermove=${() => !item.disabled && (this.active = index)}
       @mousedown=${(event: Event) => event.preventDefault()}
-      @click=${(event: MouseEvent) => this.choose(index, 'pointer', event)}
+      @pointerdown=${() => (this.pressed = index)}
+      @pointerup=${(event: MouseEvent) => {
+        const down = this.pressed;
+        this.pressed = -1;
+        if (this.selectOn === 'pointerup' && down === index)
+          this.choose(index, 'pointer', event);
+      }}
+      @click=${(event: MouseEvent) => {
+        if (this.selectOn === 'pointerup' && event.detail > 0) return;
+        this.choose(index, 'pointer', event);
+      }}
     >
       ${
         check && item.value !== CREATE && !item.action

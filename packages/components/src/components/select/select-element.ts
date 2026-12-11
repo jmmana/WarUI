@@ -151,6 +151,7 @@ export abstract class SelectElement extends WarElement {
     sort: {},
     collation: { attribute: false },
     density: { reflect: true },
+    selectOn: { attribute: 'select-on' },
     mobileMode: { attribute: 'mobile-mode' },
     mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
     scrollBehavior: { attribute: 'scroll-behavior' },
@@ -356,6 +357,10 @@ export abstract class SelectElement extends WarElement {
   declare renderEmpty: ((query: string) => unknown) | undefined;
   declare sort: 'none' | 'asc' | 'desc';
   declare collation: Intl.CollatorOptions | undefined;
+  /** `pointerup` picks on release over the pressed option; dragging away cancels. */
+  declare selectOn: 'click' | 'pointerup';
+  /** Option under the pointer press, or -1. */
+  protected pressed = -1;
   declare density: 'default' | 'compact' | 'comfortable';
   /** Presentation on viewports narrower than `mobileBreakpoint`. */
   declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen';
@@ -537,6 +542,7 @@ export abstract class SelectElement extends WarElement {
       checkIndicator: false,
       sort: 'none',
       density: 'default',
+      selectOn: 'click',
       mobileMode: 'dropdown',
       mobileBreakpoint: 640,
       scrollBehavior: 'reposition',
