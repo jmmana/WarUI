@@ -4,6 +4,7 @@ import type {
   DiagramAnimationConfig,
   DiagramConnector,
   DiagramEdgeFields,
+  DiagramLayer,
   DiagramLayoutOptions,
   DiagramMessages,
   DiagramModel,
@@ -34,6 +35,15 @@ type NativeElement = HTMLElement & {
   selectionAnnouncement?: string;
   pointerBubbling?: boolean;
   readOnly?: boolean;
+  activeLayer?: string;
+  nudgeStep?: number;
+  soloLayer?: string | undefined;
+  lockIndicators?: boolean;
+  editPolicy?:
+    ((request: { action: string; id: string }) => boolean) | undefined;
+  dragAxis?: 'both' | 'x' | 'y';
+  selectableTypes?: readonly string[] | undefined;
+  connectorLayer?: 'below' | 'above';
   readOnlyExceptions?: { actions?: string[]; layers?: string[] };
   strictLock?: boolean;
   tooltipEnabled?: boolean;
@@ -150,6 +160,7 @@ type NativeElement = HTMLElement & {
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  layers?: readonly DiagramLayer[];
 };
 
 export interface WarDiagramProps extends Omit<
@@ -162,6 +173,14 @@ export interface WarDiagramProps extends Omit<
   | 'selectionAnnouncement'
   | 'pointerBubbling'
   | 'readOnly'
+  | 'activeLayer'
+  | 'nudgeStep'
+  | 'soloLayer'
+  | 'lockIndicators'
+  | 'editPolicy'
+  | 'dragAxis'
+  | 'selectableTypes'
+  | 'connectorLayer'
   | 'readOnlyExceptions'
   | 'strictLock'
   | 'tooltipEnabled'
@@ -262,6 +281,7 @@ export interface WarDiagramProps extends Omit<
   | 'options'
   | 'nodes'
   | 'connectors'
+  | 'layers'
   | 'onViewportChange'
   | 'onSelectionChange'
   | 'onConnectorClick'
@@ -285,6 +305,15 @@ export interface WarDiagramProps extends Omit<
   selectionAnnouncement?: string;
   pointerBubbling?: boolean;
   readOnly?: boolean;
+  activeLayer?: string;
+  nudgeStep?: number;
+  soloLayer?: string | undefined;
+  lockIndicators?: boolean;
+  editPolicy?:
+    ((request: { action: string; id: string }) => boolean) | undefined;
+  dragAxis?: 'both' | 'x' | 'y';
+  selectableTypes?: readonly string[] | undefined;
+  connectorLayer?: 'below' | 'above';
   readOnlyExceptions?: { actions?: string[]; layers?: string[] };
   strictLock?: boolean;
   tooltipEnabled?: boolean;
@@ -401,6 +430,7 @@ export interface WarDiagramProps extends Omit<
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  layers?: readonly DiagramLayer[];
   onViewportChange?: (
     event: CustomEvent<{
       previous: DiagramViewportState;
@@ -479,6 +509,14 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       selectionAnnouncement,
       pointerBubbling,
       readOnly,
+      activeLayer,
+      nudgeStep,
+      soloLayer,
+      lockIndicators,
+      editPolicy,
+      dragAxis,
+      selectableTypes,
+      connectorLayer,
       readOnlyExceptions,
       strictLock,
       tooltipEnabled,
@@ -579,6 +617,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       options,
       nodes,
       connectors,
+      layers,
       onViewportChange,
       onSelectionChange,
       onConnectorClick,
@@ -613,6 +652,14 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.selectionAnnouncement = selectionAnnouncement;
       if (pointerBubbling !== undefined) node.pointerBubbling = pointerBubbling;
       if (readOnly !== undefined) node.readOnly = readOnly;
+      if (activeLayer !== undefined) node.activeLayer = activeLayer;
+      if (nudgeStep !== undefined) node.nudgeStep = nudgeStep;
+      if (soloLayer !== undefined) node.soloLayer = soloLayer;
+      if (lockIndicators !== undefined) node.lockIndicators = lockIndicators;
+      if (editPolicy !== undefined) node.editPolicy = editPolicy;
+      if (dragAxis !== undefined) node.dragAxis = dragAxis;
+      if (selectableTypes !== undefined) node.selectableTypes = selectableTypes;
+      if (connectorLayer !== undefined) node.connectorLayer = connectorLayer;
       if (readOnlyExceptions !== undefined)
         node.readOnlyExceptions = readOnlyExceptions;
       if (strictLock !== undefined) node.strictLock = strictLock;
@@ -748,6 +795,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (options !== undefined) node.options = options;
       if (nodes !== undefined) node.nodes = nodes;
       if (connectors !== undefined) node.connectors = connectors;
+      if (layers !== undefined) node.layers = layers;
       const handleonViewportChange = (event: Event) => {
         onViewportChange?.(
           event as CustomEvent<{
