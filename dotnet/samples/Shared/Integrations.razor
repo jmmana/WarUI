@@ -84,6 +84,11 @@
         <output aria-label="Split button model">@(splitOpen == true ? "open" : "closed") @saved</output>
     </section>
 
+    <section aria-label="Image comparer">
+        <WarImageComparer Label="Before and after" BeforeSrc="@ComparerBefore" AfterSrc="@ComparerAfter" OnChange="ComparerChanged" />
+        <output aria-label="Image comparer model">@comparerMoves</output>
+    </section>
+
     <section aria-label="Image viewer">
         <WarImageViewer Label="Photos" Items="ViewerPhotos" OnChange="ViewerChanged" />
         <output aria-label="Image viewer model">@viewerMoves</output>
@@ -104,6 +109,10 @@
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
     private static string Show(JsonElement? value) => value?.GetRawText() ?? "";
 
+    private const string ComparerBefore = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='120'><rect width='200' height='120' fill='%232a9d8f'/></svg>";
+    private const string ComparerAfter = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='120'><rect width='200' height='120' fill='%23e76f51'/></svg>";
+    private int comparerMoves;
+    private void ComparerChanged(JsonElement detail) => comparerMoves++;
     private static readonly JsonElement ViewerPhotos = Json(new[]
     {
         new { src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='120'><rect width='200' height='120' fill='%232a9d8f'/></svg>", alt = "Teal" },
