@@ -86,6 +86,9 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public bool? Collate { get; set; }
+    [Parameter] public JsonElement? CollatorOptions { get; set; }
+    [Parameter] public string? DisplayNamesType { get; set; }
     [Parameter] public string? FieldDensity { get; set; }
     [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public JsonElement? GetOptionClass { get; set; }
@@ -330,6 +333,8 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
         ["multiple"] = Multiple,
+        ["collate"] = Collate,
+        ["display-names-type"] = DisplayNamesType,
         ["field-density"] = FieldDensity,
         ["field-variant"] = FieldVariant,
         ["field-size"] = FieldSize,
@@ -535,6 +540,9 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
             ["multiple"] = Multiple,
+            ["collate"] = Collate,
+            ["collatorOptions"] = CollatorOptions,
+            ["displayNamesType"] = DisplayNamesType,
             ["fieldDensity"] = FieldDensity,
             ["classNames"] = ClassNames,
             ["getOptionClass"] = GetOptionClass,

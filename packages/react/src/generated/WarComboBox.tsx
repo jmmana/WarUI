@@ -201,6 +201,9 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   getOptionClass?:
     | ((
@@ -589,6 +592,9 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'collate'
+  | 'collatorOptions'
+  | 'displayNamesType'
   | 'fieldDensity'
   | 'getOptionClass'
   | 'fieldVariant'
@@ -969,6 +975,9 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   getOptionClass?:
     | ((
@@ -1392,6 +1401,9 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      collate,
+      collatorOptions,
+      displayNamesType,
       fieldDensity,
       getOptionClass,
       fieldVariant,
@@ -1783,6 +1795,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (collate !== undefined) node.collate = collate;
+      if (collatorOptions !== undefined) node.collatorOptions = collatorOptions;
+      if (displayNamesType !== undefined)
+        node.displayNamesType = displayNamesType;
       if (fieldDensity !== undefined) node.fieldDensity = fieldDensity;
       if (getOptionClass !== undefined) node.getOptionClass = getOptionClass;
       if (fieldVariant !== undefined) node.fieldVariant = fieldVariant;

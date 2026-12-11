@@ -86,6 +86,9 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   classNames?:
     | Partial<
@@ -451,6 +454,11 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
   readonly multiple = input<boolean>();
+  readonly collate = input<boolean>();
+  readonly collatorOptions = input<Intl.CollatorOptions | undefined>();
+  readonly displayNamesType = input<
+    'region' | 'language' | 'currency' | 'script' | undefined
+  >();
   readonly fieldDensity = input<'compact' | 'comfortable' | 'spacious'>();
   readonly classNames = input<
     | Partial<
@@ -895,6 +903,14 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
       const multiple = this.multiple();
       if (multiple !== undefined) control.multiple = multiple;
+      const collate = this.collate();
+      if (collate !== undefined) control.collate = collate;
+      const collatorOptions = this.collatorOptions();
+      if (collatorOptions !== undefined)
+        control.collatorOptions = collatorOptions;
+      const displayNamesType = this.displayNamesType();
+      if (displayNamesType !== undefined)
+        control.displayNamesType = displayNamesType;
       const fieldDensity = this.fieldDensity();
       if (fieldDensity !== undefined) control.fieldDensity = fieldDensity;
       const classNames = this.classNames();

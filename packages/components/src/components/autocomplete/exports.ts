@@ -73,3 +73,18 @@ export {
   type AutoCompleteValidationError,
   type AutoCompleteValidator,
 } from './autocomplete-validation.js';
+export {
+  autoCompleteCollate,
+  autoCompleteCountMessage,
+  autoCompleteDetectDir,
+  autoCompleteDisplayName,
+  autoCompleteFold,
+  autoCompleteFormatters,
+  autoCompleteMatchesWordStart,
+  autoCompleteSafeLocale,
+  autoCompleteSnapRange,
+  autoCompleteStrings,
+  autoCompleteWordStarts,
+  type AutoCompleteNormalizeForm,
+  type AutoCompleteStrings,
+} from './autocomplete-i18n.js';

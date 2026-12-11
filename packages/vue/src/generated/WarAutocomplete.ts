@@ -81,6 +81,9 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   classNames?:
     | Partial<
@@ -481,6 +484,15 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    collate: { type: Boolean, default: undefined },
+    collatorOptions: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    displayNamesType: {
+      type: null as unknown as PropType<
+        'region' | 'language' | 'currency' | 'script' | undefined
+      >,
+    },
     fieldDensity: {
       type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
     },
@@ -1058,6 +1070,11 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.collate !== undefined) node.collate = props.collate;
+        if (props.collatorOptions !== undefined)
+          node.collatorOptions = props.collatorOptions;
+        if (props.displayNamesType !== undefined)
+          node.displayNamesType = props.displayNamesType;
         if (props.fieldDensity !== undefined)
           node.fieldDensity = props.fieldDensity;
         if (props.classNames !== undefined) node.classNames = props.classNames;

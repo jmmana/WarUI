@@ -48,6 +48,12 @@ import {
   type AutoCompleteValidator,
 } from './autocomplete-validation.js';
 import {
+  autoCompleteDisplayName,
+  autoCompleteMatchesWordStart,
+  autoCompleteSafeLocale,
+  autoCompleteStrings,
+} from './autocomplete-i18n.js';
+import {
   autoCompletePosition,
   type AutoCompletePlacement,
 } from './autocomplete-position.js';
@@ -202,6 +208,9 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    collate: { type: Boolean },
+    collatorOptions: { attribute: false },
+    displayNamesType: { attribute: 'display-names-type' },
     fieldDensity: { attribute: 'field-density', reflect: true },
     classNames: { attribute: false },
     getOptionClass: { attribute: false },
@@ -929,6 +938,13 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Sort the suggestions with `Intl.Collator` of the active `locale`. */
+  declare collate: boolean;
+  declare collatorOptions: Intl.CollatorOptions | undefined;
+  /** Group headers are codes: show their `Intl.DisplayNames` of this type. */
+  declare displayNamesType:
+    'region' | 'language' | 'currency' | 'script' | undefined;
+  private appliedLocale: string | undefined;
   /** `compact`, `comfortable` or `spacious`: scales height, padding and gaps together. */
   declare fieldDensity: 'compact' | 'comfortable' | 'spacious';
   /** Extra class names per part: `root`, `input`, `listbox`, `option`, `clear`, `toggle`. */
@@ -1332,6 +1348,7 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.collate = false;
     this.fieldDensity = 'comfortable';
     this.fieldVariant = 'outlined';
     this.fieldSize = 'md';
@@ -1894,6 +1911,12 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected renderGroupHeader(header: GroupHeaderRow): unknown {
+    if (this.displayNamesType && !this.groupHeaderTemplate)
+      return autoCompleteDisplayName(
+        header.label,
+        this.displayNamesType,
+        this.locale,
+      );
     if (this.groupHeaderTemplate)
       return this.groupHeaderTemplate({
         key: header.key,
@@ -1906,6 +1929,7 @@ export class WarAutocomplete extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('preset')) this.applyPreset();
+    if (changed.has('locale') && this.locale) this.applyLocaleStrings();
     if (
       changed.has('dataSource') ||
       changed.has('debounce') ||
@@ -2951,6 +2975,19 @@ export class WarAutocomplete extends WarElement {
   protected filterOptions(query: string): readonly OptionItem<unknown>[] {
     const mode = this.filterSide ?? (this.source ? 'server' : 'client');
     if (mode === 'server') return this.optionModel.options;
+    if (
+      this.matchMode === ('wordStart' as 'contains') &&
+      !this.filterPredicate &&
+      !this.filterFn
+    ) {
+      const all = this.optionModel.options.filter(
+        (o) =>
+          query.trim() === '' ||
+          autoCompleteMatchesWordStart(o.label, query, this.locale),
+      );
+      this.totalMatches = all.length;
+      return this.collated(all);
+    }
     if (this.filterPredicate) {
       const fn = this.filterPredicate;
       const all = this.optionModel.options.filter((o) => {
@@ -2993,7 +3030,18 @@ export class WarAutocomplete extends WarElement {
     for (const hit of hits)
       if (labelField >= 0 && hit.field === labelField && hit.ranges.length > 0)
         this.matchRanges.set(hit.option.id, hit.ranges);
-    return hits.map((h) => h.option);
+    return this.collated(hits.map((h) => h.option));
+  }
+
+  private collated(
+    options: readonly OptionItem<unknown>[],
+  ): readonly OptionItem<unknown>[] {
+    if (!this.collate) return options;
+    const collator = new Intl.Collator(
+      autoCompleteSafeLocale(this.locale),
+      this.collatorOptions,
+    );
+    return [...options].sort((a, b) => collator.compare(a.label, b.label));
   }
 
   /** Extra controls after the clear button. */
@@ -3218,6 +3266,19 @@ export class WarAutocomplete extends WarElement {
     const added = this.tokenize(text);
     this.emit('paste-tokens', { text, added });
   };
+
+  /** Swaps the default texts for the locale's; texts you set yourself are kept. */
+  private applyLocaleStrings(): void {
+    const from = autoCompleteStrings(this.appliedLocale);
+    const to = autoCompleteStrings(autoCompleteSafeLocale(this.locale));
+    const swap = (current: string, a: string, b: string): string =>
+      current === a ? b : current;
+    this.noResultsText = swap(this.noResultsText, from.noResults, to.noResults);
+    this.loadingText = swap(this.loadingText, from.loading, to.loading);
+    this.errorText = swap(this.errorText, from.error, to.error);
+    this.retryText = swap(this.retryText, from.retry, to.retry);
+    this.appliedLocale = this.locale;
+  }
 
   private applyPreset(): void {
     if (!this.preset) return;

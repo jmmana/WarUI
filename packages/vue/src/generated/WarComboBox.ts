@@ -198,6 +198,9 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   getOptionClass?:
     | ((
@@ -788,6 +791,15 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    collate: { type: Boolean, default: undefined },
+    collatorOptions: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    displayNamesType: {
+      type: null as unknown as PropType<
+        'region' | 'language' | 'currency' | 'script' | undefined
+      >,
+    },
     fieldDensity: {
       type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
     },
@@ -1498,6 +1510,11 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.collate !== undefined) node.collate = props.collate;
+        if (props.collatorOptions !== undefined)
+          node.collatorOptions = props.collatorOptions;
+        if (props.displayNamesType !== undefined)
+          node.displayNamesType = props.displayNamesType;
         if (props.fieldDensity !== undefined)
           node.fieldDensity = props.fieldDensity;
         if (props.getOptionClass !== undefined)

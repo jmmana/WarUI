@@ -203,6 +203,9 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   getOptionClass?:
     | ((
@@ -694,6 +697,11 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly collate = input<boolean>();
+  readonly collatorOptions = input<Intl.CollatorOptions | undefined>();
+  readonly displayNamesType = input<
+    'region' | 'language' | 'currency' | 'script' | undefined
+  >();
   readonly fieldDensity = input<'compact' | 'comfortable' | 'spacious'>();
   readonly getOptionClass = input<
     | ((
@@ -1328,6 +1336,14 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const collate = this.collate();
+      if (collate !== undefined) control.collate = collate;
+      const collatorOptions = this.collatorOptions();
+      if (collatorOptions !== undefined)
+        control.collatorOptions = collatorOptions;
+      const displayNamesType = this.displayNamesType();
+      if (displayNamesType !== undefined)
+        control.displayNamesType = displayNamesType;
       const fieldDensity = this.fieldDensity();
       if (fieldDensity !== undefined) control.fieldDensity = fieldDensity;
       const getOptionClass = this.getOptionClass();

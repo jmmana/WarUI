@@ -192,6 +192,9 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public bool? Collate { get; set; }
+    [Parameter] public JsonElement? CollatorOptions { get; set; }
+    [Parameter] public string? DisplayNamesType { get; set; }
     [Parameter] public string? FieldDensity { get; set; }
     [Parameter] public JsonElement? GetOptionClass { get; set; }
     [Parameter] public string? FieldVariant { get; set; }
@@ -503,6 +506,8 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["collate"] = Collate,
+        ["display-names-type"] = DisplayNamesType,
         ["field-density"] = FieldDensity,
         ["field-variant"] = FieldVariant,
         ["field-size"] = FieldSize,
@@ -809,6 +814,9 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["collate"] = Collate,
+            ["collatorOptions"] = CollatorOptions,
+            ["displayNamesType"] = DisplayNamesType,
             ["fieldDensity"] = FieldDensity,
             ["getOptionClass"] = GetOptionClass,
             ["fieldVariant"] = FieldVariant,

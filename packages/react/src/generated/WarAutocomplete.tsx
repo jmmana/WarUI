@@ -83,6 +83,9 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   classNames?:
     | Partial<
@@ -396,6 +399,9 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'collate'
+  | 'collatorOptions'
+  | 'displayNamesType'
   | 'fieldDensity'
   | 'classNames'
   | 'getOptionClass'
@@ -664,6 +670,9 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  collate?: boolean;
+  collatorOptions?: Intl.CollatorOptions | undefined;
+  displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
   fieldDensity?: 'compact' | 'comfortable' | 'spacious';
   classNames?:
     | Partial<
@@ -989,6 +998,9 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      collate,
+      collatorOptions,
+      displayNamesType,
       fieldDensity,
       classNames,
       getOptionClass,
@@ -1272,6 +1284,10 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (collate !== undefined) node.collate = collate;
+      if (collatorOptions !== undefined) node.collatorOptions = collatorOptions;
+      if (displayNamesType !== undefined)
+        node.displayNamesType = displayNamesType;
       if (fieldDensity !== undefined) node.fieldDensity = fieldDensity;
       if (classNames !== undefined) node.classNames = classNames;
       if (getOptionClass !== undefined) node.getOptionClass = getOptionClass;
