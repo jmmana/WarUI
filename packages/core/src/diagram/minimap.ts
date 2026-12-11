@@ -108,7 +108,13 @@ export function diagramMinimapStyle(
     return { kind: 'shape', shape: node.shape ?? 'rect', token: 'default' };
   if (mode === 'simple')
     return { kind: 'box', shape: 'rect', token: 'default' };
-  const v = String(node.data?.[field] ?? '');
+  const raw = node.data?.[field];
+  const v =
+    typeof raw === 'string' ||
+    typeof raw === 'number' ||
+    typeof raw === 'boolean'
+      ? String(raw)
+      : '';
   return { kind: 'box', shape: 'rect', token: palette[v] ?? 'default' };
 }
 /** F08 throttle and cache key for snapshots. */
@@ -239,7 +245,13 @@ export function diagramSearchAdvanced(
         !(i.text ?? '').toLowerCase().includes(q.text.toLowerCase())
       )
         return false;
-      if (q.field && String(i.data?.[q.field.name] ?? '') !== q.field.value)
+      if (
+        q.field &&
+        String(
+          (i.data?.[q.field.name] as string | number | boolean | undefined) ??
+            '',
+        ) !== q.field.value
+      )
         return false;
       if (re && !re.test(i.text ?? '')) return false;
       return !q.predicate || q.predicate(i);
