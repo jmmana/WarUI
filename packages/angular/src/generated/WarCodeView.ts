@@ -16,11 +16,17 @@ import type {
   TokenOverlay,
   WarCodeViewAction,
   WarCodeViewAnnotation,
+  WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewEmbeddedRule,
+  WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
+  WarCodeViewInlayHint,
   WarCodeViewLineMarks,
+  WarCodeViewLineWidget,
   WarCodeViewValidator,
+  WarCodeViewWorkerLike,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -70,10 +76,42 @@ type NativeElement = HTMLElement & {
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
+  reading?: string;
+  bracketColors?: boolean;
+  showWhitespace?: boolean;
+  streamingCaret?: boolean;
+  motion?: string;
+  lineSelect?: boolean;
+  inspect?: boolean;
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -162,10 +200,45 @@ export class WarCodeView {
   readonly searchTerms = input<readonly string[]>();
   readonly highlightTerm = input<string>();
   readonly annotations = input<readonly WarCodeViewAnnotation[]>();
+  readonly lineWidgets = input<readonly WarCodeViewLineWidget[]>();
+  readonly inlayHints = input<readonly WarCodeViewInlayHint[]>();
+  readonly showInlayHints = input<boolean>();
+  readonly announceInlayHints = input<boolean>();
+  readonly occurrenceHighlight = input<boolean>();
+  readonly callouts = input<readonly WarCodeViewCallout[]>();
+  readonly embeddedLanguages = input<readonly WarCodeViewEmbeddedRule[]>();
+  readonly embeddedSql = input<boolean>();
+  readonly stripPrompts = input<boolean>();
+  readonly worker = input<'off' | 'auto' | 'on'>();
+  readonly workerUrl = input<string>();
+  readonly workerThreshold = input<number>();
+  readonly workerFactory = input<
+    ((url: string) => WarCodeViewWorkerLike) | undefined
+  >();
+  readonly elideAt = input<number>();
+  readonly folding = input<'' | 'statement' | 'block' | 'indent'>();
+  readonly jsonPath = input<boolean>();
+  readonly jsonPathSyntax = input<'jsonpath' | 'js'>();
+  readonly lineAnchorPrefix = input<string>();
+  readonly gutterMarkers = input<readonly WarCodeViewGutterMarker[]>();
+  readonly expandable = input<boolean>();
+  readonly minSeverity = input<'' | 'error' | 'warning' | 'info'>();
+  readonly diagnosticActions = input<
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined
+  >();
+  readonly reading = input<string>();
+  readonly bracketColors = input<boolean>();
+  readonly showWhitespace = input<boolean>();
+  readonly streamingCaret = input<boolean>();
+  readonly motion = input<string>();
+  readonly lineSelect = input<boolean>();
+  readonly inspect = input<boolean>();
   readonly hoverProvider = input<WarCodeViewHoverProvider | undefined>();
   readonly compareTo = input<string | null | undefined>();
   readonly diffLayout = input<'inline' | 'split'>();
   readonly diffIgnore = input<string>();
+  readonly diffContext = input<number>();
+  readonly formatDiff = input<boolean>();
   readonly theme = input<string>();
   readonly density = input<string>();
   readonly variant = input<string>();
@@ -283,6 +356,70 @@ export class WarCodeView {
       if (highlightTerm !== undefined) control.highlightTerm = highlightTerm;
       const annotations = this.annotations();
       if (annotations !== undefined) control.annotations = annotations;
+      const lineWidgets = this.lineWidgets();
+      if (lineWidgets !== undefined) control.lineWidgets = lineWidgets;
+      const inlayHints = this.inlayHints();
+      if (inlayHints !== undefined) control.inlayHints = inlayHints;
+      const showInlayHints = this.showInlayHints();
+      if (showInlayHints !== undefined) control.showInlayHints = showInlayHints;
+      const announceInlayHints = this.announceInlayHints();
+      if (announceInlayHints !== undefined)
+        control.announceInlayHints = announceInlayHints;
+      const occurrenceHighlight = this.occurrenceHighlight();
+      if (occurrenceHighlight !== undefined)
+        control.occurrenceHighlight = occurrenceHighlight;
+      const callouts = this.callouts();
+      if (callouts !== undefined) control.callouts = callouts;
+      const embeddedLanguages = this.embeddedLanguages();
+      if (embeddedLanguages !== undefined)
+        control.embeddedLanguages = embeddedLanguages;
+      const embeddedSql = this.embeddedSql();
+      if (embeddedSql !== undefined) control.embeddedSql = embeddedSql;
+      const stripPrompts = this.stripPrompts();
+      if (stripPrompts !== undefined) control.stripPrompts = stripPrompts;
+      const worker = this.worker();
+      if (worker !== undefined) control.worker = worker;
+      const workerUrl = this.workerUrl();
+      if (workerUrl !== undefined) control.workerUrl = workerUrl;
+      const workerThreshold = this.workerThreshold();
+      if (workerThreshold !== undefined)
+        control.workerThreshold = workerThreshold;
+      const workerFactory = this.workerFactory();
+      if (workerFactory !== undefined) control.workerFactory = workerFactory;
+      const elideAt = this.elideAt();
+      if (elideAt !== undefined) control.elideAt = elideAt;
+      const folding = this.folding();
+      if (folding !== undefined) control.folding = folding;
+      const jsonPath = this.jsonPath();
+      if (jsonPath !== undefined) control.jsonPath = jsonPath;
+      const jsonPathSyntax = this.jsonPathSyntax();
+      if (jsonPathSyntax !== undefined) control.jsonPathSyntax = jsonPathSyntax;
+      const lineAnchorPrefix = this.lineAnchorPrefix();
+      if (lineAnchorPrefix !== undefined)
+        control.lineAnchorPrefix = lineAnchorPrefix;
+      const gutterMarkers = this.gutterMarkers();
+      if (gutterMarkers !== undefined) control.gutterMarkers = gutterMarkers;
+      const expandable = this.expandable();
+      if (expandable !== undefined) control.expandable = expandable;
+      const minSeverity = this.minSeverity();
+      if (minSeverity !== undefined) control.minSeverity = minSeverity;
+      const diagnosticActions = this.diagnosticActions();
+      if (diagnosticActions !== undefined)
+        control.diagnosticActions = diagnosticActions;
+      const reading = this.reading();
+      if (reading !== undefined) control.reading = reading;
+      const bracketColors = this.bracketColors();
+      if (bracketColors !== undefined) control.bracketColors = bracketColors;
+      const showWhitespace = this.showWhitespace();
+      if (showWhitespace !== undefined) control.showWhitespace = showWhitespace;
+      const streamingCaret = this.streamingCaret();
+      if (streamingCaret !== undefined) control.streamingCaret = streamingCaret;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const lineSelect = this.lineSelect();
+      if (lineSelect !== undefined) control.lineSelect = lineSelect;
+      const inspect = this.inspect();
+      if (inspect !== undefined) control.inspect = inspect;
       const hoverProvider = this.hoverProvider();
       if (hoverProvider !== undefined) control.hoverProvider = hoverProvider;
       const compareTo = this.compareTo();
@@ -291,6 +428,10 @@ export class WarCodeView {
       if (diffLayout !== undefined) control.diffLayout = diffLayout;
       const diffIgnore = this.diffIgnore();
       if (diffIgnore !== undefined) control.diffIgnore = diffIgnore;
+      const diffContext = this.diffContext();
+      if (diffContext !== undefined) control.diffContext = diffContext;
+      const formatDiff = this.formatDiff();
+      if (formatDiff !== undefined) control.formatDiff = formatDiff;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const density = this.density();

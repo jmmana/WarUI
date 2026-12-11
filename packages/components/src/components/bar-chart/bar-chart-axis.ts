@@ -24,26 +24,64 @@ export function responsiveAxis(
     );
 }
 
+/** Splits text into user-perceived characters, so a cut never breaks a cluster. */
+export function graphemes(text: string): string[] {
+  return typeof Intl.Segmenter === 'function'
+    ? [
+        ...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
+          text,
+        ),
+      ].map((part) => part.segment)
+    : [...text];
+}
+
+/** Cuts text to `limit` characters with an ellipsis at the logical end. */
+export function cutText(text: string, limit: number): string {
+  const parts = graphemes(text);
+  return parts.length > limit
+    ? `${parts.slice(0, Math.max(0, limit - 1)).join('')}…`
+    : text;
+}
+
+/** Word pieces of a long word without spaces (Thai, Chinese, Japanese) at dictionary boundaries. */
+function pieces(word: string): string[] {
+  if (typeof Intl.Segmenter !== 'function') return [word];
+  const found = [
+    ...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(word),
+  ].map((part) => part.segment);
+  return found.length > 1 ? found : [word];
+}
+
 /** Splits a label into lines of at most `chars` characters. */
 export function wrapLabel(text: string, chars: number, maxLines = 3): string[] {
   const lines: string[] = [];
+  const size = (value: string) => graphemes(value).length;
   for (const paragraph of text.split('\n')) {
     let line = '';
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+    const add = (word: string, glue: string) => {
       if (!line) line = word;
-      else if (line.length + word.length < chars) line += ` ${word}`;
+      else if (size(line) + size(word) < chars) line += glue + word;
       else {
         lines.push(line);
         line = word;
       }
+    };
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      // A word too long for a line breaks only at its own word boundaries.
+      if (size(word) > chars) {
+        const parts = pieces(word);
+        if (parts.length > 1) {
+          parts.forEach((part) => add(part, ''));
+          continue;
+        }
+      }
+      add(word, ' ');
     }
     lines.push(line);
   }
   const clipped = lines.slice(0, Math.max(1, maxLines));
   if (lines.length > clipped.length) clipped[clipped.length - 1] += '…';
-  return clipped.map((line) =>
-    line.length > chars ? `${line.slice(0, Math.max(0, chars - 1))}…` : line,
-  );
+  return clipped.map((line) => cutText(line, chars));
 }
 
 export interface AxisPlan {
@@ -59,18 +97,42 @@ export interface AxisPlan {
 }
 
 /** Decides how the labels are laid out for a band of `band` pixels. */
+/** Folds the grouped `labels` settings into the flat axis options. */
+export function labelOptions(
+  axis: WarBarChartCategoryAxis,
+): WarBarChartCategoryAxis {
+  const l = axis.labels;
+  if (!l) return axis;
+  const overlap =
+    l.strategies ??
+    (l.overflow === 'rotate'
+      ? ['rotate' as const]
+      : l.overflow === 'hide'
+        ? ['hide' as const]
+        : undefined);
+  return {
+    ...axis,
+    ...(overlap && { overlap }),
+    ...(l.overflow === 'wrap' && { wrap: true }),
+    ...(l.minGap !== undefined && { minGap: l.minGap }),
+    ...(l.maxWidth !== undefined && { maxWidth: l.maxWidth }),
+    ...(l.maxLines !== undefined && { maxLines: l.maxLines }),
+    ...(l.truncate === false && { maxWidth: undefined }),
+  };
+}
+
 export function planAxis(
   texts: readonly string[],
-  axis: WarBarChartCategoryAxis,
+  options: WarBarChartCategoryAxis,
   band: number,
   horizontal: boolean,
 ): AxisPlan {
+  const axis = labelOptions(options);
   const gap = axis.minGap ?? 4;
   const limit = axis.maxWidth
     ? Math.max(1, Math.floor(axis.maxWidth / CHAR))
     : Infinity;
-  const cut = (text: string) =>
-    text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+  const cut = (text: string) => cutText(text, limit);
   const room = Math.max(
     2,
     Math.floor((horizontal ? (axis.maxWidth ?? 120) : band - gap) / CHAR),
@@ -104,7 +166,7 @@ export function planAxis(
         }
       } else if (next === 'rotate') {
         if (band >= LINE + gap) {
-          rotation = -45;
+          rotation = -(options.labels?.maxRotation ?? 45);
           break;
         }
       } else {
@@ -113,6 +175,10 @@ export function planAxis(
         break;
       }
     }
+  }
+  if (options.labels?.stickyEdges) {
+    hidden.delete(0);
+    hidden.delete(texts.length - 1);
   }
   const tallest = Math.max(1, ...lines.map((l) => l.length));
   const height = rotation
@@ -322,8 +388,11 @@ export function renderCategoryAxis(c: AxisContext) {
               data-index=${i} tabindex=${tab} role=${role} x=${x} y=${y}
               transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}
               text-anchor=${anchor}
+              aria-label=${clipped ? full : nothing}
               dominant-baseline=${horizontal ? 'middle' : 'auto'}>${
-                clipped ? svg`<title>${full}</title>` : nothing
+                clipped && axis.labels?.tooltip !== false
+                  ? svg`<title>${full}</title>`
+                  : nothing
               }${content}</text>`
           : svg`<g class=${state} part="tick" data-category=${name}
               data-index=${i} tabindex=${tab} role=${role}
