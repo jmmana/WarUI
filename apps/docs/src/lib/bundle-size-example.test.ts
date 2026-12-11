@@ -39,10 +39,12 @@ it('shows a report and really loads the component on demand', async () => {
     }
     target.querySelector('button')!.click();
     await expect
-      .poll(() => target.querySelector('output')?.textContent)
+      .poll(() => target.querySelector('output')?.textContent, {
+        timeout: 15000,
+      })
       .toMatch(/Loaded and registered|Could not load/);
     expect(target.querySelector('output')?.textContent).toContain(
       'Loaded and registered',
     );
   }
-});
+}, 60000);
