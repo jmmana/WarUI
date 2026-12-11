@@ -257,7 +257,7 @@ export const megaTestUtils = {
     else if (action === 'toggle') menu.toggle(id);
     else menu.closePanel('api');
     await menu.updateComplete;
-    return menu.value as string;
+    return menu.value;
   },
   state(menu: WarMegaMenu): ReturnType<WarMegaMenu['getState']> {
     return menu.getState();

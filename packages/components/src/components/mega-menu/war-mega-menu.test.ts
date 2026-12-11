@@ -208,7 +208,7 @@ describe('mega menu extras', () => {
     expect(megaRegisterAs('acme')).toBe('acme-mega-menu');
     expect(customElements.get('acme-mega-menu')).toBeDefined();
     let calls = 0;
-    const load = megaLazy(async () => ++calls);
+    const load = megaLazy(() => Promise.resolve(++calls));
     await load();
     await load();
     expect(calls).toBe(1);
