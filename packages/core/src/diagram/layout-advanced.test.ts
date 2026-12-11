@@ -35,9 +35,9 @@ test('subtree layout places a grid block under its root', () => {
 
 test('async layout uses a runner and falls back to the main thread', async () => {
   const req = { nodes: [n('a'), n('b')], connectors: [link('a', 'b')] };
-  const viaWorker = await diagramLayoutAsync(req, async (r) => diagramLayoutWorkerHandler(r));
+  const viaWorker = await diagramLayoutAsync(req, (r) => Promise.resolve(diagramLayoutWorkerHandler(r)));
   expect(viaWorker.mode).toBe('worker');
-  const failed = await diagramLayoutAsync(req, async () => { throw new Error('no worker'); });
+  const failed = await diagramLayoutAsync(req, () => Promise.reject(new Error('no worker')));
   expect(failed.mode).toBe('main');
   expect([...failed.positions.keys()].sort()).toEqual(['a', 'b']);
   let t = 0;

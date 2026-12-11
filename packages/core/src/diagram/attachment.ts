@@ -59,8 +59,7 @@ export function diagramPlanReconnect(
   if (options.reconnectable === false) return { ok: false, reason: 'locked' };
   if (to === null) {
     if (!options.allowDetachToFloating) return { ok: false, reason: 'detach' };
-    const { portId: _drop, ...rest } = c[end];
-    return { ok: true, detached: true, connector: { ...c, [end]: rest } };
+    return { ok: true, detached: true, connector: { ...c, [end]: { nodeId: c[end].nodeId } } };
   }
   const source = end === 'source' ? to : c.source;
   const target = end === 'target' ? to : c.target;

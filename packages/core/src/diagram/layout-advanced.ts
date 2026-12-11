@@ -178,7 +178,7 @@ export function diagramLayoutSummary(
   const roots = nodes.filter((n) => !targets.has(n.id));
   const horizontal = orientation === 'LR' || orientation === 'RL';
   const levels = new Set(nodes.map((n) => Math.round((horizontal ? n.x : n.y) / 10))).size;
-  const label = (n: DiagramNode) => String(n.data?.label ?? n.id);
+  const label = (n: DiagramNode) => typeof n.data?.label === 'string' ? n.data.label : n.id;
   const first = roots.slice(0, 3).map(label).join(', ');
   const dir = horizontal ? (orientation === 'RL' || rtl ? 'right to left' : 'left to right') : (orientation === 'BT' ? 'bottom to top' : 'top to bottom');
   return `${nodes.length} nodes in ${levels} levels, flowing ${dir}${rtl ? ' (mirrored)' : ''}. Starts at ${first || 'no node'}.`;
