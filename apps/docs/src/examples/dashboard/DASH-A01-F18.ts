@@ -1,4 +1,4 @@
-import { bringToFront, renderOrder, resolveLayout, sendToBack, type LayoutItem } from '@warlockcode/warui-core';
+import { bringDashboardItemToFront, renderOrder, resolveLayout, sendToBack, type LayoutItem } from '@warlockcode/warui-core';
 import { dashboardExample, geometryMap, lines, miniGeometry, sel, toggle } from '../../lib/dashboard-demo.js';
 
 const base: LayoutItem[] = [
@@ -15,14 +15,14 @@ export default dashboardExample({
   api: [
     { kind: 'Field', name: 'item.allowOverlap', type: 'boolean', description: 'Per-item overlap permission.' },
     { kind: 'Field', name: 'item.z', type: 'number', description: 'Stacking order.' },
-    { kind: 'Function', name: 'bringToFront / sendToBack', type: '(layout, id) => LayoutItem[]', description: 'Adjusts z.' },
+    { kind: 'Function', name: 'bringDashboardItemToFront / sendToBack', type: '(layout, id) => LayoutItem[]', description: 'Adjusts z.' },
   ],
-  code: `bringToFront(layout, 'map');
+  code: `bringDashboardItemToFront(layout, 'map');
 renderOrder(layout); // (z, input index)`,
   render(target, v, doc) {
     let items = base.map((i) => (i.id === 'legend' ? { ...i, allowOverlap: Boolean(v.legend) } : { ...i }));
     if (v.action === 'legend to back') items = sendToBack(items, 'legend');
-    if (v.action === 'map to front') items = bringToFront(items, 'map');
+    if (v.action === 'map to front') items = bringDashboardItemToFront(items, 'map');
     const out = resolveLayout(items, { columns: 12, compact: 'none', allowOverlap: Boolean(v.global) });
     target.append(
       geometryMap(doc, miniGeometry(), out, 'Layout', { opacity: 0.3 }),
