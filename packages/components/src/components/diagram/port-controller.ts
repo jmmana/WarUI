@@ -1,5 +1,6 @@
 import { svg, type TemplateResult } from 'lit';
 import {
+  DiagramPortIndex, diagramDynamicPort, diagramPlanReconnect, diagramPortLOD, diagramPruneDynamicPorts,
   fanOffsets, nearestPort, portAccessibleName, portConnectionCount, portPosition, resolveNodePorts, validatePortConnection,
   type DiagramConnector, type DiagramNode, type DiagramPort, type PortRef, type TPoint,
 } from '@warlockcode/warui-core';
@@ -25,9 +26,21 @@ export interface DiagramPortOptions {
   render?: (port: DiagramPort, node: DiagramNode) => TemplateResult;
   /** What to do with connectors of a removed port. */
   removePolicy?: 'remove' | 'block';
+  /** Shift+drag from a connected port moves that connector's end; `allowDetachToFloating` lets a drop on empty canvas detach it. */
+  reconnect?: { allowDetachToFloating?: boolean };
+  /** Dropping a connection on a node boundary creates a port there; unused dynamic ports are removed with their last connector. */
+  dynamicPorts?: boolean;
+  /** Simplify ports at low zoom (`simple` draws bare dots without labels, `hidden` draws none). */
+  levelOfDetail?: { simple?: number; hidden?: number };
+  /** Use a spatial index for snapping once the diagram has more nodes than this. Default 200. */
+  spatialIndexThreshold?: number;
 }
 
-type Connect = { pointerId: number; from: PortRef; to: TPoint; target?: PortRef; reason?: string; moved: boolean };
+type Connect = {
+  pointerId: number; from: PortRef; to: TPoint; target?: PortRef; reason?: string; moved: boolean;
+  reconnect?: { connector: DiagramConnector; end: 'source' | 'target' };
+  dynamicNode?: DiagramNode;
+};
 
 const SHAPE_SIZE = 8;
 
@@ -36,6 +49,8 @@ export class DiagramPortController {
   private connect: Connect | undefined;
   private hoverNode: string | undefined;
   private hoverPort: string | undefined;
+  private index: DiagramPortIndex | undefined;
+  private indexSize = 0;
   private kb: { nodeId: string; index: number; source?: PortRef } | undefined;
 
   constructor(private readonly host: TransformHost & { model: TransformHost['model'] & { connectors: DiagramConnector[]; addConnector(c: DiagramConnector): void; removeConnector(id: string): boolean } }) {}
@@ -49,7 +64,9 @@ export class DiagramPortController {
   }
 
   private check(from: PortRef, to: PortRef): string | undefined {
-    return validatePortConnection(from, to, this.host.model.connectors, this.options?.validate);
+    const skip = this.connect?.reconnect?.connector.id;
+    const list = skip ? this.host.model.connectors.filter((c) => c.id !== skip) : this.host.model.connectors;
+    return validatePortConnection(from, to, list, this.options?.validate);
   }
 
   private oriented(a: PortRef, b: PortRef): [PortRef, PortRef] {
@@ -64,6 +81,17 @@ export class DiagramPortController {
     const at = this.host.clientToModel({ x: event.clientX, y: event.clientY });
     if (!from || !at) return false;
     this.connect = { pointerId: event.pointerId, from, to: at, moved: false };
+    if (this.options.reconnect && event.shiftKey) {
+      const attached = [...this.host.model.connectors].reverse().find((c) => (c.source.nodeId === from.node.id && c.source.portId === from.port.id) || (c.target.nodeId === from.node.id && c.target.portId === from.port.id));
+      if (attached) {
+        const end = attached.source.nodeId === from.node.id && attached.source.portId === from.port.id ? 'source' : 'target';
+        const other = this.ref(attached[end === 'source' ? 'target' : 'source'].nodeId, attached[end === 'source' ? 'target' : 'source'].portId ?? null);
+        if (other) {
+          this.connect = { pointerId: event.pointerId, from: other, to: at, moved: false, reconnect: { connector: attached, end } };
+          this.host.emitTransform('reconnect-start', { id: attached.id, end });
+        }
+      }
+    }
     try { (event.currentTarget as SVGSVGElement).setPointerCapture?.(event.pointerId); } catch { /* not available in every DOM */ }
     this.host.requestUpdate();
     return true;
@@ -86,8 +114,16 @@ export class DiagramPortController {
     c.to = at;
     const radius = this.options?.magnetRadius ?? 12;
     const nodes = this.host.model.nodes;
-    const hit = nearestPort(at, nodes, radius, (r) => !(r.node.id === c.from.node.id && r.port.id === c.from.port.id));
+    const accept = (r: PortRef) => !(r.node.id === c.from.node.id && r.port.id === c.from.port.id);
+    let hit: PortRef | undefined;
+    if (nodes.length > (this.options?.spatialIndexThreshold ?? 200)) {
+      if (!this.index || this.indexSize !== nodes.length) { this.index = new DiagramPortIndex(nodes); this.indexSize = nodes.length; }
+      const found = this.index.nearest(at, radius);
+      hit = found ? this.ref(found.nodeId, found.portId) : undefined;
+      if (hit && !accept(hit)) hit = undefined;
+    } else hit = nearestPort(at, nodes, radius, accept);
     c.target = hit;
+    c.dynamicNode = !hit && this.options?.dynamicPorts ? nodes.find((n) => n.id !== c.from.node.id && at.x >= n.x - radius && at.x <= n.x + n.width + radius && at.y >= n.y - radius && at.y <= n.y + n.height + radius) : undefined;
     c.reason = hit ? this.check(...this.oriented(c.from, hit)) : undefined;
     this.host.requestUpdate();
     return true;
@@ -97,17 +133,60 @@ export class DiagramPortController {
     const c = this.connect;
     if (!c || c.pointerId !== event.pointerId) return false;
     this.connect = undefined;
-    if (!c.moved) {
+    if (c.reconnect) {
+      this.finishReconnect(c);
+    } else if (!c.moved) {
       this.host.emitTransform('port-click', { nodeId: c.from.node.id, portId: c.from.port.id });
     } else if (c.target && !c.reason) {
       const [s, t] = this.oriented(c.from, c.target);
       this.createConnector(s, t);
+    } else if (c.dynamicNode) {
+      const at = c.to;
+      const port = diagramDynamicPort(c.dynamicNode, at, `dyn-${this.host.model.connectors.length + 1}-${Math.round(at.x)}-${Math.round(at.y)}`);
+      this.host.record();
+      this.host.model.updateNode(c.dynamicNode.id, { ports: [...(c.dynamicNode.ports ?? []), port] });
+      const node = this.host.model.getNode(c.dynamicNode.id);
+      const to = node && this.ref(node.id, port.id);
+      if (to) {
+        const [s, t] = this.oriented(c.from, to);
+        this.createConnector(s, t);
+        this.host.emitTransform('port-add', { nodeId: node.id, port });
+      }
     } else if (c.target) {
       this.host.emitTransform('port-connect-rejected', { from: c.from.port.id, to: c.target.port.id, reason: c.reason });
       this.host.announce(c.reason ?? 'Connection not allowed');
     }
     this.host.requestUpdate();
     return true;
+  }
+
+  private finishReconnect(c: Connect): void {
+    const r = c.reconnect!;
+    const plan = c.target && !c.reason
+      ? diagramPlanReconnect(this.host.model.connectors, r.connector.id, r.end, { nodeId: c.target.node.id, portId: c.target.port.id })
+      : !c.target && c.moved
+        ? diagramPlanReconnect(this.host.model.connectors, r.connector.id, r.end, null, { allowDetachToFloating: this.options?.reconnect?.allowDetachToFloating })
+        : { ok: false as const, reason: c.reason };
+    if (!plan.ok || !plan.connector) {
+      this.host.emitTransform('reconnect-cancel', { id: r.connector.id, reason: plan.reason });
+      return;
+    }
+    this.host.record();
+    this.host.model.removeConnector(r.connector.id);
+    this.host.model.addConnector(plan.connector);
+    this.pruneDynamic();
+    this.host.emitTransform('reconnect', { id: r.connector.id, end: r.end, connector: plan.connector, detached: plan.detached === true });
+    this.host.announce('Connector reconnected');
+  }
+
+  /** Drops dynamic ports that no connector uses. */
+  pruneDynamic(): void {
+    if (!this.options?.dynamicPorts) return;
+    for (const n of this.host.model.nodes) {
+      if (!n.ports?.some((p) => (p as { dynamic?: boolean }).dynamic)) continue;
+      const keep = diagramPruneDynamicPorts(n, this.host.model.connectors);
+      if (keep.length !== n.ports.length) this.host.model.updateNode(n.id, { ports: keep });
+    }
   }
 
   private createConnector(s: PortRef, t: PortRef): void {
@@ -207,6 +286,8 @@ export class DiagramPortController {
     if (!o) return [];
     const out: TemplateResult[] = [];
     const conns = this.host.model.connectors;
+    const detail = o.levelOfDetail ? diagramPortLOD(this.host.viewport.zoom, o.levelOfDetail) : 'full';
+    if (detail === 'hidden') return out;
     for (const node of this.host.model.nodes) {
       const ports = resolveNodePorts(node).filter((p) => this.visible(p, node));
       if (!ports.length) continue;
@@ -221,7 +302,7 @@ export class DiagramPortController {
         const count = portConnectionCount(conns, node.id, port.id);
         const full = port.maxConnections !== undefined && count >= port.maxConnections;
         const cls = `tf-port${state}${kbOn ? ' focused' : ''}${full ? ' full' : ''}${this.hoverPort === port.id ? ' hover' : ''} dir-${port.direction ?? 'bidirectional'}`;
-        const label = port.label && o.showLabels !== false ? svg`<text class="tf-port-label" x=${port.side === 'left' ? -8 : 8} y="3" text-anchor=${port.side === 'left' ? 'end' : 'start'}>${port.label}</text>` : '';
+        const label = port.label && o.showLabels !== false && detail === 'full' ? svg`<text class="tf-port-label" x=${port.side === 'left' ? -8 : 8} y="3" text-anchor=${port.side === 'left' ? 'end' : 'start'}>${port.label}</text>` : '';
         return svg`<g class=${cls} part="port" data-node-id=${node.id} data-port-id=${port.id} data-side=${port.side ?? ''} role="button" aria-label=${portAccessibleName(node, port, conns)} transform=${`translate(${at.x} ${at.y})`}><circle class="tf-port-hit" r="12"></circle>${o.render ? o.render(port, node) : this.shape(port)}${label}</g>`;
       })}</g>`);
     }

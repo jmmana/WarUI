@@ -162,6 +162,9 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnPortClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPortConnect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPortConnectRejected { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReconnect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReconnectStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReconnectCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPortAdd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPortUpdate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPortRemove { get; set; }
@@ -290,6 +293,9 @@ public partial class WarDiagram : IAsyncDisposable
                 ["war-port-click"] = nameof(ReceiveOnPortClick),
                 ["war-port-connect"] = nameof(ReceiveOnPortConnect),
                 ["war-port-connect-rejected"] = nameof(ReceiveOnPortConnectRejected),
+                ["war-reconnect"] = nameof(ReceiveOnReconnect),
+                ["war-reconnect-start"] = nameof(ReceiveOnReconnectStart),
+                ["war-reconnect-cancel"] = nameof(ReceiveOnReconnectCancel),
                 ["war-port-add"] = nameof(ReceiveOnPortAdd),
                 ["war-port-update"] = nameof(ReceiveOnPortUpdate),
                 ["war-port-remove"] = nameof(ReceiveOnPortRemove),
@@ -549,6 +555,24 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnPortConnectRejected(JsonElement detail)
     {
         await OnPortConnectRejected.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReconnect(JsonElement detail)
+    {
+        await OnReconnect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReconnectStart(JsonElement detail)
+    {
+        await OnReconnectStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReconnectCancel(JsonElement detail)
+    {
+        await OnReconnectCancel.InvokeAsync(detail);
     }
 
     [JSInvokable]

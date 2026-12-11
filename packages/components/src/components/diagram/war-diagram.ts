@@ -211,6 +211,7 @@ const CHANGE_EVENTS = new Set([
   'transform-resize',
   'transform-rotate',
   'port-connect',
+  'reconnect',
   'port-add',
   'port-update',
   'port-remove',
@@ -261,6 +262,9 @@ function nodeLabel(node: DiagramNode): string {
  * @fires {CustomEvent<Record<string, unknown>>} war-port-click - A port was clicked.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-connect - A connector was created between two ports.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-connect-rejected - A connection between ports was refused; `reason` says why.
+ * @fires {CustomEvent<Record<string, unknown>>} war-reconnect - A connector end was moved to another port or detached to floating attachment.
+ * @fires {CustomEvent<Record<string, unknown>>} war-reconnect-start - A connector end started to be dragged.
+ * @fires {CustomEvent<Record<string, unknown>>} war-reconnect-cancel - A reconnect drag ended without a valid target.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-add - A port was added.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-update - A port was changed.
  * @fires {CustomEvent<Record<string, unknown>>} war-port-remove - A port was removed.

@@ -9,6 +9,7 @@ const modules = import.meta.glob<{ default: Example }>(
 const CORE = new Set([
   'DIAG-A02-F10', 'DIAG-A02-F11', 'DIAG-A02-F12', 'DIAG-A02-F13', 'DIAG-A02-F21',
   'DIAG-A02-F22', 'DIAG-A02-F24', 'DIAG-A02-F25', 'DIAG-A02-F27',
+  'DIAG-A04-F07', 'DIAG-A04-F28',
   ...['11', '12', '13', '15', '16', '17', '18', '19', '20', '22', '23', '24', '25', '26'].map((n) => `DIAG-A03-F${n}`),
   ...['09', '11', '12', '13', '15', '17', '18', '19', '20', '22', '23', '24', '26', '27'].map((n) => `DIAG-A05-F${n}`),
 ]);

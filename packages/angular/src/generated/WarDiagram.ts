@@ -194,6 +194,9 @@ type NativeElement = HTMLElement & {
       (war-port-click)="handleonPortClick($event)"
       (war-port-connect)="handleonPortConnect($event)"
       (war-port-connect-rejected)="handleonPortConnectRejected($event)"
+      (war-reconnect)="handleonReconnect($event)"
+      (war-reconnect-start)="handleonReconnectStart($event)"
+      (war-reconnect-cancel)="handleonReconnectCancel($event)"
       (war-port-add)="handleonPortAdd($event)"
       (war-port-update)="handleonPortUpdate($event)"
       (war-port-remove)="handleonPortRemove($event)"
@@ -415,6 +418,9 @@ export class WarDiagram {
   readonly portClick = output<CustomEvent<Record<string, unknown>>>();
   readonly portConnect = output<CustomEvent<Record<string, unknown>>>();
   readonly portConnectRejected = output<CustomEvent<Record<string, unknown>>>();
+  readonly reconnect = output<CustomEvent<Record<string, unknown>>>();
+  readonly reconnectStart = output<CustomEvent<Record<string, unknown>>>();
+  readonly reconnectCancel = output<CustomEvent<Record<string, unknown>>>();
   readonly portAdd = output<CustomEvent<Record<string, unknown>>>();
   readonly portUpdate = output<CustomEvent<Record<string, unknown>>>();
   readonly portRemove = output<CustomEvent<Record<string, unknown>>>();
@@ -880,6 +886,24 @@ export class WarDiagram {
     const customEvent = event as CustomEvent<Record<string, unknown>>;
 
     this.portConnectRejected.emit(customEvent);
+  }
+
+  protected handleonReconnect(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.reconnect.emit(customEvent);
+  }
+
+  protected handleonReconnectStart(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.reconnectStart.emit(customEvent);
+  }
+
+  protected handleonReconnectCancel(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.reconnectCancel.emit(customEvent);
   }
 
   protected handleonPortAdd(event: Event): void {

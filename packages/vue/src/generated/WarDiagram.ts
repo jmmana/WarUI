@@ -438,6 +438,12 @@ export const WarDiagram = defineComponent({
       event instanceof CustomEvent,
     'port-connect-rejected': (event: CustomEvent<Record<string, unknown>>) =>
       event instanceof CustomEvent,
+    reconnect: (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'reconnect-start': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
+    'reconnect-cancel': (event: CustomEvent<Record<string, unknown>>) =>
+      event instanceof CustomEvent,
     'port-add': (event: CustomEvent<Record<string, unknown>>) =>
       event instanceof CustomEvent,
     'port-update': (event: CustomEvent<Record<string, unknown>>) =>
@@ -807,6 +813,19 @@ export const WarDiagram = defineComponent({
             event: CustomEvent<Record<string, unknown>>,
           ) => {
             emit('port-connect-rejected', event);
+          },
+          'on:war-reconnect': (event: CustomEvent<Record<string, unknown>>) => {
+            emit('reconnect', event);
+          },
+          'on:war-reconnect-start': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('reconnect-start', event);
+          },
+          'on:war-reconnect-cancel': (
+            event: CustomEvent<Record<string, unknown>>,
+          ) => {
+            emit('reconnect-cancel', event);
           },
           'on:war-port-add': (event: CustomEvent<Record<string, unknown>>) => {
             emit('port-add', event);

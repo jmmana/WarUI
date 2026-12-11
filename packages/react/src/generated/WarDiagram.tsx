@@ -306,6 +306,9 @@ export interface WarDiagramProps extends Omit<
   | 'onPortClick'
   | 'onPortConnect'
   | 'onPortConnectRejected'
+  | 'onReconnect'
+  | 'onReconnectStart'
+  | 'onReconnectCancel'
   | 'onPortAdd'
   | 'onPortUpdate'
   | 'onPortRemove'
@@ -518,6 +521,9 @@ export interface WarDiagramProps extends Omit<
   onPortClick?: (event: CustomEvent<Record<string, unknown>>) => void;
   onPortConnect?: (event: CustomEvent<Record<string, unknown>>) => void;
   onPortConnectRejected?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onReconnect?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onReconnectStart?: (event: CustomEvent<Record<string, unknown>>) => void;
+  onReconnectCancel?: (event: CustomEvent<Record<string, unknown>>) => void;
   onPortAdd?: (event: CustomEvent<Record<string, unknown>>) => void;
   onPortUpdate?: (event: CustomEvent<Record<string, unknown>>) => void;
   onPortRemove?: (event: CustomEvent<Record<string, unknown>>) => void;
@@ -682,6 +688,9 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       onPortClick,
       onPortConnect,
       onPortConnectRejected,
+      onReconnect,
+      onReconnectStart,
+      onReconnectCancel,
       onPortAdd,
       onPortUpdate,
       onPortRemove,
@@ -986,6 +995,18 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         'war-port-connect-rejected',
         handleonPortConnectRejected,
       );
+      const handleonReconnect = (event: Event) => {
+        onReconnect?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-reconnect', handleonReconnect);
+      const handleonReconnectStart = (event: Event) => {
+        onReconnectStart?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-reconnect-start', handleonReconnectStart);
+      const handleonReconnectCancel = (event: Event) => {
+        onReconnectCancel?.(event as CustomEvent<Record<string, unknown>>);
+      };
+      node.addEventListener('war-reconnect-cancel', handleonReconnectCancel);
       const handleonPortAdd = (event: Event) => {
         onPortAdd?.(event as CustomEvent<Record<string, unknown>>);
       };
@@ -1063,6 +1084,12 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.removeEventListener(
           'war-port-connect-rejected',
           handleonPortConnectRejected,
+        );
+        node.removeEventListener('war-reconnect', handleonReconnect);
+        node.removeEventListener('war-reconnect-start', handleonReconnectStart);
+        node.removeEventListener(
+          'war-reconnect-cancel',
+          handleonReconnectCancel,
         );
         node.removeEventListener('war-port-add', handleonPortAdd);
         node.removeEventListener('war-port-update', handleonPortUpdate);

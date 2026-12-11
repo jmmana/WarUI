@@ -368,3 +368,15 @@ export {
   type DiagramRichMark,
   type DiagramRichRun,
 } from './annotations.js';
+export {
+  DiagramPortIndex,
+  diagramAttachmentPoint,
+  diagramDynamicPort,
+  diagramPlanReconnect,
+  diagramPortLOD,
+  diagramPruneDynamicPorts,
+  type DiagramAttachmentMode,
+  type DiagramIndexedPort,
+  type DiagramPortDetail,
+  type DiagramReconnectPlan,
+} from './attachment.js';
