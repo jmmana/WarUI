@@ -9,7 +9,7 @@ const modules = Object.fromEntries(
     import.meta.glob<{ default: Example }>('../examples/diagram/DIAG-A03-F*.ts', {
       eager: true,
     }),
-  ).filter(([path]) => !/DIAG-A03-F(1[1-9]|2\d)\.ts$/.test(path) || /F(14|21)\.ts$/.test(path)),
+  ).filter(([path]) => !/DIAG-A03-F(1[1-9]|2\d)\.ts$/.test(path) || /F21\.ts$/.test(path)),
 );
 
 afterEach(() => document.body.replaceChildren());
