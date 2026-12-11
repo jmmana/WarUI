@@ -154,6 +154,11 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? IgnoreDiacritics { get; set; }
     [Parameter] public bool? AutoHighlight { get; set; }
     [Parameter] public string? NoResultsText { get; set; }
+    [Parameter] public string? DefaultInputValue { get; set; }
+    [Parameter] public JsonElement? BeforeValueChange { get; set; }
+    [Parameter] public JsonElement? ParseInput { get; set; }
+    [Parameter] public JsonElement? DeserializeValue { get; set; }
+    [Parameter] public JsonElement? VetoTimeoutMs { get; set; }
     [Parameter] public JsonElement? DataSource { get; set; }
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public bool? Highlight { get; set; }
@@ -206,6 +211,7 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? EndText { get; set; }
     [Parameter] public bool? ShowTotal { get; set; }
     [Parameter] public JsonElement? DedupeKey { get; set; }
+    [Parameter] public string? InputValue { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarComboBoxInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarComboBoxFilterChangeDetail> OnFilterChange { get; set; }
@@ -327,6 +333,7 @@ public partial class WarComboBox : IAsyncDisposable
         ["ignore-diacritics"] = IgnoreDiacritics,
         ["auto-highlight"] = AutoHighlight,
         ["no-results-text"] = NoResultsText,
+        ["default-input-value"] = DefaultInputValue,
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
         ["match-mode"] = MatchMode,
@@ -364,6 +371,7 @@ public partial class WarComboBox : IAsyncDisposable
         ["loading-more-text"] = LoadingMoreText,
         ["end-text"] = EndText,
         ["show-total"] = ShowTotal,
+        ["input-value"] = InputValue,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -526,6 +534,11 @@ public partial class WarComboBox : IAsyncDisposable
             ["ignoreDiacritics"] = IgnoreDiacritics,
             ["autoHighlight"] = AutoHighlight,
             ["noResultsText"] = NoResultsText,
+            ["defaultInputValue"] = DefaultInputValue,
+            ["beforeValueChange"] = BeforeValueChange,
+            ["parseInput"] = ParseInput,
+            ["deserializeValue"] = DeserializeValue,
+            ["vetoTimeoutMs"] = VetoTimeoutMs,
             ["dataSource"] = DataSource,
             ["debounce"] = Debounce,
             ["highlight"] = Highlight,
@@ -578,6 +591,7 @@ public partial class WarComboBox : IAsyncDisposable
             ["endText"] = EndText,
             ["showTotal"] = ShowTotal,
             ["dedupeKey"] = DedupeKey,
+            ["inputValue"] = InputValue,
         });
     }
 

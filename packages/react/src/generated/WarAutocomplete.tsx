@@ -32,6 +32,16 @@ type NativeElement = HTMLElement & {
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  defaultInputValue?: string | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -100,6 +110,7 @@ type NativeElement = HTMLElement & {
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
 };
 
 export interface WarAutocompleteProps extends Omit<
@@ -125,6 +136,12 @@ export interface WarAutocompleteProps extends Omit<
   | 'noResultsText'
   | 'escapeBehavior'
   | 'blurBehavior'
+  | 'defaultInputValue'
+  | 'compareWith'
+  | 'beforeValueChange'
+  | 'parseInput'
+  | 'deserializeValue'
+  | 'vetoTimeoutMs'
   | 'dataSource'
   | 'debounce'
   | 'highlight'
@@ -183,6 +200,7 @@ export interface WarAutocompleteProps extends Omit<
   | 'endText'
   | 'showTotal'
   | 'dedupeKey'
+  | 'inputValue'
   | 'onVirtualRange'
   | 'onLoadingChange'
   | 'onRequest'
@@ -212,6 +230,16 @@ export interface WarAutocompleteProps extends Omit<
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  defaultInputValue?: string | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -280,6 +308,7 @@ export interface WarAutocompleteProps extends Omit<
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
   onVirtualRange?: (
     event: CustomEvent<{ startIndex: number; endIndex: number }>,
   ) => void;
@@ -317,6 +346,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       noResultsText,
       escapeBehavior,
       blurBehavior,
+      defaultInputValue,
+      compareWith,
+      beforeValueChange,
+      parseInput,
+      deserializeValue,
+      vetoTimeoutMs,
       dataSource,
       debounce,
       highlight,
@@ -375,6 +410,7 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       endText,
       showTotal,
       dedupeKey,
+      inputValue,
       onVirtualRange,
       onLoadingChange,
       onRequest,
@@ -415,6 +451,15 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (noResultsText !== undefined) node.noResultsText = noResultsText;
       if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
       if (blurBehavior !== undefined) node.blurBehavior = blurBehavior;
+      if (defaultInputValue !== undefined)
+        node.defaultInputValue = defaultInputValue;
+      if (compareWith !== undefined) node.compareWith = compareWith;
+      if (beforeValueChange !== undefined)
+        node.beforeValueChange = beforeValueChange;
+      if (parseInput !== undefined) node.parseInput = parseInput;
+      if (deserializeValue !== undefined)
+        node.deserializeValue = deserializeValue;
+      if (vetoTimeoutMs !== undefined) node.vetoTimeoutMs = vetoTimeoutMs;
       if (dataSource !== undefined) node.dataSource = dataSource;
       if (debounce !== undefined) node.debounce = debounce;
       if (highlight !== undefined) node.highlight = highlight;
@@ -478,6 +523,7 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (endText !== undefined) node.endText = endText;
       if (showTotal !== undefined) node.showTotal = showTotal;
       if (dedupeKey !== undefined) node.dedupeKey = dedupeKey;
+      if (inputValue !== undefined) node.inputValue = inputValue;
       const handleonVirtualRange = (event: Event) => {
         onVirtualRange?.(
           event as CustomEvent<{ startIndex: number; endIndex: number }>,

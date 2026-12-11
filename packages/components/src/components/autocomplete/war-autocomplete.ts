@@ -144,6 +144,13 @@ export class WarAutocomplete extends WarElement {
     allowCustom: { type: Boolean, attribute: 'allow-custom', reflect: true },
     escapeBehavior: { attribute: 'escape-behavior' },
     blurBehavior: { attribute: 'blur-behavior' },
+    inputValue: { attribute: 'input-value', noAccessor: true },
+    defaultInputValue: { attribute: 'default-input-value' },
+    compareWith: { attribute: false },
+    beforeValueChange: { attribute: false },
+    parseInput: { attribute: false },
+    deserializeValue: { attribute: false },
+    vetoTimeoutMs: { type: Number, attribute: 'veto-timeout-ms' },
     textField: { attribute: 'text-field' },
     valueField: { attribute: 'value-field' },
     descriptionField: { attribute: 'description-field' },
@@ -385,8 +392,22 @@ export class WarAutocomplete extends WarElement {
   declare noResultsText: string;
   declare escapeBehavior: 'close-only' | 'revert' | 'clear';
   declare blurBehavior: 'revert' | 'keep' | 'commit' | 'clear';
+  /** Seeds the text box on mount without committing a value (wins over the text of `value`). */
+  declare defaultInputValue: string | undefined;
+  /** `compareWith(option, value)` decides whether an option equals the committed value. */
+  declare compareWith: ((option: unknown, value: unknown) => boolean) | undefined;
+  /** Called before a user commit; `preventDefault()` or `false` vetoes (a promise may decide later). */
+  declare beforeValueChange:
+    | ((change: import('@warlockcode/warui-core').BeforeValueChange<unknown>) => unknown)
+    | undefined;
+  /** Parses typed free text into the committed value; `null` or a throw rejects it. */
+  declare parseInput: ((text: string) => unknown) | undefined;
+  /** Rebuilds the committed value from its serialized form (form state restore). */
+  declare deserializeValue: ((serialized: string) => unknown) | undefined;
+  declare vetoTimeoutMs: number | undefined;
   /** The value the field had when it was first connected; a form reset returns to it. */
   private initialValue: string | undefined;
+  private baselined = false;
   /** Function that loads options for the typed text. When set, `options` is ignored. */
   declare dataSource:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
@@ -603,9 +624,37 @@ export class WarAutocomplete extends WarElement {
     return this.model.value;
   }
 
-  /** Text currently in the input. */
+  /** Text currently in the input. Setting it replaces the text silently (no `war-input`). */
   get inputValue(): string {
     return this.model.inputValue;
+  }
+
+  set inputValue(text: string) {
+    if (text === undefined || text === null) return;
+    this.typed = false;
+    this.model.setInputValue(String(text), { emitEvent: false });
+  }
+
+  /** The value differs from the baseline (judged with `compareWith`); typing alone never sets it. */
+  get dirty(): boolean {
+    return this.model.dirty;
+  }
+
+  /** The field blurred at least once since `markAsUntouched()`. */
+  get touched(): boolean {
+    return this.model.touched;
+  }
+
+  get pristine(): boolean {
+    return !this.model.dirty;
+  }
+
+  markAsPristine(): void {
+    this.model.markAsPristine();
+  }
+
+  markAsUntouched(): void {
+    this.model.markAsUntouched();
   }
 
   /** The option matching the committed value, if it is in the list. */
@@ -660,6 +709,20 @@ export class WarAutocomplete extends WarElement {
         this.optionModel.find(value)?.label ??
         (typeof value === 'string' ? value : String(value)),
       allowCustomValue: this.allowCustom,
+      ...(this.compareWith ? { compareWith: this.compareWith } : {}),
+      ...(this.beforeValueChange
+        ? { beforeValueChange: this.beforeValueChange }
+        : {}),
+      ...(this.parseInput ? { parseInput: this.parseInput } : {}),
+      ...(this.deserializeValue
+        ? { deserializeValue: this.deserializeValue }
+        : {}),
+      ...(this.vetoTimeoutMs !== undefined
+        ? { vetoTimeoutMs: this.vetoTimeoutMs }
+        : {}),
+      onStateChange: (state: { dirty: boolean; touched: boolean }) =>
+        this.emit('state-change', state),
+      onCleared: (detail: { hadValue: boolean }) => this.emit('cleared', detail),
       escapeBehavior: this.escapeBehavior,
       blurBehavior: this.blurBehavior,
       clearable: this.clearable,
@@ -886,6 +949,15 @@ export class WarAutocomplete extends WarElement {
             : this.value,
         { emitEvent: false },
       );
+      if (!this.baselined) {
+        this.baselined = true;
+        this.model.markAsPristine();
+        if (this.defaultInputValue) {
+          this.model.setInputValue(this.defaultInputValue, {
+            emitEvent: false,
+          });
+        }
+      }
     } else if (rebuild && this.value !== '') {
       const next = this.optionModel.options.find(
         (o) => String(o.value) === this.value,

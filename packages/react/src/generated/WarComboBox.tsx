@@ -36,7 +36,7 @@ type NativeElement = HTMLElement & {
   valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
-  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   inputText?: string | undefined;
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
@@ -152,6 +152,15 @@ type NativeElement = HTMLElement & {
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  defaultInputValue?: string | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -214,6 +223,7 @@ type NativeElement = HTMLElement & {
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
 };
 
 export interface WarComboBoxProps extends Omit<
@@ -345,6 +355,11 @@ export interface WarComboBoxProps extends Omit<
   | 'ignoreDiacritics'
   | 'autoHighlight'
   | 'noResultsText'
+  | 'defaultInputValue'
+  | 'beforeValueChange'
+  | 'parseInput'
+  | 'deserializeValue'
+  | 'vetoTimeoutMs'
   | 'dataSource'
   | 'debounce'
   | 'highlight'
@@ -397,6 +412,7 @@ export interface WarComboBoxProps extends Omit<
   | 'endText'
   | 'showTotal'
   | 'dedupeKey'
+  | 'inputValue'
   | 'onChange'
   | 'onInput'
   | 'onFilterChange'
@@ -438,7 +454,7 @@ export interface WarComboBoxProps extends Omit<
   valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
-  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   inputText?: string | undefined;
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
@@ -554,6 +570,15 @@ export interface WarComboBoxProps extends Omit<
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  defaultInputValue?: string | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -616,6 +641,7 @@ export interface WarComboBoxProps extends Omit<
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
   onChange?: (event: CustomEvent<{ value: unknown; reason: string }>) => void;
   onInput?: (event: CustomEvent<{ text: string; reason: string }>) => void;
   onFilterChange?: (
@@ -782,6 +808,11 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       ignoreDiacritics,
       autoHighlight,
       noResultsText,
+      defaultInputValue,
+      beforeValueChange,
+      parseInput,
+      deserializeValue,
+      vetoTimeoutMs,
       dataSource,
       debounce,
       highlight,
@@ -834,6 +865,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       endText,
       showTotal,
       dedupeKey,
+      inputValue,
       onChange,
       onInput,
       onFilterChange,
@@ -1006,6 +1038,14 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
         node.ignoreDiacritics = ignoreDiacritics;
       if (autoHighlight !== undefined) node.autoHighlight = autoHighlight;
       if (noResultsText !== undefined) node.noResultsText = noResultsText;
+      if (defaultInputValue !== undefined)
+        node.defaultInputValue = defaultInputValue;
+      if (beforeValueChange !== undefined)
+        node.beforeValueChange = beforeValueChange;
+      if (parseInput !== undefined) node.parseInput = parseInput;
+      if (deserializeValue !== undefined)
+        node.deserializeValue = deserializeValue;
+      if (vetoTimeoutMs !== undefined) node.vetoTimeoutMs = vetoTimeoutMs;
       if (dataSource !== undefined) node.dataSource = dataSource;
       if (debounce !== undefined) node.debounce = debounce;
       if (highlight !== undefined) node.highlight = highlight;
@@ -1063,6 +1103,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (endText !== undefined) node.endText = endText;
       if (showTotal !== undefined) node.showTotal = showTotal;
       if (dedupeKey !== undefined) node.dedupeKey = dedupeKey;
+      if (inputValue !== undefined) node.inputValue = inputValue;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<{ value: unknown; reason: string }>);
         if (value !== undefined) node.value = value;

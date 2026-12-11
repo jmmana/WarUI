@@ -41,6 +41,12 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public string? NoResultsText { get; set; }
     [Parameter] public string? EscapeBehavior { get; set; }
     [Parameter] public string? BlurBehavior { get; set; }
+    [Parameter] public string? DefaultInputValue { get; set; }
+    [Parameter] public JsonElement? CompareWith { get; set; }
+    [Parameter] public JsonElement? BeforeValueChange { get; set; }
+    [Parameter] public JsonElement? ParseInput { get; set; }
+    [Parameter] public JsonElement? DeserializeValue { get; set; }
+    [Parameter] public JsonElement? VetoTimeoutMs { get; set; }
     [Parameter] public JsonElement? DataSource { get; set; }
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public bool? Highlight { get; set; }
@@ -99,6 +105,7 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public string? EndText { get; set; }
     [Parameter] public bool? ShowTotal { get; set; }
     [Parameter] public JsonElement? DedupeKey { get; set; }
+    [Parameter] public string? InputValue { get; set; }
     [Parameter] public EventCallback<WarAutocompleteVirtualRangeDetail> OnVirtualRange { get; set; }
     [Parameter] public EventCallback<WarAutocompleteLoadingChangeDetail> OnLoadingChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
@@ -132,6 +139,7 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["no-results-text"] = NoResultsText,
         ["escape-behavior"] = EscapeBehavior,
         ["blur-behavior"] = BlurBehavior,
+        ["default-input-value"] = DefaultInputValue,
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
         ["match-mode"] = MatchMode,
@@ -174,6 +182,7 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["loading-more-text"] = LoadingMoreText,
         ["end-text"] = EndText,
         ["show-total"] = ShowTotal,
+        ["input-value"] = InputValue,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -218,6 +227,12 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["noResultsText"] = NoResultsText,
             ["escapeBehavior"] = EscapeBehavior,
             ["blurBehavior"] = BlurBehavior,
+            ["defaultInputValue"] = DefaultInputValue,
+            ["compareWith"] = CompareWith,
+            ["beforeValueChange"] = BeforeValueChange,
+            ["parseInput"] = ParseInput,
+            ["deserializeValue"] = DeserializeValue,
+            ["vetoTimeoutMs"] = VetoTimeoutMs,
             ["dataSource"] = DataSource,
             ["debounce"] = Debounce,
             ["highlight"] = Highlight,
@@ -276,6 +291,7 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["endText"] = EndText,
             ["showTotal"] = ShowTotal,
             ["dedupeKey"] = DedupeKey,
+            ["inputValue"] = InputValue,
         });
     }
 

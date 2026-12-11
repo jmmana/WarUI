@@ -33,7 +33,7 @@ type NativeElement = HTMLElement & {
   valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
-  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   inputText?: string | undefined;
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
@@ -149,6 +149,15 @@ type NativeElement = HTMLElement & {
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  defaultInputValue?: string | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -211,6 +220,7 @@ type NativeElement = HTMLElement & {
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
 };
 
 export const WarComboBox = defineComponent({
@@ -255,7 +265,7 @@ export const WarComboBox = defineComponent({
     },
     compareWith: {
       type: null as unknown as PropType<
-        ((a: unknown, b: unknown) => boolean) | undefined
+        ((option: unknown, value: unknown) => boolean) | undefined
       >,
     },
     inputText: { type: null as unknown as PropType<string | undefined> },
@@ -473,6 +483,28 @@ export const WarComboBox = defineComponent({
     ignoreDiacritics: { type: Boolean, default: undefined },
     autoHighlight: { type: Boolean, default: undefined },
     noResultsText: String,
+    defaultInputValue: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    beforeValueChange: {
+      type: null as unknown as PropType<
+        | ((
+            change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    parseInput: {
+      type: null as unknown as PropType<
+        ((text: string) => unknown) | undefined
+      >,
+    },
+    deserializeValue: {
+      type: null as unknown as PropType<
+        ((serialized: string) => unknown) | undefined
+      >,
+    },
+    vetoTimeoutMs: { type: null as unknown as PropType<number | undefined> },
     dataSource: {
       type: null as unknown as PropType<
         import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined
@@ -571,6 +603,7 @@ export const WarComboBox = defineComponent({
         ((item: unknown) => unknown) | undefined
       >,
     },
+    inputValue: String,
   },
   emits: {
     change: (event: CustomEvent<{ value: unknown; reason: string }>) =>
@@ -807,6 +840,15 @@ export const WarComboBox = defineComponent({
           node.autoHighlight = props.autoHighlight;
         if (props.noResultsText !== undefined)
           node.noResultsText = props.noResultsText;
+        if (props.defaultInputValue !== undefined)
+          node.defaultInputValue = props.defaultInputValue;
+        if (props.beforeValueChange !== undefined)
+          node.beforeValueChange = props.beforeValueChange;
+        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
+        if (props.deserializeValue !== undefined)
+          node.deserializeValue = props.deserializeValue;
+        if (props.vetoTimeoutMs !== undefined)
+          node.vetoTimeoutMs = props.vetoTimeoutMs;
         if (props.dataSource !== undefined) node.dataSource = props.dataSource;
         if (props.debounce !== undefined) node.debounce = props.debounce;
         if (props.highlight !== undefined) node.highlight = props.highlight;
@@ -886,6 +928,7 @@ export const WarComboBox = defineComponent({
         if (props.endText !== undefined) node.endText = props.endText;
         if (props.showTotal !== undefined) node.showTotal = props.showTotal;
         if (props.dedupeKey !== undefined) node.dedupeKey = props.dedupeKey;
+        if (props.inputValue !== undefined) node.inputValue = props.inputValue;
       },
       { flush: 'post' },
     );

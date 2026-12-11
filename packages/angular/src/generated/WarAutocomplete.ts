@@ -35,6 +35,16 @@ type NativeElement = HTMLElement & {
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  defaultInputValue?: string | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -103,6 +113,7 @@ type NativeElement = HTMLElement & {
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
 };
 
 @Component({
@@ -153,6 +164,21 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly noResultsText = input<string>();
   readonly escapeBehavior = input<'close-only' | 'revert' | 'clear'>();
   readonly blurBehavior = input<'revert' | 'keep' | 'commit' | 'clear'>();
+  readonly defaultInputValue = input<string | undefined>();
+  readonly compareWith = input<
+    ((option: unknown, value: unknown) => boolean) | undefined
+  >();
+  readonly beforeValueChange = input<
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined
+  >();
+  readonly parseInput = input<((text: string) => unknown) | undefined>();
+  readonly deserializeValue = input<
+    ((serialized: string) => unknown) | undefined
+  >();
+  readonly vetoTimeoutMs = input<number | undefined>();
   readonly dataSource = input<
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined
   >();
@@ -229,6 +255,7 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly endText = input<string>();
   readonly showTotal = input<boolean>();
   readonly dedupeKey = input<((item: unknown) => unknown) | undefined>();
+  readonly inputValue = input<string>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
   readonly loadingChange = output<CustomEvent<{ loading: boolean }>>();
@@ -289,6 +316,21 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
       const blurBehavior = this.blurBehavior();
       if (blurBehavior !== undefined) control.blurBehavior = blurBehavior;
+      const defaultInputValue = this.defaultInputValue();
+      if (defaultInputValue !== undefined)
+        control.defaultInputValue = defaultInputValue;
+      const compareWith = this.compareWith();
+      if (compareWith !== undefined) control.compareWith = compareWith;
+      const beforeValueChange = this.beforeValueChange();
+      if (beforeValueChange !== undefined)
+        control.beforeValueChange = beforeValueChange;
+      const parseInput = this.parseInput();
+      if (parseInput !== undefined) control.parseInput = parseInput;
+      const deserializeValue = this.deserializeValue();
+      if (deserializeValue !== undefined)
+        control.deserializeValue = deserializeValue;
+      const vetoTimeoutMs = this.vetoTimeoutMs();
+      if (vetoTimeoutMs !== undefined) control.vetoTimeoutMs = vetoTimeoutMs;
       const dataSource = this.dataSource();
       if (dataSource !== undefined) control.dataSource = dataSource;
       const debounce = this.debounce();
@@ -411,6 +453,8 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (showTotal !== undefined) control.showTotal = showTotal;
       const dedupeKey = this.dedupeKey();
       if (dedupeKey !== undefined) control.dedupeKey = dedupeKey;
+      const inputValue = this.inputValue();
+      if (inputValue !== undefined) control.inputValue = inputValue;
     });
   }
 

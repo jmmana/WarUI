@@ -38,7 +38,7 @@ type NativeElement = HTMLElement & {
   valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
-  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   inputText?: string | undefined;
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
@@ -154,6 +154,15 @@ type NativeElement = HTMLElement & {
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  defaultInputValue?: string | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -216,6 +225,7 @@ type NativeElement = HTMLElement & {
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
 };
 
 @Component({
@@ -281,7 +291,7 @@ export class WarComboBox implements ControlValueAccessor {
     ((item: unknown) => unknown) | undefined
   >();
   readonly compareWith = input<
-    ((a: unknown, b: unknown) => boolean) | undefined
+    ((option: unknown, value: unknown) => boolean) | undefined
   >();
   readonly inputText = input<string | undefined>();
   readonly blurBehavior = input<'revert' | 'keep' | 'commit' | 'clear'>();
@@ -415,6 +425,18 @@ export class WarComboBox implements ControlValueAccessor {
   readonly ignoreDiacritics = input<boolean>();
   readonly autoHighlight = input<boolean>();
   readonly noResultsText = input<string>();
+  readonly defaultInputValue = input<string | undefined>();
+  readonly beforeValueChange = input<
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined
+  >();
+  readonly parseInput = input<((text: string) => unknown) | undefined>();
+  readonly deserializeValue = input<
+    ((serialized: string) => unknown) | undefined
+  >();
+  readonly vetoTimeoutMs = input<number | undefined>();
   readonly dataSource = input<
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined
   >();
@@ -485,6 +507,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly endText = input<string>();
   readonly showTotal = input<boolean>();
   readonly dedupeKey = input<((item: unknown) => unknown) | undefined>();
+  readonly inputValue = input<string>();
   readonly change = output<CustomEvent<{ value: unknown; reason: string }>>();
   readonly input = output<CustomEvent<{ text: string; reason: string }>>();
   readonly filterChange =
@@ -779,6 +802,19 @@ export class WarComboBox implements ControlValueAccessor {
       if (autoHighlight !== undefined) control.autoHighlight = autoHighlight;
       const noResultsText = this.noResultsText();
       if (noResultsText !== undefined) control.noResultsText = noResultsText;
+      const defaultInputValue = this.defaultInputValue();
+      if (defaultInputValue !== undefined)
+        control.defaultInputValue = defaultInputValue;
+      const beforeValueChange = this.beforeValueChange();
+      if (beforeValueChange !== undefined)
+        control.beforeValueChange = beforeValueChange;
+      const parseInput = this.parseInput();
+      if (parseInput !== undefined) control.parseInput = parseInput;
+      const deserializeValue = this.deserializeValue();
+      if (deserializeValue !== undefined)
+        control.deserializeValue = deserializeValue;
+      const vetoTimeoutMs = this.vetoTimeoutMs();
+      if (vetoTimeoutMs !== undefined) control.vetoTimeoutMs = vetoTimeoutMs;
       const dataSource = this.dataSource();
       if (dataSource !== undefined) control.dataSource = dataSource;
       const debounce = this.debounce();
@@ -889,6 +925,8 @@ export class WarComboBox implements ControlValueAccessor {
       if (showTotal !== undefined) control.showTotal = showTotal;
       const dedupeKey = this.dedupeKey();
       if (dedupeKey !== undefined) control.dedupeKey = dedupeKey;
+      const inputValue = this.inputValue();
+      if (inputValue !== undefined) control.inputValue = inputValue;
     });
   }
 

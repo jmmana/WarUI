@@ -30,6 +30,16 @@ type NativeElement = HTMLElement & {
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  defaultInputValue?: string | undefined;
+  compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
+  beforeValueChange?:
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
+    | undefined;
+  parseInput?: ((text: string) => unknown) | undefined;
+  deserializeValue?: ((serialized: string) => unknown) | undefined;
+  vetoTimeoutMs?: number | undefined;
   dataSource?:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
@@ -98,6 +108,7 @@ type NativeElement = HTMLElement & {
   endText?: string;
   showTotal?: boolean;
   dedupeKey?: ((item: unknown) => unknown) | undefined;
+  inputValue?: string;
 };
 
 export const WarAutocomplete = defineComponent({
@@ -133,6 +144,33 @@ export const WarAutocomplete = defineComponent({
     blurBehavior: {
       type: null as unknown as PropType<'revert' | 'keep' | 'commit' | 'clear'>,
     },
+    defaultInputValue: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    compareWith: {
+      type: null as unknown as PropType<
+        ((option: unknown, value: unknown) => boolean) | undefined
+      >,
+    },
+    beforeValueChange: {
+      type: null as unknown as PropType<
+        | ((
+            change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+          ) => unknown)
+        | undefined
+      >,
+    },
+    parseInput: {
+      type: null as unknown as PropType<
+        ((text: string) => unknown) | undefined
+      >,
+    },
+    deserializeValue: {
+      type: null as unknown as PropType<
+        ((serialized: string) => unknown) | undefined
+      >,
+    },
+    vetoTimeoutMs: { type: null as unknown as PropType<number | undefined> },
     dataSource: {
       type: null as unknown as PropType<
         import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined
@@ -237,6 +275,7 @@ export const WarAutocomplete = defineComponent({
         ((item: unknown) => unknown) | undefined
       >,
     },
+    inputValue: String,
   },
   emits: {
     'virtual-range': (
@@ -291,6 +330,17 @@ export const WarAutocomplete = defineComponent({
           node.escapeBehavior = props.escapeBehavior;
         if (props.blurBehavior !== undefined)
           node.blurBehavior = props.blurBehavior;
+        if (props.defaultInputValue !== undefined)
+          node.defaultInputValue = props.defaultInputValue;
+        if (props.compareWith !== undefined)
+          node.compareWith = props.compareWith;
+        if (props.beforeValueChange !== undefined)
+          node.beforeValueChange = props.beforeValueChange;
+        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
+        if (props.deserializeValue !== undefined)
+          node.deserializeValue = props.deserializeValue;
+        if (props.vetoTimeoutMs !== undefined)
+          node.vetoTimeoutMs = props.vetoTimeoutMs;
         if (props.dataSource !== undefined) node.dataSource = props.dataSource;
         if (props.debounce !== undefined) node.debounce = props.debounce;
         if (props.highlight !== undefined) node.highlight = props.highlight;
@@ -379,6 +429,7 @@ export const WarAutocomplete = defineComponent({
         if (props.endText !== undefined) node.endText = props.endText;
         if (props.showTotal !== undefined) node.showTotal = props.showTotal;
         if (props.dedupeKey !== undefined) node.dedupeKey = props.dedupeKey;
+        if (props.inputValue !== undefined) node.inputValue = props.inputValue;
       },
       { flush: 'post' },
     );
