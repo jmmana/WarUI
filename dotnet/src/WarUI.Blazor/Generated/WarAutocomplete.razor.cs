@@ -86,6 +86,26 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public bool? FreeSolo { get; set; }
+    [Parameter] public JsonElement? NormalizeEntry { get; set; }
+    [Parameter] public bool? TrimEntries { get; set; }
+    [Parameter] public string? EntryCase { get; set; }
+    [Parameter] public JsonElement? ValidateEntry { get; set; }
+    [Parameter] public string? DuplicatePolicy { get; set; }
+    [Parameter] public JsonElement? DuplicateCompare { get; set; }
+    [Parameter] public bool? MatchExistingOnCreate { get; set; }
+    [Parameter] public JsonElement? MaxCreated { get; set; }
+    [Parameter] public JsonElement? MaxEntryLength { get; set; }
+    [Parameter] public bool? Creatable { get; set; }
+    [Parameter] public JsonElement? CreateOptionLabel { get; set; }
+    [Parameter] public string? CreatePosition { get; set; }
+    [Parameter] public JsonElement? OnCreate { get; set; }
+    [Parameter] public string? InvalidBehavior { get; set; }
+    [Parameter] public JsonElement? TokenSeparatorPattern { get; set; }
+    [Parameter] public bool? TokenizeOnPaste { get; set; }
+    [Parameter] public string? QuoteChar { get; set; }
+    [Parameter] public JsonElement? MaxPasteEntries { get; set; }
+    [Parameter] public JsonElement? CommitOn { get; set; }
     [Parameter] public JsonElement? Selection { get; set; }
     [Parameter] public bool? HideSelected { get; set; }
     [Parameter] public bool? ToggleOnReselect { get; set; }
@@ -238,6 +258,16 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
         ["multiple"] = Multiple,
+        ["free-solo"] = FreeSolo,
+        ["trim-entries"] = TrimEntries,
+        ["entry-case"] = EntryCase,
+        ["duplicate-policy"] = DuplicatePolicy,
+        ["match-existing-on-create"] = MatchExistingOnCreate,
+        ["creatable"] = Creatable,
+        ["create-position"] = CreatePosition,
+        ["invalid-behavior"] = InvalidBehavior,
+        ["tokenize-on-paste"] = TokenizeOnPaste,
+        ["quote-char"] = QuoteChar,
         ["hide-selected"] = HideSelected,
         ["toggle-on-reselect"] = ToggleOnReselect,
         ["close-on-pick"] = CloseOnPick,
@@ -386,6 +416,26 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
             ["multiple"] = Multiple,
+            ["freeSolo"] = FreeSolo,
+            ["normalizeEntry"] = NormalizeEntry,
+            ["trimEntries"] = TrimEntries,
+            ["entryCase"] = EntryCase,
+            ["validateEntry"] = ValidateEntry,
+            ["duplicatePolicy"] = DuplicatePolicy,
+            ["duplicateCompare"] = DuplicateCompare,
+            ["matchExistingOnCreate"] = MatchExistingOnCreate,
+            ["maxCreated"] = MaxCreated,
+            ["maxEntryLength"] = MaxEntryLength,
+            ["creatable"] = Creatable,
+            ["createOptionLabel"] = CreateOptionLabel,
+            ["createPosition"] = CreatePosition,
+            ["onCreate"] = OnCreate,
+            ["invalidBehavior"] = InvalidBehavior,
+            ["tokenSeparatorPattern"] = TokenSeparatorPattern,
+            ["tokenizeOnPaste"] = TokenizeOnPaste,
+            ["quoteChar"] = QuoteChar,
+            ["maxPasteEntries"] = MaxPasteEntries,
+            ["commitOn"] = CommitOn,
             ["selection"] = Selection,
             ["hideSelected"] = HideSelected,
             ["toggleOnReselect"] = ToggleOnReselect,

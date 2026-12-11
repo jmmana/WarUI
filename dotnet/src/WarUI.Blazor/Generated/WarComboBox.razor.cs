@@ -192,6 +192,25 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public bool? FreeSolo { get; set; }
+    [Parameter] public JsonElement? NormalizeEntry { get; set; }
+    [Parameter] public bool? TrimEntries { get; set; }
+    [Parameter] public string? EntryCase { get; set; }
+    [Parameter] public JsonElement? ValidateEntry { get; set; }
+    [Parameter] public string? DuplicatePolicy { get; set; }
+    [Parameter] public JsonElement? DuplicateCompare { get; set; }
+    [Parameter] public bool? MatchExistingOnCreate { get; set; }
+    [Parameter] public JsonElement? MaxCreated { get; set; }
+    [Parameter] public JsonElement? MaxEntryLength { get; set; }
+    [Parameter] public JsonElement? CreateOptionLabel { get; set; }
+    [Parameter] public string? CreatePosition { get; set; }
+    [Parameter] public JsonElement? OnCreate { get; set; }
+    [Parameter] public string? InvalidBehavior { get; set; }
+    [Parameter] public JsonElement? TokenSeparatorPattern { get; set; }
+    [Parameter] public bool? TokenizeOnPaste { get; set; }
+    [Parameter] public string? QuoteChar { get; set; }
+    [Parameter] public JsonElement? MaxPasteEntries { get; set; }
+    [Parameter] public JsonElement? CommitOn { get; set; }
     [Parameter] public JsonElement? Selection { get; set; }
     [Parameter] public bool? HideSelected { get; set; }
     [Parameter] public bool? ToggleOnReselect { get; set; }
@@ -416,6 +435,15 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["free-solo"] = FreeSolo,
+        ["trim-entries"] = TrimEntries,
+        ["entry-case"] = EntryCase,
+        ["duplicate-policy"] = DuplicatePolicy,
+        ["match-existing-on-create"] = MatchExistingOnCreate,
+        ["create-position"] = CreatePosition,
+        ["invalid-behavior"] = InvalidBehavior,
+        ["tokenize-on-paste"] = TokenizeOnPaste,
+        ["quote-char"] = QuoteChar,
         ["hide-selected"] = HideSelected,
         ["toggle-on-reselect"] = ToggleOnReselect,
         ["close-on-pick"] = CloseOnPick,
@@ -668,6 +696,25 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["freeSolo"] = FreeSolo,
+            ["normalizeEntry"] = NormalizeEntry,
+            ["trimEntries"] = TrimEntries,
+            ["entryCase"] = EntryCase,
+            ["validateEntry"] = ValidateEntry,
+            ["duplicatePolicy"] = DuplicatePolicy,
+            ["duplicateCompare"] = DuplicateCompare,
+            ["matchExistingOnCreate"] = MatchExistingOnCreate,
+            ["maxCreated"] = MaxCreated,
+            ["maxEntryLength"] = MaxEntryLength,
+            ["createOptionLabel"] = CreateOptionLabel,
+            ["createPosition"] = CreatePosition,
+            ["onCreate"] = OnCreate,
+            ["invalidBehavior"] = InvalidBehavior,
+            ["tokenSeparatorPattern"] = TokenSeparatorPattern,
+            ["tokenizeOnPaste"] = TokenizeOnPaste,
+            ["quoteChar"] = QuoteChar,
+            ["maxPasteEntries"] = MaxPasteEntries,
+            ["commitOn"] = CommitOn,
             ["selection"] = Selection,
             ["hideSelected"] = HideSelected,
             ["toggleOnReselect"] = ToggleOnReselect,

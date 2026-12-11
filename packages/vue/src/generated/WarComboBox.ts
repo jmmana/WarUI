@@ -192,6 +192,27 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
   selection?: readonly unknown[];
   hideSelected?: boolean;
   toggleOnReselect?: boolean;
@@ -666,6 +687,50 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    freeSolo: { type: Boolean, default: undefined },
+    normalizeEntry: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
+    },
+    trimEntries: { type: Boolean, default: undefined },
+    entryCase: {
+      type: null as unknown as PropType<'none' | 'lower' | 'upper'>,
+    },
+    validateEntry: {
+      type: null as unknown as PropType<
+        | ((text: string) => boolean | string | Promise<boolean | string>)
+        | undefined
+      >,
+    },
+    duplicatePolicy: {
+      type: null as unknown as PropType<'reject' | 'allow' | 'highlight'>,
+    },
+    duplicateCompare: {
+      type: null as unknown as PropType<AutoCompleteCompare>,
+    },
+    matchExistingOnCreate: { type: Boolean, default: undefined },
+    maxCreated: { type: null as unknown as PropType<number | undefined> },
+    maxEntryLength: { type: null as unknown as PropType<number | undefined> },
+    createOptionLabel: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
+    },
+    createPosition: { type: null as unknown as PropType<'top' | 'bottom'> },
+    onCreate: {
+      type: null as unknown as PropType<
+        ((text: string) => unknown) | undefined
+      >,
+    },
+    invalidBehavior: { type: null as unknown as PropType<'reject' | 'keep'> },
+    tokenSeparatorPattern: {
+      type: null as unknown as PropType<RegExp | undefined>,
+    },
+    tokenizeOnPaste: { type: Boolean, default: undefined },
+    quoteChar: String,
+    maxPasteEntries: { type: null as unknown as PropType<number | undefined> },
+    commitOn: {
+      type: null as unknown as PropType<
+        readonly ('enter' | 'tab' | 'blur')[] | undefined
+      >,
+    },
     selection: { type: null as unknown as PropType<readonly unknown[]> },
     hideSelected: { type: Boolean, default: undefined },
     toggleOnReselect: { type: Boolean, default: undefined },
@@ -1167,6 +1232,38 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.freeSolo !== undefined) node.freeSolo = props.freeSolo;
+        if (props.normalizeEntry !== undefined)
+          node.normalizeEntry = props.normalizeEntry;
+        if (props.trimEntries !== undefined)
+          node.trimEntries = props.trimEntries;
+        if (props.entryCase !== undefined) node.entryCase = props.entryCase;
+        if (props.validateEntry !== undefined)
+          node.validateEntry = props.validateEntry;
+        if (props.duplicatePolicy !== undefined)
+          node.duplicatePolicy = props.duplicatePolicy;
+        if (props.duplicateCompare !== undefined)
+          node.duplicateCompare = props.duplicateCompare;
+        if (props.matchExistingOnCreate !== undefined)
+          node.matchExistingOnCreate = props.matchExistingOnCreate;
+        if (props.maxCreated !== undefined) node.maxCreated = props.maxCreated;
+        if (props.maxEntryLength !== undefined)
+          node.maxEntryLength = props.maxEntryLength;
+        if (props.createOptionLabel !== undefined)
+          node.createOptionLabel = props.createOptionLabel;
+        if (props.createPosition !== undefined)
+          node.createPosition = props.createPosition;
+        if (props.onCreate !== undefined) node.onCreate = props.onCreate;
+        if (props.invalidBehavior !== undefined)
+          node.invalidBehavior = props.invalidBehavior;
+        if (props.tokenSeparatorPattern !== undefined)
+          node.tokenSeparatorPattern = props.tokenSeparatorPattern;
+        if (props.tokenizeOnPaste !== undefined)
+          node.tokenizeOnPaste = props.tokenizeOnPaste;
+        if (props.quoteChar !== undefined) node.quoteChar = props.quoteChar;
+        if (props.maxPasteEntries !== undefined)
+          node.maxPasteEntries = props.maxPasteEntries;
+        if (props.commitOn !== undefined) node.commitOn = props.commitOn;
         if (props.selection !== undefined) node.selection = props.selection;
         if (props.hideSelected !== undefined)
           node.hideSelected = props.hideSelected;

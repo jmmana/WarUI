@@ -195,6 +195,27 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
   selection?: readonly unknown[];
   hideSelected?: boolean;
   toggleOnReselect?: boolean;
@@ -475,6 +496,25 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'freeSolo'
+  | 'normalizeEntry'
+  | 'trimEntries'
+  | 'entryCase'
+  | 'validateEntry'
+  | 'duplicatePolicy'
+  | 'duplicateCompare'
+  | 'matchExistingOnCreate'
+  | 'maxCreated'
+  | 'maxEntryLength'
+  | 'createOptionLabel'
+  | 'createPosition'
+  | 'onCreate'
+  | 'invalidBehavior'
+  | 'tokenSeparatorPattern'
+  | 'tokenizeOnPaste'
+  | 'quoteChar'
+  | 'maxPasteEntries'
+  | 'commitOn'
   | 'selection'
   | 'hideSelected'
   | 'toggleOnReselect'
@@ -761,6 +801,27 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
   selection?: readonly unknown[];
   hideSelected?: boolean;
   toggleOnReselect?: boolean;
@@ -1076,6 +1137,25 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      freeSolo,
+      normalizeEntry,
+      trimEntries,
+      entryCase,
+      validateEntry,
+      duplicatePolicy,
+      duplicateCompare,
+      matchExistingOnCreate,
+      maxCreated,
+      maxEntryLength,
+      createOptionLabel,
+      createPosition,
+      onCreate,
+      invalidBehavior,
+      tokenSeparatorPattern,
+      tokenizeOnPaste,
+      quoteChar,
+      maxPasteEntries,
+      commitOn,
       selection,
       hideSelected,
       toggleOnReselect,
@@ -1380,6 +1460,29 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (freeSolo !== undefined) node.freeSolo = freeSolo;
+      if (normalizeEntry !== undefined) node.normalizeEntry = normalizeEntry;
+      if (trimEntries !== undefined) node.trimEntries = trimEntries;
+      if (entryCase !== undefined) node.entryCase = entryCase;
+      if (validateEntry !== undefined) node.validateEntry = validateEntry;
+      if (duplicatePolicy !== undefined) node.duplicatePolicy = duplicatePolicy;
+      if (duplicateCompare !== undefined)
+        node.duplicateCompare = duplicateCompare;
+      if (matchExistingOnCreate !== undefined)
+        node.matchExistingOnCreate = matchExistingOnCreate;
+      if (maxCreated !== undefined) node.maxCreated = maxCreated;
+      if (maxEntryLength !== undefined) node.maxEntryLength = maxEntryLength;
+      if (createOptionLabel !== undefined)
+        node.createOptionLabel = createOptionLabel;
+      if (createPosition !== undefined) node.createPosition = createPosition;
+      if (onCreate !== undefined) node.onCreate = onCreate;
+      if (invalidBehavior !== undefined) node.invalidBehavior = invalidBehavior;
+      if (tokenSeparatorPattern !== undefined)
+        node.tokenSeparatorPattern = tokenSeparatorPattern;
+      if (tokenizeOnPaste !== undefined) node.tokenizeOnPaste = tokenizeOnPaste;
+      if (quoteChar !== undefined) node.quoteChar = quoteChar;
+      if (maxPasteEntries !== undefined) node.maxPasteEntries = maxPasteEntries;
+      if (commitOn !== undefined) node.commitOn = commitOn;
       if (selection !== undefined) node.selection = selection;
       if (hideSelected !== undefined) node.hideSelected = hideSelected;
       if (toggleOnReselect !== undefined)

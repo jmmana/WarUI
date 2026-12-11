@@ -23,3 +23,11 @@ export {
   type AutoCompleteGroupContext,
   type AutoCompleteOptionContext,
 } from './autocomplete-templates.js';
+export {
+  autoCompleteEntryKey,
+  autoCompleteNormalizeEntry,
+  autoCompleteTokenize,
+  type AutoCompleteCompare,
+  type AutoCompleteEntryOptions,
+  type AutoCompleteEntryStatus,
+} from './autocomplete-entry.js';

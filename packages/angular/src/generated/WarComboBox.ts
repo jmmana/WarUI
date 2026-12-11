@@ -197,6 +197,27 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  freeSolo?: boolean;
+  normalizeEntry?: ((text: string) => string) | undefined;
+  trimEntries?: boolean;
+  entryCase?: 'none' | 'lower' | 'upper';
+  validateEntry?:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  duplicatePolicy?: 'reject' | 'allow' | 'highlight';
+  duplicateCompare?: AutoCompleteCompare;
+  matchExistingOnCreate?: boolean;
+  maxCreated?: number | undefined;
+  maxEntryLength?: number | undefined;
+  createOptionLabel?: ((text: string) => string) | undefined;
+  createPosition?: 'top' | 'bottom';
+  onCreate?: ((text: string) => unknown) | undefined;
+  invalidBehavior?: 'reject' | 'keep';
+  tokenSeparatorPattern?: RegExp | undefined;
+  tokenizeOnPaste?: boolean;
+  quoteChar?: string;
+  maxPasteEntries?: number | undefined;
+  commitOn?: readonly ('enter' | 'tab' | 'blur')[] | undefined;
   selection?: readonly unknown[];
   hideSelected?: boolean;
   toggleOnReselect?: boolean;
@@ -572,6 +593,29 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly freeSolo = input<boolean>();
+  readonly normalizeEntry = input<((text: string) => string) | undefined>();
+  readonly trimEntries = input<boolean>();
+  readonly entryCase = input<'none' | 'lower' | 'upper'>();
+  readonly validateEntry = input<
+    ((text: string) => boolean | string | Promise<boolean | string>) | undefined
+  >();
+  readonly duplicatePolicy = input<'reject' | 'allow' | 'highlight'>();
+  readonly duplicateCompare = input<AutoCompleteCompare>();
+  readonly matchExistingOnCreate = input<boolean>();
+  readonly maxCreated = input<number | undefined>();
+  readonly maxEntryLength = input<number | undefined>();
+  readonly createOptionLabel = input<((text: string) => string) | undefined>();
+  readonly createPosition = input<'top' | 'bottom'>();
+  readonly onCreate = input<((text: string) => unknown) | undefined>();
+  readonly invalidBehavior = input<'reject' | 'keep'>();
+  readonly tokenSeparatorPattern = input<RegExp | undefined>();
+  readonly tokenizeOnPaste = input<boolean>();
+  readonly quoteChar = input<string>();
+  readonly maxPasteEntries = input<number | undefined>();
+  readonly commitOn = input<
+    readonly ('enter' | 'tab' | 'blur')[] | undefined
+  >();
   readonly selection = input<readonly unknown[]>();
   readonly hideSelected = input<boolean>();
   readonly toggleOnReselect = input<boolean>();
@@ -1081,6 +1125,52 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const freeSolo = this.freeSolo();
+      if (freeSolo !== undefined) control.freeSolo = freeSolo;
+      const normalizeEntry = this.normalizeEntry();
+      if (normalizeEntry !== undefined) control.normalizeEntry = normalizeEntry;
+      const trimEntries = this.trimEntries();
+      if (trimEntries !== undefined) control.trimEntries = trimEntries;
+      const entryCase = this.entryCase();
+      if (entryCase !== undefined) control.entryCase = entryCase;
+      const validateEntry = this.validateEntry();
+      if (validateEntry !== undefined) control.validateEntry = validateEntry;
+      const duplicatePolicy = this.duplicatePolicy();
+      if (duplicatePolicy !== undefined)
+        control.duplicatePolicy = duplicatePolicy;
+      const duplicateCompare = this.duplicateCompare();
+      if (duplicateCompare !== undefined)
+        control.duplicateCompare = duplicateCompare;
+      const matchExistingOnCreate = this.matchExistingOnCreate();
+      if (matchExistingOnCreate !== undefined)
+        control.matchExistingOnCreate = matchExistingOnCreate;
+      const maxCreated = this.maxCreated();
+      if (maxCreated !== undefined) control.maxCreated = maxCreated;
+      const maxEntryLength = this.maxEntryLength();
+      if (maxEntryLength !== undefined) control.maxEntryLength = maxEntryLength;
+      const createOptionLabel = this.createOptionLabel();
+      if (createOptionLabel !== undefined)
+        control.createOptionLabel = createOptionLabel;
+      const createPosition = this.createPosition();
+      if (createPosition !== undefined) control.createPosition = createPosition;
+      const onCreate = this.onCreate();
+      if (onCreate !== undefined) control.onCreate = onCreate;
+      const invalidBehavior = this.invalidBehavior();
+      if (invalidBehavior !== undefined)
+        control.invalidBehavior = invalidBehavior;
+      const tokenSeparatorPattern = this.tokenSeparatorPattern();
+      if (tokenSeparatorPattern !== undefined)
+        control.tokenSeparatorPattern = tokenSeparatorPattern;
+      const tokenizeOnPaste = this.tokenizeOnPaste();
+      if (tokenizeOnPaste !== undefined)
+        control.tokenizeOnPaste = tokenizeOnPaste;
+      const quoteChar = this.quoteChar();
+      if (quoteChar !== undefined) control.quoteChar = quoteChar;
+      const maxPasteEntries = this.maxPasteEntries();
+      if (maxPasteEntries !== undefined)
+        control.maxPasteEntries = maxPasteEntries;
+      const commitOn = this.commitOn();
+      if (commitOn !== undefined) control.commitOn = commitOn;
       const selection = this.selection();
       if (selection !== undefined) control.selection = selection;
       const hideSelected = this.hideSelected();

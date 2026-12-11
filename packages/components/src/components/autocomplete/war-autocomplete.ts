@@ -38,6 +38,12 @@ import {
   type AutoCompleteOptionContext,
 } from './autocomplete-templates.js';
 import {
+  autoCompleteEntryKey,
+  autoCompleteNormalizeEntry,
+  autoCompleteTokenize,
+  type AutoCompleteCompare,
+} from './autocomplete-entry.js';
+import {
   autoCompleteCacheStore,
   type AutoCompleteCacheAdapter,
   type AutoCompleteCacheStore,
@@ -168,6 +174,29 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    freeSolo: { type: Boolean, attribute: 'free-solo' },
+    normalizeEntry: { attribute: false },
+    trimEntries: { type: Boolean, attribute: 'trim-entries' },
+    entryCase: { attribute: 'entry-case' },
+    validateEntry: { attribute: false },
+    duplicatePolicy: { attribute: 'duplicate-policy' },
+    duplicateCompare: { attribute: false },
+    matchExistingOnCreate: {
+      type: Boolean,
+      attribute: 'match-existing-on-create',
+    },
+    maxCreated: { type: Number, attribute: 'max-created' },
+    maxEntryLength: { type: Number, attribute: 'max-entry-length' },
+    creatable: { type: Boolean },
+    createOptionLabel: { attribute: false },
+    createPosition: { attribute: 'create-position' },
+    onCreate: { attribute: false },
+    invalidBehavior: { attribute: 'invalid-behavior' },
+    tokenSeparatorPattern: { attribute: false },
+    tokenizeOnPaste: { type: Boolean, attribute: 'tokenize-on-paste' },
+    quoteChar: { attribute: 'quote-char' },
+    maxPasteEntries: { type: Number, attribute: 'max-paste-entries' },
+    commitOn: { attribute: false },
     selection: { attribute: false },
     hideSelected: { type: Boolean, attribute: 'hide-selected' },
     toggleOnReselect: { type: Boolean, attribute: 'toggle-on-reselect' },
@@ -607,6 +636,35 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Any typed text can become the value (same as `allow-custom`). */
+  declare freeSolo: boolean;
+  declare normalizeEntry: ((text: string) => string) | undefined;
+  declare trimEntries: boolean;
+  declare entryCase: 'none' | 'lower' | 'upper';
+  /** Returns `true`, or a message / `false` to reject; may be async. */
+  declare validateEntry:
+    | ((text: string) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  declare duplicatePolicy: 'reject' | 'allow' | 'highlight';
+  declare duplicateCompare: AutoCompleteCompare;
+  declare matchExistingOnCreate: boolean;
+  declare maxCreated: number | undefined;
+  declare maxEntryLength: number | undefined;
+  /** Show a "Create ..." row when the text matches no option. */
+  declare creatable: boolean;
+  declare createOptionLabel: ((text: string) => string) | undefined;
+  declare createPosition: 'top' | 'bottom';
+  /** Called for a created entry; a promise makes the tag pending until it settles. */
+  declare onCreate: ((text: string) => unknown) | undefined;
+  declare invalidBehavior: 'reject' | 'keep';
+  declare tokenSeparatorPattern: RegExp | undefined;
+  declare tokenizeOnPaste: boolean;
+  declare quoteChar: string;
+  declare maxPasteEntries: number | undefined;
+  declare commitOn: readonly ('enter' | 'tab' | 'blur')[] | undefined;
+  private readonly createdValues = new Set<unknown>();
+  private readonly pendingTags = new Set<unknown>();
+  private readonly invalidTags = new Map<unknown, string>();
   declare selection: readonly unknown[];
   declare hideSelected: boolean;
   declare toggleOnReselect: boolean;
@@ -822,6 +880,16 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.freeSolo = false;
+    this.trimEntries = true;
+    this.entryCase = 'none';
+    this.duplicatePolicy = 'reject';
+    this.duplicateCompare = 'case-insensitive';
+    this.matchExistingOnCreate = true;
+    this.createPosition = 'bottom';
+    this.invalidBehavior = 'reject';
+    this.tokenizeOnPaste = true;
+    this.quoteChar = '"';
     this.selection = [];
     this.hideSelected = false;
     this.toggleOnReselect = true;
@@ -1022,7 +1090,7 @@ export class WarAutocomplete extends WarElement {
       getOptionLabel: (value: unknown) =>
         this.optionModel.find(value)?.label ??
         (typeof value === 'string' ? value : String(value)),
-      allowCustomValue: this.allowCustom,
+      allowCustomValue: this.freeText,
       ...(this.compareWith ? { compareWith: this.compareWith } : {}),
       ...(this.beforeValueChange
         ? { beforeValueChange: this.beforeValueChange }
@@ -1752,17 +1820,163 @@ export class WarAutocomplete extends WarElement {
     return !this.validate();
   }
 
+  /** Free-text values are accepted (`free-solo` or `allow-custom`). */
+  protected get freeText(): boolean {
+    return this.allowCustom || this.freeSolo || this.creatable;
+  }
+
+  private entryText(raw: string): string {
+    return autoCompleteNormalizeEntry(raw, {
+      trim: this.trimEntries,
+      collapseWhitespace: true,
+      entryCase: this.entryCase,
+      ...(this.normalizeEntry ? { normalize: this.normalizeEntry } : {}),
+    });
+  }
+
+  private announce(text: string): void {
+    if (this.announcements?.enabled !== false) this.announcement = text;
+  }
+
+  private reject(text: string, reason: string, message?: string): false {
+    this.emit('entry-rejected', { text, reason, message });
+    this.announce(`${text}: ${message ?? reason}`);
+    return false;
+  }
+
+  /** Runs one entry through the pipeline (normalise, match, limits, duplicates, validation). */
   private addTag(raw: string): boolean {
-    const text = raw.trim();
+    const text = this.entryText(raw);
     if (!text) return false;
+    const key = (t: string) => autoCompleteEntryKey(t, this.duplicateCompare);
     const known = this.optionModel.options.find(
-      (o) => o.label.toLowerCase() === text.toLowerCase(),
+      (o) => key(o.label) === key(text),
     );
-    if (known)
-      return this.multiModel.select(this.optionModel.committedOf(known));
-    if (!this.allowCustom) return false;
+    if (known && this.matchExistingOnCreate) {
+      const value = this.optionModel.committedOf(known);
+      if (this.multiModel.has(value) && this.duplicatePolicy !== 'allow') {
+        this.emit('duplicate', { text, policy: this.duplicatePolicy });
+        return this.reject(text, 'duplicate');
+      }
+      return this.multiModel.select(value);
+    }
+    if (!this.freeText) return false;
+    if (this.maxEntryLength && text.length > this.maxEntryLength)
+      return this.reject(text, 'max-length');
+    if (
+      this.maxCreated !== undefined &&
+      this.createdValues.size >= this.maxCreated
+    ) {
+      this.emit('limit', { kind: 'created', limit: this.maxCreated });
+      return this.reject(text, 'max-created');
+    }
+    if (
+      this.duplicatePolicy !== 'allow' &&
+      this.selection.some((v) => key(this.tagText(v)) === key(text))
+    ) {
+      this.emit('duplicate', { text, policy: this.duplicatePolicy });
+      this.activeTag = this.selection.findIndex(
+        (v) => key(this.tagText(v)) === key(text),
+      );
+      return this.reject(text, 'duplicate');
+    }
+    const verdict = this.validateEntry?.(text);
+    if (verdict instanceof Promise) {
+      void verdict.then((v) => this.finishEntry(text, v));
+      return true;
+    }
+    return this.finishEntry(text, verdict ?? true);
+  }
+
+  private finishEntry(text: string, verdict: boolean | string): boolean {
+    if (verdict !== true) {
+      const message = typeof verdict === 'string' ? verdict : undefined;
+      if (this.invalidBehavior === 'keep') {
+        this.invalidTags.set(text, message ?? 'invalid');
+        this.tagLabels.set(text, text);
+        this.multiModel.select(text, 'create');
+        return true;
+      }
+      return this.reject(text, 'invalid', message);
+    }
     this.tagLabels.set(text, text);
-    return this.multiModel.select(text, 'create');
+    this.createdValues.add(text);
+    const added = this.multiModel.select(text, 'create');
+    if (added && this.onCreate) {
+      const result = this.onCreate(text);
+      if (result instanceof Promise) {
+        this.pendingTags.add(text);
+        this.requestUpdate();
+        result.then(
+          () => {
+            this.pendingTags.delete(text);
+            this.requestUpdate();
+          },
+          () => {
+            this.pendingTags.delete(text);
+            this.createdValues.delete(text);
+            this.multiModel.deselect(text, 'api');
+            this.emit('create-error', { text });
+          },
+        );
+      }
+    }
+    if (added) {
+      this.emit('create', { text });
+      this.announce(`${text} created`);
+    }
+    return added;
+  }
+
+  /** Adds one entry through the same pipeline as typing. */
+  createItem(text: string): boolean {
+    return this.addTag(text);
+  }
+
+  /** Splits text on the separators and adds every part; returns how many were added. */
+  tokenize(text: string): number {
+    const parts = autoCompleteTokenize(
+      text,
+      this.tokenSeparatorPattern ?? this.tokenSeparators,
+      {
+        quote: this.quoteChar,
+        ...(this.maxPasteEntries ? { maxEntries: this.maxPasteEntries } : {}),
+      },
+    );
+    let n = 0;
+    for (const part of parts) if (this.addTag(part)) n++;
+    this.announce(`${n} of ${parts.length} entries added`);
+    return n;
+  }
+
+  /** Current tokens with their created / invalid / pending flags. */
+  getTokens(): {
+    value: unknown;
+    label: string;
+    created: boolean;
+    invalid: boolean;
+    pending: boolean;
+  }[] {
+    return this.selection.map((value) => ({
+      value,
+      label: this.tagText(value),
+      created: this.createdValues.has(value),
+      invalid: this.invalidTags.has(value),
+      pending: this.pendingTags.has(value),
+    }));
+  }
+
+  /** Removes the tokens kept as invalid. */
+  clearInvalid(): void {
+    for (const value of [...this.invalidTags.keys()]) {
+      this.invalidTags.delete(value);
+      this.multiModel.deselect(value, 'api');
+    }
+  }
+
+  /** Whether the value was typed by the user rather than picked from options. */
+  isCreated(value: unknown): boolean {
+    return this.createdValues.has(value);
   }
 
   private multiKeydown(event: KeyboardEvent): boolean {
@@ -1863,7 +2077,7 @@ export class WarAutocomplete extends WarElement {
         locked,
       });
       return html`<span
-        part=${`tag${index === this.activeTag ? ' tag-active' : ''}${locked ? ' tag-locked' : ''} ${this.tagClass?.(value) ?? ''}`.trim()}
+        part=${`tag${index === this.activeTag ? ' tag-active' : ''}${locked ? ' tag-locked' : ''}${this.createdValues.has(value) ? ' tag-created' : ''}${this.invalidTags.has(value) ? ' tag-invalid' : ''}${this.pendingTags.has(value) ? ' tag-pending' : ''} ${this.tagClass?.(value) ?? ''}`.trim()}
         data-index=${index}
         >${custom ?? label}${
           !locked && !this.disabled && !this.readonly
@@ -1881,6 +2095,37 @@ export class WarAutocomplete extends WarElement {
         }</span
       >`;
     })}${hidden > 0 ? html`<span part="tag tag-overflow">${this.overflowLabel?.(hidden) ?? `+${hidden}`}</span>` : nothing}`;
+  }
+
+  private renderCreateRow(): unknown {
+    if (!this.creatable) return nothing;
+    const text = this.entryText(this.model.inputValue);
+    if (!text || !this.typed) return nothing;
+    const key = (t: string) => autoCompleteEntryKey(t, this.duplicateCompare);
+    if (this.optionModel.options.some((o) => key(o.label) === key(text)))
+      return nothing;
+    return html`<div
+      part="create-row"
+      role="option"
+      aria-selected="false"
+      @mousedown=${(e: Event) => e.preventDefault()}
+      @click=${() => this.commitCreate(text)}
+    >
+      ${this.createOptionLabel?.(text) ?? `Create "${text}"`}
+    </div>`;
+  }
+
+  private commitCreate(text: string): void {
+    if (this.multiple) {
+      if (this.addTag(text)) this.resetQuery();
+    } else {
+      this.model.select(text);
+      this.createdValues.add(text);
+      this.onCreate?.(text);
+      this.emit('create', { text });
+      this.setOpen(false);
+    }
+    this.requestUpdate();
   }
 
   private renderSelectAll(): unknown {
@@ -2053,14 +2298,45 @@ export class WarAutocomplete extends WarElement {
     }
   }
 
+  private readonly onPaste = (event: ClipboardEvent): void => {
+    if (!this.multiple || !this.freeText || !this.tokenizeOnPaste) return;
+    const text = event.clipboardData?.getData('text') ?? '';
+    const seps = this.tokenSeparatorPattern ?? this.tokenSeparators;
+    const multi = autoCompleteTokenize(text, seps, { quote: this.quoteChar });
+    if (multi.length < 2 && !/[\n\r]/.test(text)) return;
+    event.preventDefault();
+    const added = this.tokenize(text);
+    this.emit('paste-tokens', { text, added });
+  };
+
   private readonly onInput = (event: Event): void => {
     let text = (event.target as HTMLInputElement).value;
-    if (this.multiple && this.allowCustom) {
-      const sep = this.tokenSeparators.find((c) => text.includes(c));
-      if (sep) {
-        const parts = text.split(sep);
-        text = parts.pop() ?? '';
-        for (const part of parts) this.addTag(part);
+    if (
+      this.multiple &&
+      this.freeText &&
+      !(event as InputEvent).isComposing &&
+      !this.model.isComposing
+    ) {
+      const isSep = (c: string): boolean =>
+        this.tokenSeparatorPattern
+          ? new RegExp(this.tokenSeparatorPattern.source).test(c)
+          : this.tokenSeparators.includes(c) ||
+            this.tokenSeparators.includes(
+              (
+                { '，': ',', '；': ';', '、': ',', '　': ' ' } as Record<
+                  string,
+                  string
+                >
+              )[c] ?? '\u0000',
+            );
+      const chars = [...text];
+      const last = chars
+        .map((c, i) => (isSep(c) ? i : -1))
+        .reduce((a, b) => Math.max(a, b), -1);
+      if (last >= 0) {
+        const head = chars.slice(0, last + 1).join('');
+        text = chars.slice(last + 1).join('');
+        this.tokenize(head);
         (event.target as HTMLInputElement).value = text;
       }
     }
@@ -2177,6 +2453,14 @@ export class WarAutocomplete extends WarElement {
 
   protected onFocusout = (event: FocusEvent): void => {
     if (this.renderRoot.contains(event.relatedTarget as Node | null)) return;
+    if (
+      this.multiple &&
+      this.freeText &&
+      this.commitOn?.includes('blur') &&
+      this.model.inputValue.trim()
+    ) {
+      if (this.addTag(this.model.inputValue)) this.resetQuery();
+    }
     this.model.blur();
     this.setOpen(false);
   };
@@ -2460,6 +2744,7 @@ export class WarAutocomplete extends WarElement {
           aria-invalid=${ifDefined(this.inputInvalid ? 'true' : undefined)}
           aria-description=${ifDefined(this.inputDescription || undefined)}
           @input=${this.onInput}
+          @paste=${this.onPaste}
           @keydown=${this.onKeydown}
           @compositionstart=${() => this.model.compositionStart()}
           @compositionend=${(e: CompositionEvent) => {
@@ -2507,8 +2792,8 @@ export class WarAutocomplete extends WarElement {
         >
           ${this.headerText ? html`<div part="header" role="presentation">${this.headerText}</div>` : nothing}
           ${this.source?.offlineFallback ? html`<div part="offline" role="presentation">${this.offlineText}</div>` : nothing}
-          ${this.renderSelectAll()}
-          ${this.renderListStart()}
+          ${this.createPosition === 'top' ? this.renderCreateRow() : nothing}
+          ${this.renderSelectAll()} ${this.renderListStart()}
           ${
             results.length === 0
               ? this.source?.state === 'loading'
@@ -2555,6 +2840,7 @@ export class WarAutocomplete extends WarElement {
                       this.renderOption(option, results, active),
                     )
           }
+          ${this.createPosition === 'bottom' ? this.renderCreateRow() : nothing}
           ${this.renderListEnd()} ${this.renderPaging(results.length)}
           ${this.footerText ? html`<div part="footer-text" role="presentation">${this.footerText}</div>` : nothing}
         </div>
