@@ -71,6 +71,24 @@ type NativeElement = HTMLElement & {
   filterFields?: readonly string[];
   filterSort?: boolean;
   filterLocale?: string;
+  normalizeEntry?: ((raw: string) => string) | undefined;
+  validateEntry?: ((text: string) => string | boolean | void) | undefined;
+  entryMinLength?: number | undefined;
+  entryMaxLength?: number | undefined;
+  entryPattern?: string | undefined;
+  pasteDelimiters?: string | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  onCreate?:
+    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
+    | undefined;
+  beforeCreate?: ((text: string) => boolean | string | void) | undefined;
+  commitOnBlur?: boolean;
+  backspaceEdit?: boolean;
+  createScope?: 'selection' | 'options' | 'emit';
+  entryError?: string;
+  pendingValues?: ReadonlySet<unknown>;
+  failedEntries?: readonly string[];
+  lastPasteSummary?: MultiSelectPasteSummary | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -209,6 +227,45 @@ export const WarMultiSelect = defineComponent({
     filterFields: { type: null as unknown as PropType<readonly string[]> },
     filterSort: { type: Boolean, default: undefined },
     filterLocale: String,
+    normalizeEntry: {
+      type: null as unknown as PropType<((raw: string) => string) | undefined>,
+    },
+    validateEntry: {
+      type: null as unknown as PropType<
+        ((text: string) => string | boolean | void) | undefined
+      >,
+    },
+    entryMinLength: { type: null as unknown as PropType<number | undefined> },
+    entryMaxLength: { type: null as unknown as PropType<number | undefined> },
+    entryPattern: { type: null as unknown as PropType<string | undefined> },
+    pasteDelimiters: { type: null as unknown as PropType<string | undefined> },
+    createOption: {
+      type: null as unknown as PropType<
+        ((text: string) => unknown) | undefined
+      >,
+    },
+    onCreate: {
+      type: null as unknown as PropType<
+        | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
+        | undefined
+      >,
+    },
+    beforeCreate: {
+      type: null as unknown as PropType<
+        ((text: string) => boolean | string | void) | undefined
+      >,
+    },
+    commitOnBlur: { type: Boolean, default: undefined },
+    backspaceEdit: { type: Boolean, default: undefined },
+    createScope: {
+      type: null as unknown as PropType<'selection' | 'options' | 'emit'>,
+    },
+    entryError: String,
+    pendingValues: { type: null as unknown as PropType<ReadonlySet<unknown>> },
+    failedEntries: { type: null as unknown as PropType<readonly string[]> },
+    lastPasteSummary: {
+      type: null as unknown as PropType<MultiSelectPasteSummary | undefined>,
+    },
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -403,6 +460,36 @@ export const WarMultiSelect = defineComponent({
         if (props.filterSort !== undefined) node.filterSort = props.filterSort;
         if (props.filterLocale !== undefined)
           node.filterLocale = props.filterLocale;
+        if (props.normalizeEntry !== undefined)
+          node.normalizeEntry = props.normalizeEntry;
+        if (props.validateEntry !== undefined)
+          node.validateEntry = props.validateEntry;
+        if (props.entryMinLength !== undefined)
+          node.entryMinLength = props.entryMinLength;
+        if (props.entryMaxLength !== undefined)
+          node.entryMaxLength = props.entryMaxLength;
+        if (props.entryPattern !== undefined)
+          node.entryPattern = props.entryPattern;
+        if (props.pasteDelimiters !== undefined)
+          node.pasteDelimiters = props.pasteDelimiters;
+        if (props.createOption !== undefined)
+          node.createOption = props.createOption;
+        if (props.onCreate !== undefined) node.onCreate = props.onCreate;
+        if (props.beforeCreate !== undefined)
+          node.beforeCreate = props.beforeCreate;
+        if (props.commitOnBlur !== undefined)
+          node.commitOnBlur = props.commitOnBlur;
+        if (props.backspaceEdit !== undefined)
+          node.backspaceEdit = props.backspaceEdit;
+        if (props.createScope !== undefined)
+          node.createScope = props.createScope;
+        if (props.entryError !== undefined) node.entryError = props.entryError;
+        if (props.pendingValues !== undefined)
+          node.pendingValues = props.pendingValues;
+        if (props.failedEntries !== undefined)
+          node.failedEntries = props.failedEntries;
+        if (props.lastPasteSummary !== undefined)
+          node.lastPasteSummary = props.lastPasteSummary;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

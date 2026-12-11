@@ -313,3 +313,92 @@ describe('matching', () => {
     expect(el.getFilterState().count).toBeGreaterThan(0);
   });
 });
+
+describe('create pipeline', () => {
+  const mk = (cfg: (e: WarMultiSelect) => void) =>
+    make((e) => {
+      e.allowCreate = true;
+      cfg(e);
+    });
+  it('validates with constraints and keeps the error', async () => {
+    const el = await mk((e) => {
+      e.entryPattern = '^[a-z]+$';
+    });
+    el.setFilter('A1');
+    const events: unknown[] = [];
+    el.addEventListener('war-entry-error', (ev) =>
+      events.push((ev as CustomEvent).detail),
+    );
+    expect(el.pasteEntries('ok, N0').added).toEqual(['ok']);
+    expect(el.value).toEqual(['ok']);
+    expect(el.lastPasteSummary?.rejected[0]?.error).toBe('pattern');
+    expect(events.length).toBe(1);
+  });
+  it('normalizeEntry and beforeCreate rewrite or cancel', async () => {
+    const el = await mk((e) => {
+      e.normalizeEntry = (r) => r.toLowerCase();
+      e.beforeCreate = (t) =>
+        t === 'no' ? false : t === 'swap' ? 'swapped' : undefined;
+    });
+    el.pasteEntries('Hello,no,swap');
+    expect(el.value).toEqual(['hello', 'swapped']);
+  });
+  it('createOption maps text to an object value', async () => {
+    const el = await mk((e) => {
+      e.createOption = (t) => ({ id: t });
+    });
+    el.pasteEntries('q');
+    expect(el.value).toEqual([{ id: 'q' }]);
+  });
+  it('createScope options appends to the list', async () => {
+    const el = await mk((e) => {
+      e.createScope = 'options';
+    });
+    el.pasteEntries('zzz');
+    expect((el.options as unknown[]).includes('zzz')).toBe(true);
+  });
+  it('async onCreate rolls back on failure and allows retry', async () => {
+    let fail = true;
+    const el = await mk((e) => {
+      e.onCreate = () =>
+        fail ? Promise.reject(new Error('x')) : Promise.resolve();
+    });
+    el.pasteEntries('new');
+    expect(el.value).toEqual(['new']);
+    expect([...el.pendingValues]).toEqual(['new']);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(el.value).toEqual([]);
+    expect(el.failedEntries).toEqual(['new']);
+    fail = false;
+    el.retryCreate('new');
+    await new Promise((r) => setTimeout(r, 5));
+    expect(el.value).toEqual(['new']);
+    expect(el.failedEntries).toEqual([]);
+  });
+  it('removing a pending chip aborts its request', async () => {
+    let signal: AbortSignal | undefined;
+    const el = await mk((e) => {
+      e.onCreate = (_v, s) => {
+        signal = s;
+        return new Promise(() => undefined);
+      };
+    });
+    el.pasteEntries('slow');
+    await Promise.resolve();
+    el.deselect('slow');
+    expect(signal?.aborted).toBe(true);
+  });
+  it('commitOnBlur and backspaceEdit', async () => {
+    const el = await mk((e) => {
+      e.commitOnBlur = true;
+      e.backspaceEdit = true;
+    });
+    el.setFilter('typed');
+    el.shadowRoot
+      ?.querySelector('[part=input]')
+      ?.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, composed: true }),
+      );
+    expect(el.value).toEqual(['typed']);
+  });
+});

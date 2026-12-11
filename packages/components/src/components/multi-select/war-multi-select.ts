@@ -22,6 +22,12 @@ import {
   type OptionItem,
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
+import {
+  multiSelectCheckEntry,
+  multiSelectPasteSummary,
+  multiSelectSplitPaste,
+  type MultiSelectPasteSummary,
+} from './ms-create.js';
 import { multiSelectBestTier, multiSelectRank } from './ms-filter.js';
 import {
   multiSelectApplyDuplicatePolicy,
@@ -169,6 +175,19 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    normalizeEntry: { attribute: false },
+    validateEntry: { attribute: false },
+    entryMinLength: { type: Number, attribute: 'entry-min-length' },
+    entryMaxLength: { type: Number, attribute: 'entry-max-length' },
+    entryPattern: { attribute: 'entry-pattern' },
+    pasteDelimiters: { attribute: 'paste-delimiters' },
+    createOption: { attribute: false },
+    onCreate: { attribute: false },
+    beforeCreate: { attribute: false },
+    commitOnBlur: { type: Boolean, attribute: 'commit-on-blur' },
+    backspaceEdit: { type: Boolean, attribute: 'backspace-edit' },
+    createScope: { attribute: 'create-scope' },
+    entryError: { state: true },
     filterMatcher: { attribute: false },
     filterFields: { attribute: false },
     filterSort: { type: Boolean, attribute: 'filter-sort' },
@@ -511,6 +530,37 @@ export class WarMultiSelect extends WarElement {
   declare filterSort: boolean;
   /** Locale used for case folding in the extra match modes. */
   declare filterLocale: string;
+  /** Transforms typed text before validation (trim, lowercase, NFC). */
+  declare normalizeEntry: ((raw: string) => string) | undefined;
+  /** Returns an error message (or false) to reject a normalized entry. */
+  declare validateEntry:
+    ((text: string) => string | boolean | void) | undefined;
+  declare entryMinLength: number | undefined;
+  declare entryMaxLength: number | undefined;
+  declare entryPattern: string | undefined;
+  /** Characters that split pasted text (default newline, comma, tab, semicolon). */
+  declare pasteDelimiters: string | undefined;
+  /** Turns created text into the committed value (for example an object). */
+  declare createOption: ((text: string) => unknown) | undefined;
+  /** Async persistence hook; the chip is optimistic and rolled back on rejection. */
+  declare onCreate:
+    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
+    | undefined;
+  /** Return false to cancel a creation, or a string to replace its text. */
+  declare beforeCreate: ((text: string) => boolean | string | void) | undefined;
+  declare commitOnBlur: boolean;
+  /** Backspace on empty input moves the last chip back to text instead of removing it. */
+  declare backspaceEdit: boolean;
+  /** selection (default), options (append for this session) or emit (host persists). */
+  declare createScope: 'selection' | 'options' | 'emit';
+  declare entryError: string;
+  /** Values whose onCreate has not settled. */
+  pendingValues: ReadonlySet<unknown> = new Set();
+  /** Entries whose onCreate failed and can be retried. */
+  failedEntries: readonly string[] = [];
+  /** Result of the last bulk paste. */
+  lastPasteSummary: MultiSelectPasteSummary | undefined;
+  private readonly pendingControllers = new Map<unknown, AbortController>();
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -620,6 +670,19 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.normalizeEntry = undefined;
+    this.validateEntry = undefined;
+    this.entryMinLength = undefined;
+    this.entryMaxLength = undefined;
+    this.entryPattern = undefined;
+    this.pasteDelimiters = undefined;
+    this.createOption = undefined;
+    this.onCreate = undefined;
+    this.beforeCreate = undefined;
+    this.commitOnBlur = false;
+    this.backspaceEdit = false;
+    this.createScope = 'selection';
+    this.entryError = '';
     this.filterMatcher = undefined;
     this.filterFields = [];
     this.filterSort = false;
@@ -967,6 +1030,7 @@ export class WarMultiSelect extends WarElement {
       if (this.past.length > 50) this.past.shift();
       this.future = [];
     }
+    for (const r of change.removed) this.pendingControllers.get(r)?.abort();
     this.syncing = true;
     this.value = change.value;
     this.syncing = false;
@@ -1289,23 +1353,128 @@ export class WarMultiSelect extends WarElement {
 
   /** Turns typed text into a value: an existing option with the same label, or the text itself. */
   private create(text: string): boolean {
-    const label = text.trim();
-    if (label === '' || this.locked) return false;
+    if (this.locked) return false;
+    const checked = multiSelectCheckEntry(text, {
+      ...(this.normalizeEntry ? { normalize: this.normalizeEntry } : {}),
+      ...(this.validateEntry ? { validate: this.validateEntry } : {}),
+      ...(this.entryMinLength !== undefined
+        ? { minLength: this.entryMinLength }
+        : {}),
+      ...(this.entryMaxLength !== undefined
+        ? { maxLength: this.entryMaxLength }
+        : {}),
+      ...(this.entryPattern !== undefined
+        ? { pattern: this.entryPattern }
+        : {}),
+    });
+    if (!checked.ok) {
+      this.entryError = checked.error;
+      this.emit('entry-error', { text: checked.text, error: checked.error });
+      this.requestUpdate();
+      return false;
+    }
+    this.entryError = '';
+    let label = checked.text;
+    if (this.beforeCreate) {
+      const r = this.beforeCreate(label);
+      if (r === false) return false;
+      if (typeof r === 'string' && r.trim() !== '') label = r.trim();
+    }
     const match = this.optionModel.options.find(
       (o) => o.label.toLowerCase() === label.toLowerCase(),
     );
-    const value = match ? this.optionModel.committedOf(match) : label;
+    const value = match
+      ? this.optionModel.committedOf(match)
+      : this.createOption
+        ? this.createOption(label)
+        : label;
     this.labelCache.set(value, match?.label ?? label);
     const added = this.model.has(value)
       ? false
       : this.model.select(value, 'api');
     this.query = '';
+    if (added && !match && this.createScope === 'options')
+      this.options = [...multiSelectNormalizeOptions(this.options), value];
     this.results = this.computeResults();
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(-1);
-    if (added && !match) this.emit('create', { value: label });
+    if (added && !match) {
+      this.emit('create', { value: label });
+      if (this.onCreate) this.persist(value, label);
+    }
     this.requestUpdate();
     return added;
+  }
+
+  private persist(value: unknown, label: string): void {
+    const hook = this.onCreate;
+    if (!hook || this.pendingControllers.has(value)) return;
+    const controller = new AbortController();
+    this.pendingControllers.set(value, controller);
+    this.pendingValues = new Set([...this.pendingValues, value]);
+    const settle = (): void => {
+      this.pendingControllers.delete(value);
+      this.pendingValues = new Set(
+        [...this.pendingValues].filter((v) => v !== value),
+      );
+    };
+    void Promise.resolve()
+      .then(() => hook(value, controller.signal))
+      .then(() => {
+        settle();
+        this.requestUpdate();
+      })
+      .catch((error: unknown) => {
+        settle();
+        if (controller.signal.aborted) return;
+        this.model.deselect(value, 'api');
+        this.failedEntries = [...this.failedEntries, label];
+        this.entryError = 'create-failed';
+        this.emit('create-error', { value: label, error });
+        this.requestUpdate();
+      });
+  }
+
+  /** Retries a failed creation. */
+  retryCreate(text: string): boolean {
+    this.failedEntries = this.failedEntries.filter((t) => t !== text);
+    this.entryError = '';
+    return this.create(text);
+  }
+
+  /** Forgets a failed creation. */
+  dismissFailed(text: string): void {
+    this.failedEntries = this.failedEntries.filter((t) => t !== text);
+    this.requestUpdate();
+  }
+
+  /** Splits pasted text and runs each token through the pipeline. */
+  pasteEntries(text: string): MultiSelectPasteSummary {
+    const tokens = multiSelectSplitPaste(text, this.pasteDelimiters);
+    const rules = {
+      ...(this.normalizeEntry ? { normalize: this.normalizeEntry } : {}),
+      ...(this.validateEntry ? { validate: this.validateEntry } : {}),
+      ...(this.entryMinLength !== undefined
+        ? { minLength: this.entryMinLength }
+        : {}),
+      ...(this.entryMaxLength !== undefined
+        ? { maxLength: this.entryMaxLength }
+        : {}),
+      ...(this.entryPattern !== undefined
+        ? { pattern: this.entryPattern }
+        : {}),
+    };
+    const summary = multiSelectPasteSummary(
+      tokens,
+      this.model.values.map(String),
+      rules,
+    );
+    for (const t of summary.added) this.create(t);
+    for (const r of summary.rejected)
+      this.emit('entry-error', { text: r.text, error: r.error });
+    this.lastPasteSummary = summary;
+    this.emit('paste-summary', summary);
+    return summary;
   }
 
   private bulk(): BulkSelection<unknown> {
@@ -1451,7 +1620,10 @@ export class WarMultiSelect extends WarElement {
           this.model.size > 0
         ) {
           const last = this.model.values[this.model.size - 1];
-          this.model.deselect(last, 'backspace');
+          if (this.model.deselect(last, 'backspace') && this.backspaceEdit) {
+            event.preventDefault();
+            this.setFilter(this.labelOf(last));
+          }
         }
         break;
       case 'Escape':
@@ -1466,9 +1638,19 @@ export class WarMultiSelect extends WarElement {
     }
   };
 
+  private readonly onPaste = (event: ClipboardEvent): void => {
+    if (!this.allowCreate || this.locked) return;
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (text === '') return;
+    event.preventDefault();
+    this.pasteEntries(text);
+  };
+
   private readonly onFocusout = (event: FocusEvent): void => {
     if (this.renderRoot.contains(event.relatedTarget as Node | null)) return;
     this.focused = false;
+    if (this.commitOnBlur && this.allowCreate && this.query.trim() !== '')
+      this.create(this.query);
     this.setOpen(false);
   };
 
@@ -1794,6 +1976,7 @@ export class WarMultiSelect extends WarElement {
           ?disabled=${this.disabled}
           ?readonly=${this.readonly}
           @input=${this.onInput}
+          @paste=${this.onPaste}
           @keydown=${this.onKeydown}
           @click=${() => this.setOpen(true)}
         />

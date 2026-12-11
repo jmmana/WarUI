@@ -83,6 +83,22 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? FilterFields { get; set; }
     [Parameter] public bool? FilterSort { get; set; }
     [Parameter] public string? FilterLocale { get; set; }
+    [Parameter] public JsonElement? NormalizeEntry { get; set; }
+    [Parameter] public JsonElement? ValidateEntry { get; set; }
+    [Parameter] public JsonElement? EntryMinLength { get; set; }
+    [Parameter] public JsonElement? EntryMaxLength { get; set; }
+    [Parameter] public string? EntryPattern { get; set; }
+    [Parameter] public string? PasteDelimiters { get; set; }
+    [Parameter] public JsonElement? CreateOption { get; set; }
+    [Parameter] public JsonElement? OnCreate { get; set; }
+    [Parameter] public JsonElement? BeforeCreate { get; set; }
+    [Parameter] public bool? CommitOnBlur { get; set; }
+    [Parameter] public bool? BackspaceEdit { get; set; }
+    [Parameter] public string? CreateScope { get; set; }
+    [Parameter] public string? EntryError { get; set; }
+    [Parameter] public JsonElement? PendingValues { get; set; }
+    [Parameter] public JsonElement? FailedEntries { get; set; }
+    [Parameter] public JsonElement? LastPasteSummary { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -162,6 +178,12 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["load-on"] = LoadOn,
         ["filter-sort"] = FilterSort,
         ["filter-locale"] = FilterLocale,
+        ["entry-pattern"] = EntryPattern,
+        ["paste-delimiters"] = PasteDelimiters,
+        ["commit-on-blur"] = CommitOnBlur,
+        ["backspace-edit"] = BackspaceEdit,
+        ["create-scope"] = CreateScope,
+        ["entryError"] = EntryError,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -256,6 +278,22 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["filterFields"] = FilterFields,
             ["filterSort"] = FilterSort,
             ["filterLocale"] = FilterLocale,
+            ["normalizeEntry"] = NormalizeEntry,
+            ["validateEntry"] = ValidateEntry,
+            ["entryMinLength"] = EntryMinLength,
+            ["entryMaxLength"] = EntryMaxLength,
+            ["entryPattern"] = EntryPattern,
+            ["pasteDelimiters"] = PasteDelimiters,
+            ["createOption"] = CreateOption,
+            ["onCreate"] = OnCreate,
+            ["beforeCreate"] = BeforeCreate,
+            ["commitOnBlur"] = CommitOnBlur,
+            ["backspaceEdit"] = BackspaceEdit,
+            ["createScope"] = CreateScope,
+            ["entryError"] = EntryError,
+            ["pendingValues"] = PendingValues,
+            ["failedEntries"] = FailedEntries,
+            ["lastPasteSummary"] = LastPasteSummary,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

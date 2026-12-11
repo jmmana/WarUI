@@ -76,6 +76,24 @@ type NativeElement = HTMLElement & {
   filterFields?: readonly string[];
   filterSort?: boolean;
   filterLocale?: string;
+  normalizeEntry?: ((raw: string) => string) | undefined;
+  validateEntry?: ((text: string) => string | boolean | void) | undefined;
+  entryMinLength?: number | undefined;
+  entryMaxLength?: number | undefined;
+  entryPattern?: string | undefined;
+  pasteDelimiters?: string | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  onCreate?:
+    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
+    | undefined;
+  beforeCreate?: ((text: string) => boolean | string | void) | undefined;
+  commitOnBlur?: boolean;
+  backspaceEdit?: boolean;
+  createScope?: 'selection' | 'options' | 'emit';
+  entryError?: string;
+  pendingValues?: ReadonlySet<unknown>;
+  failedEntries?: readonly string[];
+  lastPasteSummary?: MultiSelectPasteSummary | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -200,6 +218,29 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly filterFields = input<readonly string[]>();
   readonly filterSort = input<boolean>();
   readonly filterLocale = input<string>();
+  readonly normalizeEntry = input<((raw: string) => string) | undefined>();
+  readonly validateEntry = input<
+    ((text: string) => string | boolean | void) | undefined
+  >();
+  readonly entryMinLength = input<number | undefined>();
+  readonly entryMaxLength = input<number | undefined>();
+  readonly entryPattern = input<string | undefined>();
+  readonly pasteDelimiters = input<string | undefined>();
+  readonly createOption = input<((text: string) => unknown) | undefined>();
+  readonly onCreate = input<
+    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
+    | undefined
+  >();
+  readonly beforeCreate = input<
+    ((text: string) => boolean | string | void) | undefined
+  >();
+  readonly commitOnBlur = input<boolean>();
+  readonly backspaceEdit = input<boolean>();
+  readonly createScope = input<'selection' | 'options' | 'emit'>();
+  readonly entryError = input<string>();
+  readonly pendingValues = input<ReadonlySet<unknown>>();
+  readonly failedEntries = input<readonly string[]>();
+  readonly lastPasteSummary = input<MultiSelectPasteSummary | undefined>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -391,6 +432,40 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (filterSort !== undefined) control.filterSort = filterSort;
       const filterLocale = this.filterLocale();
       if (filterLocale !== undefined) control.filterLocale = filterLocale;
+      const normalizeEntry = this.normalizeEntry();
+      if (normalizeEntry !== undefined) control.normalizeEntry = normalizeEntry;
+      const validateEntry = this.validateEntry();
+      if (validateEntry !== undefined) control.validateEntry = validateEntry;
+      const entryMinLength = this.entryMinLength();
+      if (entryMinLength !== undefined) control.entryMinLength = entryMinLength;
+      const entryMaxLength = this.entryMaxLength();
+      if (entryMaxLength !== undefined) control.entryMaxLength = entryMaxLength;
+      const entryPattern = this.entryPattern();
+      if (entryPattern !== undefined) control.entryPattern = entryPattern;
+      const pasteDelimiters = this.pasteDelimiters();
+      if (pasteDelimiters !== undefined)
+        control.pasteDelimiters = pasteDelimiters;
+      const createOption = this.createOption();
+      if (createOption !== undefined) control.createOption = createOption;
+      const onCreate = this.onCreate();
+      if (onCreate !== undefined) control.onCreate = onCreate;
+      const beforeCreate = this.beforeCreate();
+      if (beforeCreate !== undefined) control.beforeCreate = beforeCreate;
+      const commitOnBlur = this.commitOnBlur();
+      if (commitOnBlur !== undefined) control.commitOnBlur = commitOnBlur;
+      const backspaceEdit = this.backspaceEdit();
+      if (backspaceEdit !== undefined) control.backspaceEdit = backspaceEdit;
+      const createScope = this.createScope();
+      if (createScope !== undefined) control.createScope = createScope;
+      const entryError = this.entryError();
+      if (entryError !== undefined) control.entryError = entryError;
+      const pendingValues = this.pendingValues();
+      if (pendingValues !== undefined) control.pendingValues = pendingValues;
+      const failedEntries = this.failedEntries();
+      if (failedEntries !== undefined) control.failedEntries = failedEntries;
+      const lastPasteSummary = this.lastPasteSummary();
+      if (lastPasteSummary !== undefined)
+        control.lastPasteSummary = lastPasteSummary;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

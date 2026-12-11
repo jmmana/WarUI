@@ -73,6 +73,24 @@ type NativeElement = HTMLElement & {
   filterFields?: readonly string[];
   filterSort?: boolean;
   filterLocale?: string;
+  normalizeEntry?: ((raw: string) => string) | undefined;
+  validateEntry?: ((text: string) => string | boolean | void) | undefined;
+  entryMinLength?: number | undefined;
+  entryMaxLength?: number | undefined;
+  entryPattern?: string | undefined;
+  pasteDelimiters?: string | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  onCreate?:
+    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
+    | undefined;
+  beforeCreate?: ((text: string) => boolean | string | void) | undefined;
+  commitOnBlur?: boolean;
+  backspaceEdit?: boolean;
+  createScope?: 'selection' | 'options' | 'emit';
+  entryError?: string;
+  pendingValues?: ReadonlySet<unknown>;
+  failedEntries?: readonly string[];
+  lastPasteSummary?: MultiSelectPasteSummary | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -161,6 +179,22 @@ export interface WarMultiSelectProps extends Omit<
   | 'filterFields'
   | 'filterSort'
   | 'filterLocale'
+  | 'normalizeEntry'
+  | 'validateEntry'
+  | 'entryMinLength'
+  | 'entryMaxLength'
+  | 'entryPattern'
+  | 'pasteDelimiters'
+  | 'createOption'
+  | 'onCreate'
+  | 'beforeCreate'
+  | 'commitOnBlur'
+  | 'backspaceEdit'
+  | 'createScope'
+  | 'entryError'
+  | 'pendingValues'
+  | 'failedEntries'
+  | 'lastPasteSummary'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -254,6 +288,24 @@ export interface WarMultiSelectProps extends Omit<
   filterFields?: readonly string[];
   filterSort?: boolean;
   filterLocale?: string;
+  normalizeEntry?: ((raw: string) => string) | undefined;
+  validateEntry?: ((text: string) => string | boolean | void) | undefined;
+  entryMinLength?: number | undefined;
+  entryMaxLength?: number | undefined;
+  entryPattern?: string | undefined;
+  pasteDelimiters?: string | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  onCreate?:
+    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
+    | undefined;
+  beforeCreate?: ((text: string) => boolean | string | void) | undefined;
+  commitOnBlur?: boolean;
+  backspaceEdit?: boolean;
+  createScope?: 'selection' | 'options' | 'emit';
+  entryError?: string;
+  pendingValues?: ReadonlySet<unknown>;
+  failedEntries?: readonly string[];
+  lastPasteSummary?: MultiSelectPasteSummary | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -363,6 +415,22 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       filterFields,
       filterSort,
       filterLocale,
+      normalizeEntry,
+      validateEntry,
+      entryMinLength,
+      entryMaxLength,
+      entryPattern,
+      pasteDelimiters,
+      createOption,
+      onCreate,
+      beforeCreate,
+      commitOnBlur,
+      backspaceEdit,
+      createScope,
+      entryError,
+      pendingValues,
+      failedEntries,
+      lastPasteSummary,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -467,6 +535,23 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (filterFields !== undefined) node.filterFields = filterFields;
       if (filterSort !== undefined) node.filterSort = filterSort;
       if (filterLocale !== undefined) node.filterLocale = filterLocale;
+      if (normalizeEntry !== undefined) node.normalizeEntry = normalizeEntry;
+      if (validateEntry !== undefined) node.validateEntry = validateEntry;
+      if (entryMinLength !== undefined) node.entryMinLength = entryMinLength;
+      if (entryMaxLength !== undefined) node.entryMaxLength = entryMaxLength;
+      if (entryPattern !== undefined) node.entryPattern = entryPattern;
+      if (pasteDelimiters !== undefined) node.pasteDelimiters = pasteDelimiters;
+      if (createOption !== undefined) node.createOption = createOption;
+      if (onCreate !== undefined) node.onCreate = onCreate;
+      if (beforeCreate !== undefined) node.beforeCreate = beforeCreate;
+      if (commitOnBlur !== undefined) node.commitOnBlur = commitOnBlur;
+      if (backspaceEdit !== undefined) node.backspaceEdit = backspaceEdit;
+      if (createScope !== undefined) node.createScope = createScope;
+      if (entryError !== undefined) node.entryError = entryError;
+      if (pendingValues !== undefined) node.pendingValues = pendingValues;
+      if (failedEntries !== undefined) node.failedEntries = failedEntries;
+      if (lastPasteSummary !== undefined)
+        node.lastPasteSummary = lastPasteSummary;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;
