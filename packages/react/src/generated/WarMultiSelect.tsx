@@ -139,6 +139,9 @@ type NativeElement = HTMLElement & {
   totalTemplate?: string;
   offline?: boolean;
   serverTotal?: number | undefined;
+  scrollOnOpen?: 'none' | 'first' | 'last';
+  restoreScroll?: boolean;
+  onTiming?: ((entry: MultiSelectTimingEntry) => void) | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -291,6 +294,9 @@ export interface WarMultiSelectProps extends Omit<
   | 'totalTemplate'
   | 'offline'
   | 'serverTotal'
+  | 'scrollOnOpen'
+  | 'restoreScroll'
+  | 'onTiming'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -450,6 +456,9 @@ export interface WarMultiSelectProps extends Omit<
   totalTemplate?: string;
   offline?: boolean;
   serverTotal?: number | undefined;
+  scrollOnOpen?: 'none' | 'first' | 'last';
+  restoreScroll?: boolean;
+  onTiming?: ((entry: MultiSelectTimingEntry) => void) | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -623,6 +632,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       totalTemplate,
       offline,
       serverTotal,
+      scrollOnOpen,
+      restoreScroll,
+      onTiming,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -799,6 +811,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (totalTemplate !== undefined) node.totalTemplate = totalTemplate;
       if (offline !== undefined) node.offline = offline;
       if (serverTotal !== undefined) node.serverTotal = serverTotal;
+      if (scrollOnOpen !== undefined) node.scrollOnOpen = scrollOnOpen;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (onTiming !== undefined) node.onTiming = onTiming;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

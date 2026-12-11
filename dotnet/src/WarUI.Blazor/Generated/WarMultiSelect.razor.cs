@@ -147,6 +147,9 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? TotalTemplate { get; set; }
     [Parameter] public bool? Offline { get; set; }
     [Parameter] public JsonElement? ServerTotal { get; set; }
+    [Parameter] public string? ScrollOnOpen { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public JsonElement? OnTiming { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -256,6 +259,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["offline-text"] = OfflineText,
         ["total-template"] = TotalTemplate,
         ["offline"] = Offline,
+        ["scroll-on-open"] = ScrollOnOpen,
+        ["restore-scroll"] = RestoreScroll,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -414,6 +419,9 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["totalTemplate"] = TotalTemplate,
             ["offline"] = Offline,
             ["serverTotal"] = ServerTotal,
+            ["scrollOnOpen"] = ScrollOnOpen,
+            ["restoreScroll"] = RestoreScroll,
+            ["onTiming"] = OnTiming,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

@@ -24,6 +24,13 @@ import {
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
 import {
+  MultiSelectTypeBuffer,
+  multiSelectRange,
+  multiSelectTime,
+  multiSelectTypeAhead,
+  type MultiSelectTimingEntry,
+} from './ms-scroll.js';
+import {
   MultiSelectRequestLog,
   multiSelectMapResponse,
   multiSelectThrottledAnnouncer,
@@ -233,6 +240,9 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    scrollOnOpen: { attribute: 'scroll-on-open' },
+    restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
+    onTiming: { attribute: false },
     transformResponse: { attribute: false },
     sourceParams: { attribute: false },
     fetchOn: { attribute: 'fetch-on' },
@@ -928,6 +938,15 @@ export class WarMultiSelect extends WarElement {
   private readonly onOffline = (): void => {
     this.offline = true;
   };
+  /** Position the list on the first or last selected option when the panel opens. */
+  declare scrollOnOpen: 'none' | 'first' | 'last';
+  /** Remember scroll offset and active option between openings. */
+  declare restoreScroll: boolean;
+  /** Opt-in timing callback for open, filter and select. */
+  declare onTiming: ((entry: MultiSelectTimingEntry) => void) | undefined;
+  private savedScroll: { top: number; index: number } | undefined;
+  private rangeAnchor = -1;
+  private readonly typeBuffer = new MultiSelectTypeBuffer();
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -1037,6 +1056,9 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.scrollOnOpen = 'none';
+    this.restoreScroll = false;
+    this.onTiming = undefined;
     this.transformResponse = undefined;
     this.sourceParams = {};
     this.fetchOn = 'type';
@@ -1762,9 +1784,7 @@ export class WarMultiSelect extends WarElement {
       note('start', query);
       const aborted = (): boolean =>
         (ctx as { signal?: AbortSignal }).signal?.aborted === true;
-      return Promise.resolve(
-        user({ ...ctx, params: this.sourceParams }),
-      ).then(
+      return Promise.resolve(user({ ...ctx, params: this.sourceParams })).then(
         (res) => {
           if (aborted()) {
             note('abort', query);
@@ -1970,6 +1990,15 @@ export class WarMultiSelect extends WarElement {
   }
 
   private computeResults(): readonly OptionItem<unknown>[] {
+    return multiSelectTime(
+      'filter',
+      this.optionModel.options.length,
+      this.onTiming,
+      () => this.computeResultsInner(),
+    );
+  }
+
+  private computeResultsInner(): readonly OptionItem<unknown>[] {
     this.matchRanges.clear();
     let found: readonly OptionItem<unknown>[];
     if (this.source) found = this.optionModel.options;
@@ -2091,7 +2120,10 @@ export class WarMultiSelect extends WarElement {
       this.draftBase = undefined;
       this.model.setValue(base, { force: true, reason: 'api' });
     }
+    if (!open && this.restoreScroll)
+      this.savedScroll = { top: this.listScroll, index: this.tracker.index };
     this.open = open;
+    if (open) this.afterOpenScroll();
     if (open) this.ensureLoaded('open');
     if (open && this.fetchOn === 'open') this.source?.input(this.query);
     if (!open) {
@@ -2436,6 +2468,81 @@ export class WarMultiSelect extends WarElement {
     this.listScroll = (event.target as HTMLElement).scrollTop;
   };
 
+  /** Scrolls to an option by committed value or result index; resolves true when it exists (F07). */
+  scrollToOption(
+    target: unknown,
+    align: 'start' | 'center' | 'end' | 'nearest' = 'nearest',
+  ): Promise<boolean> {
+    const index =
+      typeof target === 'number' && !this.optionModel.find(target)
+        ? target
+        : this.results.findIndex((o) =>
+            Object.is(this.optionModel.committedOf(o), target),
+          );
+    if (index < 0 || index >= this.results.length)
+      return Promise.resolve(false);
+    this.tracker.setActiveIndex(index);
+    if (this.virtualActive) {
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      if (list) {
+        const top = this.axis().scrollToIndex(
+          index,
+          align,
+          list.scrollTop,
+          this.listHeight,
+        );
+        list.scrollTop = top;
+        this.listScroll = top;
+      }
+    }
+    this.requestUpdate();
+    return this.updateComplete.then(() => true);
+  }
+
+  /** Selects the contiguous results between two indexes, rendered or not (F20). */
+  selectRange(from: number, to: number): boolean {
+    let changed = false;
+    for (const i of multiSelectRange(from, to, this.results.length)) {
+      const o = this.results[i];
+      if (o && !o.disabled)
+        changed =
+          this.model.select(this.optionModel.committedOf(o), 'api') || changed;
+    }
+    this.requestUpdate();
+    return changed;
+  }
+
+  /** Jumps to the next option starting with the typed prefix (F19). */
+  typeAhead(char: string): number {
+    const prefix = this.typeBuffer.push(char);
+    const i = multiSelectTypeAhead(
+      this.results.map((o) => o.label),
+      prefix,
+      this.tracker.index,
+      this.locale || undefined,
+    );
+    if (i >= 0) void this.scrollToOption(i);
+    return i;
+  }
+
+  private afterOpenScroll(): void {
+    void this.updateComplete.then(() => {
+      if (this.restoreScroll && this.savedScroll) {
+        const saved = this.savedScroll;
+        const list =
+          this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+        if (list) list.scrollTop = saved.top;
+        this.listScroll = saved.top;
+        if (saved.index >= 0) this.tracker.setActiveIndex(saved.index);
+        return;
+      }
+      if (this.scrollOnOpen === 'none') return;
+      const sel = this.model.values;
+      const pick = this.scrollOnOpen === 'first' ? sel[0] : sel[sel.length - 1];
+      if (pick !== undefined) void this.scrollToOption(pick, 'start');
+    });
+  }
+
   private revealActive(): void {
     if (!this.virtualActive || this.tracker.index < 0) return;
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
@@ -2527,7 +2634,15 @@ export class WarMultiSelect extends WarElement {
         aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
         title=${ifDefined(reason)}
         @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${() => this.toggle(option)}
+        @click=${(e: MouseEvent) => {
+          const index = this.results.indexOf(option);
+          if (e.shiftKey && this.rangeAnchor >= 0)
+            this.selectRange(this.rangeAnchor, index);
+          else {
+            this.rangeAnchor = index;
+            this.toggle(option);
+          }
+        }}
       >
         ${
           this.indicator === 'none'

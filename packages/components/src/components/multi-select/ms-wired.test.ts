@@ -947,3 +947,88 @@ describe('async source features', () => {
     expect(calls).toBe(1);
   });
 });
+
+describe('navigation at scale', () => {
+  const many = Array.from(
+    { length: 500 },
+    (_, i) => `Item ${String(i).padStart(3, '0')}`,
+  );
+  const mk = (cfg: (e: WarMultiSelect) => void = () => undefined) =>
+    make((e) => {
+      e.options = many;
+      cfg(e);
+    });
+  it('scrollToOption resolves true for a known option and false otherwise', async () => {
+    const el = await mk((e) => {
+      e.virtualScroll = true;
+    });
+    el.show();
+    await el.updateComplete;
+    expect(await el.scrollToOption('Item 400', 'start')).toBe(true);
+    expect(await el.scrollToOption('missing')).toBe(false);
+    expect(await el.scrollToOption(7)).toBe(true);
+  });
+  it('scrollOnOpen positions on the first selected option', async () => {
+    const el = await mk((e) => {
+      e.virtualScroll = true;
+      e.scrollOnOpen = 'first';
+      e.value = ['Item 300'];
+    });
+    el.show();
+    await el.updateComplete;
+    await el.updateComplete;
+    const list = el.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+    expect(list?.scrollTop ?? 0).toBeGreaterThan(0);
+  });
+  it('selectRange selects between indexes and shift-click extends', async () => {
+    const el = await mk();
+    el.show();
+    await el.updateComplete;
+    expect(el.selectRange(2, 4)).toBe(true);
+    expect(el.value).toEqual(['Item 002', 'Item 003', 'Item 004']);
+    const opts = [
+      ...(el.shadowRoot?.querySelectorAll<HTMLElement>('[role=option]') ?? []),
+    ];
+    opts[10]?.click();
+    opts[12]?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey: true }),
+    );
+    expect(el.value).toContain('Item 011');
+    expect(el.value).toContain('Item 012');
+  });
+  it('typeAhead moves the active option', async () => {
+    const el = await make((e) => {
+      e.options = ['Apple', 'Avocado', 'Banana'];
+    });
+    el.show();
+    await el.updateComplete;
+    expect(el.typeAhead('b')).toBe(2);
+  });
+  it('restoreScroll remembers the offset between openings', async () => {
+    const el = await mk((e) => {
+      e.virtualScroll = true;
+      e.restoreScroll = true;
+    });
+    el.show();
+    await el.updateComplete;
+    await el.scrollToOption('Item 200', 'start');
+    const list = () =>
+      el.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+    const before = list()?.scrollTop ?? 0;
+    expect(before).toBeGreaterThan(0);
+    el.hide();
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(list()?.scrollTop).toBe(before);
+  });
+  it('onTiming reports filter work only when set', async () => {
+    const seen: string[] = [];
+    const el = await mk((e) => {
+      e.onTiming = (t) => seen.push(t.op);
+    });
+    el.setFilter('Item 1');
+    expect(seen).toContain('filter');
+  });
+});

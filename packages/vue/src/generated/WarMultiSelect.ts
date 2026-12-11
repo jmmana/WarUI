@@ -137,6 +137,9 @@ type NativeElement = HTMLElement & {
   totalTemplate?: string;
   offline?: boolean;
   serverTotal?: number | undefined;
+  scrollOnOpen?: 'none' | 'first' | 'last';
+  restoreScroll?: boolean;
+  onTiming?: ((entry: MultiSelectTimingEntry) => void) | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -424,6 +427,15 @@ export const WarMultiSelect = defineComponent({
     totalTemplate: String,
     offline: { type: Boolean, default: undefined },
     serverTotal: { type: null as unknown as PropType<number | undefined> },
+    scrollOnOpen: {
+      type: null as unknown as PropType<'none' | 'first' | 'last'>,
+    },
+    restoreScroll: { type: Boolean, default: undefined },
+    onTiming: {
+      type: null as unknown as PropType<
+        ((entry: MultiSelectTimingEntry) => void) | undefined
+      >,
+    },
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -727,6 +739,11 @@ export const WarMultiSelect = defineComponent({
         if (props.offline !== undefined) node.offline = props.offline;
         if (props.serverTotal !== undefined)
           node.serverTotal = props.serverTotal;
+        if (props.scrollOnOpen !== undefined)
+          node.scrollOnOpen = props.scrollOnOpen;
+        if (props.restoreScroll !== undefined)
+          node.restoreScroll = props.restoreScroll;
+        if (props.onTiming !== undefined) node.onTiming = props.onTiming;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

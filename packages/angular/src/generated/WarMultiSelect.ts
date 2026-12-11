@@ -142,6 +142,9 @@ type NativeElement = HTMLElement & {
   totalTemplate?: string;
   offline?: boolean;
   serverTotal?: number | undefined;
+  scrollOnOpen?: 'none' | 'first' | 'last';
+  restoreScroll?: boolean;
+  onTiming?: ((entry: MultiSelectTimingEntry) => void) | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -354,6 +357,11 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly totalTemplate = input<string>();
   readonly offline = input<boolean>();
   readonly serverTotal = input<number | undefined>();
+  readonly scrollOnOpen = input<'none' | 'first' | 'last'>();
+  readonly restoreScroll = input<boolean>();
+  readonly onTiming = input<
+    ((entry: MultiSelectTimingEntry) => void) | undefined
+  >();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -683,6 +691,12 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (offline !== undefined) control.offline = offline;
       const serverTotal = this.serverTotal();
       if (serverTotal !== undefined) control.serverTotal = serverTotal;
+      const scrollOnOpen = this.scrollOnOpen();
+      if (scrollOnOpen !== undefined) control.scrollOnOpen = scrollOnOpen;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const onTiming = this.onTiming();
+      if (onTiming !== undefined) control.onTiming = onTiming;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();
