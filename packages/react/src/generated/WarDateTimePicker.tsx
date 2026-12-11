@@ -110,6 +110,11 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  mobileNavigation?: 'swipe' | 'vertical-scroll';
+  scrollMode?: 'paged' | 'continuous';
+  scrollHeight?: number;
+  stickyMonthHeaders?: boolean;
+  scrollMonthsBuffer?: number;
   timeRange?: boolean;
   timeRangeValue?: { start: string; end: string } | undefined;
   allowOvernight?: boolean;
@@ -560,6 +565,11 @@ export interface WarDateTimePickerProps extends Omit<
   | 'strictFormat'
   | 'locale'
   | 'hourCycle'
+  | 'mobileNavigation'
+  | 'scrollMode'
+  | 'scrollHeight'
+  | 'stickyMonthHeaders'
+  | 'scrollMonthsBuffer'
   | 'timeRange'
   | 'timeRangeValue'
   | 'allowOvernight'
@@ -984,6 +994,11 @@ export interface WarDateTimePickerProps extends Omit<
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  mobileNavigation?: 'swipe' | 'vertical-scroll';
+  scrollMode?: 'paged' | 'continuous';
+  scrollHeight?: number;
+  stickyMonthHeaders?: boolean;
+  scrollMonthsBuffer?: number;
   timeRange?: boolean;
   timeRangeValue?: { start: string; end: string } | undefined;
   allowOvernight?: boolean;
@@ -1499,6 +1514,11 @@ export const WarDateTimePicker = forwardRef<
     strictFormat,
     locale,
     hourCycle,
+    mobileNavigation,
+    scrollMode,
+    scrollHeight,
+    stickyMonthHeaders,
+    scrollMonthsBuffer,
     timeRange,
     timeRangeValue,
     allowOvernight,
@@ -1921,6 +1941,14 @@ export const WarDateTimePicker = forwardRef<
     if (strictFormat !== undefined) node.strictFormat = strictFormat;
     if (locale !== undefined) node.locale = locale;
     if (hourCycle !== undefined) node.hourCycle = hourCycle;
+    if (mobileNavigation !== undefined)
+      node.mobileNavigation = mobileNavigation;
+    if (scrollMode !== undefined) node.scrollMode = scrollMode;
+    if (scrollHeight !== undefined) node.scrollHeight = scrollHeight;
+    if (stickyMonthHeaders !== undefined)
+      node.stickyMonthHeaders = stickyMonthHeaders;
+    if (scrollMonthsBuffer !== undefined)
+      node.scrollMonthsBuffer = scrollMonthsBuffer;
     if (timeRange !== undefined) node.timeRange = timeRange;
     if (timeRangeValue !== undefined) node.timeRangeValue = timeRangeValue;
     if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;

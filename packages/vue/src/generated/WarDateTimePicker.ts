@@ -107,6 +107,11 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  mobileNavigation?: 'swipe' | 'vertical-scroll';
+  scrollMode?: 'paged' | 'continuous';
+  scrollHeight?: number;
+  stickyMonthHeaders?: boolean;
+  scrollMonthsBuffer?: number;
   timeRange?: boolean;
   timeRangeValue?: { start: string; end: string } | undefined;
   allowOvernight?: boolean;
@@ -637,6 +642,13 @@ export const WarDateTimePicker = defineComponent({
     strictFormat: { type: Boolean, default: undefined },
     locale: { type: null as unknown as PropType<string | undefined> },
     hourCycle: { type: null as unknown as PropType<'h12' | 'h23' | undefined> },
+    mobileNavigation: {
+      type: null as unknown as PropType<'swipe' | 'vertical-scroll'>,
+    },
+    scrollMode: { type: null as unknown as PropType<'paged' | 'continuous'> },
+    scrollHeight: Number,
+    stickyMonthHeaders: { type: Boolean, default: undefined },
+    scrollMonthsBuffer: Number,
     timeRange: { type: Boolean, default: undefined },
     timeRangeValue: {
       type: null as unknown as PropType<
@@ -1634,6 +1646,15 @@ export const WarDateTimePicker = defineComponent({
           node.strictFormat = props.strictFormat;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.hourCycle !== undefined) node.hourCycle = props.hourCycle;
+        if (props.mobileNavigation !== undefined)
+          node.mobileNavigation = props.mobileNavigation;
+        if (props.scrollMode !== undefined) node.scrollMode = props.scrollMode;
+        if (props.scrollHeight !== undefined)
+          node.scrollHeight = props.scrollHeight;
+        if (props.stickyMonthHeaders !== undefined)
+          node.stickyMonthHeaders = props.stickyMonthHeaders;
+        if (props.scrollMonthsBuffer !== undefined)
+          node.scrollMonthsBuffer = props.scrollMonthsBuffer;
         if (props.timeRange !== undefined) node.timeRange = props.timeRange;
         if (props.timeRangeValue !== undefined)
           node.timeRangeValue = props.timeRangeValue;

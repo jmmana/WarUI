@@ -165,3 +165,30 @@ test('DATE-A07-F19 time range respects duration rules', async () => {
   await settle();
   expect(by('end', '08:30').disabled).toBe(false);
 });
+
+test('DATE-A04-F22 / A17-F07 render a virtual month window', async () => {
+  for (const id of ['DATE-A04-F22', 'DATE-A17-F07']) {
+    const { el, root, settle } = await open(id);
+    const months = () => [
+      ...root.querySelectorAll<HTMLElement>('.scroll-month'),
+    ];
+    expect(months().length).toBeGreaterThan(2);
+    expect(months().length).toBeLessThan(20);
+    expect(months().some((m) => m.dataset.month === '2024-03')).toBe(true);
+    const seen: string[] = [];
+    el.addEventListener('war-visible-range-change', (e) => {
+      seen.push((e as CustomEvent<{ start: string }>).detail.start);
+    });
+    (el as unknown as { scrollToDate(d: string): void }).scrollToDate(
+      '2025-01-15',
+    );
+    const list = root.querySelector<HTMLElement>('.scroll-list')!;
+    // jsdom has no layout, so move the list the way a finished smooth scroll would.
+    list.scrollTop = (600 + 10) * 288;
+    list.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(seen.at(-1)).toBe('2025-01');
+    expect(months().some((m) => m.dataset.month === '2025-01')).toBe(true);
+    expect(root.querySelector('.scroll-title')).not.toBeNull();
+  }
+});

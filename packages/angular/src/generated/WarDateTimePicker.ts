@@ -112,6 +112,11 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  mobileNavigation?: 'swipe' | 'vertical-scroll';
+  scrollMode?: 'paged' | 'continuous';
+  scrollHeight?: number;
+  stickyMonthHeaders?: boolean;
+  scrollMonthsBuffer?: number;
   timeRange?: boolean;
   timeRangeValue?: { start: string; end: string } | undefined;
   allowOvernight?: boolean;
@@ -624,6 +629,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly strictFormat = input<boolean>();
   readonly locale = input<string | undefined>();
   readonly hourCycle = input<'h12' | 'h23' | undefined>();
+  readonly mobileNavigation = input<'swipe' | 'vertical-scroll'>();
+  readonly scrollMode = input<'paged' | 'continuous'>();
+  readonly scrollHeight = input<number>();
+  readonly stickyMonthHeaders = input<boolean>();
+  readonly scrollMonthsBuffer = input<number>();
   readonly timeRange = input<boolean>();
   readonly timeRangeValue = input<{ start: string; end: string } | undefined>();
   readonly allowOvernight = input<boolean>();
@@ -1267,6 +1277,19 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (locale !== undefined) control.locale = locale;
       const hourCycle = this.hourCycle();
       if (hourCycle !== undefined) control.hourCycle = hourCycle;
+      const mobileNavigation = this.mobileNavigation();
+      if (mobileNavigation !== undefined)
+        control.mobileNavigation = mobileNavigation;
+      const scrollMode = this.scrollMode();
+      if (scrollMode !== undefined) control.scrollMode = scrollMode;
+      const scrollHeight = this.scrollHeight();
+      if (scrollHeight !== undefined) control.scrollHeight = scrollHeight;
+      const stickyMonthHeaders = this.stickyMonthHeaders();
+      if (stickyMonthHeaders !== undefined)
+        control.stickyMonthHeaders = stickyMonthHeaders;
+      const scrollMonthsBuffer = this.scrollMonthsBuffer();
+      if (scrollMonthsBuffer !== undefined)
+        control.scrollMonthsBuffer = scrollMonthsBuffer;
       const timeRange = this.timeRange();
       if (timeRange !== undefined) control.timeRange = timeRange;
       const timeRangeValue = this.timeRangeValue();

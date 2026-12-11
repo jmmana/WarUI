@@ -58,4 +58,59 @@ export const batch14Demos: Record<string, Feature> = {
         });
     },
   },
+  'DATE-A04-F22': {
+    title: 'Continuous vertical scrolling calendar',
+    behaviour:
+      'scrollMode=continuous replaces paged navigation with an endless vertical list of months. Only the months near the viewport are rendered; sticky headers keep the month name visible and the visible range is reported.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      scrollMode: 'continuous',
+      scrollHeight: 400,
+      stickyMonthHeaders: true,
+      viewDate: 1710460800000,
+      today: 1710460800000,
+    },
+    setup: (h) => {
+      h.el.addEventListener('war-visible-range-change', (e: Event) => {
+        const d = (e as CustomEvent<{ start: string; end: string }>).detail;
+        h.log(`visible ${d.start} .. ${d.end}`);
+      });
+      for (const m of ['paged', 'continuous'])
+        h.button(m, () => {
+          h.el.scrollMode = m;
+        });
+      h.button('toggle sticky headers', () => {
+        h.el.stickyMonthHeaders = !h.el.stickyMonthHeaders;
+      });
+      for (const px of [300, 400, 520])
+        h.button(`height ${px}`, () => {
+          h.el.scrollHeight = px;
+        });
+    },
+  },
+  'DATE-A17-F07': {
+    title: 'Vertical continuous month scroll',
+    behaviour:
+      'mobileNavigation=vertical-scroll stacks months vertically in a lazily rendered list with sticky headers, and scrollToDate() moves smoothly to the requested month.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      mobileNavigation: 'vertical-scroll',
+      scrollMonthsBuffer: 2,
+      viewDate: 1710460800000,
+      today: 1710460800000,
+    },
+    setup: (h) => {
+      for (const m of ['swipe', 'vertical-scroll'])
+        h.button(m, () => {
+          h.el.mobileNavigation = m;
+        });
+      h.button('Jump to 2025-01', () => {
+        (h.el as unknown as { scrollToDate(d: string): void }).scrollToDate(
+          '2025-01-15',
+        );
+      });
+    },
+  },
 };

@@ -1,6 +1,28 @@
 import { css } from 'lit';
 
 export const extraPickerStyles = css`
+  .scroll-list {
+    height: var(--war-dp-scroll-height, 400px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .scroll-spacer[data-spacer='top'] {
+    height: var(--war-dp-scroll-top, 0);
+  }
+  .scroll-spacer[data-spacer='bottom'] {
+    height: var(--war-dp-scroll-bottom, 0);
+  }
+  .scroll-title {
+    padding: var(--war-spacing-xs, 0.25rem) var(--war-spacing-sm, 0.5rem);
+    font-weight: 600;
+    background: var(--war-color-surface);
+  }
+  .scroll-list[data-sticky] .scroll-title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
   .clock {
     display: grid;
     gap: var(--war-spacing-sm, 0.5rem);

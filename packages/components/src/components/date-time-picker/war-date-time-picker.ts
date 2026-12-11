@@ -106,6 +106,9 @@ import {
   minuteMarks,
   polar,
 } from './clock-dial.js';
+
+/** Months in the virtual continuous list (centred on the anchor month). */
+const SCROLL_TOTAL = 1200;
 import {
   fiscalPeriods,
   fiscalYearFor,
@@ -405,6 +408,12 @@ export class WarDateTimePicker extends WarElement {
     strictFormat: { type: Boolean, attribute: 'strict-format' },
     locale: {},
     hourCycle: { attribute: 'hour-cycle' },
+    mobileNavigation: { attribute: 'mobile-navigation' },
+    scrollMode: { attribute: 'scroll-mode' },
+    scrollHeight: { type: Number, attribute: 'scroll-height' },
+    stickyMonthHeaders: { type: Boolean, attribute: 'sticky-month-headers' },
+    scrollMonthsBuffer: { type: Number, attribute: 'scroll-months-buffer' },
+    scrollFirst: { state: true },
     timeRange: { type: Boolean, attribute: 'time-range' },
     timeRangeValue: { attribute: false },
     allowOvernight: { type: Boolean, attribute: 'allow-overnight' },
@@ -1181,6 +1190,14 @@ export class WarDateTimePicker extends WarElement {
   declare locale: string | undefined;
   declare hourCycle: 'h12' | 'h23' | undefined;
   /** 'clock' shows an analog dial instead of the columns. */
+  /** 'continuous' stacks months in a virtualised vertical scroll list. */
+  /** 'vertical-scroll' is the mobile alias of scrollMode 'continuous'. */
+  declare mobileNavigation: 'swipe' | 'vertical-scroll';
+  declare scrollMode: 'paged' | 'continuous';
+  declare scrollHeight: number;
+  declare stickyMonthHeaders: boolean;
+  declare scrollMonthsBuffer: number;
+  declare private scrollFirst: number;
   /** Single-day time range: two linked time pickers. */
   declare timeRange: boolean;
   declare timeRangeValue: { start: string; end: string } | undefined;
@@ -1735,6 +1752,12 @@ export class WarDateTimePicker extends WarElement {
     this.tick = 0;
     this.strictFormat = false;
     this.showSeconds = false;
+    this.scrollMode = 'paged';
+    this.mobileNavigation = 'swipe';
+    this.scrollHeight = 400;
+    this.stickyMonthHeaders = true;
+    this.scrollMonthsBuffer = 2;
+    this.scrollFirst = SCROLL_TOTAL / 2 - 2;
     this.timeRange = false;
     this.allowOvernight = false;
     this.timePresentation = 'columns';
@@ -4393,6 +4416,10 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.continuousScroll)
+      this.syncScrollList(
+        changed.has('scrollMode') || changed.has('mobileNavigation'),
+      );
     if (this.debugRender) this.renderStats.renders += 1;
     if (
       changed.has('displayTimeZone') &&
@@ -6973,7 +7000,121 @@ export class WarDateTimePicker extends WarElement {
     </div>`;
   }
 
+  private syncScrollList(fresh: boolean): void {
+    const list = this.renderRoot.querySelector<HTMLElement>('.scroll-list');
+    if (!list) return;
+    const measured = list
+      .querySelector<HTMLElement>('.scroll-month')
+      ?.getBoundingClientRect().height;
+    if (measured && Math.abs(measured - this.scrollSlot) > 0.5)
+      this.scrollSlot = measured;
+    const slot = this.scrollSlot;
+    const first = Math.min(Math.max(0, this.scrollFirst), SCROLL_TOTAL - 1);
+    const rendered = list.querySelectorAll('.scroll-month').length;
+    list.style.setProperty('--war-dp-scroll-height', `${this.scrollHeight}px`);
+    list.style.setProperty('--war-dp-scroll-top', `${first * slot}px`);
+    list.style.setProperty(
+      '--war-dp-scroll-bottom',
+      `${Math.max(0, SCROLL_TOTAL - first - rendered) * slot}px`,
+    );
+    if (fresh || !this.scrollPlaced) {
+      this.scrollPlaced = true;
+      list.scrollTop = (SCROLL_TOTAL / 2) * slot;
+    }
+  }
+
+  private get continuousScroll(): boolean {
+    return (
+      this.scrollMode === 'continuous' ||
+      this.mobileNavigation === 'vertical-scroll'
+    );
+  }
+
+  private scrollPlaced = false;
+  private scrollAnchor = 0;
+  private scrollSlot = 288;
+
+  private scrollMonth(index: number): number {
+    const p = wallParts(this.scrollAnchor || this.firstMonth());
+    return Date.UTC(p.year, p.month - 1 + index - SCROLL_TOTAL / 2, 1);
+  }
+
+  private readonly onScrollList = (event: Event): void => {
+    const el = event.currentTarget as HTMLElement;
+    const slot = this.scrollSlot;
+    const first = Math.max(0, Math.floor(el.scrollTop / slot));
+    const visible = Math.max(1, Math.ceil(el.clientHeight / slot));
+    const buffer = Math.max(0, this.scrollMonthsBuffer);
+    const start = Math.max(0, first - buffer);
+    if (start !== this.scrollFirst) this.scrollFirst = start;
+    this.emit('visible-range-change', {
+      start: this.monthIso(this.scrollMonth(first)),
+      end: this.monthIso(this.scrollMonth(first + visible - 1)),
+    });
+  };
+
+  private monthIso(wall: number): string {
+    const p = wallParts(wall);
+    return `${p.year}-${String(p.month).padStart(2, '0')}`;
+  }
+
+  /** Scrolls the continuous list to the month holding `date`. */
+  scrollToDate(date: Date | string | number): void {
+    const wall =
+      date instanceof Date ? date.getTime() : new Date(date).getTime();
+    if (Number.isNaN(wall)) return;
+    const base = wallParts(this.scrollAnchor || this.firstMonth());
+    const t = new Date(wall);
+    const index =
+      SCROLL_TOTAL / 2 +
+      (t.getUTCFullYear() - base.year) * 12 +
+      (t.getUTCMonth() + 1 - base.month);
+    const list = this.renderRoot.querySelector<HTMLElement>('.scroll-list');
+    if (!list || index < 0 || index >= SCROLL_TOTAL) return;
+    const reduce =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    const top = index * this.scrollSlot;
+    if (typeof list.scrollTo === 'function')
+      list.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+    else list.scrollTop = top;
+  }
+
+  private renderScrollMonths() {
+    if (!this.scrollAnchor) this.scrollAnchor = this.firstMonth();
+    const buffer = Math.max(0, this.scrollMonthsBuffer);
+    const visible = Math.ceil(this.scrollHeight / this.scrollSlot) + 1;
+    const first = Math.min(Math.max(0, this.scrollFirst), SCROLL_TOTAL - 1);
+    const count = Math.min(visible + buffer * 2, SCROLL_TOTAL - first);
+    return html`<div
+      class="scroll-list"
+      part="scroll-list"
+      role="group"
+      aria-label="Months"
+      data-sticky=${this.stickyMonthHeaders ? '' : nothing}
+      @scroll=${this.onScrollList}
+    >
+      <div class="scroll-spacer" data-spacer="top" aria-hidden="true"></div>
+      ${Array.from({ length: count }, (_, i) => {
+        const month = this.scrollMonth(first + i);
+        return html`<div
+          class="scroll-month"
+          part="month"
+          data-month=${this.monthIso(month)}
+        >
+          <div class="scroll-title" part="scroll-title">
+            ${this.headerText(month)}
+          </div>
+          ${this.renderDays(month, true)}
+        </div>`;
+      })}
+      <div class="scroll-spacer" data-spacer="bottom" aria-hidden="true"></div>
+    </div>`;
+  }
+
   private renderMonths() {
+    if (this.continuousScroll && this.view === 'day')
+      return this.renderScrollMonths();
     const count = this.panelCount;
     if (count === 1) return this.renderDays(this.cursor, false);
     const left = this.firstMonth();
@@ -7006,7 +7147,7 @@ export class WarDateTimePicker extends WarElement {
     const system = this.system();
     const grid = monthGrid(p.year, p.month, {
       weekStartsOn: system.weekStartsOn,
-      fixedWeeks: this.fixedWeeks,
+      fixedWeeks: this.fixedWeeks || this.continuousScroll,
     });
     if (this.weekStrip && !multiple) {
       const at = startOfDay(this.cursor);

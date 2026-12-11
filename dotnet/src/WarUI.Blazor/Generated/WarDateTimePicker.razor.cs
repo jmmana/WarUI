@@ -74,6 +74,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? StrictFormat { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? HourCycle { get; set; }
+    [Parameter] public string? MobileNavigation { get; set; }
+    [Parameter] public string? ScrollMode { get; set; }
+    [Parameter] public double? ScrollHeight { get; set; }
+    [Parameter] public bool? StickyMonthHeaders { get; set; }
+    [Parameter] public double? ScrollMonthsBuffer { get; set; }
     [Parameter] public bool? TimeRange { get; set; }
     [Parameter] public JsonElement? TimeRangeValue { get; set; }
     [Parameter] public bool? AllowOvernight { get; set; }
@@ -468,6 +473,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["strict-format"] = StrictFormat,
         ["locale"] = Locale,
         ["hour-cycle"] = HourCycle,
+        ["mobile-navigation"] = MobileNavigation,
+        ["scroll-mode"] = ScrollMode,
+        ["scroll-height"] = ScrollHeight,
+        ["sticky-month-headers"] = StickyMonthHeaders,
+        ["scroll-months-buffer"] = ScrollMonthsBuffer,
         ["time-range"] = TimeRange,
         ["allow-overnight"] = AllowOvernight,
         ["time-presentation"] = TimePresentation,
@@ -706,6 +716,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["strictFormat"] = StrictFormat,
             ["locale"] = Locale,
             ["hourCycle"] = HourCycle,
+            ["mobileNavigation"] = MobileNavigation,
+            ["scrollMode"] = ScrollMode,
+            ["scrollHeight"] = ScrollHeight,
+            ["stickyMonthHeaders"] = StickyMonthHeaders,
+            ["scrollMonthsBuffer"] = ScrollMonthsBuffer,
             ["timeRange"] = TimeRange,
             ["timeRangeValue"] = TimeRangeValue,
             ["allowOvernight"] = AllowOvernight,
