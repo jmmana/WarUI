@@ -5,3 +5,4 @@ export * from './ms-bulk.js';
 export * from './ms-paging.js';
 export * from './ms-testing.js';
 export * from './ms-placement.js';
+export * from './ms-value.js';
