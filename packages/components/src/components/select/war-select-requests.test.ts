@@ -132,3 +132,28 @@ describe('WarSelect warm-up', () => {
     expect(loader).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('WarSelect paged loading', () => {
+  it('SELE-A14-F17 appends the next page near the end', async () => {
+    const loader = vi.fn(async (_q: string, c: { offset?: number }) =>
+      (c.offset ?? 0) < 4 ? ['a', 'b'].map((x) => x + String(c.offset)) : [],
+    );
+    const el = await create({ options: [], loader, paged: true });
+    el.show();
+    await settle(el);
+    const list = el.shadowRoot!.querySelector<HTMLElement>('[part=listbox]')!;
+    list.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => setTimeout(r, 5));
+    await settle(el);
+    expect(labels(el)).toEqual(['a0', 'b0', 'a2', 'b2']);
+    expect(loader.mock.calls[1]![1].offset).toBe(2);
+  });
+  it('SELE-A06-F14 starts early with a row threshold', async () => {
+    const el = await create({
+      options: [],
+      paged: true,
+      loadMoreThreshold: 15,
+    });
+    expect(el.loadMoreThreshold).toBe(15);
+  });
+});

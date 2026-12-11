@@ -1,7 +1,7 @@
 /** Fetches the options for a query. Honour `signal` to cancel stale requests. */
 export type WarSelectLoader = (
   query: string,
-  context: { signal: AbortSignal; sort?: string },
+  context: { signal: AbortSignal; sort?: string; offset?: number },
 ) => Promise<readonly unknown[]> | AsyncIterable<readonly unknown[]>;
 
 /** Results and in-flight requests that several selects can share. */
@@ -50,6 +50,8 @@ export interface LoadSettings {
   shared?: WarSelectRequestCache;
   /** Milliseconds a cached result stays fresh; older ones are refreshed in the background. */
   staleAfter?: number;
+  /** The first request asks for offset 0. */
+  paged?: boolean;
 }
 
 export interface LoadHooks {
@@ -161,6 +163,7 @@ export class SelectRequests {
         new Promise<readonly unknown[]>((resolve, reject) => {
           const out = settings.loader(query, {
             signal: own.signal,
+            ...(settings.paged ? { offset: 0 } : {}),
             ...(settings.sort === undefined ? {} : { sort: settings.sort }),
           });
           if (!streamed(out)) return resolve(out);

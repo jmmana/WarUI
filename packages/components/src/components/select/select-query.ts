@@ -46,6 +46,36 @@ export abstract class SelectQuery extends SelectSource {
   /** Why the list closed last. */
   protected closeReason = 'api';
 
+  private pageDone = false;
+  private pageBusy = false;
+
+  /** Fetches the next page and appends it; an empty page ends the list. */
+  protected loadPage(): void {
+    if (!this.loader || this.pageBusy || this.pageDone || this.pending) return;
+    const loader = this.loader;
+    const query = this.appliedQuery;
+    const offset = this.loaded?.length ?? 0;
+    this.pageBusy = true;
+    const done = () => (this.pageBusy = false);
+    this.emit('load-start', { query, offset });
+    void Promise.resolve(
+      loader(query, { signal: new AbortController().signal, offset }),
+    )
+      .then(async (page) => {
+        const rows: unknown[] = [];
+        if (Symbol.asyncIterator in page)
+          for await (const chunk of page as AsyncIterable<readonly unknown[]>)
+            rows.push(...chunk);
+        else rows.push(...(page as readonly unknown[]));
+        if (query !== this.appliedQuery) return;
+        if (!rows.length) this.pageDone = true;
+        else this.loaded = [...(this.loaded ?? []), ...rows];
+        this.emit('load', { query, count: rows.length });
+      })
+      .catch((error: unknown) => this.emit('load-error', { query, error }))
+      .finally(done);
+  }
+
   protected get searching(): boolean {
     return this.searchable || this.creatable || this.freeText;
   }
@@ -137,6 +167,7 @@ export abstract class SelectQuery extends SelectSource {
 
   protected load(query: string, wait = 0): void {
     if (!this.loader) return;
+    this.pageDone = false;
     if (query.length < this.minQueryLength) {
       this.requests.cancel();
       this.pending = false;
@@ -153,6 +184,7 @@ export abstract class SelectQuery extends SelectSource {
         cache: this.cacheResults,
         shared: this.requestCache,
         staleAfter: this.staleAfter,
+        paged: this.paged,
         sort: this.sortMode === 'server' ? this.activeSort : undefined,
       },
       wait,

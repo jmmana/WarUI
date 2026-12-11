@@ -256,6 +256,8 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
@@ -802,6 +804,8 @@ export const WarSelect = defineComponent({
     loader: { type: null as unknown as PropType<WarSelectLoader | undefined> },
     loading: { type: Boolean, default: undefined },
     cacheResults: { type: Boolean, default: undefined },
+    paged: { type: Boolean, default: undefined },
+    loadMoreThreshold: Number,
     requestCache: {
       type: null as unknown as PropType<WarSelectRequestCache | undefined>,
     },
@@ -1486,6 +1490,9 @@ export const WarSelect = defineComponent({
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.cacheResults !== undefined)
           node.cacheResults = props.cacheResults;
+        if (props.paged !== undefined) node.paged = props.paged;
+        if (props.loadMoreThreshold !== undefined)
+          node.loadMoreThreshold = props.loadMoreThreshold;
         if (props.requestCache !== undefined)
           node.requestCache = props.requestCache;
         if (props.staleAfter !== undefined) node.staleAfter = props.staleAfter;

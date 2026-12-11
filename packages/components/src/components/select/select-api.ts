@@ -34,6 +34,11 @@ export abstract class SelectApi extends SelectTree {
   }
 
   protected override onListScroll(list: HTMLElement): void {
+    if (this.paged && this.loader) {
+      const rest = list.scrollHeight - list.scrollTop - list.clientHeight;
+      if (rest <= this.loadMoreThreshold * this.rowHeight) this.loadPage();
+      return;
+    }
     const left = list.scrollHeight - list.scrollTop - list.clientHeight;
     if (!this.hasMore || left > this.scrollEndThreshold) return;
     // One event per page: the list must grow before the next one.

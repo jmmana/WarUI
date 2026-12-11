@@ -261,6 +261,8 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
@@ -690,6 +692,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly loader = input<WarSelectLoader | undefined>();
   readonly loading = input<boolean>();
   readonly cacheResults = input<boolean>();
+  readonly paged = input<boolean>();
+  readonly loadMoreThreshold = input<number>();
   readonly requestCache = input<WarSelectRequestCache | undefined>();
   readonly staleAfter = input<number>();
   readonly preload = input<'none' | 'hover' | 'focus' | 'intent'>();
@@ -1370,6 +1374,11 @@ export class WarSelect implements ControlValueAccessor {
       if (loading !== undefined) control.loading = loading;
       const cacheResults = this.cacheResults();
       if (cacheResults !== undefined) control.cacheResults = cacheResults;
+      const paged = this.paged();
+      if (paged !== undefined) control.paged = paged;
+      const loadMoreThreshold = this.loadMoreThreshold();
+      if (loadMoreThreshold !== undefined)
+        control.loadMoreThreshold = loadMoreThreshold;
       const requestCache = this.requestCache();
       if (requestCache !== undefined) control.requestCache = requestCache;
       const staleAfter = this.staleAfter();

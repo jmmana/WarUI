@@ -233,6 +233,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? Loader { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? CacheResults { get; set; }
+    [Parameter] public bool? Paged { get; set; }
+    [Parameter] public double? LoadMoreThreshold { get; set; }
     [Parameter] public JsonElement? RequestCache { get; set; }
     [Parameter] public double? StaleAfter { get; set; }
     [Parameter] public string? Preload { get; set; }
@@ -496,6 +498,8 @@ public partial class WarSelect : IAsyncDisposable
         ["keep-query"] = KeepQuery,
         ["loading"] = Loading,
         ["cache-results"] = CacheResults,
+        ["paged"] = Paged,
+        ["load-more-threshold"] = LoadMoreThreshold,
         ["stale-after"] = StaleAfter,
         ["preload"] = Preload,
         ["preload-delay"] = PreloadDelay,
@@ -827,6 +831,8 @@ public partial class WarSelect : IAsyncDisposable
             ["loader"] = Loader,
             ["loading"] = Loading,
             ["cacheResults"] = CacheResults,
+            ["paged"] = Paged,
+            ["loadMoreThreshold"] = LoadMoreThreshold,
             ["requestCache"] = RequestCache,
             ["staleAfter"] = StaleAfter,
             ["preload"] = Preload,

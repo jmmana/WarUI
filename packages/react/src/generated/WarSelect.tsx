@@ -259,6 +259,8 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
@@ -551,6 +553,8 @@ export interface WarSelectProps extends Omit<
   | 'loader'
   | 'loading'
   | 'cacheResults'
+  | 'paged'
+  | 'loadMoreThreshold'
   | 'requestCache'
   | 'staleAfter'
   | 'preload'
@@ -904,6 +908,8 @@ export interface WarSelectProps extends Omit<
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
@@ -1333,6 +1339,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       loader,
       loading,
       cacheResults,
+      paged,
+      loadMoreThreshold,
       requestCache,
       staleAfter,
       preload,
@@ -1730,6 +1738,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (loader !== undefined) node.loader = loader;
       if (loading !== undefined) node.loading = loading;
       if (cacheResults !== undefined) node.cacheResults = cacheResults;
+      if (paged !== undefined) node.paged = paged;
+      if (loadMoreThreshold !== undefined)
+        node.loadMoreThreshold = loadMoreThreshold;
       if (requestCache !== undefined) node.requestCache = requestCache;
       if (staleAfter !== undefined) node.staleAfter = staleAfter;
       if (preload !== undefined) node.preload = preload;
