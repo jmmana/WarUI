@@ -1727,3 +1727,35 @@ describe('accessibility contract (A14)', () => {
     expect(css).toContain('overflow-wrap: anywhere');
   });
 });
+
+describe('A15 validation wiring', () => {
+  it('shows required error after blur, sets validity, tracks dirty/touched, server errors', async () => {
+    const el = new WarMultiSelect();
+    el.options = ['a', 'b', 'c'];
+    el.required = true;
+    el.validateOn = 'blur';
+    el.maxSelected = 2;
+    document.body.appendChild(el);
+    await el.updateComplete;
+    expect(el.checkValidity()).toBe(false);
+    expect(el.shadowRoot?.querySelector('[part=error]')).toBeNull();
+    el.markAsTouched();
+    await el.updateComplete;
+    const err = el.shadowRoot?.querySelector('[part=error]');
+    expect(err?.textContent).toContain('Please select');
+    expect(el.hasAttribute('data-touched')).toBe(true);
+    el.value = ['a', 'b', 'c'];
+    await el.updateComplete;
+    expect(el.dirty).toBe(true);
+    expect(el.errors[0]?.key).toBe('max');
+    el.value = ['a'];
+    await el.updateComplete;
+    el.setErrors({ office: 'Berlin is no longer available.' });
+    await el.updateComplete;
+    expect(el.validationMessage).toContain('Berlin');
+    el.value = ['b'];
+    await el.updateComplete;
+    expect(el.errors).toHaveLength(0);
+    el.remove();
+  });
+});

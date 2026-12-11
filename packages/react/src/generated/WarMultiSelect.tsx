@@ -19,6 +19,14 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readonly?: boolean;
   required?: boolean;
+  validateOn?: MultiSelectValidateOn;
+  revalidateOn?: MultiSelectValidateOn;
+  showErrors?: boolean;
+  errorPlacement?: 'below' | 'none';
+  errorMessages?: Record<string, string> | undefined;
+  validators?: MultiSelectValidator[];
+  asyncValidators?: MultiSelectAsyncValidator[];
+  touched?: boolean;
   maxSelected?: number | undefined;
   minSelected?: number | undefined;
   textField?: string | undefined;
@@ -209,6 +217,14 @@ export interface WarMultiSelectProps extends Omit<
   | 'disabled'
   | 'readonly'
   | 'required'
+  | 'validateOn'
+  | 'revalidateOn'
+  | 'showErrors'
+  | 'errorPlacement'
+  | 'errorMessages'
+  | 'validators'
+  | 'asyncValidators'
+  | 'touched'
   | 'maxSelected'
   | 'minSelected'
   | 'textField'
@@ -395,6 +411,14 @@ export interface WarMultiSelectProps extends Omit<
   disabled?: boolean;
   readonly?: boolean;
   required?: boolean;
+  validateOn?: MultiSelectValidateOn;
+  revalidateOn?: MultiSelectValidateOn;
+  showErrors?: boolean;
+  errorPlacement?: 'below' | 'none';
+  errorMessages?: Record<string, string> | undefined;
+  validators?: MultiSelectValidator[];
+  asyncValidators?: MultiSelectAsyncValidator[];
+  touched?: boolean;
   maxSelected?: number | undefined;
   minSelected?: number | undefined;
   textField?: string | undefined;
@@ -609,6 +633,14 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       disabled,
       readonly,
       required,
+      validateOn,
+      revalidateOn,
+      showErrors,
+      errorPlacement,
+      errorMessages,
+      validators,
+      asyncValidators,
+      touched,
       maxSelected,
       minSelected,
       textField,
@@ -804,6 +836,14 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (disabled !== undefined) node.disabled = disabled;
       if (readonly !== undefined) node.readonly = readonly;
       if (required !== undefined) node.required = required;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (revalidateOn !== undefined) node.revalidateOn = revalidateOn;
+      if (showErrors !== undefined) node.showErrors = showErrors;
+      if (errorPlacement !== undefined) node.errorPlacement = errorPlacement;
+      if (errorMessages !== undefined) node.errorMessages = errorMessages;
+      if (validators !== undefined) node.validators = validators;
+      if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
+      if (touched !== undefined) node.touched = touched;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;
       if (minSelected !== undefined) node.minSelected = minSelected;
       if (textField !== undefined) node.textField = textField;

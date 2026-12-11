@@ -125,6 +125,20 @@ import {
   type MultiSelectOptionsInput,
   type MultiSelectDuplicatePolicy,
 } from './ms-options.js';
+import {
+  MultiSelectAsyncRunner,
+  multiSelectErrorMessage,
+  multiSelectErrorsVisible,
+  multiSelectIsDirty,
+  multiSelectRestoreValues,
+  multiSelectRunValidators,
+  multiSelectServerIssues,
+  type MultiSelectAsyncValidator,
+  type MultiSelectIssue,
+  type MultiSelectServerErrors,
+  type MultiSelectValidateOn,
+  type MultiSelectValidator,
+} from './ms-validation.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -235,6 +249,13 @@ export class WarMultiSelect extends WarElement {
     disabled: { type: Boolean, reflect: true },
     readonly: { type: Boolean, reflect: true },
     required: { type: Boolean, reflect: true },
+    validateOn: { attribute: 'validate-on' },
+    revalidateOn: { attribute: 'revalidate-on' },
+    showErrors: { type: Boolean, attribute: 'show-errors' },
+    errorPlacement: { attribute: 'error-placement' },
+    errorMessages: { attribute: false },
+    validators: { attribute: false },
+    asyncValidators: { attribute: false },
     maxSelected: { type: Number, attribute: 'max-selected' },
     minSelected: { type: Number, attribute: 'min-selected' },
     textField: { attribute: 'text-field' },
@@ -909,6 +930,22 @@ export class WarMultiSelect extends WarElement {
   declare disabled: boolean;
   declare readonly: boolean;
   declare required: boolean;
+  /** When errors first become visible: change, blur or submit. */
+  declare validateOn: MultiSelectValidateOn;
+  /** When errors update once shown. */
+  declare revalidateOn: MultiSelectValidateOn;
+  declare showErrors: boolean;
+  declare errorPlacement: 'below' | 'none';
+  /** Per-rule message overrides (required, min, max, orphan, or custom keys). */
+  declare errorMessages: Record<string, string> | undefined;
+  declare validators: MultiSelectValidator[];
+  declare asyncValidators: MultiSelectAsyncValidator[];
+  touched = false;
+  private submitted = false;
+  private shownError = false;
+  private serverIssues: MultiSelectIssue[] = [];
+  private asyncIssues: MultiSelectIssue[] = [];
+  private readonly asyncRunner = new MultiSelectAsyncRunner();
   declare maxSelected: number | undefined;
   declare minSelected: number | undefined;
   declare textField: string | undefined;
@@ -1279,6 +1316,13 @@ export class WarMultiSelect extends WarElement {
     this.disabled = false;
     this.readonly = false;
     this.required = false;
+    this.validateOn = 'change';
+    this.revalidateOn = 'change';
+    this.showErrors = true;
+    this.errorPlacement = 'below';
+    this.errorMessages = undefined;
+    this.validators = [];
+    this.asyncValidators = [];
     this.maxSelected = undefined;
     this.minSelected = undefined;
     this.match = 'substring';
@@ -1934,7 +1978,153 @@ export class WarMultiSelect extends WarElement {
     this.input?.focus(options);
   }
 
+  formStateRestoreCallback(state: unknown): void {
+    this.model.setValue(multiSelectRestoreValues(state, undefined), {
+      force: true,
+      reason: 'api',
+    });
+  }
+
+  get dirty(): boolean {
+    return multiSelectIsDirty(this.model.values, this.initial);
+  }
+
+  get pristine(): boolean {
+    return !this.dirty;
+  }
+
+  markAsTouched(): void {
+    if (this.touched) return;
+    this.touched = true;
+    this.afterStateChange();
+  }
+
+  markAsPristine(): void {
+    this.initial = [...this.model.values];
+    this.touched = false;
+    this.submitted = false;
+    this.afterStateChange();
+  }
+
+  /** All current issues: built-in rules, custom validators and server errors. */
+  get errors(): MultiSelectIssue[] {
+    const values = this.model.values;
+    const out: MultiSelectIssue[] = [];
+    const msg = (key: string, n?: number) =>
+      multiSelectErrorMessage(
+        key,
+        this.errorMessages,
+        n === undefined ? {} : { n },
+      );
+    if (this.required && values.length === 0)
+      out.push({ key: 'required', message: msg('required') });
+    if (
+      this.minSelected !== undefined &&
+      values.length > 0 &&
+      values.length < this.minSelected
+    )
+      out.push({ key: 'min', message: msg('min', this.minSelected) });
+    if (this.maxSelected !== undefined && values.length > this.maxSelected)
+      out.push({ key: 'max', message: msg('max', this.maxSelected) });
+    out.push(
+      ...multiSelectRunValidators(this.validators, values, {
+        options: values,
+        siblings: this.siblingValues(),
+      }),
+      ...this.asyncIssues,
+      ...this.serverIssues,
+    );
+    return out;
+  }
+
+  private siblingValues(): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    const form = this.form;
+    if (form) for (const [k, v] of new FormData(form)) out[k] = v;
+    return out;
+  }
+
+  /** Applies server-side errors; they clear on the next value change. */
+  setErrors(errors: MultiSelectServerErrors | null | undefined): void {
+    this.serverIssues = multiSelectServerIssues(errors);
+    this.shownError = this.serverIssues.length > 0;
+    this.submitted = this.submitted || this.serverIssues.length > 0;
+    this.syncForm();
+    this.requestUpdate();
+  }
+
+  clearErrors(): void {
+    this.setErrors(null);
+  }
+
+  get validity(): ValidityState {
+    return (this.internals?.validity ?? { valid: this.errors.length === 0 }) as ValidityState;
+  }
+
+  get validationMessage(): string {
+    return this.errors[0]?.message ?? '';
+  }
+
+  checkValidity(): boolean {
+    return this.internals?.checkValidity() ?? this.errors.length === 0;
+  }
+
+  reportValidity(): boolean {
+    this.submitted = true;
+    const ok = this.internals?.reportValidity() ?? this.errors.length === 0;
+    this.afterStateChange();
+    return ok;
+  }
+
+  private get errorsVisible(): boolean {
+    const visible = multiSelectErrorsVisible(
+      this.validateOn,
+      this.revalidateOn,
+      { touched: this.touched, dirty: this.dirty, submitted: this.submitted },
+      this.shownError,
+    );
+    return visible && this.errors.length > 0;
+  }
+
+  private afterStateChange(): void {
+    this.toggleAttribute('data-touched', this.touched);
+    this.toggleAttribute('data-dirty', this.dirty);
+    this.toggleAttribute('data-invalid', this.errors.length > 0);
+    this.toggleAttribute('data-user-invalid', this.errorsVisible);
+    this.toggleAttribute('data-pending', this.asyncRunner.pending);
+    if (this.errorsVisible) this.shownError = true;
+    this.requestUpdate();
+    this.emit('statechange', {
+      touched: this.touched,
+      dirty: this.dirty,
+      pristine: this.pristine,
+      invalid: this.errors.length > 0,
+    });
+  }
+
+  private runAsync(): void {
+    if (this.asyncValidators.length === 0) return;
+    const values = [...this.model.values];
+    this.toggleAttribute('data-pending', true);
+    void this.asyncRunner
+      .run(this.asyncValidators, values, {
+        options: values,
+        siblings: this.siblingValues(),
+      })
+      .then((issues) => {
+        if (!issues) return;
+        this.asyncIssues = issues;
+        this.syncForm();
+        this.afterStateChange();
+      });
+  }
+
   formResetCallback(): void {
+    this.touched = false;
+    this.submitted = false;
+    this.shownError = false;
+    this.serverIssues = [];
+    this.asyncIssues = [];
     this.model.setValue(this.initial, { force: true, reason: 'reset' });
   }
 
@@ -2055,8 +2245,16 @@ export class WarMultiSelect extends WarElement {
     );
   }
 
+  private readonly onInvalid = (): void => {
+    this.submitted = true;
+    this.afterStateChange();
+    this.setOpen(false);
+    this.input?.focus();
+  };
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener('invalid', this.onInvalid);
     document.addEventListener('pointerdown', this.onDocPointerDown, true);
     document.addEventListener('pointermove', this.onDocPointerMove);
     document.addEventListener('pointerup', this.onDocPointerEnd);
@@ -2069,6 +2267,7 @@ export class WarMultiSelect extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener('invalid', this.onInvalid);
     document.removeEventListener('pointerdown', this.onDocPointerDown, true);
     document.removeEventListener('pointermove', this.onDocPointerMove);
     document.removeEventListener('pointerup', this.onDocPointerEnd);
@@ -2309,9 +2508,17 @@ export class WarMultiSelect extends WarElement {
       changed.has('name') ||
       changed.has('required') ||
       changed.has('disabled') ||
-      changed.has('value')
+      changed.has('value') ||
+      changed.has('minSelected') ||
+      changed.has('maxSelected') ||
+      changed.has('validators') ||
+      changed.has('errorMessages')
     ) {
+      if (changed.has('value') && this.serverIssues.length > 0)
+        this.serverIssues = [];
       this.syncForm();
+      if (changed.has('value')) this.runAsync();
+      this.afterStateChange();
     }
   }
 
@@ -2420,13 +2627,24 @@ export class WarMultiSelect extends WarElement {
         data.append(key, text);
       this.internals.setFormValue(data);
     }
-    if (this.required && this.model.size === 0) {
+    const issues = this.errors;
+    if (issues.length === 0) this.internals.setValidity({});
+    else if (issues[0]?.key === 'required')
       this.internals.setValidity(
         { valueMissing: true },
-        'Please select at least one option.',
+        issues[0].message,
         this.input ?? undefined,
       );
-    } else this.internals.setValidity({});
+    else
+      this.internals.setValidity(
+        {
+          customError: true,
+          rangeUnderflow: issues[0]?.key === 'min',
+          rangeOverflow: issues[0]?.key === 'max',
+        },
+        issues[0]?.message ?? '',
+        this.input ?? undefined,
+      );
   }
 
   private setOpen(open: boolean): void {
@@ -3502,6 +3720,7 @@ export class WarMultiSelect extends WarElement {
       return;
     }
     this.focused = false;
+    this.markAsTouched();
     if (this.commitOnBlur && this.allowCreate && this.query.trim() !== '')
       this.create(this.query);
     this.setOpen(false);
@@ -4107,6 +4326,8 @@ export class WarMultiSelect extends WarElement {
           aria-activedescendant=${ifDefined(this.open && this.focusStrategy !== 'roving' ? (this.activeGroup !== undefined ? `${this.uid}-group-${this.kbGroupKeys().indexOf(this.activeGroup)}` : active ? `${this.uid}-opt-${active.id}` : undefined) : undefined)}
           aria-label=${ifDefined(this.label || undefined)}
           aria-required=${ifDefined(this.required ? 'true' : undefined)}
+          aria-invalid=${ifDefined(this.errorsVisible ? 'true' : undefined)}
+          aria-describedby=${ifDefined(this.errorsVisible && this.errorPlacement !== 'none' ? `${this.uid}-error` : undefined)}
           .value=${this.query}
           placeholder=${values.length === 0 ? this.placeholder : ''}
           ?disabled=${this.disabled}
@@ -4240,6 +4461,13 @@ export class WarMultiSelect extends WarElement {
           >${this.announcement}</span
         >
       </div>
+      ${
+        this.showErrors && this.errorPlacement !== 'none' && this.errorsVisible
+          ? html`<div part="error" id="${this.uid}-error" role="alert">
+              <slot name="error">${this.errors[0]?.message}</slot>
+            </div>`
+          : nothing
+      }
     `;
   }
 }

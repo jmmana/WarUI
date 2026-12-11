@@ -17,6 +17,14 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readonly?: boolean;
   required?: boolean;
+  validateOn?: MultiSelectValidateOn;
+  revalidateOn?: MultiSelectValidateOn;
+  showErrors?: boolean;
+  errorPlacement?: 'below' | 'none';
+  errorMessages?: Record<string, string> | undefined;
+  validators?: MultiSelectValidator[];
+  asyncValidators?: MultiSelectAsyncValidator[];
+  touched?: boolean;
   maxSelected?: number | undefined;
   minSelected?: number | undefined;
   textField?: string | undefined;
@@ -215,6 +223,18 @@ export const WarMultiSelect = defineComponent({
     disabled: { type: Boolean, default: undefined },
     readonly: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
+    validateOn: { type: null as unknown as PropType<MultiSelectValidateOn> },
+    revalidateOn: { type: null as unknown as PropType<MultiSelectValidateOn> },
+    showErrors: { type: Boolean, default: undefined },
+    errorPlacement: { type: null as unknown as PropType<'below' | 'none'> },
+    errorMessages: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    validators: { type: null as unknown as PropType<MultiSelectValidator[]> },
+    asyncValidators: {
+      type: null as unknown as PropType<MultiSelectAsyncValidator[]>,
+    },
+    touched: { type: Boolean, default: undefined },
     maxSelected: { type: null as unknown as PropType<number | undefined> },
     minSelected: { type: null as unknown as PropType<number | undefined> },
     textField: { type: null as unknown as PropType<string | undefined> },
@@ -634,6 +654,18 @@ export const WarMultiSelect = defineComponent({
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readonly !== undefined) node.readonly = props.readonly;
         if (props.required !== undefined) node.required = props.required;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.revalidateOn !== undefined)
+          node.revalidateOn = props.revalidateOn;
+        if (props.showErrors !== undefined) node.showErrors = props.showErrors;
+        if (props.errorPlacement !== undefined)
+          node.errorPlacement = props.errorPlacement;
+        if (props.errorMessages !== undefined)
+          node.errorMessages = props.errorMessages;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.asyncValidators !== undefined)
+          node.asyncValidators = props.asyncValidators;
+        if (props.touched !== undefined) node.touched = props.touched;
         if (props.maxSelected !== undefined)
           node.maxSelected = props.maxSelected;
         if (props.minSelected !== undefined)

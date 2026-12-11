@@ -32,6 +32,14 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public bool? Required { get; set; }
+    [Parameter] public JsonElement? ValidateOn { get; set; }
+    [Parameter] public JsonElement? RevalidateOn { get; set; }
+    [Parameter] public bool? ShowErrors { get; set; }
+    [Parameter] public string? ErrorPlacement { get; set; }
+    [Parameter] public JsonElement? ErrorMessages { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public bool? Touched { get; set; }
     [Parameter] public JsonElement? MaxSelected { get; set; }
     [Parameter] public JsonElement? MinSelected { get; set; }
     [Parameter] public string? TextField { get; set; }
@@ -221,6 +229,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
         ["required"] = Required,
+        ["show-errors"] = ShowErrors,
+        ["error-placement"] = ErrorPlacement,
         ["text-field"] = TextField,
         ["value-field"] = ValueField,
         ["description-field"] = DescriptionField,
@@ -354,6 +364,14 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
             ["required"] = Required,
+            ["validateOn"] = ValidateOn,
+            ["revalidateOn"] = RevalidateOn,
+            ["showErrors"] = ShowErrors,
+            ["errorPlacement"] = ErrorPlacement,
+            ["errorMessages"] = ErrorMessages,
+            ["validators"] = Validators,
+            ["asyncValidators"] = AsyncValidators,
+            ["touched"] = Touched,
             ["maxSelected"] = MaxSelected,
             ["minSelected"] = MinSelected,
             ["textField"] = TextField,
