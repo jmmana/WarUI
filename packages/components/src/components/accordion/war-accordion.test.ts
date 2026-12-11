@@ -388,3 +388,47 @@ describe('war-accordion state, guard and loading', () => {
     expect(panel.querySelector('p')!.hasAttribute('onclick')).toBe(false);
   });
 });
+
+describe('war-accordion triggers and motion', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('toggles on double click but still from the keyboard', async () => {
+    const element = await mount();
+    const item = element.getItems()[0]!;
+    item.trigger = 'dblclick';
+    await item.updateComplete;
+    const button = trigger(element, 0);
+    button.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
+    expect(item.expanded).toBe(false);
+    button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle(element);
+    expect(item.expanded).toBe(true);
+    button.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true }));
+    await settle(element);
+    expect(item.expanded).toBe(false);
+  });
+
+  it('applies motion tokens, per-item overrides and the zone', async () => {
+    const element = await mount('duration="300" fade variant="separated"');
+    await settle(element);
+    expect(element.style.getPropertyValue('--war-accordion-duration')).toBe(
+      '300ms',
+    );
+    expect(
+      element.style.getPropertyValue('--war-accordion-closed-opacity'),
+    ).toBe('0');
+    const item = element.getItems()[1]!;
+    item.duration = 50;
+    item.triggerZone = 'indicator';
+    await item.updateComplete;
+    expect(item.style.getPropertyValue('--war-accordion-duration')).toBe(
+      '50ms',
+    );
+    expect(
+      item.shadowRoot!.querySelector('button')!.getAttribute('aria-label'),
+    ).toBe('H1');
+    await expect(item.transitionEnd()).resolves.toBeUndefined();
+  });
+});

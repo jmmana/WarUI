@@ -10,8 +10,10 @@ import {
 } from '@angular/core';
 import type {
   WarPaginationBeforeChange,
+  WarPaginationBigNumeric,
   WarPaginationBreakpoint,
   WarPaginationClampPolicy,
+  WarPaginationController,
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
   WarPaginationItem,
@@ -128,6 +130,17 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'comfortable' | 'spacious';
   unstyled?: boolean;
   testId?: string | undefined;
+  indexBase?: 0 | 1;
+  defaultPage?: number | undefined;
+  defaultPageSize?: number | undefined;
+  resetKey?: unknown;
+  minPageSize?: number;
+  maxCursorHistory?: number | undefined;
+  numericMode?: 'number' | 'bigint';
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
+  controller?: WarPaginationController | undefined;
   retries?: number;
   retryDelay?: number;
 };
@@ -294,6 +307,17 @@ export class WarPagination {
   readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly unstyled = input<boolean>();
   readonly testId = input<string | undefined>();
+  readonly indexBase = input<0 | 1>();
+  readonly defaultPage = input<number | undefined>();
+  readonly defaultPageSize = input<number | undefined>();
+  readonly resetKey = input<unknown>();
+  readonly minPageSize = input<number>();
+  readonly maxCursorHistory = input<number | undefined>();
+  readonly numericMode = input<'number' | 'bigint'>();
+  readonly bigTotal = input<WarPaginationBigNumeric | undefined>();
+  readonly bigPage = input<WarPaginationBigNumeric | undefined>();
+  readonly bigPageSize = input<WarPaginationBigNumeric | undefined>();
+  readonly controller = input<WarPaginationController | undefined>();
   readonly retries = input<number>();
   readonly retryDelay = input<number>();
   readonly pageChange = output<
@@ -576,6 +600,30 @@ export class WarPagination {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
+      const indexBase = this.indexBase();
+      if (indexBase !== undefined) control.indexBase = indexBase;
+      const defaultPage = this.defaultPage();
+      if (defaultPage !== undefined) control.defaultPage = defaultPage;
+      const defaultPageSize = this.defaultPageSize();
+      if (defaultPageSize !== undefined)
+        control.defaultPageSize = defaultPageSize;
+      const resetKey = this.resetKey();
+      if (resetKey !== undefined) control.resetKey = resetKey;
+      const minPageSize = this.minPageSize();
+      if (minPageSize !== undefined) control.minPageSize = minPageSize;
+      const maxCursorHistory = this.maxCursorHistory();
+      if (maxCursorHistory !== undefined)
+        control.maxCursorHistory = maxCursorHistory;
+      const numericMode = this.numericMode();
+      if (numericMode !== undefined) control.numericMode = numericMode;
+      const bigTotal = this.bigTotal();
+      if (bigTotal !== undefined) control.bigTotal = bigTotal;
+      const bigPage = this.bigPage();
+      if (bigPage !== undefined) control.bigPage = bigPage;
+      const bigPageSize = this.bigPageSize();
+      if (bigPageSize !== undefined) control.bigPageSize = bigPageSize;
+      const controller = this.controller();
+      if (controller !== undefined) control.controller = controller;
       const retries = this.retries();
       if (retries !== undefined) control.retries = retries;
       const retryDelay = this.retryDelay();
