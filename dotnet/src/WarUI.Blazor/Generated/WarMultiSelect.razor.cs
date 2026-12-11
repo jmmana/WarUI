@@ -108,6 +108,13 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? CreatedValues { get; set; }
     [Parameter] public JsonElement? Groups { get; set; }
     [Parameter] public string? FilterPlacement { get; set; }
+    [Parameter] public JsonElement? GroupOrder { get; set; }
+    [Parameter] public JsonElement? OptionSort { get; set; }
+    [Parameter] public bool? SelectedFirst { get; set; }
+    [Parameter] public JsonElement? GroupLimits { get; set; }
+    [Parameter] public JsonElement? TreeData { get; set; }
+    [Parameter] public bool? Cascade { get; set; }
+    [Parameter] public JsonElement? TreeStrategy { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -200,6 +207,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["hide-create-on-exact"] = HideCreateOnExact,
         ["createdTick"] = CreatedTick,
         ["filter-placement"] = FilterPlacement,
+        ["selected-first"] = SelectedFirst,
+        ["cascade"] = Cascade,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -319,6 +328,13 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["createdValues"] = CreatedValues,
             ["groups"] = Groups,
             ["filterPlacement"] = FilterPlacement,
+            ["groupOrder"] = GroupOrder,
+            ["optionSort"] = OptionSort,
+            ["selectedFirst"] = SelectedFirst,
+            ["groupLimits"] = GroupLimits,
+            ["treeData"] = TreeData,
+            ["cascade"] = Cascade,
+            ["treeStrategy"] = TreeStrategy,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

@@ -509,3 +509,88 @@ describe('groups, panel search, match info', () => {
     expect(el.getMatchInfo('Austria')).toBeUndefined();
   });
 });
+
+describe('groups and trees', () => {
+  const rows = [
+    { value: 'de', label: 'Germany', g: 'eu' },
+    { value: 'fr', label: 'France', g: 'eu' },
+    { value: 'jp', label: 'Japan', g: 'as' },
+  ];
+  const grouped = (cfg: (e: WarMultiSelect) => void = () => undefined) =>
+    make((e) => {
+      e.valueField = 'value';
+      e.textField = 'label';
+      e.groupBy = 'g';
+      e.options = rows;
+      cfg(e);
+    });
+  it('groupState is tri-state', async () => {
+    const el = await grouped();
+    expect(el.groupState('eu')).toBe('none');
+    el.select('de');
+    expect(el.groupState('eu')).toBe('some');
+    el.select('fr');
+    expect(el.groupState('eu')).toBe('all');
+  });
+  it('a disabled group ignores selectGroup and toggles', async () => {
+    const el = await grouped((e) => {
+      e.groups = [{ id: 'as', disabled: true }, { id: 'eu' }];
+    });
+    el.show();
+    await el.updateComplete;
+    expect(el.selectGroup('as')).toBe(false);
+    expect(el.selectGroup('eu')).toBe(true);
+  });
+  it('groupLimits blocks a change beyond the cap', async () => {
+    const el = await grouped((e) => {
+      e.groupLimits = { eu: 1 };
+    });
+    expect(el.select('de')).toBe(true);
+    expect(el.select('fr')).toBe(false);
+    expect(el.select('jp')).toBe(true);
+  });
+  it('groupOrder alpha puts as before eu', async () => {
+    const el = await grouped((e) => {
+      e.groupOrder = 'alpha';
+    });
+    el.show();
+    await el.updateComplete;
+    const t = [...(el.shadowRoot?.querySelectorAll('[role=option]') ?? [])].map(
+      (n) => n.textContent.trim(),
+    );
+    expect(t[0]).toContain('Japan');
+  });
+  it('optionSort orders inside groups', async () => {
+    const el = await grouped((e) => {
+      e.optionSort = (a, b) =>
+        (a as { label: string }).label.localeCompare(
+          (b as { label: string }).label,
+        );
+    });
+    el.show();
+    await el.updateComplete;
+    const t = [...(el.shadowRoot?.querySelectorAll('[role=option]') ?? [])].map(
+      (n) => n.textContent.trim(),
+    );
+    expect(t[0]).toContain('France');
+  });
+  it('groupSummary collapses a full group', async () => {
+    const el = await grouped();
+    el.selectGroup('eu');
+    expect(el.groupSummary().summaries).toEqual([{ group: 'eu', count: 2 }]);
+  });
+  it('tree cascade and output strategy', async () => {
+    const el = await make((e) => {
+      e.treeData = [{ id: 'eu', children: [{ id: 'de' }, { id: 'fr' }] }];
+      e.options = ['de', 'fr'];
+      e.treeStrategy = 'top';
+    });
+    el.selectNode('eu');
+    expect(el.value).toEqual(['de', 'fr']);
+    expect(el.treeValue()).toEqual(['eu']);
+    expect(el.nodeState('eu')).toBe('all');
+    el.cascade = false;
+    el.selectNode('de');
+    expect(el.value).toEqual(['fr']);
+  });
+});

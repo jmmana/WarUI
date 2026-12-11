@@ -98,6 +98,13 @@ type NativeElement = HTMLElement & {
   createdValues?: ReadonlySet<unknown>;
   groups?: readonly MultiSelectGroupDef[];
   filterPlacement?: 'input' | 'panel';
+  groupOrder?: MultiSelectGroupOrder;
+  optionSort?: ((a: unknown, b: unknown) => number) | undefined;
+  selectedFirst?: boolean;
+  groupLimits?: Readonly<Record<string, number>>;
+  treeData?: readonly MultiSelectNode[];
+  cascade?: boolean;
+  treeStrategy?: MultiSelectTreeStrategy;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -211,6 +218,13 @@ export interface WarMultiSelectProps extends Omit<
   | 'createdValues'
   | 'groups'
   | 'filterPlacement'
+  | 'groupOrder'
+  | 'optionSort'
+  | 'selectedFirst'
+  | 'groupLimits'
+  | 'treeData'
+  | 'cascade'
+  | 'treeStrategy'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -329,6 +343,13 @@ export interface WarMultiSelectProps extends Omit<
   createdValues?: ReadonlySet<unknown>;
   groups?: readonly MultiSelectGroupDef[];
   filterPlacement?: 'input' | 'panel';
+  groupOrder?: MultiSelectGroupOrder;
+  optionSort?: ((a: unknown, b: unknown) => number) | undefined;
+  selectedFirst?: boolean;
+  groupLimits?: Readonly<Record<string, number>>;
+  treeData?: readonly MultiSelectNode[];
+  cascade?: boolean;
+  treeStrategy?: MultiSelectTreeStrategy;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -463,6 +484,13 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       createdValues,
       groups,
       filterPlacement,
+      groupOrder,
+      optionSort,
+      selectedFirst,
+      groupLimits,
+      treeData,
+      cascade,
+      treeStrategy,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -597,6 +625,13 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (createdValues !== undefined) node.createdValues = createdValues;
       if (groups !== undefined) node.groups = groups;
       if (filterPlacement !== undefined) node.filterPlacement = filterPlacement;
+      if (groupOrder !== undefined) node.groupOrder = groupOrder;
+      if (optionSort !== undefined) node.optionSort = optionSort;
+      if (selectedFirst !== undefined) node.selectedFirst = selectedFirst;
+      if (groupLimits !== undefined) node.groupLimits = groupLimits;
+      if (treeData !== undefined) node.treeData = treeData;
+      if (cascade !== undefined) node.cascade = cascade;
+      if (treeStrategy !== undefined) node.treeStrategy = treeStrategy;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

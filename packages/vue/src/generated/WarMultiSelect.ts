@@ -96,6 +96,13 @@ type NativeElement = HTMLElement & {
   createdValues?: ReadonlySet<unknown>;
   groups?: readonly MultiSelectGroupDef[];
   filterPlacement?: 'input' | 'panel';
+  groupOrder?: MultiSelectGroupOrder;
+  optionSort?: ((a: unknown, b: unknown) => number) | undefined;
+  selectedFirst?: boolean;
+  groupLimits?: Readonly<Record<string, number>>;
+  treeData?: readonly MultiSelectNode[];
+  cascade?: boolean;
+  treeStrategy?: MultiSelectTreeStrategy;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -283,6 +290,21 @@ export const WarMultiSelect = defineComponent({
       type: null as unknown as PropType<readonly MultiSelectGroupDef[]>,
     },
     filterPlacement: { type: null as unknown as PropType<'input' | 'panel'> },
+    groupOrder: { type: null as unknown as PropType<MultiSelectGroupOrder> },
+    optionSort: {
+      type: null as unknown as PropType<
+        ((a: unknown, b: unknown) => number) | undefined
+      >,
+    },
+    selectedFirst: { type: Boolean, default: undefined },
+    groupLimits: {
+      type: null as unknown as PropType<Readonly<Record<string, number>>>,
+    },
+    treeData: { type: null as unknown as PropType<readonly MultiSelectNode[]> },
+    cascade: { type: Boolean, default: undefined },
+    treeStrategy: {
+      type: null as unknown as PropType<MultiSelectTreeStrategy>,
+    },
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -524,6 +546,16 @@ export const WarMultiSelect = defineComponent({
         if (props.groups !== undefined) node.groups = props.groups;
         if (props.filterPlacement !== undefined)
           node.filterPlacement = props.filterPlacement;
+        if (props.groupOrder !== undefined) node.groupOrder = props.groupOrder;
+        if (props.optionSort !== undefined) node.optionSort = props.optionSort;
+        if (props.selectedFirst !== undefined)
+          node.selectedFirst = props.selectedFirst;
+        if (props.groupLimits !== undefined)
+          node.groupLimits = props.groupLimits;
+        if (props.treeData !== undefined) node.treeData = props.treeData;
+        if (props.cascade !== undefined) node.cascade = props.cascade;
+        if (props.treeStrategy !== undefined)
+          node.treeStrategy = props.treeStrategy;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

@@ -23,6 +23,20 @@ import {
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
 import {
+  multiSelectEnforceGroupLimits,
+  multiSelectFindNode,
+  multiSelectGroupSummary,
+  multiSelectNodeState,
+  multiSelectOrderGroups,
+  multiSelectToggleNode,
+  multiSelectTreeOutput,
+  multiSelectTriState,
+  type MultiSelectGroupOrder,
+  type MultiSelectNode,
+  type MultiSelectTreeStrategy,
+  type MultiSelectTriState,
+} from './ms-tree.js';
+import {
   multiSelectCheckEntry,
   multiSelectPasteSummary,
   multiSelectSplitPaste,
@@ -181,6 +195,13 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    groupOrder: { attribute: false },
+    optionSort: { attribute: false },
+    selectedFirst: { type: Boolean, attribute: 'selected-first' },
+    groupLimits: { attribute: false },
+    treeData: { attribute: false },
+    cascade: { type: Boolean },
+    treeStrategy: { attribute: 'tree-strategy' },
     groups: { attribute: false },
     filterPlacement: { attribute: 'filter-placement' },
     createdBadge: { type: Boolean, attribute: 'created-badge' },
@@ -634,6 +655,18 @@ export class WarMultiSelect extends WarElement {
   declare groups: readonly MultiSelectGroupDef[];
   /** 'input' types inline in the chip field; 'panel' adds a search box in the panel. */
   declare filterPlacement: 'input' | 'panel';
+  declare groupOrder: MultiSelectGroupOrder;
+  /** Comparator for options inside a group. */
+  declare optionSort: ((a: unknown, b: unknown) => number) | undefined;
+  /** Float selected options to the top of their group. */
+  declare selectedFirst: boolean;
+  /** Per-group maximum selected count, by group key. */
+  declare groupLimits: Readonly<Record<string, number>>;
+  /** Hierarchy for tree selection (selection holds leaf ids). */
+  declare treeData: readonly MultiSelectNode[];
+  /** Checking a parent checks its descendants. */
+  declare cascade: boolean;
+  declare treeStrategy: MultiSelectTreeStrategy;
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -743,6 +776,13 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.groupOrder = 'source';
+    this.optionSort = undefined;
+    this.selectedFirst = false;
+    this.groupLimits = {};
+    this.treeData = [];
+    this.cascade = true;
+    this.treeStrategy = 'leaves';
     this.groups = [];
     this.filterPlacement = 'input';
     this.createdBadge = false;
@@ -917,20 +957,108 @@ export class WarMultiSelect extends WarElement {
               : o;
     const r = multiSelectApplyDuplicatePolicy(raw, keyOf, this.duplicatePolicy);
     this.duplicateKeys = r.duplicates;
-    const g = this.groupBy;
-    if (this.groups.length === 0 || !g) return r.options;
+    if (!this.groupBy) return r.options;
     const groupOf = (o: unknown): string | null | undefined =>
-      typeof g === 'function'
-        ? g(o)
-        : o !== null && typeof o === 'object'
-          ? (() => {
-              const v = (o as Record<string, unknown>)[g];
-              return typeof v === 'string' || typeof v === 'number'
-                ? String(v)
-                : '';
-            })()
-          : undefined;
-    return multiSelectApplyGroups(r.options, this.groups, groupOf).options;
+      this.groupKeyOf(o);
+    let list = r.options;
+    if (this.groups.length > 0)
+      list = multiSelectApplyGroups(list, this.groups, groupOf).options;
+    if (this.groupOrder !== 'source') {
+      const keys = [...new Set(list.map((o) => groupOf(o) ?? ''))];
+      const order = multiSelectOrderGroups(keys, this.groupOrder);
+      list = [...list].sort(
+        (x, y) =>
+          order.indexOf(groupOf(x) ?? '') - order.indexOf(groupOf(y) ?? ''),
+      );
+    }
+    const cmp = this.optionSort;
+    if (cmp || this.selectedFirst) {
+      const selected = new Set(
+        this.model.values.map((v) => this.keyOfValue(v)),
+      );
+      list = [...list].sort((x, y) => {
+        if (groupOf(x) !== groupOf(y)) return 0;
+        if (this.selectedFirst) {
+          const dx = selected.has(keyOf(x)) ? 0 : 1;
+          const dy = selected.has(keyOf(y)) ? 0 : 1;
+          if (dx !== dy) return dx - dy;
+        }
+        return cmp ? cmp(x, y) : 0;
+      });
+    }
+    return list;
+  }
+
+  private keyOfValue(v: unknown): unknown {
+    return v;
+  }
+
+  /** Group key of an option item through groupBy. */
+  private groupKeyOf(o: unknown): string | null | undefined {
+    const g = this.groupBy;
+    if (!g) return undefined;
+    if (typeof g === 'function') return g(o);
+    if (o === null || typeof o !== 'object') return undefined;
+    const v = (o as Record<string, unknown>)[g];
+    return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+  }
+
+  private groupOfValue(value: unknown): string | null | undefined {
+    const item = this.optionModel.find(value)?.item;
+    return item === undefined ? undefined : this.groupKeyOf(item);
+  }
+
+  /** Tri-state of a group against the current selection (F05). */
+  groupState(key: string): MultiSelectTriState {
+    const members = this.optionModel.options
+      .filter((o) => this.groupKeyOf(o.item) === key && !o.disabled)
+      .map((o) => this.optionModel.committedOf(o));
+    return multiSelectTriState(members, this.model.values);
+  }
+
+  /** One summary per fully selected group, remaining values stay single (F15). */
+  groupSummary(): {
+    summaries: readonly { group: string; count: number }[];
+    singles: readonly unknown[];
+  } {
+    const map = new Map<string, unknown[]>();
+    for (const o of this.optionModel.options) {
+      const k = this.groupKeyOf(o.item);
+      if (k == null) continue;
+      const list = map.get(k) ?? [];
+      list.push(this.optionModel.committedOf(o));
+      map.set(k, list);
+    }
+    return multiSelectGroupSummary(this.model.values, map);
+  }
+
+  private isGroupDisabled(key: string | null | undefined): boolean {
+    return key != null && this.groups.some((g) => g.id === key && g.disabled);
+  }
+
+  /** Selects a tree node (cascading when `cascade`), F17/F18. */
+  selectNode(id: unknown): boolean {
+    const next = multiSelectToggleNode(
+      this.treeData,
+      id,
+      this.model.values,
+      this.cascade,
+    );
+    return this.model.setValue(next, { reason: 'api' });
+  }
+
+  nodeState(id: unknown): MultiSelectTriState {
+    const n = multiSelectFindNode(this.treeData, id);
+    return n ? multiSelectNodeState(n, this.model.values) : 'none';
+  }
+
+  /** Selection as emitted per treeStrategy (F19). */
+  treeValue(): readonly unknown[] {
+    return multiSelectTreeOutput(
+      this.treeData,
+      this.model.values,
+      this.treeStrategy,
+    );
   }
 
   /** Sets the search text programmatically (F22). */
@@ -1028,6 +1156,7 @@ export class WarMultiSelect extends WarElement {
 
   /** Selects every enabled option of a group. */
   selectGroup(key: string): boolean {
+    if (this.isGroupDisabled(key)) return false;
     return this.groupOptions(key).reduce(
       (changed, o) =>
         this.model.select(this.optionModel.committedOf(o), 'api') || changed,
@@ -1037,6 +1166,7 @@ export class WarMultiSelect extends WarElement {
 
   /** Deselects every option of a group. */
   deselectGroup(key: string): boolean {
+    if (this.isGroupDisabled(key)) return false;
     return this.groupOptions(key).reduce(
       (changed, o) =>
         this.model.deselect(this.optionModel.committedOf(o), 'api') || changed,
@@ -1103,17 +1233,25 @@ export class WarMultiSelect extends WarElement {
       reorderable: this.reorderable,
       locked: (value: unknown) => this.isLockedValue(value),
       orphans: this.orphans,
-      ...(this.beforeChange
+      ...(this.beforeChange || Object.keys(this.groupLimits).length > 0
         ? {
             beforeChange: (change: {
               value: readonly unknown[];
               previousValue: readonly unknown[];
               reason: string;
-            }) =>
-              this.beforeChange?.(change.value, {
+            }) => {
+              const limited = multiSelectEnforceGroupLimits(
+                change.previousValue,
+                change.value,
+                (v) => this.groupOfValue(v),
+                this.groupLimits,
+              );
+              if (limited !== change.value) return false;
+              return this.beforeChange?.(change.value, {
                 previous: change.previousValue,
                 reason: change.reason,
-              }),
+              });
+            },
           }
         : {}),
       ...((this.isOptionEqual ?? this.valueEquals)
@@ -1239,6 +1377,9 @@ export class WarMultiSelect extends WarElement {
       changed.has('optionKey') ||
       changed.has('duplicatePolicy') ||
       changed.has('groups') ||
+      changed.has('groupOrder') ||
+      changed.has('optionSort') ||
+      changed.has('selectedFirst') ||
       changed.has('normalizeOption');
     if (changed.has('optionsSource')) {
       this.sourceOff?.();
@@ -1287,6 +1428,7 @@ export class WarMultiSelect extends WarElement {
     if (
       changed.has('lockedValues') ||
       changed.has('beforeChange') ||
+      changed.has('groupLimits') ||
       changed.has('orphans') ||
       changed.has('isOptionEqual') ||
       changed.has('valueEquals') ||
@@ -1616,7 +1758,12 @@ export class WarMultiSelect extends WarElement {
   };
 
   private toggle(option: OptionItem<unknown>): void {
-    if (option.disabled || this.locked) return;
+    if (
+      option.disabled ||
+      this.locked ||
+      this.isGroupDisabled(this.groupKeyOf(option.item))
+    )
+      return;
     const committed = this.optionModel.committedOf(option);
     this.labelCache.set(committed, option.label);
     this.model.toggle(committed);

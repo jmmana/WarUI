@@ -101,6 +101,13 @@ type NativeElement = HTMLElement & {
   createdValues?: ReadonlySet<unknown>;
   groups?: readonly MultiSelectGroupDef[];
   filterPlacement?: 'input' | 'panel';
+  groupOrder?: MultiSelectGroupOrder;
+  optionSort?: ((a: unknown, b: unknown) => number) | undefined;
+  selectedFirst?: boolean;
+  groupLimits?: Readonly<Record<string, number>>;
+  treeData?: readonly MultiSelectNode[];
+  cascade?: boolean;
+  treeStrategy?: MultiSelectTreeStrategy;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -256,6 +263,15 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly createdValues = input<ReadonlySet<unknown>>();
   readonly groups = input<readonly MultiSelectGroupDef[]>();
   readonly filterPlacement = input<'input' | 'panel'>();
+  readonly groupOrder = input<MultiSelectGroupOrder>();
+  readonly optionSort = input<
+    ((a: unknown, b: unknown) => number) | undefined
+  >();
+  readonly selectedFirst = input<boolean>();
+  readonly groupLimits = input<Readonly<Record<string, number>>>();
+  readonly treeData = input<readonly MultiSelectNode[]>();
+  readonly cascade = input<boolean>();
+  readonly treeStrategy = input<MultiSelectTreeStrategy>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -504,6 +520,20 @@ export class WarMultiSelect implements ControlValueAccessor {
       const filterPlacement = this.filterPlacement();
       if (filterPlacement !== undefined)
         control.filterPlacement = filterPlacement;
+      const groupOrder = this.groupOrder();
+      if (groupOrder !== undefined) control.groupOrder = groupOrder;
+      const optionSort = this.optionSort();
+      if (optionSort !== undefined) control.optionSort = optionSort;
+      const selectedFirst = this.selectedFirst();
+      if (selectedFirst !== undefined) control.selectedFirst = selectedFirst;
+      const groupLimits = this.groupLimits();
+      if (groupLimits !== undefined) control.groupLimits = groupLimits;
+      const treeData = this.treeData();
+      if (treeData !== undefined) control.treeData = treeData;
+      const cascade = this.cascade();
+      if (cascade !== undefined) control.cascade = cascade;
+      const treeStrategy = this.treeStrategy();
+      if (treeStrategy !== undefined) control.treeStrategy = treeStrategy;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();
