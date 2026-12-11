@@ -11,7 +11,7 @@ import {
 
 type NativeElement = HTMLElement;
 
-export interface WarDashboardWidgetProps extends HTMLAttributes<HTMLElement> {}
+export type WarDashboardWidgetProps = HTMLAttributes<HTMLElement>;
 
 export const WarDashboardWidget = forwardRef<
   HTMLElement,
