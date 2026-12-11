@@ -41,6 +41,17 @@ type NativeElement = HTMLElement & {
   loadingTemplate?: (() => unknown) | undefined;
   emptyTemplate?: ((query: string) => unknown) | undefined;
   errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -166,6 +177,16 @@ export interface WarAutocompleteProps extends Omit<
   | 'loadingTemplate'
   | 'emptyTemplate'
   | 'errorTemplate'
+  | 'cacheAdapter'
+  | 'cacheNamespace'
+  | 'localRefinement'
+  | 'dedupeInFlight'
+  | 'prefetchOnFocus'
+  | 'prefetchOnHover'
+  | 'prefetchQuery'
+  | 'announcements'
+  | 'isOffline'
+  | 'offlineText'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -276,6 +297,17 @@ export interface WarAutocompleteProps extends Omit<
   loadingTemplate?: (() => unknown) | undefined;
   emptyTemplate?: ((query: string) => unknown) | undefined;
   errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -413,6 +445,16 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       loadingTemplate,
       emptyTemplate,
       errorTemplate,
+      cacheAdapter,
+      cacheNamespace,
+      localRefinement,
+      dedupeInFlight,
+      prefetchOnFocus,
+      prefetchOnHover,
+      prefetchQuery,
+      announcements,
+      isOffline,
+      offlineText,
       adapter,
       hooks,
       extraParams,
@@ -534,6 +576,16 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
       if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
+      if (cacheAdapter !== undefined) node.cacheAdapter = cacheAdapter;
+      if (cacheNamespace !== undefined) node.cacheNamespace = cacheNamespace;
+      if (localRefinement !== undefined) node.localRefinement = localRefinement;
+      if (dedupeInFlight !== undefined) node.dedupeInFlight = dedupeInFlight;
+      if (prefetchOnFocus !== undefined) node.prefetchOnFocus = prefetchOnFocus;
+      if (prefetchOnHover !== undefined) node.prefetchOnHover = prefetchOnHover;
+      if (prefetchQuery !== undefined) node.prefetchQuery = prefetchQuery;
+      if (announcements !== undefined) node.announcements = announcements;
+      if (isOffline !== undefined) node.isOffline = isOffline;
+      if (offlineText !== undefined) node.offlineText = offlineText;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;

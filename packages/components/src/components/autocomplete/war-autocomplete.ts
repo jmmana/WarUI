@@ -14,6 +14,8 @@ import {
   type AdapterHooks,
   type DataAdapter,
   type LruCacheOptions,
+  type AsyncMessages,
+  type Page,
   OptionModel,
   SearchEngine,
   AsyncSource,
@@ -25,6 +27,11 @@ import {
   type OptionItem,
   type ValueChangeDetail,
 } from '@warlockcode/warui-core';
+import {
+  autoCompleteCacheStore,
+  type AutoCompleteCacheAdapter,
+  type AutoCompleteCacheStore,
+} from './autocomplete-cache.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -150,6 +157,16 @@ export class WarAutocomplete extends WarElement {
     escapeBehavior: { attribute: 'escape-behavior' },
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
+    cacheAdapter: { attribute: false },
+    cacheNamespace: { attribute: 'cache-namespace' },
+    localRefinement: { type: Boolean, attribute: 'local-refinement' },
+    dedupeInFlight: { type: Boolean, attribute: 'dedupe-in-flight' },
+    prefetchOnFocus: { type: Boolean, attribute: 'prefetch-on-focus' },
+    prefetchOnHover: { type: Boolean, attribute: 'prefetch-on-hover' },
+    prefetchQuery: { attribute: 'prefetch-query' },
+    announcements: { attribute: false },
+    isOffline: { attribute: false },
+    offlineText: { attribute: 'offline-text' },
     filterSide: { attribute: 'filter-side' },
     filterPredicate: { attribute: false },
     trackBy: { attribute: false },
@@ -434,6 +451,24 @@ export class WarAutocomplete extends WarElement {
   declare emptyTemplate: ((query: string) => unknown) | undefined;
   declare errorTemplate:
     ((error: unknown, retry: () => void) => unknown) | undefined;
+  /** Storage backend of the cache (memory by default; see `autoCompleteStorageAdapter`). */
+  declare cacheAdapter: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  /** Instances with the same namespace share one cache. */
+  declare cacheNamespace: string | undefined;
+  /** Narrow complete results locally when the query only grows (skips the request). */
+  declare localRefinement: boolean;
+  /** Identical in-flight queries share one request (default on). */
+  declare dedupeInFlight: boolean;
+  declare prefetchOnFocus: boolean;
+  declare prefetchOnHover: boolean;
+  /** Query prefetched on focus/hover (needs `cache`). */
+  declare prefetchQuery: string;
+  /** Live-region control: `enabled: false` silences it, `messages` localises the async texts. */
+  declare announcements:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  declare isOffline: (() => boolean) | undefined;
+  declare offlineText: string;
+  private cacheStore: AutoCompleteCacheStore<Page<unknown>> | undefined;
   /** A data adapter (REST, OData, GraphQL or custom); used when there is no `dataSource`. */
   declare adapter: DataAdapter<unknown> | undefined;
   /** Request/response hooks wrapped around `adapter`. */
@@ -610,6 +645,12 @@ export class WarAutocomplete extends WarElement {
     this.listScroll = 0;
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
+    this.localRefinement = false;
+    this.dedupeInFlight = true;
+    this.prefetchOnFocus = false;
+    this.prefetchOnHover = false;
+    this.prefetchQuery = '';
+    this.offlineText = 'Offline: showing saved results';
     this.errorText = 'Could not load results';
     this.open = false;
     this.tick = 0;
@@ -820,14 +861,25 @@ export class WarAutocomplete extends WarElement {
     this.emit('change', { value, reason: detail.reason });
   }
 
+  private readonly onConnectivity = (): void => {
+    const online = this.isOffline ? !this.isOffline() : navigator.onLine;
+    this.emit('connectivity-change', { online });
+    this.requestUpdate();
+    if (online && this.source?.offlineFallback) this.source.refresh();
+  };
+
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener('online', this.onConnectivity);
+    window.addEventListener('offline', this.onConnectivity);
     this.initialValue ??= this.value;
     if (this.effectiveDataSource() && !this.source) this.setupSource();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener('online', this.onConnectivity);
+    window.removeEventListener('offline', this.onConnectivity);
     this.teardownSource();
   }
 
@@ -866,7 +918,20 @@ export class WarAutocomplete extends WarElement {
         ? { adaptiveDebounce: this.adaptiveDebounce }
         : {}),
       ...(this.dedupeKey ? { dedupeKey: this.dedupeKey } : {}),
-      ...(this.cache ? { cache: this.cache } : {}),
+      ...(this.cache
+        ? {
+            cache: {
+              ...(this.cache === true ? {} : this.cache),
+              store: this.buildCacheStore(),
+            },
+          }
+        : {}),
+      ...(this.dedupeInFlight ? {} : { dedupe: false }),
+      ...(this.localRefinement ? { refine: this.refineLocally } : {}),
+      ...(this.isOffline ? { isOffline: this.isOffline } : {}),
+      ...(this.announcements?.messages
+        ? { messages: this.announcements.messages }
+        : {}),
       ...(this.cacheKey ? { cacheKey: this.cacheKey } : {}),
       ...(this.streamMode ? { streamMode: this.streamMode } : {}),
       ...(this.staleWhileRevalidate ? { staleWhileRevalidate: true } : {}),
@@ -912,6 +977,56 @@ export class WarAutocomplete extends WarElement {
   /** The highlighted item, or `undefined`. */
   get activeItem(): unknown {
     return this.tracker.active?.item;
+  }
+
+  private buildCacheStore(): AutoCompleteCacheStore<Page<unknown>> {
+    const options = this.cache === true || !this.cache ? {} : this.cache;
+    this.cacheStore = autoCompleteCacheStore<Page<unknown>>({
+      ...(options.maxEntries !== undefined
+        ? { maxEntries: options.maxEntries }
+        : {}),
+      ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
+      ...(this.cacheNamespace ? { namespace: this.cacheNamespace } : {}),
+      ...(this.cacheAdapter ? { adapter: this.cacheAdapter } : {}),
+      onHit: (key) => this.emit('cache-hit', { key }),
+      onSet: (key) => this.emit('cache-set', { key }),
+      onInvalidated: (keys) => this.emit('cache-invalidated', { keys }),
+    });
+    return this.cacheStore;
+  }
+
+  private readonly refineLocally = (
+    items: readonly unknown[],
+    query: string,
+  ): readonly unknown[] => {
+    const needle = query.trim().toLowerCase();
+    return items.filter((item) =>
+      (this.itemToString
+        ? this.itemToString(item)
+        : String(
+            typeof item === 'object' && item && this.textField
+              ? (item as Record<string, unknown>)[this.textField]
+              : item,
+          )
+      )
+        .toLowerCase()
+        .includes(needle),
+    );
+  };
+
+  /** Invalidates cached queries by key or predicate; returns how many were dropped. */
+  invalidateCache(match: string | ((key: string) => boolean)): number {
+    return this.cacheStore?.invalidate(match) ?? 0;
+  }
+
+  /** Loads a query into the cache without showing it (needs `cache`). */
+  prefetch(query = this.prefetchQuery): void {
+    this.source?.prefetch(query);
+  }
+
+  /** The visible results come from the cache because the network is unavailable. */
+  get offlineFallback(): boolean {
+    return this.source?.offlineFallback ?? false;
   }
 
   /** Drops every cached query result. */
@@ -990,6 +1105,12 @@ export class WarAutocomplete extends WarElement {
       changed.has('adapter') ||
       changed.has('hooks') ||
       changed.has('cache') ||
+      changed.has('cacheAdapter') ||
+      changed.has('cacheNamespace') ||
+      changed.has('localRefinement') ||
+      changed.has('dedupeInFlight') ||
+      changed.has('isOffline') ||
+      changed.has('announcements') ||
       changed.has('cacheKey') ||
       changed.has('streamMode') ||
       changed.has('staleWhileRevalidate')
@@ -1105,17 +1226,22 @@ export class WarAutocomplete extends WarElement {
       this.tracker.setActiveIndex(0);
     }
     const asyncState = this.source?.state;
-    this.announcement = this.open
-      ? asyncState === 'loading'
-        ? this.loadingText
-        : this.source?.loadingMoreItems
-          ? this.loadingMoreText
-          : asyncState === 'error'
-            ? this.errorText
-            : this.results.length === 0
-              ? this.noResultsText
-              : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
-      : '';
+    this.announcement =
+      this.announcements?.enabled === false
+        ? ''
+        : this.open && this.source && this.announcements
+          ? this.source.announcement
+          : this.open
+            ? asyncState === 'loading'
+              ? this.loadingText
+              : this.source?.loadingMoreItems
+                ? this.loadingMoreText
+                : asyncState === 'error'
+                  ? this.errorText
+                  : this.results.length === 0
+                    ? this.noResultsText
+                    : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+            : '';
   }
 
   /** How raw items become options. */
@@ -1651,7 +1777,13 @@ export class WarAutocomplete extends WarElement {
     const showClear = this.showClear;
     const results = this.listMounted ? this.results : [];
     return html`
-      <div part="base" @focusout=${this.onFocusout}>
+      <div
+        part="base"
+        @focusout=${this.onFocusout}
+        @pointerenter=${() => {
+          if (this.prefetchOnHover) this.prefetch();
+        }}
+      >
         ${this.renderPrefix()}
         <input
           part="input"
@@ -1681,6 +1813,7 @@ export class WarAutocomplete extends WarElement {
             this.source?.input(text);
           }}
           @focus=${() => {
+            if (this.prefetchOnFocus) this.prefetch();
             if (this.openOnFocus && !this.open) this.setOpen(true);
           }}
           @click=${() =>
@@ -1718,6 +1851,7 @@ export class WarAutocomplete extends WarElement {
           aria-label=${ifDefined(this.label || undefined)}
         >
           ${this.headerText ? html`<div part="header" role="presentation">${this.headerText}</div>` : nothing}
+          ${this.source?.offlineFallback ? html`<div part="offline" role="presentation">${this.offlineText}</div>` : nothing}
           ${this.renderListStart()}
           ${
             results.length === 0

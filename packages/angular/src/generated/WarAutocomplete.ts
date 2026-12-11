@@ -44,6 +44,17 @@ type NativeElement = HTMLElement & {
   loadingTemplate?: (() => unknown) | undefined;
   emptyTemplate?: ((query: string) => unknown) | undefined;
   errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -202,6 +213,20 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly errorTemplate = input<
     ((error: unknown, retry: () => void) => unknown) | undefined
   >();
+  readonly cacheAdapter = input<
+    AutoCompleteCacheAdapter<Page<unknown>> | undefined
+  >();
+  readonly cacheNamespace = input<string | undefined>();
+  readonly localRefinement = input<boolean>();
+  readonly dedupeInFlight = input<boolean>();
+  readonly prefetchOnFocus = input<boolean>();
+  readonly prefetchOnHover = input<boolean>();
+  readonly prefetchQuery = input<string>();
+  readonly announcements = input<
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined
+  >();
+  readonly isOffline = input<(() => boolean) | undefined>();
+  readonly offlineText = input<string>();
   readonly adapter = input<DataAdapter<unknown> | undefined>();
   readonly hooks = input<AdapterHooks<unknown> | undefined>();
   readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
@@ -387,6 +412,29 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
       const errorTemplate = this.errorTemplate();
       if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
+      const cacheAdapter = this.cacheAdapter();
+      if (cacheAdapter !== undefined) control.cacheAdapter = cacheAdapter;
+      const cacheNamespace = this.cacheNamespace();
+      if (cacheNamespace !== undefined) control.cacheNamespace = cacheNamespace;
+      const localRefinement = this.localRefinement();
+      if (localRefinement !== undefined)
+        control.localRefinement = localRefinement;
+      const dedupeInFlight = this.dedupeInFlight();
+      if (dedupeInFlight !== undefined) control.dedupeInFlight = dedupeInFlight;
+      const prefetchOnFocus = this.prefetchOnFocus();
+      if (prefetchOnFocus !== undefined)
+        control.prefetchOnFocus = prefetchOnFocus;
+      const prefetchOnHover = this.prefetchOnHover();
+      if (prefetchOnHover !== undefined)
+        control.prefetchOnHover = prefetchOnHover;
+      const prefetchQuery = this.prefetchQuery();
+      if (prefetchQuery !== undefined) control.prefetchQuery = prefetchQuery;
+      const announcements = this.announcements();
+      if (announcements !== undefined) control.announcements = announcements;
+      const isOffline = this.isOffline();
+      if (isOffline !== undefined) control.isOffline = isOffline;
+      const offlineText = this.offlineText();
+      if (offlineText !== undefined) control.offlineText = offlineText;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
       const hooks = this.hooks();

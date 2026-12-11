@@ -50,6 +50,16 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? LoadingTemplate { get; set; }
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public JsonElement? CacheAdapter { get; set; }
+    [Parameter] public string? CacheNamespace { get; set; }
+    [Parameter] public bool? LocalRefinement { get; set; }
+    [Parameter] public bool? DedupeInFlight { get; set; }
+    [Parameter] public bool? PrefetchOnFocus { get; set; }
+    [Parameter] public bool? PrefetchOnHover { get; set; }
+    [Parameter] public string? PrefetchQuery { get; set; }
+    [Parameter] public JsonElement? Announcements { get; set; }
+    [Parameter] public JsonElement? IsOffline { get; set; }
+    [Parameter] public string? OfflineText { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Hooks { get; set; }
     [Parameter] public JsonElement? ExtraParams { get; set; }
@@ -156,6 +166,13 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["escape-behavior"] = EscapeBehavior,
         ["blur-behavior"] = BlurBehavior,
         ["filter-side"] = FilterSide,
+        ["cache-namespace"] = CacheNamespace,
+        ["local-refinement"] = LocalRefinement,
+        ["dedupe-in-flight"] = DedupeInFlight,
+        ["prefetch-on-focus"] = PrefetchOnFocus,
+        ["prefetch-on-hover"] = PrefetchOnHover,
+        ["prefetch-query"] = PrefetchQuery,
+        ["offline-text"] = OfflineText,
         ["stream-mode"] = StreamMode,
         ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
@@ -255,6 +272,16 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["loadingTemplate"] = LoadingTemplate,
             ["emptyTemplate"] = EmptyTemplate,
             ["errorTemplate"] = ErrorTemplate,
+            ["cacheAdapter"] = CacheAdapter,
+            ["cacheNamespace"] = CacheNamespace,
+            ["localRefinement"] = LocalRefinement,
+            ["dedupeInFlight"] = DedupeInFlight,
+            ["prefetchOnFocus"] = PrefetchOnFocus,
+            ["prefetchOnHover"] = PrefetchOnHover,
+            ["prefetchQuery"] = PrefetchQuery,
+            ["announcements"] = Announcements,
+            ["isOffline"] = IsOffline,
+            ["offlineText"] = OfflineText,
             ["adapter"] = Adapter,
             ["hooks"] = Hooks,
             ["extraParams"] = ExtraParams,

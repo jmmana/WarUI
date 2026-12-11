@@ -5,3 +5,11 @@ export {
   autoCompleteODataAdapter,
   autoCompleteRestAdapter,
 } from './autocomplete-adapters.js';
+export {
+  autoCompleteCacheStore,
+  autoCompleteResetSharedCaches,
+  autoCompleteStorageAdapter,
+  type AutoCompleteCacheAdapter,
+  type AutoCompleteCacheOptions,
+  type AutoCompleteCacheStore,
+} from './autocomplete-cache.js';

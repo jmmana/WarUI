@@ -156,6 +156,17 @@ type NativeElement = HTMLElement & {
   trackBy?: ((item: unknown) => unknown) | undefined;
   loadingTemplate?: (() => unknown) | undefined;
   errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -376,6 +387,16 @@ export interface WarComboBoxProps extends Omit<
   | 'trackBy'
   | 'loadingTemplate'
   | 'errorTemplate'
+  | 'cacheAdapter'
+  | 'cacheNamespace'
+  | 'localRefinement'
+  | 'dedupeInFlight'
+  | 'prefetchOnFocus'
+  | 'prefetchOnHover'
+  | 'prefetchQuery'
+  | 'announcements'
+  | 'isOffline'
+  | 'offlineText'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -603,6 +624,17 @@ export interface WarComboBoxProps extends Omit<
   trackBy?: ((item: unknown) => unknown) | undefined;
   loadingTemplate?: (() => unknown) | undefined;
   errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -858,6 +890,16 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       trackBy,
       loadingTemplate,
       errorTemplate,
+      cacheAdapter,
+      cacheNamespace,
+      localRefinement,
+      dedupeInFlight,
+      prefetchOnFocus,
+      prefetchOnHover,
+      prefetchQuery,
+      announcements,
+      isOffline,
+      offlineText,
       adapter,
       hooks,
       extraParams,
@@ -1100,6 +1142,16 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (trackBy !== undefined) node.trackBy = trackBy;
       if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
       if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
+      if (cacheAdapter !== undefined) node.cacheAdapter = cacheAdapter;
+      if (cacheNamespace !== undefined) node.cacheNamespace = cacheNamespace;
+      if (localRefinement !== undefined) node.localRefinement = localRefinement;
+      if (dedupeInFlight !== undefined) node.dedupeInFlight = dedupeInFlight;
+      if (prefetchOnFocus !== undefined) node.prefetchOnFocus = prefetchOnFocus;
+      if (prefetchOnHover !== undefined) node.prefetchOnHover = prefetchOnHover;
+      if (prefetchQuery !== undefined) node.prefetchQuery = prefetchQuery;
+      if (announcements !== undefined) node.announcements = announcements;
+      if (isOffline !== undefined) node.isOffline = isOffline;
+      if (offlineText !== undefined) node.offlineText = offlineText;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;

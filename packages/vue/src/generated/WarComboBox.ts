@@ -153,6 +153,17 @@ type NativeElement = HTMLElement & {
   trackBy?: ((item: unknown) => unknown) | undefined;
   loadingTemplate?: (() => unknown) | undefined;
   errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
+  cacheAdapter?: AutoCompleteCacheAdapter<Page<unknown>> | undefined;
+  cacheNamespace?: string | undefined;
+  localRefinement?: boolean;
+  dedupeInFlight?: boolean;
+  prefetchOnFocus?: boolean;
+  prefetchOnHover?: boolean;
+  prefetchQuery?: string;
+  announcements?:
+    { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
+  isOffline?: (() => boolean) | undefined;
+  offlineText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -522,6 +533,26 @@ export const WarComboBox = defineComponent({
         ((error: unknown, retry: () => void) => unknown) | undefined
       >,
     },
+    cacheAdapter: {
+      type: null as unknown as PropType<
+        AutoCompleteCacheAdapter<Page<unknown>> | undefined
+      >,
+    },
+    cacheNamespace: { type: null as unknown as PropType<string | undefined> },
+    localRefinement: { type: Boolean, default: undefined },
+    dedupeInFlight: { type: Boolean, default: undefined },
+    prefetchOnFocus: { type: Boolean, default: undefined },
+    prefetchOnHover: { type: Boolean, default: undefined },
+    prefetchQuery: String,
+    announcements: {
+      type: null as unknown as PropType<
+        { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined
+      >,
+    },
+    isOffline: {
+      type: null as unknown as PropType<(() => boolean) | undefined>,
+    },
+    offlineText: String,
     adapter: {
       type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
     },
@@ -914,6 +945,25 @@ export const WarComboBox = defineComponent({
           node.loadingTemplate = props.loadingTemplate;
         if (props.errorTemplate !== undefined)
           node.errorTemplate = props.errorTemplate;
+        if (props.cacheAdapter !== undefined)
+          node.cacheAdapter = props.cacheAdapter;
+        if (props.cacheNamespace !== undefined)
+          node.cacheNamespace = props.cacheNamespace;
+        if (props.localRefinement !== undefined)
+          node.localRefinement = props.localRefinement;
+        if (props.dedupeInFlight !== undefined)
+          node.dedupeInFlight = props.dedupeInFlight;
+        if (props.prefetchOnFocus !== undefined)
+          node.prefetchOnFocus = props.prefetchOnFocus;
+        if (props.prefetchOnHover !== undefined)
+          node.prefetchOnHover = props.prefetchOnHover;
+        if (props.prefetchQuery !== undefined)
+          node.prefetchQuery = props.prefetchQuery;
+        if (props.announcements !== undefined)
+          node.announcements = props.announcements;
+        if (props.isOffline !== undefined) node.isOffline = props.isOffline;
+        if (props.offlineText !== undefined)
+          node.offlineText = props.offlineText;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.hooks !== undefined) node.hooks = props.hooks;
         if (props.extraParams !== undefined)
