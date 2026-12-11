@@ -240,6 +240,9 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public bool? Paged { get; set; }
     [Parameter] public bool? RestoreScroll { get; set; }
     [Parameter] public bool? Instrument { get; set; }
+    [Parameter] public string? AsyncPolicy { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
     [Parameter] public bool? LazyTemplates { get; set; }
     [Parameter] public bool? PreserveScrollOnUpdate { get; set; }
     [Parameter] public bool? MemoizeOptions { get; set; }
@@ -525,6 +528,8 @@ public partial class WarSelect : IAsyncDisposable
         ["paged"] = Paged,
         ["restore-scroll"] = RestoreScroll,
         ["instrument"] = Instrument,
+        ["async-policy"] = AsyncPolicy,
+        ["async-debounce"] = AsyncDebounce,
         ["lazy-templates"] = LazyTemplates,
         ["preserve-scroll-on-update"] = PreserveScrollOnUpdate,
         ["memoize-options"] = MemoizeOptions,
@@ -875,6 +880,9 @@ public partial class WarSelect : IAsyncDisposable
             ["paged"] = Paged,
             ["restoreScroll"] = RestoreScroll,
             ["instrument"] = Instrument,
+            ["asyncPolicy"] = AsyncPolicy,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["asyncValidators"] = AsyncValidators,
             ["lazyTemplates"] = LazyTemplates,
             ["preserveScrollOnUpdate"] = PreserveScrollOnUpdate,
             ["memoizeOptions"] = MemoizeOptions,

@@ -14,6 +14,7 @@ import type {
   WarSelectAccessor,
   WarSelectActionItem,
   WarSelectActionName,
+  WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
   WarSelectCloseDetail,
@@ -266,6 +267,9 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
   lazyTemplates?: boolean;
   preserveScrollOnUpdate?: boolean;
   memoizeOptions?: boolean;
@@ -718,6 +722,9 @@ export class WarSelect implements ControlValueAccessor {
   readonly paged = input<boolean>();
   readonly restoreScroll = input<boolean>();
   readonly instrument = input<boolean>();
+  readonly asyncPolicy = input<'block' | 'allow'>();
+  readonly asyncDebounce = input<number>();
+  readonly asyncValidators = input<readonly WarSelectAsyncValidator[]>();
   readonly lazyTemplates = input<boolean>();
   readonly preserveScrollOnUpdate = input<boolean>();
   readonly memoizeOptions = input<boolean>();
@@ -1432,6 +1439,13 @@ export class WarSelect implements ControlValueAccessor {
       if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
       const instrument = this.instrument();
       if (instrument !== undefined) control.instrument = instrument;
+      const asyncPolicy = this.asyncPolicy();
+      if (asyncPolicy !== undefined) control.asyncPolicy = asyncPolicy;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const asyncValidators = this.asyncValidators();
+      if (asyncValidators !== undefined)
+        control.asyncValidators = asyncValidators;
       const lazyTemplates = this.lazyTemplates();
       if (lazyTemplates !== undefined) control.lazyTemplates = lazyTemplates;
       const preserveScrollOnUpdate = this.preserveScrollOnUpdate();

@@ -1,3 +1,4 @@
+import type { WarSelectAsyncValidator } from './select-async-validate.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarSelectSearchField } from './select-rank.js';
 import { type CSSResultGroup } from 'lit';
@@ -78,6 +79,9 @@ export abstract class SelectElement extends WarElement {
     paged: { type: Boolean, reflect: true },
     restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
     instrument: { type: Boolean },
+    asyncPolicy: { type: String, attribute: 'async-policy' },
+    asyncDebounce: { type: Number, attribute: 'async-debounce' },
+    asyncValidators: { attribute: false },
     lazyTemplates: { type: Boolean, attribute: 'lazy-templates' },
     preserveScrollOnUpdate: {
       type: Boolean,
@@ -283,6 +287,12 @@ export abstract class SelectElement extends WarElement {
   declare restoreScroll: boolean;
   /** Emits `war-perf` with local timings; nothing leaves the page. */
   declare instrument: boolean;
+  /** 'block' keeps the field invalid while checking; 'allow' does not. */
+  declare asyncPolicy: 'block' | 'allow';
+  /** Milliseconds to debounce async validators. */
+  declare asyncDebounce: number;
+  /** Async validators; may return a Promise and receive an AbortSignal. */
+  declare asyncValidators: readonly WarSelectAsyncValidator[];
   /** Option templates are built only once the list opens. */
   declare lazyTemplates: boolean;
   /** Replacing options keeps the list scroll position. */
@@ -550,6 +560,9 @@ export abstract class SelectElement extends WarElement {
       paged: false,
       restoreScroll: false,
       instrument: false,
+      asyncPolicy: 'block',
+      asyncDebounce: 300,
+      asyncValidators: [],
       lazyTemplates: false,
       preserveScrollOnUpdate: false,
       memoizeOptions: false,

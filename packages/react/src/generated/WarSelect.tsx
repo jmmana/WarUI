@@ -4,6 +4,7 @@ import type {
   WarSelectAccessor,
   WarSelectActionItem,
   WarSelectActionName,
+  WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
   WarSelectCloseDetail,
@@ -264,6 +265,9 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
   lazyTemplates?: boolean;
   preserveScrollOnUpdate?: boolean;
   memoizeOptions?: boolean;
@@ -574,6 +578,9 @@ export interface WarSelectProps extends Omit<
   | 'paged'
   | 'restoreScroll'
   | 'instrument'
+  | 'asyncPolicy'
+  | 'asyncDebounce'
+  | 'asyncValidators'
   | 'lazyTemplates'
   | 'preserveScrollOnUpdate'
   | 'memoizeOptions'
@@ -950,6 +957,9 @@ export interface WarSelectProps extends Omit<
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
   lazyTemplates?: boolean;
   preserveScrollOnUpdate?: boolean;
   memoizeOptions?: boolean;
@@ -1412,6 +1422,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       paged,
       restoreScroll,
       instrument,
+      asyncPolicy,
+      asyncDebounce,
+      asyncValidators,
       lazyTemplates,
       preserveScrollOnUpdate,
       memoizeOptions,
@@ -1832,6 +1845,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (paged !== undefined) node.paged = paged;
       if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
       if (instrument !== undefined) node.instrument = instrument;
+      if (asyncPolicy !== undefined) node.asyncPolicy = asyncPolicy;
+      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+      if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
       if (lazyTemplates !== undefined) node.lazyTemplates = lazyTemplates;
       if (preserveScrollOnUpdate !== undefined)
         node.preserveScrollOnUpdate = preserveScrollOnUpdate;

@@ -3,6 +3,7 @@ import type {
   WarSelectAccessor,
   WarSelectActionItem,
   WarSelectActionName,
+  WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
   WarSelectCloseDetail,
@@ -261,6 +262,9 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
   lazyTemplates?: boolean;
   preserveScrollOnUpdate?: boolean;
   memoizeOptions?: boolean;
@@ -825,6 +829,11 @@ export const WarSelect = defineComponent({
     paged: { type: Boolean, default: undefined },
     restoreScroll: { type: Boolean, default: undefined },
     instrument: { type: Boolean, default: undefined },
+    asyncPolicy: { type: null as unknown as PropType<'block' | 'allow'> },
+    asyncDebounce: Number,
+    asyncValidators: {
+      type: null as unknown as PropType<readonly WarSelectAsyncValidator[]>,
+    },
     lazyTemplates: { type: Boolean, default: undefined },
     preserveScrollOnUpdate: { type: Boolean, default: undefined },
     memoizeOptions: { type: Boolean, default: undefined },
@@ -1547,6 +1556,12 @@ export const WarSelect = defineComponent({
         if (props.restoreScroll !== undefined)
           node.restoreScroll = props.restoreScroll;
         if (props.instrument !== undefined) node.instrument = props.instrument;
+        if (props.asyncPolicy !== undefined)
+          node.asyncPolicy = props.asyncPolicy;
+        if (props.asyncDebounce !== undefined)
+          node.asyncDebounce = props.asyncDebounce;
+        if (props.asyncValidators !== undefined)
+          node.asyncValidators = props.asyncValidators;
         if (props.lazyTemplates !== undefined)
           node.lazyTemplates = props.lazyTemplates;
         if (props.preserveScrollOnUpdate !== undefined)

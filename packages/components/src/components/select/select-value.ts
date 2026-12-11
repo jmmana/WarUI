@@ -1,3 +1,4 @@
+import { AsyncValidation } from './select-async-validate.js';
 import { isRecord, read, same, str, type Item } from './select-model.js';
 import { format, type WarSelectMessages } from './select-messages.js';
 import { add, has, toList, triState, without } from './select-multi.js';
@@ -7,6 +8,12 @@ import { SelectElement } from './select-element.js';
 
 /** Internal layer of `war-select`. */
 export abstract class SelectValue extends SelectElement {
+  protected asyncCheck = new AsyncValidation(() => {
+    this.syncForm();
+    this.requestUpdate();
+  });
+  private asyncKey: string | undefined;
+
   /** The bulk action behind the change being made. */
   protected actionName: 'option' | 'selectAll' | 'clearAll' | 'apply' =
     'option';
@@ -307,6 +314,9 @@ export abstract class SelectValue extends SelectElement {
       const message = validator(value, this.selected?.option ?? null, context);
       if (message) return message;
     }
+    if (this.asyncCheck.message) return this.asyncCheck.message;
+    if (this.asyncCheck.pending && this.asyncBlocks)
+      return this.text('validating');
     const check = this.schema?.['~standard'].validate(value);
     if (check && !(check instanceof Promise) && check.issues?.length)
       return check.issues[0]!.message;
@@ -391,7 +401,35 @@ export abstract class SelectValue extends SelectElement {
     return this.maxSelected;
   }
 
+  protected get asyncBlocks(): boolean {
+    return this.asyncPolicy === 'block';
+  }
+
+  /** Whether an async validator is running. */
+  get asyncPending(): boolean {
+    return this.asyncCheck.pending;
+  }
+
+  private runAsyncValidators(): void {
+    if (!this.asyncValidators.length) return;
+    let key: string;
+    try {
+      key = JSON.stringify(this.getValue()) ?? '';
+    } catch {
+      key = String(this.getValue());
+    }
+    if (key === this.asyncKey) return;
+    this.asyncKey = key;
+    this.asyncCheck.message = '';
+    this.asyncCheck.schedule(
+      this.getValue(),
+      this.asyncValidators,
+      this.asyncDebounce,
+    );
+  }
+
   protected syncForm(): void {
+    this.runAsyncValidators();
     const disabled = this.disabled || this.formDisabled;
     this.internals?.setFormValue?.(this.submission(disabled));
     const message = this.problem;

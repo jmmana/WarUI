@@ -1,3 +1,4 @@
+export type { WarSelectAsyncValidator } from './select-async-validate.js';
 export {
   WarSelect,
   type WarSelectAccessor,
