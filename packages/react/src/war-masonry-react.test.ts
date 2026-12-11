@@ -63,8 +63,10 @@ describe('MSNRY-A08-F01 React <WarMasonry> and useMasonry', () => {
         }),
       ),
     );
-    const el = mounted.container.querySelector('war-masonry')!;
-    await (el as WarMasonryElement).updateComplete;
+    const el = mounted.container.querySelector(
+      'war-masonry',
+    ) as WarMasonryElement;
+    await el.updateComplete;
     expect(keys(el)).toEqual(['1', '2']);
     await mounted.unmount();
   });
@@ -85,7 +87,10 @@ describe('MSNRY-A08-F01 React <WarMasonry> and useMasonry', () => {
     ) as WarMasonryElement;
     await el.updateComplete;
     expect(keys(el)).toEqual(['1']);
-    await act(async () => add());
+    await act(() => {
+      add();
+      return Promise.resolve();
+    });
     await el.updateComplete;
     expect(keys(el)).toEqual(['1', '2']);
     await mounted.unmount();

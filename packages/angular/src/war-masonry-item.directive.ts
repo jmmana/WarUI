@@ -111,20 +111,22 @@ export class WarMasonryItemDirective<T = unknown> implements DoCheck {
   private tag(view: EmbeddedViewRef<WarMasonryItemContext<T>>, item: T): void {
     const value = (item as Record<string, unknown>)[this.warMasonryItemKey()];
     view.detectChanges();
-    for (const node of view.rootNodes as Node[])
-      if (node instanceof HTMLElement && value !== undefined)
+    for (const node of view.rootNodes)
+      if (
+        node instanceof HTMLElement &&
+        (typeof value === 'string' || typeof value === 'number')
+      )
         node.setAttribute('data-key', String(value));
   }
 
   private relayout(): void {
     queueMicrotask(() => {
       const parent = this.anchor.nativeElement.parentElement;
-      const host = (
+      const host: MasonryElement | null | undefined =
         parent?.localName === 'war-masonry'
           ? parent
           : (parent?.closest('war-masonry') ??
-            parent?.querySelector('war-masonry'))
-      ) as MasonryElement | null | undefined;
+            parent?.querySelector('war-masonry'));
       host?.layout?.();
     });
   }

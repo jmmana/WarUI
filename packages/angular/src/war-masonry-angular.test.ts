@@ -76,7 +76,7 @@ const settle = async (fixture: {
 
 const texts = (root: HTMLElement) =>
   [...root.querySelectorAll('war-masonry > article')].map((a) =>
-    a.textContent!.replace(/\s+/g, ''),
+    a.textContent.replace(/\s+/g, ''),
   );
 
 describe.each([
@@ -133,7 +133,9 @@ describe.each([
     const masonry = fixture.debugElement.query(
       (node) => node.name === 'war-masonry-angular',
     ).componentInstance as WarMasonry;
-    const element = fixture.nativeElement.querySelector('war-masonry');
+    const element = (fixture.nativeElement as HTMLElement).querySelector(
+      'war-masonry',
+    ) as HTMLElement & { updateComplete: Promise<unknown> };
     masonry.appendItems([{ id: 'x', title: 'Extra' }]);
     await element.updateComplete;
     masonry.runLayout();

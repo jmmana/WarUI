@@ -32,7 +32,7 @@ export function useMasonry(): UseMasonryResult {
   const element = (): WarMasonry | null => {
     const value = ref.value;
     if (!value) return null;
-    const node = value instanceof HTMLElement ? value : value.$el;
+    const node: unknown = value instanceof HTMLElement ? value : value.$el;
     return node instanceof HTMLElement ? (node as WarMasonry) : null;
   };
   return {
