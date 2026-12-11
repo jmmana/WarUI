@@ -192,6 +192,21 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDelayMs?: number;
@@ -740,6 +755,47 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    validators: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteValidator[] | undefined
+      >,
+    },
+    asyncValidators: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteAsyncValidator[] | undefined
+      >,
+    },
+    asyncDebounce: Number,
+    pattern: { type: null as unknown as PropType<RegExp | undefined> },
+    patternMessage: { type: null as unknown as PropType<string | undefined> },
+    mustMatch: { type: Boolean, default: undefined },
+    minItems: { type: null as unknown as PropType<number | undefined> },
+    maxItems: { type: null as unknown as PropType<number | undefined> },
+    validationMessages: {
+      type: null as unknown as PropType<AutoCompleteMessages | undefined>,
+    },
+    errorTiming: {
+      type: null as unknown as PropType<
+        'input' | 'blur' | 'submit' | 'touched'
+      >,
+    },
+    externalErrors: {
+      type: null as unknown as PropType<
+        readonly AutoCompleteValidationError[] | undefined
+      >,
+    },
+    validationContext: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
+    autoLoadPageLimit: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    totalCountKind: {
+      type: null as unknown as PropType<'exact' | 'estimate' | 'lower-bound'>,
+    },
+    preserveScrollOnLoad: { type: Boolean, default: undefined },
     memoizeFilter: { type: Boolean, default: undefined },
     filterCacheSize: Number,
     filterDelayMs: Number,
@@ -1369,6 +1425,31 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.asyncValidators !== undefined)
+          node.asyncValidators = props.asyncValidators;
+        if (props.asyncDebounce !== undefined)
+          node.asyncDebounce = props.asyncDebounce;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.patternMessage !== undefined)
+          node.patternMessage = props.patternMessage;
+        if (props.mustMatch !== undefined) node.mustMatch = props.mustMatch;
+        if (props.minItems !== undefined) node.minItems = props.minItems;
+        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
+        if (props.validationMessages !== undefined)
+          node.validationMessages = props.validationMessages;
+        if (props.errorTiming !== undefined)
+          node.errorTiming = props.errorTiming;
+        if (props.externalErrors !== undefined)
+          node.externalErrors = props.externalErrors;
+        if (props.validationContext !== undefined)
+          node.validationContext = props.validationContext;
+        if (props.autoLoadPageLimit !== undefined)
+          node.autoLoadPageLimit = props.autoLoadPageLimit;
+        if (props.totalCountKind !== undefined)
+          node.totalCountKind = props.totalCountKind;
+        if (props.preserveScrollOnLoad !== undefined)
+          node.preserveScrollOnLoad = props.preserveScrollOnLoad;
         if (props.memoizeFilter !== undefined)
           node.memoizeFilter = props.memoizeFilter;
         if (props.filterCacheSize !== undefined)

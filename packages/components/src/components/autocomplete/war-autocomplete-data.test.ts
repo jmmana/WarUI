@@ -287,3 +287,46 @@ describe('A02 filtering, states and live updates', () => {
     expect((el.activeItem as Agent).id).toBe(2);
   });
 });
+
+describe('A14 paging extras', () => {
+  const pages = () =>
+    vi.fn((ctx: { offset: number; pageSize?: number }) => {
+      const size = ctx.pageSize ?? 3;
+      return Promise.resolve({
+        items: Array.from({ length: size }, (_, i) => `P${ctx.offset + i}`),
+        total: 100,
+        nextCursor: ctx.offset + size,
+      });
+    });
+  it('F08 totalCountKind words the total', async () => {
+    const el = await create((e) => {
+      e.dataSource = pages();
+      e.pageSize = 3;
+      e.showTotal = true;
+      e.totalCountKind = 'estimate';
+    });
+    await type(el, 'a');
+    expect(
+      el.shadowRoot!.querySelector('[part~=total]')?.textContent,
+    ).toContain('about 100');
+    el.totalCountKind = 'lower-bound';
+    await flush(el);
+    expect(
+      el.shadowRoot!.querySelector('[part~=total]')?.textContent,
+    ).toContain('100+');
+  });
+  it('F19 switches to Load more after autoLoadPageLimit scroll loads', async () => {
+    const el = await create((e) => {
+      e.dataSource = pages();
+      e.pageSize = 3;
+      e.autoLoadPageLimit = 1;
+    });
+    await type(el, 'a');
+    const list = el.shadowRoot!.querySelector<HTMLElement>('[part=listbox]')!;
+    list.dispatchEvent(new Event('scroll'));
+    await flush(el);
+    list.dispatchEvent(new Event('scroll'));
+    await flush(el);
+    expect(el.shadowRoot!.querySelector('[part=load-more]')).not.toBeNull();
+  });
+});

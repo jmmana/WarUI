@@ -192,6 +192,21 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public JsonElement? Pattern { get; set; }
+    [Parameter] public string? PatternMessage { get; set; }
+    [Parameter] public bool? MustMatch { get; set; }
+    [Parameter] public JsonElement? MinItems { get; set; }
+    [Parameter] public JsonElement? MaxItems { get; set; }
+    [Parameter] public JsonElement? ValidationMessages { get; set; }
+    [Parameter] public string? ErrorTiming { get; set; }
+    [Parameter] public JsonElement? ExternalErrors { get; set; }
+    [Parameter] public JsonElement? ValidationContext { get; set; }
+    [Parameter] public JsonElement? AutoLoadPageLimit { get; set; }
+    [Parameter] public string? TotalCountKind { get; set; }
+    [Parameter] public bool? PreserveScrollOnLoad { get; set; }
     [Parameter] public bool? MemoizeFilter { get; set; }
     [Parameter] public double? FilterCacheSize { get; set; }
     [Parameter] public double? FilterDelayMs { get; set; }
@@ -474,6 +489,12 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["async-debounce"] = AsyncDebounce,
+        ["pattern-message"] = PatternMessage,
+        ["must-match"] = MustMatch,
+        ["error-timing"] = ErrorTiming,
+        ["total-count-kind"] = TotalCountKind,
+        ["preserve-scroll-on-load"] = PreserveScrollOnLoad,
         ["memoize-filter"] = MemoizeFilter,
         ["filter-cache-size"] = FilterCacheSize,
         ["filter-delay-ms"] = FilterDelayMs,
@@ -762,6 +783,21 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["validators"] = Validators,
+            ["asyncValidators"] = AsyncValidators,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["pattern"] = Pattern,
+            ["patternMessage"] = PatternMessage,
+            ["mustMatch"] = MustMatch,
+            ["minItems"] = MinItems,
+            ["maxItems"] = MaxItems,
+            ["validationMessages"] = ValidationMessages,
+            ["errorTiming"] = ErrorTiming,
+            ["externalErrors"] = ExternalErrors,
+            ["validationContext"] = ValidationContext,
+            ["autoLoadPageLimit"] = AutoLoadPageLimit,
+            ["totalCountKind"] = TotalCountKind,
+            ["preserveScrollOnLoad"] = PreserveScrollOnLoad,
             ["memoizeFilter"] = MemoizeFilter,
             ["filterCacheSize"] = FilterCacheSize,
             ["filterDelayMs"] = FilterDelayMs,

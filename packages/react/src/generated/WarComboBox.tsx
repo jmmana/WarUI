@@ -195,6 +195,21 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDelayMs?: number;
@@ -549,6 +564,21 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'validators'
+  | 'asyncValidators'
+  | 'asyncDebounce'
+  | 'pattern'
+  | 'patternMessage'
+  | 'mustMatch'
+  | 'minItems'
+  | 'maxItems'
+  | 'validationMessages'
+  | 'errorTiming'
+  | 'externalErrors'
+  | 'validationContext'
+  | 'autoLoadPageLimit'
+  | 'totalCountKind'
+  | 'preserveScrollOnLoad'
   | 'memoizeFilter'
   | 'filterCacheSize'
   | 'filterDelayMs'
@@ -893,6 +923,21 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDelayMs?: number;
@@ -1282,6 +1327,21 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      validators,
+      asyncValidators,
+      asyncDebounce,
+      pattern,
+      patternMessage,
+      mustMatch,
+      minItems,
+      maxItems,
+      validationMessages,
+      errorTiming,
+      externalErrors,
+      validationContext,
+      autoLoadPageLimit,
+      totalCountKind,
+      preserveScrollOnLoad,
       memoizeFilter,
       filterCacheSize,
       filterDelayMs,
@@ -1644,6 +1704,25 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (validators !== undefined) node.validators = validators;
+      if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
+      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (patternMessage !== undefined) node.patternMessage = patternMessage;
+      if (mustMatch !== undefined) node.mustMatch = mustMatch;
+      if (minItems !== undefined) node.minItems = minItems;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (validationMessages !== undefined)
+        node.validationMessages = validationMessages;
+      if (errorTiming !== undefined) node.errorTiming = errorTiming;
+      if (externalErrors !== undefined) node.externalErrors = externalErrors;
+      if (validationContext !== undefined)
+        node.validationContext = validationContext;
+      if (autoLoadPageLimit !== undefined)
+        node.autoLoadPageLimit = autoLoadPageLimit;
+      if (totalCountKind !== undefined) node.totalCountKind = totalCountKind;
+      if (preserveScrollOnLoad !== undefined)
+        node.preserveScrollOnLoad = preserveScrollOnLoad;
       if (memoizeFilter !== undefined) node.memoizeFilter = memoizeFilter;
       if (filterCacheSize !== undefined) node.filterCacheSize = filterCacheSize;
       if (filterDelayMs !== undefined) node.filterDelayMs = filterDelayMs;

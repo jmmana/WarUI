@@ -61,3 +61,15 @@ export {
   autoCompleteSearchIndex,
   type AutoCompleteMetric,
 } from './autocomplete-perf.js';
+export {
+  AutoCompleteAsyncValidation,
+  autoCompleteDefaultMessages,
+  autoCompleteFormatMessage,
+  autoCompleteValidate,
+  type AutoCompleteAsyncValidator,
+  type AutoCompleteMessages,
+  type AutoCompleteRuleConfig,
+  type AutoCompleteValidationContext,
+  type AutoCompleteValidationError,
+  type AutoCompleteValidator,
+} from './autocomplete-validation.js';

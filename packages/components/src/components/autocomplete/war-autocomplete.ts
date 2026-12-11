@@ -39,6 +39,14 @@ import {
 } from './autocomplete-templates.js';
 import { AutoCompleteMetrics } from './autocomplete-perf.js';
 import {
+  AutoCompleteAsyncValidation,
+  autoCompleteValidate,
+  type AutoCompleteAsyncValidator,
+  type AutoCompleteMessages,
+  type AutoCompleteValidationError,
+  type AutoCompleteValidator,
+} from './autocomplete-validation.js';
+import {
   autoCompletePosition,
   type AutoCompletePlacement,
 } from './autocomplete-position.js';
@@ -193,6 +201,24 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    validators: { attribute: false },
+    asyncValidators: { attribute: false },
+    asyncDebounce: { type: Number, attribute: 'async-debounce' },
+    pattern: { attribute: false },
+    patternMessage: { attribute: 'pattern-message' },
+    mustMatch: { type: Boolean, attribute: 'must-match' },
+    minItems: { type: Number, attribute: 'min-items' },
+    maxItems: { type: Number, attribute: 'max-items' },
+    validationMessages: { attribute: false },
+    errorTiming: { attribute: 'error-timing' },
+    externalErrors: { attribute: false },
+    validationContext: { attribute: false },
+    autoLoadPageLimit: { type: Number, attribute: 'auto-load-page-limit' },
+    totalCountKind: { attribute: 'total-count-kind' },
+    preserveScrollOnLoad: {
+      type: Boolean,
+      attribute: 'preserve-scroll-on-load',
+    },
     memoizeFilter: { type: Boolean, attribute: 'memoize-filter' },
     filterCacheSize: { type: Number, attribute: 'filter-cache-size' },
     filterDelayMs: { type: Number, attribute: 'filter-delay-ms' },
@@ -796,6 +822,35 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Ordered synchronous validators; each returns `null`, a message or `{ key, message }`. */
+  declare validators: readonly AutoCompleteValidator[] | undefined;
+  declare asyncValidators: readonly AutoCompleteAsyncValidator[] | undefined;
+  declare asyncDebounce: number;
+  /** Rule for typed free text (needs `free-solo` or `allow-custom`). */
+  declare pattern: RegExp | undefined;
+  declare patternMessage: string | undefined;
+  /** Typed text must equal an option. */
+  declare mustMatch: boolean;
+  declare minItems: number | undefined;
+  declare maxItems: number | undefined;
+  /** Message dictionary with `{min}`, `{max}`, `{count}` placeholders. */
+  declare validationMessages: AutoCompleteMessages | undefined;
+  /** When errors become visible: `input`, `blur`, `submit` or `touched` (after blur, then on change). */
+  declare errorTiming: 'input' | 'blur' | 'submit' | 'touched';
+  declare externalErrors: readonly AutoCompleteValidationError[] | undefined;
+  /** Values of sibling fields for cross-field validators. */
+  declare validationContext: Readonly<Record<string, unknown>> | undefined;
+  private asyncRun: AutoCompleteAsyncValidation | undefined;
+  private asyncErrors: readonly AutoCompleteValidationError[] = [];
+  private asyncPending = false;
+  private submitAttempted = false;
+  /** Pages loaded by scrolling before the list switches to a "Load more" row. */
+  declare autoLoadPageLimit: number | undefined;
+  /** How the source's `total` reads: exact, `estimate` ("about N") or `lower-bound` ("N+"). */
+  declare totalCountKind: 'exact' | 'estimate' | 'lower-bound';
+  /** Keep the visible rows still when a page is appended. */
+  declare preserveScrollOnLoad: boolean;
+  private autoPages = 0;
   /** Reuse filter results per query (cleared when options or matching options change). */
   declare memoizeFilter: boolean;
   declare filterCacheSize: number;
@@ -1131,6 +1186,10 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.asyncDebounce = 300;
+    this.errorTiming = 'blur';
+    this.totalCountKind = 'exact';
+    this.preserveScrollOnLoad = true;
     this.memoizeFilter = false;
     this.filterCacheSize = 50;
     this.filterDelayMs = 0;
@@ -1344,7 +1403,7 @@ export class WarAutocomplete extends WarElement {
   private get describedBy(): string | undefined {
     const ids = [
       this.hint ? `${this.uid}-hint` : '',
-      this.invalidState && this.errorMessage ? `${this.uid}-error` : '',
+      this.shownError ? `${this.uid}-error` : '',
     ].filter(Boolean);
     return ids.length > 0 ? ids.join(' ') : undefined;
   }
@@ -1443,6 +1502,7 @@ export class WarAutocomplete extends WarElement {
         : '';
     this.syncingValue = false;
     this.typed = false;
+    this.afterEdit();
     this.emit('change', { value, reason: detail.reason });
   }
 
@@ -1956,8 +2016,14 @@ export class WarAutocomplete extends WarElement {
     return this.readonly;
   }
 
+  /** The error text under the field: the static one, or the first visible rule error. */
+  protected get shownError(): string {
+    if (this.invalidState && this.errorMessage) return this.errorMessage;
+    return this.visibleErrors[0]?.message ?? '';
+  }
+
   protected get inputInvalid(): boolean {
-    return this.invalidState;
+    return this.invalidState || this.visibleErrors.length > 0;
   }
 
   protected get inputDescription(): string {
@@ -2145,6 +2211,124 @@ export class WarAutocomplete extends WarElement {
         : `${c.added.length > 0 ? 'Added' : 'Removed'} ${this.tagText(c.added[0] ?? c.removed[0])}. ${c.value.length} selected.`;
     this.syncForm();
     this.requestUpdate();
+  }
+
+  private optionMatches(): boolean {
+    const text = this.model.inputValue.trim().toLowerCase();
+    return (
+      text === '' ||
+      this.optionModel.options.some((o) => o.label.toLowerCase() === text)
+    );
+  }
+
+  /** Clears server errors and starts the async validators after the user edits. */
+  private afterEdit(): void {
+    if (this.externalErrors) this.externalErrors = undefined;
+    if (this.asyncValidators?.length) this.revalidate();
+  }
+
+  /** Every current error (sync rules, async results and external errors). */
+  get errors(): readonly AutoCompleteValidationError[] {
+    const values = this.multiple
+      ? this.selection
+      : this.model.value === null
+        ? []
+        : [this.model.value];
+    return [
+      ...autoCompleteValidate(
+        {
+          required: this.required,
+          ...(this.pattern ? { pattern: this.pattern } : {}),
+          ...(this.patternMessage
+            ? { patternMessage: this.patternMessage }
+            : {}),
+          mustMatch: this.mustMatch,
+          optionMatch: this.optionMatches(),
+          ...((this.minItems ?? this.minSelected) !== undefined
+            ? { minItems: this.minItems ?? this.minSelected }
+            : {}),
+          ...((this.maxItems ?? this.maxSelected) !== undefined
+            ? { maxItems: this.maxItems ?? this.maxSelected }
+            : {}),
+          ...(this.validators ? { validators: this.validators } : {}),
+          ...(this.validationMessages
+            ? { messages: this.validationMessages }
+            : {}),
+          ...(this.externalErrors
+            ? { externalErrors: this.externalErrors }
+            : {}),
+        },
+        {
+          text: this.model.inputValue,
+          values,
+          ...(this.validationContext ? { form: this.validationContext } : {}),
+        },
+      ),
+      ...this.asyncErrors,
+    ];
+  }
+
+  /** An async validator is running. */
+  get validationPending(): boolean {
+    return this.asyncPending;
+  }
+
+  /** Errors the user may see now, according to `error-timing`. */
+  protected get visibleErrors(): readonly AutoCompleteValidationError[] {
+    const show =
+      this.errorTiming === 'input'
+        ? this.model.dirty || this.typed || this.submitAttempted
+        : this.errorTiming === 'submit'
+          ? this.submitAttempted
+          : this.model.touched || this.submitAttempted;
+    return show ? this.errors : [];
+  }
+
+  /** Server errors; they stay until the value changes or `setExternalErrors([])`. */
+  setExternalErrors(errors: readonly AutoCompleteValidationError[]): void {
+    this.externalErrors = errors;
+    this.requestUpdate();
+  }
+
+  /** Re-runs every validator, including the async ones. */
+  revalidate(): readonly AutoCompleteValidationError[] {
+    if (this.asyncValidators?.length) {
+      this.asyncRun?.cancel();
+      this.asyncRun = new AutoCompleteAsyncValidation(
+        this.asyncValidators,
+        this.asyncDebounce,
+        { ...(this.validationMessages ?? {}) },
+      );
+      this.asyncPending = true;
+      void this.asyncRun
+        .run({
+          text: this.model.inputValue,
+          values: this.multiple
+            ? this.selection
+            : this.model.value === null
+              ? []
+              : [this.model.value],
+        })
+        .then((res) => {
+          if (res === undefined) return;
+          this.asyncPending = false;
+          this.asyncErrors = res;
+          this.emit('validity-change', { errors: this.errors });
+          this.requestUpdate();
+        });
+    }
+    this.emit('validity-change', { errors: this.errors });
+    this.requestUpdate();
+    return this.errors;
+  }
+
+  /** Marks a submit attempt: errors show and the input takes focus when invalid. */
+  reportValidity(): boolean {
+    this.submitAttempted = true;
+    const ok = this.errors.length === 0;
+    if (!ok) this.input?.focus();
+    this.requestUpdate();
+    return ok;
   }
 
   /** Whether a value cannot be removed. */
@@ -2888,6 +3072,8 @@ export class WarAutocomplete extends WarElement {
     this.typed = true;
     this.lastInputType = (event as InputEvent).inputType ?? '';
     this.model.input(text);
+    this.autoPages = 0;
+    this.afterEdit();
     this.source?.input(text, this.model.isComposing);
     if (this.filterDelayMs > 0 && !this.source) {
       clearTimeout(this.filterTimer);
@@ -3186,11 +3372,33 @@ export class WarAutocomplete extends WarElement {
     this.listScroll = list.scrollTop;
   };
 
+  /** `scroll`, or `button` once `auto-load-page-limit` pages were loaded by scrolling. */
+  private get effectiveLoadMode(): 'scroll' | 'button' {
+    if (
+      this.loadMode === 'scroll' &&
+      this.autoLoadPageLimit &&
+      this.autoPages >= this.autoLoadPageLimit
+    )
+      return 'button';
+    return this.loadMode;
+  }
+
   /** Loads the next page when the list is scrolled within `loadThreshold` of its end. */
   private loadNearEnd(list: HTMLElement): void {
-    if (this.loadMode !== 'scroll' || !this.source?.hasMore) return;
+    if (this.effectiveLoadMode !== 'scroll' || !this.source?.hasMore) return;
     const left = list.scrollHeight - list.scrollTop - list.clientHeight;
-    if (left <= this.loadThreshold) this.source.loadMore();
+    if (left <= this.loadThreshold && !this.source.loadingMoreItems) {
+      this.autoPages++;
+      const top = list.scrollTop;
+      this.source.loadMore();
+      if (this.preserveScrollOnLoad)
+        void this.updateComplete.then(() => {
+          if (!this.virtualActive && list.scrollTop !== top)
+            list.scrollTop = top;
+        });
+      if (this.autoLoadPageLimit && this.autoPages >= this.autoLoadPageLimit)
+        this.requestUpdate();
+    }
   }
 
   /** Rows for paging state after the options. */
@@ -3219,7 +3427,7 @@ export class WarAutocomplete extends WarElement {
           </button>
         </div>`,
       );
-    else if (source.hasMore && this.loadMode === 'button')
+    else if (source.hasMore && this.effectiveLoadMode === 'button')
       rows.push(
         html`<div part="footer" role="presentation">
           <button
@@ -3240,7 +3448,8 @@ export class WarAutocomplete extends WarElement {
     if (this.showTotal && source.total !== undefined)
       rows.push(
         html`<div part="empty total" role="presentation">
-          Showing ${count} of ${source.total}
+          Showing ${count} of
+          ${this.totalCountKind === 'estimate' ? 'about ' : ''}${source.total}${this.totalCountKind === 'lower-bound' ? '+' : ''}
         </div>`,
       );
     return rows;
@@ -3443,7 +3652,7 @@ export class WarAutocomplete extends WarElement {
           ?readonly=${this.inputReadOnly}
           aria-invalid=${ifDefined(this.inputInvalid ? 'true' : undefined)}
           aria-describedby=${ifDefined(this.describedBy)}
-          aria-errormessage=${ifDefined(this.invalidState && this.errorMessage ? `${this.uid}-error` : undefined)}
+          aria-errormessage=${ifDefined(this.shownError ? `${this.uid}-error` : undefined)}
           aria-description=${ifDefined(this.inputDescription || undefined)}
           @input=${this.onInput}
           @paste=${this.onPaste}
@@ -3555,7 +3764,7 @@ export class WarAutocomplete extends WarElement {
             : nothing
         }
         ${this.hint ? html`<span part="hint" id="${this.uid}-hint">${this.hint}</span>` : nothing}
-        ${this.invalidState && this.errorMessage ? html`<span part="error-message" id="${this.uid}-error">${this.errorMessage}</span>` : nothing}
+        ${this.shownError ? html`<span part="error-message" id="${this.uid}-error">${this.shownError}</span>` : nothing}
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
         >

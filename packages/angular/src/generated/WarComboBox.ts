@@ -197,6 +197,21 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  validators?: readonly AutoCompleteValidator[] | undefined;
+  asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
+  asyncDebounce?: number;
+  pattern?: RegExp | undefined;
+  patternMessage?: string | undefined;
+  mustMatch?: boolean;
+  minItems?: number | undefined;
+  maxItems?: number | undefined;
+  validationMessages?: AutoCompleteMessages | undefined;
+  errorTiming?: 'input' | 'blur' | 'submit' | 'touched';
+  externalErrors?: readonly AutoCompleteValidationError[] | undefined;
+  validationContext?: Readonly<Record<string, unknown>> | undefined;
+  autoLoadPageLimit?: number | undefined;
+  totalCountKind?: 'exact' | 'estimate' | 'lower-bound';
+  preserveScrollOnLoad?: boolean;
   memoizeFilter?: boolean;
   filterCacheSize?: number;
   filterDelayMs?: number;
@@ -646,6 +661,27 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly validators = input<readonly AutoCompleteValidator[] | undefined>();
+  readonly asyncValidators = input<
+    readonly AutoCompleteAsyncValidator[] | undefined
+  >();
+  readonly asyncDebounce = input<number>();
+  readonly pattern = input<RegExp | undefined>();
+  readonly patternMessage = input<string | undefined>();
+  readonly mustMatch = input<boolean>();
+  readonly minItems = input<number | undefined>();
+  readonly maxItems = input<number | undefined>();
+  readonly validationMessages = input<AutoCompleteMessages | undefined>();
+  readonly errorTiming = input<'input' | 'blur' | 'submit' | 'touched'>();
+  readonly externalErrors = input<
+    readonly AutoCompleteValidationError[] | undefined
+  >();
+  readonly validationContext = input<
+    Readonly<Record<string, unknown>> | undefined
+  >();
+  readonly autoLoadPageLimit = input<number | undefined>();
+  readonly totalCountKind = input<'exact' | 'estimate' | 'lower-bound'>();
+  readonly preserveScrollOnLoad = input<boolean>();
   readonly memoizeFilter = input<boolean>();
   readonly filterCacheSize = input<number>();
   readonly filterDelayMs = input<number>();
@@ -1236,6 +1272,41 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const asyncValidators = this.asyncValidators();
+      if (asyncValidators !== undefined)
+        control.asyncValidators = asyncValidators;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const patternMessage = this.patternMessage();
+      if (patternMessage !== undefined) control.patternMessage = patternMessage;
+      const mustMatch = this.mustMatch();
+      if (mustMatch !== undefined) control.mustMatch = mustMatch;
+      const minItems = this.minItems();
+      if (minItems !== undefined) control.minItems = minItems;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
+      const validationMessages = this.validationMessages();
+      if (validationMessages !== undefined)
+        control.validationMessages = validationMessages;
+      const errorTiming = this.errorTiming();
+      if (errorTiming !== undefined) control.errorTiming = errorTiming;
+      const externalErrors = this.externalErrors();
+      if (externalErrors !== undefined) control.externalErrors = externalErrors;
+      const validationContext = this.validationContext();
+      if (validationContext !== undefined)
+        control.validationContext = validationContext;
+      const autoLoadPageLimit = this.autoLoadPageLimit();
+      if (autoLoadPageLimit !== undefined)
+        control.autoLoadPageLimit = autoLoadPageLimit;
+      const totalCountKind = this.totalCountKind();
+      if (totalCountKind !== undefined) control.totalCountKind = totalCountKind;
+      const preserveScrollOnLoad = this.preserveScrollOnLoad();
+      if (preserveScrollOnLoad !== undefined)
+        control.preserveScrollOnLoad = preserveScrollOnLoad;
       const memoizeFilter = this.memoizeFilter();
       if (memoizeFilter !== undefined) control.memoizeFilter = memoizeFilter;
       const filterCacheSize = this.filterCacheSize();
