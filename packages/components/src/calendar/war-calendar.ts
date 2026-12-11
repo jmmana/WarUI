@@ -1738,10 +1738,28 @@ export class WarCalendar {
     return this.store.isLoading();
   }
 
+  private readonly projected = new WeakMap<EventApi, EventApi>();
+
+  /**
+   * With `timeZone: 'UTC'` the grid buckets by local fields, so events are
+   * projected to the local Date that shows the UTC wall clock. Handlers get
+   * the original event back.
+   */
+  private projectEvents(events: readonly EventApi[]): EventApi[] {
+    if (this.resolved.timeZone !== 'UTC') return [...events];
+    const wall = (d: Date): Date =>
+      new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds());
+    return events.map((e) => {
+      const shown: EventApi = { ...e, start: wall(e.start), end: e.end ? wall(e.end) : null, renderEnd: wall(e.renderEnd) };
+      this.projected.set(shown, e);
+      return shown;
+    });
+  }
+
   private eventView(): EventViewOptions {
     const o = this.resolved;
     return {
-      events: this.store.getEvents(this.visibleEventRange()),
+      events: this.projectEvents(this.store.getEvents(this.visibleEventRange())),
       autoContrastText: o.autoContrastText,
       maxEventsPerDay: o.maxEventsPerDay,
       overflowMode: o.overflowMode,
@@ -1749,7 +1767,8 @@ export class WarCalendar {
       dayCellClassNames: o.dayCellClassNames,
       dayCellStyle: o.dayCellStyle,
       eventContent: o.eventContent,
-      onEventClick: (event, element) => {
+      onEventClick: (shown, element) => {
+        const event = this.projected.get(shown) ?? shown;
         o.eventClick?.(event, element);
         this.emit('eventclick', { event, element });
         if (o.editor) this.editor.open({ id: event.id });
