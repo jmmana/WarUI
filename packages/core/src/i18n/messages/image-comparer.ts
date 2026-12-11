@@ -6,6 +6,9 @@ const regions = (one: string, other: string) => ({
 
 export const en = {
   comparerLabel: 'Image comparison',
+  comparerAligned: 'Aligned, {confidence} percent confidence',
+  comparerDiffImage: 'Difference image from the server',
+  comparerClose: 'Close',
   comparerBefore: 'Before',
   comparerAfter: 'After',
   comparerDivider: 'Comparison position',
@@ -39,6 +42,9 @@ export const en = {
 
 export const es = {
   comparerLabel: 'Comparación de imágenes',
+  comparerAligned: 'Alineadas, {confidence} por ciento de confianza',
+  comparerDiffImage: 'Imagen de diferencias del servidor',
+  comparerClose: 'Cerrar',
   comparerBefore: 'Antes',
   comparerAfter: 'Después',
   comparerDivider: 'Posición de la comparación',

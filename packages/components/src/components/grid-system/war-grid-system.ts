@@ -1,3 +1,4 @@
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -268,7 +269,7 @@ export class WarGridSystem extends WarKitElement {
 
   private bind(): void {
     const nodes = Array.from(
-      this.renderRoot.querySelectorAll<HTMLElement>('.cell'),
+      this.renderRoot?.querySelectorAll<HTMLElement>('.cell') ?? [],
     );
     this.payload = new Map();
     nodes.forEach((node, index) => {
@@ -286,7 +287,9 @@ export class WarGridSystem extends WarKitElement {
     );
     return [
       ...light,
-      ...Array.from(this.renderRoot.querySelectorAll<HTMLElement>('.cell')),
+      ...Array.from(
+        this.renderRoot?.querySelectorAll<HTMLElement>('.cell') ?? [],
+      ),
     ];
   }
 
@@ -938,6 +941,7 @@ export class WarGridSystem extends WarKitElement {
   private cell(item: WarGridSystemCell): TemplateResult {
     return html`<div
       class="cell"
+      role="listitem"
       part="cell"
       data-key=${String(item.id)}
       ?data-spacer=${item.spacer}
@@ -955,7 +959,8 @@ export class WarGridSystem extends WarKitElement {
       this.error || this.loading || !count ? this.renderStatus(!count) : null;
     const columns = this.trackCount;
     return this.kit(
-      html`<div class="frame" part="container">
+      html`${staticHtml`<style nonce=${this.nonce || nothing}>${unsafeStatic(`.grid { grid-template-columns: repeat(${Number.isFinite(this.columns) ? Math.max(1, Math.round(this.columns)) : 1}, minmax(0, 1fr)); gap: var(--war-grid-system-gap); }`)}</style>`}
+        <div class="frame" part="container">
           ${
             this.debug
               ? html`<span class="badge" part="badge"
