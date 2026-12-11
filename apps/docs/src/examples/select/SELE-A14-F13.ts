@@ -1,4 +1,4 @@
-import { selectWorkerFilter } from '@warlockcode/warui';
+import { selectWorkerFilter, type SelectWorkerLike } from '@warlockcode/warui';
 import { selectDemo } from '../../lib/select-demo-kit.js';
 
 export default selectDemo(
@@ -11,18 +11,14 @@ export default selectDemo(
     setup: (_element, target) => {
       void (async () => {
         const labels = Array.from({ length: 1000 }, (_, i) => `Log ${i}`);
-        const broken = {
+        const broken: SelectWorkerLike = {
           onmessage: null,
           onerror: null,
           terminate: () => undefined,
-          postMessage() {
-            queueMicrotask(() =>
-              (this.onerror as unknown as (e: unknown) => void)?.(
-                new Error('boom'),
-              ),
-            );
+          postMessage: () => {
+            queueMicrotask(() => broken.onerror?.(new Error('boom')));
           },
-        } as never;
+        };
         const run = selectWorkerFilter(labels, {
           filterWorker: true,
           create: () => broken,

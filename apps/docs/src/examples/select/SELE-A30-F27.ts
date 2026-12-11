@@ -1,4 +1,4 @@
-import { selectDemo } from '../../lib/select-demo-kit.js';
+import { check, selectDemo } from '../../lib/select-demo-kit.js';
 
 export default selectDemo(
   'SELE-A30-F27',
@@ -7,6 +7,21 @@ export default selectDemo(
   {
     attributes: [['label', 'State change stream and inspector']],
     options: ['One', 'Two', 'Three'],
-    state: () => `'listen to war-select-change to build the stream'`,
+    setup: (element, target) => {
+      const stream: string[] = [];
+      for (const name of ['war-open', 'war-change', 'war-close'])
+        element.addEventListener(name, () => stream.push(name));
+      element.show();
+      element.setValue('Two');
+      element.hide();
+      void new Promise((resolve) => setTimeout(resolve, 60)).then(() => {
+        check(
+          target,
+          'open, change and close are streamed in order',
+          stream.join() === 'war-open,war-change,war-close',
+          stream.join(),
+        );
+      });
+    },
   },
 );

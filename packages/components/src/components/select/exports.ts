@@ -148,6 +148,7 @@ export type {
   WarSelectState,
   WarSelectStateKey,
 } from './select-storage.js';
+export { position as selectPosition } from './select-position.js';
 export * from './select-policy.js';
 export * from './select-platform.js';
 export * from './select-core.js';
