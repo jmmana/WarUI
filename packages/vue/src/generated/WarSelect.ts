@@ -264,6 +264,7 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  unstyled?: boolean;
   partStyles?: WarSelectPartStyles | undefined;
   classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
@@ -834,6 +835,7 @@ export const WarSelect = defineComponent({
     paged: { type: Boolean, default: undefined },
     restoreScroll: { type: Boolean, default: undefined },
     instrument: { type: Boolean, default: undefined },
+    unstyled: { type: Boolean, default: undefined },
     partStyles: {
       type: null as unknown as PropType<WarSelectPartStyles | undefined>,
     },
@@ -1568,6 +1570,7 @@ export const WarSelect = defineComponent({
         if (props.restoreScroll !== undefined)
           node.restoreScroll = props.restoreScroll;
         if (props.instrument !== undefined) node.instrument = props.instrument;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.partStyles !== undefined) node.partStyles = props.partStyles;
         if (props.classNames !== undefined) node.classNames = props.classNames;
         if (props.restoreState !== undefined)

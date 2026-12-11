@@ -83,6 +83,7 @@ export abstract class SelectElement extends WarElement {
     paged: { type: Boolean, reflect: true },
     restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
     instrument: { type: Boolean },
+    unstyled: { type: Boolean, attribute: 'unstyled', reflect: true },
     partStyles: { attribute: false },
     classNames: { attribute: false },
     restoreState: { type: Boolean, attribute: 'restore-state' },
@@ -294,6 +295,8 @@ export abstract class SelectElement extends WarElement {
   declare restoreScroll: boolean;
   /** Emits `war-perf` with local timings; nothing leaves the page. */
   declare instrument: boolean;
+  /** Removes the default visual styles, keeping behaviour and ARIA. */
+  declare unstyled: boolean;
   /** Style declarations per part, set through the CSSOM. */
   declare partStyles: WarSelectPartStyles | undefined;
   /** Classes appended to each part, keyed by part name. */
@@ -573,6 +576,7 @@ export abstract class SelectElement extends WarElement {
       paged: false,
       restoreScroll: false,
       instrument: false,
+      unstyled: false,
       partStyles: undefined,
       classNames: undefined,
       restoreState: true,

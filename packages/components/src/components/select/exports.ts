@@ -1,3 +1,15 @@
+export {
+  auditBuiltInSchemes,
+  auditSelectContrast,
+  createSelectTheme,
+  inheritSelectPortalTheme,
+  resolveSelectTheme,
+  setStoredTheme,
+  themeBootScript,
+  watchSystemScheme,
+  type WarSelectScheme,
+  type WarSelectThemeName,
+} from './select-theme.js';
 export type {
   WarSelectClassNames,
   WarSelectPartClass,

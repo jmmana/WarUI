@@ -267,6 +267,7 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  unstyled?: boolean;
   partStyles?: WarSelectPartStyles | undefined;
   classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
@@ -583,6 +584,7 @@ export interface WarSelectProps extends Omit<
   | 'paged'
   | 'restoreScroll'
   | 'instrument'
+  | 'unstyled'
   | 'partStyles'
   | 'classNames'
   | 'restoreState'
@@ -965,6 +967,7 @@ export interface WarSelectProps extends Omit<
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  unstyled?: boolean;
   partStyles?: WarSelectPartStyles | undefined;
   classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
@@ -1433,6 +1436,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       paged,
       restoreScroll,
       instrument,
+      unstyled,
       partStyles,
       classNames,
       restoreState,
@@ -1859,6 +1863,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (paged !== undefined) node.paged = paged;
       if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
       if (instrument !== undefined) node.instrument = instrument;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (partStyles !== undefined) node.partStyles = partStyles;
       if (classNames !== undefined) node.classNames = classNames;
       if (restoreState !== undefined) node.restoreState = restoreState;

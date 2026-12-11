@@ -269,6 +269,7 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  unstyled?: boolean;
   partStyles?: WarSelectPartStyles | undefined;
   classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
@@ -727,6 +728,7 @@ export class WarSelect implements ControlValueAccessor {
   readonly paged = input<boolean>();
   readonly restoreScroll = input<boolean>();
   readonly instrument = input<boolean>();
+  readonly unstyled = input<boolean>();
   readonly partStyles = input<WarSelectPartStyles | undefined>();
   readonly classNames = input<WarSelectClassNames | undefined>();
   readonly restoreState = input<boolean>();
@@ -1447,6 +1449,8 @@ export class WarSelect implements ControlValueAccessor {
       if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
       const instrument = this.instrument();
       if (instrument !== undefined) control.instrument = instrument;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const partStyles = this.partStyles();
       if (partStyles !== undefined) control.partStyles = partStyles;
       const classNames = this.classNames();
