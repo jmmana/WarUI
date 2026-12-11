@@ -154,3 +154,42 @@ describe('option sources', () => {
     expect((el.options as unknown[]).length).toBe(2);
   });
 });
+
+describe('filtering', () => {
+  it('startsWith keeps only prefix matches', async () => {
+    const el = await make((e) => {
+      e.filterMatchMode = 'startsWith';
+    });
+    el.setFilter('br');
+    expect(el.getFilterState().count).toBe(1);
+  });
+  it('default mode also matches inside', async () => {
+    const el = await make(() => undefined);
+    el.setFilter('ustr');
+    expect(el.getFilterState().count).toBe(1);
+  });
+  it('filterMinLength waits for enough characters', async () => {
+    const el = await make((e) => {
+      e.filterMinLength = 3;
+    });
+    el.setFilter('b');
+    expect(el.getFilterState().count).toBe(4);
+    el.setFilter('bel');
+    expect(el.getFilterState().count).toBe(1);
+  });
+  it('filterMaxResults caps and reports hidden', async () => {
+    const el = await make((e) => {
+      e.filterMaxResults = 2;
+    });
+    el.setFilter('');
+    expect(el.getFilterState()).toMatchObject({ count: 2, hidden: 2 });
+  });
+  it('clearFilter and filterResetOn select', async () => {
+    const el = await make((e) => {
+      e.filterResetOn = ['select'];
+    });
+    el.setFilter('can');
+    el.clearFilter();
+    expect(el.getFilterState().query).toBe('');
+  });
+});

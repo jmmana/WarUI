@@ -166,6 +166,10 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    filterMatchMode: { attribute: 'filter-match-mode' },
+    filterMinLength: { type: Number, attribute: 'filter-min-length' },
+    filterMaxResults: { type: Number, attribute: 'filter-max-results' },
+    filterResetOn: { attribute: false },
     getOptionLabel: { attribute: false },
     getOptionValue: { attribute: false },
     optionKey: { attribute: false },
@@ -462,6 +466,16 @@ export class WarMultiSelect extends WarElement {
   declare countText: string;
   /** Values the user cannot remove. */
   declare lockedValues: readonly unknown[];
+  /** 'startsWith' keeps only options whose label begins with the query. */
+  declare filterMatchMode: 'default' | 'startsWith';
+  /** Filtering waits until the query has this many characters. */
+  declare filterMinLength: number;
+  /** Caps rendered matches; 0 means no cap. */
+  declare filterMaxResults: number;
+  /** When the query clears: close (default), select, never. */
+  declare filterResetOn: readonly ('close' | 'select' | 'never')[];
+  /** Matches hidden by filterMaxResults. */
+  hiddenResultCount = 0;
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -571,6 +585,10 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.filterMatchMode = 'default';
+    this.filterMinLength = 0;
+    this.filterMaxResults = 0;
+    this.filterResetOn = ['close'];
     this.getOptionLabel = undefined;
     this.getOptionValue = undefined;
     this.optionKey = undefined;
@@ -689,6 +707,28 @@ export class WarMultiSelect extends WarElement {
     const r = multiSelectApplyDuplicatePolicy(raw, keyOf, this.duplicatePolicy);
     this.duplicateKeys = r.duplicates;
     return r.options;
+  }
+
+  /** Sets the search text programmatically (F22). */
+  setFilter(query: string): void {
+    this.query = query;
+    this.source?.input(query);
+    this.results = this.computeResults();
+    this.tracker.update(this.results);
+    this.tracker.setActiveIndex(-1);
+    this.requestUpdate();
+  }
+
+  clearFilter(): void {
+    this.setFilter('');
+  }
+
+  getFilterState(): { query: string; count: number; hidden: number } {
+    return {
+      query: this.query,
+      count: this.results.length,
+      hidden: this.hiddenResultCount,
+    };
   }
 
   /** Re-derives options after an in-place mutation of the array (F14). */
@@ -950,10 +990,7 @@ export class WarMultiSelect extends WarElement {
     if (rebuild) {
       const raw = this.source
         ? (asyncItems ?? [])
-        : multiSelectNormalizeOptions(
-            this.options,
-            this.optionsContext,
-          );
+        : multiSelectNormalizeOptions(this.options, this.optionsContext);
       const keyFn = this.optionKey;
       const prepared = this.prepareOptions(raw);
       this.optionModel = new OptionModel<unknown>(prepared, {
@@ -969,6 +1006,12 @@ export class WarMultiSelect extends WarElement {
       });
       this.engine = new SearchEngine<unknown>(this.optionModel);
     }
+    if (
+      changed.has('filterMatchMode') ||
+      changed.has('filterMinLength') ||
+      changed.has('filterMaxResults')
+    )
+      this.results = this.computeResults();
     if (rebuild || changed.has('match') || changed.has('ignoreDiacritics')) {
       this.engine.update({
         strategy: this.match,
@@ -1043,11 +1086,22 @@ export class WarMultiSelect extends WarElement {
     let found: readonly OptionItem<unknown>[];
     if (this.source) found = this.optionModel.options;
     else {
-      const hits = this.engine.search(this.query).hits;
+      const active =
+        this.query.length >= this.filterMinLength ? this.query : '';
+      let hits = this.engine.search(active).hits;
+      if (this.filterMatchMode === 'startsWith' && active !== '') {
+        const q = active.toLowerCase();
+        hits = hits.filter((h) => h.option.label.toLowerCase().startsWith(q));
+      }
       for (const hit of hits)
         if (hit.field === 0 && hit.ranges.length > 0)
           this.matchRanges.set(hit.option.id, hit.ranges);
       found = hits.map((h) => h.option);
+    }
+    this.hiddenResultCount = 0;
+    if (this.filterMaxResults > 0 && found.length > this.filterMaxResults) {
+      this.hiddenResultCount = found.length - this.filterMaxResults;
+      found = found.slice(0, this.filterMaxResults);
     }
     const flat = this.hideSelected
       ? found.filter((o) => !this.model.has(this.optionModel.committedOf(o)))
@@ -1091,7 +1145,7 @@ export class WarMultiSelect extends WarElement {
     this.open = open;
     if (!open) {
       this.tracker.setActiveIndex(-1);
-      this.query = '';
+      if (this.filterResetOn.includes('close')) this.query = '';
     }
     this.emit(open ? 'open' : 'close', undefined);
   }
@@ -1148,6 +1202,8 @@ export class WarMultiSelect extends WarElement {
     const committed = this.optionModel.committedOf(option);
     this.labelCache.set(committed, option.label);
     this.model.toggle(committed);
+    if (this.filterResetOn.includes('select') && this.query !== '')
+      this.setFilter('');
     if (this.closeOnSelect) this.setOpen(false);
     this.input?.focus();
     this.requestUpdate();

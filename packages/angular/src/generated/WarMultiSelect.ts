@@ -60,6 +60,11 @@ type NativeElement = HTMLElement & {
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  filterMatchMode?: 'default' | 'startsWith';
+  filterMinLength?: number;
+  filterMaxResults?: number;
+  filterResetOn?: readonly ('close' | 'select' | 'never')[];
+  hiddenResultCount?: number;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -167,6 +172,11 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly displayMode = input<'tags' | 'text' | 'count'>();
   readonly countText = input<string>();
   readonly lockedValues = input<readonly unknown[]>();
+  readonly filterMatchMode = input<'default' | 'startsWith'>();
+  readonly filterMinLength = input<number>();
+  readonly filterMaxResults = input<number>();
+  readonly filterResetOn = input<readonly ('close' | 'select' | 'never')[]>();
+  readonly hiddenResultCount = input<number>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -323,6 +333,20 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (countText !== undefined) control.countText = countText;
       const lockedValues = this.lockedValues();
       if (lockedValues !== undefined) control.lockedValues = lockedValues;
+      const filterMatchMode = this.filterMatchMode();
+      if (filterMatchMode !== undefined)
+        control.filterMatchMode = filterMatchMode;
+      const filterMinLength = this.filterMinLength();
+      if (filterMinLength !== undefined)
+        control.filterMinLength = filterMinLength;
+      const filterMaxResults = this.filterMaxResults();
+      if (filterMaxResults !== undefined)
+        control.filterMaxResults = filterMaxResults;
+      const filterResetOn = this.filterResetOn();
+      if (filterResetOn !== undefined) control.filterResetOn = filterResetOn;
+      const hiddenResultCount = this.hiddenResultCount();
+      if (hiddenResultCount !== undefined)
+        control.hiddenResultCount = hiddenResultCount;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

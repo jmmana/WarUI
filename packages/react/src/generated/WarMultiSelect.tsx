@@ -57,6 +57,11 @@ type NativeElement = HTMLElement & {
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  filterMatchMode?: 'default' | 'startsWith';
+  filterMinLength?: number;
+  filterMaxResults?: number;
+  filterResetOn?: readonly ('close' | 'select' | 'never')[];
+  hiddenResultCount?: number;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -130,6 +135,11 @@ export interface WarMultiSelectProps extends Omit<
   | 'displayMode'
   | 'countText'
   | 'lockedValues'
+  | 'filterMatchMode'
+  | 'filterMinLength'
+  | 'filterMaxResults'
+  | 'filterResetOn'
+  | 'hiddenResultCount'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -207,6 +217,11 @@ export interface WarMultiSelectProps extends Omit<
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  filterMatchMode?: 'default' | 'startsWith';
+  filterMinLength?: number;
+  filterMaxResults?: number;
+  filterResetOn?: readonly ('close' | 'select' | 'never')[];
+  hiddenResultCount?: number;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -301,6 +316,11 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       displayMode,
       countText,
       lockedValues,
+      filterMatchMode,
+      filterMinLength,
+      filterMaxResults,
+      filterResetOn,
+      hiddenResultCount,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -388,6 +408,13 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (displayMode !== undefined) node.displayMode = displayMode;
       if (countText !== undefined) node.countText = countText;
       if (lockedValues !== undefined) node.lockedValues = lockedValues;
+      if (filterMatchMode !== undefined) node.filterMatchMode = filterMatchMode;
+      if (filterMinLength !== undefined) node.filterMinLength = filterMinLength;
+      if (filterMaxResults !== undefined)
+        node.filterMaxResults = filterMaxResults;
+      if (filterResetOn !== undefined) node.filterResetOn = filterResetOn;
+      if (hiddenResultCount !== undefined)
+        node.hiddenResultCount = hiddenResultCount;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

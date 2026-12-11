@@ -55,6 +55,11 @@ type NativeElement = HTMLElement & {
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  filterMatchMode?: 'default' | 'startsWith';
+  filterMinLength?: number;
+  filterMaxResults?: number;
+  filterResetOn?: readonly ('close' | 'select' | 'never')[];
+  hiddenResultCount?: number;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -160,6 +165,17 @@ export const WarMultiSelect = defineComponent({
     },
     countText: String,
     lockedValues: { type: null as unknown as PropType<readonly unknown[]> },
+    filterMatchMode: {
+      type: null as unknown as PropType<'default' | 'startsWith'>,
+    },
+    filterMinLength: Number,
+    filterMaxResults: Number,
+    filterResetOn: {
+      type: null as unknown as PropType<
+        readonly ('close' | 'select' | 'never')[]
+      >,
+    },
+    hiddenResultCount: Number,
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -328,6 +344,16 @@ export const WarMultiSelect = defineComponent({
         if (props.countText !== undefined) node.countText = props.countText;
         if (props.lockedValues !== undefined)
           node.lockedValues = props.lockedValues;
+        if (props.filterMatchMode !== undefined)
+          node.filterMatchMode = props.filterMatchMode;
+        if (props.filterMinLength !== undefined)
+          node.filterMinLength = props.filterMinLength;
+        if (props.filterMaxResults !== undefined)
+          node.filterMaxResults = props.filterMaxResults;
+        if (props.filterResetOn !== undefined)
+          node.filterResetOn = props.filterResetOn;
+        if (props.hiddenResultCount !== undefined)
+          node.hiddenResultCount = props.hiddenResultCount;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

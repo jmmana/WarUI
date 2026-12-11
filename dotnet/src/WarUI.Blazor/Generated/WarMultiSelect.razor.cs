@@ -68,6 +68,11 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? DisplayMode { get; set; }
     [Parameter] public string? CountText { get; set; }
     [Parameter] public JsonElement? LockedValues { get; set; }
+    [Parameter] public string? FilterMatchMode { get; set; }
+    [Parameter] public double? FilterMinLength { get; set; }
+    [Parameter] public double? FilterMaxResults { get; set; }
+    [Parameter] public JsonElement? FilterResetOn { get; set; }
+    [Parameter] public double? HiddenResultCount { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -139,6 +144,9 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["tag-color"] = TagColor,
         ["display-mode"] = DisplayMode,
         ["count-text"] = CountText,
+        ["filter-match-mode"] = FilterMatchMode,
+        ["filter-min-length"] = FilterMinLength,
+        ["filter-max-results"] = FilterMaxResults,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -218,6 +226,11 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["displayMode"] = DisplayMode,
             ["countText"] = CountText,
             ["lockedValues"] = LockedValues,
+            ["filterMatchMode"] = FilterMatchMode,
+            ["filterMinLength"] = FilterMinLength,
+            ["filterMaxResults"] = FilterMaxResults,
+            ["filterResetOn"] = FilterResetOn,
+            ["hiddenResultCount"] = HiddenResultCount,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,
