@@ -433,7 +433,7 @@ describe('resource view data and selection (CALE-A06-F02, F11, F17, F18, F21)', 
   const ids = () => [...host.querySelectorAll<HTMLElement>('.war-calendar__resource-row')].map((r) => r.dataset.resourceId);
   it('loads resources from an async source and refetches', async () => {
     let n = 0;
-    const c = mount({ periodView: 'resources', events: [], resourcesSource: async () => (n++ === 0 ? list : [list[1]!]) });
+    const c = mount({ periodView: 'resources', events: [], resourcesSource: () => Promise.resolve(n++ === 0 ? list : [list[1]!]) });
     await vi.waitFor(() => expect(ids()).toEqual(['a', 'b']));
     await c.refetchResources();
     expect(ids()).toEqual(['b']);
