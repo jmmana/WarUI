@@ -30,6 +30,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public JsonElement? ColorAssignment { get; set; }
     [Parameter] public JsonElement? Animation { get; set; }
     [Parameter] public JsonElement? DataOptions { get; set; }
+    [Parameter] public JsonElement? Y2Axis { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? DataVersion { get; set; }
     [Parameter] public JsonElement? XAxis { get; set; }
@@ -94,6 +95,7 @@ public partial class WarLineChart : IAsyncDisposable
             ["colorAssignment"] = ColorAssignment,
             ["animation"] = Animation,
             ["dataOptions"] = DataOptions,
+            ["y2Axis"] = Y2Axis,
             ["source"] = Source,
             ["dataVersion"] = DataVersion,
             ["xAxis"] = XAxis,

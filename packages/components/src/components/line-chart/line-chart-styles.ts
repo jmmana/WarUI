@@ -84,6 +84,54 @@ export const lineChartStyles = [
     .hit {
       fill: transparent;
     }
+    .series.dimmed {
+      opacity: 0.25;
+    }
+    .line.flow {
+      animation: war-linechart-flow 1s linear infinite;
+    }
+    @keyframes war-linechart-flow {
+      to {
+        stroke-dashoffset: -20;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .line.flow {
+        animation: none;
+      }
+    }
+    @media (forced-colors: active) {
+      .line {
+        stroke: CanvasText;
+        forced-color-adjust: none;
+      }
+      .series:nth-child(2n) .line {
+        stroke-dasharray: 6 3;
+      }
+    }
+    .legend-item,
+    .legend-group-button {
+      all: unset;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--war-space-1, 0.25rem);
+    }
+    .legend-item:focus-visible,
+    .legend-group-button:focus-visible {
+      outline: 2px solid var(--war-color-focus, currentColor);
+      outline-offset: 2px;
+    }
+    li[data-hidden] .legend-item {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+    .marker[data-mode='hover'] {
+      opacity: 0;
+    }
+    .frame:hover .marker[data-mode='hover'] {
+      opacity: 1;
+    }
     .status {
       padding: var(--war-space-2, 0.5rem);
       color: var(--war-color-text-muted, inherit);

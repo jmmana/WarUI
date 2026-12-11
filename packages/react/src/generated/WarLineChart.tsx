@@ -35,6 +35,7 @@ type NativeElement = HTMLElement & {
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
   dataOptions?: LineDataOptions | undefined;
+  y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
@@ -65,6 +66,7 @@ export interface WarLineChartProps extends Omit<
   | 'colorAssignment'
   | 'animation'
   | 'dataOptions'
+  | 'y2Axis'
   | 'source'
   | 'dataVersion'
   | 'xAxis'
@@ -97,6 +99,7 @@ export interface WarLineChartProps extends Omit<
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
   dataOptions?: LineDataOptions | undefined;
+  y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
@@ -133,6 +136,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       colorAssignment,
       animation,
       dataOptions,
+      y2Axis,
       source,
       dataVersion,
       xAxis,
@@ -174,6 +178,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       if (colorAssignment !== undefined) node.colorAssignment = colorAssignment;
       if (animation !== undefined) node.animation = animation;
       if (dataOptions !== undefined) node.dataOptions = dataOptions;
+      if (y2Axis !== undefined) node.y2Axis = y2Axis;
       if (source !== undefined) node.source = source;
       if (dataVersion !== undefined) node.dataVersion = dataVersion;
       if (xAxis !== undefined) node.xAxis = xAxis;

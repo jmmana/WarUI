@@ -17,6 +17,10 @@ import {
   resolveSeries,
   runs,
   seriesPath,
+  stackTops,
+  dashArray,
+  markerPath,
+  valueStops,
   type Domain,
   type LabelOptions,
   type LineColorAssignment,
@@ -102,6 +106,7 @@ export type WarLineChartColorAssignment = LineColorAssignment;
 export type WarLineChartPoint = LinePoint;
 export type WarLineChartIssue = LineIssue;
 export type WarLineChartResolvedSeries = ResolvedSeries;
+let uidCounter = 0;
 type Size = WarLineChartSize;
 const DEFAULT_HEIGHT = 320;
 const DEFAULT_WIDTH = 640;
@@ -141,6 +146,7 @@ const DATA_KEYS = [
   'colorAssignment',
   'xAxis',
   'dataOptions',
+  'hiddenIds',
   'dataVersion',
 ];
 
@@ -180,6 +186,9 @@ export class WarLineChart extends WarElement {
       },
     },
     dataOptions: { attribute: false },
+    y2Axis: { attribute: false },
+    hiddenIds: { state: true },
+    emphasized: { state: true },
     source: { attribute: false },
     dataVersion: { attribute: false },
     sourceState: { state: true },
@@ -222,6 +231,10 @@ export class WarLineChart extends WarElement {
   declare animation:
     boolean | { enabled?: boolean; duration?: number } | undefined;
   declare dataOptions: LineDataOptions | undefined;
+  /** Secondary value axis for series with `axis: 'y2'`. */
+  declare y2Axis: WarLineChartYAxis | undefined;
+  declare private hiddenIds: ReadonlySet<string>;
+  declare private emphasized: string | undefined;
   /** A promise, a function returning one, a subscribable or an async iterable that supplies data. */
   declare source: unknown;
   declare dataVersion: unknown;
@@ -258,6 +271,8 @@ export class WarLineChart extends WarElement {
   private lastInput: unknown;
   private lastVersion: unknown;
   private forceResolve = false;
+  private readonly uid = `lc${++uidCounter}`;
+  private visibilityBefore: Set<string> | undefined;
   private sourceToken = 0;
   private unsubscribe: (() => void) | undefined;
   private shaped: LineShaped | undefined;
@@ -279,6 +294,7 @@ export class WarLineChart extends WarElement {
     this.theme = 'auto';
     this.label = '';
     this.measured = { width: 0, height: 0 };
+    this.hiddenIds = new Set();
   }
 
   /** How many times the data was parsed since it last changed. */
@@ -316,6 +332,118 @@ export class WarLineChart extends WarElement {
       this.appendPoints(batch);
     }, interval);
   }
+  // ---- series API ----------------------------------------------------------
+
+  private setHidden(ids: Iterable<string>): void {
+    this.hiddenIds = new Set(ids);
+  }
+  isSeriesVisible(id: string): boolean {
+    return this.resolved.series.find((s) => s.id === id)?.visible ?? false;
+  }
+  showSeries(id: string): void {
+    const next = new Set(this.hiddenIds);
+    next.delete(id);
+    this.setHidden(next);
+  }
+  hideSeries(id: string): void {
+    this.setHidden([...this.hiddenIds, id]);
+  }
+  /** Toggles a series; `war-series-toggle` is cancelable and carries `id` and `visible`. Returns whether it changed. */
+  toggleSeries(id: string): boolean {
+    const visible = !this.isSeriesVisible(id);
+    const ev = new CustomEvent('war-series-toggle', {
+      detail: { id, visible },
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    if (!this.dispatchEvent(ev)) return false;
+    if (visible) this.showSeries(id);
+    else this.hideSeries(id);
+    return true;
+  }
+  /** Shows only this series; `restoreIsolation` brings the previous visibility back. */
+  isolate(id: string): void {
+    if (!this.visibilityBefore) this.visibilityBefore = new Set(this.hiddenIds);
+    this.setHidden(
+      this.resolved.series.map((s) => s.id).filter((x) => x !== id),
+    );
+  }
+  restoreIsolation(): void {
+    if (!this.visibilityBefore) return;
+    this.setHidden(this.visibilityBefore);
+    this.visibilityBefore = undefined;
+  }
+  showGroup(group: string, visible = true): void {
+    const ids = this.resolved.series
+      .filter((s) => s.group === group)
+      .map((s) => s.id);
+    const next = new Set(this.hiddenIds);
+    for (const id of ids)
+      if (visible) next.delete(id);
+      else next.add(id);
+    this.setHidden(next);
+  }
+  toggleGroup(group: string): void {
+    const members = this.resolved.series.filter((s) => s.group === group);
+    this.showGroup(group, !members.some((s) => s.visible));
+  }
+  addSeries(def: WarLineChartSeries): void {
+    this.series = [...(this.series ?? []), def];
+  }
+  removeSeries(id: string): void {
+    const at = this.resolved.series.findIndex((s) => s.id === id);
+    if (at >= 0) this.series = this.series.filter((_, i) => i !== at);
+  }
+  /** Changes options of one series; its id, visibility and slot stay. */
+  updateSeries(id: string, patch: Partial<WarLineChartSeries>): void {
+    const at = this.resolved.series.findIndex((s) => s.id === id);
+    if (at >= 0)
+      this.series = this.series.map((d, i) =>
+        i === at ? { ...d, ...patch } : d,
+      );
+  }
+  moveSeries(id: string, to: number): void {
+    const at = this.resolved.series.findIndex((s) => s.id === id);
+    if (at < 0 || !this.series?.length) return;
+    const list = [...this.series];
+    const [def] = list.splice(at, 1);
+    list.splice(Math.max(0, Math.min(list.length, to)), 0, def!);
+    this.series = list;
+  }
+  /** Visibility, order and axis bindings as plain JSON. */
+  getState(): {
+    order: string[];
+    hidden: string[];
+    axes: Record<string, 'y' | 'y2'>;
+  } {
+    return {
+      order: this.resolved.series.map((s) => s.id),
+      hidden: [...this.hiddenIds],
+      axes: Object.fromEntries(this.resolved.series.map((s) => [s.id, s.axis])),
+    };
+  }
+  setState(state: {
+    order?: string[];
+    hidden?: string[];
+    axes?: Record<string, 'y' | 'y2'>;
+  }): void {
+    let list = [...(this.series ?? [])];
+    const ids = this.resolved.series.map((s) => s.id);
+    if (state.order)
+      list = state.order
+        .map((id) => list[ids.indexOf(id)])
+        .filter((d): d is WarLineChartSeries => !!d);
+    const order = state.order ?? ids;
+    if (state.axes)
+      list = list.map((d, i) => {
+        const axis = state.axes![order[i]!];
+        return axis ? { ...d, axis } : d;
+      });
+    this.series = list;
+    if (state.hidden) this.setHidden(state.hidden);
+  }
+
   /** Runs the `source` again (retry after an error, or a new view). */
   async reload(): Promise<void> {
     const token = ++this.sourceToken;
@@ -514,6 +642,7 @@ export class WarLineChart extends WarElement {
           'colorAssignment',
           'xAxis',
           'dataOptions',
+          'hiddenIds',
         ].some((k) => changed.has(k)) &&
         !lineChartChanged(
           { data: prev, version: this.lastVersion },
@@ -548,6 +677,7 @@ export class WarLineChart extends WarElement {
         palette: this.palette,
         colorAssignment: this.colorAssignment,
         categoryOrder: this.xAxis?.categoryOrder ?? 'data',
+        hidden: this.hiddenIds,
         seriesName: (n) => this.localize.message('lineChartSeriesN', { n }),
       });
       this.resolved.issues.unshift(...shaped.issues);
@@ -643,13 +773,25 @@ export class WarLineChart extends WarElement {
 
   // ---- geometry ------------------------------------------------------------
 
-  private domain(): Domain {
+  private tops(): Map<string, (number | null)[]> {
+    return stackTops(this.resolved.series, this.resolved.categories.length);
+  }
+
+  private domain(axis: 'y' | 'y2' = 'y'): Domain {
     const values: number[] = [];
+    const tops = this.tops();
     for (const s of this.resolved.series)
-      if (s.visible)
-        for (const p of s.points)
-          if (p && p.value !== null) values.push(p.value);
-    const y = this.yAxis ?? {};
+      if (s.visible && s.axis === axis) {
+        const t = tops.get(s.id);
+        if (t) {
+          for (const v of t) if (v !== null) values.push(v);
+          if (!s.stack?.negatives || s.stack.negatives === 'separate')
+            values.push(0);
+        } else
+          for (const p of s.points)
+            if (p && p.value !== null) values.push(p.value);
+      }
+    const y = (axis === 'y2' ? this.y2Axis : this.yAxis) ?? {};
     return niceDomain(values, {
       min: y.min,
       max: y.max,
@@ -760,6 +902,9 @@ export class WarLineChart extends WarElement {
   ): string {
     const placeholder = this.tooltip?.placeholder ?? '—';
     if (!point || point.raw === null) return placeholder;
+    if (s.format) return s.format(point.raw);
+    if (s.precision !== undefined || s.unit)
+      return `${point.raw.toFixed(s.precision ?? 0)}${s.unit ? ` ${s.unit}` : ''}`;
     const f = this.tooltip?.valueFormatter;
     if (f) {
       try {
@@ -802,7 +947,9 @@ export class WarLineChart extends WarElement {
     const yLen = Math.max(0, ...yTexts.map((t) => t.length));
     const xLen = Math.max(0, ...xTexts.map((t) => t.length));
     const left = Math.max(36, Math.ceil(yLen * 6.6) + 14);
-    const right = 16;
+    const right = this.resolved.series.some((s) => s.visible && s.axis === 'y2')
+      ? 52
+      : 16;
     const top = 12;
     const rad = (Math.abs(rot) * Math.PI) / 180;
     const bottom = 26 + (rot ? Math.ceil(xLen * 6.4 * Math.sin(rad)) : 0);
@@ -848,22 +995,89 @@ export class WarLineChart extends WarElement {
     const live =
       activeIdx !== undefined ? this.liveText(activeIdx, domain) : '';
 
-    const lines = this.resolved.series.map((s) => {
+    const domain2 = this.resolved.series.some(
+      (s) => s.visible && s.axis === 'y2',
+    )
+      ? this.domain('y2')
+      : undefined;
+    const yAt2 = (v: number) =>
+      domain2
+        ? top + ((domain2.max - v) / (domain2.max - domain2.min)) * ph
+        : yAt(v);
+    const tops = this.tops();
+    const painted = [...this.resolved.series].sort(
+      (a, b) => a.zIndex - b.zIndex,
+    );
+    const lines = painted.map((s) => {
       if (!s.visible) return nothing;
-      const pts = s.points.map((p) =>
-        p && p.value !== null ? { x: xAt(p.index), y: yAt(p.value) } : null,
-      );
-      const d = seriesPath(runs(pts, s.missing === 'connect'), s.curve);
+      const at = s.axis === 'y2' ? yAt2 : yAt;
+      const top1 = tops.get(s.id);
+      const pts = s.points.map((p, i) => {
+        const v = top1 ? top1[i] : (p?.value ?? null);
+        return p && v !== null && v !== undefined
+          ? { x: xAt(p.index), y: at(v) }
+          : null;
+      });
+      const d = seriesPath(runs(pts, s.missing === 'connect'), s.curve, {
+        tension: s.tension,
+        clamp: s.clamp,
+      });
+      const st = s.stroke;
+      const dash = dashArray(st.dash);
+      const dim = this.emphasized !== undefined && this.emphasized !== s.id;
       const marks = s.markers.visible
         ? s.points
             .filter((p): p is LinePoint => !!p && p.raw !== null)
-            .map(
-              (p) =>
-                svg`<circle class="marker" part="marker" cx=${xAt(p.index)} cy=${yAt(p.raw!)} r=${s.markers.size / 2} fill=${s.color}></circle>`,
+            .map((p) =>
+              s.markers.shape === 'circle'
+                ? svg`<circle class="marker" part="marker" data-mode=${s.markers.mode} cx=${xAt(p.index)} cy=${at(p.raw!)} r=${s.markers.size / 2} fill=${s.markers.fill ?? s.color} stroke=${s.markers.stroke ?? nothing}></circle>`
+                : svg`<path class="marker" part="marker" data-mode=${s.markers.mode} data-shape=${s.markers.shape} d=${markerPath(s.markers.shape, xAt(p.index), at(p.raw!), s.markers.size / 2)} fill=${s.markers.fill ?? s.color} stroke=${s.markers.stroke ?? nothing}></path>`,
             )
         : nothing;
-      return svg`<g class="series" data-series=${s.id} aria-hidden="true">
-        <path class="line ${this.animated ? 'draw' : ''}" part="line" pathLength="1" d=${d} stroke=${s.color} style=${`--war-linechart-duration:${this.duration}ms`}></path>${marks}</g>`;
+      const flow = st.flow && this.animated && !!dash;
+      const dom = s.axis === 'y2' && domain2 ? domain2 : domain;
+      const vStops = valueStops(st, dom);
+      const gid = `${this.uid}-${s.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      const stops = vStops ?? st.gradient;
+      const paint = stops ? `url(#${gid})` : s.color;
+      const defs = stops
+        ? svg`<defs><linearGradient id=${gid} gradientUnits="userSpaceOnUse" x1=${vStops ? 0 : left} x2=${vStops ? 0 : left + pw} y1=${vStops ? top : 0} y2=${vStops ? top + ph : 0}>${stops.map((g) => svg`<stop offset=${g.offset} stop-color=${g.color}></stop>`)}</linearGradient></defs>`
+        : nothing;
+      const stateStyle =
+        this.emphasized === s.id
+          ? st.states?.emphasized
+          : dim
+            ? st.states?.dimmed
+            : undefined;
+      const width = stateStyle?.width ?? st.width;
+      const opacity = stateStyle?.opacity ?? st.opacity;
+      const clipId = `${gid}-clip`;
+      const rangeLines = st.ranges?.length
+        ? st.ranges.map((r, ri) => {
+            const x0 = xAt(r.from);
+            const x1 = xAt(r.to);
+            const rd = dashArray(r.stroke.dash);
+            return svg`<clipPath id=${`${clipId}-${ri}`}><rect x=${x0} y=${top} width=${Math.max(0, x1 - x0)} height=${ph}></rect></clipPath><path class="line range" part="line" d=${d} stroke=${r.stroke.color ?? s.color} stroke-width=${r.stroke.width ?? width ?? nothing} stroke-opacity=${r.stroke.opacity ?? nothing} stroke-dasharray=${rd || nothing} clip-path=${`url(#${clipId}-${ri})`} data-range=${ri}></path>`;
+          })
+        : nothing;
+      const segs = st.segment
+        ? s.points.flatMap((p, i) => {
+            const q = s.points[i + 1];
+            if (!p || !q || p.value === null || q.value === null) return [];
+            const o = st.segment!(
+              { index: p.index, value: p.value },
+              { index: q.index, value: q.value },
+            );
+            const sd = dashArray(o?.dash ?? st.dash);
+            return [
+              svg`<line class="line segment" part="line" x1=${xAt(p.index)} y1=${at(p.value)} x2=${xAt(q.index)} y2=${at(q.value)} stroke=${o?.color ?? s.color} stroke-width=${o?.width ?? width ?? nothing} stroke-dasharray=${sd || nothing}></line>`,
+            ];
+          })
+        : nothing;
+      if (st.segment)
+        return svg`<g class="series" data-series=${s.id} aria-hidden="true">${segs}${marks}</g>`;
+      return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${this.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} aria-hidden="true">
+        <path class="line ${this.animated && !flow ? 'draw' : ''} ${flow ? 'flow' : ''}" part="line" pathLength=${dash ? nothing : 1} d=${d} stroke=${paint} stroke-width=${width ?? nothing} stroke-opacity=${opacity ?? nothing} shape-rendering=${st.crisp ? 'crispEdges' : nothing} stroke-dasharray=${dash || nothing} stroke-dashoffset=${st.dashOffset ?? nothing} stroke-linecap=${st.cap ?? nothing} stroke-linejoin=${st.join ?? nothing} stroke-miterlimit=${st.miterLimit ?? nothing} data-curve=${s.curve} style=${`--war-linechart-duration:${this.duration}ms`}></path>${rangeLines}${defs}${marks}</g>`;
     });
 
     const activeMarks =
@@ -873,13 +1087,21 @@ export class WarLineChart extends WarElement {
           ${visible.map((s) => {
             const p = s.points[activeIdx];
             return p && p.value !== null
-              ? svg`<circle class="marker active-marker" cx=${xAt(activeIdx)} cy=${yAt(p.value)} r="5" fill=${s.color}></circle>`
+              ? svg`<circle class="marker active-marker" cx=${xAt(activeIdx)} cy=${(s.axis === 'y2' ? yAt2 : yAt)(tops.get(s.id)?.[activeIdx] ?? p.value)} r="5" fill=${s.color}></circle>`
               : nothing;
           })}</g>`;
 
-    const yAxis = svg`<g class="axis axis-y" part="axis" aria-hidden="true">
+    const showY = !visible.length || visible.some((s) => s.axis === 'y');
+    const yAxis = !showY
+      ? nothing
+      : svg`<g class="axis axis-y" part="axis" aria-hidden="true">
       <line class="axis-line" x1=${left} x2=${left} y1=${top} y2=${top + ph}></line>
       ${domain.ticks.map((t, i) => svg`<text x=${left - 8} y=${yAt(t)} dy="0.35em" text-anchor="end">${yTexts[i]}</text>`)}</g>`;
+    const yAxis2 = domain2
+      ? svg`<g class="axis axis-y2" part="axis" aria-hidden="true" data-axis="y2">
+      <line class="axis-line" x1=${left + pw} x2=${left + pw} y1=${top} y2=${top + ph}></line>
+      ${domain2.ticks.map((t, i) => svg`<text x=${left + pw + 6} y=${yAt2(t)} dy="0.35em" text-anchor="start">${this.yLabel(t, i, domain2)}</text>`)}</g>`
+      : nothing;
     const base = top + ph;
     const xAxis = svg`<g class="axis axis-x" part="axis" aria-hidden="true">
       <line class="axis-line" x1=${left} x2=${left + pw} y1=${base} y2=${base}></line>
@@ -915,7 +1137,7 @@ export class WarLineChart extends WarElement {
           @pointermove=${this.onMove}
           @pointerleave=${this.onLeave}
         >
-          ${gridY}${gridX}${yAxis}${xAxis}${lines}${above ? html`` : nothing}${activeMarks}
+          ${gridY}${gridX}${yAxis}${yAxis2}${xAxis}${lines}${above ? html`` : nothing}${activeMarks}
           <rect
             class="hit"
             x=${left}
@@ -951,22 +1173,66 @@ export class WarLineChart extends WarElement {
         </div>`;
   }
 
+  /** Series in legend order, preceded by a heading string where a group starts. */
+  private legendEntries(): (string | ResolvedSeries)[] {
+    const out: (string | ResolvedSeries)[] = [];
+    const seen = new Set<string>();
+    const grouped = this.resolved.series.some((s) => s.group);
+    for (const s of this.resolved.series) {
+      if (grouped && s.group && !seen.has(s.group)) {
+        seen.add(s.group);
+        out.push(s.group);
+        for (const t of this.resolved.series)
+          if (t.group === s.group) out.push(t);
+      } else if (!s.group) out.push(s);
+    }
+    return out;
+  }
+
+  private legendKey(ev: KeyboardEvent, id: string): void {
+    if (!ev.altKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+    ev.preventDefault();
+    const at = this.resolved.series.findIndex((s) => s.id === id);
+    this.moveSeries(id, at + (ev.key === 'ArrowUp' ? -1 : 1));
+  }
+
   private renderLegend(): TemplateResult {
     return html`<ul
       class="legend"
       part="legend"
       aria-label=${this.localize.message('lineChartLegend')}
     >
-      ${this.resolved.series.map(
-        (s) =>
-          html`<li ?data-hidden=${!s.visible} data-series=${s.id}>
-            <span
-              class="swatch"
-              style="background:${s.color}"
-              aria-hidden="true"
-            ></span
-            >${s.name}
-          </li>`,
+      ${this.legendEntries().map((e) =>
+        typeof e === 'string'
+          ? html`<li class="legend-group" role="presentation" data-group=${e}>
+              <button
+                type="button"
+                class="legend-group-button"
+                @click=${() => this.toggleGroup(e)}
+              >
+                ${e}
+              </button>
+            </li>`
+          : html`<li ?data-hidden=${!e.visible} data-series=${e.id}>
+              <button
+                type="button"
+                class="legend-item"
+                aria-pressed=${e.visible ? 'true' : 'false'}
+                @click=${() => this.toggleSeries(e.id)}
+                @mouseenter=${() => (this.emphasized = e.id)}
+                @mouseleave=${() => (this.emphasized = undefined)}
+                @focus=${() => (this.emphasized = e.id)}
+                @blur=${() => (this.emphasized = undefined)}
+                @keydown=${(ev: KeyboardEvent) => this.legendKey(ev, e.id)}
+              >
+                <span
+                  class="swatch"
+                  style="background:${e.color}"
+                  aria-hidden="true"
+                ></span
+                >${e.name}
+              </button>
+            </li>`,
       )}
     </ul>`;
   }

@@ -1,7 +1,66 @@
 /** Pure data, scale, path and palette helpers of `war-line-chart`. No DOM, no other chart. */
 
 export type LineMissing = 'gap' | 'connect' | 'zero';
-export type LineCurve = 'linear' | 'monotoneX';
+export type LineCurve =
+  | 'linear'
+  | 'monotoneX'
+  | 'cardinal'
+  | 'natural'
+  | 'stepBefore'
+  | 'stepAfter'
+  | 'stepMiddle';
+export type LineDash = 'solid' | 'dashed' | 'dotted' | 'dashDot' | number[];
+export interface LineStroke {
+  width?: number;
+  opacity?: number;
+  dash?: LineDash;
+  dashOffset?: number;
+  cap?: 'butt' | 'round' | 'square';
+  join?: 'miter' | 'round' | 'bevel';
+  miterLimit?: number;
+  /** Continuous dash animation (honours reduced motion). */
+  flow?: boolean;
+  /** Colour stops along x, offsets 0 to 1. */
+  gradient?: { offset: number; color: string }[];
+  /** Colour stops anchored to y values. */
+  valueGradient?: { value: number; color: string }[];
+  /** Two colours split at one value. */
+  threshold?: { value: number; above: string; below: string };
+  /** Ordered bands; the first whose range holds the value wins. */
+  bands?: { from?: number; to?: number; color: string }[];
+  /** Line style inside x ranges (category index ranges). */
+  ranges?: {
+    from: number;
+    to: number;
+    stroke: Pick<LineStroke, 'dash' | 'width' | 'opacity'> & { color?: string };
+  }[];
+  /** Per-segment override; receives start and end values. */
+  segment?: (
+    a: { index: number; value: number },
+    b: { index: number; value: number },
+  ) => { color?: string; width?: number; dash?: LineDash } | undefined;
+  /** Align strokes to the device pixel grid. */
+  crisp?: boolean;
+  /** Styles of the emphasised and dimmed states. */
+  states?: {
+    emphasized?: { width?: number; opacity?: number };
+    dimmed?: { width?: number; opacity?: number };
+  };
+}
+export interface LineMarkers {
+  visible?: boolean;
+  size?: number;
+  shape?: 'circle' | 'square' | 'diamond' | 'triangle';
+  /** `hover` shows markers while the chart is hovered; `never` hides them. */
+  mode?: 'always' | 'hover' | 'never';
+  fill?: string;
+  stroke?: string;
+}
+export interface LineStackOptions {
+  id?: string;
+  mode?: 'normal' | 'percent';
+  negatives?: 'separate' | 'together';
+}
 export type LinePaletteName = 'default' | 'cool' | 'mono';
 export type LineColorAssignment = 'byIndex' | 'byId';
 
@@ -20,7 +79,21 @@ export interface LineSeriesOptions {
   curve?: LineCurve;
   missing?: LineMissing;
   visible?: boolean;
-  markers?: { visible?: boolean; size?: number };
+  markers?: LineMarkers;
+  stroke?: LineStroke;
+  /** Cardinal spline tension, 0 to 1 (default 0). */
+  tension?: number;
+  /** Keep smoothed curves inside the data extent. */
+  clamp?: boolean;
+  /** Paint order; the legend order is unchanged. */
+  zIndex?: number;
+  group?: string;
+  /** `y2` binds the series to the secondary axis. */
+  axis?: 'y' | 'y2';
+  stack?: boolean | string | LineStackOptions;
+  unit?: string;
+  precision?: number;
+  format?: (value: number) => string;
 }
 
 export interface LinePoint {
@@ -39,7 +112,18 @@ export interface ResolvedSeries {
   visible: boolean;
   curve: LineCurve;
   missing: LineMissing;
-  markers: { visible: boolean; size: number };
+  markers: Required<Pick<LineMarkers, 'visible' | 'size' | 'shape' | 'mode'>> &
+    Pick<LineMarkers, 'fill' | 'stroke'>;
+  stroke: LineStroke;
+  tension: number;
+  clamp: boolean;
+  zIndex: number;
+  group: string | undefined;
+  axis: 'y' | 'y2';
+  stack: LineStackOptions | undefined;
+  unit: string | undefined;
+  precision: number | undefined;
+  format: ((value: number) => string) | undefined;
   explicitColor?: string;
   slot: number;
   color: string;
@@ -332,9 +416,32 @@ export function resolveSeries(input: ResolveInput): Resolved {
       curve: def.curve ?? input.curve,
       missing,
       markers: {
-        visible: def.markers?.visible ?? input.markers.visible,
+        visible:
+          (def.markers?.visible ?? input.markers.visible) &&
+          def.markers?.mode !== 'never',
         size: def.markers?.size ?? input.markers.size,
+        shape: def.markers?.shape ?? 'circle',
+        mode: def.markers?.mode ?? 'always',
+        fill: def.markers?.fill,
+        stroke: def.markers?.stroke,
       },
+      stroke: def.stroke ?? {},
+      tension: def.tension ?? 0,
+      clamp: def.clamp === true,
+      zIndex: def.zIndex ?? 0,
+      group: def.group,
+      axis: def.axis ?? 'y',
+      stack:
+        def.stack === undefined || def.stack === false
+          ? undefined
+          : def.stack === true
+            ? { id: 'stack' }
+            : typeof def.stack === 'string'
+              ? { id: def.stack }
+              : { id: 'stack', ...def.stack },
+      unit: def.unit,
+      precision: def.precision,
+      format: def.format,
       explicitColor: def.color,
       slot: slot ?? -1,
       color: def.color ?? `var(--war-linechart-series-${(slot ?? 0) + 1})`,
@@ -471,16 +578,182 @@ export function monotonePath(run: readonly XY[]): string {
   return d;
 }
 
-export function seriesPath(runList: readonly XY[][], curve: LineCurve): string {
+export const DASHES: Record<string, number[]> = {
+  solid: [],
+  dashed: [6, 4],
+  dotted: [1, 4],
+  dashDot: [8, 4, 1, 4],
+};
+
+/** Dash array text of a preset or custom pattern; empty for solid. */
+export function dashArray(dash: LineDash | undefined): string {
+  const list = Array.isArray(dash) ? dash : (DASHES[dash ?? 'solid'] ?? []);
+  return list.join(' ');
+}
+
+/** Cardinal spline through the run; tension 0 is Catmull-Rom. */
+export function cardinalPath(
+  run: readonly XY[],
+  tension = 0,
+  clamp = false,
+): string {
+  if (run.length < 3) return linearPath(run);
+  const lo = Math.min(...run.map((p) => p.y));
+  const hi = Math.max(...run.map((p) => p.y));
+  const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
+  const k = (1 - tension) / 6;
+  let d = `M${f(run[0]!.x)} ${f(run[0]!.y)}`;
+  for (let i = 0; i < run.length - 1; i++) {
+    const p0 = run[Math.max(0, i - 1)]!;
+    const p1 = run[i]!;
+    const p2 = run[i + 1]!;
+    const p3 = run[Math.min(run.length - 1, i + 2)]!;
+    d += `C${f(p1.x + (p2.x - p0.x) * k)} ${f(cy(p1.y + (p2.y - p0.y) * k))} ${f(p2.x - (p3.x - p1.x) * k)} ${f(cy(p2.y - (p3.y - p1.y) * k))} ${f(p2.x)} ${f(p2.y)}`;
+  }
+  return d;
+}
+
+/** Natural cubic spline (zero curvature at both ends). */
+export function naturalPath(run: readonly XY[], clamp = false): string {
+  const n = run.length;
+  if (n < 3) return linearPath(run);
+  const bez = (get: (p: XY) => number): [number[], number[]] => {
+    const a: number[] = [];
+    const b: number[] = [];
+    const r: number[] = [];
+    const m = n - 1;
+    a[0] = 0;
+    b[0] = 2;
+    r[0] = get(run[0]!) + 2 * get(run[1]!);
+    for (let i = 1; i < m - 1; i++) {
+      a[i] = 1;
+      b[i] = 4;
+      r[i] = 4 * get(run[i]!) + 2 * get(run[i + 1]!);
+    }
+    a[m - 1] = 2;
+    b[m - 1] = 7;
+    r[m - 1] = 8 * get(run[m - 1]!) + get(run[m]!);
+    for (let i = 1; i < m; i++) {
+      const w = a[i]! / b[i - 1]!;
+      b[i] = b[i]! - w;
+      r[i] = r[i]! - w * r[i - 1]!;
+    }
+    const c1: number[] = [];
+    c1[m - 1] = r[m - 1]! / b[m - 1]!;
+    for (let i = m - 2; i >= 0; i--) c1[i] = (r[i]! - c1[i + 1]!) / b[i]!;
+    const c2: number[] = [];
+    for (let i = 0; i < m - 1; i++) c2[i] = 2 * get(run[i + 1]!) - c1[i + 1]!;
+    c2[m - 1] = (get(run[m]!) + c1[m - 1]!) / 2;
+    return [c1, c2];
+  };
+  const [x1, x2] = bez((p) => p.x);
+  const [y1, y2] = bez((p) => p.y);
+  const lo = Math.min(...run.map((p) => p.y));
+  const hi = Math.max(...run.map((p) => p.y));
+  const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
+  let d = `M${f(run[0]!.x)} ${f(run[0]!.y)}`;
+  for (let i = 0; i < n - 1; i++)
+    d += `C${f(x1[i]!)} ${f(cy(y1[i]!))} ${f(x2[i]!)} ${f(cy(y2[i]!))} ${f(run[i + 1]!.x)} ${f(run[i + 1]!.y)}`;
+  return d;
+}
+
+/** Step path: hold before, after, or jump halfway. */
+export function stepPath(
+  run: readonly XY[],
+  mode: 'stepBefore' | 'stepAfter' | 'stepMiddle',
+): string {
+  let d = `M${f(run[0]!.x)} ${f(run[0]!.y)}`;
+  for (let i = 1; i < run.length; i++) {
+    const p = run[i - 1]!;
+    const q = run[i]!;
+    if (mode === 'stepAfter') d += `H${f(q.x)}V${f(q.y)}`;
+    else if (mode === 'stepBefore') d += `V${f(q.y)}H${f(q.x)}`;
+    else {
+      const mid = (p.x + q.x) / 2;
+      d += `H${f(mid)}V${f(q.y)}H${f(q.x)}`;
+    }
+  }
+  return d;
+}
+
+export function seriesPath(
+  runList: readonly XY[][],
+  curve: LineCurve,
+  options: { tension?: number; clamp?: boolean } = {},
+): string {
   return runList
     .map((r) =>
       r.length === 1
         ? `M${f(r[0]!.x)} ${f(r[0]!.y)}`
         : curve === 'monotoneX'
           ? monotonePath(r)
-          : linearPath(r),
+          : curve === 'cardinal'
+            ? cardinalPath(r, options.tension, options.clamp)
+            : curve === 'natural'
+              ? naturalPath(r, options.clamp)
+              : curve === 'stepBefore' ||
+                  curve === 'stepAfter' ||
+                  curve === 'stepMiddle'
+                ? stepPath(r, curve)
+                : linearPath(r),
     )
     .join('');
+}
+
+/**
+ * Cumulative tops per series. Stacks are keyed by `stack.id`; with `percent` every column sums to 100.
+ * A missing point counts as 0 in the stack; negatives either stack on their own baseline or together.
+ */
+/** SVG path text of a marker shape centred on x, y. */
+export function markerPath(
+  shape: string,
+  x: number,
+  y: number,
+  r: number,
+): string {
+  if (shape === 'square')
+    return `M${f(x - r)} ${f(y - r)}h${f(2 * r)}v${f(2 * r)}h${f(-2 * r)}z`;
+  if (shape === 'diamond')
+    return `M${f(x)} ${f(y - r * 1.3)}L${f(x + r * 1.3)} ${f(y)}L${f(x)} ${f(y + r * 1.3)}L${f(x - r * 1.3)} ${f(y)}z`;
+  return `M${f(x)} ${f(y - r * 1.2)}L${f(x + r * 1.1)} ${f(y + r * 0.9)}L${f(x - r * 1.1)} ${f(y + r * 0.9)}z`;
+}
+
+export function stackTops(
+  series: readonly ResolvedSeries[],
+  count: number,
+): Map<string, (number | null)[]> {
+  const out = new Map<string, (number | null)[]>();
+  const groups = new Map<string, ResolvedSeries[]>();
+  for (const s of series)
+    if (s.stack && s.visible) {
+      const list = groups.get(s.stack.id ?? 'stack') ?? [];
+      list.push(s);
+      groups.set(s.stack.id ?? 'stack', list);
+    }
+  for (const list of groups.values()) {
+    const percent = list[0]!.stack!.mode === 'percent';
+    const together = list[0]!.stack!.negatives === 'together';
+    const pos: number[] = Array.from({ length: count }, () => 0);
+    const neg: number[] = Array.from({ length: count }, () => 0);
+    const total = Array.from({ length: count }, (_, i) =>
+      list.reduce((a, s) => a + Math.abs(s.points[i]?.value ?? 0), 0),
+    );
+    for (const s of list) {
+      const tops = s.points.map((p, i) => {
+        const v = p?.value ?? 0;
+        const scaled = percent ? (total[i] ? (v / total[i]) * 100 : 0) : v;
+        if (together || scaled >= 0) return (pos[i] = pos[i]! + scaled);
+        return (neg[i] = neg[i]! + scaled);
+      });
+      out.set(
+        s.id,
+        tops.map((t, i) =>
+          s.points[i]?.value === null && s.missing === 'gap' ? null : t,
+        ),
+      );
+    }
+  }
+  return out;
 }
 
 // ---- labels -----------------------------------------------------------------
@@ -529,4 +802,46 @@ export function formatTick(
     text = `${labels.prefix ?? ''}${body}${labels.suffix ?? ''}`;
   }
   return text;
+}
+
+export interface GradientStop {
+  offset: number;
+  color: string;
+}
+
+/** Vertical user-space gradient stops (0 = plot top) for value based stroke colours; undefined when none apply. */
+export function valueStops(
+  stroke: LineStroke,
+  domain: { min: number; max: number },
+): GradientStop[] | undefined {
+  const off = (v: number): number =>
+    Math.min(1, Math.max(0, (domain.max - v) / (domain.max - domain.min)));
+  if (stroke.valueGradient?.length)
+    return [...stroke.valueGradient]
+      .sort((a, b) => b.value - a.value)
+      .map((s) => ({ offset: off(s.value), color: s.color }));
+  if (stroke.threshold) {
+    const o = off(stroke.threshold.value);
+    return [
+      { offset: 0, color: stroke.threshold.above },
+      { offset: o, color: stroke.threshold.above },
+      { offset: o, color: stroke.threshold.below },
+      { offset: 1, color: stroke.threshold.below },
+    ];
+  }
+  if (stroke.bands?.length) {
+    const out: (GradientStop & { at: number })[] = [];
+    stroke.bands.forEach((b, at) => {
+      const hi = off(b.to ?? domain.max);
+      const lo = off(b.from ?? domain.min);
+      out.push(
+        { offset: hi, color: b.color, at },
+        { offset: lo, color: b.color, at },
+      );
+    });
+    return out
+      .sort((x, y) => x.offset - y.offset || y.at - x.at)
+      .map(({ offset, color }) => ({ offset, color }));
+  }
+  return undefined;
 }

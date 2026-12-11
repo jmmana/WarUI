@@ -33,6 +33,7 @@ type NativeElement = HTMLElement & {
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
   dataOptions?: LineDataOptions | undefined;
+  y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
@@ -76,6 +77,9 @@ export const WarLineChart = defineComponent({
     },
     dataOptions: {
       type: null as unknown as PropType<LineDataOptions | undefined>,
+    },
+    y2Axis: {
+      type: null as unknown as PropType<WarLineChartYAxis | undefined>,
     },
     source: { type: null as unknown as PropType<unknown> },
     dataVersion: { type: null as unknown as PropType<unknown> },
@@ -131,6 +135,7 @@ export const WarLineChart = defineComponent({
         if (props.animation !== undefined) node.animation = props.animation;
         if (props.dataOptions !== undefined)
           node.dataOptions = props.dataOptions;
+        if (props.y2Axis !== undefined) node.y2Axis = props.y2Axis;
         if (props.source !== undefined) node.source = props.source;
         if (props.dataVersion !== undefined)
           node.dataVersion = props.dataVersion;
