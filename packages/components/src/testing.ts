@@ -14,6 +14,7 @@ export { warTabsTestUtils } from './components/tabs/testing.js';
 export { warMaskedInputTestUtils } from './components/masked-input/test-utils.js';
 export { warSearchBoxTestUtils } from './components/search-box/tooling.js';
 export { warInputGroupTestUtils } from './components/input-group/input-group-model.js';
+export { warCurrencyTestUtils } from './components/currency-input/currency-test-utils.js';
 export { warTestUtils as warNumericTestUtils } from './components/numeric-text-box/numeric-test-utils.js';
 export {
   advanceToastTimers,
