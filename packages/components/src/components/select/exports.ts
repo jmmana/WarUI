@@ -1,4 +1,19 @@
 export {
+  formatOptionLabel,
+  graphemeSafeRange,
+  selectGraphemes,
+  isolateSelectBidi,
+  loadSelectLocale,
+  selectLocaleChain,
+  selectMirrorsInRtl,
+  popupInlineAlign,
+  pseudoLocalizeSelect,
+  registerSelectLocale,
+  selectSearchDirection,
+  translateSelect,
+  type WarSelectLocalePack,
+} from './select-intl.js';
+export {
   auditBuiltInSchemes,
   auditSelectContrast,
   createSelectTheme,
