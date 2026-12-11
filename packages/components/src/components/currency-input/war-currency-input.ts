@@ -1,6 +1,13 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarNumericTextBox } from '../numeric-text-box/war-numeric-text-box.js';
+import { CalculatorError, evaluateExpression } from './calculator.js';
+import {
+  historicalCurrencies,
+  historicalDefinitions,
+  historicalRules,
+  type WarCurrencyInputHistory,
+} from './historical.js';
 import {
   addMoney,
   allocateMoney,
@@ -31,6 +38,10 @@ const codes = (list: string): string[] => list.split(/[\s,]+/).filter(Boolean);
  * @csspart currency - Currency selector.
  * @csspart presets - Quick amount buttons.
  * @csspart sign - Sign toggle button.
+ * @csspart calculator - Calculator popup.
+ * @csspart calculator-button - Button that opens the calculator.
+ * @csspart as-of - Names the year of the rules in use.
+ * @fires war-calculator-result - The calculator closed. Detail: `{ expression, result, applied }`.
  */
 export class WarCurrencyInput extends WarNumericTextBox {
   static override properties = {
@@ -57,6 +68,10 @@ export class WarCurrencyInput extends WarNumericTextBox {
     maxIntegerDigits: { type: Number, attribute: 'max-integer-digits' },
     liveFormat: { type: Boolean, attribute: 'live-format' },
     scrub: { type: Boolean },
+    asOf: { type: Number, attribute: 'as-of' },
+    historicalCurrencies: { attribute: false },
+    calculator: { type: Boolean },
+    calculatorHistory: { type: Boolean, attribute: 'calculator-history' },
   };
 
   static override styles = [
@@ -104,6 +119,19 @@ export class WarCurrencyInput extends WarNumericTextBox {
   declare liveFormat: boolean;
   /** Dragging the label sideways steps the amount. */
   declare scrub: boolean;
+  /** Year of the amount: former currencies use the rules they had then. */
+  declare asOf: number | undefined;
+  /** Own periods per currency code, added to the built-in history. */
+  declare historicalCurrencies: WarCurrencyInputHistory | undefined;
+  /** Shows a button that opens an exact calculator. */
+  declare calculator: boolean;
+  /** Keeps the last calculations in the calculator. */
+  declare calculatorHistory: boolean;
+  private calculatorOpen = false;
+  private calculatorText = '';
+  private calculatorLog: { expression: string; result: string }[] = [];
+  private calculatorProblem = '';
+  private autoDescription = false;
   private scrubFrom: number | null = null;
 
   private rejected = false;
@@ -112,6 +140,8 @@ export class WarCurrencyInput extends WarNumericTextBox {
   constructor() {
     super();
     this.format = 'currency';
+    this.calculator = false;
+    this.calculatorHistory = false;
     this.currency = 'USD';
     this.allowedCurrencies = '';
     this.favoriteCurrencies = '';
@@ -194,7 +224,7 @@ export class WarCurrencyInput extends WarNumericTextBox {
 
   /** Decimal places of the current currency. */
   get minorUnitDigits(): number {
-    return this.decimals ?? minorDigits(this.currency, this.customCurrencies);
+    return this.decimals ?? minorDigits(this.currency, this.rules);
   }
 
   /** The amount as an exact decimal string, or null when empty. */
@@ -289,9 +319,249 @@ export class WarCurrencyInput extends WarNumericTextBox {
         : undefined;
     this.currency = next;
     if (convert !== undefined)
-      this.setValue(
-        Number(convert.toFixed(minorDigits(next, this.customCurrencies))),
-      );
+      this.setValue(Number(convert.toFixed(minorDigits(next, this.rules))));
+  }
+
+  /** Custom definitions plus the historical rules of `asOf`. */
+  private get rules(): WarCurrencyInputDefinitions | undefined {
+    if (this.asOf === undefined) return this.customCurrencies;
+    const history = { ...historicalCurrencies, ...this.historicalCurrencies };
+    const historic = historicalDefinitions(
+      [this.currency, ...codes(this.allowedCurrencies)],
+      this.asOf,
+      history,
+    );
+    return Object.keys(historic).length
+      ? { ...historic, ...this.customCurrencies }
+      : this.customCurrencies;
+  }
+
+  /** Whether `asOf` falls outside the periods of the current currency. */
+  get historicalFallback(): boolean {
+    if (this.asOf === undefined) return false;
+    return (
+      historicalRules(this.currency, this.asOf, {
+        ...historicalCurrencies,
+        ...this.historicalCurrencies,
+      })?.fallback ?? false
+    );
+  }
+
+  /** Evaluates an expression exactly in the decimals of the currency. */
+  calculate(expression: string): string | null {
+    try {
+      const result = evaluateExpression(expression, this.minorUnitDigits);
+      this.calculatorProblem = '';
+      return result;
+    } catch (error) {
+      this.calculatorProblem =
+        error instanceof CalculatorError && error.reason === 'division'
+          ? 'Cannot divide by zero'
+          : 'Not a valid calculation';
+      return null;
+    }
+  }
+
+  openCalculator(): void {
+    this.calculatorText = this.getDecimal() ?? '';
+    this.calculatorProblem = '';
+    this.calculatorOpen = true;
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.renderRoot
+        .querySelector<HTMLInputElement>('[part~="calculator-input"]')
+        ?.focus(),
+    );
+  }
+
+  /** Closes the calculator; the field keeps its amount unless `apply`. */
+  closeCalculator(apply = false): void {
+    if (apply) this.applyCalculator();
+    else this.finishCalculator(false, null);
+  }
+
+  /** Puts the result of the expression into the field and closes. */
+  applyCalculator(): boolean {
+    const result = this.calculate(this.calculatorText);
+    if (result === null) {
+      this.requestUpdate();
+      return false;
+    }
+    this.setValue(Number(result));
+    if (this.calculatorHistory)
+      this.calculatorLog = [
+        { expression: this.calculatorText, result },
+        ...this.calculatorLog,
+      ].slice(0, 5);
+    this.finishCalculator(true, result);
+    return true;
+  }
+
+  private finishCalculator(applied: boolean, result: string | null): void {
+    const expression = this.calculatorText;
+    this.calculatorOpen = false;
+    this.dispatchEvent(
+      new CustomEvent('war-calculator-result', {
+        detail: { expression, result, applied },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.renderRoot
+        .querySelector<HTMLElement>('[part~="calculator-button"]')
+        ?.focus(),
+    );
+  }
+
+  private renderCalculator() {
+    if (!this.calculator) return nothing;
+    const label = `${this.label || 'Amount'}: calculator`;
+    const preview = this.calculatorOpen
+      ? this.calculate(this.calculatorText)
+      : null;
+    const keys = [
+      '7',
+      '8',
+      '9',
+      '÷',
+      '4',
+      '5',
+      '6',
+      '×',
+      '1',
+      '2',
+      '3',
+      '-',
+      '0',
+      '.',
+      '⌫',
+      '+',
+    ];
+    return html`<button
+        type="button"
+        part="calculator-button"
+        aria-haspopup="dialog"
+        aria-expanded=${this.calculatorOpen ? 'true' : 'false'}
+        aria-label=${label}
+        ?disabled=${this.disabled || this.readonly}
+        @click=${() =>
+          this.calculatorOpen ? this.closeCalculator() : this.openCalculator()}
+      >
+        ±×
+      </button>
+      ${
+        this.calculatorOpen
+          ? html`<div
+              part="calculator"
+              role="dialog"
+              aria-label=${label}
+              @keydown=${(event: KeyboardEvent) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  this.closeCalculator();
+                }
+              }}
+            >
+              <input
+                part="calculator-input"
+                inputmode="decimal"
+                aria-label="Expression"
+                aria-invalid=${this.calculatorProblem ? 'true' : 'false'}
+                .value=${this.calculatorText}
+                @input=${(event: Event) => {
+                  this.calculatorText = (
+                    event.target as HTMLInputElement
+                  ).value;
+                  this.calculate(this.calculatorText);
+                  this.requestUpdate();
+                }}
+                @keydown=${(event: KeyboardEvent) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    this.applyCalculator();
+                  }
+                }}
+              />
+              <output part="calculator-result" aria-live="polite">
+                ${
+                  this.calculatorProblem ||
+                  (preview === null ? '' : `= ${preview}`)
+                }
+              </output>
+              <span part="calculator-keys" role="group" aria-label="Keys">
+                ${keys.map(
+                  (key) =>
+                    html`<button
+                      type="button"
+                      @click=${() => {
+                        this.calculatorText =
+                          key === '⌫'
+                            ? this.calculatorText.slice(0, -1)
+                            : this.calculatorText + key;
+                        this.calculate(this.calculatorText);
+                        this.requestUpdate();
+                      }}
+                    >
+                      ${key}
+                    </button>`,
+                )}
+                <button
+                  type="button"
+                  @click=${() => {
+                    this.calculatorText = '';
+                    this.calculatorProblem = '';
+                    this.requestUpdate();
+                  }}
+                >
+                  C
+                </button>
+              </span>
+              ${
+                this.calculatorHistory && this.calculatorLog.length
+                  ? html`<ol part="calculator-history" aria-label="History">
+                      ${this.calculatorLog.map(
+                        (entry) =>
+                          html`<li>
+                            <button
+                              type="button"
+                              @click=${() => {
+                                this.calculatorText = entry.result;
+                                this.requestUpdate();
+                              }}
+                            >
+                              ${entry.expression} = ${entry.result}
+                            </button>
+                          </li>`,
+                      )}
+                    </ol>`
+                  : nothing
+              }
+              <button
+                type="button"
+                part="calculator-apply"
+                @click=${() => this.applyCalculator()}
+              >
+                Apply
+              </button>
+              <button type="button" @click=${() => this.closeCalculator()}>
+                Cancel
+              </button>
+            </div>`
+          : nothing
+      }`;
+  }
+
+  /** Names the year and the currency of the rules in use. */
+  asOfText(): string {
+    if (this.asOf === undefined) return '';
+    const rules = historicalRules(this.currency, this.asOf, {
+      ...historicalCurrencies,
+      ...this.historicalCurrencies,
+    });
+    const name = rules?.name ?? this.currency;
+    return `Amounts as of ${this.asOf}: ${name}${rules?.fallback ? ' (nearest known period)' : ''}`;
   }
 
   private allows(code: string): boolean {
@@ -312,7 +582,7 @@ export class WarCurrencyInput extends WarNumericTextBox {
           'CHF',
           'COP',
           'MXN',
-          ...Object.keys(this.customCurrencies ?? {}),
+          ...Object.keys(this.rules ?? {}),
         ];
     const first = codes(this.favoriteCurrencies).filter((c) => all.includes(c));
     return [...new Set([...first, ...all])];
@@ -320,7 +590,7 @@ export class WarCurrencyInput extends WarNumericTextBox {
 
   override parse(input: string): number | null {
     let text = input.trim();
-    const symbol = this.customCurrencies?.[this.currency]?.symbol;
+    const symbol = this.rules?.[this.currency]?.symbol;
     if (symbol) text = text.split(symbol).join('').trim();
     const negative = /^\(.*\)$/.test(text) || /\d\s*[-−]$/.test(text);
     if (negative) text = `-${text.replace(/[()]|[-−]\s*$/g, '')}`;
@@ -336,7 +606,7 @@ export class WarCurrencyInput extends WarNumericTextBox {
     if (value === 0 && this.zeroDisplay)
       return this.zeroDisplay === 'dash' ? '—' : '';
     if (this.formatter) return super.display(value);
-    const custom = this.customCurrencies?.[this.currency];
+    const custom = this.rules?.[this.currency];
     const digits = this.minorUnitDigits;
     const negative = value < 0;
     let text: string;
@@ -455,12 +725,29 @@ export class WarCurrencyInput extends WarNumericTextBox {
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('outOfRange') && this.outOfRange)
       this.clamp = this.outOfRange === 'clamp';
-    if (changed.has('currency') || changed.has('customCurrencies')) {
+    if (
+      changed.has('currency') ||
+      changed.has('customCurrencies') ||
+      changed.has('asOf') ||
+      changed.has('historicalCurrencies')
+    ) {
       if (changed.has('decimals') && this.decimals !== undefined)
         this.ownDecimals = true;
       // The base class rounds with `decimals`, so it follows the currency.
       if (!this.ownDecimals)
-        this.decimals = minorDigits(this.currency, this.customCurrencies);
+        this.decimals = minorDigits(this.currency, this.rules);
+    }
+    if (changed.has('asOf') || changed.has('currency')) {
+      if (
+        this.asOf !== undefined &&
+        (!this.description || this.autoDescription)
+      ) {
+        this.description = this.asOfText();
+        this.autoDescription = true;
+      } else if (this.asOf === undefined && this.autoDescription) {
+        this.description = '';
+        this.autoDescription = false;
+      }
     }
     super.willUpdate(changed);
   }
@@ -469,7 +756,11 @@ export class WarCurrencyInput extends WarNumericTextBox {
     const presets = codes(this.amountPresets).map(Number);
     const locked = this.disabled || this.readonly;
     return html`${super.render()}${
-      this.currencySelector || presets.length || this.signToggle
+      this.currencySelector ||
+      presets.length ||
+      this.signToggle ||
+      this.calculator ||
+      this.asOf !== undefined
         ? html`<div class="money">
             ${
               this.currencySelector
@@ -489,7 +780,7 @@ export class WarCurrencyInput extends WarNumericTextBox {
                           value=${code}
                           ?selected=${code === this.currency}
                         >
-                          ${code} ${this.customCurrencies?.[code]?.symbol ?? ''}
+                          ${code} ${this.rules?.[code]?.symbol ?? ''}
                         </option>`,
                     )}
                   </select>`
@@ -506,6 +797,12 @@ export class WarCurrencyInput extends WarNumericTextBox {
                   >
                     ±
                   </button>`
+                : nothing
+            }
+            ${this.renderCalculator()}
+            ${
+              this.asOf !== undefined
+                ? html`<span part="as-of" id="as-of">${this.asOfText()}</span>`
                 : nothing
             }
             ${
