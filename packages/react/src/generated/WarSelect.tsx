@@ -265,6 +265,7 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
   asyncValidators?: readonly WarSelectAsyncValidator[];
@@ -578,6 +579,7 @@ export interface WarSelectProps extends Omit<
   | 'paged'
   | 'restoreScroll'
   | 'instrument'
+  | 'restoreState'
   | 'asyncPolicy'
   | 'asyncDebounce'
   | 'asyncValidators'
@@ -957,6 +959,7 @@ export interface WarSelectProps extends Omit<
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
   asyncValidators?: readonly WarSelectAsyncValidator[];
@@ -1422,6 +1425,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       paged,
       restoreScroll,
       instrument,
+      restoreState,
       asyncPolicy,
       asyncDebounce,
       asyncValidators,
@@ -1845,6 +1849,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (paged !== undefined) node.paged = paged;
       if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
       if (instrument !== undefined) node.instrument = instrument;
+      if (restoreState !== undefined) node.restoreState = restoreState;
       if (asyncPolicy !== undefined) node.asyncPolicy = asyncPolicy;
       if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
       if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;

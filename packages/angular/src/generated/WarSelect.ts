@@ -267,6 +267,7 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
   asyncValidators?: readonly WarSelectAsyncValidator[];
@@ -722,6 +723,7 @@ export class WarSelect implements ControlValueAccessor {
   readonly paged = input<boolean>();
   readonly restoreScroll = input<boolean>();
   readonly instrument = input<boolean>();
+  readonly restoreState = input<boolean>();
   readonly asyncPolicy = input<'block' | 'allow'>();
   readonly asyncDebounce = input<number>();
   readonly asyncValidators = input<readonly WarSelectAsyncValidator[]>();
@@ -1439,6 +1441,8 @@ export class WarSelect implements ControlValueAccessor {
       if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
       const instrument = this.instrument();
       if (instrument !== undefined) control.instrument = instrument;
+      const restoreState = this.restoreState();
+      if (restoreState !== undefined) control.restoreState = restoreState;
       const asyncPolicy = this.asyncPolicy();
       if (asyncPolicy !== undefined) control.asyncPolicy = asyncPolicy;
       const asyncDebounce = this.asyncDebounce();

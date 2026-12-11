@@ -79,6 +79,7 @@ export abstract class SelectElement extends WarElement {
     paged: { type: Boolean, reflect: true },
     restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
     instrument: { type: Boolean },
+    restoreState: { type: Boolean, attribute: 'restore-state' },
     asyncPolicy: { type: String, attribute: 'async-policy' },
     asyncDebounce: { type: Number, attribute: 'async-debounce' },
     asyncValidators: { attribute: false },
@@ -287,6 +288,8 @@ export abstract class SelectElement extends WarElement {
   declare restoreScroll: boolean;
   /** Emits `war-perf` with local timings; nothing leaves the page. */
   declare instrument: boolean;
+  /** Restores the value on back navigation and session restore. */
+  declare restoreState: boolean;
   /** 'block' keeps the field invalid while checking; 'allow' does not. */
   declare asyncPolicy: 'block' | 'allow';
   /** Milliseconds to debounce async validators. */
@@ -560,6 +563,7 @@ export abstract class SelectElement extends WarElement {
       paged: false,
       restoreScroll: false,
       instrument: false,
+      restoreState: true,
       asyncPolicy: 'block',
       asyncDebounce: 300,
       asyncValidators: [],

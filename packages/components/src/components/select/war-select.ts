@@ -285,6 +285,7 @@ export class WarSelect extends SelectPersist {
   }
 
   formStateRestoreCallback(state: unknown): void {
+    if (!this.restoreState) return;
     this.value =
       this.items.find((item) => this.formText(item.value) === state)?.value ??
       state;

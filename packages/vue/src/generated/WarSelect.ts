@@ -262,6 +262,7 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
   asyncValidators?: readonly WarSelectAsyncValidator[];
@@ -829,6 +830,7 @@ export const WarSelect = defineComponent({
     paged: { type: Boolean, default: undefined },
     restoreScroll: { type: Boolean, default: undefined },
     instrument: { type: Boolean, default: undefined },
+    restoreState: { type: Boolean, default: undefined },
     asyncPolicy: { type: null as unknown as PropType<'block' | 'allow'> },
     asyncDebounce: Number,
     asyncValidators: {
@@ -1556,6 +1558,8 @@ export const WarSelect = defineComponent({
         if (props.restoreScroll !== undefined)
           node.restoreScroll = props.restoreScroll;
         if (props.instrument !== undefined) node.instrument = props.instrument;
+        if (props.restoreState !== undefined)
+          node.restoreState = props.restoreState;
         if (props.asyncPolicy !== undefined)
           node.asyncPolicy = props.asyncPolicy;
         if (props.asyncDebounce !== undefined)

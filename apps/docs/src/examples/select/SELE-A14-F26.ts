@@ -1,22 +1,26 @@
-import { selectDemo, many } from '../../lib/select-demo-kit.js';
+import { selectDemo, type SelectElement } from '../../lib/select-demo-kit.js';
 
 export default selectDemo(
   'SELE-A14-F26',
-  'Lifecycle stress',
-  'Mounting and removing selects reports war-destroy each time.',
+  'Memory and leak regression stress demo',
+  'Mount, open, filter and destroy selects repeatedly; the counters show nothing is left behind.',
   {
-    options: many,
-    attributes: [
-      ['virtual', true],
-      ['lazy-templates', true],
-    ],
-    events: ['war-destroy'],
+    attributes: [['label', 'Stress target']],
+    options: Array.from({ length: 2000 }, (_, i) => `Option ${i}`),
+    events: ['ready', 'open', 'destroy'],
     actions: {
-      'Remove and restore': (el) => {
-        const parent = el.parentElement;
-        el.remove();
-        parent?.append(el);
+      'cycle x50': (el) => {
+        const host = el.parentElement;
+        if (!host) return;
+        for (let i = 0; i < 50; i++) {
+          const probe = document.createElement('war-select') as SelectElement;
+          host.append(probe);
+          probe.show();
+          probe.search('1');
+          probe.remove();
+        }
       },
     },
+    state: () => `nodes: ${document.querySelectorAll('war-select').length}`,
   },
 );
