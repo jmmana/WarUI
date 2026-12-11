@@ -48,3 +48,9 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export { coarsen } from './heatmap-data.js';
+export type { TileLoader, TileRequest } from './heatmap-tiles.js';
+export type { WarHeatmapTileLoader } from './war-heatmap.js';
+export type { CrunchResult, CrunchTask } from './heatmap-crunch.js';
+export type { HeatmapModuleName } from './heatmap-modules.js';
+export type { HeatmapThemeDocument } from './heatmap-theme.js';
