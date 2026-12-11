@@ -124,12 +124,16 @@ export function publicTypeImport(element: ElementModel): string {
       if (new RegExp(`\\b${name}\\b`).test(source) && !componentTypes.includes(name))
         componentTypes.push(name);
   }
-  const diagramTypes =
+  // Option types declared by the diagram element itself ship from the components package.
+  const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
+  const allDiagramTypes =
     prefix === 'WarDiagram'
       ? [
           ...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? []),
         ].sort()
       : [];
+  const diagramTypes = allDiagramTypes.filter((n) => !diagramElementTypes.has(n));
+  componentTypes.push(...allDiagramTypes.filter((n) => diagramElementTypes.has(n)));
   // WarDockManager types are named WarDock*; layout types come from core as Dock*.
   const dockComponentTypes =
     prefix === 'WarDockManager'
