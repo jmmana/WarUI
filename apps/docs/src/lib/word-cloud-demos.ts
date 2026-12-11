@@ -954,6 +954,113 @@ const demos: Record<string, ChartDemo> = {
     props: select,
   },
 
+  'A05-F05': {
+    expected:
+      'Pastel word colours fail 4.5:1 on white. With enforceContrast they are darkened just enough, keeping their hue, and the ratio readout shows 4.5 or more.',
+    props: {
+      contrastBackground: 'rgb(255, 255, 255)',
+      colorFn: (word: { color?: string }) => word.color ?? '',
+      data: [
+        { text: 'primary', value: 90, color: '#93c5fd' },
+        { text: 'highlight', value: 70, color: '#fde047' },
+        { text: 'accent', value: 50, color: '#f9a8d4' },
+        { text: 'calm', value: 30, color: '#86efac' },
+      ],
+    },
+    setup: ({ element, button, panel }) => {
+      const out = panel('getContrastRatios()');
+      const show = () =>
+        void element.updateComplete.then(
+          () =>
+            (out.textContent = element
+              .getContrastRatios()
+              .map(
+                (item: { text: string; ratio: number }) =>
+                  `${item.text}: ${item.ratio}`,
+              )
+              .join('\n')),
+        );
+      button('enforceContrast off', () => {
+        element.enforceContrast = false;
+        show();
+      });
+      button('enforceContrast on', () => {
+        element.enforceContrast = true;
+        show();
+      });
+      show();
+    },
+  },
+  'A08-F07': {
+    expected:
+      'The first cloud takes its locale and theme from the provider; the second overrides the locale and keeps it.',
+    setup: ({ element, target, doc, button, panel }) => {
+      const provider = doc.createElement('war-ui-config');
+      provider.setAttribute('locale', 'es');
+      provider.setAttribute('theme', 'light');
+      target.append(provider);
+      provider.append(element);
+      const second = doc.createElement('war-word-cloud');
+      second.locale = 'en';
+      second.data = words;
+      provider.append(second);
+      const out = panel('Locale and theme');
+      const report = () =>
+        (out.textContent = `first: ${element.locale}/${element.theme}, second: ${second.locale}/${second.theme}`);
+      for (const locale of ['es', 'fr', 'de'])
+        button(`Provider locale: ${locale}`, () => {
+          provider.setAttribute('locale', locale);
+          void element.updateComplete.then(report);
+        });
+      button('Provider theme: dark', () => {
+        provider.setAttribute('theme', 'dark');
+        void element.updateComplete.then(report);
+      });
+      report();
+    },
+  },
+  'A09-F03': {
+    expected:
+      'wordAt finds the word under a point through a quadtree, without testing every word.',
+    props: {
+      data: Array.from({ length: 300 }, (_, i) => ({
+        text: `word${i}`,
+        value: 300 - i,
+      })),
+    },
+    setup: ({ element, button, panel }) => {
+      const out = panel('wordAt()');
+      button('Sweep 1,000 points', () => {
+        const items = element
+          .getLayoutItems()
+          .filter((item: { placed: boolean }) => item.placed);
+        const started = performance.now();
+        let hits = 0;
+        for (let i = 0; i < 1000; i++) {
+          const item = items[i % items.length]!;
+          if (element.wordAt(item.x, item.y)) hits++;
+        }
+        const micros = ((performance.now() - started) * 1000) / 1000;
+        out.textContent = `${hits} hits, ${micros.toFixed(1)} µs per lookup, ${items.length} words`;
+      });
+    },
+  },
+  'A09-F10': {
+    expected:
+      'The driver lists the words, selects one and confirms that no two words overlap.',
+    setup: ({ element, button, log }) => {
+      button('Run simulated suite', async () => {
+        const { createWordCloudDriver } = await import('@warlockcode/warui');
+        const driver = createWordCloudDriver(element);
+        const first = driver.getVisibleWords()[0] ?? '';
+        log(`getVisibleWords(): ${driver.getVisibleWords().length} words`);
+        await driver.selectWord(first);
+        log(`selectWord("${first}") -> ${driver.getSelectedWords().join()}`);
+        log(`hasOverlaps(): ${driver.hasOverlaps()}`);
+      });
+    },
+  },
+
   'A09-F04': {
     expected:
       'Two clouds with the same seed are identical; a different seed gives another picture.',
