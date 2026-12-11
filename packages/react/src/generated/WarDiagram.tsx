@@ -283,6 +283,8 @@ export interface WarDiagramProps extends Omit<
   | 'connectors'
   | 'layers'
   | 'onViewportChange'
+  | 'onLayoutStart'
+  | 'onLayoutCancel'
   | 'onSelectionChange'
   | 'onConnectorClick'
   | 'onConnectorHover'
@@ -436,6 +438,10 @@ export interface WarDiagramProps extends Omit<
       previous: DiagramViewportState;
       viewport: DiagramViewportState;
     }>,
+  ) => void;
+  onLayoutStart?: (event: CustomEvent<{ type: string; count: number }>) => void;
+  onLayoutCancel?: (
+    event: CustomEvent<{ type: string; count: number }>,
   ) => void;
   onSelectionChange?: (
     event: CustomEvent<{
@@ -619,6 +625,8 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       connectors,
       layers,
       onViewportChange,
+      onLayoutStart,
+      onLayoutCancel,
       onSelectionChange,
       onConnectorClick,
       onConnectorHover,
@@ -805,6 +813,14 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         );
       };
       node.addEventListener('war-viewport-change', handleonViewportChange);
+      const handleonLayoutStart = (event: Event) => {
+        onLayoutStart?.(event as CustomEvent<{ type: string; count: number }>);
+      };
+      node.addEventListener('war-layout-start', handleonLayoutStart);
+      const handleonLayoutCancel = (event: Event) => {
+        onLayoutCancel?.(event as CustomEvent<{ type: string; count: number }>);
+      };
+      node.addEventListener('war-layout-cancel', handleonLayoutCancel);
       const handleonSelectionChange = (event: Event) => {
         onSelectionChange?.(
           event as CustomEvent<{
@@ -903,6 +919,8 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       node.addEventListener('war-node-state-change', handleonNodeStateChange);
       return () => {
         node.removeEventListener('war-viewport-change', handleonViewportChange);
+        node.removeEventListener('war-layout-start', handleonLayoutStart);
+        node.removeEventListener('war-layout-cancel', handleonLayoutCancel);
         node.removeEventListener(
           'war-selection-change',
           handleonSelectionChange,

@@ -1110,6 +1110,380 @@ const demos: Record<string, ChartDemo> = {
     expected: 'getMetrics() reports cells, drawn cells and preparation time.',
     setup: show('Metrics', (e) => e.getMetrics()),
   },
+
+  'A01-F11': {
+    expected:
+      'Only tiles near the visible region are requested; failed tiles can be retried.',
+    props: {
+      data: [],
+      rows: Array.from({ length: 300 }, (_, i) => `R${i + 1}`),
+      columns: Array.from({ length: 40 }, (_, i) => `C${i + 1}`),
+      cellSize: 22,
+      height: 260,
+      tileSize: 8,
+      xAxis: 'none',
+      yAxis: 'none',
+      noAnimation: true,
+    },
+    controls: [
+      choice('latency', 'Latency (ms)', '150', ['0', '150', '800']),
+      choice('failure', 'Failure rate', '0', ['0', '0.3', '1']),
+    ],
+    from: (v) => ({
+      tileLoader: async (tile: {
+        row0: number;
+        row1: number;
+        column0: number;
+        column1: number;
+        signal: AbortSignal;
+      }) => {
+        await new Promise((done) => setTimeout(done, Number(v['latency'])));
+        if (tile.signal.aborted) throw new Error('cancelled');
+        if (Math.random() < Number(v['failure'])) throw new Error('offline');
+        return Array.from({ length: tile.row1 - tile.row0 + 1 }, (_, r) =>
+          Array.from(
+            { length: tile.column1 - tile.column0 + 1 },
+            (_, c) => ((r + tile.row0) * (c + tile.column0 + 1)) % 97,
+          ),
+        );
+      },
+    }),
+    setup(context) {
+      const { element, button, panel } = context;
+      const out = panel('Tiles');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          out.textContent = JSON.stringify(element.getTileStatus());
+        });
+      for (const name of ['war-tile-loaded', 'war-tile-failed'])
+        element.addEventListener(name, refresh);
+      button('Scroll down', () => {
+        element.scrollY += 1200;
+        refresh();
+      });
+      button('Retry failed tiles', () => {
+        element.retryTiles();
+        refresh();
+      });
+      refresh();
+    },
+  },
+  'A03-F12': {
+    expected:
+      'The picture and the cells stay the same when the backend switches between SVG and canvas.',
+    props: { ...big(30), height: 300, gap: 0, radius: 0, noAnimation: true },
+    controls: [
+      choice('renderer', 'Renderer', 'auto', ['auto', 'svg', 'canvas']),
+      choice('cells', 'Cell count', '900', ['100', '900', '2500']),
+    ],
+    from: (v) => ({
+      renderer: v['renderer'],
+      autoThreshold: 500,
+      ...big(Math.round(Math.sqrt(Number(v['cells'])))),
+    }),
+    setup: show(
+      'Backend',
+      (e) => `${e.getRenderer()}, ${q(e, '.mark').length} focusable cells`,
+    ),
+  },
+  'A08-F12': {
+    expected:
+      'Export gives a JSON theme; pasting it applies it; a broken or future version is rejected and announced.',
+    props: { palette: 'heat', reverse: true },
+    setup({ element, doc, target, button, panel }) {
+      const box = doc.createElement('textarea');
+      box.setAttribute('aria-label', 'Theme JSON');
+      box.rows = 6;
+      box.style.inlineSize = '100%';
+      target.append(box);
+      const out = panel('Result');
+      button('Export theme', () => {
+        box.value = element.exportTheme();
+        out.textContent = `exported, version ${element.themeVersion}`;
+      });
+      button('Import theme', () => {
+        const result = element.importTheme(box.value);
+        out.textContent = result.ok ? 'applied' : `rejected: ${result.error}`;
+      });
+      button('Use a cool theme', () => {
+        box.value = JSON.stringify({
+          version: 1,
+          options: { palette: 'cool', reverse: false },
+          tokens: {},
+        });
+      });
+      button('Use a future version', () => {
+        box.value = JSON.stringify({ version: 99 });
+      });
+    },
+  },
+  'A09-F08': {
+    expected:
+      'Months and years re-lay out in the chosen calendar; the data keeps its absolute dates.',
+    props: { ...time, variant: 'month' },
+    controls: [
+      choice('calendar', 'Calendar system', 'gregory', [
+        'gregory',
+        'islamic',
+        'persian',
+        'buddhist',
+        'japanese',
+      ]),
+    ],
+    from: (v) => ({ calendarSystem: v['calendar'] }),
+    setup: show(
+      'Rows (years and eras)',
+      (e) => e.getGrid().rows.join(' | ') || 'none',
+    ),
+  },
+  'A10-F02': {
+    expected:
+      'Props flow in, events flow out: the state panel follows the selection and a state change selects in the grid.',
+    props: select,
+    setup({ element, button, panel }) {
+      const out = panel('state.selected');
+      let state: string[] = [];
+      const paint = () => (out.textContent = JSON.stringify(state));
+      element.addEventListener('war-selection-change', () => {
+        state = [...element.selected];
+        paint();
+      });
+      button('setState(["West · Dec"])', () => {
+        state = ['West · Dec'];
+        element.selected = state;
+        paint();
+      });
+      paint();
+    },
+    code: "element.addEventListener('war-selection-change', (e) => setSelected(e.detail.selected));",
+  },
+  'A10-F03': {
+    expected:
+      'Outputs and inputs bind like an Angular component: the output counter counts selection changes.',
+    props: select,
+    setup({ element, button, panel }) {
+      const out = panel('(selectionChange) calls');
+      let calls = 0;
+      element.addEventListener('war-selection-change', () => {
+        calls += 1;
+        out.textContent = String(calls);
+      });
+      button(
+        '[selected] = ["East · Jan"]',
+        () => (element.selected = ['East · Jan']),
+      );
+      out.textContent = '0';
+    },
+    code: "element.addEventListener('war-selection-change', (e) => this.selectionChange.emit(e.detail));",
+  },
+  'A10-F04': {
+    expected:
+      'v-model style binding: setting the same value again does not fire an update, so there is no loop.',
+    props: select,
+    setup({ element, button, panel }) {
+      const out = panel('update:modelValue events');
+      let events = 0;
+      element.addEventListener('war-selection-change', () => {
+        events += 1;
+        out.textContent = String(events);
+      });
+      button('model = ["West · Dec"] twice', () => {
+        element.selected = ['West · Dec'];
+        element.selected = ['West · Dec'];
+      });
+      out.textContent = '0';
+    },
+    code: 'watch(model, (value) => (element.selected = value));',
+  },
+  'A10-F05': {
+    expected:
+      'Parameters bind from a C# model and callbacks return without manual interop.',
+    props: select,
+    setup({ element, button, panel }) {
+      const out = panel('Model.Selected');
+      element.addEventListener('war-selection-change', () => {
+        out.textContent = element.selected.join(', ') || '(none)';
+      });
+      button(
+        '@bind-Selected = "North · Jan"',
+        () => (element.selected = ['North · Jan']),
+      );
+      out.textContent = '(none)';
+    },
+    code: "element.addEventListener('war-selection-change', () => dotNetRef.invokeMethodAsync('OnSelect', element.selected));",
+  },
+  'A10-F07': {
+    expected:
+      'Each DOM event has the same detail in every framework; the log shows the names used in each one.',
+    props: select,
+    setup({ element, button, log }) {
+      const names: Record<string, string[]> = {
+        'war-selection-change': [
+          'onSelectionChange',
+          '(selectionChange)',
+          '@selection-change',
+          'OnSelectionChange',
+        ],
+        'war-item-click': [
+          'onItemClick',
+          '(itemClick)',
+          '@item-click',
+          'OnItemClick',
+        ],
+      };
+      for (const [event, mapped] of Object.entries(names))
+        element.addEventListener(event, () =>
+          log(
+            `${event} -> React ${mapped[0]}, Angular ${mapped[1]}, Vue ${mapped[2]}, Blazor ${mapped[3]}`,
+          ),
+        );
+      button('Select a cell', () => (element.selected = ['West · Dec']));
+    },
+  },
+  'A10-F09': {
+    expected:
+      'The static table is valid without scripts and the same data becomes the interactive grid after hydration.',
+    setup({ element, doc, target, button, panel }) {
+      const holder = doc.createElement('div');
+      target.append(holder);
+      const out = panel('Layout');
+      holder.innerHTML = element.staticFallback();
+      const before = holder.getBoundingClientRect().height;
+      out.textContent = `static table, height ${before.toFixed(0)} px, cells ${holder.querySelectorAll('td').length}`;
+      button('Hydrate', () => {
+        const cells = holder.querySelectorAll('td').length;
+        holder.replaceChildren(element);
+        out.textContent = `hydrated; the table had ${cells} cells and the grid has ${q(element, '.mark').length}`;
+      });
+    },
+  },
+  'A10-F10': {
+    expected:
+      'A tooltip template and a cell renderer receive the same context in every wrapper; removing them restores the defaults.',
+    props: { showValues: true },
+    controls: [check('template', 'Custom tooltip', true)],
+    from: (v) => ({
+      tooltipTemplate: v['template']
+        ? (c: { row: string; column: string; value: number | null }) =>
+            `${c.row} in ${c.column}: ${c.value ?? 'n/a'} units`
+        : undefined,
+    }),
+    setup({ element, button }) {
+      button('Show the first tooltip', () => {
+        const key = q(element, '.mark')[0]?.dataset['key'];
+        if (key) element.showTooltip(key, true);
+      });
+    },
+  },
+  'A10-F12': {
+    expected:
+      'Importing the component module registers only the heatmap; optional features stay out until they are used.',
+    setup({ element, button, panel }) {
+      const out = panel('Imports');
+      const paint = () =>
+        (out.textContent = `import '@warlockcode/warui/components/heatmap/war-heatmap' (sideEffects list in package.json)\noptional modules loaded: ${JSON.stringify(element.getLoadedModules())}`);
+      button('Use the worker module', async () => {
+        await element.loadModule('crunch');
+        paint();
+      });
+      paint();
+    },
+  },
+  'A11-F04': {
+    expected:
+      'A heavy binning job runs off the main thread; progress advances and the job can be cancelled.',
+    props: { ...big(1), height: 260 },
+    controls: [
+      choice('size', 'Job size', '400000', ['100000', '400000', '1000000']),
+      check('worker', 'Use a worker', true),
+    ],
+    from: (v) => ({ worker: Boolean(v['worker']) }),
+    setup({ element, values, button, panel }) {
+      const out = panel('Job');
+      element.addEventListener('war-progress', (event: Event) => {
+        const { fraction } = (event as CustomEvent<{ fraction: number }>)
+          .detail;
+        out.textContent = `progress ${(fraction * 100).toFixed(0)} %`;
+      });
+      button('Run the job', async () => {
+        const n = Number(values['size']);
+        const xs = Array.from({ length: n }, (_, i) => i % 997);
+        const ys = Array.from(
+          { length: n },
+          (_, i) => Math.floor(i / 311) % 997,
+        );
+        const start = performance.now();
+        try {
+          const result = await element.runJob({
+            xs,
+            ys,
+            binsX: 24,
+            binsY: 12,
+            combine: 'count',
+          });
+          out.textContent = `done in ${(performance.now() - start).toFixed(0)} ms, ${result.inWorker ? 'worker' : 'main thread'}`;
+        } catch {
+          out.textContent = 'cancelled';
+        }
+      });
+      button('Cancel', () => element.cancelJob());
+    },
+  },
+  'A11-F06': {
+    expected:
+      'A coarse picture appears at once and sharpens in steps; new input restarts the refinement.',
+    props: { ...big(32), height: 300, gap: 0, radius: 0, noAnimation: true },
+    controls: [
+      choice('steps', 'Steps', '3', ['1', '2', '3', '4']),
+      choice('delay', 'Delay (ms)', '400', ['150', '400', '800']),
+    ],
+    from: (v) => ({
+      refinementSteps: Number(v['steps']),
+      refineDelay: Number(v['delay']),
+    }),
+    setup({ element, button, panel }) {
+      const out = panel('Rows drawn');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          out.textContent = `${element.getGrid().rows.length} rows`;
+        });
+      element.addEventListener('war-refined', refresh);
+      const timer = setInterval(refresh, 150);
+      element.addEventListener('war-selection-change', refresh);
+      button('Change the data', () => {
+        element.data = element.data.map((row: number[]) =>
+          row.map((v) => v + 1),
+        );
+        refresh();
+      });
+      void timer;
+      refresh();
+    },
+  },
+  'A11-F12': {
+    expected:
+      'A module loads on first use and later calls reuse it; a failed load is reported and can be retried.',
+    setup({ element, button, panel, log }) {
+      const out = panel('Modules');
+      const paint = () =>
+        (out.textContent = JSON.stringify(element.getLoadedModules()));
+      for (const name of ['war-module-loaded', 'war-module-failed'])
+        element.addEventListener(name, (event: Event) => {
+          log(`${name} ${JSON.stringify((event as CustomEvent).detail)}`);
+          paint();
+        });
+      button(
+        'Load worker module',
+        () => void element.loadModule('crunch').catch(() => {}),
+      );
+      button(
+        'Load tiles module',
+        () => void element.loadModule('tiles').catch(() => {}),
+      );
+      button('Preload both', () => element.preload('crunch', 'tiles'));
+      paint();
+    },
+  },
 };
 
 /** Features shown by the examples every chart shares, by their shared id. */
@@ -1131,6 +1505,7 @@ const shared: Record<string, string> = {
   'A09-F09': 'A09-F06',
   'A09-F12': 'A09-F11',
   'A10-F01': 'A10-F01',
+  'A10-F06': 'A10-F08',
   'A10-F08': 'A10-F06',
   'A11-F01': 'A11-F01',
   'A11-F05': 'A11-F04',
