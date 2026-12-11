@@ -125,6 +125,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? PreviewOnFocus { get; set; }
     [Parameter] public JsonElement? MinDuration { get; set; }
     [Parameter] public JsonElement? MaxDuration { get; set; }
+    [Parameter] public string? NavigationPlacement { get; set; }
     [Parameter] public string? WeekSelectionPolicy { get; set; }
     [Parameter] public string? FiscalCalendarType { get; set; }
     [Parameter] public double? FiscalYearEndMonth { get; set; }
@@ -497,6 +498,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["week-number-header-label"] = WeekNumberHeaderLabel,
         ["select-week-on-week-number-click"] = SelectWeekOnWeekNumberClick,
         ["preview-on-focus"] = PreviewOnFocus,
+        ["navigation-placement"] = NavigationPlacement,
         ["week-selection-policy"] = WeekSelectionPolicy,
         ["fiscal-calendar-type"] = FiscalCalendarType,
         ["fiscal-year-end-month"] = FiscalYearEndMonth,
@@ -744,6 +746,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["previewOnFocus"] = PreviewOnFocus,
             ["minDuration"] = MinDuration,
             ["maxDuration"] = MaxDuration,
+            ["navigationPlacement"] = NavigationPlacement,
             ["weekSelectionPolicy"] = WeekSelectionPolicy,
             ["fiscalCalendarType"] = FiscalCalendarType,
             ["fiscalYearEndMonth"] = FiscalYearEndMonth,

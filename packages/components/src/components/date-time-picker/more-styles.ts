@@ -21,6 +21,19 @@ export const extraPickerStyles = css`
     text-align: center;
     font-weight: 600;
   }
+  .month-title[data-nav] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--war-dp-header-gap, var(--war-space-xs));
+  }
+  .month-title[data-nav] > span {
+    flex: 1;
+    text-align: center;
+  }
+  .month-title [data-spacer] {
+    inline-size: 1.5em;
+  }
   .ends {
     display: flex;
     flex-wrap: wrap;

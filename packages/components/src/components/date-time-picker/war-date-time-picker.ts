@@ -460,6 +460,7 @@ export class WarDateTimePicker extends WarElement {
     weekNumberFn: { attribute: false },
     minDuration: { type: Number, attribute: 'min-duration' },
     maxDuration: { type: Number, attribute: 'max-duration' },
+    navigationPlacement: { attribute: 'navigation-placement' },
     weekSelectionPolicy: { attribute: 'week-selection-policy' },
     previewOnFocus: { type: Boolean, attribute: 'preview-on-focus' },
     fiscalCalendarType: { attribute: 'fiscal-calendar-type' },
@@ -1231,6 +1232,7 @@ export class WarDateTimePicker extends WarElement {
   declare previewOnFocus: boolean;
   declare minDuration: number | undefined;
   declare maxDuration: number | undefined;
+  declare navigationPlacement: 'toolbar' | 'outer' | 'each';
   declare weekSelectionPolicy: 'clamp' | 'reject' | 'include';
   declare fiscalCalendarType: 'standard' | '52-53';
   declare fiscalYearEndMonth: number;
@@ -1726,6 +1728,7 @@ export class WarDateTimePicker extends WarElement {
     this.fixedWeeks = true;
     this.selectWeekOnWeekNumberClick = false;
     this.weekSelectionPolicy = 'include';
+    this.navigationPlacement = 'toolbar';
     this.previewOnFocus = true;
     this.fiscalCalendarType = 'standard';
     this.fiscalYearEndMonth = 1;
@@ -6901,6 +6904,40 @@ export class WarDateTimePicker extends WarElement {
     return this.leftMonth as number;
   }
 
+  private get panelNav(): boolean {
+    return (
+      this.view === 'day' &&
+      this.panelCount > 1 &&
+      (this.navigationPlacement === 'outer' ||
+        this.navigationPlacement === 'each')
+    );
+  }
+
+  /** Panel title, with its own arrows for the `outer` and `each` placements. */
+  private renderPanelTitle(month: number, index: number, count: number) {
+    const title = this.headerText(month);
+    if (!this.panelNav) return html`<div class="month-title">${title}</div>`;
+    const each = this.navigationPlacement === 'each';
+    const arrow = (dir: 'previous' | 'next') =>
+      html`<button
+        type="button"
+        part=${`${dir}-panel`}
+        data-panel-nav=${dir}
+        aria-label=${dir === 'previous' ? (this.prevLabel ?? 'Previous month') : (this.nextLabel ?? 'Next month')}
+        @click=${() => {
+          this.navigate(dir);
+        }}
+      >
+        ${dir === 'previous' ? '‹' : '›'}
+      </button>`;
+    const spacer = html`<span data-spacer aria-hidden="true"></span>`;
+    return html`<div class="month-title" data-nav>
+      ${each || index === 0 ? arrow('previous') : spacer}
+      <span>${title}</span>
+      ${each || index === count - 1 ? arrow('next') : spacer}
+    </div>`;
+  }
+
   private renderMonths() {
     const count = this.panelCount;
     if (count === 1) return this.renderDays(this.cursor, false);
@@ -6922,7 +6959,7 @@ export class WarDateTimePicker extends WarElement {
         const month = Date.UTC(p.year, p.month - 1 + i, 1);
         const first = i === 0 ? left : month;
         return html`<div class="month" part="month">
-          <div class="month-title">${this.headerText(first)}</div>
+          ${this.renderPanelTitle(first, i, count)}
           ${this.renderDays(first, true)}
         </div>`;
       })}
@@ -7233,6 +7270,7 @@ export class WarDateTimePicker extends WarElement {
           <button
             type="button"
             part="previous"
+            ?hidden=${this.panelNav}
             aria-label=${this.prevLabel ?? this.ariaLabels?.previous ?? this.ui('previous', `Previous ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
             @click=${() => {
               this.navigate('previous');
@@ -7267,6 +7305,7 @@ export class WarDateTimePicker extends WarElement {
           <button
             type="button"
             part="next"
+            ?hidden=${this.panelNav}
             aria-label=${this.nextLabel ?? this.ariaLabels?.next ?? this.ui('next', `Next ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
             @click=${() => {
               this.navigate('next');

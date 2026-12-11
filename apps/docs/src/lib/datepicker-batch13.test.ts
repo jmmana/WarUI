@@ -241,3 +241,16 @@ test('A11-F25 week settings across panels', async () => {
   expect(c.range()).toBe('2024-03-25..2024-04-10');
   expect(c.all('[data-range]').length).toBeGreaterThan(10);
 });
+
+test('A04-F20 navigation placement', async () => {
+  const c = await open('DATE-A04-F20');
+  const arrows = () => c.all('[data-panel-nav]').map((b) => b.dataset.panelNav);
+  expect(arrows()).toEqual(['previous', 'next']);
+  const before = c.text('[part=title]');
+  await c.tap('[data-panel-nav=next]');
+  expect(c.text('[part=title]')).not.toBe(before);
+  await c.button('each');
+  expect(arrows()).toHaveLength(6);
+  await c.button('toolbar');
+  expect(arrows()).toHaveLength(0);
+});

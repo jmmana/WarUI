@@ -168,4 +168,16 @@ export const batch13Demos: Record<string, Feature> = {
       h.el.setRange('2024-03-25', '2024-04-10');
     },
   },
+  'DATE-A04-F20': {
+    title: 'Navigation placement in multi-panel layouts',
+    behaviour:
+      'navigationPlacement picks where the arrows go with several months: toolbar keeps the shared header, outer puts one Previous on the first panel and one Next on the last, each puts arrows on every panel. All panels move together.',
+    props: { ...base, numberOfMonths: 3, navigationPlacement: 'outer' },
+    setup: (h) => {
+      for (const p of ['toolbar', 'outer', 'each'])
+        h.button(p, () => {
+          h.el.navigationPlacement = p;
+        });
+    },
+  },
 };

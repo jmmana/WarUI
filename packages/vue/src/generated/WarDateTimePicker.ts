@@ -174,6 +174,7 @@ type NativeElement = HTMLElement & {
   previewOnFocus?: boolean;
   minDuration?: number | undefined;
   maxDuration?: number | undefined;
+  navigationPlacement?: 'toolbar' | 'outer' | 'each';
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -760,6 +761,9 @@ export const WarDateTimePicker = defineComponent({
     previewOnFocus: { type: Boolean, default: undefined },
     minDuration: { type: null as unknown as PropType<number | undefined> },
     maxDuration: { type: null as unknown as PropType<number | undefined> },
+    navigationPlacement: {
+      type: null as unknown as PropType<'toolbar' | 'outer' | 'each'>,
+    },
     weekSelectionPolicy: {
       type: null as unknown as PropType<'clamp' | 'reject' | 'include'>,
     },
@@ -1697,6 +1701,8 @@ export const WarDateTimePicker = defineComponent({
           node.minDuration = props.minDuration;
         if (props.maxDuration !== undefined)
           node.maxDuration = props.maxDuration;
+        if (props.navigationPlacement !== undefined)
+          node.navigationPlacement = props.navigationPlacement;
         if (props.weekSelectionPolicy !== undefined)
           node.weekSelectionPolicy = props.weekSelectionPolicy;
         if (props.fiscalCalendarType !== undefined)

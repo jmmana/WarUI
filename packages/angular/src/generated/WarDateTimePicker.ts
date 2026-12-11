@@ -179,6 +179,7 @@ type NativeElement = HTMLElement & {
   previewOnFocus?: boolean;
   minDuration?: number | undefined;
   maxDuration?: number | undefined;
+  navigationPlacement?: 'toolbar' | 'outer' | 'each';
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -701,6 +702,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly previewOnFocus = input<boolean>();
   readonly minDuration = input<number | undefined>();
   readonly maxDuration = input<number | undefined>();
+  readonly navigationPlacement = input<'toolbar' | 'outer' | 'each'>();
   readonly weekSelectionPolicy = input<'clamp' | 'reject' | 'include'>();
   readonly fiscalCalendarType = input<'standard' | '52-53'>();
   readonly fiscalYearEndMonth = input<number>();
@@ -1373,6 +1375,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (minDuration !== undefined) control.minDuration = minDuration;
       const maxDuration = this.maxDuration();
       if (maxDuration !== undefined) control.maxDuration = maxDuration;
+      const navigationPlacement = this.navigationPlacement();
+      if (navigationPlacement !== undefined)
+        control.navigationPlacement = navigationPlacement;
       const weekSelectionPolicy = this.weekSelectionPolicy();
       if (weekSelectionPolicy !== undefined)
         control.weekSelectionPolicy = weekSelectionPolicy;

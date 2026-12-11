@@ -177,6 +177,7 @@ type NativeElement = HTMLElement & {
   previewOnFocus?: boolean;
   minDuration?: number | undefined;
   maxDuration?: number | undefined;
+  navigationPlacement?: 'toolbar' | 'outer' | 'each';
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -604,6 +605,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'previewOnFocus'
   | 'minDuration'
   | 'maxDuration'
+  | 'navigationPlacement'
   | 'weekSelectionPolicy'
   | 'fiscalCalendarType'
   | 'fiscalYearEndMonth'
@@ -1037,6 +1039,7 @@ export interface WarDateTimePickerProps extends Omit<
   previewOnFocus?: boolean;
   minDuration?: number | undefined;
   maxDuration?: number | undefined;
+  navigationPlacement?: 'toolbar' | 'outer' | 'each';
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -1529,6 +1532,7 @@ export const WarDateTimePicker = forwardRef<
     previewOnFocus,
     minDuration,
     maxDuration,
+    navigationPlacement,
     weekSelectionPolicy,
     fiscalCalendarType,
     fiscalYearEndMonth,
@@ -1960,6 +1964,8 @@ export const WarDateTimePicker = forwardRef<
     if (previewOnFocus !== undefined) node.previewOnFocus = previewOnFocus;
     if (minDuration !== undefined) node.minDuration = minDuration;
     if (maxDuration !== undefined) node.maxDuration = maxDuration;
+    if (navigationPlacement !== undefined)
+      node.navigationPlacement = navigationPlacement;
     if (weekSelectionPolicy !== undefined)
       node.weekSelectionPolicy = weekSelectionPolicy;
     if (fiscalCalendarType !== undefined)
