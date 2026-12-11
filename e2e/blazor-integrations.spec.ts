@@ -83,7 +83,9 @@ for (const [host, url] of Object.entries(hosts)) {
         await expect(model(page, name)).toHaveText('open');
         if (name === 'Tour') {
           await expect(page.getByText('Rendered by Blazor')).toBeVisible();
-          await page.getByRole('button', { name: 'Close', exact: true }).click();
+          await page
+            .getByRole('button', { name: 'Close', exact: true })
+            .click();
         } else await page.keyboard.press('Escape');
         await expect(model(page, name)).toHaveText('closed');
       }
