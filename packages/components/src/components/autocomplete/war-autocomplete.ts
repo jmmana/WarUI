@@ -22,6 +22,7 @@ import {
   GroupModel,
   VirtualAxis,
   type GroupHeaderRow,
+  type GroupModelConfig,
   type GroupRow,
   ValueModel,
   type OptionItem,
@@ -163,6 +164,21 @@ export class WarAutocomplete extends WarElement {
     escapeBehavior: { attribute: 'escape-behavior' },
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
+    groupOrder: { attribute: false },
+    groupItemSort: { attribute: false },
+    groupLabel: { attribute: false },
+    fallbackGroupLabel: { attribute: 'fallback-group-label' },
+    hideFallbackGroup: { type: Boolean, attribute: 'hide-fallback-group' },
+    knownGroups: { attribute: false },
+    emptyGroupMode: { attribute: 'empty-group-mode' },
+    collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
+    collapsedGroups: { attribute: false },
+    persistGroupState: { type: Boolean, attribute: 'persist-group-state' },
+    stateKey: { attribute: 'state-key' },
+    expandOnMatch: { type: Boolean, attribute: 'expand-on-match' },
+    groupLimit: { type: Number, attribute: 'group-limit' },
+    showGroupCount: { type: Boolean, attribute: 'show-group-count' },
+    showMoreText: { attribute: 'show-more-text' },
     optionTemplate: { attribute: false },
     optionTemplates: { attribute: false },
     templateKeyField: { attribute: 'template-key-field' },
@@ -538,6 +554,29 @@ export class WarAutocomplete extends WarElement {
   /** Item field with the avatar image URL; initials show when it is empty or fails. */
   declare avatarField: string | undefined;
   declare avatarShape: 'circle' | 'square';
+  /** Explicit group key order, or a comparator; unlisted groups follow. */
+  declare groupOrder:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  /** Sort inside each group. */
+  declare groupItemSort:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  declare groupLabel: ((key: string) => string) | undefined;
+  declare fallbackGroupLabel: string;
+  declare hideFallbackGroup: boolean;
+  /** Groups that always get a header, even without matches (see `emptyGroupMode`). */
+  declare knownGroups: readonly string[] | undefined;
+  declare emptyGroupMode: 'hide' | 'show';
+  declare collapsibleGroups: boolean;
+  /** Group keys collapsed at start: an array, or `'all'`. */
+  declare collapsedGroups: readonly string[] | 'all' | undefined;
+  /** Keep the collapse state in localStorage under `stateKey`. */
+  declare persistGroupState: boolean;
+  declare stateKey: string;
+  declare expandOnMatch: boolean;
+  /** Options per group before a "Show more" row. */
+  declare groupLimit: number | undefined;
+  declare showGroupCount: boolean;
+  declare showMoreText: string;
   /** A data adapter (REST, OData, GraphQL or custom); used when there is no `dataSource`. */
   declare adapter: DataAdapter<unknown> | undefined;
   /** Request/response hooks wrapped around `adapter`. */
@@ -715,6 +754,15 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.localRefinement = false;
+    this.fallbackGroupLabel = 'Other';
+    this.hideFallbackGroup = false;
+    this.emptyGroupMode = 'hide';
+    this.collapsibleGroups = false;
+    this.persistGroupState = false;
+    this.stateKey = 'war-autocomplete-groups';
+    this.expandOnMatch = true;
+    this.showGroupCount = false;
+    this.showMoreText = 'Show more';
     this.stickyGroupHeaders = false;
     this.selectedIndicator = false;
     this.avatarShape = 'circle';
@@ -1480,10 +1528,84 @@ export class WarAutocomplete extends WarElement {
       this.groupRows = undefined;
       return flat;
     }
-    this.groupModel ??= new GroupModel<unknown>({ groupBy: this.groupBy });
-    this.groupModel.update({ groupBy: this.groupBy, fallbackGroup: 'Other' });
+    this.groupModel ??= new GroupModel<unknown>({
+      ...this.groupConfig(),
+      ...(this.persistGroupState ? { storage: this.groupStorage() } : {}),
+      ...(this.collapsedGroups
+        ? {
+            initialCollapsed:
+              this.collapsedGroups === 'all' ? 'all' : this.collapsedGroups,
+          }
+        : {}),
+    });
+    this.groupModel.update(this.groupConfig());
     this.groupRows = this.groupModel.setItems(flat, query);
     return this.groupModel.options;
+  }
+
+  private groupConfig(): GroupModelConfig<unknown> {
+    return {
+      groupBy: this.groupBy as NonNullable<WarAutocomplete['groupBy']>,
+      fallbackGroup: this.hideFallbackGroup ? false : this.fallbackGroupLabel,
+      collapsible: this.collapsibleGroups,
+      autoExpandOnMatch: this.expandOnMatch,
+      showEmptyGroups: this.emptyGroupMode === 'show',
+      ...(this.groupOrder ? { groupOrder: this.groupOrder } : {}),
+      ...(this.groupItemSort ? { sortWithin: this.groupItemSort } : {}),
+      ...(this.groupLabel ? { groupLabel: this.groupLabel } : {}),
+      ...(this.knownGroups ? { knownGroups: this.knownGroups } : {}),
+      ...(this.groupLimit ? { maxPerGroup: this.groupLimit } : {}),
+    };
+  }
+
+  private groupStorage(): import('@warlockcode/warui-core').CollapseStorage {
+    return {
+      load: () => {
+        try {
+          const raw = localStorage.getItem(this.stateKey);
+          return raw ? (JSON.parse(raw) as string[]) : undefined;
+        } catch {
+          return undefined;
+        }
+      },
+      save: (keys) => {
+        try {
+          localStorage.setItem(this.stateKey, JSON.stringify(keys));
+        } catch {
+          /* storage unavailable */
+        }
+      },
+    };
+  }
+
+  /** Collapses a group (needs `collapsible-groups`). */
+  collapseGroup(key: string): void {
+    this.groupModel?.collapse(key);
+    this.emit('group-toggle', { key, collapsed: true });
+    this.requestUpdate();
+  }
+
+  expandGroup(key: string): void {
+    this.groupModel?.expand(key);
+    this.emit('group-toggle', { key, collapsed: false });
+    this.requestUpdate();
+  }
+
+  toggleGroup(key: string): void {
+    if (this.groupModel?.isCollapsed(key)) this.expandGroup(key);
+    else this.collapseGroup(key);
+  }
+
+  /** Reveals every option of a group cut by `group-limit`. */
+  showMoreInGroup(key: string): void {
+    this.groupModel?.showMore(key);
+    this.emit('group-show-more', { key });
+    this.requestUpdate();
+  }
+
+  /** Collapsed group keys. */
+  getGroupState(): readonly string[] {
+    return this.groupModel?.collapsedKeys ?? [];
   }
 
   /** The options that match the query, before grouping. Subclasses may filter differently. */
@@ -1856,14 +1978,18 @@ export class WarAutocomplete extends WarElement {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const groups: { header: GroupHeaderRow; options: OptionItem<unknown>[] }[] =
-      [];
+    const groups: {
+      header: GroupHeaderRow;
+      options: OptionItem<unknown>[];
+      more?: number;
+    }[] = [];
     for (const row of this.groupRows ?? []) {
       if (row.type === 'header') groups.push({ header: row, options: [] });
       else if (row.type === 'option') groups.at(-1)?.options.push(row.option);
+      else if (groups.length > 0) groups[groups.length - 1]!.more = row.hidden;
     }
     return groups.map(
-      ({ header, options }, index) =>
+      ({ header, options, more }, index) =>
         html`<div
           part="group"
           role="group"
@@ -1874,9 +2000,39 @@ export class WarAutocomplete extends WarElement {
             role="presentation"
             id="${this.uid}-group-${index}"
           >
-            ${this.renderGroupHeader(header)}
+            ${
+              this.collapsibleGroups
+                ? html`<button
+                    part="group-toggle"
+                    type="button"
+                    tabindex="-1"
+                    aria-expanded=${String(!header.collapsed)}
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @click=${() => this.toggleGroup(header.key)}
+                  >
+                    ${this.renderGroupHeader(header)}
+                  </button>`
+                : this.renderGroupHeader(header)
+            }
+            ${
+              this.showGroupCount
+                ? html`<span part="group-count">${header.count}</span>`
+                : nothing
+            }
           </div>
           ${options.map((option) => this.renderOption(option, results, active))}
+          ${
+            more
+              ? html`<div
+                  part="group-more"
+                  role="presentation"
+                  @mousedown=${(e: Event) => e.preventDefault()}
+                  @click=${() => this.showMoreInGroup(header.key)}
+                >
+                  ${this.showMoreText} (${more})
+                </div>`
+              : nothing
+          }
         </div>`,
     );
   }

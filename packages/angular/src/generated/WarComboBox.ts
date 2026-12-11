@@ -181,6 +181,22 @@ type NativeElement = HTMLElement & {
   stickyGroupHeaders?: boolean;
   selectedIndicator?: boolean;
   avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
+  stateKey?: string;
+  expandOnMatch?: boolean;
+  groupLimit?: number | undefined;
+  showGroupCount?: boolean;
+  showMoreText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -511,6 +527,24 @@ export class WarComboBox implements ControlValueAccessor {
   readonly stickyGroupHeaders = input<boolean>();
   readonly selectedIndicator = input<boolean>();
   readonly avatarShape = input<'circle' | 'square'>();
+  readonly groupOrder = input<
+    readonly string[] | ((a: string, b: string) => number) | undefined
+  >();
+  readonly groupItemSort = input<
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined
+  >();
+  readonly groupLabel = input<((key: string) => string) | undefined>();
+  readonly fallbackGroupLabel = input<string>();
+  readonly hideFallbackGroup = input<boolean>();
+  readonly knownGroups = input<readonly string[] | undefined>();
+  readonly emptyGroupMode = input<'hide' | 'show'>();
+  readonly collapsedGroups = input<readonly string[] | 'all' | undefined>();
+  readonly persistGroupState = input<boolean>();
+  readonly stateKey = input<string>();
+  readonly expandOnMatch = input<boolean>();
+  readonly groupLimit = input<number | undefined>();
+  readonly showGroupCount = input<boolean>();
+  readonly showMoreText = input<string>();
   readonly adapter = input<DataAdapter<unknown> | undefined>();
   readonly hooks = input<AdapterHooks<unknown> | undefined>();
   readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
@@ -960,6 +994,38 @@ export class WarComboBox implements ControlValueAccessor {
         control.selectedIndicator = selectedIndicator;
       const avatarShape = this.avatarShape();
       if (avatarShape !== undefined) control.avatarShape = avatarShape;
+      const groupOrder = this.groupOrder();
+      if (groupOrder !== undefined) control.groupOrder = groupOrder;
+      const groupItemSort = this.groupItemSort();
+      if (groupItemSort !== undefined) control.groupItemSort = groupItemSort;
+      const groupLabel = this.groupLabel();
+      if (groupLabel !== undefined) control.groupLabel = groupLabel;
+      const fallbackGroupLabel = this.fallbackGroupLabel();
+      if (fallbackGroupLabel !== undefined)
+        control.fallbackGroupLabel = fallbackGroupLabel;
+      const hideFallbackGroup = this.hideFallbackGroup();
+      if (hideFallbackGroup !== undefined)
+        control.hideFallbackGroup = hideFallbackGroup;
+      const knownGroups = this.knownGroups();
+      if (knownGroups !== undefined) control.knownGroups = knownGroups;
+      const emptyGroupMode = this.emptyGroupMode();
+      if (emptyGroupMode !== undefined) control.emptyGroupMode = emptyGroupMode;
+      const collapsedGroups = this.collapsedGroups();
+      if (collapsedGroups !== undefined)
+        control.collapsedGroups = collapsedGroups;
+      const persistGroupState = this.persistGroupState();
+      if (persistGroupState !== undefined)
+        control.persistGroupState = persistGroupState;
+      const stateKey = this.stateKey();
+      if (stateKey !== undefined) control.stateKey = stateKey;
+      const expandOnMatch = this.expandOnMatch();
+      if (expandOnMatch !== undefined) control.expandOnMatch = expandOnMatch;
+      const groupLimit = this.groupLimit();
+      if (groupLimit !== undefined) control.groupLimit = groupLimit;
+      const showGroupCount = this.showGroupCount();
+      if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
+      const showMoreText = this.showMoreText();
+      if (showMoreText !== undefined) control.showMoreText = showMoreText;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
       const hooks = this.hooks();

@@ -63,6 +63,23 @@ type NativeElement = HTMLElement & {
   selectedIndicator?: boolean;
   avatarField?: string | undefined;
   avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsibleGroups?: boolean;
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
+  stateKey?: string;
+  expandOnMatch?: boolean;
+  groupLimit?: number | undefined;
+  showGroupCount?: boolean;
+  showMoreText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -281,6 +298,35 @@ export const WarAutocomplete = defineComponent({
     selectedIndicator: { type: Boolean, default: undefined },
     avatarField: { type: null as unknown as PropType<string | undefined> },
     avatarShape: { type: null as unknown as PropType<'circle' | 'square'> },
+    groupOrder: {
+      type: null as unknown as PropType<
+        readonly string[] | ((a: string, b: string) => number) | undefined
+      >,
+    },
+    groupItemSort: {
+      type: null as unknown as PropType<
+        ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined
+      >,
+    },
+    groupLabel: {
+      type: null as unknown as PropType<((key: string) => string) | undefined>,
+    },
+    fallbackGroupLabel: String,
+    hideFallbackGroup: { type: Boolean, default: undefined },
+    knownGroups: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    emptyGroupMode: { type: null as unknown as PropType<'hide' | 'show'> },
+    collapsibleGroups: { type: Boolean, default: undefined },
+    collapsedGroups: {
+      type: null as unknown as PropType<readonly string[] | 'all' | undefined>,
+    },
+    persistGroupState: { type: Boolean, default: undefined },
+    stateKey: String,
+    expandOnMatch: { type: Boolean, default: undefined },
+    groupLimit: { type: null as unknown as PropType<number | undefined> },
+    showGroupCount: { type: Boolean, default: undefined },
+    showMoreText: String,
     adapter: {
       type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
     },
@@ -549,6 +595,32 @@ export const WarAutocomplete = defineComponent({
           node.avatarField = props.avatarField;
         if (props.avatarShape !== undefined)
           node.avatarShape = props.avatarShape;
+        if (props.groupOrder !== undefined) node.groupOrder = props.groupOrder;
+        if (props.groupItemSort !== undefined)
+          node.groupItemSort = props.groupItemSort;
+        if (props.groupLabel !== undefined) node.groupLabel = props.groupLabel;
+        if (props.fallbackGroupLabel !== undefined)
+          node.fallbackGroupLabel = props.fallbackGroupLabel;
+        if (props.hideFallbackGroup !== undefined)
+          node.hideFallbackGroup = props.hideFallbackGroup;
+        if (props.knownGroups !== undefined)
+          node.knownGroups = props.knownGroups;
+        if (props.emptyGroupMode !== undefined)
+          node.emptyGroupMode = props.emptyGroupMode;
+        if (props.collapsibleGroups !== undefined)
+          node.collapsibleGroups = props.collapsibleGroups;
+        if (props.collapsedGroups !== undefined)
+          node.collapsedGroups = props.collapsedGroups;
+        if (props.persistGroupState !== undefined)
+          node.persistGroupState = props.persistGroupState;
+        if (props.stateKey !== undefined) node.stateKey = props.stateKey;
+        if (props.expandOnMatch !== undefined)
+          node.expandOnMatch = props.expandOnMatch;
+        if (props.groupLimit !== undefined) node.groupLimit = props.groupLimit;
+        if (props.showGroupCount !== undefined)
+          node.showGroupCount = props.showGroupCount;
+        if (props.showMoreText !== undefined)
+          node.showMoreText = props.showMoreText;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.hooks !== undefined) node.hooks = props.hooks;
         if (props.extraParams !== undefined)

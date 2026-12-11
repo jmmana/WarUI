@@ -178,6 +178,20 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? StickyGroupHeaders { get; set; }
     [Parameter] public bool? SelectedIndicator { get; set; }
     [Parameter] public string? AvatarShape { get; set; }
+    [Parameter] public JsonElement? GroupOrder { get; set; }
+    [Parameter] public JsonElement? GroupItemSort { get; set; }
+    [Parameter] public JsonElement? GroupLabel { get; set; }
+    [Parameter] public string? FallbackGroupLabel { get; set; }
+    [Parameter] public bool? HideFallbackGroup { get; set; }
+    [Parameter] public JsonElement? KnownGroups { get; set; }
+    [Parameter] public string? EmptyGroupMode { get; set; }
+    [Parameter] public JsonElement? CollapsedGroups { get; set; }
+    [Parameter] public bool? PersistGroupState { get; set; }
+    [Parameter] public string? StateKey { get; set; }
+    [Parameter] public bool? ExpandOnMatch { get; set; }
+    [Parameter] public JsonElement? GroupLimit { get; set; }
+    [Parameter] public bool? ShowGroupCount { get; set; }
+    [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Hooks { get; set; }
     [Parameter] public JsonElement? ExtraParams { get; set; }
@@ -376,6 +390,14 @@ public partial class WarComboBox : IAsyncDisposable
         ["sticky-group-headers"] = StickyGroupHeaders,
         ["selected-indicator"] = SelectedIndicator,
         ["avatar-shape"] = AvatarShape,
+        ["fallback-group-label"] = FallbackGroupLabel,
+        ["hide-fallback-group"] = HideFallbackGroup,
+        ["empty-group-mode"] = EmptyGroupMode,
+        ["persist-group-state"] = PersistGroupState,
+        ["state-key"] = StateKey,
+        ["expand-on-match"] = ExpandOnMatch,
+        ["show-group-count"] = ShowGroupCount,
+        ["show-more-text"] = ShowMoreText,
         ["stream-mode"] = StreamMode,
         ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
@@ -603,6 +625,20 @@ public partial class WarComboBox : IAsyncDisposable
             ["stickyGroupHeaders"] = StickyGroupHeaders,
             ["selectedIndicator"] = SelectedIndicator,
             ["avatarShape"] = AvatarShape,
+            ["groupOrder"] = GroupOrder,
+            ["groupItemSort"] = GroupItemSort,
+            ["groupLabel"] = GroupLabel,
+            ["fallbackGroupLabel"] = FallbackGroupLabel,
+            ["hideFallbackGroup"] = HideFallbackGroup,
+            ["knownGroups"] = KnownGroups,
+            ["emptyGroupMode"] = EmptyGroupMode,
+            ["collapsedGroups"] = CollapsedGroups,
+            ["persistGroupState"] = PersistGroupState,
+            ["stateKey"] = StateKey,
+            ["expandOnMatch"] = ExpandOnMatch,
+            ["groupLimit"] = GroupLimit,
+            ["showGroupCount"] = ShowGroupCount,
+            ["showMoreText"] = ShowMoreText,
             ["adapter"] = Adapter,
             ["hooks"] = Hooks,
             ["extraParams"] = ExtraParams,

@@ -179,6 +179,22 @@ type NativeElement = HTMLElement & {
   stickyGroupHeaders?: boolean;
   selectedIndicator?: boolean;
   avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
+  stateKey?: string;
+  expandOnMatch?: boolean;
+  groupLimit?: number | undefined;
+  showGroupCount?: boolean;
+  showMoreText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -418,6 +434,20 @@ export interface WarComboBoxProps extends Omit<
   | 'stickyGroupHeaders'
   | 'selectedIndicator'
   | 'avatarShape'
+  | 'groupOrder'
+  | 'groupItemSort'
+  | 'groupLabel'
+  | 'fallbackGroupLabel'
+  | 'hideFallbackGroup'
+  | 'knownGroups'
+  | 'emptyGroupMode'
+  | 'collapsedGroups'
+  | 'persistGroupState'
+  | 'stateKey'
+  | 'expandOnMatch'
+  | 'groupLimit'
+  | 'showGroupCount'
+  | 'showMoreText'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -668,6 +698,22 @@ export interface WarComboBoxProps extends Omit<
   stickyGroupHeaders?: boolean;
   selectedIndicator?: boolean;
   avatarShape?: 'circle' | 'square';
+  groupOrder?:
+    readonly string[] | ((a: string, b: string) => number) | undefined;
+  groupItemSort?:
+    ((a: OptionItem<unknown>, b: OptionItem<unknown>) => number) | undefined;
+  groupLabel?: ((key: string) => string) | undefined;
+  fallbackGroupLabel?: string;
+  hideFallbackGroup?: boolean;
+  knownGroups?: readonly string[] | undefined;
+  emptyGroupMode?: 'hide' | 'show';
+  collapsedGroups?: readonly string[] | 'all' | undefined;
+  persistGroupState?: boolean;
+  stateKey?: string;
+  expandOnMatch?: boolean;
+  groupLimit?: number | undefined;
+  showGroupCount?: boolean;
+  showMoreText?: string;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -942,6 +988,20 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       stickyGroupHeaders,
       selectedIndicator,
       avatarShape,
+      groupOrder,
+      groupItemSort,
+      groupLabel,
+      fallbackGroupLabel,
+      hideFallbackGroup,
+      knownGroups,
+      emptyGroupMode,
+      collapsedGroups,
+      persistGroupState,
+      stateKey,
+      expandOnMatch,
+      groupLimit,
+      showGroupCount,
+      showMoreText,
       adapter,
       hooks,
       extraParams,
@@ -1209,6 +1269,23 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (selectedIndicator !== undefined)
         node.selectedIndicator = selectedIndicator;
       if (avatarShape !== undefined) node.avatarShape = avatarShape;
+      if (groupOrder !== undefined) node.groupOrder = groupOrder;
+      if (groupItemSort !== undefined) node.groupItemSort = groupItemSort;
+      if (groupLabel !== undefined) node.groupLabel = groupLabel;
+      if (fallbackGroupLabel !== undefined)
+        node.fallbackGroupLabel = fallbackGroupLabel;
+      if (hideFallbackGroup !== undefined)
+        node.hideFallbackGroup = hideFallbackGroup;
+      if (knownGroups !== undefined) node.knownGroups = knownGroups;
+      if (emptyGroupMode !== undefined) node.emptyGroupMode = emptyGroupMode;
+      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
+      if (persistGroupState !== undefined)
+        node.persistGroupState = persistGroupState;
+      if (stateKey !== undefined) node.stateKey = stateKey;
+      if (expandOnMatch !== undefined) node.expandOnMatch = expandOnMatch;
+      if (groupLimit !== undefined) node.groupLimit = groupLimit;
+      if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
+      if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;
