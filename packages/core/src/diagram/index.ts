@@ -233,6 +233,9 @@ export {
   type DiagramNodeLabel,
 } from './labels.js';
 
+export * from './transform.js';
+
+export * from './ports.js';
 export {
   DEFAULT_DIAGRAM_LAYER,
   addDiagramLayer,
