@@ -48,7 +48,23 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   renderRegion?: RegionRenderer | null;
   view?: 'month' | 'week' | 'day';
   /** Replaces the grid with a year, quarter or agenda view (or `null` for the `view` grid). */
-  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | null;
+  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | null;
+  /** Picker: selection mode. */
+  pickerMode?: 'single' | 'multiple' | 'range' | 'week';
+  /** Picker: months shown side by side. */
+  pickerMonths?: number;
+  /** Picker: earliest and latest pickable `YYYY-MM-DD`. */
+  pickerMin?: string | null;
+  pickerMax?: string | null;
+  pickerDisabled?: ((date: Date) => boolean) | null;
+  /** Picker: allow clearing with Escape or `clearPicker()`. */
+  pickerClearable?: boolean;
+  /** Picker: `instant` commits each pick, `apply` waits for `applyPicker()`. */
+  pickerCommit?: 'instant' | 'apply';
+  /** Picker: link month panels so they move together. */
+  pickerLinked?: boolean;
+  pickerMinDays?: number | null;
+  pickerMaxDays?: number | null;
   /** Resource view: the resources (rows) of the timeline. */
   resources?: readonly import('./resources.js').CalendarResource[];
   /** Resource view: title filter. */
@@ -238,6 +254,16 @@ const defaults: ResolvedWarCalendarOptions = {
   renderRegion: null,
   view: 'month',
   periodView: null,
+  pickerMode: 'single',
+  pickerMonths: 1,
+  pickerMin: null,
+  pickerMax: null,
+  pickerDisabled: null,
+  pickerClearable: true,
+  pickerCommit: 'instant',
+  pickerLinked: true,
+  pickerMinDays: null,
+  pickerMaxDays: null,
   resources: [],
   resourceFilter: '',
   resourceGroupBy: false,
@@ -394,7 +420,17 @@ const CHECKS: Readonly<Record<string, Check>> = {
   footerContent: content,
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
-  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', null),
+  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', 'picker', null),
+  pickerMode: oneOf('single', 'multiple', 'range', 'week'),
+  pickerMonths: (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12 ? ok(v) : 'must be a whole number from 1 to 12'),
+  pickerMin: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
+  pickerMax: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
+  pickerDisabled: fnOrNull,
+  pickerClearable: bool,
+  pickerCommit: oneOf('instant', 'apply'),
+  pickerLinked: bool,
+  pickerMinDays: (v) => (v === null || (typeof v === 'number' && v >= 1) ? ok(v) : 'must be null or 1 or more'),
+  pickerMaxDays: (v) => (v === null || (typeof v === 'number' && v >= 1) ? ok(v) : 'must be null or 1 or more'),
   resources: (v) =>
     Array.isArray(v) && v.every((r) => r && typeof (r as { id?: unknown }).id === 'string') ? ok(v) : 'must be a list of { id, title } objects',
   resourceFilter: (v) => (typeof v === 'string' ? ok(v) : 'must be a string'),

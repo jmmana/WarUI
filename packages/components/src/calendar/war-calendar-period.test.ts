@@ -304,3 +304,72 @@ describe('resource view extras (CALE-A06-F16, F20, F24, F04)', () => {
     expect(host.querySelector<HTMLElement>('.war-calendar__period')?.dataset.layout).toBe('columns');
   });
 });
+
+describe('picker mode (CALE-A07-F01..F04, F10, F16, F21..F24)', () => {
+  const pick = (iso: string) => host.querySelector<HTMLElement>(`td[data-date="${iso}"]`)?.click();
+  const selected = () => [...host.querySelectorAll<HTMLElement>('td[data-picked]')].map((e) => e.dataset.date);
+  it('picks a single date and emits pickerchange', () => {
+    const c = mount({ periodView: 'picker' });
+    const seen: string[][] = [];
+    c.on('pickerchange', (e) => seen.push(e.value));
+    pick('2026-03-12');
+    expect(selected()).toEqual(['2026-03-12']);
+    expect(c.getPickerValue()).toEqual(['2026-03-12']);
+    expect(seen).toEqual([['2026-03-12']]);
+  });
+  it('supports defaultless controlled values and clearing', () => {
+    const c = mount({ periodView: 'picker' });
+    c.setPickerValue(['2026-03-20']);
+    expect(selected()).toEqual(['2026-03-20']);
+    c.clearPicker();
+    expect(selected()).toEqual([]);
+    expect(c.getPickerValue()).toEqual([]);
+  });
+  it('honours min, max and the disabled predicate', () => {
+    const c = mount({ periodView: 'picker', pickerMin: '2026-03-10', pickerMax: '2026-03-20', pickerDisabled: (d: Date) => d.getDay() === 0 });
+    pick('2026-03-09');
+    pick('2026-03-21');
+    pick('2026-03-15');
+    expect(c.getPickerValue()).toEqual([]);
+    pick('2026-03-16');
+    expect(c.getPickerValue()).toEqual(['2026-03-16']);
+  });
+  it('selects ranges with a hover preview and length limits', () => {
+    const c = mount({ periodView: 'picker', pickerMode: 'range', pickerMinDays: 3 });
+    pick('2026-03-10');
+    host.querySelector('td[data-date="2026-03-12"]')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    expect(host.querySelectorAll('td[data-preview]').length).toBeGreaterThan(0);
+    pick('2026-03-11');
+    expect(c.getPickerValue()).toEqual([]);
+    pick('2026-03-12');
+    expect(c.getPickerValue()).toEqual(['2026-03-10', '2026-03-11', '2026-03-12']);
+  });
+  it('selects multiple dates and whole weeks', () => {
+    const c = mount({ periodView: 'picker', pickerMode: 'multiple' });
+    pick('2026-03-05');
+    pick('2026-03-02');
+    pick('2026-03-05');
+    expect(c.getPickerValue()).toEqual(['2026-03-02']);
+    c.setOptions({ pickerMode: 'week', firstDay: 1 });
+    c.flush();
+    pick('2026-03-11');
+    expect(c.getPickerValue()).toHaveLength(7);
+    expect(c.getPickerValue()[0]).toBe('2026-03-09');
+  });
+  it('holds picks until applied in apply mode', () => {
+    const c = mount({ periodView: 'picker', pickerCommit: 'apply' });
+    pick('2026-03-12');
+    expect(c.getPickerValue()).toEqual([]);
+    c.applyPicker();
+    expect(c.getPickerValue()).toEqual(['2026-03-12']);
+    pick('2026-03-13');
+    c.cancelPicker();
+    expect(selected()).toEqual(['2026-03-12']);
+  });
+  it('shows linked months and pages by one panel count', () => {
+    const c = mount({ periodView: 'picker', pickerMonths: 2 });
+    expect(host.querySelectorAll('.war-calendar__mini')).toHaveLength(2);
+    c.next();
+    expect(host.querySelector('td[data-date="2026-05-01"]')).not.toBeNull();
+  });
+});

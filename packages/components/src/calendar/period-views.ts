@@ -14,7 +14,7 @@ import {
 } from './resources.js';
 import type { EventApi } from './events.js';
 
-export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources';
+export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker';
 
 export interface PeriodViewContext {
   view: CalendarPeriodView;
@@ -50,6 +50,11 @@ export interface PeriodViewContext {
   virtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
   layout?: 'timeline' | 'columns';
   collapsed?: ReadonlySet<string>;
+  picker?: {
+    selected: ReadonlySet<string>;
+    preview: ReadonlySet<string>;
+    blocked: (date: Date) => boolean;
+  };
   hour12?: boolean | null;
 }
 
@@ -77,7 +82,7 @@ export function calendarPeriodRange(
     const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) };
   }
-  if (view === 'multimonth') {
+  if (view === 'multimonth' || view === 'picker') {
     const n = Math.max(1, Math.trunc(months));
     return { start: new Date(date.getFullYear(), date.getMonth(), 1), end: new Date(date.getFullYear(), date.getMonth() + n, 1) };
   }
@@ -92,7 +97,7 @@ export function calendarPeriodRange(
 
 /** Moves a date by one step of a period view. */
 export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta: number, agendaDays = 30, months = 3): Date {
-  if (view === 'multimonth') return new Date(date.getFullYear(), date.getMonth() + delta * Math.max(1, Math.trunc(months)), 1);
+  if (view === 'multimonth' || view === 'picker') return new Date(date.getFullYear(), date.getMonth() + delta * Math.max(1, Math.trunc(months)), 1);
   if (view === 'year') return new Date(date.getFullYear() + delta, date.getMonth(), 1);
   if (view === 'resources') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
   if (view === 'quarter') return new Date(date.getFullYear(), date.getMonth() + delta * 3, 1);
@@ -101,7 +106,7 @@ export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta:
 
 export function calendarPeriodTitle(ctx: Pick<PeriodViewContext, 'view' | 'date' | 'locale' | 'fiscal' | 'agendaDays' | 'months'>): string {
   if (ctx.view === 'resources') return new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'full' }).format(ctx.date);
-  if (ctx.view === 'multimonth') {
+  if (ctx.view === 'multimonth' || ctx.view === 'picker') {
     const r = calendarPeriodRange('multimonth', ctx.date, ctx.fiscal, ctx.agendaDays, ctx.months);
     const f = new Intl.DateTimeFormat(ctx.locale, { month: 'short', year: 'numeric' });
     return `${f.format(r.start)} - ${f.format(new Date(r.end.getFullYear(), r.end.getMonth() - 1, 1))}`;
@@ -180,6 +185,17 @@ function miniMonth(doc: Document, ctx: PeriodViewContext, month: Date, levels: R
       }
       if (ctx.heatmap) td.dataset.heat = String(level);
       td.tabIndex = day === 1 ? 0 : -1;
+      if (ctx.picker) {
+        td.dataset.pickable = '';
+        if (ctx.picker.blocked(date)) {
+          td.dataset.disabled = '';
+          td.setAttribute('aria-disabled', 'true');
+        }
+        if (ctx.picker.selected.has(iso)) {
+          td.dataset.picked = '';
+          td.setAttribute('aria-current', 'true');
+        } else if (ctx.picker.preview.has(iso)) td.dataset.preview = '';
+      }
     }
   }
   section.append(caption, table);
