@@ -35,6 +35,12 @@ export { WarSpinnerComponent } from './war-spinner.js';
 export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
 export {
+  WarAlertDialogContentDirective,
+  WarAlertDialogFooterDirective,
+  WarAlertDialogTriggerDirective,
+  type WarAlertDialogRef,
+} from './war-alert-dialog-directives.js';
+export {
   WarCarouselSlideDirective,
   type WarCarouselSlideContext,
 } from './war-carousel-slide.directive.js';
@@ -72,5 +78,6 @@ export { WarTour } from './generated/WarTour.js';
 export { WarCandlestickChart } from './generated/WarCandlestickChart.js';
 export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
+export { WarAlertDialog } from './generated/WarAlertDialog.js';
 export { WarStepper } from './generated/WarStepper.js';
 export { WarDockManager } from './generated/WarDockManager.js';
