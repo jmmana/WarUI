@@ -347,6 +347,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? InputDir { get; set; }
     [Parameter] public JsonElement? IconMirror { get; set; }
     [Parameter] public string? TodayTimeZone { get; set; }
+    [Parameter] public JsonElement? Haptics { get; set; }
     [Parameter] public string? RestoreFocus { get; set; }
     [Parameter] public JsonElement? DayDescriptionFormatter { get; set; }
     [Parameter] public string? InRangeLabel { get; set; }
@@ -1040,6 +1041,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["inputDir"] = InputDir,
             ["iconMirror"] = IconMirror,
             ["todayTimeZone"] = TodayTimeZone,
+            ["haptics"] = Haptics,
             ["restoreFocus"] = RestoreFocus,
             ["dayDescriptionFormatter"] = DayDescriptionFormatter,
             ["inRangeLabel"] = InRangeLabel,

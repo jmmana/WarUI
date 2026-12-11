@@ -284,4 +284,17 @@ export const themeStyles = css`
     direction: ltr;
     unicode-bidi: isolate;
   }
+  .cell[data-weekend] {
+    color: var(--war-drp-weekend-fg, inherit);
+  }
+  .cell[aria-disabled='true'] {
+    color: var(--war-drp-disabled-fg, inherit);
+    text-decoration: var(--war-drp-disabled-decoration, line-through);
+  }
+  .cell[data-outside-month] {
+    opacity: var(--war-drp-outside-month-opacity, 0.5);
+  }
+  .cell[data-today] {
+    box-shadow: var(--war-drp-today-indicator, inset 0 0 0 1px currentcolor);
+  }
 `;

@@ -479,6 +479,7 @@ type NativeElement = HTMLElement & {
     | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
     | undefined;
   todayTimeZone?: string | undefined;
+  haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -1164,6 +1165,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
     | undefined
   >();
   readonly todayTimeZone = input<string | undefined>();
+  readonly haptics = input<boolean | undefined>();
   readonly restoreFocus = input<'trigger' | 'end-input' | 'none' | undefined>();
   readonly dayDescriptionFormatter = input<
     ((iso: string) => string | undefined) | undefined
@@ -2134,6 +2136,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (iconMirror !== undefined) control.iconMirror = iconMirror;
       const todayTimeZone = this.todayTimeZone();
       if (todayTimeZone !== undefined) control.todayTimeZone = todayTimeZone;
+      const haptics = this.haptics();
+      if (haptics !== undefined) control.haptics = haptics;
       const restoreFocus = this.restoreFocus();
       if (restoreFocus !== undefined) control.restoreFocus = restoreFocus;
       const dayDescriptionFormatter = this.dayDescriptionFormatter();

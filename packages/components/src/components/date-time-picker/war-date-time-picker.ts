@@ -892,6 +892,7 @@ export class WarDateTimePicker extends WarElement {
     shiftExtend: { type: Boolean, attribute: 'shift-extend' },
     shiftExtendMode: { attribute: 'shift-extend-mode' },
     restoreFocus: { attribute: 'restore-focus' },
+    haptics: { type: Boolean },
     todayTimeZone: { attribute: 'today-time-zone' },
     sanitizeInput: { type: Boolean, attribute: 'sanitize-input' },
     ambiguityMode: { attribute: 'ambiguity-mode' },
@@ -1802,6 +1803,8 @@ export class WarDateTimePicker extends WarElement {
     | undefined;
   /** IANA zone that decides which calendar day counts as today. */
   declare todayTimeZone: string | undefined;
+  /** Short vibration when a range is committed, where the device supports it. */
+  declare haptics: boolean | undefined;
   declare restoreFocus: 'trigger' | 'end-input' | 'none' | undefined;
   /** Appends text to every day cell's description. */
   declare dayDescriptionFormatter:
@@ -3252,6 +3255,7 @@ export class WarDateTimePicker extends WarElement {
       this.past = this.past.slice(-(this.historyLimit ?? 50));
       this.future = [];
     }
+    if (this.haptics && range.start && range.end) navigator.vibrate?.(10);
     this.internalRange = true;
     this.rangeValue = range;
     this.rangeProblem = undefined;

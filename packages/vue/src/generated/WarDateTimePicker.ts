@@ -474,6 +474,7 @@ type NativeElement = HTMLElement & {
     | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
     | undefined;
   todayTimeZone?: string | undefined;
+  haptics?: boolean | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -1519,6 +1520,7 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     todayTimeZone: { type: null as unknown as PropType<string | undefined> },
+    haptics: { type: null as unknown as PropType<boolean | undefined> },
     restoreFocus: {
       type: null as unknown as PropType<
         'trigger' | 'end-input' | 'none' | undefined
@@ -2460,6 +2462,7 @@ export const WarDateTimePicker = defineComponent({
         if (props.iconMirror !== undefined) node.iconMirror = props.iconMirror;
         if (props.todayTimeZone !== undefined)
           node.todayTimeZone = props.todayTimeZone;
+        if (props.haptics !== undefined) node.haptics = props.haptics;
         if (props.restoreFocus !== undefined)
           node.restoreFocus = props.restoreFocus;
         if (props.dayDescriptionFormatter !== undefined)
