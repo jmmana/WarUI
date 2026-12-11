@@ -54,7 +54,7 @@ describe('weekNumberAction (CALE-A02-F09)', () => {
   const head = () => host.querySelector<HTMLElement>('th.war-calendar__weeknumber') as HTMLElement;
   it('fires weeknumberclick on pointer and keyboard', () => {
     const c = mount({ weekNumbers: true });
-    const seen = vi.fn();
+    const seen = vi.fn<(e: { start: Date }) => void>();
     c.on('weeknumberclick', seen);
     head().click();
     head().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -70,7 +70,7 @@ describe('weekNumberAction (CALE-A02-F09)', () => {
   });
   it('navigates to the week view', () => {
     const c = mount({ weekNumbers: true, weekNumberAction: 'navigate' });
-    const seen = vi.fn();
+    const seen = vi.fn<(e: { view: string }) => void>();
     c.on('viewchange', seen);
     head().click();
     expect(seen.mock.calls[0]?.[0].view).toBe('week');

@@ -19,3 +19,29 @@ export { enableLayoutDebug } from '../../calendar/layout-debug.js';
 export { buildLayoutReport, type LayoutReport, type LayoutReportInput } from '../../calendar/layout-report.js';
 export { Disposer, Emitter, nextInstanceId, resetInstanceIds } from '../../calendar/lifecycle.js';
 export type { LayoutDebugOverlay } from '../../calendar/war-calendar.js';
+export {
+  calendarAlignDate,
+  calendarCanNavigate,
+  calendarClampToRange,
+  calendarFiscalYearOf,
+  calendarFiscalYearRange,
+  calendarInValidRange,
+  calendarQuarterOf,
+  calendarQuarterTitle,
+  calendarRollingRange,
+  calendarShiftQuarter,
+  calendarStepDate,
+  type CalendarDuration,
+  type CalendarFiscalOptions,
+  type CalendarQuarter,
+  type CalendarUnit,
+  type CalendarValidRange,
+} from '../../calendar/periods.js';
+export {
+  calendarHeatmapAggregate,
+  calendarHeatmapLegend,
+  calendarHeatmapLevel,
+  calendarHeatmapLevels,
+  calendarHeatmapThresholds,
+  type CalendarHeatmapLegendItem,
+} from '../../calendar/heatmap.js';
