@@ -26,7 +26,9 @@ export function toolDemos(rows: Record<string, ToolRow>): {
         today,
       },
       setup: (h) => {
-        h.button('run', () => h.log(show(run())));
+        h.button('run', () => {
+          void Promise.resolve(run()).then((v) => h.log(show(v)));
+        });
       },
     };
   }

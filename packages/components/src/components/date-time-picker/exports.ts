@@ -77,3 +77,5 @@ export type { WarDateTimePickerStepRounding } from './time-view.js';
 export * from './range-more.js';
 export * from './range-headless.js';
 export type { IsoRange } from './range-tools-core.js';
+export * from './range-platform.js';
+export * from './range-perf.js';
