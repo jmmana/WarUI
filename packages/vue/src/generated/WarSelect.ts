@@ -6,6 +6,7 @@ import type {
   WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
+  WarSelectClassNames,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
@@ -22,6 +23,7 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPartStyles,
   WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectReactivityAdapter,
@@ -262,6 +264,8 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
@@ -830,6 +834,12 @@ export const WarSelect = defineComponent({
     paged: { type: Boolean, default: undefined },
     restoreScroll: { type: Boolean, default: undefined },
     instrument: { type: Boolean, default: undefined },
+    partStyles: {
+      type: null as unknown as PropType<WarSelectPartStyles | undefined>,
+    },
+    classNames: {
+      type: null as unknown as PropType<WarSelectClassNames | undefined>,
+    },
     restoreState: { type: Boolean, default: undefined },
     asyncPolicy: { type: null as unknown as PropType<'block' | 'allow'> },
     asyncDebounce: Number,
@@ -1558,6 +1568,8 @@ export const WarSelect = defineComponent({
         if (props.restoreScroll !== undefined)
           node.restoreScroll = props.restoreScroll;
         if (props.instrument !== undefined) node.instrument = props.instrument;
+        if (props.partStyles !== undefined) node.partStyles = props.partStyles;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
         if (props.restoreState !== undefined)
           node.restoreState = props.restoreState;
         if (props.asyncPolicy !== undefined)

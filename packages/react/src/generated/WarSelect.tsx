@@ -7,6 +7,7 @@ import type {
   WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
+  WarSelectClassNames,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
@@ -23,6 +24,7 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPartStyles,
   WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectReactivityAdapter,
@@ -265,6 +267,8 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
@@ -579,6 +583,8 @@ export interface WarSelectProps extends Omit<
   | 'paged'
   | 'restoreScroll'
   | 'instrument'
+  | 'partStyles'
+  | 'classNames'
   | 'restoreState'
   | 'asyncPolicy'
   | 'asyncDebounce'
@@ -959,6 +965,8 @@ export interface WarSelectProps extends Omit<
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
@@ -1425,6 +1433,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       paged,
       restoreScroll,
       instrument,
+      partStyles,
+      classNames,
       restoreState,
       asyncPolicy,
       asyncDebounce,
@@ -1849,6 +1859,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (paged !== undefined) node.paged = paged;
       if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
       if (instrument !== undefined) node.instrument = instrument;
+      if (partStyles !== undefined) node.partStyles = partStyles;
+      if (classNames !== undefined) node.classNames = classNames;
       if (restoreState !== undefined) node.restoreState = restoreState;
       if (asyncPolicy !== undefined) node.asyncPolicy = asyncPolicy;
       if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;

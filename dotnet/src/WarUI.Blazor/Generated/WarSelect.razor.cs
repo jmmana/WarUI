@@ -240,6 +240,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public bool? Paged { get; set; }
     [Parameter] public bool? RestoreScroll { get; set; }
     [Parameter] public bool? Instrument { get; set; }
+    [Parameter] public JsonElement? PartStyles { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public bool? RestoreState { get; set; }
     [Parameter] public string? AsyncPolicy { get; set; }
     [Parameter] public double? AsyncDebounce { get; set; }
@@ -882,6 +884,8 @@ public partial class WarSelect : IAsyncDisposable
             ["paged"] = Paged,
             ["restoreScroll"] = RestoreScroll,
             ["instrument"] = Instrument,
+            ["partStyles"] = PartStyles,
+            ["classNames"] = ClassNames,
             ["restoreState"] = RestoreState,
             ["asyncPolicy"] = AsyncPolicy,
             ["asyncDebounce"] = AsyncDebounce,

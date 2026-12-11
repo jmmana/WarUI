@@ -1,3 +1,9 @@
+export type {
+  WarSelectClassNames,
+  WarSelectPartClass,
+  WarSelectPartStyle,
+  WarSelectPartStyles,
+} from './select-parts.js';
 export type { WarSelectAsyncValidator } from './select-async-validate.js';
 export {
   WarSelect,

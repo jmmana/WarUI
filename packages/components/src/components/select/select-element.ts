@@ -1,3 +1,7 @@
+import type {
+  WarSelectClassNames,
+  WarSelectPartStyles,
+} from './select-parts.js';
 import type { WarSelectAsyncValidator } from './select-async-validate.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarSelectSearchField } from './select-rank.js';
@@ -79,6 +83,8 @@ export abstract class SelectElement extends WarElement {
     paged: { type: Boolean, reflect: true },
     restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
     instrument: { type: Boolean },
+    partStyles: { attribute: false },
+    classNames: { attribute: false },
     restoreState: { type: Boolean, attribute: 'restore-state' },
     asyncPolicy: { type: String, attribute: 'async-policy' },
     asyncDebounce: { type: Number, attribute: 'async-debounce' },
@@ -288,6 +294,10 @@ export abstract class SelectElement extends WarElement {
   declare restoreScroll: boolean;
   /** Emits `war-perf` with local timings; nothing leaves the page. */
   declare instrument: boolean;
+  /** Style declarations per part, set through the CSSOM. */
+  declare partStyles: WarSelectPartStyles | undefined;
+  /** Classes appended to each part, keyed by part name. */
+  declare classNames: WarSelectClassNames | undefined;
   /** Restores the value on back navigation and session restore. */
   declare restoreState: boolean;
   /** 'block' keeps the field invalid while checking; 'allow' does not. */
@@ -563,6 +573,8 @@ export abstract class SelectElement extends WarElement {
       paged: false,
       restoreScroll: false,
       instrument: false,
+      partStyles: undefined,
+      classNames: undefined,
       restoreState: true,
       asyncPolicy: 'block',
       asyncDebounce: 300,

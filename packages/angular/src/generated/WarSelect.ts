@@ -17,6 +17,7 @@ import type {
   WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
+  WarSelectClassNames,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
@@ -33,6 +34,7 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPartStyles,
   WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectReactivityAdapter,
@@ -267,6 +269,8 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
   restoreState?: boolean;
   asyncPolicy?: 'block' | 'allow';
   asyncDebounce?: number;
@@ -723,6 +727,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly paged = input<boolean>();
   readonly restoreScroll = input<boolean>();
   readonly instrument = input<boolean>();
+  readonly partStyles = input<WarSelectPartStyles | undefined>();
+  readonly classNames = input<WarSelectClassNames | undefined>();
   readonly restoreState = input<boolean>();
   readonly asyncPolicy = input<'block' | 'allow'>();
   readonly asyncDebounce = input<number>();
@@ -1441,6 +1447,10 @@ export class WarSelect implements ControlValueAccessor {
       if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
       const instrument = this.instrument();
       if (instrument !== undefined) control.instrument = instrument;
+      const partStyles = this.partStyles();
+      if (partStyles !== undefined) control.partStyles = partStyles;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
       const restoreState = this.restoreState();
       if (restoreState !== undefined) control.restoreState = restoreState;
       const asyncPolicy = this.asyncPolicy();
