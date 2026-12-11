@@ -121,6 +121,8 @@ export function constrainSelection(
 
 export interface Linked {
   linkGroup: string | undefined;
+  /** Group of `sync`; wins over `linkGroup`. */
+  syncGroup?: string;
   receiveLink(kind: 'hover' | 'selection' | 'hidden', value: unknown): void;
 }
 
@@ -139,8 +141,9 @@ export function shareLink(
   kind: 'hover' | 'selection' | 'hidden',
   value: unknown,
 ): void {
-  if (!from.linkGroup) return;
+  const name = from.syncGroup ?? from.linkGroup;
+  if (!name) return;
   for (const chart of groups)
-    if (chart !== from && chart.linkGroup === from.linkGroup)
+    if (chart !== from && (chart.syncGroup ?? chart.linkGroup) === name)
       chart.receiveLink(kind, value);
 }
