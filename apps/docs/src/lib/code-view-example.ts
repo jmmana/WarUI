@@ -84,3 +84,27 @@ export function codeViewExample({
     },
   );
 }
+
+/**
+ * Shows the last events of the viewer next to it, so a demo proves the behaviour it describes.
+ * The log is plain text in an `output` element; event details are never parsed as markup.
+ */
+export function logEvents(
+  view: HTMLElement,
+  target: HTMLElement,
+  names: readonly string[],
+  summarize: (name: string, detail: unknown) => string = (n, d) =>
+    `${n}: ${JSON.stringify(d).slice(0, 160)}`,
+): HTMLElement {
+  const out = target.ownerDocument.createElement('output');
+  out.setAttribute('role', 'status');
+  out.textContent = 'Waiting for events.';
+  const lines: string[] = [];
+  for (const name of names)
+    view.addEventListener(name, (e) => {
+      lines.push(summarize(name, (e as CustomEvent).detail));
+      out.textContent = lines.slice(-4).join(' | ');
+    });
+  target.append(out);
+  return out;
+}

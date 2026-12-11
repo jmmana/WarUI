@@ -1,4 +1,8 @@
-import { codeViewExample, samples } from '../../lib/code-view-example.js';
+import {
+  codeViewExample,
+  logEvents,
+  samples,
+} from '../../lib/code-view-example.js';
 
 export default codeViewExample({
   featureId: 'CODEV-A11-F13',
@@ -10,4 +14,13 @@ export default codeViewExample({
   controls: [],
   code: samples.oneLine,
   attributes: [['format-toggle', true]],
+  configure(view, target) {
+    logEvents(
+      view,
+      target,
+      ['war-code-view-format-change'],
+      (n, d) =>
+        `format-change: formatted=${(d as { formatted: boolean }).formatted} ok=${(d as { ok: boolean }).ok}`,
+    );
+  },
 });

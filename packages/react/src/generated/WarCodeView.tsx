@@ -8,11 +8,17 @@ import type {
   TokenOverlay,
   WarCodeViewAction,
   WarCodeViewAnnotation,
+  WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewEmbeddedRule,
+  WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
+  WarCodeViewInlayHint,
   WarCodeViewLineMarks,
+  WarCodeViewLineWidget,
   WarCodeViewValidator,
+  WarCodeViewWorkerLike,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -71,10 +77,42 @@ type NativeElement = HTMLElement & {
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
+  reading?: string;
+  bracketColors?: boolean;
+  showWhitespace?: boolean;
+  streamingCaret?: boolean;
+  motion?: string;
+  lineSelect?: boolean;
+  inspect?: boolean;
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -136,10 +174,41 @@ export interface WarCodeViewProps extends Omit<
   | 'searchTerms'
   | 'highlightTerm'
   | 'annotations'
+  | 'lineWidgets'
+  | 'inlayHints'
+  | 'showInlayHints'
+  | 'announceInlayHints'
+  | 'occurrenceHighlight'
+  | 'callouts'
+  | 'embeddedLanguages'
+  | 'embeddedSql'
+  | 'stripPrompts'
+  | 'worker'
+  | 'workerUrl'
+  | 'workerThreshold'
+  | 'workerFactory'
+  | 'elideAt'
+  | 'folding'
+  | 'jsonPath'
+  | 'jsonPathSyntax'
+  | 'lineAnchorPrefix'
+  | 'gutterMarkers'
+  | 'expandable'
+  | 'minSeverity'
+  | 'diagnosticActions'
+  | 'reading'
+  | 'bracketColors'
+  | 'showWhitespace'
+  | 'streamingCaret'
+  | 'motion'
+  | 'lineSelect'
+  | 'inspect'
   | 'hoverProvider'
   | 'compareTo'
   | 'diffLayout'
   | 'diffIgnore'
+  | 'diffContext'
+  | 'formatDiff'
   | 'theme'
   | 'density'
   | 'variant'
@@ -209,10 +278,42 @@ export interface WarCodeViewProps extends Omit<
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
+  reading?: string;
+  bracketColors?: boolean;
+  showWhitespace?: boolean;
+  streamingCaret?: boolean;
+  motion?: string;
+  lineSelect?: boolean;
+  inspect?: boolean;
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -285,10 +386,41 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       searchTerms,
       highlightTerm,
       annotations,
+      lineWidgets,
+      inlayHints,
+      showInlayHints,
+      announceInlayHints,
+      occurrenceHighlight,
+      callouts,
+      embeddedLanguages,
+      embeddedSql,
+      stripPrompts,
+      worker,
+      workerUrl,
+      workerThreshold,
+      workerFactory,
+      elideAt,
+      folding,
+      jsonPath,
+      jsonPathSyntax,
+      lineAnchorPrefix,
+      gutterMarkers,
+      expandable,
+      minSeverity,
+      diagnosticActions,
+      reading,
+      bracketColors,
+      showWhitespace,
+      streamingCaret,
+      motion,
+      lineSelect,
+      inspect,
       hoverProvider,
       compareTo,
       diffLayout,
       diffIgnore,
+      diffContext,
+      formatDiff,
       theme,
       density,
       variant,
@@ -368,10 +500,46 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       if (searchTerms !== undefined) node.searchTerms = searchTerms;
       if (highlightTerm !== undefined) node.highlightTerm = highlightTerm;
       if (annotations !== undefined) node.annotations = annotations;
+      if (lineWidgets !== undefined) node.lineWidgets = lineWidgets;
+      if (inlayHints !== undefined) node.inlayHints = inlayHints;
+      if (showInlayHints !== undefined) node.showInlayHints = showInlayHints;
+      if (announceInlayHints !== undefined)
+        node.announceInlayHints = announceInlayHints;
+      if (occurrenceHighlight !== undefined)
+        node.occurrenceHighlight = occurrenceHighlight;
+      if (callouts !== undefined) node.callouts = callouts;
+      if (embeddedLanguages !== undefined)
+        node.embeddedLanguages = embeddedLanguages;
+      if (embeddedSql !== undefined) node.embeddedSql = embeddedSql;
+      if (stripPrompts !== undefined) node.stripPrompts = stripPrompts;
+      if (worker !== undefined) node.worker = worker;
+      if (workerUrl !== undefined) node.workerUrl = workerUrl;
+      if (workerThreshold !== undefined) node.workerThreshold = workerThreshold;
+      if (workerFactory !== undefined) node.workerFactory = workerFactory;
+      if (elideAt !== undefined) node.elideAt = elideAt;
+      if (folding !== undefined) node.folding = folding;
+      if (jsonPath !== undefined) node.jsonPath = jsonPath;
+      if (jsonPathSyntax !== undefined) node.jsonPathSyntax = jsonPathSyntax;
+      if (lineAnchorPrefix !== undefined)
+        node.lineAnchorPrefix = lineAnchorPrefix;
+      if (gutterMarkers !== undefined) node.gutterMarkers = gutterMarkers;
+      if (expandable !== undefined) node.expandable = expandable;
+      if (minSeverity !== undefined) node.minSeverity = minSeverity;
+      if (diagnosticActions !== undefined)
+        node.diagnosticActions = diagnosticActions;
+      if (reading !== undefined) node.reading = reading;
+      if (bracketColors !== undefined) node.bracketColors = bracketColors;
+      if (showWhitespace !== undefined) node.showWhitespace = showWhitespace;
+      if (streamingCaret !== undefined) node.streamingCaret = streamingCaret;
+      if (motion !== undefined) node.motion = motion;
+      if (lineSelect !== undefined) node.lineSelect = lineSelect;
+      if (inspect !== undefined) node.inspect = inspect;
       if (hoverProvider !== undefined) node.hoverProvider = hoverProvider;
       if (compareTo !== undefined) node.compareTo = compareTo;
       if (diffLayout !== undefined) node.diffLayout = diffLayout;
       if (diffIgnore !== undefined) node.diffIgnore = diffIgnore;
+      if (diffContext !== undefined) node.diffContext = diffContext;
+      if (formatDiff !== undefined) node.formatDiff = formatDiff;
       if (theme !== undefined) node.theme = theme;
       if (density !== undefined) node.density = density;
       if (variant !== undefined) node.variant = variant;

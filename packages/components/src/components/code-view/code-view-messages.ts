@@ -1,5 +1,11 @@
 export interface WarCodeViewMessages {
   region: string;
+  lineAnnounce: string;
+  gotoLine: string;
+  copyLines: string;
+  calloutMarker: string;
+  calloutBack: string;
+  calloutLegend: string;
   copy: string;
   copied: string;
   copyFailed: string;
@@ -30,6 +36,12 @@ export interface WarCodeViewMessages {
   findNext: string;
   findPrevious: string;
   findClose: string;
+  matchCase: string;
+  wholeWord: string;
+  useRegex: string;
+  invalidPattern: string;
+  searchTooSlow: string;
+  categoryFilter: string;
   noMatches: string;
   matchesOne: string;
   matchesOther: string;
@@ -38,11 +50,23 @@ export interface WarCodeViewMessages {
   collapsedLines: string;
   expandedLines: string;
   showMoreChars: string;
+  foldedLines: string;
+  foldLines: string;
+  unfoldLines: string;
+  showLess: string;
+  copyPath: string;
+  expandView: string;
+  closeView: string;
+  hiddenCount: string;
   explain: string;
   moreActions: string;
   emptyCode: string;
   diffAdded: string;
   diffRemoved: string;
+  showUnchanged: string;
+  diffSummary: string;
+  tokensUnchanged: string;
+  tokensChanged: string;
   detected: string;
   linesOne: string;
   formatWhenComplete: string;
@@ -51,6 +75,12 @@ export interface WarCodeViewMessages {
 
 const en: WarCodeViewMessages = {
   region: 'Code, {language}',
+  lineAnnounce: 'Line {n}: {text}',
+  gotoLine: 'Go to line',
+  copyLines: 'Copy lines {a}-{b}',
+  calloutMarker: 'Callout {n}: go to explanation',
+  calloutBack: 'Back to callout {n}',
+  calloutLegend: 'Callouts',
   copy: 'Copy code',
   copied: 'Copied',
   copyFailed: 'Copy failed',
@@ -82,6 +112,12 @@ const en: WarCodeViewMessages = {
   findNext: 'Next match',
   findPrevious: 'Previous match',
   findClose: 'Close find',
+  matchCase: 'Match case',
+  wholeWord: 'Whole word',
+  useRegex: 'Regular expression',
+  invalidPattern: 'Invalid regular expression',
+  searchTooSlow: 'Search stopped: it took too long',
+  categoryFilter: 'Only in token category',
   noMatches: 'No matches',
   matchesOne: '1 match',
   matchesOther: '{n} matches',
@@ -90,11 +126,23 @@ const en: WarCodeViewMessages = {
   collapsedLines: 'Show {n} more lines',
   expandedLines: 'Show fewer lines',
   showMoreChars: 'Show {n} more characters',
+  foldedLines: '{n} lines hidden',
+  foldLines: 'Fold lines',
+  unfoldLines: 'Unfold lines',
+  showLess: 'Show less',
+  copyPath: 'Copy path',
+  expandView: 'Expand',
+  closeView: 'Close',
+  hiddenCount: '{n} hidden',
   explain: 'Explain',
   moreActions: 'More actions',
   emptyCode: 'No code to show.',
   diffAdded: 'Added line',
   diffRemoved: 'Removed line',
+  showUnchanged: 'Show {n} unchanged lines',
+  diffSummary: '{added} added, {removed} removed',
+  tokensUnchanged: 'Tokens unchanged (only spacing and letter case differ)',
+  tokensChanged: 'Tokens changed',
   detected: 'Language detected: {language}',
   linesOne: '1 line',
   formatWhenComplete: 'Available when the code is complete',
@@ -103,6 +151,12 @@ const en: WarCodeViewMessages = {
 
 const es: WarCodeViewMessages = {
   region: 'Codigo, {language}',
+  lineAnnounce: 'Linea {n}: {text}',
+  gotoLine: 'Ir a la linea',
+  copyLines: 'Copiar lineas {a}-{b}',
+  calloutMarker: 'Llamada {n}: ir a la explicacion',
+  calloutBack: 'Volver a la llamada {n}',
+  calloutLegend: 'Llamadas',
   copy: 'Copiar codigo',
   copied: 'Copiado',
   copyFailed: 'No se pudo copiar',
@@ -135,6 +189,12 @@ const es: WarCodeViewMessages = {
   findNext: 'Coincidencia siguiente',
   findPrevious: 'Coincidencia anterior',
   findClose: 'Cerrar busqueda',
+  matchCase: 'Distinguir mayusculas',
+  wholeWord: 'Palabra completa',
+  useRegex: 'Expresion regular',
+  invalidPattern: 'Expresion regular no valida',
+  searchTooSlow: 'Busqueda detenida: tardo demasiado',
+  categoryFilter: 'Solo en la categoria de token',
   noMatches: 'Sin coincidencias',
   matchesOne: '1 coincidencia',
   matchesOther: '{n} coincidencias',
@@ -143,11 +203,23 @@ const es: WarCodeViewMessages = {
   collapsedLines: 'Mostrar {n} lineas mas',
   expandedLines: 'Mostrar menos lineas',
   showMoreChars: 'Mostrar {n} caracteres mas',
+  foldedLines: '{n} lineas ocultas',
+  foldLines: 'Plegar lineas',
+  unfoldLines: 'Desplegar lineas',
+  showLess: 'Mostrar menos',
+  copyPath: 'Copiar ruta',
+  expandView: 'Ampliar',
+  closeView: 'Cerrar',
+  hiddenCount: '{n} ocultos',
   explain: 'Explicar',
   moreActions: 'Mas acciones',
   emptyCode: 'No hay codigo que mostrar.',
   diffAdded: 'Linea agregada',
   diffRemoved: 'Linea eliminada',
+  showUnchanged: 'Mostrar {n} lineas sin cambios',
+  diffSummary: '{added} agregadas, {removed} eliminadas',
+  tokensUnchanged: 'Tokens sin cambios (solo difieren espacios y mayusculas)',
+  tokensChanged: 'Tokens cambiados',
   detected: 'Lenguaje detectado: {language}',
   linesOne: '1 linea',
   formatWhenComplete: 'Disponible cuando el codigo esta completo',

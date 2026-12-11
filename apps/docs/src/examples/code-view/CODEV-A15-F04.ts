@@ -1,4 +1,8 @@
-import { codeViewExample, samples } from '../../lib/code-view-example.js';
+import {
+  codeViewExample,
+  logEvents,
+  samples,
+} from '../../lib/code-view-example.js';
 
 export default codeViewExample({
   featureId: 'CODEV-A15-F04',
@@ -9,4 +13,13 @@ export default codeViewExample({
   controls: [],
   code: samples.oneLine,
   attributes: [],
+  configure(view, target) {
+    logEvents(
+      view,
+      target,
+      ['war-code-view-copy'],
+      (n, d) =>
+        `copy event: ${(d as { source: string; text: string }).source}, ${(d as { text: string }).text.length} characters`,
+    );
+  },
 });
