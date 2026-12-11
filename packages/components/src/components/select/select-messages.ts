@@ -15,6 +15,7 @@ export interface WarSelectMessages {
   summary: string;
   maxReached: string;
   minReached: string;
+  validating: string;
   remove: string;
   more: string;
   selectAll: string;
@@ -97,6 +98,7 @@ export const defaultMessages: WarSelectMessages = {
   summary: '{count} selected',
   maxReached: 'Maximum of {count} reached',
   minReached: 'At least {count} required',
+  validating: 'Validating...',
   remove: 'Remove {label}',
   more: '+{count}',
   selectAll: 'Select all',
