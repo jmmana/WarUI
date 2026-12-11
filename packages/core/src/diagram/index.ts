@@ -413,3 +413,4 @@ export * from './locale-theme.js';
 export * from './collab.js';
 export * from './security.js';
 export * from './testing.js';
+export * from './integration.js';

@@ -472,7 +472,7 @@ export function diagramValidateInput(
     if (
       knownTypes &&
       n.type !== undefined &&
-      !knownTypes.includes(String(n.type))
+      !knownTypes.includes(n.type as string)
     )
       errors.push({ code: 'unknown-type', at: `nodes[${i}]` });
   });
