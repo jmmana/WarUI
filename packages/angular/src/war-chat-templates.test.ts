@@ -79,7 +79,7 @@ test('CHAT-A13-F03: a renderer runs the template with the tool input and output 
   const fixture = TestBed.createComponent(Host);
   await settle(fixture);
   await settle(fixture);
-  const chat = (fixture.nativeElement as HTMLElement).querySelector('war-chat') as HTMLElement & {
+  const chat = (fixture.nativeElement as HTMLElement).querySelector('war-chat') as unknown as HTMLElement & {
     toolRenderers: Record<string, (c: unknown) => HTMLElement>;
   };
   const ctx = (temp: number) => ({
