@@ -80,9 +80,7 @@ type NativeElement = HTMLElement & {
   entryPattern?: string | undefined;
   pasteDelimiters?: string | undefined;
   createOption?: ((text: string) => unknown) | undefined;
-  onCreate?:
-    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
-    | undefined;
+  onCreate?: ((value: unknown, signal: AbortSignal) => unknown) | undefined;
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
@@ -295,9 +293,7 @@ export interface WarMultiSelectProps extends Omit<
   entryPattern?: string | undefined;
   pasteDelimiters?: string | undefined;
   createOption?: ((text: string) => unknown) | undefined;
-  onCreate?:
-    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
-    | undefined;
+  onCreate?: ((value: unknown, signal: AbortSignal) => unknown) | undefined;
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;

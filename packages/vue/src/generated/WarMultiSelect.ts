@@ -78,9 +78,7 @@ type NativeElement = HTMLElement & {
   entryPattern?: string | undefined;
   pasteDelimiters?: string | undefined;
   createOption?: ((text: string) => unknown) | undefined;
-  onCreate?:
-    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
-    | undefined;
+  onCreate?: ((value: unknown, signal: AbortSignal) => unknown) | undefined;
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
@@ -246,8 +244,7 @@ export const WarMultiSelect = defineComponent({
     },
     onCreate: {
       type: null as unknown as PropType<
-        | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
-        | undefined
+        ((value: unknown, signal: AbortSignal) => unknown) | undefined
       >,
     },
     beforeCreate: {

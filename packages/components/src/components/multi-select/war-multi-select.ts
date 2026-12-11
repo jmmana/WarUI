@@ -544,8 +544,7 @@ export class WarMultiSelect extends WarElement {
   declare createOption: ((text: string) => unknown) | undefined;
   /** Async persistence hook; the chip is optimistic and rolled back on rejection. */
   declare onCreate:
-    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
-    | undefined;
+    ((value: unknown, signal: AbortSignal) => unknown) | undefined;
   /** Return false to cancel a creation, or a string to replace its text. */
   declare beforeCreate: ((text: string) => boolean | string | void) | undefined;
   declare commitOnBlur: boolean;

@@ -83,9 +83,7 @@ type NativeElement = HTMLElement & {
   entryPattern?: string | undefined;
   pasteDelimiters?: string | undefined;
   createOption?: ((text: string) => unknown) | undefined;
-  onCreate?:
-    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
-    | undefined;
+  onCreate?: ((value: unknown, signal: AbortSignal) => unknown) | undefined;
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
@@ -228,8 +226,7 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly pasteDelimiters = input<string | undefined>();
   readonly createOption = input<((text: string) => unknown) | undefined>();
   readonly onCreate = input<
-    | ((value: unknown, signal: AbortSignal) => Promise<unknown> | unknown)
-    | undefined
+    ((value: unknown, signal: AbortSignal) => unknown) | undefined
   >();
   readonly beforeCreate = input<
     ((text: string) => boolean | string | void) | undefined
