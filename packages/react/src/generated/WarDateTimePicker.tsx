@@ -495,6 +495,8 @@ type NativeElement = HTMLElement & {
   closeOnComplete?: boolean | undefined;
   allowOpenStart?: boolean | undefined;
   incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -955,6 +957,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'closeOnComplete'
   | 'allowOpenStart'
   | 'incompleteOnClose'
+  | 'stampEvents'
+  | 'exclusiveEnd'
   | 'showRangeEnds'
   | 'noSameDay'
   | 'rangeMonths'
@@ -1520,6 +1524,8 @@ export interface WarDateTimePickerProps extends Omit<
   closeOnComplete?: boolean | undefined;
   allowOpenStart?: boolean | undefined;
   incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -2045,6 +2051,8 @@ export const WarDateTimePicker = forwardRef<
     closeOnComplete,
     allowOpenStart,
     incompleteOnClose,
+    stampEvents,
+    exclusiveEnd,
     showRangeEnds,
     noSameDay,
     rangeMonths,
@@ -2608,6 +2616,8 @@ export const WarDateTimePicker = forwardRef<
     if (allowOpenStart !== undefined) node.allowOpenStart = allowOpenStart;
     if (incompleteOnClose !== undefined)
       node.incompleteOnClose = incompleteOnClose;
+    if (stampEvents !== undefined) node.stampEvents = stampEvents;
+    if (exclusiveEnd !== undefined) node.exclusiveEnd = exclusiveEnd;
     if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
     if (noSameDay !== undefined) node.noSameDay = noSameDay;
     if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;

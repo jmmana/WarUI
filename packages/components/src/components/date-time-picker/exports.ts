@@ -74,3 +74,4 @@ export type {
   WarDateTimePickerZoneMessageKey,
 } from './war-date-time-picker.js';
 export type { WarDateTimePickerStepRounding } from './time-view.js';
+export * from './range-more.js';

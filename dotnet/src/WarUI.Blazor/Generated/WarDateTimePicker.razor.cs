@@ -364,6 +364,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? CloseOnComplete { get; set; }
     [Parameter] public JsonElement? AllowOpenStart { get; set; }
     [Parameter] public JsonElement? IncompleteOnClose { get; set; }
+    [Parameter] public JsonElement? StampEvents { get; set; }
+    [Parameter] public JsonElement? ExclusiveEnd { get; set; }
     [Parameter] public JsonElement? ShowRangeEnds { get; set; }
     [Parameter] public JsonElement? NoSameDay { get; set; }
     [Parameter] public JsonElement? RangeMonths { get; set; }
@@ -1058,6 +1060,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["closeOnComplete"] = CloseOnComplete,
             ["allowOpenStart"] = AllowOpenStart,
             ["incompleteOnClose"] = IncompleteOnClose,
+            ["stampEvents"] = StampEvents,
+            ["exclusiveEnd"] = ExclusiveEnd,
             ["showRangeEnds"] = ShowRangeEnds,
             ["noSameDay"] = NoSameDay,
             ["rangeMonths"] = RangeMonths,

@@ -60,8 +60,9 @@ export const rangeDemos17: Record<string, Feature> = {
   'DATE-A17-F06': {
     title: 'Inclusive or exclusive end convention',
     behaviour:
-      'The end day is the last selected day (inclusive); exclusive output is a limit of this demo.',
+      'With exclusiveEnd the booking range (getBookingRange) ends the day after the last night.',
     props: range({
+      exclusiveEnd: true,
       defaultRangeValue: { start: '2024-03-11', end: '2024-03-14' },
     }),
   },

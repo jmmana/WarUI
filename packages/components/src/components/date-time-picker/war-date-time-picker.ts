@@ -100,6 +100,12 @@ import {
   type WarDateTimePickerRangeValidator,
   type WarDateTimePickerReversePolicy,
 } from './range-extras.js';
+import {
+  createCapabilities,
+  createEventStamper,
+  toExclusiveEnd,
+  type PickerCapabilities,
+} from './range-more.js';
 import { extraPickerStyles } from './more-styles.js';
 import { ZoneController } from './zones-ui.js';
 import {
@@ -916,6 +922,8 @@ export class WarDateTimePicker extends WarElement {
     closeOnComplete: { type: Boolean, attribute: 'close-on-complete' },
     allowOpenStart: { type: Boolean, attribute: 'allow-open-start' },
     incompleteOnClose: { attribute: 'incomplete-on-close' },
+    stampEvents: { type: Boolean, attribute: 'stamp-events' },
+    exclusiveEnd: { type: Boolean, attribute: 'exclusive-end' },
     showRangeEnds: { type: Boolean, attribute: 'show-range-ends' },
     noSameDay: { type: Boolean, attribute: 'no-same-day' },
     rangeMonths: { type: Number, attribute: 'range-months' },
@@ -1836,6 +1844,10 @@ export class WarDateTimePicker extends WarElement {
   declare allowOpenStart: boolean | undefined;
   /** Closing with only a start: keep it, revert to the last full range, or make it a one-day range. */
   declare incompleteOnClose: WarDateTimePickerIncompleteOnClose | undefined;
+  /** Adds `sequence` and `timestamp` to every event detail. */
+  declare stampEvents: boolean | undefined;
+  /** Reports the range end as the exclusive day after the last night, for booking systems. */
+  declare exclusiveEnd: boolean | undefined;
   declare showRangeEnds: boolean | undefined;
   declare noSameDay: boolean | undefined;
   declare rangeMonths: number | undefined;
@@ -2073,6 +2085,13 @@ export class WarDateTimePicker extends WarElement {
   /** The current range, or null while nothing is selected. */
   getRange(): WarDateTimePickerRange | null {
     return this.getState().value;
+  }
+
+  /** The range as submitted: with `exclusiveEnd` the end is the day after the last night. */
+  getBookingRange(): WarDateTimePickerRange | null {
+    const r = this.getRange();
+    if (!r || !this.exclusiveEnd || !r.end) return r;
+    return { ...r, end: toExclusiveEnd(r.end) };
   }
 
   override focus(options?: FocusOptions): void {
@@ -5595,7 +5614,17 @@ export class WarDateTimePicker extends WarElement {
         if (Number.isFinite(b)) ms = pick(ms, b);
       }
     }
-    this.cursor = startOfDay(this.model.toWall(ms));
+    const target = startOfDay(this.model.toWall(ms));
+    const proceed = this.emit(
+      'before-navigate',
+      {
+        from: isoDay(this.cursor).slice(0, 7),
+        to: isoDay(target).slice(0, 7),
+      },
+      { cancelable: true },
+    );
+    if (!proceed) return false;
+    this.cursor = target;
     this.emit('navigation', {
       view: this.view,
       direction: 'api',
@@ -5660,11 +5689,26 @@ export class WarDateTimePicker extends WarElement {
     return this.hub.once(name, handler);
   }
 
+  private readonly stamper = createEventStamper();
+
+  /** Feature names this build supports, for capability checks. */
+  capabilities(): PickerCapabilities {
+    return createCapabilities([
+      'before-navigate',
+      'stamp-events',
+      'exclusive-end',
+      'range',
+      'time-zones',
+    ]);
+  }
+
   protected override emit<T>(
     name: string,
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
+    if (this.stampEvents && detail && typeof detail === 'object')
+      detail = this.stamper(detail);
     const ok = super.emit(name, detail, options);
     const source = (detail as { source?: string } | undefined)?.source;
     this.hub.dispatch(

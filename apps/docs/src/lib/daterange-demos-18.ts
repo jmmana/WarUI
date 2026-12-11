@@ -105,7 +105,7 @@ export const rangeDemos18: Record<string, Feature> = {
   'DATE-A19-F20': {
     title: 'Long-press day details',
     behaviour:
-      'Limit: day details use the existing hover tooltip; no dedicated long-press event.',
+      'createLongPress (exported) fires after a hold and cancels on move; the panel keeps the hover tooltip for details.',
     props: range({ open: true }),
   },
   'DATE-A19-F25': {

@@ -497,6 +497,8 @@ type NativeElement = HTMLElement & {
   closeOnComplete?: boolean | undefined;
   allowOpenStart?: boolean | undefined;
   incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -1192,6 +1194,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly incompleteOnClose = input<
     WarDateTimePickerIncompleteOnClose | undefined
   >();
+  readonly stampEvents = input<boolean | undefined>();
+  readonly exclusiveEnd = input<boolean | undefined>();
   readonly showRangeEnds = input<boolean | undefined>();
   readonly noSameDay = input<boolean | undefined>();
   readonly rangeMonths = input<number | undefined>();
@@ -2179,6 +2183,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const incompleteOnClose = this.incompleteOnClose();
       if (incompleteOnClose !== undefined)
         control.incompleteOnClose = incompleteOnClose;
+      const stampEvents = this.stampEvents();
+      if (stampEvents !== undefined) control.stampEvents = stampEvents;
+      const exclusiveEnd = this.exclusiveEnd();
+      if (exclusiveEnd !== undefined) control.exclusiveEnd = exclusiveEnd;
       const showRangeEnds = this.showRangeEnds();
       if (showRangeEnds !== undefined) control.showRangeEnds = showRangeEnds;
       const noSameDay = this.noSameDay();

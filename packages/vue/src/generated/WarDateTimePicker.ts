@@ -492,6 +492,8 @@ type NativeElement = HTMLElement & {
   closeOnComplete?: boolean | undefined;
   allowOpenStart?: boolean | undefined;
   incompleteOnClose?: WarDateTimePickerIncompleteOnClose | undefined;
+  stampEvents?: boolean | undefined;
+  exclusiveEnd?: boolean | undefined;
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
@@ -1579,6 +1581,8 @@ export const WarDateTimePicker = defineComponent({
         WarDateTimePickerIncompleteOnClose | undefined
       >,
     },
+    stampEvents: { type: null as unknown as PropType<boolean | undefined> },
+    exclusiveEnd: { type: null as unknown as PropType<boolean | undefined> },
     showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
     noSameDay: { type: null as unknown as PropType<boolean | undefined> },
     rangeMonths: { type: null as unknown as PropType<number | undefined> },
@@ -2492,6 +2496,10 @@ export const WarDateTimePicker = defineComponent({
           node.allowOpenStart = props.allowOpenStart;
         if (props.incompleteOnClose !== undefined)
           node.incompleteOnClose = props.incompleteOnClose;
+        if (props.stampEvents !== undefined)
+          node.stampEvents = props.stampEvents;
+        if (props.exclusiveEnd !== undefined)
+          node.exclusiveEnd = props.exclusiveEnd;
         if (props.showRangeEnds !== undefined)
           node.showRangeEnds = props.showRangeEnds;
         if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
