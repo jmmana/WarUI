@@ -50,6 +50,19 @@ type NativeElement = HTMLElement & {
     { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
   isOffline?: (() => boolean) | undefined;
   offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarField?: string | undefined;
+  avatarShape?: 'circle' | 'square';
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -237,6 +250,37 @@ export const WarAutocomplete = defineComponent({
       type: null as unknown as PropType<(() => boolean) | undefined>,
     },
     offlineText: String,
+    optionTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: AutoCompleteOptionContext) => unknown) | undefined
+      >,
+    },
+    optionTemplates: {
+      type: null as unknown as PropType<
+        | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+        | undefined
+      >,
+    },
+    templateKeyField: { type: null as unknown as PropType<string | undefined> },
+    selectOptionTemplate: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string) | undefined
+      >,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: AutoCompleteGroupContext) => unknown) | undefined
+      >,
+    },
+    noResultsTemplate: {
+      type: null as unknown as PropType<
+        ((query: string) => unknown) | undefined
+      >,
+    },
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    selectedIndicator: { type: Boolean, default: undefined },
+    avatarField: { type: null as unknown as PropType<string | undefined> },
+    avatarShape: { type: null as unknown as PropType<'circle' | 'square'> },
     adapter: {
       type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
     },
@@ -485,6 +529,26 @@ export const WarAutocomplete = defineComponent({
         if (props.isOffline !== undefined) node.isOffline = props.isOffline;
         if (props.offlineText !== undefined)
           node.offlineText = props.offlineText;
+        if (props.optionTemplate !== undefined)
+          node.optionTemplate = props.optionTemplate;
+        if (props.optionTemplates !== undefined)
+          node.optionTemplates = props.optionTemplates;
+        if (props.templateKeyField !== undefined)
+          node.templateKeyField = props.templateKeyField;
+        if (props.selectOptionTemplate !== undefined)
+          node.selectOptionTemplate = props.selectOptionTemplate;
+        if (props.groupHeaderTemplate !== undefined)
+          node.groupHeaderTemplate = props.groupHeaderTemplate;
+        if (props.noResultsTemplate !== undefined)
+          node.noResultsTemplate = props.noResultsTemplate;
+        if (props.stickyGroupHeaders !== undefined)
+          node.stickyGroupHeaders = props.stickyGroupHeaders;
+        if (props.selectedIndicator !== undefined)
+          node.selectedIndicator = props.selectedIndicator;
+        if (props.avatarField !== undefined)
+          node.avatarField = props.avatarField;
+        if (props.avatarShape !== undefined)
+          node.avatarShape = props.avatarShape;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.hooks !== undefined) node.hooks = props.hooks;
         if (props.extraParams !== undefined)

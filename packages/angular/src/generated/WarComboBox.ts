@@ -169,6 +169,18 @@ type NativeElement = HTMLElement & {
     { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
   isOffline?: (() => boolean) | undefined;
   offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarShape?: 'circle' | 'square';
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -479,6 +491,26 @@ export class WarComboBox implements ControlValueAccessor {
   >();
   readonly isOffline = input<(() => boolean) | undefined>();
   readonly offlineText = input<string>();
+  readonly optionTemplate = input<
+    ((ctx: AutoCompleteOptionContext) => unknown) | undefined
+  >();
+  readonly optionTemplates = input<
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined
+  >();
+  readonly templateKeyField = input<string | undefined>();
+  readonly selectOptionTemplate = input<
+    ((item: unknown) => string) | undefined
+  >();
+  readonly groupHeaderTemplate = input<
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined
+  >();
+  readonly noResultsTemplate = input<
+    ((query: string) => unknown) | undefined
+  >();
+  readonly stickyGroupHeaders = input<boolean>();
+  readonly selectedIndicator = input<boolean>();
+  readonly avatarShape = input<'circle' | 'square'>();
   readonly adapter = input<DataAdapter<unknown> | undefined>();
   readonly hooks = input<AdapterHooks<unknown> | undefined>();
   readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
@@ -903,6 +935,31 @@ export class WarComboBox implements ControlValueAccessor {
       if (isOffline !== undefined) control.isOffline = isOffline;
       const offlineText = this.offlineText();
       if (offlineText !== undefined) control.offlineText = offlineText;
+      const optionTemplate = this.optionTemplate();
+      if (optionTemplate !== undefined) control.optionTemplate = optionTemplate;
+      const optionTemplates = this.optionTemplates();
+      if (optionTemplates !== undefined)
+        control.optionTemplates = optionTemplates;
+      const templateKeyField = this.templateKeyField();
+      if (templateKeyField !== undefined)
+        control.templateKeyField = templateKeyField;
+      const selectOptionTemplate = this.selectOptionTemplate();
+      if (selectOptionTemplate !== undefined)
+        control.selectOptionTemplate = selectOptionTemplate;
+      const groupHeaderTemplate = this.groupHeaderTemplate();
+      if (groupHeaderTemplate !== undefined)
+        control.groupHeaderTemplate = groupHeaderTemplate;
+      const noResultsTemplate = this.noResultsTemplate();
+      if (noResultsTemplate !== undefined)
+        control.noResultsTemplate = noResultsTemplate;
+      const stickyGroupHeaders = this.stickyGroupHeaders();
+      if (stickyGroupHeaders !== undefined)
+        control.stickyGroupHeaders = stickyGroupHeaders;
+      const selectedIndicator = this.selectedIndicator();
+      if (selectedIndicator !== undefined)
+        control.selectedIndicator = selectedIndicator;
+      const avatarShape = this.avatarShape();
+      if (avatarShape !== undefined) control.avatarShape = avatarShape;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
       const hooks = this.hooks();

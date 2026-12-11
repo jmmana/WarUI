@@ -121,7 +121,6 @@ export function autoCompleteCacheStore<V>(
       return gone.length;
     },
   };
-  if (options.namespace)
-    shared.set(options.namespace, store);
+  if (options.namespace) shared.set(options.namespace, store);
   return store;
 }

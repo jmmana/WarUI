@@ -28,6 +28,12 @@ import {
   type ValueChangeDetail,
 } from '@warlockcode/warui-core';
 import {
+  autoCompleteAvatar,
+  autoCompleteSelectedMark,
+  type AutoCompleteGroupContext,
+  type AutoCompleteOptionContext,
+} from './autocomplete-templates.js';
+import {
   autoCompleteCacheStore,
   type AutoCompleteCacheAdapter,
   type AutoCompleteCacheStore,
@@ -157,6 +163,20 @@ export class WarAutocomplete extends WarElement {
     escapeBehavior: { attribute: 'escape-behavior' },
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
+    optionTemplate: { attribute: false },
+    optionTemplates: { attribute: false },
+    templateKeyField: { attribute: 'template-key-field' },
+    selectOptionTemplate: { attribute: false },
+    groupHeaderTemplate: { attribute: false },
+    noResultsTemplate: { attribute: false },
+    stickyGroupHeaders: {
+      type: Boolean,
+      attribute: 'sticky-group-headers',
+      reflect: true,
+    },
+    selectedIndicator: { type: Boolean, attribute: 'selected-indicator' },
+    avatarField: { attribute: 'avatar-field' },
+    avatarShape: { attribute: 'avatar-shape' },
     cacheAdapter: { attribute: false },
     cacheNamespace: { attribute: 'cache-namespace' },
     localRefinement: { type: Boolean, attribute: 'local-refinement' },
@@ -369,6 +389,37 @@ export class WarAutocomplete extends WarElement {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
         cursor: pointer;
       }
+      [part~='avatar'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 1.75em;
+        block-size: 1.75em;
+        margin-inline-end: var(--war-space-xs);
+        overflow: hidden;
+        border-radius: 50%;
+        background: var(--war-color-border);
+        font-size: 0.75em;
+      }
+      [part~='avatar-square'] {
+        border-radius: var(--war-radius-sm, 4px);
+      }
+      [part='avatar-image'] {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+      }
+      [part='selected-indicator'] {
+        margin-inline-end: var(--war-space-xs);
+      }
+      [part='group-label'] {
+        position: static;
+      }
+      :host([sticky-group-headers]) [part='group-label'] {
+        position: sticky;
+        inset-block-start: 0;
+        background: var(--war-color-surface);
+      }
       [part~='option-active'] {
         background: var(--war-color-primary);
         color: var(--war-color-on-primary);
@@ -469,6 +520,24 @@ export class WarAutocomplete extends WarElement {
   declare isOffline: (() => boolean) | undefined;
   declare offlineText: string;
   private cacheStore: AutoCompleteCacheStore<Page<unknown>> | undefined;
+  /** Replaces the row content; the component keeps the row, ARIA and keyboard. */
+  declare optionTemplate:
+    ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  /** Templates by type (`templateKeyField` or `selectOptionTemplate` picks the key). */
+  declare optionTemplates:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined;
+  declare templateKeyField: string | undefined;
+  declare selectOptionTemplate: ((item: unknown) => string) | undefined;
+  declare groupHeaderTemplate:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  /** Alias of `emptyTemplate` with the same query context. */
+  declare noResultsTemplate: ((query: string) => unknown) | undefined;
+  declare stickyGroupHeaders: boolean;
+  declare selectedIndicator: boolean;
+  /** Item field with the avatar image URL; initials show when it is empty or fails. */
+  declare avatarField: string | undefined;
+  declare avatarShape: 'circle' | 'square';
   /** A data adapter (REST, OData, GraphQL or custom); used when there is no `dataSource`. */
   declare adapter: DataAdapter<unknown> | undefined;
   /** Request/response hooks wrapped around `adapter`. */
@@ -646,6 +715,9 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.localRefinement = false;
+    this.stickyGroupHeaders = false;
+    this.selectedIndicator = false;
+    this.avatarShape = 'circle';
     this.dedupeInFlight = true;
     this.prefetchOnFocus = false;
     this.prefetchOnHover = false;
@@ -1085,6 +1157,13 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected renderGroupHeader(header: GroupHeaderRow): unknown {
+    if (this.groupHeaderTemplate)
+      return this.groupHeaderTemplate({
+        key: header.key,
+        label: header.label,
+        count: header.count,
+        total: header.total,
+      });
     return header.label;
   }
 
@@ -1278,7 +1357,38 @@ export class WarAutocomplete extends WarElement {
     const icon = field(this.iconField);
     const meta = field(this.metaField);
     const reason = option.disabled ? field(this.disabledReasonField) : '';
-    return html`${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}${meta ? html`<span part="meta">${meta}</span>` : nothing}${this.renderLabel(option)}
+    const template =
+      (this.optionTemplates
+        ? this.optionTemplates[
+            this.selectOptionTemplate
+              ? this.selectOptionTemplate(option.item)
+              : field(this.templateKeyField)
+          ]
+        : undefined) ?? this.optionTemplate;
+    if (template) {
+      return template({
+        item: option.item,
+        label: option.label,
+        index: this.results.indexOf(option),
+        active: this.tracker.active?.id === option.id,
+        selected: this.isSelected(option),
+        disabled: option.disabled ?? false,
+        query: this.typed ? this.model.inputValue : '',
+        highlight: this.renderLabel(option),
+      });
+    }
+    const avatar = this.avatarField
+      ? autoCompleteAvatar(
+          option.label,
+          field(this.avatarField) || undefined,
+          this.avatarShape,
+        )
+      : nothing;
+    const mark =
+      this.selectedIndicator && this.isSelected(option)
+        ? autoCompleteSelectedMark()
+        : nothing;
+    return html`${avatar}${mark}${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}${meta ? html`<span part="meta">${meta}</span>` : nothing}${this.renderLabel(option)}
     ${option.description ? html`<span part="description">${option.description}</span>` : nothing}${reason ? html`<span part="reason">${reason}</span>` : nothing}`;
   }
 
@@ -1884,8 +1994,10 @@ export class WarAutocomplete extends WarElement {
                     ? nothing
                     : html`<div part="empty" role="presentation">
                         ${
-                          this.emptyTemplate
-                            ? this.emptyTemplate(this.model.inputValue)
+                          (this.emptyTemplate ?? this.noResultsTemplate)
+                            ? (this.emptyTemplate ?? this.noResultsTemplate)?.(
+                                this.model.inputValue,
+                              )
                             : this.renderEmpty()
                         }
                       </div>`

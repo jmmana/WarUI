@@ -13,3 +13,13 @@ export {
   type AutoCompleteCacheOptions,
   type AutoCompleteCacheStore,
 } from './autocomplete-cache.js';
+export {
+  autoCompleteAvatar,
+  autoCompleteAvatarSlot,
+  autoCompleteFindRanges,
+  autoCompleteHighlightText,
+  autoCompleteInitials,
+  autoCompleteSelectedMark,
+  type AutoCompleteGroupContext,
+  type AutoCompleteOptionContext,
+} from './autocomplete-templates.js';

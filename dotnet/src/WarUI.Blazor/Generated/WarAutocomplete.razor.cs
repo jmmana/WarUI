@@ -60,6 +60,16 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? Announcements { get; set; }
     [Parameter] public JsonElement? IsOffline { get; set; }
     [Parameter] public string? OfflineText { get; set; }
+    [Parameter] public JsonElement? OptionTemplate { get; set; }
+    [Parameter] public JsonElement? OptionTemplates { get; set; }
+    [Parameter] public string? TemplateKeyField { get; set; }
+    [Parameter] public JsonElement? SelectOptionTemplate { get; set; }
+    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? NoResultsTemplate { get; set; }
+    [Parameter] public bool? StickyGroupHeaders { get; set; }
+    [Parameter] public bool? SelectedIndicator { get; set; }
+    [Parameter] public string? AvatarField { get; set; }
+    [Parameter] public string? AvatarShape { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Hooks { get; set; }
     [Parameter] public JsonElement? ExtraParams { get; set; }
@@ -173,6 +183,11 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["prefetch-on-hover"] = PrefetchOnHover,
         ["prefetch-query"] = PrefetchQuery,
         ["offline-text"] = OfflineText,
+        ["template-key-field"] = TemplateKeyField,
+        ["sticky-group-headers"] = StickyGroupHeaders,
+        ["selected-indicator"] = SelectedIndicator,
+        ["avatar-field"] = AvatarField,
+        ["avatar-shape"] = AvatarShape,
         ["stream-mode"] = StreamMode,
         ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
@@ -282,6 +297,16 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["announcements"] = Announcements,
             ["isOffline"] = IsOffline,
             ["offlineText"] = OfflineText,
+            ["optionTemplate"] = OptionTemplate,
+            ["optionTemplates"] = OptionTemplates,
+            ["templateKeyField"] = TemplateKeyField,
+            ["selectOptionTemplate"] = SelectOptionTemplate,
+            ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["noResultsTemplate"] = NoResultsTemplate,
+            ["stickyGroupHeaders"] = StickyGroupHeaders,
+            ["selectedIndicator"] = SelectedIndicator,
+            ["avatarField"] = AvatarField,
+            ["avatarShape"] = AvatarShape,
             ["adapter"] = Adapter,
             ["hooks"] = Hooks,
             ["extraParams"] = ExtraParams,

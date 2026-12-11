@@ -52,6 +52,19 @@ type NativeElement = HTMLElement & {
     { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
   isOffline?: (() => boolean) | undefined;
   offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarField?: string | undefined;
+  avatarShape?: 'circle' | 'square';
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -187,6 +200,16 @@ export interface WarAutocompleteProps extends Omit<
   | 'announcements'
   | 'isOffline'
   | 'offlineText'
+  | 'optionTemplate'
+  | 'optionTemplates'
+  | 'templateKeyField'
+  | 'selectOptionTemplate'
+  | 'groupHeaderTemplate'
+  | 'noResultsTemplate'
+  | 'stickyGroupHeaders'
+  | 'selectedIndicator'
+  | 'avatarField'
+  | 'avatarShape'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -308,6 +331,19 @@ export interface WarAutocompleteProps extends Omit<
     { enabled?: boolean; messages?: Partial<AsyncMessages> } | undefined;
   isOffline?: (() => boolean) | undefined;
   offlineText?: string;
+  optionTemplate?: ((ctx: AutoCompleteOptionContext) => unknown) | undefined;
+  optionTemplates?:
+    | Readonly<Record<string, (ctx: AutoCompleteOptionContext) => unknown>>
+    | undefined;
+  templateKeyField?: string | undefined;
+  selectOptionTemplate?: ((item: unknown) => string) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: AutoCompleteGroupContext) => unknown) | undefined;
+  noResultsTemplate?: ((query: string) => unknown) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectedIndicator?: boolean;
+  avatarField?: string | undefined;
+  avatarShape?: 'circle' | 'square';
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -455,6 +491,16 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       announcements,
       isOffline,
       offlineText,
+      optionTemplate,
+      optionTemplates,
+      templateKeyField,
+      selectOptionTemplate,
+      groupHeaderTemplate,
+      noResultsTemplate,
+      stickyGroupHeaders,
+      selectedIndicator,
+      avatarField,
+      avatarShape,
       adapter,
       hooks,
       extraParams,
@@ -586,6 +632,22 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (announcements !== undefined) node.announcements = announcements;
       if (isOffline !== undefined) node.isOffline = isOffline;
       if (offlineText !== undefined) node.offlineText = offlineText;
+      if (optionTemplate !== undefined) node.optionTemplate = optionTemplate;
+      if (optionTemplates !== undefined) node.optionTemplates = optionTemplates;
+      if (templateKeyField !== undefined)
+        node.templateKeyField = templateKeyField;
+      if (selectOptionTemplate !== undefined)
+        node.selectOptionTemplate = selectOptionTemplate;
+      if (groupHeaderTemplate !== undefined)
+        node.groupHeaderTemplate = groupHeaderTemplate;
+      if (noResultsTemplate !== undefined)
+        node.noResultsTemplate = noResultsTemplate;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (selectedIndicator !== undefined)
+        node.selectedIndicator = selectedIndicator;
+      if (avatarField !== undefined) node.avatarField = avatarField;
+      if (avatarShape !== undefined) node.avatarShape = avatarShape;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;
