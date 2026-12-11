@@ -59,6 +59,15 @@ type NativeElement = HTMLElement & {
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  beforeChange?:
+    | ((
+        next: readonly unknown[],
+        details: { previous: readonly unknown[]; reason: string },
+      ) => boolean | readonly unknown[] | void)
+    | undefined;
+  isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  serialize?: ((value: readonly unknown[]) => string) | undefined;
+  parse?: ((text: string) => readonly unknown[]) | undefined;
   lockedField?: string | undefined;
   tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
@@ -150,6 +159,20 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly displayMode = input<'tags' | 'text' | 'count'>();
   readonly countText = input<string>();
   readonly lockedValues = input<readonly unknown[]>();
+  readonly beforeChange = input<
+    | ((
+        next: readonly unknown[],
+        details: { previous: readonly unknown[]; reason: string },
+      ) => boolean | readonly unknown[] | void)
+    | undefined
+  >();
+  readonly isOptionEqual = input<
+    ((a: unknown, b: unknown) => boolean) | undefined
+  >();
+  readonly serialize = input<
+    ((value: readonly unknown[]) => string) | undefined
+  >();
+  readonly parse = input<((text: string) => readonly unknown[]) | undefined>();
   readonly lockedField = input<string | undefined>();
   readonly tagTemplate = input<
     ((value: unknown, label: string) => unknown) | undefined
@@ -280,6 +303,14 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (countText !== undefined) control.countText = countText;
       const lockedValues = this.lockedValues();
       if (lockedValues !== undefined) control.lockedValues = lockedValues;
+      const beforeChange = this.beforeChange();
+      if (beforeChange !== undefined) control.beforeChange = beforeChange;
+      const isOptionEqual = this.isOptionEqual();
+      if (isOptionEqual !== undefined) control.isOptionEqual = isOptionEqual;
+      const serialize = this.serialize();
+      if (serialize !== undefined) control.serialize = serialize;
+      const parse = this.parse();
+      if (parse !== undefined) control.parse = parse;
       const lockedField = this.lockedField();
       if (lockedField !== undefined) control.lockedField = lockedField;
       const tagTemplate = this.tagTemplate();

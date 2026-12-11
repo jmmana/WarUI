@@ -54,6 +54,15 @@ type NativeElement = HTMLElement & {
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  beforeChange?:
+    | ((
+        next: readonly unknown[],
+        details: { previous: readonly unknown[]; reason: string },
+      ) => boolean | readonly unknown[] | void)
+    | undefined;
+  isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  serialize?: ((value: readonly unknown[]) => string) | undefined;
+  parse?: ((text: string) => readonly unknown[]) | undefined;
   lockedField?: string | undefined;
   tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
@@ -137,6 +146,30 @@ export const WarMultiSelect = defineComponent({
     },
     countText: String,
     lockedValues: { type: null as unknown as PropType<readonly unknown[]> },
+    beforeChange: {
+      type: null as unknown as PropType<
+        | ((
+            next: readonly unknown[],
+            details: { previous: readonly unknown[]; reason: string },
+          ) => boolean | readonly unknown[] | void)
+        | undefined
+      >,
+    },
+    isOptionEqual: {
+      type: null as unknown as PropType<
+        ((a: unknown, b: unknown) => boolean) | undefined
+      >,
+    },
+    serialize: {
+      type: null as unknown as PropType<
+        ((value: readonly unknown[]) => string) | undefined
+      >,
+    },
+    parse: {
+      type: null as unknown as PropType<
+        ((text: string) => readonly unknown[]) | undefined
+      >,
+    },
     lockedField: { type: null as unknown as PropType<string | undefined> },
     tagTemplate: {
       type: null as unknown as PropType<
@@ -255,6 +288,12 @@ export const WarMultiSelect = defineComponent({
         if (props.countText !== undefined) node.countText = props.countText;
         if (props.lockedValues !== undefined)
           node.lockedValues = props.lockedValues;
+        if (props.beforeChange !== undefined)
+          node.beforeChange = props.beforeChange;
+        if (props.isOptionEqual !== undefined)
+          node.isOptionEqual = props.isOptionEqual;
+        if (props.serialize !== undefined) node.serialize = props.serialize;
+        if (props.parse !== undefined) node.parse = props.parse;
         if (props.lockedField !== undefined)
           node.lockedField = props.lockedField;
         if (props.tagTemplate !== undefined)

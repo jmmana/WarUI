@@ -56,6 +56,15 @@ type NativeElement = HTMLElement & {
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  beforeChange?:
+    | ((
+        next: readonly unknown[],
+        details: { previous: readonly unknown[]; reason: string },
+      ) => boolean | readonly unknown[] | void)
+    | undefined;
+  isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  serialize?: ((value: readonly unknown[]) => string) | undefined;
+  parse?: ((text: string) => readonly unknown[]) | undefined;
   lockedField?: string | undefined;
   tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
@@ -113,6 +122,10 @@ export interface WarMultiSelectProps extends Omit<
   | 'displayMode'
   | 'countText'
   | 'lockedValues'
+  | 'beforeChange'
+  | 'isOptionEqual'
+  | 'serialize'
+  | 'parse'
   | 'lockedField'
   | 'tagTemplate'
   | 'tagColorOf'
@@ -179,6 +192,15 @@ export interface WarMultiSelectProps extends Omit<
   displayMode?: 'tags' | 'text' | 'count';
   countText?: string;
   lockedValues?: readonly unknown[];
+  beforeChange?:
+    | ((
+        next: readonly unknown[],
+        details: { previous: readonly unknown[]; reason: string },
+      ) => boolean | readonly unknown[] | void)
+    | undefined;
+  isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  serialize?: ((value: readonly unknown[]) => string) | undefined;
+  parse?: ((text: string) => readonly unknown[]) | undefined;
   lockedField?: string | undefined;
   tagTemplate?: ((value: unknown, label: string) => unknown) | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
@@ -257,6 +279,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       displayMode,
       countText,
       lockedValues,
+      beforeChange,
+      isOptionEqual,
+      serialize,
+      parse,
       lockedField,
       tagTemplate,
       tagColorOf,
@@ -333,6 +359,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (displayMode !== undefined) node.displayMode = displayMode;
       if (countText !== undefined) node.countText = countText;
       if (lockedValues !== undefined) node.lockedValues = lockedValues;
+      if (beforeChange !== undefined) node.beforeChange = beforeChange;
+      if (isOptionEqual !== undefined) node.isOptionEqual = isOptionEqual;
+      if (serialize !== undefined) node.serialize = serialize;
+      if (parse !== undefined) node.parse = parse;
       if (lockedField !== undefined) node.lockedField = lockedField;
       if (tagTemplate !== undefined) node.tagTemplate = tagTemplate;
       if (tagColorOf !== undefined) node.tagColorOf = tagColorOf;

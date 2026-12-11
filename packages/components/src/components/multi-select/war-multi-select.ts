@@ -158,6 +158,10 @@ export class WarMultiSelect extends WarElement {
     displayMode: { attribute: 'display-mode', reflect: true },
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
+    beforeChange: { attribute: false },
+    isOptionEqual: { attribute: false },
+    serialize: { attribute: false },
+    parse: { attribute: false },
     lockedField: { attribute: 'locked-field' },
     tagTemplate: { attribute: false },
     tagColorOf: { attribute: false },
@@ -444,6 +448,18 @@ export class WarMultiSelect extends WarElement {
   declare countText: string;
   /** Values the user cannot remove. */
   declare lockedValues: readonly unknown[];
+  /** Veto (return false) or rewrite (return an array) a change before it commits. */
+  declare beforeChange:
+    | ((
+        next: readonly unknown[],
+        details: { previous: readonly unknown[]; reason: string },
+      ) => boolean | readonly unknown[] | void)
+    | undefined;
+  /** Overrides how two values are compared (composite keys, case-insensitive). */
+  declare isOptionEqual: ((a: unknown, b: unknown) => boolean) | undefined;
+  /** Custom encoder used by toSerialized(); must round-trip with parse. */
+  declare serialize: ((value: readonly unknown[]) => string) | undefined;
+  declare parse: ((text: string) => readonly unknown[]) | undefined;
   declare lockedField: string | undefined;
   /** Renders the content of each chip. Returns text or a Lit template. */
   declare tagTemplate: ((value: unknown, label: string) => unknown) | undefined;
@@ -530,6 +546,10 @@ export class WarMultiSelect extends WarElement {
     this.displayMode = 'tags';
     this.countText = '{n} selected';
     this.lockedValues = [];
+    this.beforeChange = undefined;
+    this.isOptionEqual = undefined;
+    this.serialize = undefined;
+    this.parse = undefined;
     this.lockedField = undefined;
     this.tagTemplate = undefined;
     this.tagColorOf = undefined;
@@ -610,6 +630,37 @@ export class WarMultiSelect extends WarElement {
 
   get canRedo(): boolean {
     return this.future.length > 0;
+  }
+
+  private readonly seenValues: unknown[] = [];
+
+  /** First earlier value equal to v under isOptionEqual, so equal values share one key. */
+  private canonicalValue(v: unknown): unknown {
+    const eq = this.isOptionEqual;
+    if (!eq) return v;
+    const hit = this.seenValues.find((x) => eq(x, v));
+    if (hit !== undefined || this.seenValues.some((x) => Object.is(x, v)))
+      return hit ?? v;
+    this.seenValues.push(v);
+    return v;
+  }
+
+  /** Current selection as text through the serialize prop (JSON by default). */
+  toSerialized(): string {
+    const v = this.model.values;
+    return this.serialize ? this.serialize(v) : JSON.stringify(v);
+  }
+
+  /** Applies text through the parse prop (JSON by default). Returns whether it changed. */
+  applySerialized(text: string): boolean {
+    let next: readonly unknown[];
+    try {
+      next = this.parse ? this.parse(text) : (JSON.parse(text) as unknown[]);
+    } catch {
+      return false;
+    }
+    if (!Array.isArray(next)) return false;
+    return this.model.setValue(next, { reason: 'api' });
   }
 
   /** Moves a chip from one position to another. */
@@ -703,6 +754,22 @@ export class WarMultiSelect extends WarElement {
       delimiter: this.delimiter,
       reorderable: this.reorderable,
       locked: (value: unknown) => this.isLockedValue(value),
+      ...(this.beforeChange
+        ? {
+            beforeChange: (change: {
+              value: readonly unknown[];
+              previousValue: readonly unknown[];
+              reason: string;
+            }) =>
+              this.beforeChange?.(change.value, {
+                previous: change.previousValue,
+                reason: change.reason,
+              }),
+          }
+        : {}),
+      ...(this.isOptionEqual
+        ? { valueKey: (v: unknown) => this.canonicalValue(v) }
+        : {}),
       onChange: (change) => this.handleChange(change),
       onLimitReached: ({ kind, limit }) => {
         this.emit('limit', { kind, limit });
@@ -829,6 +896,8 @@ export class WarMultiSelect extends WarElement {
     }
     if (
       changed.has('lockedValues') ||
+      changed.has('beforeChange') ||
+      changed.has('isOptionEqual') ||
       changed.has('lockedField') ||
       changed.has('reorderable') ||
       changed.has('maxSelected') ||

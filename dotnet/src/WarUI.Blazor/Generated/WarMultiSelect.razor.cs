@@ -67,6 +67,10 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? DisplayMode { get; set; }
     [Parameter] public string? CountText { get; set; }
     [Parameter] public JsonElement? LockedValues { get; set; }
+    [Parameter] public JsonElement? BeforeChange { get; set; }
+    [Parameter] public JsonElement? IsOptionEqual { get; set; }
+    [Parameter] public JsonElement? Serialize { get; set; }
+    [Parameter] public JsonElement? Parse { get; set; }
     [Parameter] public string? LockedField { get; set; }
     [Parameter] public JsonElement? TagTemplate { get; set; }
     [Parameter] public JsonElement? TagColorOf { get; set; }
@@ -206,6 +210,10 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["displayMode"] = DisplayMode,
             ["countText"] = CountText,
             ["lockedValues"] = LockedValues,
+            ["beforeChange"] = BeforeChange,
+            ["isOptionEqual"] = IsOptionEqual,
+            ["serialize"] = Serialize,
+            ["parse"] = Parse,
             ["lockedField"] = LockedField,
             ["tagTemplate"] = TagTemplate,
             ["tagColorOf"] = TagColorOf,
