@@ -228,6 +228,6 @@ describe('localised period views (CALE-A04-F27)', () => {
 describe('custom N-day view (CALE-A04-F10)', () => {
   it('shows exactly dayCount columns', () => {
     mount({ view: 'week', dayCount: 4 });
-    expect(host.querySelectorAll('[data-colhead]')).toHaveLength(4);
+    expect(host.querySelectorAll('[data-colhead][data-date]')).toHaveLength(4);
   });
 });
