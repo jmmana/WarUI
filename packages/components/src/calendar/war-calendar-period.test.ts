@@ -469,3 +469,60 @@ describe('resource view data and selection (CALE-A06-F02, F11, F17, F18, F21)', 
     expect(c.scrollToResource('zz')).toBe(false);
   });
 });
+
+describe('mini hooks, strip, heatmap, agenda states (CALE-A04-F07, F21, F23; A05-F13, F21, F23, F26)', () => {
+  it('lets hooks render mini day and header content', () => {
+    mount({
+      periodView: 'year',
+      miniDayContent: (c: { date: string; count: number }) => (c.count > 0 ? `${c.date.slice(8)}*` : null),
+      miniHeaderContent: (c: { title: string }) => c.title.toUpperCase(),
+    });
+    expect(host.querySelector('td[data-date="2026-03-12"]')?.textContent).toBe('12*');
+    expect(host.querySelector('td[data-date="2026-03-13"]')?.textContent).toBe('13');
+    expect(host.querySelector('.war-calendar__mini-title')?.textContent).toBe('JANUARY');
+  });
+  it('lays multi-month out as a snapping strip', () => {
+    mount({ periodView: 'multimonth', multiMonthLayout: 'strip' });
+    const wrap = host.querySelector<HTMLElement>('.war-calendar__period');
+    expect(wrap?.dataset.layout).toBe('strip');
+    expect(wrap?.style.getPropertyValue('scroll-snap-type')).toBe('x mandatory');
+  });
+  it('draws a contribution-style year grid', () => {
+    mount({ periodView: 'heatmap' });
+    expect(host.querySelectorAll('.war-calendar__heat-cell')).toHaveLength(365);
+    expect(host.querySelector<HTMLElement>('[data-date="2026-03-12"]')?.dataset.count).toBe('2');
+    expect(host.querySelectorAll('.war-calendar__heat-months span')).toHaveLength(12);
+  });
+  it('loads agenda details lazily once', async () => {
+    let calls = 0;
+    const c = mount({ periodView: 'agenda', agendaExpandable: 'multiple', agendaDetailLoader: (e: { title: string }) => { calls += 1; return Promise.resolve(`More about ${e.title}`); } });
+    c.expandEvent('a');
+    expect(host.querySelector('.war-calendar__agenda-detail')?.hasAttribute('data-loading')).toBe(true);
+    await vi.waitFor(() => expect(host.querySelector('.war-calendar__agenda-detail')?.textContent).toBe('More about Alpha'));
+    c.collapseEvent('a');
+    c.expandEvent('a');
+    expect(calls).toBe(1);
+  });
+  it('shows loading and error states with retry', () => {
+    const c = mount({ periodView: 'agenda', agendaState: 'loading' });
+    expect(host.querySelector('.war-calendar__agenda-loading')).not.toBeNull();
+    c.setOptions({ agendaState: 'error' });
+    c.flush();
+    const retries: number[] = [];
+    c.on('agendaretry', () => retries.push(1));
+    host.querySelector<HTMLElement>('.war-calendar__agenda-retry')?.click();
+    expect(retries).toEqual([1]);
+  });
+  it('limits rows and shows more', () => {
+    const c = mount({ periodView: 'agenda', agendaRowLimit: 1 });
+    expect(host.querySelectorAll('.war-calendar__agenda-event')).toHaveLength(1);
+    host.querySelector<HTMLElement>('.war-calendar__agenda-more')?.click();
+    expect(host.querySelectorAll('.war-calendar__agenda-event')).toHaveLength(2);
+    c.showMoreAgenda(5);
+    expect(host.querySelector('.war-calendar__agenda-more')).toBeNull();
+  });
+  it('mirrors the agenda for rtl', () => {
+    mount({ periodView: 'agenda', agendaDirection: 'rtl' });
+    expect(host.querySelector<HTMLElement>('.war-calendar__period')?.dir).toBe('rtl');
+  });
+});

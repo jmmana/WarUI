@@ -150,6 +150,7 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   eventschange: { count: number };
   pickerchange: { mode: string; value: string[]; range: { start: string; end: string } | null; committed: boolean };
   resourceselect: { resourceId: string; start: Date; end: Date };
+  agendaretry: Record<string, never>;
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
   /** Fires once per change of the visible range; `end` is exclusive. */
   datesset: { start: Date; end: Date; month: Date };
@@ -336,6 +337,7 @@ export class WarCalendar {
   private committed: ResolvedWarCalendarOptions;
   private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
   private agendaVersion = 0;
+  private agendaDetails = new Map<string, string>();
   private fetchedResources: readonly import('./resources.js').CalendarResource[] = [];
   private resourceLoad = 0;
   private pickerPending: string[] = [];
@@ -1541,6 +1543,13 @@ export class WarCalendar {
         o.resourceLabelContent,
         o.resourceColumns,
         o.resourceZoom,
+        o.miniDayContent,
+        o.miniHeaderContent,
+        o.multiMonthLayout,
+        o.agendaDetailLoader,
+        o.agendaState,
+        o.agendaRowLimit,
+        o.agendaDirection,
         o.resourceBackgroundEvents,
         o.resourceColumnMode,
         o.resourcesSource,
@@ -2145,6 +2154,14 @@ export class WarCalendar {
         labelContent: o.resourceLabelContent,
         resourceColumns: o.resourceColumns,
         zoom: o.resourceZoom,
+        miniDayContent: o.miniDayContent,
+        miniHeaderContent: o.miniHeaderContent,
+        layout2: o.multiMonthLayout,
+        detailLoader: o.agendaDetailLoader,
+        details: this.agendaDetails,
+        agendaState: o.agendaState,
+        rowLimit: o.agendaRowLimit === null ? null : o.agendaRowLimit + this.agendaExtra,
+        direction: o.agendaDirection,
         backgroundEvents: o.resourceBackgroundEvents,
         columnMode: o.resourceColumnMode,
         columnDays: o.resourceZoom === 'week' ? 7 : 1,
@@ -2481,6 +2498,7 @@ export class WarCalendar {
     this.agendaExpanded.add(id);
     this.agendaVersion += 1;
     this.flush();
+    this.loadAgendaDetail(id);
   }
 
   collapseEvent(id?: string): void {
@@ -2511,7 +2529,46 @@ export class WarCalendar {
     }
     this.agendaVersion += 1;
     this.flush();
+    if (this.agendaExpanded.has(id)) this.loadAgendaDetail(id);
     return true;
+  }
+
+  private agendaExtra = 0;
+
+  /** Reveals more agenda rows when `agendaRowLimit` is set. */
+  showMoreAgenda(count?: number): void {
+    const step = count ?? this.resolved.agendaRowLimit ?? 0;
+    this.agendaExtra += step;
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  /** Loads the detail text of an expanded agenda row once. */
+  private loadAgendaDetail(id: string): void {
+    const loader = this.resolved.agendaDetailLoader;
+    const api = this.store.getEventById(id);
+    if (!loader || !api || this.agendaDetails.has(id)) return;
+    const done = (text: string): void => {
+      if (!this.alive()) return;
+      this.agendaDetails.set(id, text);
+      this.agendaVersion += 1;
+      this.flush();
+    };
+    void Promise.resolve(loader(api)).then(done, () => done('Could not load details'));
+  }
+
+  /** Buttons inside the agenda: retry and show more. */
+  private agendaButton(event: Event): boolean {
+    const t = event.target as HTMLElement | null;
+    if (t?.closest('.war-calendar__agenda-retry')) {
+      this.emit('agendaretry', {});
+      return true;
+    }
+    if (t?.closest('.war-calendar__agenda-more')) {
+      this.showMoreAgenda();
+      return true;
+    }
+    return false;
   }
 
   /** Arrow keys flow across the mini months as one continuous grid. */
@@ -2586,6 +2643,7 @@ export class WarCalendar {
   };
 
   private readonly onBodyClick = (event: MouseEvent): void => {
+    if (this.agendaButton(event)) return;
     if (this.pickerClick(event) || this.resourceLaneClick(event)) return;
     if (this.pickPeriodDay(event) || this.agendaRowActivate(event)) return;
     const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');

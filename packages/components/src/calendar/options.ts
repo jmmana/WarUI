@@ -48,7 +48,21 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   renderRegion?: RegionRenderer | null;
   view?: 'month' | 'week' | 'day';
   /** Replaces the grid with a year, quarter or agenda view (or `null` for the `view` grid). */
-  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | null;
+  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | 'heatmap' | null;
+  /** Mini months: custom day content. */
+  miniDayContent?: ((ctx: { date: string; count: number }) => string | Node | null) | null;
+  /** Mini months: custom month header content. */
+  miniHeaderContent?: ((ctx: { month: number; year: number; title: string }) => string | Node | null) | null;
+  /** Multi-month layout: grid, or a horizontal strip that snaps to months. */
+  multiMonthLayout?: 'grid' | 'strip';
+  /** Agenda: loads detail text on first expansion. */
+  agendaDetailLoader?: ((event: import('./events.js').EventApi) => string | Promise<string>) | null;
+  /** Agenda: show a loading or error state. */
+  agendaState?: 'ready' | 'loading' | 'error';
+  /** Agenda: render only this many rows at first (virtualised in steps). */
+  agendaRowLimit?: number | null;
+  /** Agenda: mirrors the layout for right-to-left languages and stacks time above title when compact. */
+  agendaDirection?: 'auto' | 'ltr' | 'rtl';
   /** Picker: selection mode. */
   pickerMode?: 'single' | 'multiple' | 'range' | 'week';
   /** Picker: months shown side by side. */
@@ -273,6 +287,13 @@ const defaults: ResolvedWarCalendarOptions = {
   renderRegion: null,
   view: 'month',
   periodView: null,
+  miniDayContent: null,
+  miniHeaderContent: null,
+  multiMonthLayout: 'grid',
+  agendaDetailLoader: null,
+  agendaState: 'ready',
+  agendaRowLimit: null,
+  agendaDirection: 'auto',
   pickerMode: 'single',
   pickerMonths: 1,
   pickerMin: null,
@@ -448,7 +469,14 @@ const CHECKS: Readonly<Record<string, Check>> = {
   footerContent: content,
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
-  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', 'picker', null),
+  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', 'picker', 'heatmap', null),
+  miniDayContent: fnOrNull,
+  miniHeaderContent: fnOrNull,
+  multiMonthLayout: oneOf('grid', 'strip'),
+  agendaDetailLoader: fnOrNull,
+  agendaState: oneOf('ready', 'loading', 'error'),
+  agendaRowLimit: (v) => (v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1) ? ok(v) : 'must be null or a whole number, 1 or more'),
+  agendaDirection: oneOf('auto', 'ltr', 'rtl'),
   pickerMode: oneOf('single', 'multiple', 'range', 'week'),
   pickerMonths: (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12 ? ok(v) : 'must be a whole number from 1 to 12'),
   pickerMin: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),

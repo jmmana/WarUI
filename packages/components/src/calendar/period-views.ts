@@ -14,9 +14,10 @@ import {
   calendarColumnGroups,
   type CalendarResource,
 } from './resources.js';
+import { calendarHeatmapGrid } from './view-config.js';
 import type { EventApi } from './events.js';
 
-export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker';
+export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | 'heatmap';
 
 export interface PeriodViewContext {
   view: CalendarPeriodView;
@@ -52,6 +53,14 @@ export interface PeriodViewContext {
   virtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
   layout?: 'timeline' | 'columns';
   collapsed?: ReadonlySet<string>;
+  miniDayContent?: ((ctx: { date: string; count: number }) => string | Node | null) | null;
+  miniHeaderContent?: ((ctx: { month: number; year: number; title: string }) => string | Node | null) | null;
+  layout2?: 'grid' | 'strip';
+  detailLoader?: ((event: EventApi) => string | Promise<string>) | null;
+  details?: ReadonlyMap<string, string>;
+  agendaState?: 'ready' | 'loading' | 'error';
+  rowLimit?: number | null;
+  direction?: 'auto' | 'ltr' | 'rtl';
   resourceSort?: boolean;
   paneWidth?: number;
   labelContent?: ((r: CalendarResource) => string | Node) | null;
@@ -96,7 +105,7 @@ export function calendarPeriodRange(
     const n = Math.max(1, Math.trunc(months));
     return { start: new Date(date.getFullYear(), date.getMonth(), 1), end: new Date(date.getFullYear(), date.getMonth() + n, 1) };
   }
-  if (view === 'year') return { start: new Date(date.getFullYear(), 0, 1), end: new Date(date.getFullYear() + 1, 0, 1) };
+  if (view === 'year' || view === 'heatmap') return { start: new Date(date.getFullYear(), 0, 1), end: new Date(date.getFullYear() + 1, 0, 1) };
   if (view === 'quarter') {
     const q = calendarQuarterOf(date, fiscal);
     return { start: q.start, end: q.end };
@@ -108,7 +117,7 @@ export function calendarPeriodRange(
 /** Moves a date by one step of a period view. */
 export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta: number, agendaDays = 30, months = 3): Date {
   if (view === 'multimonth' || view === 'picker') return new Date(date.getFullYear(), date.getMonth() + delta * Math.max(1, Math.trunc(months)), 1);
-  if (view === 'year') return new Date(date.getFullYear() + delta, date.getMonth(), 1);
+  if (view === 'year' || view === 'heatmap') return new Date(date.getFullYear() + delta, date.getMonth(), 1);
   if (view === 'resources') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
   if (view === 'quarter') return new Date(date.getFullYear(), date.getMonth() + delta * 3, 1);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta * agendaDays);
@@ -121,7 +130,7 @@ export function calendarPeriodTitle(ctx: Pick<PeriodViewContext, 'view' | 'date'
     const f = new Intl.DateTimeFormat(ctx.locale, { month: 'short', year: 'numeric' });
     return `${f.format(r.start)} - ${f.format(new Date(r.end.getFullYear(), r.end.getMonth() - 1, 1))}`;
   }
-  if (ctx.view === 'year') return String(ctx.date.getFullYear());
+  if (ctx.view === 'year' || ctx.view === 'heatmap') return String(ctx.date.getFullYear());
   if (ctx.view === 'quarter') return calendarQuarterTitle(ctx.date, 'Q{q} {yyyy}', ctx.fiscal);
   const r = calendarPeriodRange('agenda', ctx.date, ctx.fiscal, ctx.agendaDays);
   const f = new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium' });
@@ -135,7 +144,10 @@ function miniMonth(doc: Document, ctx: PeriodViewContext, month: Date, levels: R
   section.className = 'war-calendar__mini';
   const caption = doc.createElement('h3');
   caption.className = 'war-calendar__mini-title';
-  caption.textContent = new Intl.DateTimeFormat(ctx.locale, { month: 'long' }).format(month);
+  const monthTitle = new Intl.DateTimeFormat(ctx.locale, { month: 'long' }).format(month);
+  const customHeader = ctx.miniHeaderContent?.({ month: month.getMonth(), year: month.getFullYear(), title: monthTitle });
+  if (customHeader !== null && customHeader !== undefined) setContent(caption, customHeader);
+  else caption.textContent = monthTitle;
   const table = doc.createElement('table');
   table.className = 'war-calendar__mini-grid';
   table.setAttribute('role', 'grid');
@@ -186,6 +198,8 @@ function miniMonth(doc: Document, ctx: PeriodViewContext, month: Date, levels: R
       td.dataset.date = iso;
       td.setAttribute('role', 'gridcell');
       td.textContent = String(day);
+      const customDay = ctx.miniDayContent?.({ date: iso, count: levelCounts.get(iso) ?? 0 });
+      if (customDay !== null && customDay !== undefined) setContent(td, customDay);
       if (iso === todayIso) td.classList.add('war-cal-day--today');
       const level = levels.get(iso) ?? 0;
       const count = levelCounts.get(iso) ?? 0;
@@ -212,6 +226,41 @@ function miniMonth(doc: Document, ctx: PeriodViewContext, month: Date, levels: R
   return section;
 }
 
+function buildHeatmap(doc: Document, ctx: PeriodViewContext): HTMLElement {
+  const grid = calendarHeatmapGrid(ctx.date.getFullYear(), ctx.firstDay);
+  const counts = calendarHeatmapAggregate(ctx.events);
+  const thresholds = calendarHeatmapThresholds(Math.max(2, ...counts.values()));
+  const wrap = doc.createElement('div');
+  wrap.className = 'war-calendar__period war-calendar__period--heatmap';
+  wrap.setAttribute('role', 'grid');
+  wrap.dataset.weeks = String(grid.weeks);
+  const labels = doc.createElement('div');
+  labels.className = 'war-calendar__heat-months';
+  for (const l of grid.monthLabels) {
+    const s = doc.createElement('span');
+    s.dataset.week = String(l.week);
+    s.textContent = new Intl.DateTimeFormat(ctx.locale, { month: 'short' }).format(new Date(ctx.date.getFullYear(), l.month, 1));
+    labels.append(s);
+  }
+  wrap.append(labels);
+  for (const c of grid.cells) {
+    const cell = doc.createElement('div');
+    cell.className = 'war-calendar__heat-cell';
+    cell.setAttribute('role', 'gridcell');
+    cell.dataset.date = c.date;
+    cell.dataset.week = String(c.week);
+    cell.dataset.weekday = String(c.weekday);
+    const n = counts.get(c.date) ?? 0;
+    cell.dataset.heat = String(calendarHeatmapLevel(n, thresholds));
+    if (n > 0) {
+      cell.dataset.count = String(n);
+      cell.setAttribute('aria-label', `${c.date}, ${n} ${n === 1 ? 'event' : 'events'}`);
+    }
+    wrap.append(cell);
+  }
+  return wrap;
+}
+
 function buildMiniMonths(doc: Document, ctx: PeriodViewContext): HTMLElement {
   const range = calendarPeriodRange(ctx.view, ctx.date, ctx.fiscal, ctx.agendaDays, ctx.months);
   const counts = calendarHeatmapAggregate(ctx.events);
@@ -222,10 +271,15 @@ function buildMiniMonths(doc: Document, ctx: PeriodViewContext): HTMLElement {
   counts.forEach((v, k) => levels.set(k, calendarHeatmapLevel(v, thresholds)));
   const wrap = doc.createElement('div');
   wrap.className = `war-calendar__period war-calendar__period--${ctx.view}`;
-  wrap.style.setProperty('display', 'grid');
+  if (ctx.layout2 === 'strip') {
+    wrap.dataset.layout = 'strip';
+    wrap.style.setProperty('display', 'flex');
+    wrap.style.setProperty('overflow-x', 'auto');
+    wrap.style.setProperty('scroll-snap-type', 'x mandatory');
+  } else wrap.style.setProperty('display', 'grid');
   wrap.style.setProperty(
     'grid-template-columns',
-    ctx.columns ? `repeat(${ctx.columns}, minmax(0, 1fr))` : 'repeat(auto-fit, minmax(14rem, 1fr))',
+    ctx.layout2 === 'strip' ? 'none' : ctx.columns ? `repeat(${ctx.columns}, minmax(0, 1fr))` : 'repeat(auto-fit, minmax(14rem, 1fr))',
   );
   for (let m = range.start; m < range.end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
     wrap.append(miniMonth(doc, ctx, m, levels));
@@ -244,6 +298,25 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
   const wrap = doc.createElement('div');
   wrap.className = 'war-calendar__period war-calendar__period--agenda';
   wrap.setAttribute('role', 'list');
+  if (ctx.direction && ctx.direction !== 'auto') wrap.dir = ctx.direction;
+  wrap.dataset.state = ctx.agendaState ?? 'ready';
+  if (ctx.agendaState === 'loading' || ctx.agendaState === 'error') {
+    wrap.setAttribute('aria-busy', String(ctx.agendaState === 'loading'));
+    const msg = doc.createElement('p');
+    msg.className = `war-calendar__agenda-${ctx.agendaState}`;
+    msg.textContent = ctx.agendaState === 'loading' ? 'Loading' : 'Could not load events';
+    wrap.append(msg);
+    if (ctx.agendaState === 'error') {
+      const retry = doc.createElement('button');
+      retry.type = 'button';
+      retry.className = 'war-calendar__agenda-retry';
+      retry.textContent = 'Retry';
+      wrap.append(retry);
+    }
+    return wrap;
+  }
+  let remaining = ctx.rowLimit ?? Infinity;
+  let hidden = 0;
   const heading = new Intl.DateTimeFormat(ctx.locale, ctx.agendaGroupBy === 'month' ? { month: 'long', year: 'numeric' } : { dateStyle: 'full' });
   const time = new Intl.DateTimeFormat(ctx.locale, { timeStyle: 'short', ...(ctx.hour12 === null || ctx.hour12 === undefined ? {} : { hour12: ctx.hour12 }) });
   if (groups.length === 0) {
@@ -281,6 +354,11 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
     const list = doc.createElement('ul');
     let nowPlaced = !(ctx.markToday && 'today' in section.dataset);
     for (const e of g.events) {
+      if (remaining <= 0) {
+        hidden += 1;
+        continue;
+      }
+      remaining -= 1;
       if (!nowPlaced && e.start > ctx.today) {
         const now = doc.createElement('li');
         now.className = 'war-calendar__agenda-now';
@@ -312,7 +390,11 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
         if (open) {
           const detail = doc.createElement('div');
           detail.className = 'war-calendar__agenda-detail';
-          detail.textContent = `${e.start.toLocaleString(ctx.locale)}${e.end ? ` - ${e.end.toLocaleString(ctx.locale)}` : ''}`;
+          const loaded = ctx.details?.get(e.id ?? '');
+          if (ctx.detailLoader && loaded === undefined) {
+            detail.dataset.loading = '';
+            detail.textContent = 'Loading';
+          } else detail.textContent = loaded ?? `${e.start.toLocaleString(ctx.locale)}${e.end ? ` - ${e.end.toLocaleString(ctx.locale)}` : ''}`;
           li.append(detail);
         }
       }
@@ -320,6 +402,14 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
     }
     section.append(h, list);
     wrap.append(section);
+  }
+  if (hidden > 0) {
+    const more = doc.createElement('button');
+    more.type = 'button';
+    more.className = 'war-calendar__agenda-more';
+    more.dataset.hidden = String(hidden);
+    more.textContent = `Show more (${hidden})`;
+    wrap.append(more);
   }
   return wrap;
 }
@@ -446,7 +536,7 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
 
 /** Builds the year, quarter or agenda body. */
 export function buildPeriodView(doc: Document, ctx: PeriodViewContext): HTMLElement {
-  const el = ctx.view === 'agenda' ? buildAgenda(doc, ctx) : ctx.view === 'resources' ? buildResources(doc, ctx) : buildMiniMonths(doc, ctx);
+  const el = ctx.view === 'agenda' ? buildAgenda(doc, ctx) : ctx.view === 'resources' ? buildResources(doc, ctx) : ctx.view === 'heatmap' ? buildHeatmap(doc, ctx) : buildMiniMonths(doc, ctx);
   el.id = `${ctx.id}-period`;
   return el;
 }
