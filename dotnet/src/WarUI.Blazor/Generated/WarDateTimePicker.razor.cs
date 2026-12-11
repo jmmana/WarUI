@@ -78,6 +78,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? Virtualization { get; set; }
     [Parameter] public JsonElement? OverscanMonths { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public string? Calendar { get; set; }
     [Parameter] public string? ScrollMode { get; set; }
     [Parameter] public double? ScrollHeight { get; set; }
     [Parameter] public bool? StickyMonthHeaders { get; set; }
@@ -479,6 +480,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["mobile-navigation"] = MobileNavigation,
         ["virtualization"] = Virtualization,
         ["scroll-behavior"] = ScrollBehavior,
+        ["calendar"] = Calendar,
         ["scroll-mode"] = ScrollMode,
         ["scroll-height"] = ScrollHeight,
         ["sticky-month-headers"] = StickyMonthHeaders,
@@ -725,6 +727,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["virtualization"] = Virtualization,
             ["overscanMonths"] = OverscanMonths,
             ["scrollBehavior"] = ScrollBehavior,
+            ["calendar"] = Calendar,
             ["scrollMode"] = ScrollMode,
             ["scrollHeight"] = ScrollHeight,
             ["stickyMonthHeaders"] = StickyMonthHeaders,

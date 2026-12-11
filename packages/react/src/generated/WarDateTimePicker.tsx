@@ -114,6 +114,7 @@ type NativeElement = HTMLElement & {
   virtualization?: boolean;
   overscanMonths?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant';
+  calendar?: string;
   scrollMode?: 'paged' | 'continuous';
   scrollHeight?: number;
   stickyMonthHeaders?: boolean;
@@ -572,6 +573,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'virtualization'
   | 'overscanMonths'
   | 'scrollBehavior'
+  | 'calendar'
   | 'scrollMode'
   | 'scrollHeight'
   | 'stickyMonthHeaders'
@@ -1004,6 +1006,7 @@ export interface WarDateTimePickerProps extends Omit<
   virtualization?: boolean;
   overscanMonths?: number | undefined;
   scrollBehavior?: 'smooth' | 'instant';
+  calendar?: string;
   scrollMode?: 'paged' | 'continuous';
   scrollHeight?: number;
   stickyMonthHeaders?: boolean;
@@ -1527,6 +1530,7 @@ export const WarDateTimePicker = forwardRef<
     virtualization,
     overscanMonths,
     scrollBehavior,
+    calendar,
     scrollMode,
     scrollHeight,
     stickyMonthHeaders,
@@ -1958,6 +1962,7 @@ export const WarDateTimePicker = forwardRef<
     if (virtualization !== undefined) node.virtualization = virtualization;
     if (overscanMonths !== undefined) node.overscanMonths = overscanMonths;
     if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+    if (calendar !== undefined) node.calendar = calendar;
     if (scrollMode !== undefined) node.scrollMode = scrollMode;
     if (scrollHeight !== undefined) node.scrollHeight = scrollHeight;
     if (stickyMonthHeaders !== undefined)

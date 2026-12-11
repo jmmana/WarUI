@@ -108,6 +108,12 @@ import {
   polar,
 } from './clock-dial.js';
 
+import {
+  calendarMonthGrid,
+  calendarTitle,
+  parseCalendarDate,
+  shiftCalendarMonth,
+} from './calendar-engine.js';
 import type { WarDateTimePickerEventMap } from './event-map.js';
 
 /** Months in the virtual continuous list (centred on the anchor month). */
@@ -415,6 +421,7 @@ export class WarDateTimePicker extends WarElement {
     virtualization: { type: Boolean },
     overscanMonths: { type: Number, attribute: 'overscan-months' },
     scrollBehavior: { attribute: 'scroll-behavior' },
+    calendar: {},
     scrollMode: { attribute: 'scroll-mode' },
     scrollHeight: { type: Number, attribute: 'scroll-height' },
     stickyMonthHeaders: { type: Boolean, attribute: 'sticky-month-headers' },
@@ -1204,6 +1211,8 @@ export class WarDateTimePicker extends WarElement {
   /** Months mounted beyond the viewport; overrides scrollMonthsBuffer. */
   declare overscanMonths: number | undefined;
   declare scrollBehavior: 'smooth' | 'instant';
+  /** Calendar system of the grid and typed input; values stay Gregorian. */
+  declare calendar: string;
   declare scrollMode: 'paged' | 'continuous';
   declare scrollHeight: number;
   declare stickyMonthHeaders: boolean;
@@ -1763,6 +1772,7 @@ export class WarDateTimePicker extends WarElement {
     this.tick = 0;
     this.strictFormat = false;
     this.showSeconds = false;
+    this.calendar = 'gregory';
     this.scrollMode = 'paged';
     this.virtualization = true;
     this.scrollBehavior = 'smooth';
@@ -5143,6 +5153,11 @@ export class WarDateTimePicker extends WarElement {
     let trimmed = fromDigits(text.trim(), this.numberingSystem);
     if (trimmed === '') return 'empty';
     this.parsedWith = undefined;
+    if (this.calendar !== 'gregory' && /^\d+[/.-]\d+[/.-]\d+$/.test(trimmed)) {
+      const typed = parseCalendarDate(trimmed, this.calendar);
+      if ('wall' in typed) this.parsedWith = this.calendar;
+      return typed;
+    }
     if (this.shorthand || this.shorthands) {
       const wall = shorthandWall(trimmed, this.nowWall(), this.shorthands);
       if (wall !== undefined) {
@@ -5966,6 +5981,10 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private shiftCursor(amount: number): void {
+    if (this.calendar !== 'gregory' && this.view === 'day') {
+      this.cursor = shiftCalendarMonth(this.cursor, amount, this.calendar);
+      return;
+    }
     const unit = this.view === 'day' ? 'month' : 'year';
     const years =
       this.view === 'year'
@@ -6367,6 +6386,8 @@ export class WarDateTimePicker extends WarElement {
   };
 
   private headerText(month: number): string {
+    if (this.calendar !== 'gregory' && this.view === 'day')
+      return calendarTitle(month, this.calendar, this.formatLocale ?? 'en');
     const pattern =
       this.view === 'day'
         ? this.headerFormats?.day
@@ -6383,7 +6404,9 @@ export class WarDateTimePicker extends WarElement {
     const p = wallParts(this.cursor);
     switch (this.view) {
       case 'day':
-        return formatTokens(this.cursor, 'MMMM yyyy', f);
+        return this.calendar !== 'gregory'
+          ? calendarTitle(this.cursor, this.calendar, this.formatLocale ?? 'en')
+          : formatTokens(this.cursor, 'MMMM yyyy', f);
       case 'quarter':
         if (this.fiscalYearStartMonth > 1) {
           const start =
@@ -7176,10 +7199,14 @@ export class WarDateTimePicker extends WarElement {
   private renderDays(month: number, multiple: boolean) {
     const p = wallParts(month);
     const system = this.system();
-    const grid = monthGrid(p.year, p.month, {
-      weekStartsOn: system.weekStartsOn,
-      fixedWeeks: this.fixedWeeks || this.continuousScroll,
-    });
+    const fixed = this.fixedWeeks || this.continuousScroll;
+    const grid =
+      this.calendar === 'gregory'
+        ? monthGrid(p.year, p.month, {
+            weekStartsOn: system.weekStartsOn,
+            fixedWeeks: fixed,
+          })
+        : calendarMonthGrid(month, this.calendar, system.weekStartsOn, fixed);
     if (this.weekStrip && !multiple) {
       const at = startOfDay(this.cursor);
       const row = grid.findIndex((w) => w.some((c) => c.wall === at));

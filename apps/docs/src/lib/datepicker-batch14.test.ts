@@ -214,3 +214,45 @@ test('DATE-A21-F22 typed listener sees previousValue', async () => {
     'WarDateTimePickerEventMap',
   );
 });
+
+test('DATE-A13 calendars render the grid in the chosen calendar', async () => {
+  const cases: [string, string, RegExp][] = [
+    ['DATE-A13-F01', 'gregory', /2025/],
+    ['DATE-A13-F02', 'buddhist', /2568/],
+    ['DATE-A13-F04', 'persian', /1403|1404/],
+    ['DATE-A13-F06', 'hebrew', /57\d\d/],
+  ];
+  for (const [id, calendar, title] of cases) {
+    const { el, root } = await open(id);
+    expect(el.calendar).toBe(calendar);
+    const header = root.querySelector(
+      '.scroll-title, [part="title"], [part="header"]',
+    );
+    expect((header ?? root).textContent).toMatch(title);
+  }
+});
+
+test('DATE-A13-F11 typed Persian date resolves, impossible day is rejected', async () => {
+  const { el, type, input, settle } = await open('DATE-A13-F11');
+  const invalid: unknown[] = [];
+  el.addEventListener('war-invalid', (e) => {
+    invalid.push((e as CustomEvent).detail);
+  });
+  await type('1404/01/01');
+  expect(
+    String((el as unknown as { getValue(): unknown }).getValue()),
+  ).toContain('2025-03-21');
+  await type('1404/07/31');
+  await settle();
+  expect(invalid.length).toBeGreaterThan(0);
+  expect(input()).toBe('1404/07/31');
+});
+
+test('DATE-A13-F12 constraints hold in another calendar', async () => {
+  const { root, el } = await open('DATE-A13-F12');
+  const cell = (iso: string) =>
+    root.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`);
+  expect(cell('2025-03-21')?.getAttribute('aria-disabled')).toBe('true');
+  expect(cell('2025-03-05')?.disabled).toBe(true);
+  expect(el.calendar).toBe('persian');
+});

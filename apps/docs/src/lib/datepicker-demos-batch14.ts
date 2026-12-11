@@ -179,4 +179,243 @@ export const batch14Demos: Record<string, Feature> = {
         });
     },
   },
+  'DATE-A13-F01': {
+    title: 'Calendar engine with Gregorian default',
+    behaviour:
+      'The calendar property selects the calendar system of the grid, headers and typed input. The default is gregory and the stored value is always the Gregorian ISO date.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'gregory',
+      viewDate: Date.UTC(2025, 2, 15),
+      today: Date.UTC(2025, 2, 15),
+      defaultValue: '2025-03-15',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+    },
+  },
+  'DATE-A13-F02': {
+    title: 'Buddhist (Thai solar) calendar',
+    behaviour:
+      'Years show in the Buddhist Era, 543 ahead of the Gregorian year, with the same months and days. The stored value stays Gregorian.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'buddhist',
+      locale: 'th-TH',
+      viewDate: Date.UTC(2025, 2, 15),
+      today: Date.UTC(2025, 2, 15),
+      defaultValue: '2025-03-15',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+    },
+  },
+  'DATE-A13-F03': {
+    title: 'Japanese era (wareki) calendar',
+    behaviour:
+      'Titles show the era and era year (for example Reiwa 7). Months and days match the Gregorian calendar; the stored value stays Gregorian.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'japanese',
+      locale: 'ja-JP',
+      viewDate: Date.UTC(2025, 2, 15),
+      today: Date.UTC(2025, 2, 15),
+      defaultValue: '2025-03-15',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+    },
+  },
+  'DATE-A13-F04': {
+    title: 'Persian (Solar Hijri) calendar',
+    behaviour:
+      'The grid shows Persian months of 29 to 31 days; 1 Farvardin 1404 is 2025-03-21. Navigation moves by Persian month.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'persian',
+      viewDate: Date.UTC(2025, 2, 15),
+      today: Date.UTC(2025, 2, 15),
+      defaultValue: '2025-03-15',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+    },
+  },
+  'DATE-A13-F05': {
+    title: 'Islamic calendar variants',
+    behaviour:
+      'Islamic months have 29 or 30 days. The umalqura, civil and astronomical variants are selected with calendar.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'islamic-umalqura',
+      viewDate: Date.UTC(2025, 2, 15),
+      today: Date.UTC(2025, 2, 15),
+      defaultValue: '2025-03-15',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+      for (const c of ['islamic', 'islamic-civil'])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+    },
+  },
+  'DATE-A13-F06': {
+    title: 'Hebrew calendar with leap months',
+    behaviour:
+      'Leap years show 13 months; navigating steps through Adar I and Adar II without skipping.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'hebrew',
+      viewDate: Date.UTC(2025, 2, 15),
+      today: Date.UTC(2025, 2, 15),
+      defaultValue: '2025-03-15',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+    },
+  },
+  'DATE-A13-F11': {
+    title: 'Typed input parsing in the active calendar',
+    behaviour:
+      'Typing y/m/d in the active calendar resolves to the Gregorian date: 1404/01/01 in Persian mode is 2025-03-21. A day the month lacks is rejected as an impossible date.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'persian',
+      format: 'yyyy-MM-dd',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+    },
+  },
+  'DATE-A13-F12': {
+    title: 'Min, max and disabled dates across calendars',
+    behaviour:
+      'Constraints are Gregorian instants, so they hold in every calendar: switching calendar keeps the same days disabled.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      calendar: 'persian',
+      min: '2025-03-10',
+      max: '2025-04-20',
+      disabledDates: ['2025-03-21'],
+      viewDate: Date.UTC(2025, 2, 15),
+      today: Date.UTC(2025, 2, 15),
+      defaultValue: '2025-03-15',
+    },
+    setup: (h) => {
+      for (const c of [
+        'gregory',
+        'buddhist',
+        'persian',
+        'hebrew',
+        'islamic-umalqura',
+        'japanese',
+      ])
+        h.button(c, () => {
+          h.el.calendar = c;
+        });
+      h.el.addEventListener('war-value-change', (e: Event) => {
+        h.log(`stored ${String((e as CustomEvent).detail.value)}`);
+      });
+    },
+  },
 };
