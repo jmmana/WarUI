@@ -117,7 +117,7 @@ export function registerWarCodeViewTheme(
 }
 
 export type WarCodeViewCopySource =
-  'visible' | 'raw' | 'formatted' | 'markdown' | 'before' | 'after' | 'html';
+  'visible' | 'raw' | 'formatted' | 'markdown' | 'before' | 'after' | 'html' | 'image';
 export type WarCodeViewStatus = 'unchecked' | 'checking' | 'valid' | 'issues';
 
 export interface WarCodeViewHighlightContext {
@@ -296,6 +296,10 @@ export class WarCodeView extends WarElement {
     embeddedLanguages: { attribute: false },
     embeddedSql: { type: Boolean, attribute: 'embedded-sql', reflect: true },
     stripPrompts: { type: Boolean, attribute: 'strip-prompts' },
+    worker: { type: String, reflect: true },
+    workerUrl: { type: String, attribute: 'worker-url' },
+    workerThreshold: { type: Number, attribute: 'worker-threshold' },
+    workerFactory: { attribute: false },
     elideAt: { type: Number, attribute: 'elide-at' },
     folding: { type: String, reflect: true },
     jsonPath: { type: Boolean, attribute: 'json-path' },
@@ -419,6 +423,10 @@ export class WarCodeView extends WarElement {
   declare embeddedLanguages: readonly codeView.EmbeddedRule[];
   declare embeddedSql: boolean;
   declare stripPrompts: boolean;
+  declare worker: 'off' | 'auto' | 'on';
+  declare workerUrl: string;
+  declare workerThreshold: number;
+  declare workerFactory: ((url: string) => codeView.WorkerLike) | undefined;
   declare elideAt: number;
   declare folding: '' | 'statement' | 'block' | 'indent';
   declare jsonPath: boolean;
@@ -558,6 +566,9 @@ export class WarCodeView extends WarElement {
     this.embeddedLanguages = [];
     this.embeddedSql = false;
     this.stripPrompts = false;
+    this.worker = 'off';
+    this.workerUrl = '';
+    this.workerThreshold = 200_000;
     this.elideAt = 0;
     this.folding = '';
     this.jsonPath = false;
@@ -747,6 +758,10 @@ export class WarCodeView extends WarElement {
     options: { lines?: readonly [number, number] } = {},
   ): Promise<boolean> {
     const source = this.copySource;
+    if (source === 'image' && !options.lines) {
+      const r = await this.copyImage();
+      return r !== 'unavailable';
+    }
     let text = options.lines
       ? this.linesText(options.lines)
       : this.copyText(source);
@@ -873,6 +888,37 @@ export class WarCodeView extends WarElement {
       anchor: this.lineAnchor(line),
       shift: e.shiftKey,
     });
+  }
+
+  /**
+   * Draws the visible code to a PNG with the current theme and copies it (or downloads it when the
+   * clipboard cannot take images). The drawing module loads on first use; nothing is requested from the network.
+   */
+  async copyImage(
+    options: { padding?: number; scale?: number; download?: boolean } = {},
+  ): Promise<'copied' | 'downloaded' | 'unavailable'> {
+    if (
+      !this.emit('code-view-copy', { text: this.visible, source: 'image' }, { cancelable: true })
+    )
+      return 'unavailable';
+    try {
+      const mod = await import('./code-view-image.js');
+      const lines = this.rawLines.map((text, i) => ({
+        text,
+        tokens: this.tokenCache.lines[i] ?? [],
+      }));
+      const r = await mod.exportCodeImage(this, lines, {
+        ...options,
+        lineNumbers: this.lineNumbers,
+        startLine: Math.floor(Number(this.startLine)) || 1,
+        fileName: `${this.downloadName || 'code'}.png`,
+      });
+      this.emit('code-view-copied', { source: 'image', result: r });
+      return r;
+    } catch (error) {
+      this.emit('code-view-render-error', { source: 'image', error });
+      return 'unavailable';
+    }
   }
 
   /** Text that `copy()` would write for a source; hidden and bidirectional characters are never copied. */
@@ -1222,6 +1268,7 @@ export class WarCodeView extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     const modelKeys = [
+      'worker',
       'minSeverity',
       'code',
       'language',
@@ -1794,9 +1841,20 @@ export class WarCodeView extends WarElement {
       else if (text[off] === '\n' || text[off] === '\r') off += 1;
     }
     if (this._vEnd > lines.length) this._vEnd = Math.max(200, lines.length);
-    this.tokenCache = this.highlighter
-      ? this.highlightWithPlugin(text, lines)
-      : tokenizeLines(lines, this.langDef, this.tokenCache, from);
+    if (this.workerWanted(text)) {
+      this.tokenCache = { lines: lines.map(() => []), states: [''] };
+      this.runWorker(text, ++this.workerRun);
+    } else {
+      this.workerRun++;
+      this.tokenCache = this.highlighter
+        ? this.highlightWithPlugin(text, lines)
+        : tokenizeLines(lines, this.langDef, this.tokenCache, from);
+      // Long documents keep their tokens in typed arrays (CODEV-A20-F07).
+      if (lines.length >= 1000 && !this.streaming) {
+        const store = codeView.TokenStore.from(this.tokenCache.lines);
+        this.tokenCache = { lines: store.asArray(), states: this.tokenCache.states };
+      }
+    }
     void streamJustEnded;
     this._rev++;
 
@@ -1804,6 +1862,49 @@ export class WarCodeView extends WarElement {
   }
 
   private lastValidated = '\u0000';
+
+  // ---------------------------------------------------------------- worker tokenization (A20-F04)
+  private workerRun = 0;
+  private workerInstance: codeView.WorkerLike | null = null;
+
+  private workerWanted(text: string): boolean {
+    if (this.worker === 'off' || !this.worker || this.highlighter || this.streaming) return false;
+    if (!this.workerUrl && !this.workerFactory) return false;
+    return this.worker === 'on' || text.length >= (this.workerThreshold || 200_000);
+  }
+
+  private runWorker(text: string, run: number): void {
+    try {
+      if (/^(?:blob|data|javascript):/i.test(this.workerUrl))
+        throw new Error('The worker must be loaded from a URL, not from blob, data or javascript');
+      this.workerInstance ??= this.workerFactory
+        ? this.workerFactory(this.workerUrl)
+        : (new Worker(this.workerUrl, { type: 'module' }) as unknown as codeView.WorkerLike);
+    } catch (error) {
+      this.workerFailed(text, run, error);
+      return;
+    }
+    void codeView
+      .tokenizeInWorker(this.workerInstance, text, this.langDef.id, this.dialect || undefined)
+      .then((r) => {
+        if (run !== this.workerRun) return;
+        this.tokenCache = r;
+        this._rev++;
+        this.emit('code-view-tokens-ready', { source: 'worker', lines: r.lines.length });
+      })
+      .catch((error: unknown) => this.workerFailed(text, run, error));
+  }
+
+  /** The main thread tokenizes when the worker cannot: the text is always highlighted. */
+  private workerFailed(text: string, run: number, error: unknown): void {
+    if (run !== this.workerRun) return;
+    this.workerInstance?.terminate();
+    this.workerInstance = null;
+    this.tokenCache = tokenizeLines(this.rawLines, this.langDef);
+    this._rev++;
+    this.emit('code-view-render-error', { source: 'worker', error });
+    void text;
+  }
 
   private highlightWithPlugin(text: string, lines: string[]): LineTokens {
     const fallback = (): LineTokens => tokenizeLines(lines, this.langDef);
@@ -2097,6 +2198,7 @@ export class WarCodeView extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (this.hasUpdated && this.rawLines.length === 0) this.requestUpdate();
     this.readChild();
     this.childObserver = new MutationObserver(() => this.readChild());
     this.childObserver.observe(this, {
@@ -2184,6 +2286,16 @@ export class WarCodeView extends WarElement {
     clearTimeout(this.validateTimer);
     clearTimeout(this.copyTimer);
     this.abort?.abort();
+    this.workerRun++;
+    this.workerInstance?.terminate();
+    this.workerInstance = null;
+    // Release the per-document memory; a reconnect rebuilds it (CODEV-A20-F07).
+    this.tokenCache = { lines: [], states: [''] };
+    this.rawLines = [];
+    this.lineStarts = [];
+    this.visible = '';
+    this.foldKey = '';
+    this.embKey = '';
   }
 
   // ---- rendering ---------------------------------------------------------------------------

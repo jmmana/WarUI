@@ -1332,3 +1332,411 @@ export const languageSpecs: CodeViewSpec[] = [
 ];
 
 void unitOk;
+
+// ---------------------------------------------------------------------- view features
+import {
+  TokenStore,
+  measureTokenMemory,
+  memorySampleLines,
+  resolveLanguage,
+  splitLines,
+  tokenMemoryBudget,
+  tokenizeLines,
+  tryFormatSql,
+  handleTokenizeMessage,
+} from '../../../../packages/core/src/code-view/index.js';
+import {
+  drawCodeImage,
+  type Ctx2D,
+} from '../../../../packages/components/src/components/code-view/code-view-image.js';
+
+const view = (
+  id: string,
+  title: string,
+  description: string,
+  expectedBehavior: string,
+  code: string,
+  check: CodeViewSpec['check'],
+  props: Record<string, unknown> = {},
+  language = 'sql',
+): CodeViewSpec => ({ id, title, description, expectedBehavior, code, language, props, check });
+
+const q = <T extends Element = HTMLElement>(el: CodeViewEl, sel: string) =>
+  el.shadowRoot!.querySelector<T>(sel);
+const qa = (el: CodeViewEl, sel: string) => [...el.shadowRoot!.querySelectorAll<HTMLElement>(sel)];
+const css = (el: CodeViewEl): string =>
+  ([] as unknown[])
+    .concat((el.constructor as unknown as { styles: unknown }).styles)
+    .map((st) => (st as { cssText?: string }).cssText ?? '')
+    .join('');
+
+const proc = `CREATE PROCEDURE dbo.close_orders @day DATE AS
+BEGIN
+SET NOCOUNT ON;
+IF @day IS NULL
+BEGIN
+SELECT 1 AS missing
+END
+ELSE
+BEGIN TRY
+UPDATE orders SET closed = 1 WHERE day = @day
+END TRY
+BEGIN CATCH
+THROW
+END CATCH
+END`;
+
+const pg = `CREATE FUNCTION total(n int) RETURNS int AS $$ DECLARE r int; BEGIN IF n > 1 THEN SELECT 1 INTO r; ELSE SELECT 2 INTO r; END IF; RETURN r; END; $$ LANGUAGE plpgsql;`;
+
+const bigSql = Array.from({ length: 14 }, (_, i) => `select ${i} as n${i} from t${i} where a = ${i};`).join('\n');
+
+export const viewFeatureSpecs: CodeViewSpec[] = [
+  view(
+    'CODEV-A10-F17',
+    'Procedural blocks',
+    'With `procedural` in the format options, T-SQL `BEGIN ... END`, `IF ... ELSE`, `WHILE`, `BEGIN TRY ... END CATCH`, PL/pgSQL bodies inside `$$` and PL/SQL blocks are indented by block and the SQL statements inside follow the expanded rules. It is off by default: procedural bodies are left as written.  **Scenario:** A model writes a stored procedure without indentation.',
+    'Blocks are indented, statements inside are formatted, the tokens never change.',
+    proc,
+    async (el) => {
+      const f: string[] = [];
+      const on = tryFormatSql(proc, { procedural: true, dialect: 'tsql' });
+      if (!on.ok) return ['procedural format failed'];
+      const lines = on.text.split('\n');
+      const indentOf = (needle: string) => {
+        const l = lines.find((x) => x.trim().startsWith(needle));
+        return l ? /^ */.exec(l)![0].length : -1;
+      };
+      if (indentOf('BEGIN') !== 0 && !on.text.split('\n').some((l) => /^BEGIN$/.test(l))) f.push('outer block');
+      if (indentOf('SET NOCOUNT ON') !== 4) f.push(`body indent ${indentOf('SET NOCOUNT ON')}`);
+      if (!lines.some((l) => /^ {8}SELECT$/.test(l))) f.push('nested statement');
+      if (!lines.some((l) => /^ {4}BEGIN TRY$/.test(l))) f.push('try block');
+      if (!lines.some((l) => /^ {8}THROW$/.test(l))) f.push('catch body');
+      const norm = (t: string) =>
+        tokenize(t, { language: 'tsql' })
+          .map((k) => t.slice(k.start, k.end).toLowerCase())
+          .filter((x) => x.trim());
+      if (norm(on.text).join(' ') !== norm(proc).join(' ')) f.push('tokens changed');
+      const again = tryFormatSql(on.text, { procedural: true, dialect: 'tsql' });
+      if (!again.ok || again.text !== on.text) f.push('not idempotent');
+      const pgr = tryFormatSql(pg, { procedural: true, dialect: 'plpgsql' });
+      if (!pgr.ok || !/\$\$\n {4}DECLARE/.test(pgr.text) || !/^ {12}SELECT/m.test(pgr.text)) f.push('dollar body');
+      const off = tryFormatSql(proc, { dialect: 'tsql' });
+      if (off.ok && /^ {8}SELECT$/m.test(off.text) && /^ {4}BEGIN TRY$/m.test(off.text)) f.push('on by default');
+      el['formatOptions'] = { procedural: true, dialect: 'tsql' };
+      el['formatted'] = true;
+      await tick(el);
+      if (!el['copyText']('formatted').includes('    BEGIN TRY')) f.push('component format');
+      return f;
+    },
+    { formatToggle: true, language: 'tsql' },
+    'tsql',
+  ),
+  view(
+    'CODEV-A15-F12',
+    'Copy as image',
+    '`copyImage()` (or `copy-source="image"`) draws the visible code to a canvas with the colours the viewer shows right now and copies a PNG, or downloads it when the clipboard cannot take images. The module loads on first use and makes no network request.  **Scenario:** A user shares a formatted query as an image.',
+    'Tokens are drawn in their category colours; the drawing module is lazy.',
+    'SELECT id, name\nFROM clientes\nWHERE id = 7',
+    async (el) => {
+      const f: string[] = [];
+      const calls: string[] = [];
+      let fill = '';
+      const ctx: Ctx2D = {
+        set fillStyle(v: string) {
+          fill = v;
+        },
+        get fillStyle() {
+          return fill;
+        },
+        font: '',
+        textBaseline: '',
+        fillRect: () => calls.push('rect'),
+        fillText: (t: string) => calls.push(`${fill}|${t}`),
+        measureText: (t: string) => ({ width: t.length * 8 }),
+        scale: () => undefined,
+      };
+      const code = el['code'] as string;
+      const lines = splitLines(code);
+      const lt = tokenizeLines(lines, resolveLanguage('sql'));
+      let size = [0, 0];
+      const theme = { background: 'bg', text: 'plain', lineNumber: 'ln', categories: { 'keyword-dml': 'kw', number: 'num' } };
+      const out = drawCodeImage(
+        ctx,
+        lines.map((text, i) => ({ text, tokens: lt.lines[i]! })),
+        theme,
+        { lineNumbers: true, padding: 10, scale: 2 },
+        (w, h) => (size = [w, h]),
+      );
+      if (out.width !== size[0] || out.height !== size[1] || out.height < 3 * 21) f.push('size');
+      if (!calls.includes('kw|SELECT')) f.push('keyword colour');
+      if (!calls.includes('num|7')) f.push('number colour');
+      if (!calls.includes('ln|2')) f.push('line number');
+      if (!calls.includes('rect')) f.push('background');
+      const events: unknown[] = [];
+      el.addEventListener('war-code-view-copy', (e) => events.push((e as CustomEvent).detail));
+      const result = await el['copyImage']();
+      if (!['copied', 'downloaded', 'unavailable'].includes(result)) f.push(`result ${String(result)}`);
+      if (!events.length) f.push('copy event');
+      return f;
+    },
+    { lineNumbers: true },
+  ),
+  view(
+    'CODEV-A16-F05',
+    'Focus mode',
+    '`lineMarks` with kind `focus` dims every other line to `--war-code-view-dim-opacity`; hovering or focusing the block restores full opacity so the rest of the code stays readable.  **Scenario:** A docs page draws attention to the WHERE clause.',
+    'Only the focused lines stand out; hover or focus restores the rest.',
+    'SELECT c.nombre,\n       SUM(v.total) AS total\nFROM clientes c\nJOIN ventas v ON v.cliente_id = c.id\nWHERE v.fecha >= \'2026-01-01\'\n  AND c.activo = 1\nGROUP BY c.nombre',
+    (el) => {
+      const f: string[] = [];
+      if (qa(el, '.line[data-mark="focus"]').length !== 2) f.push('focused lines');
+      if (!q(el, '.base[data-focus]')) f.push('dim flag');
+      const c = css(el);
+      if (!c.includes('--war-code-view-dim-opacity')) f.push('dim variable');
+      if (!/data-focus\][^{]*:hover[^{]*\.line/.test(c) && !/data-focus\]:hover/.test(c)) f.push('hover restores');
+      return f;
+    },
+    { lineMarks: 'focus:5-6' },
+  ),
+  view(
+    'CODEV-A16-F09',
+    'Folding regions',
+    '`folding` (`statement`, `block` or `indent`) adds gutter toggles; a folded region leaves one line with a placeholder that counts the hidden lines. `fold(range)`, `foldAll()` and `unfoldAll()` work from code and copying always yields every line.  **Scenario:** A reviewer folds the CTEs of a long query.',
+    'Folded lines are hidden and counted; unfolding restores them; copy is unchanged.',
+    'WITH a AS (\n  SELECT 1 AS x\n  FROM t\n), b AS (\n  SELECT 2 AS y\n  FROM u\n)\nSELECT *\nFROM a, b;',
+    async (el) => {
+      const f: string[] = [];
+      const code = el['code'] as string;
+      const total = code.split('\n').length;
+      if (qa(el, '.fold-toggle').length < 2) f.push('gutter toggles');
+      if (!el['fold'](1)) f.push('fold(1)');
+      await tick(el);
+      const ph = q(el, '.fold-placeholder');
+      if (!ph || !/2/.test(ph.textContent ?? '')) f.push(`placeholder ${ph?.textContent?.trim()}`);
+      if (qa(el, '.line').length !== total - 2) f.push(`lines ${qa(el, '.line').length}`);
+      if (el['copyText']() !== code) f.push('copy changed');
+      ph?.click();
+      await tick(el);
+      if (qa(el, '.line').length !== total) f.push('unfold by click');
+      el['foldAll']();
+      await tick(el);
+      if (qa(el, '.line').length >= total - 2) f.push('foldAll');
+      el['unfoldAll']();
+      await tick(el);
+      if (qa(el, '.line').length !== total) f.push('unfoldAll');
+      for (const mode of ['statement', 'block', 'indent'] as const)
+        if (!computeFolds(code, 'sql', mode).length) f.push(`mode ${mode}`);
+      return f;
+    },
+    { folding: 'block' },
+  ),
+  view(
+    'CODEV-A16-F12',
+    'Line click and line anchors',
+    '`war-code-view-line-click` reports `{line, anchor}` when a line number is clicked. `lineAnchor(n)` produces `L12` (prefix from `line-anchor-prefix`) and `parseLineAnchor("#L12-L14")` gives the range; the component never changes the page URL.  **Scenario:** A docs site links to a specific line of an example.',
+    'A click reports the line and its anchor; the page URL is untouched.',
+    'select 1;\nselect 2;\nselect 3;\nselect 4;',
+    async (el) => {
+      const f: string[] = [];
+      const events: Array<Record<string, unknown>> = [];
+      el.addEventListener('war-code-view-line-click', (e) => events.push((e as CustomEvent).detail as Record<string, unknown>));
+      const hash = location.hash;
+      q(el, '.line[data-line="3"] .ln')!.click();
+      await tick(el);
+      if (events.length !== 1 || events[0]!['line'] !== 3 || events[0]!['anchor'] !== 'Q3') f.push(`event ${JSON.stringify(events)}`);
+      if (location.hash !== hash) f.push('URL changed');
+      if (el['lineAnchor'](12) !== 'Q12') f.push('lineAnchor');
+      const r = el['parseLineAnchor']('#Q2-Q4');
+      if (!r || r[0] !== 2 || r[1] !== 4) f.push('range');
+      if (el['parseLineAnchor']('#Q99') !== null) f.push('out of range');
+      if (el['parseLineAnchor']('#L2') !== null) f.push('other prefix');
+      return f;
+    },
+    { lineNumbers: true, lineAnchorPrefix: 'Q' },
+  ),
+  view(
+    'CODEV-A16-F13',
+    'Gutter slot and custom gutter markers',
+    '`gutterMarkers` (`[{line, icon, label}]`) draws a marker per line with a text alternative, and the slot `gutter-marker-<line>` lets the host put its own content there.  **Scenario:** AskYourData marks the line where a full table scan was detected.',
+    'Markers have an accessible name and a slot for custom content.',
+    'select * from ventas\nwhere total > 10\norder by fecha',
+    (el) => {
+      const f: string[] = [];
+      const m = q(el, '.line[data-line="2"] .gutter-marker');
+      if (!m) return ['marker'];
+      if (m.getAttribute('role') !== 'img' || m.getAttribute('aria-label') !== 'Full table scan') f.push('text alternative');
+      if (!m.textContent?.includes('!')) f.push('icon');
+      if (!q(el, '.line[data-line="2"] slot[name="gutter-marker-2"]')) f.push('slot');
+      if (qa(el, '.gutter-marker').length !== 1) f.push('only one line');
+      return f;
+    },
+    { gutterMarkers: [{ line: 2, icon: '!', label: 'Full table scan' }] },
+  ),
+  view(
+    'CODEV-A16-F14',
+    'Expand to full screen',
+    '`expandable` adds an Expand action that opens the code in a modal dialog at full size with the same language and options; closing returns focus to the trigger and `war-code-view-expand-change` reports both transitions.  **Scenario:** A user expands a 400-line script from a chat bubble.',
+    'The dialog shows the same code; focus returns to the trigger.',
+    Array.from({ length: 30 }, (_, i) => `select ${i} from t;`).join('\n'),
+    async (el) => {
+      const f: string[] = [];
+      const events: boolean[] = [];
+      el.addEventListener('war-code-view-expand-change', (e) => {
+        const d = (e as CustomEvent).detail as { kind?: string; expanded?: boolean };
+        if (d.kind === 'view') events.push(d.expanded === true);
+      });
+      const btn = q(el, '.expand-button')!;
+      if (!btn) return ['expand button'];
+      btn.focus();
+      btn.click();
+      await tick(el);
+      await wait(5);
+      const dlg = q(el, 'dialog.full');
+      if (!dlg) return ['dialog'];
+      const inner = dlg.querySelector('war-code-view') as CodeViewEl | null;
+      if (!inner || inner['code'] !== el['code'] || inner['language'] !== el['language']) f.push('same code');
+      el['collapse']();
+      await tick(el);
+      await wait(5);
+      if (q(el, 'dialog.full')) f.push('closed');
+      if (events.join() !== 'true,false') f.push(`events ${events.join()}`);
+      if (el.shadowRoot!.activeElement !== q(el, '.expand-button')) f.push('focus returns');
+      return f;
+    },
+    { expandable: true },
+  ),
+  view(
+    'CODEV-A17-F24',
+    'Quick actions hook on diagnostics',
+    '`diagnosticActions(diagnostic)` returns actions such as "Ask the assistant to fix"; they appear in the problems list and emit `war-code-view-action` with the diagnostic. The component never edits the code.  **Scenario:** AskYourData offers a fix on a syntax error and sends it back to its model.',
+    'Actions appear next to each problem and report the diagnostic; the text is untouched.',
+    "SELECT id, FROM clientes WHERE name = 'ana'",
+    async (el) => {
+      const f: string[] = [];
+      const code = el['code'] as string;
+      el['diagnosticActions'] = (d: { severity: string }) =>
+        d.severity === 'error' ? [{ id: 'fix', label: 'Ask the assistant to fix' }] : [];
+      await tick(el);
+      q(el, '.status')!.click();
+      await tick(el);
+      const btn = q(el, '.problem-action');
+      if (!btn) return ['action button'];
+      if (!/assistant/.test(btn.textContent ?? '')) f.push('label');
+      const events: Array<Record<string, unknown>> = [];
+      el.addEventListener('war-code-view-action', (e) => events.push((e as CustomEvent).detail as Record<string, unknown>));
+      btn.click();
+      if (events[0]?.['id'] !== 'fix') f.push('action id');
+      const d = events[0]?.['diagnostic'] as { line?: number; message?: string } | undefined;
+      if (d?.line !== 1 || !d.message) f.push('diagnostic detail');
+      if (el['code'] !== code) f.push('code edited');
+      return f;
+    },
+    { diagnostics: [{ line: 1, column: 11, severity: 'error', message: 'A column is missing before FROM', code: 'SQL010' }] },
+  ),
+  view(
+    'CODEV-A17-F25',
+    'Severity filter',
+    '`min-severity` hides lower severities from rendering and from the summary without deleting them; the summary says that some problems are hidden (`1 errors, 3 hidden`).  **Scenario:** A host shows only errors in compact chat bubbles and everything in the full view.',
+    'Lower severities are hidden and counted; the list still holds them.',
+    'select a,\n b,\n c\nfrom t',
+    async (el) => {
+      const f: string[] = [];
+      const status = () => q(el, '.status')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+      if (!/hidden/.test(status())) f.push(`summary ${status()}`);
+      if (!/3 hidden/.test(status())) f.push('hidden count');
+      if (qa(el, '.d-warning').length) f.push('warnings drawn');
+      if (!qa(el, '.d-error').length) f.push('error drawn');
+      if ((el['diagnostics'] as unknown[]).length !== 4) f.push('diagnostics deleted');
+      el['minSeverity'] = '';
+      await tick(el);
+      if (/hidden/.test(status())) f.push('all shown');
+      return f;
+    },
+    {
+      minSeverity: 'error',
+      diagnostics: [
+        { line: 1, column: 8, severity: 'error', message: 'e' },
+        { line: 2, column: 2, severity: 'warning', message: 'w1' },
+        { line: 3, column: 2, severity: 'warning', message: 'w2' },
+        { line: 4, column: 1, severity: 'info', message: 'i' },
+      ],
+    },
+  ),
+  view(
+    'CODEV-A20-F04',
+    'Optional worker tokenization',
+    '`worker="auto"` (or `on`) with `worker-url` tokenizes very large inputs in a module worker loaded from a URL (never a blob, so it works under a strict CSP) and produces exactly the same tokens as the main thread. When the worker fails, the main thread highlights the text.  **Scenario:** A data tool shows multi-megabyte SQL dumps.',
+    'Worker tokens equal main-thread tokens; blob URLs are refused; failures fall back.',
+    bigSql,
+    async (el) => {
+      const f: string[] = [];
+      await wait(30);
+      const main = tokenizeLines(splitLines(el['code'] as string), resolveLanguage('sql'));
+      const got = el['getTokens']() as unknown[];
+      if (JSON.stringify(got) !== JSON.stringify(main.lines)) f.push('tokens differ');
+      const direct = await handleTokenizeMessage({ id: 1, text: el['code'] as string, language: 'sql' });
+      if (JSON.stringify(direct.lines) !== JSON.stringify(main.lines)) f.push('worker side differs');
+      // A blob URL is refused and the text is still highlighted.
+      const bad = el.ownerDocument.createElement('war-code-view') as CodeViewEl;
+      Object.assign(bad, { code: bigSql, language: 'sql', worker: 'on', workerUrl: 'blob:https://example.test/x' });
+      const errors: unknown[] = [];
+      bad.addEventListener('war-code-view-render-error', (e) => errors.push((e as CustomEvent).detail));
+      el.ownerDocument.body.append(bad);
+      await tick(bad);
+      await wait(20);
+      if (!errors.length) f.push('blob url accepted');
+      if (!(bad['getTokens']() as unknown[][]).some((l) => l.length)) f.push('no fallback highlighting');
+      bad.remove();
+      return f;
+    },
+    {
+      worker: 'on',
+      workerUrl: '/code-view-worker.js',
+      workerFactory: () => {
+        const listeners = new Set<(e: { data: unknown }) => void>();
+        return {
+          postMessage(message: unknown) {
+            void handleTokenizeMessage(message as Parameters<typeof handleTokenizeMessage>[0]).then((data) =>
+              listeners.forEach((fn) => fn({ data })),
+            );
+          },
+          addEventListener(type: string, fn: (e: { data: unknown }) => void) {
+            if (type === 'message') listeners.add(fn);
+          },
+          removeEventListener(type: string, fn: (e: { data: unknown }) => void) {
+            if (type === 'message') listeners.delete(fn);
+          },
+          terminate() {
+            listeners.clear();
+          },
+        };
+      },
+    },
+  ),
+  view(
+    'CODEV-A20-F07',
+    'Memory budget',
+    'Tokens of long documents are stored in typed arrays (12 bytes per token) and the bytes per 10,000 lines are measured against a recorded budget; the viewer releases its token storage when it is disconnected.  **Scenario:** A long-lived dashboard with many queries open does not grow memory over a working day.',
+    'The packed store is lossless and under the recorded budget.',
+    bigSql,
+    async (el) => {
+      const f: string[] = [];
+      const lines = memorySampleLines();
+      const lt = tokenizeLines(lines, resolveLanguage('sql'));
+      const m = measureTokenMemory(lt.lines);
+      if (m.per10kLines > tokenMemoryBudget.per10kLines)
+        f.push(`${m.per10kLines} bytes per 10,000 lines exceeds the budget ${tokenMemoryBudget.per10kLines}`);
+      if (m.tokens / lines.length < tokenMemoryBudget.tokensPerLine - 5) f.push('sample changed');
+      const store = TokenStore.from(lt.lines);
+      for (const i of [0, 1234, 9999])
+        if (JSON.stringify(store.get(i)) !== JSON.stringify(lt.lines[i])) f.push(`line ${i} differs`);
+      const parent = el.parentElement!;
+      el.remove();
+      if ((el['getTokens']() as unknown[]).length !== 0) f.push('not released');
+      parent.append(el);
+      await tick(el);
+      if (!(el['getTokens']() as unknown[][]).some((l) => l.length)) f.push('not restored');
+      return f;
+    },
+  ),
+];

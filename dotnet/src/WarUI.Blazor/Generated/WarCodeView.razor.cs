@@ -71,6 +71,10 @@ public partial class WarCodeView : IAsyncDisposable
     [Parameter] public JsonElement? EmbeddedLanguages { get; set; }
     [Parameter] public bool? EmbeddedSql { get; set; }
     [Parameter] public bool? StripPrompts { get; set; }
+    [Parameter] public string? Worker { get; set; }
+    [Parameter] public string? WorkerUrl { get; set; }
+    [Parameter] public double? WorkerThreshold { get; set; }
+    [Parameter] public JsonElement? WorkerFactory { get; set; }
     [Parameter] public double? ElideAt { get; set; }
     [Parameter] public JsonElement? Folding { get; set; }
     [Parameter] public bool? JsonPath { get; set; }
@@ -157,6 +161,9 @@ public partial class WarCodeView : IAsyncDisposable
         ["occurrence-highlight"] = OccurrenceHighlight,
         ["embedded-sql"] = EmbeddedSql,
         ["strip-prompts"] = StripPrompts,
+        ["worker"] = Worker,
+        ["worker-url"] = WorkerUrl,
+        ["worker-threshold"] = WorkerThreshold,
         ["elide-at"] = ElideAt,
         ["json-path"] = JsonPath,
         ["json-path-syntax"] = JsonPathSyntax,
@@ -259,6 +266,10 @@ public partial class WarCodeView : IAsyncDisposable
             ["embeddedLanguages"] = EmbeddedLanguages,
             ["embeddedSql"] = EmbeddedSql,
             ["stripPrompts"] = StripPrompts,
+            ["worker"] = Worker,
+            ["workerUrl"] = WorkerUrl,
+            ["workerThreshold"] = WorkerThreshold,
+            ["workerFactory"] = WorkerFactory,
             ["elideAt"] = ElideAt,
             ["folding"] = Folding,
             ["jsonPath"] = JsonPath,

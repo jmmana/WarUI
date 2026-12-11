@@ -83,6 +83,10 @@ type NativeElement = HTMLElement & {
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;
@@ -203,6 +207,12 @@ export class WarCodeView {
   readonly embeddedLanguages = input<readonly codeView.EmbeddedRule[]>();
   readonly embeddedSql = input<boolean>();
   readonly stripPrompts = input<boolean>();
+  readonly worker = input<'off' | 'auto' | 'on'>();
+  readonly workerUrl = input<string>();
+  readonly workerThreshold = input<number>();
+  readonly workerFactory = input<
+    ((url: string) => codeView.WorkerLike) | undefined
+  >();
   readonly elideAt = input<number>();
   readonly folding = input<'' | 'statement' | 'block' | 'indent'>();
   readonly jsonPath = input<boolean>();
@@ -365,6 +375,15 @@ export class WarCodeView {
       if (embeddedSql !== undefined) control.embeddedSql = embeddedSql;
       const stripPrompts = this.stripPrompts();
       if (stripPrompts !== undefined) control.stripPrompts = stripPrompts;
+      const worker = this.worker();
+      if (worker !== undefined) control.worker = worker;
+      const workerUrl = this.workerUrl();
+      if (workerUrl !== undefined) control.workerUrl = workerUrl;
+      const workerThreshold = this.workerThreshold();
+      if (workerThreshold !== undefined)
+        control.workerThreshold = workerThreshold;
+      const workerFactory = this.workerFactory();
+      if (workerFactory !== undefined) control.workerFactory = workerFactory;
       const elideAt = this.elideAt();
       if (elideAt !== undefined) control.elideAt = elideAt;
       const folding = this.folding();

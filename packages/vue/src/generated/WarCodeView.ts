@@ -81,6 +81,10 @@ type NativeElement = HTMLElement & {
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;
@@ -206,6 +210,14 @@ export const WarCodeView = defineComponent({
     },
     embeddedSql: { type: Boolean, default: undefined },
     stripPrompts: { type: Boolean, default: undefined },
+    worker: { type: null as unknown as PropType<'off' | 'auto' | 'on'> },
+    workerUrl: String,
+    workerThreshold: Number,
+    workerFactory: {
+      type: null as unknown as PropType<
+        ((url: string) => codeView.WorkerLike) | undefined
+      >,
+    },
     elideAt: Number,
     folding: {
       type: null as unknown as PropType<'' | 'statement' | 'block' | 'indent'>,
@@ -354,6 +366,12 @@ export const WarCodeView = defineComponent({
           node.embeddedSql = props.embeddedSql;
         if (props.stripPrompts !== undefined)
           node.stripPrompts = props.stripPrompts;
+        if (props.worker !== undefined) node.worker = props.worker;
+        if (props.workerUrl !== undefined) node.workerUrl = props.workerUrl;
+        if (props.workerThreshold !== undefined)
+          node.workerThreshold = props.workerThreshold;
+        if (props.workerFactory !== undefined)
+          node.workerFactory = props.workerFactory;
         if (props.elideAt !== undefined) node.elideAt = props.elideAt;
         if (props.folding !== undefined) node.folding = props.folding;
         if (props.jsonPath !== undefined) node.jsonPath = props.jsonPath;
