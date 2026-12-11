@@ -123,3 +123,36 @@ export function calendarHeatmapGrid(year: number, firstDay = 0): { cells: Calend
   }
   return { cells, weeks: Math.floor((total - 1 + lead) / 7) + 1, monthLabels: labels };
 }
+
+export interface CalendarNavState {
+  date: Date;
+  view: string;
+}
+
+/** Serialises date and view to URL query parameters. */
+export function calendarNavToQuery(state: CalendarNavState, keys = { date: 'date', view: 'view' }): string {
+  const p = new URLSearchParams();
+  const d = state.date;
+  p.set(keys.date, `${String(d.getFullYear()).padStart(4, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  p.set(keys.view, state.view);
+  return p.toString();
+}
+
+/** Parses navigation state from a query string; invalid parts are ignored. */
+export function calendarNavFromQuery(
+  query: string,
+  allowedViews: readonly string[],
+  keys = { date: 'date', view: 'view' },
+): Partial<CalendarNavState> {
+  const p = new URLSearchParams(query.replace(/^[?#]/, ''));
+  const out: Partial<CalendarNavState> = {};
+  const raw = p.get(keys.date);
+  const m = raw ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw) : null;
+  if (m) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3])) out.date = d;
+  }
+  const view = p.get(keys.view);
+  if (view && allowedViews.includes(view)) out.view = view;
+  return out;
+}

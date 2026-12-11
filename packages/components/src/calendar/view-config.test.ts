@@ -50,3 +50,13 @@ describe('view configuration (CALE-A04-F14, F15, F21, F24, F25; A05-F22, F25)', 
     expect(calendarHeatmapGrid(2024, 1).cells).toHaveLength(366);
   });
 });
+
+describe('navigation deep links (CALE-A08-F27)', () => {
+  it('round-trips date and view and ignores bad input', async () => {
+    const { calendarNavToQuery, calendarNavFromQuery } = await import('./view-config.js');
+    const q = calendarNavToQuery({ date: new Date(2026, 2, 11), view: 'week' });
+    expect(q).toBe('date=2026-03-11&view=week');
+    expect(calendarNavFromQuery('?' + q, ['month', 'week'])).toEqual({ date: new Date(2026, 2, 11), view: 'week' });
+    expect(calendarNavFromQuery('date=2026-02-31&view=x', ['month'])).toEqual({});
+  });
+});
