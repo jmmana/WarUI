@@ -1,5 +1,6 @@
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import type { Item } from './select-model.js';
+import { applyParts } from './select-parts.js';
 import { add, toList, without } from './select-multi.js';
 import { SelectTree } from './select-tree.js';
 import { WarSelectError, type WarSelectResult } from './select-types.js';
@@ -34,6 +35,11 @@ export abstract class SelectApi extends SelectTree {
   }
 
   protected override onListScroll(list: HTMLElement): void {
+    if (this.paged && this.loader) {
+      const rest = list.scrollHeight - list.scrollTop - list.clientHeight;
+      if (rest <= this.loadMoreThreshold * this.rowHeight) this.loadPage();
+      return;
+    }
     const left = list.scrollHeight - list.scrollTop - list.clientHeight;
     if (!this.hasMore || left > this.scrollEndThreshold) return;
     // One event per page: the list must grow before the next one.
@@ -298,6 +304,14 @@ export abstract class SelectApi extends SelectTree {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (
+      this.renderRoot &&
+      (this.classNames ||
+        this.partStyles ||
+        changed.has('classNames') ||
+        changed.has('partStyles'))
+    )
+      applyParts(this.renderRoot, this.classNames, this.partStyles);
     const item = this.shown ? this.view[this.active] : undefined;
     if (item?.key !== this.highlighted?.key) {
       this.highlighted = item;
