@@ -44,8 +44,8 @@ type NativeElement = HTMLElement & {
   createValue?: ((text: string) => unknown) | undefined;
   validateTag?: ((text: string) => string | null | undefined) | undefined;
   delimiters?: string;
-  maxSelected?: number;
-  minSelected?: number;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
   lockedValues?: readonly unknown[] | undefined;
   chipLayout?: 'wrap' | 'single-line' | 'summary';
   maxChips?: number;
@@ -195,6 +195,33 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'off';
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -448,6 +475,26 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'selection'
+  | 'hideSelected'
+  | 'toggleOnReselect'
+  | 'maxVisibleTags'
+  | 'closeOnPick'
+  | 'clearQueryOnSelect'
+  | 'tokenSeparators'
+  | 'pasteSplit'
+  | 'backspaceMode'
+  | 'lockedField'
+  | 'lockedTags'
+  | 'showSelectAll'
+  | 'selectAllText'
+  | 'deselectAllText'
+  | 'tagTemplate'
+  | 'tagClass'
+  | 'beforeTagAdd'
+  | 'beforeTagRemove'
+  | 'removeLabel'
+  | 'overflowLabel'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -563,8 +610,8 @@ export interface WarComboBoxProps extends Omit<
   createValue?: ((text: string) => unknown) | undefined;
   validateTag?: ((text: string) => string | null | undefined) | undefined;
   delimiters?: string;
-  maxSelected?: number;
-  minSelected?: number;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
   lockedValues?: readonly unknown[] | undefined;
   chipLayout?: 'wrap' | 'single-line' | 'summary';
   maxChips?: number;
@@ -714,6 +761,33 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'off';
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -1002,6 +1076,26 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      selection,
+      hideSelected,
+      toggleOnReselect,
+      maxVisibleTags,
+      closeOnPick,
+      clearQueryOnSelect,
+      tokenSeparators,
+      pasteSplit,
+      backspaceMode,
+      lockedField,
+      lockedTags,
+      showSelectAll,
+      selectAllText,
+      deselectAllText,
+      tagTemplate,
+      tagClass,
+      beforeTagAdd,
+      beforeTagRemove,
+      removeLabel,
+      overflowLabel,
       adapter,
       hooks,
       extraParams,
@@ -1286,6 +1380,28 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (selection !== undefined) node.selection = selection;
+      if (hideSelected !== undefined) node.hideSelected = hideSelected;
+      if (toggleOnReselect !== undefined)
+        node.toggleOnReselect = toggleOnReselect;
+      if (maxVisibleTags !== undefined) node.maxVisibleTags = maxVisibleTags;
+      if (closeOnPick !== undefined) node.closeOnPick = closeOnPick;
+      if (clearQueryOnSelect !== undefined)
+        node.clearQueryOnSelect = clearQueryOnSelect;
+      if (tokenSeparators !== undefined) node.tokenSeparators = tokenSeparators;
+      if (pasteSplit !== undefined) node.pasteSplit = pasteSplit;
+      if (backspaceMode !== undefined) node.backspaceMode = backspaceMode;
+      if (lockedField !== undefined) node.lockedField = lockedField;
+      if (lockedTags !== undefined) node.lockedTags = lockedTags;
+      if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
+      if (selectAllText !== undefined) node.selectAllText = selectAllText;
+      if (deselectAllText !== undefined) node.deselectAllText = deselectAllText;
+      if (tagTemplate !== undefined) node.tagTemplate = tagTemplate;
+      if (tagClass !== undefined) node.tagClass = tagClass;
+      if (beforeTagAdd !== undefined) node.beforeTagAdd = beforeTagAdd;
+      if (beforeTagRemove !== undefined) node.beforeTagRemove = beforeTagRemove;
+      if (removeLabel !== undefined) node.removeLabel = removeLabel;
+      if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;

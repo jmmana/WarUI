@@ -23,6 +23,9 @@ import {
   VirtualAxis,
   type GroupHeaderRow,
   type GroupModelConfig,
+  MultiValueModel,
+  type MultiChange,
+  type MultiBeforeChange,
   type GroupRow,
   ValueModel,
   type OptionItem,
@@ -164,6 +167,31 @@ export class WarAutocomplete extends WarElement {
     escapeBehavior: { attribute: 'escape-behavior' },
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
+    multiple: { type: Boolean },
+    selection: { attribute: false },
+    hideSelected: { type: Boolean, attribute: 'hide-selected' },
+    toggleOnReselect: { type: Boolean, attribute: 'toggle-on-reselect' },
+    maxSelected: { type: Number, attribute: 'max-selected' },
+    minSelected: { type: Number, attribute: 'min-selected' },
+    maxVisibleTags: { type: Number, attribute: 'max-visible-tags' },
+    closeOnPick: { type: Boolean, attribute: 'close-on-pick' },
+    clearQueryOnSelect: { type: Boolean, attribute: 'clear-query-on-select' },
+    tokenSeparators: { attribute: false },
+    pasteSplit: { type: Boolean, attribute: 'paste-split' },
+    backspaceMode: { attribute: 'backspace-mode' },
+    reorderable: { type: Boolean },
+    lockedField: { attribute: 'locked-field' },
+    lockedTags: { attribute: false },
+    showSelectAll: { type: Boolean, attribute: 'show-select-all' },
+    selectAllText: { attribute: 'select-all-text' },
+    deselectAllText: { attribute: 'deselect-all-text' },
+    tagTemplate: { attribute: false },
+    tagClass: { attribute: false },
+    beforeTagAdd: { attribute: false },
+    beforeTagRemove: { attribute: false },
+    removeLabel: { attribute: 'remove-label' },
+    overflowLabel: { attribute: false },
+    serializeMode: { attribute: 'serialize-mode' },
     groupOrder: { attribute: false },
     groupItemSort: { attribute: false },
     groupLabel: { attribute: false },
@@ -577,6 +605,46 @@ export class WarAutocomplete extends WarElement {
   declare groupLimit: number | undefined;
   declare showGroupCount: boolean;
   declare showMoreText: string;
+  /** Several values at once, shown as chips. Read them with `values`. */
+  declare multiple: boolean;
+  declare selection: readonly unknown[];
+  declare hideSelected: boolean;
+  declare toggleOnReselect: boolean;
+  declare maxSelected: number | undefined;
+  declare minSelected: number | undefined;
+  /** Chips shown before the "+N" summary. */
+  declare maxVisibleTags: number | undefined;
+  /** Close the list after each pick (default: stay open in multiple mode). */
+  declare closeOnPick: boolean;
+  declare clearQueryOnSelect: boolean;
+  /** Typed characters that turn the text into a tag (needs `allow-custom`). */
+  declare tokenSeparators: readonly string[];
+  declare pasteSplit: boolean;
+  declare backspaceMode: 'remove' | 'two-step' | 'off';
+  declare reorderable: boolean;
+  declare lockedField: string | undefined;
+  declare lockedTags: readonly unknown[];
+  declare showSelectAll: boolean;
+  declare selectAllText: string;
+  declare deselectAllText: string;
+  declare tagTemplate:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  declare tagClass: ((value: unknown) => string) | undefined;
+  declare beforeTagAdd: ((value: unknown) => unknown) | undefined;
+  declare beforeTagRemove: ((value: unknown) => unknown) | undefined;
+  declare removeLabel: string;
+  declare overflowLabel: ((hidden: number) => string) | undefined;
+  declare serializeMode: 'multiple' | 'delimited' | 'json';
+  private multiState: MultiValueModel<unknown> | undefined;
+  private readonly tagLabels = new Map<unknown, string>();
+  private activeTag = -1;
+  private pendingRemoval = -1;
   /** A data adapter (REST, OData, GraphQL or custom); used when there is no `dataSource`. */
   declare adapter: DataAdapter<unknown> | undefined;
   /** Request/response hooks wrapped around `adapter`. */
@@ -753,6 +821,22 @@ export class WarAutocomplete extends WarElement {
     this.listScroll = 0;
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
+    this.multiple = false;
+    this.selection = [];
+    this.hideSelected = false;
+    this.toggleOnReselect = true;
+    this.closeOnPick = false;
+    this.clearQueryOnSelect = true;
+    this.tokenSeparators = [','];
+    this.pasteSplit = true;
+    this.backspaceMode = 'remove';
+    this.reorderable = false;
+    this.lockedTags = [];
+    this.showSelectAll = false;
+    this.selectAllText = 'Select all';
+    this.deselectAllText = 'Deselect all';
+    this.removeLabel = 'Remove';
+    this.serializeMode = 'multiple';
     this.localRefinement = false;
     this.fallbackGroupLabel = 'Other';
     this.hideFallbackGroup = false;
@@ -902,6 +986,11 @@ export class WarAutocomplete extends WarElement {
 
   /** Clears the value and the text. */
   clear(): void {
+    if (this.multiple) {
+      this.multiModel.clear();
+      this.resetQuery();
+      return;
+    }
     this.model.clear();
   }
 
@@ -911,6 +1000,7 @@ export class WarAutocomplete extends WarElement {
 
   formResetCallback(): void {
     this.model.reset();
+    this.multiState?.reset();
     this.typed = false;
     if (this.initialValue) this.value = this.initialValue;
   }
@@ -1389,6 +1479,8 @@ export class WarAutocomplete extends WarElement {
 
   /** Whether the option is part of the committed value. */
   protected isSelected(option: OptionItem<unknown>): boolean {
+    if (this.multiple)
+      return this.multiModel.has(this.optionModel.committedOf(option));
     return this.optionModel.isSelected(option, this.model.value);
   }
 
@@ -1464,11 +1556,18 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected get showClear(): boolean {
+    if (this.multiple)
+      return (
+        this.clearable &&
+        this.selection.length > 0 &&
+        !this.disabled &&
+        !this.readonly
+      );
     return this.model.showClearButton;
   }
 
   protected get listMultiselectable(): boolean {
-    return false;
+    return this.multiple;
   }
 
   protected get inputReadOnly(): boolean {
@@ -1522,7 +1621,11 @@ export class WarAutocomplete extends WarElement {
   protected computeResults(): readonly OptionItem<unknown>[] {
     const query = this.typed ? this.model.inputValue : '';
     this.matchRanges.clear();
-    const flat = this.filterOptions(query);
+    let flat = this.filterOptions(query);
+    if (this.multiple && this.hideSelected)
+      flat = flat.filter(
+        (o) => !this.multiModel.has(this.optionModel.committedOf(o)),
+      );
     if (!this.groupBy) {
       this.groupModel = undefined;
       this.groupRows = undefined;
@@ -1541,6 +1644,260 @@ export class WarAutocomplete extends WarElement {
     this.groupModel.update(this.groupConfig());
     this.groupRows = this.groupModel.setItems(flat, query);
     return this.groupModel.options;
+  }
+
+  /** The multiple-mode value model (created on demand). */
+  protected get multiModel(): MultiValueModel<unknown> {
+    this.multiState ??= new MultiValueModel<unknown>({
+      defaultValue: this.selection,
+      ...(this.maxSelected !== undefined
+        ? { maxSelected: this.maxSelected }
+        : {}),
+      ...(this.minSelected !== undefined
+        ? { minSelected: this.minSelected }
+        : {}),
+      reorderable: this.reorderable,
+      serializeMode: this.serializeMode,
+      locked: (v: unknown) => this.isTagLocked(v),
+      beforeChange: (change: MultiBeforeChange<unknown>) => {
+        const hook =
+          change.added.length > 0
+            ? this.beforeTagAdd
+            : change.removed.length > 0
+              ? this.beforeTagRemove
+              : undefined;
+        if (!hook) return;
+        const target = change.added[0] ?? change.removed[0];
+        return hook(target) === false ? false : undefined;
+      },
+      onChange: (c: MultiChange<unknown>) => this.handleMultiChange(c),
+      onLimitReached: ({ kind, limit }) => this.emit('limit', { kind, limit }),
+    });
+    return this.multiState;
+  }
+
+  private handleMultiChange(c: MultiChange<unknown>): void {
+    this.selection = [...c.value];
+    for (const a of c.added) this.emit('tag-add', { value: a });
+    for (const r of c.removed) this.emit('tag-remove', { value: r });
+    this.emit('change', {
+      value: [...c.value],
+      added: [...c.added],
+      removed: [...c.removed],
+      reason: c.reason,
+    });
+    this.announcement =
+      this.announcements?.enabled === false
+        ? ''
+        : `${c.added.length > 0 ? 'Added' : 'Removed'} ${this.tagText(c.added[0] ?? c.removed[0])}. ${c.value.length} selected.`;
+    this.syncForm();
+    this.requestUpdate();
+  }
+
+  /** Whether a value cannot be removed. */
+  isTagLocked(value: unknown): boolean {
+    if (this.lockedTags.some((l) => Object.is(l, value))) return true;
+    if (!this.lockedField) return false;
+    const raw = this.optionModel.find(value)?.item as
+      Record<string, unknown> | undefined;
+    return raw?.[this.lockedField] === true;
+  }
+
+  protected tagText(value: unknown): string {
+    return (
+      this.optionModel.find(value)?.label ??
+      this.tagLabels.get(value) ??
+      String(value)
+    );
+  }
+
+  /** Selected items, resolved against the options where possible. */
+  getSelectedItems(): unknown[] {
+    return this.selection.map((v) => this.optionModel.find(v)?.item ?? v);
+  }
+  addValue(value: unknown): boolean {
+    return this.multiModel.select(value, 'api');
+  }
+  removeValue(value: unknown): boolean {
+    return this.multiModel.deselect(value, 'api');
+  }
+  toggleValue(value: unknown): boolean {
+    return this.multiModel.toggle(value);
+  }
+  setValues(values: readonly unknown[]): void {
+    this.multiModel.setValue(values, { reason: 'api' } as never);
+  }
+  clearSelection(): void {
+    this.multiModel.clear();
+  }
+  /** Selects every option currently listed. */
+  selectAllListed(): void {
+    this.multiModel.selectMany(
+      this.results
+        .filter((o) => !o.disabled)
+        .map((o) => this.optionModel.committedOf(o)),
+      'selectAll',
+    );
+  }
+  deselectAll(): void {
+    for (const o of this.results)
+      this.multiModel.deselect(this.optionModel.committedOf(o));
+  }
+  /** Fails when fewer than `min-selected` values are chosen. */
+  validate(): boolean {
+    const min = this.minSelected ?? (this.required ? 1 : 0);
+    return !this.multiple || this.selection.length >= min;
+  }
+  get invalid(): boolean {
+    return !this.validate();
+  }
+
+  private addTag(raw: string): boolean {
+    const text = raw.trim();
+    if (!text) return false;
+    const known = this.optionModel.options.find(
+      (o) => o.label.toLowerCase() === text.toLowerCase(),
+    );
+    if (known)
+      return this.multiModel.select(this.optionModel.committedOf(known));
+    if (!this.allowCustom) return false;
+    this.tagLabels.set(text, text);
+    return this.multiModel.select(text, 'create');
+  }
+
+  private multiKeydown(event: KeyboardEvent): boolean {
+    const input = this.input;
+    const empty = this.model.inputValue === '';
+    const m = this.multiModel;
+    const values = this.selection;
+    if (
+      event.key === 'Backspace' &&
+      empty &&
+      this.backspaceMode !== 'off' &&
+      values.length > 0
+    ) {
+      const last = values.length - 1;
+      if (this.backspaceMode === 'two-step' && this.pendingRemoval !== last) {
+        this.pendingRemoval = last;
+        this.activeTag = last;
+        this.requestUpdate();
+        return true;
+      }
+      const target = this.activeTag >= 0 ? this.activeTag : last;
+      m.deselect(values[target], 'backspace');
+      this.pendingRemoval = -1;
+      this.activeTag = -1;
+      return true;
+    }
+    if (
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+      values.length > 0 &&
+      (this.activeTag >= 0 || (input?.selectionStart === 0 && empty))
+    ) {
+      if (event.altKey && this.reorderable && this.activeTag >= 0) {
+        const to = this.activeTag + (event.key === 'ArrowLeft' ? -1 : 1);
+        if (m.reorder(this.activeTag, to)) this.activeTag = to;
+        event.preventDefault();
+        this.requestUpdate();
+        return true;
+      }
+      const step = event.key === 'ArrowLeft' ? -1 : 1;
+      const from = this.activeTag < 0 ? values.length : this.activeTag;
+      const next = from + step;
+      this.activeTag = next >= values.length || next < 0 ? -1 : next;
+      this.emit('tag-focus', { index: this.activeTag });
+      event.preventDefault();
+      this.requestUpdate();
+      return true;
+    }
+    if (
+      (event.key === 'Delete' || event.key === 'Backspace') &&
+      this.activeTag >= 0
+    ) {
+      m.deselect(values[this.activeTag], 'api');
+      this.activeTag = -1;
+      event.preventDefault();
+      return true;
+    }
+    if (
+      event.key === 'Enter' &&
+      !(this.open && this.tracker.active) &&
+      this.model.inputValue.trim()
+    ) {
+      event.preventDefault();
+      if (this.addTag(this.model.inputValue)) this.resetQuery();
+      return true;
+    }
+    return false;
+  }
+
+  private resetQuery(): void {
+    this.typed = false;
+    this.model.setInputValue('', { emitEvent: false });
+  }
+
+  private multiChoose(option: OptionItem<unknown>): void {
+    const value = this.optionModel.committedOf(option);
+    if (this.multiModel.has(value)) {
+      if (this.toggleOnReselect) this.multiModel.deselect(value);
+    } else this.multiModel.select(value);
+    if (this.clearQueryOnSelect) this.resetQuery();
+    if (this.closeOnPick) this.setOpen(false);
+    this.input?.focus();
+    this.requestUpdate();
+  }
+
+  private renderTags(): unknown {
+    if (!this.multiple) return nothing;
+    const values = this.selection;
+    const limit = this.maxVisibleTags ?? values.length;
+    const shown = values.slice(0, limit);
+    const hidden = values.length - shown.length;
+    return html`${shown.map((value, index) => {
+      const locked = this.isTagLocked(value);
+      const label = this.tagText(value);
+      const custom = this.tagTemplate?.({
+        value,
+        label,
+        item: this.optionModel.find(value)?.item ?? value,
+        locked,
+      });
+      return html`<span
+        part=${`tag${index === this.activeTag ? ' tag-active' : ''}${locked ? ' tag-locked' : ''} ${this.tagClass?.(value) ?? ''}`.trim()}
+        data-index=${index}
+        >${custom ?? label}${
+          !locked && !this.disabled && !this.readonly
+            ? html`<button
+                part="tag-remove"
+                type="button"
+                tabindex="-1"
+                aria-label=${`${this.removeLabel} ${label}`}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => this.multiModel.deselect(value)}
+              >
+                ×
+              </button>`
+            : nothing
+        }</span
+      >`;
+    })}${hidden > 0 ? html`<span part="tag tag-overflow">${this.overflowLabel?.(hidden) ?? `+${hidden}`}</span>` : nothing}`;
+  }
+
+  private renderSelectAll(): unknown {
+    if (!this.multiple || !this.showSelectAll) return nothing;
+    const all =
+      this.results.length > 0 &&
+      this.results.every((o) =>
+        this.multiModel.has(this.optionModel.committedOf(o)),
+      );
+    return html`<div
+      part="select-all"
+      role="presentation"
+      @mousedown=${(e: Event) => e.preventDefault()}
+      @click=${() => (all ? this.deselectAll() : this.selectAllListed())}
+    >
+      ${all ? this.deselectAllText : this.selectAllText}
+    </div>`;
   }
 
   private groupConfig(): GroupModelConfig<unknown> {
@@ -1649,9 +2006,27 @@ export class WarAutocomplete extends WarElement {
     if (!this.internals) return;
     const disabled = this.disabled;
     const entries =
-      disabled || this.name === '' ? [] : this.model.formEntries();
+      disabled || this.name === ''
+        ? []
+        : this.multiple
+          ? this.multiModel.formEntries(this.name)
+          : this.model.formEntries();
     if (entries.length === 0) this.internals.setFormValue(null);
-    else this.internals.setFormValue(entries[0]?.[1] ?? '');
+    else if (this.multiple) {
+      const data = new FormData();
+      for (const [k, v] of entries) data.append(k, v);
+      this.internals.setFormValue(data);
+    } else this.internals.setFormValue(entries[0]?.[1] ?? '');
+    if (this.multiple) {
+      if (!this.validate()) {
+        this.internals.setValidity(
+          { valueMissing: true },
+          'Select at least ' + String(this.minSelected ?? 1) + '.',
+          this.input ?? undefined,
+        );
+      } else this.internals.setValidity({});
+      return;
+    }
     const validity = this.model.validity;
     if (validity.valueMissing) {
       this.internals.setValidity(
@@ -1679,7 +2054,16 @@ export class WarAutocomplete extends WarElement {
   }
 
   private readonly onInput = (event: Event): void => {
-    const text = (event.target as HTMLInputElement).value;
+    let text = (event.target as HTMLInputElement).value;
+    if (this.multiple && this.allowCustom) {
+      const sep = this.tokenSeparators.find((c) => text.includes(c));
+      if (sep) {
+        const parts = text.split(sep);
+        text = parts.pop() ?? '';
+        for (const part of parts) this.addTag(part);
+        (event.target as HTMLInputElement).value = text;
+      }
+    }
     this.typed = true;
     this.model.input(text);
     this.source?.input(text, this.model.isComposing);
@@ -1695,6 +2079,10 @@ export class WarAutocomplete extends WarElement {
 
   protected choose(option: OptionItem<unknown>): void {
     if (option.disabled) return;
+    if (this.multiple) {
+      this.multiChoose(option);
+      return;
+    }
     this.model.select(this.optionModel.committedOf(option));
     this.setOpen(false);
     this.input?.focus();
@@ -1723,6 +2111,7 @@ export class WarAutocomplete extends WarElement {
       event.isComposing
     )
       return;
+    if (this.multiple && this.multiKeydown(event)) return;
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -2050,7 +2439,7 @@ export class WarAutocomplete extends WarElement {
           if (this.prefetchOnHover) this.prefetch();
         }}
       >
-        ${this.renderPrefix()}
+        ${this.renderPrefix()}${this.renderTags()}
         <input
           part="input"
           type="text"
@@ -2118,6 +2507,7 @@ export class WarAutocomplete extends WarElement {
         >
           ${this.headerText ? html`<div part="header" role="presentation">${this.headerText}</div>` : nothing}
           ${this.source?.offlineFallback ? html`<div part="offline" role="presentation">${this.offlineText}</div>` : nothing}
+          ${this.renderSelectAll()}
           ${this.renderListStart()}
           ${
             results.length === 0

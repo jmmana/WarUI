@@ -80,6 +80,38 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  multiple?: boolean;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'off';
+  reorderable?: boolean;
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -327,6 +359,61 @@ export const WarAutocomplete = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    multiple: { type: Boolean, default: undefined },
+    selection: { type: null as unknown as PropType<readonly unknown[]> },
+    hideSelected: { type: Boolean, default: undefined },
+    toggleOnReselect: { type: Boolean, default: undefined },
+    maxSelected: { type: null as unknown as PropType<number | undefined> },
+    minSelected: { type: null as unknown as PropType<number | undefined> },
+    maxVisibleTags: { type: null as unknown as PropType<number | undefined> },
+    closeOnPick: { type: Boolean, default: undefined },
+    clearQueryOnSelect: { type: Boolean, default: undefined },
+    tokenSeparators: { type: null as unknown as PropType<readonly string[]> },
+    pasteSplit: { type: Boolean, default: undefined },
+    backspaceMode: {
+      type: null as unknown as PropType<'remove' | 'two-step' | 'off'>,
+    },
+    reorderable: { type: Boolean, default: undefined },
+    lockedField: { type: null as unknown as PropType<string | undefined> },
+    lockedTags: { type: null as unknown as PropType<readonly unknown[]> },
+    showSelectAll: { type: Boolean, default: undefined },
+    selectAllText: String,
+    deselectAllText: String,
+    tagTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            value: unknown;
+            label: string;
+            item: unknown;
+            locked: boolean;
+          }) => unknown)
+        | undefined
+      >,
+    },
+    tagClass: {
+      type: null as unknown as PropType<
+        ((value: unknown) => string) | undefined
+      >,
+    },
+    beforeTagAdd: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    beforeTagRemove: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    removeLabel: String,
+    overflowLabel: {
+      type: null as unknown as PropType<
+        ((hidden: number) => string) | undefined
+      >,
+    },
+    serializeMode: {
+      type: null as unknown as PropType<'multiple' | 'delimited' | 'json'>,
+    },
     adapter: {
       type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
     },
@@ -621,6 +708,51 @@ export const WarAutocomplete = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.selection !== undefined) node.selection = props.selection;
+        if (props.hideSelected !== undefined)
+          node.hideSelected = props.hideSelected;
+        if (props.toggleOnReselect !== undefined)
+          node.toggleOnReselect = props.toggleOnReselect;
+        if (props.maxSelected !== undefined)
+          node.maxSelected = props.maxSelected;
+        if (props.minSelected !== undefined)
+          node.minSelected = props.minSelected;
+        if (props.maxVisibleTags !== undefined)
+          node.maxVisibleTags = props.maxVisibleTags;
+        if (props.closeOnPick !== undefined)
+          node.closeOnPick = props.closeOnPick;
+        if (props.clearQueryOnSelect !== undefined)
+          node.clearQueryOnSelect = props.clearQueryOnSelect;
+        if (props.tokenSeparators !== undefined)
+          node.tokenSeparators = props.tokenSeparators;
+        if (props.pasteSplit !== undefined) node.pasteSplit = props.pasteSplit;
+        if (props.backspaceMode !== undefined)
+          node.backspaceMode = props.backspaceMode;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.lockedField !== undefined)
+          node.lockedField = props.lockedField;
+        if (props.lockedTags !== undefined) node.lockedTags = props.lockedTags;
+        if (props.showSelectAll !== undefined)
+          node.showSelectAll = props.showSelectAll;
+        if (props.selectAllText !== undefined)
+          node.selectAllText = props.selectAllText;
+        if (props.deselectAllText !== undefined)
+          node.deselectAllText = props.deselectAllText;
+        if (props.tagTemplate !== undefined)
+          node.tagTemplate = props.tagTemplate;
+        if (props.tagClass !== undefined) node.tagClass = props.tagClass;
+        if (props.beforeTagAdd !== undefined)
+          node.beforeTagAdd = props.beforeTagAdd;
+        if (props.beforeTagRemove !== undefined)
+          node.beforeTagRemove = props.beforeTagRemove;
+        if (props.removeLabel !== undefined)
+          node.removeLabel = props.removeLabel;
+        if (props.overflowLabel !== undefined)
+          node.overflowLabel = props.overflowLabel;
+        if (props.serializeMode !== undefined)
+          node.serializeMode = props.serializeMode;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.hooks !== undefined) node.hooks = props.hooks;
         if (props.extraParams !== undefined)

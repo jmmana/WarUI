@@ -46,8 +46,8 @@ type NativeElement = HTMLElement & {
   createValue?: ((text: string) => unknown) | undefined;
   validateTag?: ((text: string) => string | null | undefined) | undefined;
   delimiters?: string;
-  maxSelected?: number;
-  minSelected?: number;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
   lockedValues?: readonly unknown[] | undefined;
   chipLayout?: 'wrap' | 'single-line' | 'summary';
   maxChips?: number;
@@ -197,6 +197,33 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'off';
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -364,8 +391,8 @@ export class WarComboBox implements ControlValueAccessor {
     ((text: string) => string | null | undefined) | undefined
   >();
   readonly delimiters = input<string>();
-  readonly maxSelected = input<number>();
-  readonly minSelected = input<number>();
+  readonly maxSelected = input<number | undefined>();
+  readonly minSelected = input<number | undefined>();
   readonly lockedValues = input<readonly unknown[] | undefined>();
   readonly chipLayout = input<'wrap' | 'single-line' | 'summary'>();
   readonly maxChips = input<number>();
@@ -545,6 +572,34 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly selection = input<readonly unknown[]>();
+  readonly hideSelected = input<boolean>();
+  readonly toggleOnReselect = input<boolean>();
+  readonly maxVisibleTags = input<number | undefined>();
+  readonly closeOnPick = input<boolean>();
+  readonly clearQueryOnSelect = input<boolean>();
+  readonly tokenSeparators = input<readonly string[]>();
+  readonly pasteSplit = input<boolean>();
+  readonly backspaceMode = input<'remove' | 'two-step' | 'off'>();
+  readonly lockedField = input<string | undefined>();
+  readonly lockedTags = input<readonly unknown[]>();
+  readonly showSelectAll = input<boolean>();
+  readonly selectAllText = input<string>();
+  readonly deselectAllText = input<string>();
+  readonly tagTemplate = input<
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined
+  >();
+  readonly tagClass = input<((value: unknown) => string) | undefined>();
+  readonly beforeTagAdd = input<((value: unknown) => unknown) | undefined>();
+  readonly beforeTagRemove = input<((value: unknown) => unknown) | undefined>();
+  readonly removeLabel = input<string>();
+  readonly overflowLabel = input<((hidden: number) => string) | undefined>();
   readonly adapter = input<DataAdapter<unknown> | undefined>();
   readonly hooks = input<AdapterHooks<unknown> | undefined>();
   readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
@@ -1026,6 +1081,51 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const selection = this.selection();
+      if (selection !== undefined) control.selection = selection;
+      const hideSelected = this.hideSelected();
+      if (hideSelected !== undefined) control.hideSelected = hideSelected;
+      const toggleOnReselect = this.toggleOnReselect();
+      if (toggleOnReselect !== undefined)
+        control.toggleOnReselect = toggleOnReselect;
+      const maxVisibleTags = this.maxVisibleTags();
+      if (maxVisibleTags !== undefined) control.maxVisibleTags = maxVisibleTags;
+      const closeOnPick = this.closeOnPick();
+      if (closeOnPick !== undefined) control.closeOnPick = closeOnPick;
+      const clearQueryOnSelect = this.clearQueryOnSelect();
+      if (clearQueryOnSelect !== undefined)
+        control.clearQueryOnSelect = clearQueryOnSelect;
+      const tokenSeparators = this.tokenSeparators();
+      if (tokenSeparators !== undefined)
+        control.tokenSeparators = tokenSeparators;
+      const pasteSplit = this.pasteSplit();
+      if (pasteSplit !== undefined) control.pasteSplit = pasteSplit;
+      const backspaceMode = this.backspaceMode();
+      if (backspaceMode !== undefined) control.backspaceMode = backspaceMode;
+      const lockedField = this.lockedField();
+      if (lockedField !== undefined) control.lockedField = lockedField;
+      const lockedTags = this.lockedTags();
+      if (lockedTags !== undefined) control.lockedTags = lockedTags;
+      const showSelectAll = this.showSelectAll();
+      if (showSelectAll !== undefined) control.showSelectAll = showSelectAll;
+      const selectAllText = this.selectAllText();
+      if (selectAllText !== undefined) control.selectAllText = selectAllText;
+      const deselectAllText = this.deselectAllText();
+      if (deselectAllText !== undefined)
+        control.deselectAllText = deselectAllText;
+      const tagTemplate = this.tagTemplate();
+      if (tagTemplate !== undefined) control.tagTemplate = tagTemplate;
+      const tagClass = this.tagClass();
+      if (tagClass !== undefined) control.tagClass = tagClass;
+      const beforeTagAdd = this.beforeTagAdd();
+      if (beforeTagAdd !== undefined) control.beforeTagAdd = beforeTagAdd;
+      const beforeTagRemove = this.beforeTagRemove();
+      if (beforeTagRemove !== undefined)
+        control.beforeTagRemove = beforeTagRemove;
+      const removeLabel = this.removeLabel();
+      if (removeLabel !== undefined) control.removeLabel = removeLabel;
+      const overflowLabel = this.overflowLabel();
+      if (overflowLabel !== undefined) control.overflowLabel = overflowLabel;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
       const hooks = this.hooks();

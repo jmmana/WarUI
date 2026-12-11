@@ -82,6 +82,38 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  multiple?: boolean;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'off';
+  reorderable?: boolean;
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -242,6 +274,31 @@ export interface WarAutocompleteProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'multiple'
+  | 'selection'
+  | 'hideSelected'
+  | 'toggleOnReselect'
+  | 'maxSelected'
+  | 'minSelected'
+  | 'maxVisibleTags'
+  | 'closeOnPick'
+  | 'clearQueryOnSelect'
+  | 'tokenSeparators'
+  | 'pasteSplit'
+  | 'backspaceMode'
+  | 'reorderable'
+  | 'lockedField'
+  | 'lockedTags'
+  | 'showSelectAll'
+  | 'selectAllText'
+  | 'deselectAllText'
+  | 'tagTemplate'
+  | 'tagClass'
+  | 'beforeTagAdd'
+  | 'beforeTagRemove'
+  | 'removeLabel'
+  | 'overflowLabel'
+  | 'serializeMode'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -393,6 +450,38 @@ export interface WarAutocompleteProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  multiple?: boolean;
+  selection?: readonly unknown[];
+  hideSelected?: boolean;
+  toggleOnReselect?: boolean;
+  maxSelected?: number | undefined;
+  minSelected?: number | undefined;
+  maxVisibleTags?: number | undefined;
+  closeOnPick?: boolean;
+  clearQueryOnSelect?: boolean;
+  tokenSeparators?: readonly string[];
+  pasteSplit?: boolean;
+  backspaceMode?: 'remove' | 'two-step' | 'off';
+  reorderable?: boolean;
+  lockedField?: string | undefined;
+  lockedTags?: readonly unknown[];
+  showSelectAll?: boolean;
+  selectAllText?: string;
+  deselectAllText?: string;
+  tagTemplate?:
+    | ((ctx: {
+        value: unknown;
+        label: string;
+        item: unknown;
+        locked: boolean;
+      }) => unknown)
+    | undefined;
+  tagClass?: ((value: unknown) => string) | undefined;
+  beforeTagAdd?: ((value: unknown) => unknown) | undefined;
+  beforeTagRemove?: ((value: unknown) => unknown) | undefined;
+  removeLabel?: string;
+  overflowLabel?: ((hidden: number) => string) | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -565,6 +654,31 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      multiple,
+      selection,
+      hideSelected,
+      toggleOnReselect,
+      maxSelected,
+      minSelected,
+      maxVisibleTags,
+      closeOnPick,
+      clearQueryOnSelect,
+      tokenSeparators,
+      pasteSplit,
+      backspaceMode,
+      reorderable,
+      lockedField,
+      lockedTags,
+      showSelectAll,
+      selectAllText,
+      deselectAllText,
+      tagTemplate,
+      tagClass,
+      beforeTagAdd,
+      beforeTagRemove,
+      removeLabel,
+      overflowLabel,
+      serializeMode,
       adapter,
       hooks,
       extraParams,
@@ -731,6 +845,33 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (multiple !== undefined) node.multiple = multiple;
+      if (selection !== undefined) node.selection = selection;
+      if (hideSelected !== undefined) node.hideSelected = hideSelected;
+      if (toggleOnReselect !== undefined)
+        node.toggleOnReselect = toggleOnReselect;
+      if (maxSelected !== undefined) node.maxSelected = maxSelected;
+      if (minSelected !== undefined) node.minSelected = minSelected;
+      if (maxVisibleTags !== undefined) node.maxVisibleTags = maxVisibleTags;
+      if (closeOnPick !== undefined) node.closeOnPick = closeOnPick;
+      if (clearQueryOnSelect !== undefined)
+        node.clearQueryOnSelect = clearQueryOnSelect;
+      if (tokenSeparators !== undefined) node.tokenSeparators = tokenSeparators;
+      if (pasteSplit !== undefined) node.pasteSplit = pasteSplit;
+      if (backspaceMode !== undefined) node.backspaceMode = backspaceMode;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (lockedField !== undefined) node.lockedField = lockedField;
+      if (lockedTags !== undefined) node.lockedTags = lockedTags;
+      if (showSelectAll !== undefined) node.showSelectAll = showSelectAll;
+      if (selectAllText !== undefined) node.selectAllText = selectAllText;
+      if (deselectAllText !== undefined) node.deselectAllText = deselectAllText;
+      if (tagTemplate !== undefined) node.tagTemplate = tagTemplate;
+      if (tagClass !== undefined) node.tagClass = tagClass;
+      if (beforeTagAdd !== undefined) node.beforeTagAdd = beforeTagAdd;
+      if (beforeTagRemove !== undefined) node.beforeTagRemove = beforeTagRemove;
+      if (removeLabel !== undefined) node.removeLabel = removeLabel;
+      if (overflowLabel !== undefined) node.overflowLabel = overflowLabel;
+      if (serializeMode !== undefined) node.serializeMode = serializeMode;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;

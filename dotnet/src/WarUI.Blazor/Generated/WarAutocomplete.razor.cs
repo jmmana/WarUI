@@ -85,6 +85,31 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public bool? HideSelected { get; set; }
+    [Parameter] public bool? ToggleOnReselect { get; set; }
+    [Parameter] public JsonElement? MaxSelected { get; set; }
+    [Parameter] public JsonElement? MinSelected { get; set; }
+    [Parameter] public JsonElement? MaxVisibleTags { get; set; }
+    [Parameter] public bool? CloseOnPick { get; set; }
+    [Parameter] public bool? ClearQueryOnSelect { get; set; }
+    [Parameter] public JsonElement? TokenSeparators { get; set; }
+    [Parameter] public bool? PasteSplit { get; set; }
+    [Parameter] public string? BackspaceMode { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public string? LockedField { get; set; }
+    [Parameter] public JsonElement? LockedTags { get; set; }
+    [Parameter] public bool? ShowSelectAll { get; set; }
+    [Parameter] public string? SelectAllText { get; set; }
+    [Parameter] public string? DeselectAllText { get; set; }
+    [Parameter] public JsonElement? TagTemplate { get; set; }
+    [Parameter] public JsonElement? TagClass { get; set; }
+    [Parameter] public JsonElement? BeforeTagAdd { get; set; }
+    [Parameter] public JsonElement? BeforeTagRemove { get; set; }
+    [Parameter] public string? RemoveLabel { get; set; }
+    [Parameter] public JsonElement? OverflowLabel { get; set; }
+    [Parameter] public string? SerializeMode { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Hooks { get; set; }
     [Parameter] public JsonElement? ExtraParams { get; set; }
@@ -212,6 +237,20 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["multiple"] = Multiple,
+        ["hide-selected"] = HideSelected,
+        ["toggle-on-reselect"] = ToggleOnReselect,
+        ["close-on-pick"] = CloseOnPick,
+        ["clear-query-on-select"] = ClearQueryOnSelect,
+        ["paste-split"] = PasteSplit,
+        ["backspace-mode"] = BackspaceMode,
+        ["reorderable"] = Reorderable,
+        ["locked-field"] = LockedField,
+        ["show-select-all"] = ShowSelectAll,
+        ["select-all-text"] = SelectAllText,
+        ["deselect-all-text"] = DeselectAllText,
+        ["remove-label"] = RemoveLabel,
+        ["serialize-mode"] = SerializeMode,
         ["stream-mode"] = StreamMode,
         ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
@@ -346,6 +385,31 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["multiple"] = Multiple,
+            ["selection"] = Selection,
+            ["hideSelected"] = HideSelected,
+            ["toggleOnReselect"] = ToggleOnReselect,
+            ["maxSelected"] = MaxSelected,
+            ["minSelected"] = MinSelected,
+            ["maxVisibleTags"] = MaxVisibleTags,
+            ["closeOnPick"] = CloseOnPick,
+            ["clearQueryOnSelect"] = ClearQueryOnSelect,
+            ["tokenSeparators"] = TokenSeparators,
+            ["pasteSplit"] = PasteSplit,
+            ["backspaceMode"] = BackspaceMode,
+            ["reorderable"] = Reorderable,
+            ["lockedField"] = LockedField,
+            ["lockedTags"] = LockedTags,
+            ["showSelectAll"] = ShowSelectAll,
+            ["selectAllText"] = SelectAllText,
+            ["deselectAllText"] = DeselectAllText,
+            ["tagTemplate"] = TagTemplate,
+            ["tagClass"] = TagClass,
+            ["beforeTagAdd"] = BeforeTagAdd,
+            ["beforeTagRemove"] = BeforeTagRemove,
+            ["removeLabel"] = RemoveLabel,
+            ["overflowLabel"] = OverflowLabel,
+            ["serializeMode"] = SerializeMode,
             ["adapter"] = Adapter,
             ["hooks"] = Hooks,
             ["extraParams"] = ExtraParams,
