@@ -153,6 +153,19 @@ public sealed class IntegrationBindingTests
     }
 
     [Fact]
+    public async Task BindsTheSplitterSizesFromTheResizeEvent()
+    {
+        await using var context = Create();
+        JsonElement? sizes = null;
+        var cut = context.Render<WarSplitter>(p => p
+            .Bind(c => c.Sizes, sizes, next => sizes = next));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnResize(Json(new { sizes = new[] { "35%", "65%" }, cause = "pointer" })));
+
+        Assert.Equal("[\"35%\",\"65%\"]", sizes?.GetRawText());
+    }
+
+    [Fact]
     public async Task BindsTheCarouselActiveIndexAndNavigatesFromCSharp()
     {
         await using var context = Create();
