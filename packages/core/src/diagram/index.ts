@@ -412,3 +412,4 @@ export * from './keyboard-a11y.js';
 export * from './locale-theme.js';
 export * from './collab.js';
 export * from './security.js';
+export * from './testing.js';
