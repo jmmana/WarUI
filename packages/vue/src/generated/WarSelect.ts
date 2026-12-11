@@ -140,6 +140,7 @@ type NativeElement = HTMLElement & {
   keyBindings?: Partial<Record<string, string>>;
   platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -259,6 +260,16 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -558,6 +569,7 @@ export const WarSelect = defineComponent({
     actionItems: {
       type: null as unknown as PropType<readonly WarSelectActionItem[]>,
     },
+    scanned: Number,
     source: { type: null as unknown as PropType<WarSelectSource | undefined> },
     mapOrder: {
       type: null as unknown as PropType<WarSelectMapOrder | undefined>,
@@ -809,6 +821,18 @@ export const WarSelect = defineComponent({
     paged: { type: Boolean, default: undefined },
     restoreScroll: { type: Boolean, default: undefined },
     instrument: { type: Boolean, default: undefined },
+    lazyTemplates: { type: Boolean, default: undefined },
+    preserveScrollOnUpdate: { type: Boolean, default: undefined },
+    memoizeOptions: { type: Boolean, default: undefined },
+    measureItems: { type: Boolean, default: undefined },
+    estimatedItemHeight: Number,
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    filterIsMonotonic: { type: Boolean, default: undefined },
+    incrementalFilter: { type: Boolean, default: undefined },
+    normalizeSearch: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
+    },
+    indexSearch: { type: Boolean, default: undefined },
     loadMoreThreshold: Number,
     requestCache: {
       type: null as unknown as PropType<WarSelectRequestCache | undefined>,
@@ -995,6 +1019,16 @@ export const WarSelect = defineComponent({
     'selection-orphaned': (
       event: CustomEvent<{ values: unknown[]; policy: string }>,
     ) => event instanceof CustomEvent,
+    'item-measured': (
+      event: CustomEvent<{ value: unknown; index: number; height: number }>,
+    ) => event instanceof CustomEvent,
+    'viewport-resize': (
+      event: CustomEvent<{ height: number; width: number }>,
+    ) => event instanceof CustomEvent,
+    'index-built': (event: CustomEvent<{ count: number; duration: number }>) =>
+      event instanceof CustomEvent,
+    'option-render': (event: CustomEvent<{ key: unknown; count: number }>) =>
+      event instanceof CustomEvent,
     'options-change': (
       event: CustomEvent<{
         added: unknown;
@@ -1321,6 +1355,7 @@ export const WarSelect = defineComponent({
         if (props.platform !== undefined) node.platform = props.platform;
         if (props.actionItems !== undefined)
           node.actionItems = props.actionItems;
+        if (props.scanned !== undefined) node.scanned = props.scanned;
         if (props.source !== undefined) node.source = props.source;
         if (props.mapOrder !== undefined) node.mapOrder = props.mapOrder;
         if (props.mapValueMode !== undefined)
@@ -1501,6 +1536,26 @@ export const WarSelect = defineComponent({
         if (props.restoreScroll !== undefined)
           node.restoreScroll = props.restoreScroll;
         if (props.instrument !== undefined) node.instrument = props.instrument;
+        if (props.lazyTemplates !== undefined)
+          node.lazyTemplates = props.lazyTemplates;
+        if (props.preserveScrollOnUpdate !== undefined)
+          node.preserveScrollOnUpdate = props.preserveScrollOnUpdate;
+        if (props.memoizeOptions !== undefined)
+          node.memoizeOptions = props.memoizeOptions;
+        if (props.measureItems !== undefined)
+          node.measureItems = props.measureItems;
+        if (props.estimatedItemHeight !== undefined)
+          node.estimatedItemHeight = props.estimatedItemHeight;
+        if (props.stickyGroupHeaders !== undefined)
+          node.stickyGroupHeaders = props.stickyGroupHeaders;
+        if (props.filterIsMonotonic !== undefined)
+          node.filterIsMonotonic = props.filterIsMonotonic;
+        if (props.incrementalFilter !== undefined)
+          node.incrementalFilter = props.incrementalFilter;
+        if (props.normalizeSearch !== undefined)
+          node.normalizeSearch = props.normalizeSearch;
+        if (props.indexSearch !== undefined)
+          node.indexSearch = props.indexSearch;
         if (props.loadMoreThreshold !== undefined)
           node.loadMoreThreshold = props.loadMoreThreshold;
         if (props.requestCache !== undefined)
@@ -1643,6 +1698,30 @@ export const WarSelect = defineComponent({
             event: CustomEvent<{ values: unknown[]; policy: string }>,
           ) => {
             emit('selection-orphaned', event);
+          },
+          'on:war-item-measured': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              height: number;
+            }>,
+          ) => {
+            emit('item-measured', event);
+          },
+          'on:war-viewport-resize': (
+            event: CustomEvent<{ height: number; width: number }>,
+          ) => {
+            emit('viewport-resize', event);
+          },
+          'on:war-index-built': (
+            event: CustomEvent<{ count: number; duration: number }>,
+          ) => {
+            emit('index-built', event);
+          },
+          'on:war-option-render': (
+            event: CustomEvent<{ key: unknown; count: number }>,
+          ) => {
+            emit('option-render', event);
           },
           'on:war-options-change': (
             event: CustomEvent<{

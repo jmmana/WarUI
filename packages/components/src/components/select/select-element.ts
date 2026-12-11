@@ -77,6 +77,23 @@ export abstract class SelectElement extends WarElement {
     paged: { type: Boolean, reflect: true },
     restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
     instrument: { type: Boolean },
+    lazyTemplates: { type: Boolean, attribute: 'lazy-templates' },
+    preserveScrollOnUpdate: {
+      type: Boolean,
+      attribute: 'preserve-scroll-on-update',
+    },
+    memoizeOptions: { type: Boolean, attribute: 'memoize-options' },
+    measureItems: { type: Boolean, attribute: 'measure-items' },
+    estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
+    stickyGroupHeaders: {
+      type: Boolean,
+      attribute: 'sticky-group-headers',
+      reflect: true,
+    },
+    filterIsMonotonic: { type: Boolean, attribute: 'filter-is-monotonic' },
+    incrementalFilter: { type: Boolean, attribute: 'incremental-filter' },
+    normalizeSearch: { attribute: false },
+    indexSearch: { type: Boolean, attribute: 'index-search' },
     loadMoreThreshold: { type: Number, attribute: 'load-more-threshold' },
     staleAfter: { type: Number, attribute: 'stale-after' },
     preload: { reflect: true },
@@ -262,6 +279,26 @@ export abstract class SelectElement extends WarElement {
   declare restoreScroll: boolean;
   /** Emits `war-perf` with local timings; nothing leaves the page. */
   declare instrument: boolean;
+  /** Option templates are built only once the list opens. */
+  declare lazyTemplates: boolean;
+  /** Replacing options keeps the list scroll position. */
+  declare preserveScrollOnUpdate: boolean;
+  /** Option rows re-render only when their data or state changed. */
+  declare memoizeOptions: boolean;
+  /** Virtual rows are measured and may differ in height. */
+  declare measureItems: boolean;
+  /** Height assumed for rows that were not measured; 0 uses rowHeight. */
+  declare estimatedItemHeight: number;
+  /** Group headers stay pinned while their options scroll. */
+  declare stickyGroupHeaders: boolean;
+  /** Declares that a custom filter only narrows as the query grows. */
+  declare filterIsMonotonic: boolean;
+  /** A longer query filters only the previous result. */
+  declare incrementalFilter: boolean;
+  /** Replaces the built-in text normalisation of the search index. */
+  declare normalizeSearch: ((text: string) => string) | undefined;
+  /** Matches against keys built once per option. */
+  declare indexSearch: boolean;
   /** Rows from the end at which the next page starts loading. */
   declare loadMoreThreshold: number;
   declare requestCache: WarSelectRequestCache | undefined;
@@ -502,6 +539,16 @@ export abstract class SelectElement extends WarElement {
       paged: false,
       restoreScroll: false,
       instrument: false,
+      lazyTemplates: false,
+      preserveScrollOnUpdate: false,
+      memoizeOptions: false,
+      measureItems: false,
+      estimatedItemHeight: 0,
+      stickyGroupHeaders: false,
+      filterIsMonotonic: false,
+      incrementalFilter: false,
+      normalizeSearch: undefined,
+      indexSearch: false,
       loadMoreThreshold: 3,
       preload: 'none',
       preloadDelay: 150,

@@ -143,6 +143,7 @@ type NativeElement = HTMLElement & {
   keyBindings?: Partial<Record<string, string>>;
   platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -262,6 +263,16 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -449,6 +460,7 @@ export interface WarSelectProps extends Omit<
   | 'keyBindings'
   | 'platform'
   | 'actionItems'
+  | 'scanned'
   | 'source'
   | 'mapOrder'
   | 'mapValueMode'
@@ -558,6 +570,16 @@ export interface WarSelectProps extends Omit<
   | 'paged'
   | 'restoreScroll'
   | 'instrument'
+  | 'lazyTemplates'
+  | 'preserveScrollOnUpdate'
+  | 'memoizeOptions'
+  | 'measureItems'
+  | 'estimatedItemHeight'
+  | 'stickyGroupHeaders'
+  | 'filterIsMonotonic'
+  | 'incrementalFilter'
+  | 'normalizeSearch'
+  | 'indexSearch'
   | 'loadMoreThreshold'
   | 'requestCache'
   | 'staleAfter'
@@ -637,6 +659,10 @@ export interface WarSelectProps extends Omit<
   | 'onTreeToggle'
   | 'onTreeError'
   | 'onSelectionOrphaned'
+  | 'onItemMeasured'
+  | 'onViewportResize'
+  | 'onIndexBuilt'
+  | 'onOptionRender'
   | 'onOptionsChange'
   | 'onSourceChange'
   | 'onSourceError'
@@ -797,6 +823,7 @@ export interface WarSelectProps extends Omit<
   keyBindings?: Partial<Record<string, string>>;
   platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -916,6 +943,16 @@ export interface WarSelectProps extends Omit<
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -1016,6 +1053,18 @@ export interface WarSelectProps extends Omit<
   ) => void;
   onSelectionOrphaned?: (
     event: CustomEvent<{ values: unknown[]; policy: string }>,
+  ) => void;
+  onItemMeasured?: (
+    event: CustomEvent<{ value: unknown; index: number; height: number }>,
+  ) => void;
+  onViewportResize?: (
+    event: CustomEvent<{ height: number; width: number }>,
+  ) => void;
+  onIndexBuilt?: (
+    event: CustomEvent<{ count: number; duration: number }>,
+  ) => void;
+  onOptionRender?: (
+    event: CustomEvent<{ key: unknown; count: number }>,
   ) => void;
   onOptionsChange?: (
     event: CustomEvent<{
@@ -1243,6 +1292,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       keyBindings,
       platform,
       actionItems,
+      scanned,
       source,
       mapOrder,
       mapValueMode,
@@ -1352,6 +1402,16 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       paged,
       restoreScroll,
       instrument,
+      lazyTemplates,
+      preserveScrollOnUpdate,
+      memoizeOptions,
+      measureItems,
+      estimatedItemHeight,
+      stickyGroupHeaders,
+      filterIsMonotonic,
+      incrementalFilter,
+      normalizeSearch,
+      indexSearch,
       loadMoreThreshold,
       requestCache,
       staleAfter,
@@ -1431,6 +1491,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onTreeToggle,
       onTreeError,
       onSelectionOrphaned,
+      onItemMeasured,
+      onViewportResize,
+      onIndexBuilt,
+      onOptionRender,
       onOptionsChange,
       onSourceChange,
       onSourceError,
@@ -1623,6 +1687,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (keyBindings !== undefined) node.keyBindings = keyBindings;
       if (platform !== undefined) node.platform = platform;
       if (actionItems !== undefined) node.actionItems = actionItems;
+      if (scanned !== undefined) node.scanned = scanned;
       if (source !== undefined) node.source = source;
       if (mapOrder !== undefined) node.mapOrder = mapOrder;
       if (mapValueMode !== undefined) node.mapValueMode = mapValueMode;
@@ -1754,6 +1819,21 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (paged !== undefined) node.paged = paged;
       if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
       if (instrument !== undefined) node.instrument = instrument;
+      if (lazyTemplates !== undefined) node.lazyTemplates = lazyTemplates;
+      if (preserveScrollOnUpdate !== undefined)
+        node.preserveScrollOnUpdate = preserveScrollOnUpdate;
+      if (memoizeOptions !== undefined) node.memoizeOptions = memoizeOptions;
+      if (measureItems !== undefined) node.measureItems = measureItems;
+      if (estimatedItemHeight !== undefined)
+        node.estimatedItemHeight = estimatedItemHeight;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (filterIsMonotonic !== undefined)
+        node.filterIsMonotonic = filterIsMonotonic;
+      if (incrementalFilter !== undefined)
+        node.incrementalFilter = incrementalFilter;
+      if (normalizeSearch !== undefined) node.normalizeSearch = normalizeSearch;
+      if (indexSearch !== undefined) node.indexSearch = indexSearch;
       if (loadMoreThreshold !== undefined)
         node.loadMoreThreshold = loadMoreThreshold;
       if (requestCache !== undefined) node.requestCache = requestCache;
@@ -1859,6 +1939,32 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         'war-selection-orphaned',
         handleonSelectionOrphaned,
       );
+      const handleonItemMeasured = (event: Event) => {
+        onItemMeasured?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            height: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-item-measured', handleonItemMeasured);
+      const handleonViewportResize = (event: Event) => {
+        onViewportResize?.(
+          event as CustomEvent<{ height: number; width: number }>,
+        );
+      };
+      node.addEventListener('war-viewport-resize', handleonViewportResize);
+      const handleonIndexBuilt = (event: Event) => {
+        onIndexBuilt?.(
+          event as CustomEvent<{ count: number; duration: number }>,
+        );
+      };
+      node.addEventListener('war-index-built', handleonIndexBuilt);
+      const handleonOptionRender = (event: Event) => {
+        onOptionRender?.(event as CustomEvent<{ key: unknown; count: number }>);
+      };
+      node.addEventListener('war-option-render', handleonOptionRender);
       const handleonOptionsChange = (event: Event) => {
         onOptionsChange?.(
           event as CustomEvent<{
@@ -2207,6 +2313,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
           'war-selection-orphaned',
           handleonSelectionOrphaned,
         );
+        node.removeEventListener('war-item-measured', handleonItemMeasured);
+        node.removeEventListener('war-viewport-resize', handleonViewportResize);
+        node.removeEventListener('war-index-built', handleonIndexBuilt);
+        node.removeEventListener('war-option-render', handleonOptionRender);
         node.removeEventListener('war-options-change', handleonOptionsChange);
         node.removeEventListener('war-source-change', handleonSourceChange);
         node.removeEventListener('war-source-error', handleonSourceError);

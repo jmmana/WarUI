@@ -49,6 +49,10 @@ export type {
  * @fires {CustomEvent<{ value: unknown, error: unknown }>} war-tree-error - Children of a node could not be loaded.
  * @csspart tree-toggle - Expand button of a tree node.
  * @fires {CustomEvent<{ values: unknown[], policy: string }>} war-selection-orphaned - New options no longer hold a chosen value.
+ * @fires {CustomEvent<{ value: unknown, index: number, height: number }>} war-item-measured - A virtual row was measured.
+ * @fires {CustomEvent<{ height: number, width: number }>} war-viewport-resize - The virtual list was resized.
+ * @fires {CustomEvent<{ count: number, duration: number }>} war-index-built - Search keys were built for options.
+ * @fires {CustomEvent<{ key: unknown, count: number }>} war-option-render - An option row was rendered, with how many times so far.
  * @fires {CustomEvent<{ added: unknown, removed: unknown, updated: unknown, moved: unknown }>} war-options-change - With `diff-mode`, what changed in the options.
  * @fires {CustomEvent<{ previous: string, kind: string }>} war-source-change - Another kind of source was bound.
  * @fires {CustomEvent<{ error: unknown }>} war-source-error - A source failed.
@@ -300,8 +304,21 @@ export class WarSelect extends SelectPersist {
     });
   }
 
+  private keptScroll = -1;
+  private viewport: ResizeObserver | undefined;
+
+  override disconnectedCallback(): void {
+    this.viewport?.disconnect();
+    this.viewport = undefined;
+    super.disconnectedCallback();
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (this.preserveScrollOnUpdate && this.shown && changed.has('options'))
+      this.keptScroll =
+        this.renderRoot.querySelector<HTMLElement>('[part=listbox]')
+          ?.scrollTop ?? -1;
     if (!this.hasUpdated && this.value === undefined) this.value = this.initial;
     if (changed.has('loader') && this.hasUpdated) {
       this.requests.clear();
@@ -343,11 +360,34 @@ export class WarSelect extends SelectPersist {
     super.updated(changed);
     this.syncForm();
     if (!this.shown) return;
+    if (this.keptScroll >= 0) {
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      if (list) list.scrollTop = this.keptScroll;
+      this.keptScroll = -1;
+    }
+    this.measureRows();
     this.place();
     const panel = this.renderRoot.querySelector('[part=panel]');
     if (!this.observer && panel && typeof ResizeObserver === 'function') {
       this.observer = new ResizeObserver(() => this.place());
       this.observer.observe(this);
+    }
+    const listbox = this.renderRoot.querySelector('[part=listbox]');
+    if (!this.viewport && listbox && typeof ResizeObserver === 'function') {
+      let width = -1;
+      this.viewport = new ResizeObserver(() => {
+        if (!this.virtualised) return;
+        const box = listbox as HTMLElement;
+        if (this.measureItems && width >= 0 && box.clientWidth !== width)
+          this.measured.clear();
+        width = box.clientWidth;
+        this.emit('viewport-resize', {
+          height: box.clientHeight,
+          width,
+        });
+        this.requestUpdate();
+      });
+      this.viewport.observe(listbox);
     }
     if (this.active < 0) return;
     if (!this.virtualised) {

@@ -9,6 +9,7 @@ export abstract class SelectPopup extends SelectQuery {
   protected apply(open: boolean): void {
     if (open === this.shown) return;
     this.shown = open;
+    if (open) this.everOpened = true;
     if (!open) {
       const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
       this.savedScroll =
@@ -129,6 +130,42 @@ export abstract class SelectPopup extends SelectQuery {
           this.view.length > this.virtualThreshold)) &&
       !this.view.some((item) => item.group)
     );
+  }
+
+  /** Set once the list has been shown; lazy templates wait for it. */
+  protected everOpened = false;
+
+  /** Measured height of each row, by option key. */
+  protected measured = new Map<unknown, number>();
+
+  /** Records the real height of rendered rows and keeps the content under the reader still. */
+  protected measureRows(): void {
+    if (!this.measureItems || !this.virtualised) return;
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    let changed = false;
+    let shift = 0;
+    let offset = 0;
+    const guess = this.estimatedItemHeight || this.rowHeight;
+    this.view.forEach((item, index) => {
+      const row = this.renderRoot.querySelector<HTMLElement>(
+        `#${this.uid}-option-${index}`,
+      );
+      const known = this.measured.get(item.key) ?? guess;
+      const height = row?.offsetHeight ?? 0;
+      if (row && height > 0 && height !== known) {
+        this.measured.set(item.key, height);
+        if (offset + known <= (list?.scrollTop ?? 0)) shift += height - known;
+        this.emit('item-measured', { value: item.value, index, height });
+        changed = true;
+      }
+      offset += this.measured.get(item.key) ?? guess;
+    });
+    if (!changed) return;
+    if (list && shift) {
+      list.scrollTop += shift;
+      this.scrolled = list.scrollTop;
+    }
+    this.requestUpdate();
   }
 
   protected get listHeight(): number {

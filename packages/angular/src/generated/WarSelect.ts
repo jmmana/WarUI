@@ -145,6 +145,7 @@ type NativeElement = HTMLElement & {
   keyBindings?: Partial<Record<string, string>>;
   platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -264,6 +265,16 @@ type NativeElement = HTMLElement & {
   paged?: boolean;
   restoreScroll?: boolean;
   instrument?: boolean;
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -375,6 +386,10 @@ type NativeElement = HTMLElement & {
       (war-tree-toggle)="handleonTreeToggle($event)"
       (war-tree-error)="handleonTreeError($event)"
       (war-selection-orphaned)="handleonSelectionOrphaned($event)"
+      (war-item-measured)="handleonItemMeasured($event)"
+      (war-viewport-resize)="handleonViewportResize($event)"
+      (war-index-built)="handleonIndexBuilt($event)"
+      (war-option-render)="handleonOptionRender($event)"
       (war-options-change)="handleonOptionsChange($event)"
       (war-source-change)="handleonSourceChange($event)"
       (war-source-error)="handleonSourceError($event)"
@@ -554,6 +569,7 @@ export class WarSelect implements ControlValueAccessor {
   readonly keyBindings = input<Partial<Record<string, string>>>();
   readonly platform = input<'auto' | 'mac' | 'windows' | 'linux'>();
   readonly actionItems = input<readonly WarSelectActionItem[]>();
+  readonly scanned = input<number>();
   readonly source = input<WarSelectSource | undefined>();
   readonly mapOrder = input<WarSelectMapOrder | undefined>();
   readonly mapValueMode = input<'key' | 'entry' | undefined>();
@@ -698,6 +714,16 @@ export class WarSelect implements ControlValueAccessor {
   readonly paged = input<boolean>();
   readonly restoreScroll = input<boolean>();
   readonly instrument = input<boolean>();
+  readonly lazyTemplates = input<boolean>();
+  readonly preserveScrollOnUpdate = input<boolean>();
+  readonly memoizeOptions = input<boolean>();
+  readonly measureItems = input<boolean>();
+  readonly estimatedItemHeight = input<number>();
+  readonly stickyGroupHeaders = input<boolean>();
+  readonly filterIsMonotonic = input<boolean>();
+  readonly incrementalFilter = input<boolean>();
+  readonly normalizeSearch = input<((text: string) => string) | undefined>();
+  readonly indexSearch = input<boolean>();
   readonly loadMoreThreshold = input<number>();
   readonly requestCache = input<WarSelectRequestCache | undefined>();
   readonly staleAfter = input<number>();
@@ -813,6 +839,14 @@ export class WarSelect implements ControlValueAccessor {
     output<CustomEvent<{ value: unknown; error: unknown }>>();
   readonly selectionOrphaned =
     output<CustomEvent<{ values: unknown[]; policy: string }>>();
+  readonly itemMeasured =
+    output<CustomEvent<{ value: unknown; index: number; height: number }>>();
+  readonly viewportResize =
+    output<CustomEvent<{ height: number; width: number }>>();
+  readonly indexBuilt =
+    output<CustomEvent<{ count: number; duration: number }>>();
+  readonly optionRender =
+    output<CustomEvent<{ key: unknown; count: number }>>();
   readonly optionsChange = output<
     CustomEvent<{
       added: unknown;
@@ -1143,6 +1177,8 @@ export class WarSelect implements ControlValueAccessor {
       if (platform !== undefined) control.platform = platform;
       const actionItems = this.actionItems();
       if (actionItems !== undefined) control.actionItems = actionItems;
+      const scanned = this.scanned();
+      if (scanned !== undefined) control.scanned = scanned;
       const source = this.source();
       if (source !== undefined) control.source = source;
       const mapOrder = this.mapOrder();
@@ -1387,6 +1423,32 @@ export class WarSelect implements ControlValueAccessor {
       if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
       const instrument = this.instrument();
       if (instrument !== undefined) control.instrument = instrument;
+      const lazyTemplates = this.lazyTemplates();
+      if (lazyTemplates !== undefined) control.lazyTemplates = lazyTemplates;
+      const preserveScrollOnUpdate = this.preserveScrollOnUpdate();
+      if (preserveScrollOnUpdate !== undefined)
+        control.preserveScrollOnUpdate = preserveScrollOnUpdate;
+      const memoizeOptions = this.memoizeOptions();
+      if (memoizeOptions !== undefined) control.memoizeOptions = memoizeOptions;
+      const measureItems = this.measureItems();
+      if (measureItems !== undefined) control.measureItems = measureItems;
+      const estimatedItemHeight = this.estimatedItemHeight();
+      if (estimatedItemHeight !== undefined)
+        control.estimatedItemHeight = estimatedItemHeight;
+      const stickyGroupHeaders = this.stickyGroupHeaders();
+      if (stickyGroupHeaders !== undefined)
+        control.stickyGroupHeaders = stickyGroupHeaders;
+      const filterIsMonotonic = this.filterIsMonotonic();
+      if (filterIsMonotonic !== undefined)
+        control.filterIsMonotonic = filterIsMonotonic;
+      const incrementalFilter = this.incrementalFilter();
+      if (incrementalFilter !== undefined)
+        control.incrementalFilter = incrementalFilter;
+      const normalizeSearch = this.normalizeSearch();
+      if (normalizeSearch !== undefined)
+        control.normalizeSearch = normalizeSearch;
+      const indexSearch = this.indexSearch();
+      if (indexSearch !== undefined) control.indexSearch = indexSearch;
       const loadMoreThreshold = this.loadMoreThreshold();
       if (loadMoreThreshold !== undefined)
         control.loadMoreThreshold = loadMoreThreshold;
@@ -1603,6 +1665,37 @@ export class WarSelect implements ControlValueAccessor {
     }>;
 
     this.selectionOrphaned.emit(customEvent);
+  }
+
+  protected handleonItemMeasured(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      height: number;
+    }>;
+
+    this.itemMeasured.emit(customEvent);
+  }
+
+  protected handleonViewportResize(event: Event): void {
+    const customEvent = event as CustomEvent<{ height: number; width: number }>;
+
+    this.viewportResize.emit(customEvent);
+  }
+
+  protected handleonIndexBuilt(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      count: number;
+      duration: number;
+    }>;
+
+    this.indexBuilt.emit(customEvent);
+  }
+
+  protected handleonOptionRender(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: unknown; count: number }>;
+
+    this.optionRender.emit(customEvent);
   }
 
   protected handleonOptionsChange(event: Event): void {

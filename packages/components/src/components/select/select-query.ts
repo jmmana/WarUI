@@ -1,7 +1,12 @@
 import { duplicate, isThenable, tokens } from './select-create.js';
 import { SelectRequests } from './select-loader.js';
 import { collectItems, type Item } from './select-model.js';
-import { filterItems, type SearchSettings } from './select-search.js';
+import {
+  filterItems,
+  indexedFilter,
+  type SearchIndex,
+  type SearchSettings,
+} from './select-search.js';
 
 import { CREATE, type WarSelectCloseDetail } from './select-types.js';
 import { weighted } from './select-rank.js';
@@ -234,6 +239,66 @@ export abstract class SelectQuery extends SelectSource {
     };
   }
 
+  private searchIndex: SearchIndex = new Map();
+  private cacheFor: unknown[] = [];
+  private lastFilter:
+    { query: string; size: number; found: Item[] } | undefined;
+  /** Options examined by the last local filter run. */
+  scanned = 0;
+
+  /** Local filter: indexed keys and narrowing of the previous result are opt-in. */
+  private matching(pool: Item[]): Item[] {
+    const query = this.appliedQuery;
+    const inputs = [
+      this.options,
+      this.accentSensitive,
+      this.caseSensitive,
+      this.normalizeSearch,
+      this.searchFields,
+      this.matchMode,
+    ];
+    if (inputs.some((value, i) => value !== this.cacheFor[i])) {
+      this.searchIndex = new Map();
+      this.lastFilter = undefined;
+      this.cacheFor = inputs;
+    }
+    const last = this.lastFilter;
+    const narrowing =
+      this.incrementalFilter &&
+      (!this.filter || this.filterIsMonotonic) &&
+      this.matchMode !== 'fuzzy' &&
+      last !== undefined &&
+      last.size === pool.length &&
+      query.startsWith(last.query) &&
+      last.query.trim() !== '';
+    const candidates = narrowing ? last.found : pool;
+    this.scanned = candidates.length;
+    let found: Item[];
+    if (
+      this.indexSearch &&
+      !this.filter &&
+      this.matchMode === 'contains' &&
+      query.trim()
+    ) {
+      const result = indexedFilter(
+        candidates,
+        query,
+        this.settings,
+        this.searchIndex,
+        this.normalizeSearch,
+      );
+      found = result.found;
+      if (result.built)
+        this.emit('index-built', { count: result.built, duration: 0 });
+    } else found = filterItems(candidates, query, this.settings);
+    this.lastFilter = {
+      query,
+      size: pool.length,
+      found,
+    };
+    return found;
+  }
+
   protected computeView(): void {
     const source =
       (this.optionsFrom
@@ -276,7 +341,7 @@ export abstract class SelectQuery extends SelectSource {
     if (!local) found = pool;
     else if (this.appliedQuery.length < this.minQueryLength) found = [];
     else if (this.searchScorer && text) found = pool;
-    else found = filterItems(pool, this.appliedQuery, this.settings);
+    else found = this.matching(pool);
     this.view = this.arrange(found, local ? text : '', this.settings);
     if (
       this.creatable &&
