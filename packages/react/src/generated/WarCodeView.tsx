@@ -84,6 +84,10 @@ type NativeElement = HTMLElement & {
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;
@@ -177,6 +181,10 @@ export interface WarCodeViewProps extends Omit<
   | 'embeddedLanguages'
   | 'embeddedSql'
   | 'stripPrompts'
+  | 'worker'
+  | 'workerUrl'
+  | 'workerThreshold'
+  | 'workerFactory'
   | 'elideAt'
   | 'folding'
   | 'jsonPath'
@@ -277,6 +285,10 @@ export interface WarCodeViewProps extends Omit<
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;
@@ -381,6 +393,10 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
       embeddedLanguages,
       embeddedSql,
       stripPrompts,
+      worker,
+      workerUrl,
+      workerThreshold,
+      workerFactory,
       elideAt,
       folding,
       jsonPath,
@@ -494,6 +510,10 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
         node.embeddedLanguages = embeddedLanguages;
       if (embeddedSql !== undefined) node.embeddedSql = embeddedSql;
       if (stripPrompts !== undefined) node.stripPrompts = stripPrompts;
+      if (worker !== undefined) node.worker = worker;
+      if (workerUrl !== undefined) node.workerUrl = workerUrl;
+      if (workerThreshold !== undefined) node.workerThreshold = workerThreshold;
+      if (workerFactory !== undefined) node.workerFactory = workerFactory;
       if (elideAt !== undefined) node.elideAt = elideAt;
       if (folding !== undefined) node.folding = folding;
       if (jsonPath !== undefined) node.jsonPath = jsonPath;

@@ -1,8 +1,11 @@
 import { getLanguage, resolveLanguage, tokenize } from './registry.js';
 import { splitStatements, type SqlStatement } from './split.js';
 import type { CodeToken } from './tokens.js';
+import { formatProcedural } from './format-procedural.js';
 
 export interface FormatSqlOptions {
+  /** Indent procedural blocks (`BEGIN ... END`, `IF`, `WHILE`, `$$` bodies). Off by default (CODEV-A10-F17). */
+  procedural?: boolean;
   /** `expanded` is the owner's style (default); `compact` keeps short clauses on one line. */
   style?: 'expanded' | 'compact';
   /** Spaces per level (default 4) or `'tab'`. */
@@ -1135,6 +1138,11 @@ export function tryFormatSql(
   text: string,
   options: FormatSqlOptions = {},
 ): FormatSqlResult {
+  if (options.procedural && typeof text === 'string') {
+    const { procedural: _p, ...rest } = options;
+    void _p;
+    return formatProcedural(text, rest, (t) => tryFormatSql(t, rest));
+  }
   if (typeof text !== 'string' || !/warfmt:off/i.test(text))
     return tryFormatSqlCore(text, options);
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
