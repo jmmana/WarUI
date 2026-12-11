@@ -210,10 +210,9 @@ test('transaction, json, lazy', async () => {
     { id: 'h', parentId: 'g', collapsed: true },
   ]);
   let fail = true;
-  const lz = new DiagramLazyGroup(async () => {
-    if (fail) throw new Error('x');
-    return [1];
-  });
+  const lz = new DiagramLazyGroup(() =>
+    fail ? Promise.reject(new Error('x')) : Promise.resolve([1]),
+  );
   expect(await lz.expand()).toBe('error');
   fail = false;
   expect(await lz.retry()).toBe('loaded');
