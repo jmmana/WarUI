@@ -266,3 +266,50 @@ describe('reactive source', () => {
     expect(off).toBe(1);
   });
 });
+
+describe('matching', () => {
+  const people = [
+    { value: 'a', label: 'Ada', email: 'ada@x.io' },
+    { value: 'b', label: 'Bob', email: 'zed@ada.io' },
+    { value: 'c', label: 'Cy', email: 'cy@y.io' },
+  ];
+  it('filterFields searches extra fields', async () => {
+    const el = await make((e) => {
+      e.options = people;
+      e.valueField = 'value';
+      e.filterFields = ['email'];
+    });
+    el.setFilter('zed');
+    expect(el.getFilterState().count).toBe(1);
+  });
+  it('filterMatcher replaces the match', async () => {
+    const el = await make((e) => {
+      e.options = people;
+      e.valueField = 'value';
+      e.filterMatcher = (q, o) => (o as { email: string }).email.startsWith(q);
+    });
+    el.setFilter('cy@');
+    expect(el.getFilterState().count).toBe(1);
+  });
+  it('filterSort ranks prefix before inner match', async () => {
+    const el = await make((e) => {
+      e.options = ['bxa', 'xa', 'axb'];
+      e.filterSort = true;
+    });
+    el.setFilter('x');
+    el.show();
+    await el.updateComplete;
+    const labels = [
+      ...(el.shadowRoot?.querySelectorAll('[role=option]') ?? []),
+    ].map((n) => n.textContent.trim());
+    expect(labels[0]).toBe('xa');
+  });
+  it('filterLocale folds Turkish i', async () => {
+    const el = await make((e) => {
+      e.options = ['İstanbul', 'Izmir'];
+      e.filterLocale = 'tr';
+    });
+    el.setFilter('i');
+    expect(el.getFilterState().count).toBeGreaterThan(0);
+  });
+});

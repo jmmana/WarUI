@@ -68,6 +68,11 @@ type NativeElement = HTMLElement & {
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
   invalidOptions?: readonly unknown[];
   optionsSource?: MultiSelectDataSource | undefined;
+  filterMatcher?:
+    ((query: string, option: unknown, label: string) => boolean) | undefined;
+  filterFields?: readonly string[];
+  filterSort?: boolean;
+  filterLocale?: string;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -152,6 +157,10 @@ export interface WarMultiSelectProps extends Omit<
   | 'normalizeOption'
   | 'invalidOptions'
   | 'optionsSource'
+  | 'filterMatcher'
+  | 'filterFields'
+  | 'filterSort'
+  | 'filterLocale'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -240,6 +249,11 @@ export interface WarMultiSelectProps extends Omit<
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
   invalidOptions?: readonly unknown[];
   optionsSource?: MultiSelectDataSource | undefined;
+  filterMatcher?:
+    ((query: string, option: unknown, label: string) => boolean) | undefined;
+  filterFields?: readonly string[];
+  filterSort?: boolean;
+  filterLocale?: string;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -345,6 +359,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       normalizeOption,
       invalidOptions,
       optionsSource,
+      filterMatcher,
+      filterFields,
+      filterSort,
+      filterLocale,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -445,6 +463,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (normalizeOption !== undefined) node.normalizeOption = normalizeOption;
       if (invalidOptions !== undefined) node.invalidOptions = invalidOptions;
       if (optionsSource !== undefined) node.optionsSource = optionsSource;
+      if (filterMatcher !== undefined) node.filterMatcher = filterMatcher;
+      if (filterFields !== undefined) node.filterFields = filterFields;
+      if (filterSort !== undefined) node.filterSort = filterSort;
+      if (filterLocale !== undefined) node.filterLocale = filterLocale;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

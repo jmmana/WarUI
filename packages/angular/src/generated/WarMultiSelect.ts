@@ -71,6 +71,11 @@ type NativeElement = HTMLElement & {
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
   invalidOptions?: readonly unknown[];
   optionsSource?: MultiSelectDataSource | undefined;
+  filterMatcher?:
+    ((query: string, option: unknown, label: string) => boolean) | undefined;
+  filterFields?: readonly string[];
+  filterSort?: boolean;
+  filterLocale?: string;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -189,6 +194,12 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly normalizeOption = input<((raw: unknown) => unknown) | undefined>();
   readonly invalidOptions = input<readonly unknown[]>();
   readonly optionsSource = input<MultiSelectDataSource | undefined>();
+  readonly filterMatcher = input<
+    ((query: string, option: unknown, label: string) => boolean) | undefined
+  >();
+  readonly filterFields = input<readonly string[]>();
+  readonly filterSort = input<boolean>();
+  readonly filterLocale = input<string>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -372,6 +383,14 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (invalidOptions !== undefined) control.invalidOptions = invalidOptions;
       const optionsSource = this.optionsSource();
       if (optionsSource !== undefined) control.optionsSource = optionsSource;
+      const filterMatcher = this.filterMatcher();
+      if (filterMatcher !== undefined) control.filterMatcher = filterMatcher;
+      const filterFields = this.filterFields();
+      if (filterFields !== undefined) control.filterFields = filterFields;
+      const filterSort = this.filterSort();
+      if (filterSort !== undefined) control.filterSort = filterSort;
+      const filterLocale = this.filterLocale();
+      if (filterLocale !== undefined) control.filterLocale = filterLocale;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

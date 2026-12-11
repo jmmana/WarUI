@@ -22,6 +22,7 @@ import {
   type OptionItem,
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
+import { multiSelectBestTier, multiSelectRank } from './ms-filter.js';
 import {
   multiSelectApplyDuplicatePolicy,
   multiSelectConnectSource,
@@ -168,6 +169,10 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    filterMatcher: { attribute: false },
+    filterFields: { attribute: false },
+    filterSort: { type: Boolean, attribute: 'filter-sort' },
+    filterLocale: { attribute: 'filter-locale' },
     optionsSource: { attribute: false },
     orphans: {},
     valueMode: { attribute: 'value-mode' },
@@ -497,6 +502,15 @@ export class WarMultiSelect extends WarElement {
   /** Unified adapter (load/subscribe) that feeds options live. */
   declare optionsSource: MultiSelectDataSource | undefined;
   private sourceOff: (() => void) | undefined;
+  /** Custom predicate (query, option item, label) replacing the built-in match. */
+  declare filterMatcher:
+    ((query: string, option: unknown, label: string) => boolean) | undefined;
+  /** Option object fields searched in addition to the label. */
+  declare filterFields: readonly string[];
+  /** Orders matches by relevance tier instead of source order. */
+  declare filterSort: boolean;
+  /** Locale used for case folding in the extra match modes. */
+  declare filterLocale: string;
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -606,6 +620,10 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.filterMatcher = undefined;
+    this.filterFields = [];
+    this.filterSort = false;
+    this.filterLocale = '';
     this.optionsSource = undefined;
     this.addEventListener('focusin', () => this.ensureLoaded('focus'));
     this.orphans = 'keep';
@@ -1171,6 +1189,46 @@ export class WarMultiSelect extends WarElement {
         const q = active.toLowerCase();
         hits = hits.filter((h) => h.option.label.toLowerCase().startsWith(q));
       }
+      const loc = this.filterLocale || undefined;
+      const textsOf = (o: OptionItem<unknown>): string[] => {
+        const item = o.item as Record<string, unknown> | null;
+        const extra =
+          item !== null && typeof item === 'object'
+            ? this.filterFields.map((k) => {
+                const v = item[k];
+                return typeof v === 'string' || typeof v === 'number'
+                  ? String(v)
+                  : '';
+              })
+            : [];
+        return [o.label, ...extra];
+      };
+      if (active !== '' && this.filterMatcher) {
+        const m = this.filterMatcher;
+        hits = this.optionModel.options
+          .filter((o) => m(active, o.item, o.label))
+          .map((option) => ({ option, field: 0, ranges: [] }) as never);
+      } else if (
+        active !== '' &&
+        (this.filterFields.length > 0 || this.filterLocale !== '')
+      ) {
+        const extra = this.optionModel.options.filter(
+          (o) => multiSelectBestTier(active, textsOf(o), loc) < 4,
+        );
+        const known = new Set(hits.map((h) => h.option.id));
+        hits = [
+          ...hits,
+          ...extra
+            .filter((o) => !known.has(o.id))
+            .map((option) => ({ option, field: 1, ranges: [] }) as never),
+        ];
+      }
+      if (this.filterSort && active !== '')
+        hits = [
+          ...multiSelectRank(hits, (h) =>
+            multiSelectBestTier(active, textsOf(h.option), loc),
+          ),
+        ];
       for (const hit of hits)
         if (hit.field === 0 && hit.ranges.length > 0)
           this.matchRanges.set(hit.option.id, hit.ranges);

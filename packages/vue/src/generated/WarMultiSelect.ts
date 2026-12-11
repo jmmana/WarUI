@@ -66,6 +66,11 @@ type NativeElement = HTMLElement & {
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
   invalidOptions?: readonly unknown[];
   optionsSource?: MultiSelectDataSource | undefined;
+  filterMatcher?:
+    ((query: string, option: unknown, label: string) => boolean) | undefined;
+  filterFields?: readonly string[];
+  filterSort?: boolean;
+  filterLocale?: string;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -196,6 +201,14 @@ export const WarMultiSelect = defineComponent({
     optionsSource: {
       type: null as unknown as PropType<MultiSelectDataSource | undefined>,
     },
+    filterMatcher: {
+      type: null as unknown as PropType<
+        ((query: string, option: unknown, label: string) => boolean) | undefined
+      >,
+    },
+    filterFields: { type: null as unknown as PropType<readonly string[]> },
+    filterSort: { type: Boolean, default: undefined },
+    filterLocale: String,
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -383,6 +396,13 @@ export const WarMultiSelect = defineComponent({
           node.invalidOptions = props.invalidOptions;
         if (props.optionsSource !== undefined)
           node.optionsSource = props.optionsSource;
+        if (props.filterMatcher !== undefined)
+          node.filterMatcher = props.filterMatcher;
+        if (props.filterFields !== undefined)
+          node.filterFields = props.filterFields;
+        if (props.filterSort !== undefined) node.filterSort = props.filterSort;
+        if (props.filterLocale !== undefined)
+          node.filterLocale = props.filterLocale;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

@@ -79,6 +79,10 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? NormalizeOption { get; set; }
     [Parameter] public JsonElement? InvalidOptions { get; set; }
     [Parameter] public JsonElement? OptionsSource { get; set; }
+    [Parameter] public JsonElement? FilterMatcher { get; set; }
+    [Parameter] public JsonElement? FilterFields { get; set; }
+    [Parameter] public bool? FilterSort { get; set; }
+    [Parameter] public string? FilterLocale { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -156,6 +160,8 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["orphans"] = Orphans,
         ["value-mode"] = ValueMode,
         ["load-on"] = LoadOn,
+        ["filter-sort"] = FilterSort,
+        ["filter-locale"] = FilterLocale,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -246,6 +252,10 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["normalizeOption"] = NormalizeOption,
             ["invalidOptions"] = InvalidOptions,
             ["optionsSource"] = OptionsSource,
+            ["filterMatcher"] = FilterMatcher,
+            ["filterFields"] = FilterFields,
+            ["filterSort"] = FilterSort,
+            ["filterLocale"] = FilterLocale,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

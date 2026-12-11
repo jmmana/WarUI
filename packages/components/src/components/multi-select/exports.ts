@@ -7,3 +7,4 @@ export * from './ms-testing.js';
 export * from './ms-placement.js';
 export * from './ms-value.js';
 export * from './ms-options.js';
+export * from './ms-filter.js';
