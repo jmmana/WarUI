@@ -47,6 +47,18 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   footerContent?: RegionContent | null;
   renderRegion?: RegionRenderer | null;
   view?: 'month' | 'week' | 'day';
+  /** Replaces the grid with a year, quarter or agenda view (or `null` for the `view` grid). */
+  periodView?: 'year' | 'quarter' | 'agenda' | null;
+  /** Month (1-12) the fiscal year starts in; drives quarter titles. */
+  fiscalYearStartMonth?: number;
+  /** Agenda view: how events are grouped. */
+  agendaGroupBy?: 'day' | 'week' | 'month';
+  /** Agenda view: days covered from the view date. */
+  agendaDays?: number;
+  /** Year and quarter views: shade days by event count. */
+  heatmap?: boolean;
+  /** Time-grid views: extra IANA zones shown next to the hour labels. */
+  secondaryTimeZones?: readonly { timeZone: string; label?: string }[] | null;
   /** Month view only: always render six week rows. */
   fixedWeeks?: boolean;
   /** Month view: `'fixed'` always renders six weeks, `'dynamic'` only as many as the month needs. Overrides `fixedWeeks`. */
@@ -191,6 +203,12 @@ const defaults: ResolvedWarCalendarOptions = {
   footerContent: null,
   renderRegion: null,
   view: 'month',
+  periodView: null,
+  fiscalYearStartMonth: 1,
+  agendaGroupBy: 'day',
+  agendaDays: 30,
+  heatmap: false,
+  secondaryTimeZones: null,
   fixedWeeks: false,
   weeksMode: null,
   firstDay: null,
@@ -325,6 +343,18 @@ const CHECKS: Readonly<Record<string, Check>> = {
   footerContent: content,
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
+  periodView: oneOf('year', 'quarter', 'agenda', null),
+  fiscalYearStartMonth: (v) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12 ? ok(v) : 'must be a whole month from 1 to 12',
+  agendaGroupBy: oneOf('day', 'week', 'month'),
+  agendaDays: (v) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 1 ? ok(v) : 'must be a whole number of days, 1 or more',
+  heatmap: bool,
+  secondaryTimeZones: (v) =>
+    v === null ||
+    (Array.isArray(v) && v.every((z) => z && typeof (z as { timeZone?: unknown }).timeZone === 'string'))
+      ? ok(v)
+      : 'must be null or a list of { timeZone } objects',
   fixedWeeks: bool,
   weeksMode: oneOf('fixed', 'dynamic', null),
   firstDay: (v) =>

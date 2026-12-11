@@ -69,6 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
+import { buildPeriodView, calendarPeriodRange, calendarPeriodTitle, calendarShiftPeriod } from './period-views.js';
 import { measureLaneLimit, refitMonthOverflow, type EventViewOptions } from './event-render.js';
 import {
   buildView,
@@ -745,6 +746,12 @@ export class WarCalendar {
     this.flush();
   }
 
+  /** Shows the year, quarter or agenda view, or returns to the grid view with `null`. */
+  setPeriodView(view: 'year' | 'quarter' | 'agenda' | null): void {
+    if (!this.alive()) return;
+    this.setOptions({ periodView: view }, { pinned: true });
+  }
+
   setView(view: 'month' | 'week' | 'day'): void {
     if (!this.alive()) return;
     this.setOptions({ view }, { pinned: true });
@@ -853,12 +860,22 @@ export class WarCalendar {
 
   next(): void {
     if (!this.alive()) return;
+    if (this.resolved.periodView) {
+      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, 1, this.resolved.agendaDays);
+      this.flush();
+      return;
+    }
     this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, 1, this.stepDays()));
     this.flush();
   }
 
   prev(): void {
     if (!this.alive()) return;
+    if (this.resolved.periodView) {
+      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, -1, this.resolved.agendaDays);
+      this.flush();
+      return;
+    }
     this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, -1, this.stepDays()));
     this.flush();
   }
@@ -1624,6 +1641,9 @@ export class WarCalendar {
   /** The dates the current view shows, including adjacent-month days. */
   private visibleEventRange(): EventRange {
     const d = this.viewDate;
+    if (this.resolved.periodView) {
+      return calendarPeriodRange(this.resolved.periodView, d, this.fiscal(), this.resolved.agendaDays);
+    }
     const view = this.resolved.view;
     if (view === 'month') {
       return monthRange(d, this.monthSettings(), this.weeksFixed());
@@ -1927,7 +1947,20 @@ export class WarCalendar {
     return element;
   }
 
+  private fiscal(): { fiscalYearStartMonth: number } {
+    return { fiscalYearStartMonth: this.resolved.fiscalYearStartMonth };
+  }
+
   private title(): string {
+    if (this.resolved.periodView) {
+      return calendarPeriodTitle({
+        view: this.resolved.periodView,
+        date: this.viewDate,
+        locale: this.localeTag(),
+        fiscal: this.fiscal(),
+        agendaDays: this.resolved.agendaDays,
+      });
+    }
     return viewTitle(this.resolved.view, this.viewDate, this.localeTag(), this.dayLayout());
   }
 
@@ -1979,6 +2012,21 @@ export class WarCalendar {
 
   private view(doc: Document): HTMLElement {
     const o = this.resolved;
+    if (o.periodView) {
+      return buildPeriodView(doc, {
+        view: o.periodView,
+        date: this.viewDate,
+        today: resolveNow(o.now),
+        events: this.store.getEvents(this.visibleEventRange()),
+        locale: this.localeTag(),
+        firstDay: resolveFirstDay(o.firstDay, resolveLocale(o.locale)),
+        fiscal: this.fiscal(),
+        heatmap: o.heatmap,
+        agendaGroupBy: o.agendaGroupBy,
+        agendaDays: o.agendaDays,
+        id: this.id,
+      });
+    }
     return buildView(doc, {
       view: o.view,
       date: this.viewDate,
@@ -2062,7 +2110,19 @@ export class WarCalendar {
     }
   }
 
+  /** Opens the day view for a date picked in the year or quarter view. */
+  private pickPeriodDay(event: Event): boolean {
+    const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__mini-day[data-date]');
+    const iso = cell?.dataset.date;
+    if (!cell || !iso) return false;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    this.viewDate = new Date(y, m - 1, d);
+    this.setOptions({ periodView: null, view: 'day' }, { pinned: true });
+    return true;
+  }
+
   private readonly onBodyClick = (event: MouseEvent): void => {
+    if (this.pickPeriodDay(event)) return;
     const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
     if (wn && wn.closest('.war-calendar__grid')) {
       this.weekNumberClick(wn, event);
@@ -2098,6 +2158,10 @@ export class WarCalendar {
 
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
+    if ((event.key === 'Enter' || event.key === ' ') && this.pickPeriodDay(event)) {
+      event.preventDefault();
+      return;
+    }
     if ((event.key === 'Enter' || event.key === ' ') && this.emitSlotClick(event)) return;
     const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
     if (wn && (event.key === 'Enter' || event.key === ' ')) {
