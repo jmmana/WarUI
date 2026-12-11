@@ -54,6 +54,53 @@ public partial class WarMasonry : IAsyncDisposable
     [Parameter] public bool? ObserveResize { get; set; }
     [Parameter] public string? BreakpointSource { get; set; }
     [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public string? RemovalStrategy { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public double? EstimateSize { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? ColumnsPortrait { get; set; }
+    [Parameter] public double? ColumnsLandscape { get; set; }
+    [Parameter] public double? CollapseBelow { get; set; }
+    [Parameter] public string? OverflowMode { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public double? SafeAreaPadding { get; set; }
+    [Parameter] public double? PrintColumns { get; set; }
+    [Parameter] public JsonElement? PrintTokens { get; set; }
+    [Parameter] public string? DataSaver { get; set; }
+    [Parameter] public bool? PreferReducedData { get; set; }
+    [Parameter] public bool? UseVisualViewport { get; set; }
+    [Parameter] public bool? SnapToPixels { get; set; }
+    [Parameter] public bool? NoJsFallback { get; set; }
+    [Parameter] public double? SsrColumns { get; set; }
+    [Parameter] public string? Preset { get; set; }
+    [Parameter] public bool? Spring { get; set; }
+    [Parameter] public double? Stiffness { get; set; }
+    [Parameter] public double? Damping { get; set; }
+    [Parameter] public double? Mass { get; set; }
+    [Parameter] public bool? MotionFromTokens { get; set; }
+    [Parameter] public double? PerformanceBudget { get; set; }
+    [Parameter] public string? ScrollAnimation { get; set; }
+    [Parameter] public string? AnimationGroup { get; set; }
+    [Parameter] public JsonElement? SyncWith { get; set; }
+    [Parameter] public bool? ViewTransition { get; set; }
+    [Parameter] public string? ViewTransitionName { get; set; }
+    [Parameter] public bool? SharedElement { get; set; }
+    [Parameter] public bool? FollowPointer { get; set; }
+    [Parameter] public double? DragElasticity { get; set; }
+    [Parameter] public bool? SkipLink { get; set; }
+    [Parameter] public string? SkipLinkLabel { get; set; }
+    [Parameter] public JsonElement? TokenMap { get; set; }
+    [Parameter] public bool? ReserveFormatSpace { get; set; }
+    [Parameter] public string? SampleValue { get; set; }
+    [Parameter] public bool? LogicalIcons { get; set; }
+    [Parameter] public string? ItemDir { get; set; }
+    [Parameter] public bool? DetectLanguage { get; set; }
+    [Parameter] public string? ItemLang { get; set; }
+    [Parameter] public bool? DeferDuringComposition { get; set; }
+    [Parameter] public bool? CulturalPacking { get; set; }
+    [Parameter] public string? PackPreference { get; set; }
+    [Parameter] public string? Scheduler { get; set; }
     [Parameter] public double? LayoutCount { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -92,7 +139,6 @@ public partial class WarMasonry : IAsyncDisposable
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? EmptyContent { get; set; }
     [Parameter] public JsonElement? LoadFeature { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
     [Parameter] public JsonElement? Testid { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayout { get; set; }
@@ -142,6 +188,50 @@ public partial class WarMasonry : IAsyncDisposable
         ["observe-resize"] = ObserveResize,
         ["breakpoint-source"] = BreakpointSource,
         ["announce-changes"] = AnnounceChanges,
+        ["removal-strategy"] = RemovalStrategy,
+        ["virtual"] = Virtual,
+        ["overscan"] = Overscan,
+        ["estimate-size"] = EstimateSize,
+        ["render-budget"] = RenderBudget,
+        ["columns-portrait"] = ColumnsPortrait,
+        ["columns-landscape"] = ColumnsLandscape,
+        ["collapse-below"] = CollapseBelow,
+        ["overflow-mode"] = OverflowMode,
+        ["safe-area"] = SafeArea,
+        ["safe-area-padding"] = SafeAreaPadding,
+        ["print-columns"] = PrintColumns,
+        ["data-saver"] = DataSaver,
+        ["prefer-reduced-data"] = PreferReducedData,
+        ["use-visual-viewport"] = UseVisualViewport,
+        ["snap-to-pixels"] = SnapToPixels,
+        ["no-js-fallback"] = NoJsFallback,
+        ["ssr-columns"] = SsrColumns,
+        ["preset"] = Preset,
+        ["spring"] = Spring,
+        ["stiffness"] = Stiffness,
+        ["damping"] = Damping,
+        ["mass"] = Mass,
+        ["motion-from-tokens"] = MotionFromTokens,
+        ["performance-budget"] = PerformanceBudget,
+        ["scroll-animation"] = ScrollAnimation,
+        ["animation-group"] = AnimationGroup,
+        ["view-transition"] = ViewTransition,
+        ["view-transition-name"] = ViewTransitionName,
+        ["shared-element"] = SharedElement,
+        ["follow-pointer"] = FollowPointer,
+        ["drag-elasticity"] = DragElasticity,
+        ["skip-link"] = SkipLink,
+        ["skip-link-label"] = SkipLinkLabel,
+        ["reserve-format-space"] = ReserveFormatSpace,
+        ["sample-value"] = SampleValue,
+        ["logical-icons"] = LogicalIcons,
+        ["item-dir"] = ItemDir,
+        ["detect-language"] = DetectLanguage,
+        ["item-lang"] = ItemLang,
+        ["defer-during-composition"] = DeferDuringComposition,
+        ["cultural-packing"] = CulturalPacking,
+        ["pack-preference"] = PackPreference,
+        ["scheduler"] = Scheduler,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -171,7 +261,6 @@ public partial class WarMasonry : IAsyncDisposable
         ["loading"] = Loading,
         ["error"] = Error,
         ["empty-content"] = EmptyContent,
-        ["render-budget"] = RenderBudget,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -234,6 +323,53 @@ public partial class WarMasonry : IAsyncDisposable
             ["observeResize"] = ObserveResize,
             ["breakpointSource"] = BreakpointSource,
             ["announceChanges"] = AnnounceChanges,
+            ["removalStrategy"] = RemovalStrategy,
+            ["virtual"] = Virtual,
+            ["overscan"] = Overscan,
+            ["estimateSize"] = EstimateSize,
+            ["renderBudget"] = RenderBudget,
+            ["columnsPortrait"] = ColumnsPortrait,
+            ["columnsLandscape"] = ColumnsLandscape,
+            ["collapseBelow"] = CollapseBelow,
+            ["overflowMode"] = OverflowMode,
+            ["safeArea"] = SafeArea,
+            ["safeAreaPadding"] = SafeAreaPadding,
+            ["printColumns"] = PrintColumns,
+            ["printTokens"] = PrintTokens,
+            ["dataSaver"] = DataSaver,
+            ["preferReducedData"] = PreferReducedData,
+            ["useVisualViewport"] = UseVisualViewport,
+            ["snapToPixels"] = SnapToPixels,
+            ["noJsFallback"] = NoJsFallback,
+            ["ssrColumns"] = SsrColumns,
+            ["preset"] = Preset,
+            ["spring"] = Spring,
+            ["stiffness"] = Stiffness,
+            ["damping"] = Damping,
+            ["mass"] = Mass,
+            ["motionFromTokens"] = MotionFromTokens,
+            ["performanceBudget"] = PerformanceBudget,
+            ["scrollAnimation"] = ScrollAnimation,
+            ["animationGroup"] = AnimationGroup,
+            ["syncWith"] = SyncWith,
+            ["viewTransition"] = ViewTransition,
+            ["viewTransitionName"] = ViewTransitionName,
+            ["sharedElement"] = SharedElement,
+            ["followPointer"] = FollowPointer,
+            ["dragElasticity"] = DragElasticity,
+            ["skipLink"] = SkipLink,
+            ["skipLinkLabel"] = SkipLinkLabel,
+            ["tokenMap"] = TokenMap,
+            ["reserveFormatSpace"] = ReserveFormatSpace,
+            ["sampleValue"] = SampleValue,
+            ["logicalIcons"] = LogicalIcons,
+            ["itemDir"] = ItemDir,
+            ["detectLanguage"] = DetectLanguage,
+            ["itemLang"] = ItemLang,
+            ["deferDuringComposition"] = DeferDuringComposition,
+            ["culturalPacking"] = CulturalPacking,
+            ["packPreference"] = PackPreference,
+            ["scheduler"] = Scheduler,
             ["layoutCount"] = LayoutCount,
             ["label"] = Label,
             ["locale"] = Locale,
@@ -272,7 +408,6 @@ public partial class WarMasonry : IAsyncDisposable
             ["error"] = Error,
             ["emptyContent"] = EmptyContent,
             ["loadFeature"] = LoadFeature,
-            ["renderBudget"] = RenderBudget,
             ["testid"] = Testid,
             ["clock"] = Clock,
         });

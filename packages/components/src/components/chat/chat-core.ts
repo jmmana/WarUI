@@ -34,7 +34,24 @@ export type ChatPart =
       detail?: string;
       startedAt?: number;
       endedAt?: number;
+      /** Sub-agent that ran the step (CHAT-A07-F09). */
+      agent?: string;
+      /** Child steps of a sub-agent; the status is derived from them when a child has none. */
+      children?: ChatStepNode[];
     };
+
+/** A nested step (CHAT-A07-F09); `status` is derived from the children when unset. */
+export interface ChatStepNode {
+  id?: string;
+  label: string;
+  status?: WarChatStepStatus;
+  detail?: string;
+  agent?: string;
+  parentId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  children?: ChatStepNode[];
+}
 
 export type WarChatStepStatus = 'running' | 'done' | 'warning' | 'error';
 export const stepStatuses: readonly WarChatStepStatus[] = [

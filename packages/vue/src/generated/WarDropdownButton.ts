@@ -8,6 +8,8 @@ import type {
   WarDropdownLayout,
   WarDropdownSurface,
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -273,6 +275,11 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
   boundary?: string | Element | null;
   safeArea?: boolean;
   safeAreaPadding?: number;
@@ -644,6 +651,15 @@ export const WarDropdownButton = defineComponent({
       type: null as unknown as PropType<'horizontal' | 'vertical'>,
     },
     testId: String,
+    accentPalette: String,
+    dataAdapter: {
+      type: null as unknown as PropType<
+        WarPopoverAdapterName | WarPopoverAdapter | ''
+      >,
+    },
+    rawData: { type: null as unknown as PropType<unknown> },
+    maxItems: Number,
+    lazyParts: { type: Boolean, default: undefined },
     boundary: { type: null as unknown as PropType<string | Element | null> },
     safeArea: { type: Boolean, default: undefined },
     safeAreaPadding: Number,
@@ -1007,6 +1023,13 @@ export const WarDropdownButton = defineComponent({
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
         if (props.testId !== undefined) node.testId = props.testId;
+        if (props.accentPalette !== undefined)
+          node.accentPalette = props.accentPalette;
+        if (props.dataAdapter !== undefined)
+          node.dataAdapter = props.dataAdapter;
+        if (props.rawData !== undefined) node.rawData = props.rawData;
+        if (props.maxItems !== undefined) node.maxItems = props.maxItems;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
         if (props.boundary !== undefined) node.boundary = props.boundary;
         if (props.safeArea !== undefined) node.safeArea = props.safeArea;
         if (props.safeAreaPadding !== undefined)

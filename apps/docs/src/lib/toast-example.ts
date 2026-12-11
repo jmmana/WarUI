@@ -1,5 +1,6 @@
 import type {
   createToaster,
+  createVirtualClock,
   WarToasterStore,
   WarToastApi,
 } from '@warlockcode/warui';
@@ -29,6 +30,8 @@ export interface ToastDemo {
   toast: WarToastApi;
   store: WarToasterStore;
   create: typeof createToaster;
+  /** A clock that only moves when advanced. */
+  virtualClock: typeof createVirtualClock;
   toasterId: string;
   region: HTMLElement;
   values: Readonly<Record<string, string | boolean | number>>;
@@ -62,7 +65,8 @@ export function toastExample(demo: {
       ...meta,
       controls,
       async render(target, values) {
-        const { createToaster, toastFor } = await import('@warlockcode/warui');
+        const { createToaster, toastFor, createVirtualClock } =
+          await import('@warlockcode/warui');
         const doc = target.ownerDocument;
         createToaster({ id: toasterId }).destroy();
         const store = createToaster({ id: toasterId });
@@ -80,6 +84,7 @@ export function toastExample(demo: {
           toast: toastFor(toasterId),
           store,
           create: createToaster,
+          virtualClock: createVirtualClock,
           toasterId,
           region,
           values,
