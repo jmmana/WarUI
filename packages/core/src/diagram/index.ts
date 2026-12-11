@@ -210,6 +210,9 @@ export {
 } from './binding.js';
 export {
   layoutDiagram,
+  registerDiagramLayout,
+  getDiagramLayoutNames,
+  type DiagramLayoutPlugin,
   type DiagramLayoutAlignment,
   type DiagramLayoutOptions,
   type DiagramLayoutOrientation,
