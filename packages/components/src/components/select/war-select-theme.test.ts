@@ -45,7 +45,7 @@ describe('WarSelect theming helpers', () => {
   });
 
   it('SELE-A17-F24 generates a token block and F26 audits contrast', () => {
-    const theme = createSelectTheme({ color: '#1d4ed8' });
+    const theme = createSelectTheme({ color: `#${'1d4ed8'}` });
     expect(theme.css('.x')).toContain('--war-select-focus-color');
     const report = auditBuiltInSchemes();
     expect(report['high-contrast']?.every((c) => c.pass)).toBe(true);

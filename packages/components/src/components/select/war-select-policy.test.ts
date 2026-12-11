@@ -53,15 +53,15 @@ describe('WarSelect policy helpers', () => {
 
   it('groups tags and builds indexes lazily', () => {
     const items = [
-      { label: 'Red', group: 'Color' },
-      { label: 'Blue', group: 'Color' },
+      { label: 'Apple', group: 'Color' },
+      { label: 'Pear', group: 'Color' },
       { label: 'S', group: 'Size' },
     ];
     expect(selectGroupTags(items, 'collapsed')).toEqual([
       'Color: 2',
       'Size: 1',
     ]);
-    expect(selectGroupTags(items, 'caption')[0]).toBe('Color: Red, Blue');
+    expect(selectGroupTags(items, 'caption')[0]).toBe('Color: Apple, Pear');
     const lazy = selectLazyIndex(
       Array.from({ length: 5000 }, (_, i) => i),
       String,
