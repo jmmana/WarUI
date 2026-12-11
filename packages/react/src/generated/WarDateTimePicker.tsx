@@ -175,6 +175,12 @@ type NativeElement = HTMLElement & {
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
+  fiscalCalendarType?: 'standard' | '52-53';
+  fiscalYearEndMonth?: number;
+  fiscalYearEndWeekday?: number;
+  fiscalYearEndRule?: FiscalEndRule;
+  fiscalPeriodPattern?: FiscalPeriodPattern;
+  showFiscalPeriods?: boolean;
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -592,6 +598,12 @@ export interface WarDateTimePickerProps extends Omit<
   | 'weekNumberFn'
   | 'selectWeekOnWeekNumberClick'
   | 'weekSelectionPolicy'
+  | 'fiscalCalendarType'
+  | 'fiscalYearEndMonth'
+  | 'fiscalYearEndWeekday'
+  | 'fiscalYearEndRule'
+  | 'fiscalPeriodPattern'
+  | 'showFiscalPeriods'
   | 'weekStartsOn'
   | 'minimalDaysInFirstWeek'
   | 'fiscalYearStartMonth'
@@ -1015,6 +1027,12 @@ export interface WarDateTimePickerProps extends Omit<
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
+  fiscalCalendarType?: 'standard' | '52-53';
+  fiscalYearEndMonth?: number;
+  fiscalYearEndWeekday?: number;
+  fiscalYearEndRule?: FiscalEndRule;
+  fiscalPeriodPattern?: FiscalPeriodPattern;
+  showFiscalPeriods?: boolean;
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -1497,6 +1515,12 @@ export const WarDateTimePicker = forwardRef<
     weekNumberFn,
     selectWeekOnWeekNumberClick,
     weekSelectionPolicy,
+    fiscalCalendarType,
+    fiscalYearEndMonth,
+    fiscalYearEndWeekday,
+    fiscalYearEndRule,
+    fiscalPeriodPattern,
+    showFiscalPeriods,
     weekStartsOn,
     minimalDaysInFirstWeek,
     fiscalYearStartMonth,
@@ -1919,6 +1943,18 @@ export const WarDateTimePicker = forwardRef<
       node.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
     if (weekSelectionPolicy !== undefined)
       node.weekSelectionPolicy = weekSelectionPolicy;
+    if (fiscalCalendarType !== undefined)
+      node.fiscalCalendarType = fiscalCalendarType;
+    if (fiscalYearEndMonth !== undefined)
+      node.fiscalYearEndMonth = fiscalYearEndMonth;
+    if (fiscalYearEndWeekday !== undefined)
+      node.fiscalYearEndWeekday = fiscalYearEndWeekday;
+    if (fiscalYearEndRule !== undefined)
+      node.fiscalYearEndRule = fiscalYearEndRule;
+    if (fiscalPeriodPattern !== undefined)
+      node.fiscalPeriodPattern = fiscalPeriodPattern;
+    if (showFiscalPeriods !== undefined)
+      node.showFiscalPeriods = showFiscalPeriods;
     if (weekStartsOn !== undefined) node.weekStartsOn = weekStartsOn;
     if (minimalDaysInFirstWeek !== undefined)
       node.minimalDaysInFirstWeek = minimalDaysInFirstWeek;

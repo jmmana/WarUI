@@ -96,6 +96,14 @@ import {
   type WarDateTimePickerReversePolicy,
 } from './range-extras.js';
 import { extraPickerStyles } from './more-styles.js';
+import {
+  fiscalPeriods,
+  fiscalYearFor,
+  fiscalYearOf,
+  type FiscalCalendar,
+  type FiscalEndRule,
+  type FiscalPeriodPattern,
+} from './fiscal.js';
 import { ZoneController } from './zones-ui.js';
 import {
   EventHub,
@@ -451,6 +459,15 @@ export class WarDateTimePicker extends WarElement {
     weekNumberHeaderLabel: { attribute: 'week-number-header-label' },
     weekNumberFn: { attribute: false },
     weekSelectionPolicy: { attribute: 'week-selection-policy' },
+    fiscalCalendarType: { attribute: 'fiscal-calendar-type' },
+    fiscalYearEndMonth: { type: Number, attribute: 'fiscal-year-end-month' },
+    fiscalYearEndWeekday: {
+      type: Number,
+      attribute: 'fiscal-year-end-weekday',
+    },
+    fiscalYearEndRule: { attribute: 'fiscal-year-end-rule' },
+    fiscalPeriodPattern: { attribute: 'fiscal-period-pattern' },
+    showFiscalPeriods: { type: Boolean, attribute: 'show-fiscal-periods' },
     selectWeekOnWeekNumberClick: {
       type: Boolean,
       attribute: 'select-week-on-week-number-click',
@@ -1209,6 +1226,12 @@ export class WarDateTimePicker extends WarElement {
   declare weekNumberFn: ((dates: Date[]) => number | string) | undefined;
   declare selectWeekOnWeekNumberClick: boolean;
   declare weekSelectionPolicy: 'clamp' | 'reject' | 'include';
+  declare fiscalCalendarType: 'standard' | '52-53';
+  declare fiscalYearEndMonth: number;
+  declare fiscalYearEndWeekday: number;
+  declare fiscalYearEndRule: FiscalEndRule;
+  declare fiscalPeriodPattern: FiscalPeriodPattern;
+  declare showFiscalPeriods: boolean;
   declare weekStartsOn: number | undefined;
   declare minimalDaysInFirstWeek: number | undefined;
   declare fiscalYearStartMonth: number;
@@ -1697,6 +1720,12 @@ export class WarDateTimePicker extends WarElement {
     this.fixedWeeks = true;
     this.selectWeekOnWeekNumberClick = false;
     this.weekSelectionPolicy = 'include';
+    this.fiscalCalendarType = 'standard';
+    this.fiscalYearEndMonth = 1;
+    this.fiscalYearEndWeekday = 6;
+    this.fiscalYearEndRule = 'nearest';
+    this.fiscalPeriodPattern = '4-4-5';
+    this.showFiscalPeriods = false;
     this.fiscalYearStartMonth = 1;
     this.yearsPerPage = 12;
     this.secondStep = 1;
@@ -2944,6 +2973,88 @@ export class WarDateTimePicker extends WarElement {
     const offset = (p.month - this.fiscalYearStartMonth + 12) % 12;
     const year = p.month >= this.fiscalYearStartMonth ? p.year : p.year - 1;
     return `${year}-Q${Math.floor(offset / 3) + 1}`;
+  }
+
+  private get fiscalCalendar(): FiscalCalendar {
+    return {
+      endMonth: Math.min(
+        Math.max(Math.trunc(this.fiscalYearEndMonth) || 1, 1),
+        12,
+      ),
+      endWeekday: ((Math.trunc(this.fiscalYearEndWeekday) % 7) + 7) % 7,
+      rule: this.fiscalYearEndRule === 'last' ? 'last' : 'nearest',
+    };
+  }
+
+  /** Fiscal year, week and period of a day for a 52/53-week calendar; undefined for the standard calendar. */
+  getFiscalInfo(date: Date | string = isoDay(this.cursor)):
+    | {
+        fiscalYear: number;
+        start: string;
+        end: string;
+        weeks: number;
+        isLongYear: boolean;
+        week: number;
+        period: number;
+        periodStart: string;
+        periodEnd: string;
+      }
+    | undefined {
+    if (this.fiscalCalendarType !== '52-53') return undefined;
+    const wall =
+      typeof date === 'string'
+        ? dayWall(date)
+        : Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    if (wall === undefined) return undefined;
+    const year = fiscalYearFor(wall, this.fiscalCalendar);
+    const periods = fiscalPeriods(year, this.fiscalPeriodPattern);
+    const period =
+      periods.find((p) => wall >= p.start && wall <= p.end) ?? periods[11]!;
+    return {
+      fiscalYear: year.year,
+      start: isoDay(year.start),
+      end: isoDay(year.end),
+      weeks: year.weeks,
+      isLongYear: year.weeks === 53,
+      week: Math.floor((wall - year.start) / (7 * 86400000)) + 1,
+      period: period.period,
+      periodStart: isoDay(period.start),
+      periodEnd: isoDay(period.end),
+    };
+  }
+
+  /** Lists `count` fiscal years starting at `from` (the year each one ends in). */
+  getFiscalYears(count = 5, from = new Date(this.cursor).getUTCFullYear()) {
+    return Array.from({ length: count }, (_, i) => {
+      const y = fiscalYearOf(from + i, this.fiscalCalendar);
+      return {
+        fiscalYear: y.year,
+        start: isoDay(y.start),
+        end: isoDay(y.end),
+        weeks: y.weeks,
+      };
+    });
+  }
+
+  /** Selects a whole fiscal period (1-12) as the range; `war-fiscal-period-select` can cancel it. */
+  selectFiscalPeriod(fiscalYear: number, period: number): boolean {
+    if (this.fiscalCalendarType !== '52-53' || this.locked) return false;
+    const p = fiscalPeriods(
+      fiscalYearOf(fiscalYear, this.fiscalCalendar),
+      this.fiscalPeriodPattern,
+    )[period - 1];
+    if (!p) return false;
+    const range = { start: isoDay(p.start), end: isoDay(p.end) };
+    if (
+      !this.emit(
+        'fiscal-period-select',
+        { fiscalYear, period, ...range },
+        { cancelable: true },
+      )
+    )
+      return false;
+    this.writeRange(range);
+    return true;
   }
 
   /** The chosen days, sorted unless `selectionOrder` is `pick-order`. */
@@ -6239,6 +6350,18 @@ export class WarDateTimePicker extends WarElement {
     this.requestUpdate();
   }
 
+  /** `year-start` or `P<n>` on the first day of a fiscal year or period. */
+  private fiscalMark(wall: number): string | undefined {
+    if (this.fiscalCalendarType !== '52-53' || !this.showFiscalPeriods)
+      return undefined;
+    const year = fiscalYearFor(wall, this.fiscalCalendar);
+    const p = fiscalPeriods(year, this.fiscalPeriodPattern).find(
+      (x) => x.start === wall,
+    );
+    if (!p) return undefined;
+    return p.period === 1 ? 'year-start' : `P${p.period}`;
+  }
+
   private cell(view: ViewName, wall: number, label: string, outside = false) {
     if (this.debugRender) this.renderStats.cells += 1;
     const popts = this.periodOptions;
@@ -6397,6 +6520,7 @@ export class WarDateTimePicker extends WarElement {
       title=${ifDefined(reason?.message)}
       data-day=${ifDefined(view === 'day' ? isoDay(wall) : undefined)}
       data-reason=${ifDefined(reason?.code)}
+      data-fiscal-boundary=${ifDefined(view === 'day' ? this.fiscalMark(wall) : undefined)}
       data-range=${ifDefined(ranged?.part)}
       data-comparison=${ifDefined(view === 'day' ? this.comparisonPart(wall) : undefined)}
       ?data-preview=${ranged?.preview}

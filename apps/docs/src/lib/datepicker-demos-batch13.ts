@@ -44,4 +44,49 @@ export const batch13Demos: Record<string, Feature> = {
       selectWeekOnWeekNumberClick: true,
     },
   },
+  'DATE-A11-F21': {
+    title: '52/53-week fiscal calendars',
+    behaviour:
+      'fiscalCalendarType 52-53 with end month January, end weekday Saturday and rule nearest. getFiscalYears lists years of 52 or 53 weeks; getFiscalInfo gives the fiscal year, week and period of a day.',
+    props: {
+      ...base,
+      fiscalCalendarType: '52-53',
+      fiscalYearEndMonth: 1,
+      fiscalYearEndWeekday: 6,
+      fiscalYearEndRule: 'nearest',
+      showFiscalPeriods: true,
+    },
+    setup: (h) => {
+      h.button('List fiscal years', () => {
+        for (const y of h.el.getFiscalYears(6, 2020))
+          h.log(`FY${y.fiscalYear} ${y.start}..${y.end} ${y.weeks}w`);
+      });
+      h.button('Info for selected day', () =>
+        h.log(JSON.stringify(h.el.getFiscalInfo('2024-03-15'))),
+      );
+    },
+  },
+  'DATE-A11-F22': {
+    title: 'Fiscal period patterns',
+    behaviour:
+      'fiscalPeriodPattern splits a 52/53-week year into twelve periods (4-4-5, 4-5-4, 5-4-4); the first day of each period carries a P marker and selectFiscalPeriod selects the whole period as a range.',
+    props: {
+      ...base,
+      selection: 'range',
+      fiscalCalendarType: '52-53',
+      fiscalYearEndMonth: 1,
+      fiscalYearEndWeekday: 6,
+      showFiscalPeriods: true,
+    },
+    setup: (h) => {
+      h.el.addEventListener('war-fiscal-period-select', (e: Event) =>
+        h.log(JSON.stringify((e as CustomEvent).detail)),
+      );
+      for (const p of ['4-4-5', '4-5-4', '5-4-4'])
+        h.button(p, () => {
+          h.el.fiscalPeriodPattern = p;
+        });
+      h.button('Select P3 FY2024', () => h.el.selectFiscalPeriod(2024, 3));
+    },
+  },
 };

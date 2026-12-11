@@ -149,3 +149,24 @@ test('A11-F16 week cell keyboard', async () => {
   const active = c.root.activeElement as HTMLElement;
   expect(active.hasAttribute('data-cell')).toBe(true);
 });
+
+test('A11-F21 52/53 week fiscal years', async () => {
+  const c = await open('DATE-A11-F21');
+  const years = c.el.getFiscalYears(6, 2020);
+  expect(years.every((y) => y.weeks === 52 || y.weeks === 53)).toBe(true);
+  expect(years.some((y) => y.weeks === 53)).toBe(true);
+  for (const y of years) expect(new Date(y.end).getUTCDay()).toBe(6);
+  const info = c.el.getFiscalInfo('2024-03-15')!;
+  expect(info.fiscalYear).toBe(2025);
+  expect(info.start).toBe('2024-02-04');
+});
+
+test('A11-F22 fiscal periods and period selection', async () => {
+  const c = await open('DATE-A11-F22');
+  expect(c.el.selectFiscalPeriod(2025, 2)).toBe(true);
+  await c.settle();
+  expect(c.range()).toBe('2024-03-03..2024-03-30');
+  c.el.fiscalPeriodPattern = '5-4-4';
+  expect(c.el.getFiscalInfo('2024-03-15')!.period).toBe(2);
+  expect(c.all('[data-fiscal-boundary]').length).toBeGreaterThan(0);
+});

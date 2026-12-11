@@ -177,6 +177,12 @@ type NativeElement = HTMLElement & {
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
+  fiscalCalendarType?: 'standard' | '52-53';
+  fiscalYearEndMonth?: number;
+  fiscalYearEndWeekday?: number;
+  fiscalYearEndRule?: FiscalEndRule;
+  fiscalPeriodPattern?: FiscalPeriodPattern;
+  showFiscalPeriods?: boolean;
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -689,6 +695,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly selectWeekOnWeekNumberClick = input<boolean>();
   readonly weekSelectionPolicy = input<'clamp' | 'reject' | 'include'>();
+  readonly fiscalCalendarType = input<'standard' | '52-53'>();
+  readonly fiscalYearEndMonth = input<number>();
+  readonly fiscalYearEndWeekday = input<number>();
+  readonly fiscalYearEndRule = input<FiscalEndRule>();
+  readonly fiscalPeriodPattern = input<FiscalPeriodPattern>();
+  readonly showFiscalPeriods = input<boolean>();
   readonly weekStartsOn = input<number | undefined>();
   readonly minimalDaysInFirstWeek = input<number | undefined>();
   readonly fiscalYearStartMonth = input<number>();
@@ -1350,6 +1362,24 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const weekSelectionPolicy = this.weekSelectionPolicy();
       if (weekSelectionPolicy !== undefined)
         control.weekSelectionPolicy = weekSelectionPolicy;
+      const fiscalCalendarType = this.fiscalCalendarType();
+      if (fiscalCalendarType !== undefined)
+        control.fiscalCalendarType = fiscalCalendarType;
+      const fiscalYearEndMonth = this.fiscalYearEndMonth();
+      if (fiscalYearEndMonth !== undefined)
+        control.fiscalYearEndMonth = fiscalYearEndMonth;
+      const fiscalYearEndWeekday = this.fiscalYearEndWeekday();
+      if (fiscalYearEndWeekday !== undefined)
+        control.fiscalYearEndWeekday = fiscalYearEndWeekday;
+      const fiscalYearEndRule = this.fiscalYearEndRule();
+      if (fiscalYearEndRule !== undefined)
+        control.fiscalYearEndRule = fiscalYearEndRule;
+      const fiscalPeriodPattern = this.fiscalPeriodPattern();
+      if (fiscalPeriodPattern !== undefined)
+        control.fiscalPeriodPattern = fiscalPeriodPattern;
+      const showFiscalPeriods = this.showFiscalPeriods();
+      if (showFiscalPeriods !== undefined)
+        control.showFiscalPeriods = showFiscalPeriods;
       const weekStartsOn = this.weekStartsOn();
       if (weekStartsOn !== undefined) control.weekStartsOn = weekStartsOn;
       const minimalDaysInFirstWeek = this.minimalDaysInFirstWeek();

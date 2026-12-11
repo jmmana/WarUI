@@ -172,6 +172,12 @@ type NativeElement = HTMLElement & {
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
+  fiscalCalendarType?: 'standard' | '52-53';
+  fiscalYearEndMonth?: number;
+  fiscalYearEndWeekday?: number;
+  fiscalYearEndRule?: FiscalEndRule;
+  fiscalPeriodPattern?: FiscalPeriodPattern;
+  showFiscalPeriods?: boolean;
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -750,6 +756,16 @@ export const WarDateTimePicker = defineComponent({
     weekSelectionPolicy: {
       type: null as unknown as PropType<'clamp' | 'reject' | 'include'>,
     },
+    fiscalCalendarType: {
+      type: null as unknown as PropType<'standard' | '52-53'>,
+    },
+    fiscalYearEndMonth: Number,
+    fiscalYearEndWeekday: Number,
+    fiscalYearEndRule: { type: null as unknown as PropType<FiscalEndRule> },
+    fiscalPeriodPattern: {
+      type: null as unknown as PropType<FiscalPeriodPattern>,
+    },
+    showFiscalPeriods: { type: Boolean, default: undefined },
     weekStartsOn: { type: null as unknown as PropType<number | undefined> },
     minimalDaysInFirstWeek: {
       type: null as unknown as PropType<number | undefined>,
@@ -1667,6 +1683,18 @@ export const WarDateTimePicker = defineComponent({
           node.selectWeekOnWeekNumberClick = props.selectWeekOnWeekNumberClick;
         if (props.weekSelectionPolicy !== undefined)
           node.weekSelectionPolicy = props.weekSelectionPolicy;
+        if (props.fiscalCalendarType !== undefined)
+          node.fiscalCalendarType = props.fiscalCalendarType;
+        if (props.fiscalYearEndMonth !== undefined)
+          node.fiscalYearEndMonth = props.fiscalYearEndMonth;
+        if (props.fiscalYearEndWeekday !== undefined)
+          node.fiscalYearEndWeekday = props.fiscalYearEndWeekday;
+        if (props.fiscalYearEndRule !== undefined)
+          node.fiscalYearEndRule = props.fiscalYearEndRule;
+        if (props.fiscalPeriodPattern !== undefined)
+          node.fiscalPeriodPattern = props.fiscalPeriodPattern;
+        if (props.showFiscalPeriods !== undefined)
+          node.showFiscalPeriods = props.showFiscalPeriods;
         if (props.weekStartsOn !== undefined)
           node.weekStartsOn = props.weekStartsOn;
         if (props.minimalDaysInFirstWeek !== undefined)

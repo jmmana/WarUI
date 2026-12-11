@@ -123,6 +123,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? WeekNumberFn { get; set; }
     [Parameter] public bool? SelectWeekOnWeekNumberClick { get; set; }
     [Parameter] public string? WeekSelectionPolicy { get; set; }
+    [Parameter] public string? FiscalCalendarType { get; set; }
+    [Parameter] public double? FiscalYearEndMonth { get; set; }
+    [Parameter] public double? FiscalYearEndWeekday { get; set; }
+    [Parameter] public JsonElement? FiscalYearEndRule { get; set; }
+    [Parameter] public JsonElement? FiscalPeriodPattern { get; set; }
+    [Parameter] public bool? ShowFiscalPeriods { get; set; }
     [Parameter] public JsonElement? WeekStartsOn { get; set; }
     [Parameter] public JsonElement? MinimalDaysInFirstWeek { get; set; }
     [Parameter] public double? FiscalYearStartMonth { get; set; }
@@ -487,6 +493,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["week-number-header-label"] = WeekNumberHeaderLabel,
         ["select-week-on-week-number-click"] = SelectWeekOnWeekNumberClick,
         ["week-selection-policy"] = WeekSelectionPolicy,
+        ["fiscal-calendar-type"] = FiscalCalendarType,
+        ["fiscal-year-end-month"] = FiscalYearEndMonth,
+        ["fiscal-year-end-weekday"] = FiscalYearEndWeekday,
+        ["show-fiscal-periods"] = ShowFiscalPeriods,
         ["fiscal-year-start-month"] = FiscalYearStartMonth,
         ["years-per-page"] = YearsPerPage,
         ["second-step"] = SecondStep,
@@ -727,6 +737,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["weekNumberFn"] = WeekNumberFn,
             ["selectWeekOnWeekNumberClick"] = SelectWeekOnWeekNumberClick,
             ["weekSelectionPolicy"] = WeekSelectionPolicy,
+            ["fiscalCalendarType"] = FiscalCalendarType,
+            ["fiscalYearEndMonth"] = FiscalYearEndMonth,
+            ["fiscalYearEndWeekday"] = FiscalYearEndWeekday,
+            ["fiscalYearEndRule"] = FiscalYearEndRule,
+            ["fiscalPeriodPattern"] = FiscalPeriodPattern,
+            ["showFiscalPeriods"] = ShowFiscalPeriods,
             ["weekStartsOn"] = WeekStartsOn,
             ["minimalDaysInFirstWeek"] = MinimalDaysInFirstWeek,
             ["fiscalYearStartMonth"] = FiscalYearStartMonth,
