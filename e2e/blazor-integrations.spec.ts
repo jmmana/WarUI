@@ -50,6 +50,14 @@ for (const [host, url] of Object.entries(hosts)) {
       );
     });
 
+    test('raises the image comparer change in C#', async ({ page }) => {
+      await expect(model(page, 'Image comparer')).toHaveText('0');
+      const divider = section(page, 'Image comparer').getByRole('slider');
+      await divider.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(model(page, 'Image comparer')).toHaveText('1');
+    });
+
     test('raises the image viewer change in C#', async ({ page }) => {
       await expect(model(page, 'Image viewer')).toHaveText('0');
       await section(page, 'Image viewer')
