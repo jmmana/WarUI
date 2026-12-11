@@ -136,3 +136,32 @@ test('DATE-A07-F12 inner ring is 12 to 23', async () => {
   await settle();
   expect(input()).toContain(' 15:');
 });
+
+test('DATE-A07-F19 time range respects duration rules', async () => {
+  const { el, root, settle } = await open('DATE-A07-F19');
+  const col = (n: string) => [
+    ...root.querySelectorAll<HTMLButtonElement>(
+      `[part="time-range-${n}"] button`,
+    ),
+  ];
+  const by = (n: string, t: string) =>
+    col(n).find((b) => b.textContent!.trim() === t)!;
+  expect(root.querySelector('.range-summary')!.textContent).toBe(
+    '09:00 – 17:30',
+  );
+  expect(by('end', '08:30').disabled).toBe(true);
+  expect(by('end', '09:00').disabled).toBe(true);
+  expect(by('end', '09:30').disabled).toBe(false);
+  el.maxDuration = 60;
+  await settle();
+  expect(by('end', '12:00').disabled).toBe(true);
+  by('end', '10:00').click();
+  await settle();
+  expect(root.querySelector('.range-summary')!.textContent).toBe(
+    '09:00 – 10:00',
+  );
+  el.allowOvernight = true;
+  el.maxDuration = undefined;
+  await settle();
+  expect(by('end', '08:30').disabled).toBe(false);
+});

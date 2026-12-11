@@ -32,4 +32,30 @@ export const batch14Demos: Record<string, Feature> = {
       });
     },
   },
+  'DATE-A07-F19': {
+    title: 'Time range on a single day',
+    behaviour:
+      'Two linked time columns pick a start and an end. The end cannot precede the start unless allowOvernight is on, and options that would break minDuration or maxDuration are disabled.',
+    props: {
+      mode: 'time',
+      display: 'inline',
+      timeRange: true,
+      timeRangeValue: { start: '09:00', end: '17:30' },
+      minuteStep: 30,
+      minDuration: 30,
+      now,
+    },
+    setup: (h) => {
+      h.el.addEventListener('war-range-change', (e: Event) => {
+        h.log(JSON.stringify((e as CustomEvent).detail));
+      });
+      h.button('toggle overnight', () => {
+        h.el.allowOvernight = !h.el.allowOvernight;
+      });
+      for (const m of [30, 60, 240])
+        h.button(`maxDuration ${m}`, () => {
+          h.el.maxDuration = m;
+        });
+    },
+  },
 };

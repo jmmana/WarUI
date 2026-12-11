@@ -112,6 +112,9 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timeRange?: boolean;
+  timeRangeValue?: { start: string; end: string } | undefined;
+  allowOvernight?: boolean;
   timePresentation?: 'columns' | 'clock';
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
@@ -621,6 +624,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly strictFormat = input<boolean>();
   readonly locale = input<string | undefined>();
   readonly hourCycle = input<'h12' | 'h23' | undefined>();
+  readonly timeRange = input<boolean>();
+  readonly timeRangeValue = input<{ start: string; end: string } | undefined>();
+  readonly allowOvernight = input<boolean>();
   readonly timePresentation = input<'columns' | 'clock'>();
   readonly clockAutoAdvance = input<boolean>();
   readonly clockInnerRing = input<boolean>();
@@ -1261,6 +1267,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (locale !== undefined) control.locale = locale;
       const hourCycle = this.hourCycle();
       if (hourCycle !== undefined) control.hourCycle = hourCycle;
+      const timeRange = this.timeRange();
+      if (timeRange !== undefined) control.timeRange = timeRange;
+      const timeRangeValue = this.timeRangeValue();
+      if (timeRangeValue !== undefined) control.timeRangeValue = timeRangeValue;
+      const allowOvernight = this.allowOvernight();
+      if (allowOvernight !== undefined) control.allowOvernight = allowOvernight;
       const timePresentation = this.timePresentation();
       if (timePresentation !== undefined)
         control.timePresentation = timePresentation;

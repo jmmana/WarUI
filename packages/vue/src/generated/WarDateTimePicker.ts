@@ -107,6 +107,9 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timeRange?: boolean;
+  timeRangeValue?: { start: string; end: string } | undefined;
+  allowOvernight?: boolean;
   timePresentation?: 'columns' | 'clock';
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
@@ -634,6 +637,13 @@ export const WarDateTimePicker = defineComponent({
     strictFormat: { type: Boolean, default: undefined },
     locale: { type: null as unknown as PropType<string | undefined> },
     hourCycle: { type: null as unknown as PropType<'h12' | 'h23' | undefined> },
+    timeRange: { type: Boolean, default: undefined },
+    timeRangeValue: {
+      type: null as unknown as PropType<
+        { start: string; end: string } | undefined
+      >,
+    },
+    allowOvernight: { type: Boolean, default: undefined },
     timePresentation: {
       type: null as unknown as PropType<'columns' | 'clock'>,
     },
@@ -1624,6 +1634,11 @@ export const WarDateTimePicker = defineComponent({
           node.strictFormat = props.strictFormat;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.hourCycle !== undefined) node.hourCycle = props.hourCycle;
+        if (props.timeRange !== undefined) node.timeRange = props.timeRange;
+        if (props.timeRangeValue !== undefined)
+          node.timeRangeValue = props.timeRangeValue;
+        if (props.allowOvernight !== undefined)
+          node.allowOvernight = props.allowOvernight;
         if (props.timePresentation !== undefined)
           node.timePresentation = props.timePresentation;
         if (props.clockAutoAdvance !== undefined)

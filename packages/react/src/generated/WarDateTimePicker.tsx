@@ -110,6 +110,9 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timeRange?: boolean;
+  timeRangeValue?: { start: string; end: string } | undefined;
+  allowOvernight?: boolean;
   timePresentation?: 'columns' | 'clock';
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
@@ -557,6 +560,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'strictFormat'
   | 'locale'
   | 'hourCycle'
+  | 'timeRange'
+  | 'timeRangeValue'
+  | 'allowOvernight'
   | 'timePresentation'
   | 'clockAutoAdvance'
   | 'clockInnerRing'
@@ -978,6 +984,9 @@ export interface WarDateTimePickerProps extends Omit<
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timeRange?: boolean;
+  timeRangeValue?: { start: string; end: string } | undefined;
+  allowOvernight?: boolean;
   timePresentation?: 'columns' | 'clock';
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
@@ -1490,6 +1499,9 @@ export const WarDateTimePicker = forwardRef<
     strictFormat,
     locale,
     hourCycle,
+    timeRange,
+    timeRangeValue,
+    allowOvernight,
     timePresentation,
     clockAutoAdvance,
     clockInnerRing,
@@ -1909,6 +1921,9 @@ export const WarDateTimePicker = forwardRef<
     if (strictFormat !== undefined) node.strictFormat = strictFormat;
     if (locale !== undefined) node.locale = locale;
     if (hourCycle !== undefined) node.hourCycle = hourCycle;
+    if (timeRange !== undefined) node.timeRange = timeRange;
+    if (timeRangeValue !== undefined) node.timeRangeValue = timeRangeValue;
+    if (allowOvernight !== undefined) node.allowOvernight = allowOvernight;
     if (timePresentation !== undefined)
       node.timePresentation = timePresentation;
     if (clockAutoAdvance !== undefined)

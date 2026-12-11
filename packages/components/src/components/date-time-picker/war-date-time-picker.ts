@@ -405,6 +405,9 @@ export class WarDateTimePicker extends WarElement {
     strictFormat: { type: Boolean, attribute: 'strict-format' },
     locale: {},
     hourCycle: { attribute: 'hour-cycle' },
+    timeRange: { type: Boolean, attribute: 'time-range' },
+    timeRangeValue: { attribute: false },
+    allowOvernight: { type: Boolean, attribute: 'allow-overnight' },
     timePresentation: { attribute: 'time-presentation' },
     clockAutoAdvance: { type: Boolean, attribute: 'clock-auto-advance' },
     clockInnerRing: { type: Boolean, attribute: 'clock-inner-ring' },
@@ -1178,6 +1181,11 @@ export class WarDateTimePicker extends WarElement {
   declare locale: string | undefined;
   declare hourCycle: 'h12' | 'h23' | undefined;
   /** 'clock' shows an analog dial instead of the columns. */
+  /** Single-day time range: two linked time pickers. */
+  declare timeRange: boolean;
+  declare timeRangeValue: { start: string; end: string } | undefined;
+  /** Lets the end time be earlier than the start (it then means the next day). */
+  declare allowOvernight: boolean;
   declare timePresentation: 'columns' | 'clock';
   /** Switch from hours to minutes after an hour is picked on the dial. */
   declare clockAutoAdvance: boolean;
@@ -1727,6 +1735,8 @@ export class WarDateTimePicker extends WarElement {
     this.tick = 0;
     this.strictFormat = false;
     this.showSeconds = false;
+    this.timeRange = false;
+    this.allowOvernight = false;
     this.timePresentation = 'columns';
     this.clockAutoAdvance = true;
     this.clockInnerRing = true;
@@ -7428,13 +7438,10 @@ export class WarDateTimePicker extends WarElement {
   ) {
     const view = this.clockView;
     const marks =
-      view === 'hours'
-        ? hourMarks(h12, this.clockInnerRing)
-        : minuteMarks();
+      view === 'hours' ? hourMarks(h12, this.clockInnerRing) : minuteMarks();
     const current =
       view === 'hours' ? (t?.hour ?? undefined) : (t?.minute ?? undefined);
-    const end =
-      current === undefined ? undefined : handEnd(view, current, h12);
+    const end = current === undefined ? undefined : handEnd(view, current, h12);
     const isSel = (v: number): boolean =>
       current !== undefined &&
       (view === 'hours'
@@ -7467,17 +7474,19 @@ export class WarDateTimePicker extends WarElement {
         >
           ${t === undefined ? '--' : String(t.minute).padStart(2, '0')}
         </button>
-        ${h12
-          ? html`<button
-              type="button"
-              class="clock-tab"
-              @click=${() => {
-                this.pickTime('hour', ((t?.hour ?? 0) + 12) % 24);
-              }}
-            >
-              ${pm ? periods.pm : periods.am}
-            </button>`
-          : nothing}
+        ${
+          h12
+            ? html`<button
+                type="button"
+                class="clock-tab"
+                @click=${() => {
+                  this.pickTime('hour', ((t?.hour ?? 0) + 12) % 24);
+                }}
+              >
+                ${pm ? periods.pm : periods.am}
+              </button>`
+            : nothing
+        }
       </div>
       <svg
         class="dial"
@@ -7499,10 +7508,12 @@ export class WarDateTimePicker extends WarElement {
         }}
       >
         <circle class="dial-face" cx="50" cy="50" r="48"></circle>
-        ${end
-          ? svg`<line class="dial-hand" x1="50" y1="50" x2=${end.x} y2=${end.y}></line>
+        ${
+          end
+            ? svg`<line class="dial-hand" x1="50" y1="50" x2=${end.x} y2=${end.y}></line>
               <circle class="dial-knob" cx=${end.x} cy=${end.y} r="6"></circle>`
-          : nothing}
+            : nothing
+        }
         ${marks.map((m) => {
           const blocked = this.timeBlocked(
             view === 'hours' ? 'hour' : 'minute',
@@ -7524,6 +7535,88 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private dialDragging = false;
+
+  /** Minutes from start to end of a time range (overnight wraps when allowed). */
+  private timeRangeMinutes(start: string, end: string): number | undefined {
+    const a = minutesOf(start);
+    const b = minutesOf(end);
+    if (a === undefined || b === undefined) return undefined;
+    if (b >= a) return b - a;
+    return this.allowOvernight ? b + 24 * 60 - a : undefined;
+  }
+
+  private timeRangeAllowed(start: string, end: string): boolean {
+    const m = this.timeRangeMinutes(start, end);
+    if (m === undefined) return false;
+    if (this.minDuration !== undefined && m < this.minDuration) return false;
+    if (this.maxDuration !== undefined && m > this.maxDuration) return false;
+    return true;
+  }
+
+  private setTimeRange(which: 'start' | 'end', text: string): void {
+    if (this.locked) return;
+    const cur = this.timeRangeValue ?? { start: '09:00', end: '17:00' };
+    const next = { ...cur, [which]: text };
+    if (!this.timeRangeAllowed(next.start, next.end)) {
+      this.emit('range-invalid', { ...next, reason: 'duration' });
+      return;
+    }
+    this.timeRangeValue = next;
+    this.emit('range-change', {
+      ...next,
+      minutes: this.timeRangeMinutes(next.start, next.end),
+    });
+    this.requestUpdate();
+  }
+
+  private renderTimeRange() {
+    const cur = this.timeRangeValue;
+    const slots = timeSlots(Math.max(1, this.minuteStep ?? 30));
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    const text = (s: { hour: number; minute: number }): string =>
+      `${pad(s.hour)}:${pad(s.minute)}`;
+    const column = (which: 'start' | 'end', label: string) =>
+      html`<div
+        class="column"
+        part="time-range-${which}"
+        role="listbox"
+        aria-label=${label}
+      >
+        ${slots.map((slot) => {
+          const value = text(slot);
+          const other = which === 'start' ? cur?.end : cur?.start;
+          const blocked =
+            other !== undefined &&
+            !this.timeRangeAllowed(
+              which === 'start' ? value : other,
+              which === 'start' ? other : value,
+            );
+          return html`<button
+            type="button"
+            role="option"
+            aria-selected=${cur?.[which] === value ? 'true' : 'false'}
+            ?data-selected=${cur?.[which] === value}
+            ?disabled=${this.locked || blocked}
+            @click=${() => {
+              this.setTimeRange(which, value);
+            }}
+          >
+            ${value}
+          </button>`;
+        })}
+      </div>`;
+    return html`<div
+      class="time"
+      part="time"
+      role="group"
+      aria-label="Time range"
+    >
+      ${column('start', 'Start time')} ${column('end', 'End time')}
+      <output class="range-summary" part="range-summary"
+        >${cur ? `${cur.start} – ${cur.end}` : ''}</output
+      >
+    </div>`;
+  }
 
   private renderTime() {
     const sel = this.draft ?? this.selectedWall();
@@ -7565,6 +7658,7 @@ export class WarDateTimePicker extends WarElement {
     }));
     const pm = t !== undefined && t.hour >= 12;
     const periods = dayPeriods(this.formatLocale);
+    if (this.timeRange) return this.renderTimeRange();
     if (this.timeView === 'list') return this.renderSlots(t);
     if (this.timePresentation === 'clock') return this.renderClock(t, h12, pm);
     return html`<div class="time" part="time" role="group" aria-label="Time">
