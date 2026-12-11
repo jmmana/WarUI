@@ -15,7 +15,7 @@ export default buttonExample(
       'A stateless native subset: no loading, ripple, icon loader or wrapper. The stylesheet uses the same public button tokens. Timings describe this browser only, not a reference-device certification.',
     expectedBehavior:
       'Each instance contains one native button and one text node. The measured creation time and element count update when the count changes.',
-    controls: [choice('count', 'Count', ['1000', '5000', '10000'], '1000')],
+    controls: [choice('count', 'Count', '1000', ['1000', '5000', '10000'])],
     render(target, { count }) {
       const doc = target.ownerDocument;
       const sheet = doc.createElement('style');

@@ -13,7 +13,7 @@ export default buttonExample(
       'Declare @layer war.base, war.components before layered consumer styles. All shadow defaults live in war.components. Document styles cross the shadow boundary through ::part or tokens; a module class alone cannot cross it.',
     expectedBehavior:
       'The module class is preserved on the selected part. An unlayered ::part rule overrides library spacing without removing focus styles. For browsers without layers, supply your complete token-based stylesheet as the fallback.',
-    controls: [choice('slot', 'Part', ['base', 'label'], 'base')],
+    controls: [choice('slot', 'Part', 'base', ['base', 'label'])],
     render(target, { slot }) {
       const doc = target.ownerDocument;
       const el = button(doc, 'Module styled');

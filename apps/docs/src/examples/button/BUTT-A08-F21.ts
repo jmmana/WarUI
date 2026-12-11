@@ -9,7 +9,12 @@ export default buttonExample({
   controls: [choice('reader', 'Screen reader', 'NVDA', [...new Set(matrix.rows.map((row) => row.target))]), choice('pattern', 'Pattern', 'button', [...new Set(matrix.rows.map((row) => row.pattern))]), choice('status', 'Status', 'all', ['all', 'pending', 'pass', 'fail', 'known-issue'])],
   render(target, values) {
     const doc = target.ownerDocument;
-    for (const row of matrix.rows.filter((entry) => entry.target === values.reader && entry.pattern === values.pattern && (values.status === 'all' || entry.status === values.status))) {
+    const rows = matrix.rows.filter((entry) => entry.target === values.reader && entry.pattern === values.pattern && (values.status === 'all' || entry.status === values.status));
+    if (!rows.length) {
+      const empty = doc.createElement('p'); empty.textContent = 'No scenarios match the current filters.';
+      target.append(button(doc, 'Save'), empty);
+    }
+    for (const row of rows) {
       const heading = doc.createElement('h3'); heading.textContent = row.scenarioId;
       const preview = button(doc, row.pattern === 'toggle' ? 'Bold' : row.pattern === 'menu-button' ? 'Export' : row.pattern === 'result' ? 'Saved' : 'Save') as unknown as WarButton;
       if (row.pattern === 'icon-only') { preview.iconOnly = true; preview.label = 'Settings'; preview.textContent = '⚙'; }

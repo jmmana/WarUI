@@ -13,7 +13,7 @@ export default buttonExample(
       'A document-scoped, namespaced registry stores each icon once. SVG use references inherit the button colour; labels supply accessible names.',
     expectedBehavior:
       'Increasing the instance count adds use references while retaining one path definition. External sprites must be same-origin; rejected origins use the local definition.',
-    controls: [choice('count', 'Buttons', ['20', '200', '2000'], '20')],
+    controls: [choice('count', 'Buttons', '20', ['20', '200', '2000'])],
     render(target, { count }) {
       const doc = target.ownerDocument;
       const registry = WarButtonIconRegistry.forDocument(doc, 'button-demo');

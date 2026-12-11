@@ -10,7 +10,7 @@ export default buttonExample(
     expectedBehavior:
       'Native clicks run immediately; replay clicks run once after hydration; block keeps focus and ignores early clicks. A failed hydration falls back to native after ten seconds.',
     controls: [
-      choice('policy', 'Policy', ['native', 'replay', 'block'], 'native'),
+      choice('policy', 'Policy', 'native', ['native', 'replay', 'block']),
     ],
     render(target, values) {
       const button = target.ownerDocument.createElement('button');
