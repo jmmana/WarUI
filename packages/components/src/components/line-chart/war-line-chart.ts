@@ -13,6 +13,7 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   formatTick,
   readField,
+  toNumber,
   niceDomain,
   resolveSeries,
   runs,
@@ -23,6 +24,7 @@ import {
   valueStops,
   type Domain,
   type LabelOptions,
+  type LineBand,
   type LineColorAssignment,
   type LineCurve,
   type LineIssue,
@@ -33,6 +35,13 @@ import {
   type Resolved,
   type ResolvedSeries,
 } from './line-chart-core.js';
+import {
+  areaBaseline,
+  areaPath,
+  bandEdges,
+  lineChartDecimate,
+  signedPolygons,
+} from './line-chart-area.js';
 import {
   lineChartChanged,
   lineChartShape,
@@ -777,6 +786,15 @@ export class WarLineChart extends WarElement {
     return stackTops(this.resolved.series, this.resolved.categories.length);
   }
 
+  private bandOf(s: ResolvedSeries, b: LineBand) {
+    return bandEdges(
+      b,
+      s.points.map((p) => p?.datum),
+      (d, field) => toNumber(readField(d, field)),
+      s.points.map((p) => p?.value ?? null),
+    );
+  }
+
   private domain(axis: 'y' | 'y2' = 'y'): Domain {
     const values: number[] = [];
     const tops = this.tops();
@@ -790,6 +808,16 @@ export class WarLineChart extends WarElement {
         } else
           for (const p of s.points)
             if (p && p.value !== null) values.push(p.value);
+        if (
+          s.area &&
+          (s.area.baseline === undefined || s.area.baseline === 'zero')
+        )
+          values.push(0);
+        if (typeof s.area?.baseline === 'number') values.push(s.area.baseline);
+        for (const b of s.bands) {
+          const e = this.bandOf(s, b);
+          for (const v of [...e.low, ...e.high]) if (v !== null) values.push(v);
+        }
       }
     const y = (axis === 'y2' ? this.y2Axis : this.yAxis) ?? {};
     return niceDomain(values, {
@@ -902,6 +930,15 @@ export class WarLineChart extends WarElement {
   ): string {
     const placeholder = this.tooltip?.placeholder ?? '—';
     if (!point || point.raw === null) return placeholder;
+    if (s.bands.length && !s.format) {
+      const e = this.bandOf(s, s.bands[0]!);
+      const lo = e.low[point.index];
+      const hi = e.high[point.index];
+      const mid = this.yLabel(point.raw, 0, { ...domain, ticks: [point.raw] });
+      return lo !== null && lo !== undefined && hi !== null && hi !== undefined
+        ? `${mid} (${this.yLabel(lo, 0, { ...domain, ticks: [lo] })} – ${this.yLabel(hi, 0, { ...domain, ticks: [hi] })})`
+        : mid;
+    }
     if (s.format) return s.format(point.raw);
     if (s.precision !== undefined || s.unit)
       return `${point.raw.toFixed(s.precision ?? 0)}${s.unit ? ` ${s.unit}` : ''}`;
@@ -1008,8 +1045,113 @@ export class WarLineChart extends WarElement {
     const painted = [...this.resolved.series].sort(
       (a, b) => a.zIndex - b.zIndex,
     );
-    const lines = painted.map((s) => {
+    const fillOf = (s: ResolvedSeries, layer: 'below' | 'above') => {
       if (!s.visible) return nothing;
+      const at = s.axis === 'y2' ? yAt2 : yAt;
+      const dom = s.axis === 'y2' && domain2 ? domain2 : domain;
+      const topV = tops.get(s.id);
+      const gid = `${this.uid}-${s.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      const mk = (vals: readonly (number | null | undefined)[]) =>
+        vals.map((v, i) =>
+          v === null || v === undefined ? null : { x: xAt(i), y: at(v) },
+        );
+      const topPts = mk(s.points.map((p, i) => (topV ? topV[i] : p?.value)));
+      const dim = this.emphasized !== undefined && this.emphasized !== s.id;
+      const parts: unknown[] = [];
+      const a = s.area;
+      if (a && (a.layer ?? 'below') === layer) {
+        const o = a.range;
+        const cut = (pts: ReturnType<typeof mk>) =>
+          o ? pts.map((p, i) => (i >= o[0] && i <= o[1] ? p : null)) : pts;
+        const other = a.between
+          ? this.resolved.series.find((t) => t.id === a.between)
+          : undefined;
+        const otherPts = other
+          ? mk(other.points.map((p, i) => tops.get(other.id)?.[i] ?? p?.value))
+          : undefined;
+        const base = at(areaBaseline(a.baseline, dom));
+        const bottom =
+          otherPts ?? topPts.map((p) => (p ? { x: p.x, y: base } : null));
+        const fillColor = a.color ?? s.color;
+        const opts = { tension: s.tension, clamp: s.clamp };
+        const common = `area ${s.id}`;
+        const defs: unknown[] = [];
+        let fill = `var(--war-linechart-area-${s.slot + 1}, ${fillColor})`;
+        if (a.pattern) {
+          const pid = `${gid}-pat`;
+          const body =
+            a.pattern === 'dots'
+              ? svg`<circle cx="4" cy="4" r="1.5" fill=${fillColor}></circle>`
+              : a.pattern === 'lines'
+                ? svg`<path d="M0 4H8" stroke=${fillColor} stroke-width="1.5"></path>`
+                : a.pattern === 'cross'
+                  ? svg`<path d="M0 8L8 0M0 0L8 8" stroke=${fillColor} stroke-width="1"></path>`
+                  : svg`<path d="M0 8L8 0" stroke=${fillColor} stroke-width="1.5"></path>`;
+          defs.push(
+            svg`<pattern id=${pid} patternUnits="userSpaceOnUse" width="8" height="8">${body}</pattern>`,
+          );
+          fill = `url(#${pid})`;
+        } else if (a.threshold) {
+          const st = valueStops({ threshold: a.threshold }, dom) ?? [];
+          defs.push(
+            svg`<linearGradient id=${`${gid}-th`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1=${top} y2=${top + ph}>${st.map((g) => svg`<stop offset=${g.offset} stop-color=${g.color}></stop>`)}</linearGradient>`,
+          );
+          fill = `url(#${gid}-th)`;
+        } else if (a.gradient) {
+          const g = a.gradient === true ? {} : a.gradient;
+          const rad = (((g.angle ?? 90) - 90) * Math.PI) / 180;
+          const x2 = 0.5 + Math.sin(rad) / 2;
+          const y2 = 0.5 + Math.cos(rad) / 2;
+          const stops = g.stops ?? [
+            { offset: 0, color: fillColor },
+            { offset: 1, color: fillColor },
+          ];
+          defs.push(
+            svg`<linearGradient id=${`${gid}-fill`} x1=${1 - x2} y1=${1 - y2} x2=${x2} y2=${y2}>${stops.map((t, i) => svg`<stop offset=${t.offset} stop-color=${t.color} stop-opacity=${g.stops ? nothing : i === 0 ? 0.7 : 0}></stop>`)}</linearGradient>`,
+          );
+          fill = `url(#${gid}-fill)`;
+        }
+        const opacity = a.opacity ?? (a.gradient || a.pattern ? 1 : 0.2);
+        if (a.signed && otherPts) {
+          const polys = signedPolygons(cut(topPts), cut(otherPts));
+          parts.push(
+            svg`<path class="area signed" data-side="above" d=${polys.above} fill=${a.signed.above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${a.signed.below} fill-opacity=${opacity}></path>`,
+          );
+        } else {
+          const d = areaPath(
+            cut(topPts),
+            cut(bottom),
+            s.curve,
+            s.missing === 'connect',
+            opts,
+          );
+          parts.push(
+            svg`${defs}<path class=${common} part="area" d=${d} fill=${fill} fill-opacity=${opacity}></path>`,
+          );
+        }
+      }
+      if (layer === 'below')
+        for (const [bi, b] of s.bands.entries()) {
+          const e = this.bandOf(s, b);
+          const d = areaPath(
+            mk(e.high),
+            mk(e.low),
+            s.curve,
+            s.missing === 'connect',
+            {},
+          );
+          parts.push(
+            svg`<path class="band" part="band" data-band=${bi} d=${d} fill=${b.color ?? s.color} fill-opacity=${b.opacity ?? 0.15}></path>`,
+          );
+        }
+      return parts.length
+        ? svg`<g class="fill-group ${dim ? 'dimmed' : ''}" data-fill=${s.id} aria-hidden="true">${parts}</g>`
+        : nothing;
+    };
+    const fillsBelow = painted.map((s) => fillOf(s, 'below'));
+    const fillsAbove = painted.map((s) => fillOf(s, 'above'));
+    const lines = painted.map((s) => {
+      if (!s.visible || s.noLine) return nothing;
       const at = s.axis === 'y2' ? yAt2 : yAt;
       const top1 = tops.get(s.id);
       const pts = s.points.map((p, i) => {
@@ -1018,7 +1160,16 @@ export class WarLineChart extends WarElement {
           ? { x: xAt(p.index), y: at(v) }
           : null;
       });
-      const d = seriesPath(runs(pts, s.missing === 'connect'), s.curve, {
+      const kept = s.decimate
+        ? new Set(
+            lineChartDecimate(
+              pts.map((p) => (p ? p.y : null)),
+              s.decimate,
+            ),
+          )
+        : undefined;
+      const shown = kept ? pts.filter((_, i) => kept.has(i)) : pts;
+      const d = seriesPath(runs(shown, s.missing === 'connect'), s.curve, {
         tension: s.tension,
         clamp: s.clamp,
       });
@@ -1137,7 +1288,7 @@ export class WarLineChart extends WarElement {
           @pointermove=${this.onMove}
           @pointerleave=${this.onLeave}
         >
-          ${gridY}${gridX}${yAxis}${yAxis2}${xAxis}${lines}${above ? html`` : nothing}${activeMarks}
+          ${gridY}${gridX}${yAxis}${yAxis2}${xAxis}${fillsBelow}${lines}${fillsAbove}${above ? html`` : nothing}${activeMarks}
           <rect
             class="hit"
             x=${left}

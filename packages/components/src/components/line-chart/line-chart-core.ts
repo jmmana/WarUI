@@ -1,3 +1,5 @@
+import type { LineArea, LineBand } from './line-chart-area.js';
+export type { LineArea, LineBand };
 /** Pure data, scale, path and palette helpers of `war-line-chart`. No DOM, no other chart. */
 
 export type LineMissing = 'gap' | 'connect' | 'zero';
@@ -91,6 +93,12 @@ export interface LineSeriesOptions {
   /** `y2` binds the series to the secondary axis. */
   axis?: 'y' | 'y2';
   stack?: boolean | string | LineStackOptions;
+  area?: LineArea | boolean;
+  band?: LineBand | LineBand[];
+  /** Fill or band only; no line. */
+  noLine?: boolean;
+  /** Keep at most 2 x this many points per line (min/max preserving). */
+  decimate?: number;
   unit?: string;
   precision?: number;
   format?: (value: number) => string;
@@ -121,6 +129,10 @@ export interface ResolvedSeries {
   group: string | undefined;
   axis: 'y' | 'y2';
   stack: LineStackOptions | undefined;
+  area: LineArea | undefined;
+  bands: LineBand[];
+  noLine: boolean;
+  decimate: number | undefined;
   unit: string | undefined;
   precision: number | undefined;
   format: ((value: number) => string) | undefined;
@@ -439,6 +451,10 @@ export function resolveSeries(input: ResolveInput): Resolved {
             : typeof def.stack === 'string'
               ? { id: def.stack }
               : { id: 'stack', ...def.stack },
+      area: def.area === true ? {} : def.area || undefined,
+      bands: def.band ? (Array.isArray(def.band) ? def.band : [def.band]) : [],
+      noLine: def.noLine === true,
+      decimate: def.decimate,
       unit: def.unit,
       precision: def.precision,
       format: def.format,

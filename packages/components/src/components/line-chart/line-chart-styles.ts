@@ -84,6 +84,16 @@ export const lineChartStyles = [
     .hit {
       fill: transparent;
     }
+    .fill-group.dimmed {
+      opacity: 0.25;
+    }
+    @media (forced-colors: active) {
+      .area,
+      .band {
+        fill: CanvasText;
+        fill-opacity: 0.15;
+      }
+    }
     .series.dimmed {
       opacity: 0.25;
     }
