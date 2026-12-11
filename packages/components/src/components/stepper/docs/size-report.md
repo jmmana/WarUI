@@ -1,0 +1,7 @@
+# STEP-A12-F11 — Bundle evidence
+
+Scope: #1324. Dependency: STEP-A12-F10. Run `node tools/stepper-evidence/measure.mjs` from the repository root. The command always writes the measured manifest consumed directly by the docs example, then exits nonzero if any required entry is absent or exceeds its budget, even by one byte. `node --test tools/stepper-evidence/measure.test.mjs` tests the gate boundary.
+
+Budgets live in `tools/stepper-evidence/budgets.json`: headless state engine 6144 gzip bytes; base CSS 2048 gzip bytes. A budget increase requires an explicit reviewed change to that file, never automatic reseeding. Measurements use Vite library ES2022 output with minification enabled, gzip level 9 and Brotli quality 11. Base CSS is extracted using the TypeScript parser and measured conservatively without whitespace minification; interpolated CSS fails instead of undercounting. Themes are excluded. The complete Lit component (including bundled dependencies) is a separate entry; it is **not** the 6 KiB core promise. Framework wrappers are not measured yet.
+
+The generated manifest contains raw/gzip/Brotli byte counts, timestamp, method, budgets and failures. Historical releases are not measured; no synthetic trend is drawn. The docs table reads this JSON directly. Re-run after every source change. CI can invoke the same command; CI wiring remains pending. A currently failing CSS budget is reported honestly and is a release blocker pending optimization or reviewed policy change. No baseline or budget approval is implied.

@@ -1,0 +1,1769 @@
+{
+  "version": "workspace",
+  "source": "packages/components/src/components/stepper/exports.ts",
+  "entries": [
+    {
+      "name": "collapseSteps",
+      "category": "export",
+      "type": "(count: number, active: number, max: number) => number[]",
+      "description": "Which headers to draw when only some fit; -1 marks a gap."
+    },
+    {
+      "name": "createStepFixtures",
+      "category": "export",
+      "type": "(options?: WarStepFixtureOptions) => WarStepperStep[]",
+      "description": "Deterministic step data for tests and stories; the same seed gives the same steps."
+    },
+    {
+      "name": "createStepperState",
+      "category": "export",
+      "type": "(options: WarStepperHeadlessOptions) => WarStepperHeadless",
+      "description": "Stepper navigation, guards, completion, errors and linear rules without\nmarkup, for teams that draw their own stepper."
+    },
+    {
+      "name": "WarStepFixtureOptions",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepFixtureOptions.count",
+      "category": "property",
+      "type": "number | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepFixtureOptions.error",
+      "category": "property",
+      "type": "number[] | undefined",
+      "description": "Zero-based indices of steps in an error state."
+    },
+    {
+      "name": "WarStepFixtureOptions.labelLength",
+      "category": "property",
+      "type": "\"short\" | \"long\" | \"very long\" | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepFixtureOptions.optional",
+      "category": "property",
+      "type": "number[] | undefined",
+      "description": "Zero-based indices of optional steps."
+    },
+    {
+      "name": "WarStepFixtureOptions.preset",
+      "category": "property",
+      "type": "\"checkout\" | \"onboarding\" | \"wizard\" | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepFixtureOptions.seed",
+      "category": "property",
+      "type": "number | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepper",
+      "category": "export",
+      "type": "typeof WarStepper",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.- The steps, when written as markup.",
+      "category": "slot",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.acknowledge",
+      "category": "method",
+      "type": "() => void",
+      "description": "Accepts the warnings of the current step so it can be left."
+    },
+    {
+      "name": "WarStepper.actionLabels",
+      "category": "property",
+      "type": "Record<string, string> | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.actions",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.actions",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.actions",
+      "category": "slot",
+      "type": "",
+      "description": "Replaces the action bar."
+    },
+    {
+      "name": "WarStepper.actionsTemplate",
+      "category": "property",
+      "type": "WarStepperTemplate | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.activation",
+      "category": "property",
+      "type": "\"manual\" | \"auto\"",
+      "description": "",
+      "default": "'manual'"
+    },
+    {
+      "name": "WarStepper.activeStep",
+      "category": "property",
+      "type": "number",
+      "description": "",
+      "default": "0"
+    },
+    {
+      "name": "WarStepper.addStep",
+      "category": "method",
+      "type": "(step: WarStepperStep, at?: number) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.animateOnMount",
+      "category": "property",
+      "type": "boolean",
+      "description": "Opt into a panel animation on the first paint.",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.answerResume",
+      "category": "method",
+      "type": "(resume: boolean) => void",
+      "description": "Answers the resume prompt."
+    },
+    {
+      "name": "WarStepper.asText",
+      "category": "method",
+      "type": "() => string[]",
+      "description": "The content as lines of text."
+    },
+    {
+      "name": "WarStepper.audit",
+      "category": "method",
+      "type": "() => WarStepperProblem[]",
+      "description": "Mistakes in the steps, as data."
+    },
+    {
+      "name": "WarStepper.back",
+      "category": "method",
+      "type": "() => Promise<boolean>",
+      "description": "Goes to the step visited before, else the previous one."
+    },
+    {
+      "name": "WarStepper.base",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.beforeFinish",
+      "category": "property",
+      "type": "WarStepperGuard | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.canGoTo",
+      "category": "method",
+      "type": "(target: number | string) => boolean",
+      "description": "Whether a header can be chosen now."
+    },
+    {
+      "name": "WarStepper.clearErrors",
+      "category": "method",
+      "type": "(target?: string) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.clearSaved",
+      "category": "method",
+      "type": "() => Promise<void>",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.completed",
+      "category": "slot",
+      "type": "",
+      "description": "Shown after finishing."
+    },
+    {
+      "name": "WarStepper.connectedCallback",
+      "category": "method",
+      "type": "() => void",
+      "description": "Invoked when the component is added to the document's DOM.\n\nIn `connectedCallback()` you should setup tasks that should only occur when\nthe element is connected to the document. The most common of these is\nadding event listeners to nodes external to the element, like a keydown\nevent handler added to the window.\n\n```ts\nconnectedCallback() {\n  super.connectedCallback();\n  addEventListener('keydown', this._handleKeydown);\n}\n```\n\nTypically, anything done in `connectedCallback()` should be undone when the\nelement is disconnected, in `disconnectedCallback()`."
+    },
+    {
+      "name": "WarStepper.connector",
+      "category": "property",
+      "type": "\"none\" | \"solid\" | \"dashed\"",
+      "description": "",
+      "default": "'solid'"
+    },
+    {
+      "name": "WarStepper.connector",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.connectorTemplate",
+      "category": "property",
+      "type": "WarStepperTemplate | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.controlled",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.debug",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.defaultStep",
+      "category": "property",
+      "type": "string",
+      "description": "",
+      "default": "''"
+    },
+    {
+      "name": "WarStepper.devWarnings",
+      "category": "property",
+      "type": "boolean",
+      "description": "Emit template diagnostics only in Lit development builds.",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.empty",
+      "category": "slot",
+      "type": "",
+      "description": "Content of the empty state."
+    },
+    {
+      "name": "WarStepper.errors",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.finish",
+      "category": "method",
+      "type": "() => Promise<boolean>",
+      "description": "Validates, runs `beforeFinish` and completes the process."
+    },
+    {
+      "name": "WarStepper.focusTarget",
+      "category": "property",
+      "type": "\"none\" | \"panel\" | \"field\" | \"header\"",
+      "description": "",
+      "default": "'none'"
+    },
+    {
+      "name": "WarStepper.fromUrl",
+      "category": "method",
+      "type": "() => void",
+      "description": "Reconcile with the current URL using normal navigation guards."
+    },
+    {
+      "name": "WarStepper.getErrors",
+      "category": "method",
+      "type": "() => { step: string; field?: string; message: string; }[]",
+      "description": "Every recorded problem, with the step it belongs to."
+    },
+    {
+      "name": "WarStepper.getSnapshot",
+      "category": "method",
+      "type": "() => WarStepperSnapshot",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.getState",
+      "category": "method",
+      "type": "() => WarStepperState",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.getSummary",
+      "category": "method",
+      "type": "() => string",
+      "description": "How many steps are in each status."
+    },
+    {
+      "name": "WarStepper.goTo",
+      "category": "method",
+      "type": "(target: number | string, cause?: WarStepperCause, force?: boolean, adjacent?: boolean) => Promise<boolean>",
+      "description": "Moves to a step by index or id, running guards and validation."
+    },
+    {
+      "name": "WarStepper.guardPolicy",
+      "category": "property",
+      "type": "\"each\" | \"current\"",
+      "description": "",
+      "default": "'current'"
+    },
+    {
+      "name": "WarStepper.header",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.headerClickable",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "true"
+    },
+    {
+      "name": "WarStepper.headerTemplate",
+      "category": "property",
+      "type": "WarStepperTemplate | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.historyMode",
+      "category": "property",
+      "type": "\"push\" | \"replace\"",
+      "description": "",
+      "default": "'push'"
+    },
+    {
+      "name": "WarStepper.hydrated",
+      "category": "property",
+      "type": "boolean",
+      "description": "True once client behaviour has attached. Never true during SSR."
+    },
+    {
+      "name": "WarStepper.hydrateOn",
+      "category": "property",
+      "type": "\"idle\" | \"interaction\" | \"visible\"",
+      "description": "Trigger used to attach inactive panel behaviour.",
+      "default": "'idle'"
+    },
+    {
+      "name": "WarStepper.hydrateRegion",
+      "category": "method",
+      "type": "(id: string) => void",
+      "description": "Attach a region once; used by idle, visibility and navigation triggers."
+    },
+    {
+      "name": "WarStepper.hydration",
+      "category": "property",
+      "type": "\"eager\" | \"progressive\"",
+      "description": "Eager behaviour is the fallback; progressive defers inactive content.",
+      "default": "'eager'"
+    },
+    {
+      "name": "WarStepper.idPrefix",
+      "category": "property",
+      "type": "string",
+      "description": "Stable per-instance prefix shared by server and client.",
+      "default": "'war-stepper'"
+    },
+    {
+      "name": "WarStepper.indicator",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.indicatorTemplate",
+      "category": "property",
+      "type": "WarStepperTemplate | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.initialActiveStep",
+      "category": "property",
+      "type": "number | null",
+      "description": "Adapter spelling of initialIndex; null uses initialIndex.",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.initialIndex",
+      "category": "property",
+      "type": "number",
+      "description": "Initial server/client panel index; URL values take precedence.",
+      "default": "0"
+    },
+    {
+      "name": "WarStepper.inlineContent",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.isDirty",
+      "category": "method",
+      "type": "(id?: string) => boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.isRegionHydrated",
+      "category": "method",
+      "type": "(id: string) => boolean",
+      "description": "Whether a panel's optional client behaviour is attached."
+    },
+    {
+      "name": "WarStepper.item",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.label",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.labelPlacement",
+      "category": "property",
+      "type": "\"end\" | \"bottom\" | \"top\"",
+      "description": "",
+      "default": "'end'"
+    },
+    {
+      "name": "WarStepper.labelTemplate",
+      "category": "property",
+      "type": "WarStepperTemplate | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.language",
+      "category": "property",
+      "type": "string",
+      "description": "The own locale, else the global default, else the inherited one."
+    },
+    {
+      "name": "WarStepper.lazy",
+      "category": "property",
+      "type": "boolean",
+      "description": "Render inactive panels as empty shells until visited.",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.linear",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.list",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.markerFormat",
+      "category": "property",
+      "type": "((value: number) => string) | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.maxVisible",
+      "category": "property",
+      "type": "number",
+      "description": "",
+      "default": "0"
+    },
+    {
+      "name": "WarStepper.migrate",
+      "category": "property",
+      "type": "((old: WarStepperSnapshot) => WarStepperSnapshot | null) | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.mobileBelow",
+      "category": "property",
+      "type": "number",
+      "description": "",
+      "default": "0"
+    },
+    {
+      "name": "WarStepper.moveStep",
+      "category": "method",
+      "type": "(id: string, to: number) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.nativeValidation",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.next",
+      "category": "method",
+      "type": "(cause?: WarStepperCause) => Promise<boolean>",
+      "description": "Goes to the next step, or finishes on the last one."
+    },
+    {
+      "name": "WarStepper.noJsFallback",
+      "category": "property",
+      "type": "boolean",
+      "description": "Add anchor links and readable sections for a static export.",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.numbering",
+      "category": "property",
+      "type": "\"decimal\" | \"alpha\" | \"roman\" | \"cjk\" | \"none\"",
+      "description": "",
+      "default": "'decimal'"
+    },
+    {
+      "name": "WarStepper.on",
+      "category": "method",
+      "type": "(type: string, listener: (event: CustomEvent) => void, options?: AddEventListenerOptions) => () => void",
+      "description": "`on('step-change', fn)`; returns the function that stops it."
+    },
+    {
+      "name": "WarStepper.once",
+      "category": "method",
+      "type": "(type: string, listener: (event: CustomEvent) => void) => () => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.onHydrated",
+      "category": "property",
+      "type": "((detail: { region: string; }) => void) | null",
+      "description": "Called once per region and once with region=\"stepper\".",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.orientation",
+      "category": "property",
+      "type": "\"horizontal\" | \"vertical\"",
+      "description": "",
+      "default": "'horizontal'"
+    },
+    {
+      "name": "WarStepper.panel",
+      "category": "csspart",
+      "type": "",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.panelMode",
+      "category": "property",
+      "type": "\"keep\" | \"lazy\" | \"unmount\"",
+      "description": "",
+      "default": "'keep'"
+    },
+    {
+      "name": "WarStepper.panelTemplate",
+      "category": "property",
+      "type": "WarStepperTemplate | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.pattern",
+      "category": "property",
+      "type": "\"list\" | \"tabs\"",
+      "description": "",
+      "default": "'list'"
+    },
+    {
+      "name": "WarStepper.persistence",
+      "category": "property",
+      "type": "{ restoreTiming?: \"afterHydration\"; restorePlaceholder?: \"none\" | \"skeleton\" | \"prompt\"; } | null",
+      "description": "Storage reconciliation always runs after the first client update.",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.redact",
+      "category": "property",
+      "type": "string[]",
+      "description": "",
+      "default": "[]"
+    },
+    {
+      "name": "WarStepper.removeStep",
+      "category": "method",
+      "type": "(id: string) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.reset",
+      "category": "method",
+      "type": "() => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.resetTemplates",
+      "category": "method",
+      "type": "() => void",
+      "description": "Allow a corrected template to run again without remounting the stepper."
+    },
+    {
+      "name": "WarStepper.restore",
+      "category": "method",
+      "type": "(snapshot: WarStepperSnapshot) => boolean",
+      "description": "Applies a snapshot, migrating or ignoring an unusable one."
+    },
+    {
+      "name": "WarStepper.resume",
+      "category": "property",
+      "type": "\"auto\" | \"ask\"",
+      "description": "",
+      "default": "'auto'"
+    },
+    {
+      "name": "WarStepper.router",
+      "category": "property",
+      "type": "WarStepperRouter | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.save",
+      "category": "method",
+      "type": "() => Promise<void>",
+      "description": "Marks the data as saved."
+    },
+    {
+      "name": "WarStepper.serverUrl",
+      "category": "property",
+      "type": "string",
+      "description": "The request URL during server rendering: the first render already shows the step it names.",
+      "default": "''"
+    },
+    {
+      "name": "WarStepper.setCompleted",
+      "category": "method",
+      "type": "(id: string, completed: boolean) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.setErrors",
+      "category": "method",
+      "type": "(errors: Record<string, (string | WarStepperIssue)[]>) => void",
+      "description": "Shows errors from a server, keyed by step id."
+    },
+    {
+      "name": "WarStepper.setValue",
+      "category": "method",
+      "type": "(id: string, value: unknown) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.shownOrientation",
+      "category": "property",
+      "type": "\"horizontal\" | \"vertical\"",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.shownVariant",
+      "category": "property",
+      "type": "WarStepperVariant",
+      "description": ""
+    },
+    {
+      "name": "WarStepper.skip",
+      "category": "method",
+      "type": "() => Promise<boolean>",
+      "description": "Leaves an optional step without completing it."
+    },
+    {
+      "name": "WarStepper.stateClasses",
+      "category": "property",
+      "type": "Record<string, string> | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.stateTemplates",
+      "category": "property",
+      "type": "Record<string, WarStepperTemplate> | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.statuses",
+      "category": "property",
+      "type": "Record<string, WarStepperStatusDef> | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.statusIcons",
+      "category": "property",
+      "type": "Record<string, string> | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.statusOf",
+      "category": "method",
+      "type": "(target: number | string) => WarStepperStatus",
+      "description": "The status shown for a step."
+    },
+    {
+      "name": "WarStepper.steps",
+      "category": "property",
+      "type": "WarStepperStep[]",
+      "description": "",
+      "default": "[]"
+    },
+    {
+      "name": "WarStepper.storage",
+      "category": "property",
+      "type": "\"local\" | \"session\" | WarStepperStorage",
+      "description": "",
+      "default": "'local'"
+    },
+    {
+      "name": "WarStepper.summary",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.summary",
+      "category": "slot",
+      "type": "",
+      "description": "Extra content below the headers."
+    },
+    {
+      "name": "WarStepper.suppress",
+      "category": "property",
+      "type": "string[] | undefined",
+      "description": "Problem types that are never reported."
+    },
+    {
+      "name": "WarStepper.swipe",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.syncTabs",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.templateErrorBoundary",
+      "category": "property",
+      "type": "boolean",
+      "description": "Isolate a failing template and render the built-in slot fallback.",
+      "default": "true"
+    },
+    {
+      "name": "WarStepper.titleSync",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.transition",
+      "category": "property",
+      "type": "\"none\" | \"fade\" | \"slide\" | \"collapse\"",
+      "description": "",
+      "default": "'none'"
+    },
+    {
+      "name": "WarStepper.ttl",
+      "category": "property",
+      "type": "number",
+      "description": "",
+      "default": "0"
+    },
+    {
+      "name": "WarStepper.unstyled",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.updateStep",
+      "category": "method",
+      "type": "(id: string, patch: Partial<WarStepperStep>) => void",
+      "description": "Changes fields of one step, for example `{ loading: true }`."
+    },
+    {
+      "name": "WarStepper.urlParam",
+      "category": "property",
+      "type": "string",
+      "description": "",
+      "default": "'step'"
+    },
+    {
+      "name": "WarStepper.urlSync",
+      "category": "property",
+      "type": "\"\" | \"none\" | \"query\" | \"hash\" | \"path\"",
+      "description": "",
+      "default": "''"
+    },
+    {
+      "name": "WarStepper.validate",
+      "category": "method",
+      "type": "(target?: number | string) => Promise<WarStepperResult>",
+      "description": "Validates one step and records the result."
+    },
+    {
+      "name": "WarStepper.validateAll",
+      "category": "method",
+      "type": "() => Promise<string[]>",
+      "description": "Validates every step; returns the ids that failed."
+    },
+    {
+      "name": "WarStepper.validateOn",
+      "category": "property",
+      "type": "\"leave\" | \"change\" | \"submit\"",
+      "description": "",
+      "default": "'leave'"
+    },
+    {
+      "name": "WarStepper.validationMode",
+      "category": "property",
+      "type": "\"none\" | \"block\" | \"warn\"",
+      "description": "",
+      "default": "'block'"
+    },
+    {
+      "name": "WarStepper.validators",
+      "category": "property",
+      "type": "Record<string, WarStepperValidator> | null",
+      "description": "",
+      "default": "null"
+    },
+    {
+      "name": "WarStepper.values",
+      "category": "property",
+      "type": "Record<string, unknown>",
+      "description": "Data of every step, keyed by step id."
+    },
+    {
+      "name": "WarStepper.variant",
+      "category": "property",
+      "type": "WarStepperVariant",
+      "description": "",
+      "default": "'default'"
+    },
+    {
+      "name": "WarStepper.version",
+      "category": "property",
+      "type": "number",
+      "description": "",
+      "default": "1"
+    },
+    {
+      "name": "WarStepper.verticalBelow",
+      "category": "property",
+      "type": "number",
+      "description": "",
+      "default": "0"
+    },
+    {
+      "name": "WarStepper.virtualize",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepper.war-before-step-change",
+      "category": "fires",
+      "type": "",
+      "description": "Cancelable."
+    },
+    {
+      "name": "WarStepper.war-complete",
+      "category": "fires",
+      "type": "",
+      "description": "The last step was finished."
+    },
+    {
+      "name": "WarStepper.war-save",
+      "category": "fires",
+      "type": "",
+      "description": "The state was stored."
+    },
+    {
+      "name": "WarStepper.war-skip",
+      "category": "fires",
+      "type": "",
+      "description": "An optional step was skipped."
+    },
+    {
+      "name": "WarStepper.war-status-change",
+      "category": "fires",
+      "type": "",
+      "description": "The status of a step changed."
+    },
+    {
+      "name": "WarStepper.war-step-change",
+      "category": "fires",
+      "type": "",
+      "description": "Another step is active."
+    },
+    {
+      "name": "WarStepper.war-transition-end",
+      "category": "fires",
+      "type": "",
+      "description": "A panel transition finished."
+    },
+    {
+      "name": "WarStepper.war-transition-start",
+      "category": "fires",
+      "type": "",
+      "description": "A panel transition began."
+    },
+    {
+      "name": "WarStepper.war-validate",
+      "category": "fires",
+      "type": "",
+      "description": "A step was validated."
+    },
+    {
+      "name": "WarStepper.warningLevel",
+      "category": "property",
+      "type": "\"error\" | \"warn\" | \"silent\" | \"throw\"",
+      "description": "What `debug` does with each problem: `warn` (default), `error`, `throw` or `silent`.",
+      "default": "'warn'"
+    },
+    {
+      "name": "WarStepper.warnUnsaved",
+      "category": "property",
+      "type": "boolean",
+      "description": "",
+      "default": "false"
+    },
+    {
+      "name": "WarStepperCause",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.active",
+      "category": "property",
+      "type": "boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.back",
+      "category": "property",
+      "type": "() => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.count",
+      "category": "property",
+      "type": "number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.goTo",
+      "category": "property",
+      "type": "(target: number | string) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.index",
+      "category": "property",
+      "type": "number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.next",
+      "category": "property",
+      "type": "() => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.status",
+      "category": "property",
+      "type": "WarStepperStatus",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.step",
+      "category": "property",
+      "type": "WarStepperStep",
+      "description": ""
+    },
+    {
+      "name": "WarStepperContext.values",
+      "category": "property",
+      "type": "Record<string, unknown>",
+      "description": "Data of every step, keyed by step id."
+    },
+    {
+      "name": "WarStepperGuard",
+      "category": "export",
+      "type": "any",
+      "description": "`false` stays; a string goes to that step instead."
+    },
+    {
+      "name": "WarStepperHarness",
+      "category": "export",
+      "type": "typeof WarStepperHarness",
+      "description": "High-level queries and actions, so tests read like user intent."
+    },
+    {
+      "name": "WarStepperHarness.back",
+      "category": "method",
+      "type": "() => Promise<boolean>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHarness.getActiveIndex",
+      "category": "method",
+      "type": "() => number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHarness.getStep",
+      "category": "method",
+      "type": "(id: string) => WarStepperStepHandle",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHarness.getSteps",
+      "category": "method",
+      "type": "() => WarStepperStepHandle[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHarness.isValidating",
+      "category": "method",
+      "type": "() => boolean",
+      "description": "True while an asynchronous validator or guard runs."
+    },
+    {
+      "name": "WarStepperHarness.next",
+      "category": "method",
+      "type": "() => Promise<boolean>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHarness.selectStep",
+      "category": "method",
+      "type": "(id: string) => Promise<boolean>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHarness.waitForStep",
+      "category": "method",
+      "type": "(id: string, timeoutMs?: number) => Promise<void>",
+      "description": "Resolves once the stepper shows `id`, or throws after `timeoutMs`."
+    },
+    {
+      "name": "WarStepperHeadless",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.back",
+      "category": "method",
+      "type": "() => boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.complete",
+      "category": "method",
+      "type": "(id: string, done?: boolean) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.completed",
+      "category": "property",
+      "type": "ReadonlySet<string>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.errors",
+      "category": "property",
+      "type": "Readonly<Record<string, string>>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.getPanelProps",
+      "category": "method",
+      "type": "(id: string) => Record<string, string | boolean>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.getStepProps",
+      "category": "method",
+      "type": "(id: string) => Record<string, string | boolean | number>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.goTo",
+      "category": "method",
+      "type": "(target: number | string) => Promise<boolean>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.index",
+      "category": "property",
+      "type": "number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.next",
+      "category": "method",
+      "type": "() => Promise<boolean>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.setError",
+      "category": "method",
+      "type": "(id: string, message: string | null) => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadless.subscribe",
+      "category": "method",
+      "type": "(listener: () => void) => () => void",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadlessOptions",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadlessOptions.guards",
+      "category": "property",
+      "type": "Record<string, () => boolean | Promise<boolean>> | undefined",
+      "description": "A step can only be left while its guard returns true."
+    },
+    {
+      "name": "WarStepperHeadlessOptions.initialIndex",
+      "category": "property",
+      "type": "number | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadlessOptions.linear",
+      "category": "property",
+      "type": "boolean | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadlessOptions.onChange",
+      "category": "property",
+      "type": "((index: number) => void) | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperHeadlessOptions.steps",
+      "category": "property",
+      "type": "readonly WarStepperStep[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperIssue",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperIssue.field",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperIssue.message",
+      "category": "property",
+      "type": "string",
+      "description": ""
+    },
+    {
+      "name": "warStepperLocators",
+      "category": "export",
+      "type": "(options?: { strategy?: \"role\" | \"testid\"; testIdPrefix?: string; }) => WarStepperLocators",
+      "description": "CSS selectors for the parts of a stepper. `role` names the query a\nrole-based runner would use; `testid` uses `data-testid` with a prefix."
+    },
+    {
+      "name": "WarStepperLocators",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperLocators.activeStep",
+      "category": "method",
+      "type": "() => string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperLocators.backButton",
+      "category": "method",
+      "type": "() => string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperLocators.errorFor",
+      "category": "method",
+      "type": "(id: string) => string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperLocators.nextButton",
+      "category": "method",
+      "type": "() => string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperLocators.step",
+      "category": "method",
+      "type": "(id: string) => string",
+      "description": ""
+    },
+    {
+      "name": "warStepperMarker",
+      "category": "export",
+      "type": "(value: number, scheme: \"decimal\" | \"alpha\" | \"roman\" | \"cjk\" | \"none\", format: (value: number) => string) => string",
+      "description": "The marker text of a step number in a numbering scheme."
+    },
+    {
+      "name": "WarStepperProblem",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperProblem.message",
+      "category": "property",
+      "type": "string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperProblem.type",
+      "category": "property",
+      "type": "\"duplicate-id\" | \"missing-label\" | \"missing-name\" | \"empty\"",
+      "description": ""
+    },
+    {
+      "name": "warStepperResult",
+      "category": "export",
+      "type": "(value: WarStepperValidation, fallback: string) => WarStepperResult",
+      "description": "One shape for every kind of validator answer."
+    },
+    {
+      "name": "WarStepperResult",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperResult.errors",
+      "category": "property",
+      "type": "WarStepperIssue[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperResult.ok",
+      "category": "property",
+      "type": "boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperResult.warnings",
+      "category": "property",
+      "type": "WarStepperIssue[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperRouter",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperRouter.read",
+      "category": "method",
+      "type": "() => string | null",
+      "description": ""
+    },
+    {
+      "name": "WarStepperRouter.subscribe",
+      "category": "method",
+      "type": "((listener: () => void) => () => void) | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperRouter.write",
+      "category": "method",
+      "type": "(slug: string, mode: \"push\" | \"replace\") => void",
+      "description": ""
+    },
+    {
+      "name": "warStepperRowsAdapter",
+      "category": "export",
+      "type": "(rows: unknown) => WarStepperStep[]",
+      "description": "Turns data rows with any of the common key names into steps."
+    },
+    {
+      "name": "warStepperSchemaAdapter",
+      "category": "export",
+      "type": "(schema: { safeParse(value: unknown): { success: boolean; error?: { issues: { path: PropertyKey[]; message: string; }[]; }; }; }) => WarStepperValidator",
+      "description": "A validator from any schema with a Zod-like `safeParse`."
+    },
+    {
+      "name": "WarStepperSnapshot",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperSnapshot.active",
+      "category": "property",
+      "type": "string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperSnapshot.at",
+      "category": "property",
+      "type": "number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperSnapshot.completed",
+      "category": "property",
+      "type": "string[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperSnapshot.skipped",
+      "category": "property",
+      "type": "string[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperSnapshot.values",
+      "category": "property",
+      "type": "Record<string, unknown>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperSnapshot.version",
+      "category": "property",
+      "type": "number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperSnapshot.visited",
+      "category": "property",
+      "type": "string[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.active",
+      "category": "property",
+      "type": "number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.completed",
+      "category": "property",
+      "type": "string[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.count",
+      "category": "property",
+      "type": "number",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.finished",
+      "category": "property",
+      "type": "boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.id",
+      "category": "property",
+      "type": "string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.pending",
+      "category": "property",
+      "type": "boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.skipped",
+      "category": "property",
+      "type": "string[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.statuses",
+      "category": "property",
+      "type": "WarStepperStatus[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperState.visited",
+      "category": "property",
+      "type": "string[]",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStatus",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStatusDef",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStatusDef.color",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStatusDef.icon",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStatusDef.label",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.badge",
+      "category": "property",
+      "type": "string | number | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.beforeEnter",
+      "category": "property",
+      "type": "WarStepperGuard | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.beforeLeave",
+      "category": "property",
+      "type": "WarStepperGuard | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.className",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.completed",
+      "category": "property",
+      "type": "boolean | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.content",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.data",
+      "category": "property",
+      "type": "unknown",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.description",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.disabled",
+      "category": "property",
+      "type": "boolean | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.error",
+      "category": "property",
+      "type": "string | boolean | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.hidden",
+      "category": "property",
+      "type": "boolean | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.icon",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.id",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.label",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.loading",
+      "category": "property",
+      "type": "boolean | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.optional",
+      "category": "property",
+      "type": "boolean | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.progress",
+      "category": "property",
+      "type": "number | undefined",
+      "description": "0 to 100, drawn as a ring and on the next connector."
+    },
+    {
+      "name": "WarStepperStep.render",
+      "category": "property",
+      "type": "WarStepperTemplate | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.slug",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.status",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.style",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.sublabel",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.template",
+      "category": "property",
+      "type": "WarStepperTemplate | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.tooltip",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.validate",
+      "category": "property",
+      "type": "WarStepperValidator | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.warning",
+      "category": "property",
+      "type": "string | undefined",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStep.when",
+      "category": "property",
+      "type": "((values: Record<string, unknown>) => boolean) | undefined",
+      "description": "The step exists only while this returns true."
+    },
+    {
+      "name": "WarStepperStepHandle",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.getErrorText",
+      "category": "method",
+      "type": "() => string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.hasError",
+      "category": "method",
+      "type": "() => boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.id",
+      "category": "property",
+      "type": "string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.isCompleted",
+      "category": "method",
+      "type": "() => boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.isDisabled",
+      "category": "method",
+      "type": "() => boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.isValidating",
+      "category": "method",
+      "type": "() => boolean",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.label",
+      "category": "property",
+      "type": "string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStepHandle.status",
+      "category": "property",
+      "type": "string",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStorage",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStorage.get",
+      "category": "method",
+      "type": "(key: string) => string | null | Promise<string | null>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStorage.remove",
+      "category": "method",
+      "type": "(key: string) => void | Promise<void>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperStorage.set",
+      "category": "method",
+      "type": "(key: string, value: string) => void | Promise<void>",
+      "description": ""
+    },
+    {
+      "name": "WarStepperTemplate",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "warStepperUrlRouter",
+      "category": "export",
+      "type": "(view: Window, mode: \"query\" | \"hash\" | \"path\", param: string) => WarStepperRouter",
+      "description": "Reads and writes the step in the query, the hash or the last path segment."
+    },
+    {
+      "name": "WarStepperValidation",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperValidator",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    },
+    {
+      "name": "WarStepperVariant",
+      "category": "export",
+      "type": "any",
+      "description": ""
+    }
+  ]
+}

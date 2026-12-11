@@ -1,4 +1,4 @@
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { html, isServer, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
@@ -104,6 +104,18 @@ export class WarStepper extends WarKitElement {
 
   static override properties = {
     ...WarKitElement.properties,
+    initialIndex: { type: Number, attribute: 'initial-index' },
+    initialActiveStep: { type: Number, attribute: 'initial-active-step' },
+    idPrefix: { attribute: 'id-prefix' },
+    animateOnMount: { type: Boolean, attribute: 'animate-on-mount' },
+    lazy: { type: Boolean },
+    hydration: {},
+    hydrateOn: { attribute: 'hydrate-on' },
+    onHydrated: { attribute: false },
+    persistence: { attribute: false },
+    noJsFallback: { type: Boolean, attribute: 'no-js-fallback' },
+    devWarnings: { type: Boolean, attribute: 'dev-warnings' },
+    templateErrorBoundary: { type: Boolean, attribute: 'template-error-boundary' },
     steps: { type: Array },
     activeStep: { type: Number, attribute: 'active-step', reflect: true },
     defaultStep: { attribute: 'default-step' },
@@ -166,6 +178,37 @@ export class WarStepper extends WarKitElement {
     suppress: { attribute: false },
   };
 
+  /** Initial server/client panel index; URL values take precedence. */
+  declare initialIndex: number;
+  /** Adapter spelling of initialIndex; null uses initialIndex. */
+  declare initialActiveStep: number | null;
+  /** Stable per-instance prefix shared by server and client. */
+  declare idPrefix: string;
+  /** Opt into a panel animation on the first paint. */
+  declare animateOnMount: boolean;
+  /** Render inactive panels as empty shells until visited. */
+  declare lazy: boolean;
+  /** Eager behaviour is the fallback; progressive defers inactive content. */
+  declare hydration: 'eager' | 'progressive';
+  /** Trigger used to attach inactive panel behaviour. */
+  declare hydrateOn: 'idle' | 'interaction' | 'visible';
+  /** Called once per region and once with region="stepper". */
+  declare onHydrated: ((detail: { region: string }) => void) | null;
+  /** Storage reconciliation always runs after the first client update. */
+  declare persistence: { restoreTiming?: 'afterHydration'; restorePlaceholder?: 'none' | 'skeleton' | 'prompt' } | null;
+  /** Add anchor links and readable sections for a static export. */
+  declare noJsFallback: boolean;
+  /** Emit template diagnostics only in Lit development builds. */
+  declare devWarnings: boolean;
+  /** Isolate a failing template and render the built-in slot fallback. */
+  declare templateErrorBoundary: boolean;
+  /** True once client behaviour has attached. Never true during SSR. */
+  get hydrated(): boolean { return this.ready; }
+  private readonly hydratedRegions = new Set<string>();
+  private hydrationDone = false;
+  private interactionVersion = 0;
+  private restoring = false;
+  private readonly failedTemplates = new Set<WarStepperTemplate>();
   declare steps: WarStepperStep[];
   declare activeStep: number;
   declare defaultStep: string;
@@ -208,7 +251,7 @@ export class WarStepper extends WarKitElement {
   declare actionsTemplate: WarStepperTemplate | null;
   declare stateClasses: Record<string, string> | null;
   declare summary: boolean;
-  declare urlSync: '' | 'query' | 'hash' | 'path';
+  declare urlSync: '' | 'none' | 'query' | 'hash' | 'path';
   /** The request URL during server rendering: the first render already shows the step it names. */
   declare serverUrl: string;
   private serverApplied = false;
@@ -258,6 +301,18 @@ export class WarStepper extends WarKitElement {
 
   constructor() {
     super();
+    this.initialIndex = 0;
+    this.initialActiveStep = null;
+    this.idPrefix = 'war-stepper';
+    this.animateOnMount = false;
+    this.lazy = false;
+    this.hydration = 'eager';
+    this.hydrateOn = 'idle';
+    this.onHydrated = null;
+    this.persistence = null;
+    this.noJsFallback = false;
+    this.devWarnings = false;
+    this.templateErrorBoundary = true;
     this.steps = [];
     this.activeStep = 0;
     this.defaultStep = '';
@@ -560,6 +615,7 @@ export class WarStepper extends WarKitElement {
     force = false,
     adjacent = false,
   ): Promise<boolean> {
+    if (!isServer) this.interactionVersion++;
     const to = this.indexOf(target);
     const next = this.items[to];
     if (!next) {
@@ -630,6 +686,7 @@ export class WarStepper extends WarKitElement {
     this.moving = forward ? 'forward' : 'back';
     this.applied = next.id;
     this.activeStep = to;
+    this.hydrateRegion(next.id);
     this.arrive(next, detail, cause);
     return true;
   }
@@ -678,6 +735,7 @@ export class WarStepper extends WarKitElement {
   }
 
   private get reducedMotion(): boolean {
+    if (isServer) return false;
     if (this.motion === 'reduce') return true;
     if (this.motion === 'full') return false;
     return Boolean(
@@ -737,6 +795,7 @@ export class WarStepper extends WarKitElement {
     this.applied = this.items[to]!.id;
     this.moving = 'forward';
     this.activeStep = to;
+    this.hydrateRegion(next.id);
     this.arrive(this.items[to]!, { to, step: this.items[to]!.id }, 'next');
     return Promise.resolve(true);
   }
@@ -868,6 +927,7 @@ export class WarStepper extends WarKitElement {
   }
 
   private onInput(event: Event): void {
+    this.interactionVersion++;
     const field = event.composedPath()[0] as HTMLInputElement;
     if (!field?.matches?.(FIELDS)) return;
     const id = this.current?.id;
@@ -960,7 +1020,7 @@ export class WarStepper extends WarKitElement {
   }
 
   private async persist(): Promise<void> {
-    if (!this.persistKey || !this.ready || this.offered) return;
+    if (!this.persistKey || !this.ready || this.offered || this.restoring) return;
     try {
       const snapshot = this.getSnapshot();
       await this.area?.set(this.persistKey, JSON.stringify(snapshot));
@@ -975,17 +1035,32 @@ export class WarStepper extends WarKitElement {
   }
 
   private async restoreSaved(): Promise<void> {
-    if (!this.persistKey) return;
+    if (!this.persistKey || isServer) return;
+    const interaction = this.interactionVersion;
+    this.restoring = true;
+    this.requestUpdate();
     try {
       const raw = await this.area?.get(this.persistKey);
-      if (!raw) return;
+      if (!raw || interaction !== this.interactionVersion || !this.isConnected) return;
       const snapshot = JSON.parse(raw) as WarStepperSnapshot;
-      if (this.resume === 'ask') {
+      if (this.resume === 'ask' || this.persistence?.restorePlaceholder === 'prompt') {
         this.offered = snapshot;
-        this.requestUpdate();
-      } else this.restore(snapshot);
+      } else {
+        const url = this.route?.read();
+        const urlIndex = url ? this.indexOf(url) : -1;
+        const restored = this.restore(snapshot);
+        if (urlIndex >= 0) this.activeStep = urlIndex;
+        if (restored) {
+          this.writeUrl('replace');
+          this.send('persist-restore', { active: this.current?.id });
+          this.speak(this.name(this.activeStep));
+        }
+      }
     } catch (error) {
       this.send('error', { code: 'storage', message: String(error) });
+    } finally {
+      this.restoring = false;
+      this.requestUpdate();
     }
   }
 
@@ -993,7 +1068,14 @@ export class WarStepper extends WarKitElement {
   answerResume(resume: boolean): void {
     const snapshot = this.offered;
     this.offered = null;
-    if (resume && snapshot) this.restore(snapshot);
+    if (resume && snapshot) {
+      const url = this.route?.read();
+      const urlIndex = url ? this.indexOf(url) : -1;
+      this.restore(snapshot);
+      if (urlIndex >= 0) this.activeStep = urlIndex;
+      this.writeUrl('replace');
+      this.send('persist-restore', { active: this.current?.id });
+    }
     else void this.clearSaved();
     this.requestUpdate();
   }
@@ -1003,7 +1085,7 @@ export class WarStepper extends WarKitElement {
   private get route(): WarStepperRouter | null {
     if (this.router) return this.router;
     const view = this.ownerDocument.defaultView;
-    return this.urlSync && view
+    return this.urlSync && this.urlSync !== 'none' && view
       ? urlRouter(view, this.urlSync, this.urlParam)
       : null;
   }
@@ -1013,11 +1095,30 @@ export class WarStepper extends WarKitElement {
     if (item) this.route?.write(item.slug ?? item.id, mode);
   }
 
+  /** Reconcile an adapter's client value after attaching server markup. */
+  reconcileHydration(clientActiveStep: number): void {
+    const index = Math.max(0, Math.min(this.items.length - 1, Math.trunc(clientActiveStep) || 0));
+    if (index === this.activeStep) return;
+    this.send('error', { code: 'HYDRATION_MISMATCH', server: this.activeStep, client: index });
+    this.activeStep = index;
+    this.hydrateRegion(this.items[index]?.id ?? '');
+    this.writeUrl('replace');
+  }
+
+  /** Reconcile with the current URL using normal navigation guards. */
+  fromUrl(): void { this.readUrl(); }
+
   private readUrl = (): void => {
     const slug = this.route?.read();
     if (!slug) return;
     const to = this.indexOf(slug);
-    if (to < 0 || to === this.activeStep) return;
+    if (to < 0) {
+      this.send('error', { code: 'RANGE', message: `Unknown URL step ${slug}` });
+      this.activeStep = 0;
+      this.writeUrl('replace');
+      return;
+    }
+    if (to === this.activeStep) return;
     if (!this.canGoTo(to)) {
       this.send('error', { code: 'locked-step', message: `${slug} is locked` });
       this.writeUrl('replace');
@@ -1060,11 +1161,13 @@ export class WarStepper extends WarKitElement {
   protected override willUpdate(changed: PropertyValues = new Map()): void {
     super.willUpdate();
     this.collect();
+    if (!this.hasUpdated && (this.initialActiveStep !== null || this.initialIndex !== 0))
+      this.activeStep = this.initialActiveStep ?? this.initialIndex;
     if (this.serverUrl && !this.serverApplied && this.items.length) {
       this.serverApplied = true;
       const slug = serverUrlRouter(
         this.serverUrl,
-        this.urlSync || 'path',
+        this.urlSync && this.urlSync !== 'none' ? this.urlSync : 'path',
         this.urlParam,
       ).read();
       const index = slug ? this.indexOf(slug) : -1;
@@ -1097,6 +1200,21 @@ export class WarStepper extends WarKitElement {
     super.updated(changed);
     if (!this.ready && this.items.length) {
       this.ready = true;
+      this.send('hydrated', {});
+      this.hydrateRegion(this.current!.id);
+      if (this.hydration === 'eager') this.hydrateAll();
+      else if (this.hydrateOn === 'idle') this.later('hydrate-idle', () => this.hydrateAll(), 1);
+      else if (this.hydrateOn === 'visible' && typeof IntersectionObserver !== 'undefined') {
+        const observer = new IntersectionObserver((entries) => {
+          for (const entry of entries) if (entry.isIntersecting) {
+            const id = (entry.target as HTMLElement).dataset.header;
+            if (id) this.hydrateRegion(id);
+            observer.unobserve(entry.target);
+          }
+        });
+        for (const header of this.renderRoot.querySelectorAll('[data-header]')) observer.observe(header);
+        this.disposables.add(() => observer.disconnect());
+      }
       void this.restoreSaved().then(() => {
         this.readUrl();
         // Gives the first history entry a step to come back to.
@@ -1130,6 +1248,47 @@ export class WarStepper extends WarKitElement {
       }
     }
   }
+
+  /** Attach a region once; used by idle, visibility and navigation triggers. */
+  hydrateRegion(id: string): void {
+    if (isServer || !this.ready || !this.items.some((item) => item.id === id) || this.hydratedRegions.has(id)) return;
+    this.hydratedRegions.add(id);
+    const detail = { region: id };
+    this.onHydrated?.(detail);
+    this.send('region-hydrated', detail);
+    if (this.hydratedRegions.size === this.items.length && !this.hydrationDone) {
+      this.hydrationDone = true;
+      this.onHydrated?.({ region: 'stepper' });
+      this.send('region-hydrated', { region: 'stepper' });
+    }
+    this.requestUpdate();
+  }
+
+  private hydrateAll(): void { for (const item of this.items) this.hydrateRegion(item.id); }
+
+  /** Whether a panel's optional client behaviour is attached. */
+  isRegionHydrated(id: string): boolean { return this.hydratedRegions.has(id); }
+
+  private domId(id: string, part: string): string {
+    return `${this.idPrefix}-${part}-${encodeURIComponent(id)}`;
+  }
+
+  private templateValue(template: WarStepperTemplate | null | undefined, index: number): Node | string | undefined {
+    if (!template || this.failedTemplates.has(template)) return undefined;
+    try { return template(this.context(index)); }
+    catch (error) {
+      if (!this.templateErrorBoundary) throw error;
+      this.failedTemplates.add(template);
+      // Lit's development marker is absent from its production distribution.
+      if (this.devWarnings && 'litIssuedWarnings' in globalThis)
+        console.warn('war-stepper template failed', error);
+      this.send('template-error', { index, message: String(error) });
+      return undefined;
+    }
+  }
+
+  /** Allow a corrected template to run again without remounting the stepper. */
+  resetTemplates(): void { this.failedTemplates.clear(); this.panels.clear(); this.requestUpdate(); }
 
   /** Mistakes in the steps, as data. */
   audit(): WarStepperProblem[] {
@@ -1308,7 +1467,8 @@ export class WarStepper extends WarKitElement {
     const item = this.items[index]!;
     const own =
       item.template ?? this.stateTemplates?.[status] ?? this.indicatorTemplate;
-    if (own) return own(this.context(index));
+    const custom = this.templateValue(own, index);
+    if (custom !== undefined) return custom;
     if (status === 'loading') return html`<span class="spinner"></span>`;
     const icons: Record<string, string> = {
       completed: '✓',
@@ -1336,13 +1496,15 @@ export class WarStepper extends WarKitElement {
     const tabs = this.pattern === 'tabs';
     const reachable = this.canGoTo(index) && this.headerClickable;
     const colour = this.statuses?.[status]?.color;
-    const context = this.context(index);
-    const custom = this.headerTemplate?.(context);
+    const custom = this.templateValue(this.headerTemplate, index);
     return html`<button
       type="button"
       class="header ${item.className ?? ''} ${this.stateClasses?.[status] ?? ''}"
       part="header"
       style=${item.style ?? nothing}
+      id=${this.domId(item.id, 'header')}
+      aria-controls=${this.domId(item.id, 'panel')}
+      data-war-a11y-test="header"
       data-header=${item.id}
       role=${tabs ? 'tab' : nothing}
       aria-selected=${tabs ? String(active) : nothing}
@@ -1376,7 +1538,7 @@ export class WarStepper extends WarKitElement {
           </span>
           <span class="texts" part="label">
             <span class="label">
-              ${this.labelTemplate?.(context) ?? this.isolate(this.name(index))}
+              ${this.templateValue(this.labelTemplate, index) ?? this.isolate(this.name(index))}
             </span>
             ${
               item.sublabel
@@ -1463,7 +1625,7 @@ export class WarStepper extends WarKitElement {
             ${
               index < count - 1
                 ? this.connectorTemplate
-                  ? this.connectorTemplate(this.context(index))
+                  ? this.templateValue(this.connectorTemplate, index) ?? html`<span class="connector" part="connector" aria-hidden="true"></span>`
                   : html`<span
                       class="connector"
                       part="connector"
@@ -1517,6 +1679,9 @@ export class WarStepper extends WarKitElement {
     return html`<div
       class="panel"
       part="panel"
+      id=${this.domId(item.id, 'panel')}
+      aria-labelledby=${this.domId(item.id, 'header')}
+      data-war-a11y-test="panel"
       data-panel=${item.id}
       role=${this.pattern === 'tabs' ? 'tabpanel' : 'group'}
       aria-label=${this.name(index)}
@@ -1525,7 +1690,7 @@ export class WarStepper extends WarKitElement {
       ?inert=${!active}
     >
       ${item.element ? html`<slot name="panel-${item.id}"></slot>` : nothing}
-      <div data-content=${item.id}></div>
+      <div data-content=${item.id}>${!item.render && !this.panelTemplate && (active || (this.ready && !this.lazy && this.panelMode === 'keep') || (this.ready && this.visitedIds.has(item.id) && this.panelMode !== 'unmount')) ? item.content : nothing}</div>
     </div>`;
   }
 
@@ -1538,8 +1703,10 @@ export class WarStepper extends WarKitElement {
       if (!host) continue;
       const active = index === this.activeStep && !this.done;
       const make = item.render ?? this.panelTemplate;
+      if (!make && !item.element) continue;
+      if (this.hydration === 'progressive' && !this.hydratedRegions.has(item.id)) continue;
       const visible =
-        this.panelMode === 'keep' ||
+        (!this.lazy && this.panelMode === 'keep') ||
         (this.panelMode === 'lazy' && this.visitedIds.has(item.id)) ||
         active;
       if (item.element) {
@@ -1562,7 +1729,7 @@ export class WarStepper extends WarKitElement {
       }
       let node = this.panels.get(item.id);
       if (!node) {
-        const made = make ? make(this.context(index)) : (item.content ?? '');
+        const made = this.templateValue(make, index) ?? item.content ?? '';
         node =
           typeof made === 'string'
             ? this.ownerDocument.createTextNode(made)
@@ -1618,8 +1785,10 @@ export class WarStepper extends WarKitElement {
   }
 
   private actionBar(): unknown {
-    if (this.actionsTemplate && this.current)
-      return this.actionsTemplate(this.context(this.activeStep));
+    if (this.actionsTemplate && this.current) {
+      const custom = this.templateValue(this.actionsTemplate, this.activeStep);
+      if (custom !== undefined) return custom;
+    }
     if (!this.actions) return nothing;
     const labels = this.actionLabels ?? {};
     const last = this.activeStep === this.items.length - 1;
@@ -1675,7 +1844,7 @@ export class WarStepper extends WarKitElement {
           data-labels=${this.labelPlacement}
           data-connector=${this.connector}
           data-size=${this.size}
-          data-transition=${this.reducedMotion ? 'none' : this.transition}
+          data-transition=${(!this.ready && !this.animateOnMount) || (this.ready && this.reducedMotion) ? 'none' : this.transition}
           data-direction=${this.moving}
           dir=${this.direction}
           ?data-inline=${inline}
@@ -1711,7 +1880,8 @@ export class WarStepper extends WarKitElement {
               : nothing
           }
           <slot name="summary"></slot>
-          <div class="panels">
+          <div class="panels" aria-busy=${this.restoring ? 'true' : 'false'}>
+            ${this.restoring && this.persistence?.restorePlaceholder === 'skeleton' ? html`<div class="restore-placeholder" role="status">${this.text('kitLoading')}</div>` : nothing}
             <div
               @pointerdown=${(e: PointerEvent) => this.onPointerDown(e)}
               @pointermove=${(e: PointerEvent) => this.onPointerMove(e)}
@@ -1725,7 +1895,8 @@ export class WarStepper extends WarKitElement {
             <slot name="actions">${this.actionBar()}</slot>
           </div>
         </div>`;
-    return this.kit(html`${body}${this.renderExtras()}`);
+    const fallback = this.noJsFallback ? html`<nav aria-label=${this.label || 'Steps'}>${this.items.map((item, index) => html`<a href="#${this.domId(item.id, 'static')}" aria-current=${index === this.activeStep ? 'step' : nothing}>${item.label}</a>`)}</nav>${this.items.map((item) => html`<section id=${this.domId(item.id, 'static')} tabindex="-1"><h2>${item.label}</h2>${item.content}</section>`)}` : nothing;
+    return this.kit(html`${body}${fallback}${this.renderExtras()}`);
   }
 }
 
