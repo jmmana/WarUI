@@ -2,6 +2,7 @@
 import type {
   WarCurrencyInputConversion,
   WarCurrencyInputDefinitions,
+  WarCurrencyInputHistory,
   WarCurrencyInputMoney,
   WarCurrencyInputNegative,
   WarCurrencyInputOutOfRange,
@@ -37,6 +38,10 @@ type NativeElement = HTMLElement & {
   maxIntegerDigits?: number | undefined;
   liveFormat?: boolean;
   scrub?: boolean;
+  asOf?: number | undefined;
+  historicalCurrencies?: WarCurrencyInputHistory | undefined;
+  calculator?: boolean;
+  calculatorHistory?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -228,6 +233,12 @@ export const WarCurrencyInput = defineComponent({
     maxIntegerDigits: { type: null as unknown as PropType<number | undefined> },
     liveFormat: { type: Boolean, default: undefined },
     scrub: { type: Boolean, default: undefined },
+    asOf: { type: null as unknown as PropType<number | undefined> },
+    historicalCurrencies: {
+      type: null as unknown as PropType<WarCurrencyInputHistory | undefined>,
+    },
+    calculator: { type: Boolean, default: undefined },
+    calculatorHistory: { type: Boolean, default: undefined },
     minorUnits: { type: null as unknown as PropType<number | null> },
     money: { type: null as unknown as PropType<WarCurrencyInputMoney | null> },
     format: {
@@ -459,6 +470,7 @@ export const WarCurrencyInput = defineComponent({
     valueAsNumber: Number,
   },
   emits: {
+    'calculator-result': (event: CustomEvent) => event instanceof CustomEvent,
     'currency-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -505,6 +517,12 @@ export const WarCurrencyInput = defineComponent({
           node.maxIntegerDigits = props.maxIntegerDigits;
         if (props.liveFormat !== undefined) node.liveFormat = props.liveFormat;
         if (props.scrub !== undefined) node.scrub = props.scrub;
+        if (props.asOf !== undefined) node.asOf = props.asOf;
+        if (props.historicalCurrencies !== undefined)
+          node.historicalCurrencies = props.historicalCurrencies;
+        if (props.calculator !== undefined) node.calculator = props.calculator;
+        if (props.calculatorHistory !== undefined)
+          node.calculatorHistory = props.calculatorHistory;
         if (props.minorUnits !== undefined) node.minorUnits = props.minorUnits;
         if (props.money !== undefined) node.money = props.money;
         if (props.format !== undefined) node.format = props.format;
@@ -701,6 +719,9 @@ export const WarCurrencyInput = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-calculator-result': (event: CustomEvent) => {
+            emit('calculator-result', event);
+          },
           'on:war-currency-change': (event: CustomEvent<unknown>) => {
             emit('currency-change', event);
           },
