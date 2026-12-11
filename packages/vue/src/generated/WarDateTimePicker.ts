@@ -1573,6 +1573,20 @@ export const WarDateTimePicker = defineComponent({
       }>,
     ) => event instanceof CustomEvent,
     'reset-request': (event: CustomEvent<void>) => event instanceof CustomEvent,
+    'visible-range-change': (
+      event: CustomEvent<{ start: string; end: string }>,
+    ) => event instanceof CustomEvent,
+    'view-change': (event: CustomEvent<{ view: string }>) =>
+      event instanceof CustomEvent,
+    'endpoint-change': (event: CustomEvent<{ endpoint: string }>) =>
+      event instanceof CustomEvent,
+    'range-change': (
+      event: CustomEvent<{
+        start: string;
+        end: string;
+        minutes: number | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
     'calendar-update': (
       event: CustomEvent<{ viewDate: string; view: string }>,
     ) => event instanceof CustomEvent,
@@ -2356,6 +2370,28 @@ export const WarDateTimePicker = defineComponent({
           },
           'on:war-reset-request': (event: CustomEvent<void>) => {
             emit('reset-request', event);
+          },
+          'on:war-visible-range-change': (
+            event: CustomEvent<{ start: string; end: string }>,
+          ) => {
+            emit('visible-range-change', event);
+          },
+          'on:war-view-change': (event: CustomEvent<{ view: string }>) => {
+            emit('view-change', event);
+          },
+          'on:war-endpoint-change': (
+            event: CustomEvent<{ endpoint: string }>,
+          ) => {
+            emit('endpoint-change', event);
+          },
+          'on:war-range-change': (
+            event: CustomEvent<{
+              start: string;
+              end: string;
+              minutes: number | undefined;
+            }>,
+          ) => {
+            emit('range-change', event);
           },
           'on:war-calendar-update': (
             event: CustomEvent<{ viewDate: string; view: string }>,

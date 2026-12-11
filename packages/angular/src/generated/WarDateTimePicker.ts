@@ -544,6 +544,10 @@ type NativeElement = HTMLElement & {
       (war-value-type-resolved)="handleonValueTypeResolved($event)"
       (war-external-update-conflict)="handleonExternalUpdateConflict($event)"
       (war-reset-request)="handleonResetRequest($event)"
+      (war-visible-range-change)="handleonVisibleRangeChange($event)"
+      (war-view-change)="handleonViewChange($event)"
+      (war-endpoint-change)="handleonEndpointChange($event)"
+      (war-range-change)="handleonRangeChange($event)"
       (war-calendar-update)="handleonCalendarUpdate($event)"
       (focusout)="onTouched()"
     >
@@ -1169,6 +1173,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
     }>
   >();
   readonly resetRequest = output<CustomEvent<void>>();
+  readonly visibleRangeChange =
+    output<CustomEvent<{ start: string; end: string }>>();
+  readonly viewChange = output<CustomEvent<{ view: string }>>();
+  readonly endpointChange = output<CustomEvent<{ endpoint: string }>>();
+  readonly rangeChange =
+    output<
+      CustomEvent<{ start: string; end: string; minutes: number | undefined }>
+    >();
   readonly calendarUpdate =
     output<CustomEvent<{ viewDate: string; view: string }>>();
 
@@ -2221,6 +2233,34 @@ export class WarDateTimePicker implements ControlValueAccessor {
     const customEvent = event as CustomEvent<void>;
 
     this.resetRequest.emit(customEvent);
+  }
+
+  protected handleonVisibleRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ start: string; end: string }>;
+
+    this.visibleRangeChange.emit(customEvent);
+  }
+
+  protected handleonViewChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ view: string }>;
+
+    this.viewChange.emit(customEvent);
+  }
+
+  protected handleonEndpointChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ endpoint: string }>;
+
+    this.endpointChange.emit(customEvent);
+  }
+
+  protected handleonRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      start: string;
+      end: string;
+      minutes: number | undefined;
+    }>;
+
+    this.rangeChange.emit(customEvent);
   }
 
   protected handleonCalendarUpdate(event: Event): void {

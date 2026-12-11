@@ -359,6 +359,10 @@ export type WarDateTimePickerZoneMessageKey = ZoneMessageKey;
  * @slot header - Content above the calendar header.
  * @slot navigation - Replaces the previous, title and next controls.
  * @slot footer - Content below the calendar.
+ * @fires {CustomEvent<{start: string, end: string}>} war-visible-range-change - The first and last visible day changed.
+ * @fires {CustomEvent<{view: string}>} war-view-change - The calendar switched between day, month, year and decade views.
+ * @fires {CustomEvent<{endpoint: string}>} war-endpoint-change - The range endpoint being edited changed.
+ * @fires {CustomEvent<{start: string, end: string, minutes: number | undefined}>} war-range-change - A date range was completed or cleared.
  * @fires {CustomEvent<{viewDate: string, view: string}>} war-calendar-update - The state of slotted header, navigation or footer content changed.
  */
 export class WarDateTimePicker extends WarElement {

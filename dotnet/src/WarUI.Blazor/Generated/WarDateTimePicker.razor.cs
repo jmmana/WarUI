@@ -13,6 +13,9 @@ public sealed record WarDateTimePickerMaxSelectionsReachedDetail([property: Json
 public sealed record WarDateTimePickerPlacementChangeDetail([property: JsonPropertyName("placement")] string Placement);
 public sealed record WarDateTimePickerSelectionModeChangeDetail([property: JsonPropertyName("selection")] string Selection, [property: JsonPropertyName("reason")] string Reason);
 public sealed record WarDateTimePickerValueTypeResolvedDetail([property: JsonPropertyName("type")] string Type);
+public sealed record WarDateTimePickerVisibleRangeChangeDetail([property: JsonPropertyName("start")] string Start, [property: JsonPropertyName("end")] string End);
+public sealed record WarDateTimePickerViewChangeDetail([property: JsonPropertyName("view")] string View);
+public sealed record WarDateTimePickerEndpointChangeDetail([property: JsonPropertyName("endpoint")] string Endpoint);
 public sealed record WarDateTimePickerCalendarUpdateDetail([property: JsonPropertyName("viewDate")] string ViewDate, [property: JsonPropertyName("view")] string View);
 
 public partial class WarDateTimePicker : IAsyncDisposable
@@ -434,6 +437,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<WarDateTimePickerValueTypeResolvedDetail> OnValueTypeResolved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExternalUpdateConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResetRequest { get; set; }
+    [Parameter] public EventCallback<WarDateTimePickerVisibleRangeChangeDetail> OnVisibleRangeChange { get; set; }
+    [Parameter] public EventCallback<WarDateTimePickerViewChangeDetail> OnViewChange { get; set; }
+    [Parameter] public EventCallback<WarDateTimePickerEndpointChangeDetail> OnEndpointChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeChange { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerCalendarUpdateDetail> OnCalendarUpdate { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? NavigationContent { get; set; }
@@ -665,6 +672,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-value-type-resolved"] = nameof(ReceiveOnValueTypeResolved),
                 ["war-external-update-conflict"] = nameof(ReceiveOnExternalUpdateConflict),
                 ["war-reset-request"] = nameof(ReceiveOnResetRequest),
+                ["war-visible-range-change"] = nameof(ReceiveOnVisibleRangeChange),
+                ["war-view-change"] = nameof(ReceiveOnViewChange),
+                ["war-endpoint-change"] = nameof(ReceiveOnEndpointChange),
+                ["war-range-change"] = nameof(ReceiveOnRangeChange),
                 ["war-calendar-update"] = nameof(ReceiveOnCalendarUpdate),
             });
         }
@@ -1144,6 +1155,30 @@ public partial class WarDateTimePicker : IAsyncDisposable
     public async Task ReceiveOnResetRequest(JsonElement detail)
     {
         await OnResetRequest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnVisibleRangeChange(WarDateTimePickerVisibleRangeChangeDetail detail)
+    {
+        await OnVisibleRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnViewChange(WarDateTimePickerViewChangeDetail detail)
+    {
+        await OnViewChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEndpointChange(WarDateTimePickerEndpointChangeDetail detail)
+    {
+        await OnEndpointChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeChange(JsonElement detail)
+    {
+        await OnRangeChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

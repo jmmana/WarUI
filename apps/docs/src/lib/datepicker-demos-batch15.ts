@@ -3,11 +3,18 @@ import {
   fiscal445Adapter,
   getRangeLength,
   registerCalendarAdapter,
+  frameworkEventName,
   startOfDay,
   unregisterCalendarAdapter,
+  useWarDateField,
   validateAdapter,
+  warDatePickerAccessor,
+  warDatePickerController,
 } from '@warlockcode/warui';
+import type { Harness } from './datetime-example.js';
 import type { Feature } from './datetime-feature.js';
+
+const metaLine = (h: Harness, m: unknown) => h.log(JSON.stringify(m));
 
 const iso = (wall: number) => new Date(wall).toISOString().slice(0, 10);
 
@@ -132,6 +139,91 @@ export const batch15Demos: Record<string, Feature> = {
       h.button('Implicit runtime zone', () => compare(false));
       h.button('Day of Auckland start', () => {
         h.log(iso(startOfDay(Date.UTC(2024, 2, 16), 'Pacific/Auckland').wall!));
+      });
+    },
+  },
+  'DATE-A20-F24': {
+    title: 'React adapter: controlled, uncontrolled and React Hook Form',
+    behaviour:
+      'warDatePickerController() returns the field and fieldState a React Hook Form Controller renders with. Picking, blurring and clearing update isTouched, isDirty and the error.',
+    props: { required: true, defaultValue: '2024-03-15' },
+    setup: (h) => {
+      const c = warDatePickerController(h.el);
+      c.binding.subscribe(() => metaLine(h, c.fieldState()));
+      h.button('field.onChange(2024-04-01)', () =>
+        c.field.onChange('2024-04-01'),
+      );
+      h.button('field.onBlur()', () => c.field.onBlur());
+      h.button('Clear (required error)', () => {
+        c.field.onChange(undefined);
+        h.log(`value ${String(c.field.value)}`);
+      });
+    },
+  },
+  'DATE-A20-F25': {
+    title: 'Angular adapter: ControlValueAccessor and validators',
+    behaviour:
+      'warDatePickerAccessor() implements writeValue, registerOnChange, registerOnTouched, setDisabledState and validate(), mapping required, min, max and badInput to Angular error keys.',
+    props: { required: true, defaultValue: '2024-03-15' },
+    setup: (h) => {
+      const a = warDatePickerAccessor(h.el);
+      a.registerOnChange((v) => h.log(`onChange ${String(v)}`));
+      a.registerOnTouched(() => h.log('onTouched'));
+      h.button('writeValue(2024-06-01)', () => {
+        a.writeValue('2024-06-01');
+        h.log(`validate ${JSON.stringify(a.validate())}`);
+      });
+      h.button('setDisabledState(true)', () => a.setDisabledState(true));
+      h.button('setDisabledState(false)', () => a.setDisabledState(false));
+      h.button('validate()', () =>
+        h.log(`validate ${JSON.stringify(a.validate())}`),
+      );
+    },
+  },
+  'DATE-A20-F26': {
+    title: 'Vue adapter: v-model and VeeValidate',
+    behaviour:
+      'useWarDateField() exposes value, meta (touched, dirty, valid), errorMessage, handleChange, handleBlur and resetField, shaped like VeeValidate useField.',
+    props: { required: true, defaultValue: '2024-03-15' },
+    setup: (h) => {
+      const f = useWarDateField(h.el);
+      f.binding.subscribe(() =>
+        metaLine(h, { ...f.meta, error: f.errorMessage }),
+      );
+      h.button('handleChange(2024-07-04)', () => f.handleChange('2024-07-04'));
+      h.button('handleBlur()', () => f.handleBlur());
+      h.button('resetField()', () => {
+        f.resetField();
+        metaLine(h, f.meta);
+      });
+    },
+  },
+  'DATE-A21-F26': {
+    title: 'Framework adapter event parity',
+    behaviour:
+      'Every picker event maps to one name per framework (onValueChange, on:war-value-change, valueChange). The scenario below picks a day and logs the same sequence under each framework tab name; contract tests verify the generated wrappers expose all of them.',
+    props: { defaultValue: '2024-03-15' },
+    setup: (h) => {
+      const frameworks = ['html', 'react', 'vue', 'angular'] as const;
+      const seen: string[] = [];
+      for (const name of ['war-value-change', 'war-view-change']) {
+        h.el.addEventListener(name, () => seen.push(name));
+      }
+      h.button('Run scenario', () => {
+        seen.length = 0;
+        h.el.value = '2024-03-20';
+        h.el.dispatchEvent(
+          new CustomEvent('war-view-change', { detail: { view: 'month' } }),
+        );
+        h.el.dispatchEvent(
+          new CustomEvent('war-value-change', {
+            detail: { value: '2024-03-20' },
+          }),
+        );
+        for (const f of frameworks)
+          h.log(
+            `${f}: ${seen.map((e) => frameworkEventName(e, f)).join(' -> ')}`,
+          );
       });
     },
   },

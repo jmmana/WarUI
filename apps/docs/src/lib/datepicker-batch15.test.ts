@@ -139,3 +139,36 @@ test('A13-F26 compares server and client renders', async () => {
   await t.button('Implicit runtime zone');
   expect(t.log()).toContain('MISMATCH');
 });
+
+test('A20-F24 React controller tracks touched and dirty', async () => {
+  const t = await open('DATE-A20-F24');
+  await t.button('field.onChange(2024-04-01)');
+  await t.button('field.onBlur()');
+  expect(t.log()).toContain('"isTouched":true');
+  expect(t.log()).toContain('"isDirty":true');
+});
+
+test('A20-F25 Angular accessor writes, disables and validates', async () => {
+  const t = await open('DATE-A20-F25');
+  await t.button('writeValue(2024-06-01)');
+  expect(t.log()).toContain('validate null');
+  await t.button('setDisabledState(true)');
+  expect(t.el.disabled).toBe(true);
+});
+
+test('A20-F26 Vue field reports meta and resets', async () => {
+  const t = await open('DATE-A20-F26');
+  await t.button('handleChange(2024-07-04)');
+  expect(t.log()).toContain('"dirty":true');
+  await t.button('resetField()');
+  expect(t.log()).toContain('"dirty":false');
+});
+
+test('A21-F26 logs one sequence under every framework name', async () => {
+  const t = await open('DATE-A21-F26');
+  await t.button('Run scenario');
+  const text = t.log()!;
+  expect(text).toContain('react: onViewChange -> onValueChange');
+  expect(text).toContain('vue: on:war-view-change -> on:war-value-change');
+  expect(text).toContain('angular: viewChange -> valueChange');
+});

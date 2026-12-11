@@ -19,7 +19,7 @@ async function create(
 
 const labels = (el: WarDateTimePicker): string[] =>
   [...el.shadowRoot!.querySelectorAll<HTMLElement>('[role=gridcell]')].map(
-    (c) => c.textContent!.trim(),
+    (c) => c.textContent.trim(),
   );
 
 afterEach(() => document.body.replaceChildren());

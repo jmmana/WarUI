@@ -929,6 +929,10 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onValueTypeResolved'
   | 'onExternalUpdateConflict'
   | 'onResetRequest'
+  | 'onVisibleRangeChange'
+  | 'onViewChange'
+  | 'onEndpointChange'
+  | 'onRangeChange'
   | 'onCalendarUpdate'
   | 'headerContent'
   | 'navigationContent'
@@ -1462,6 +1466,18 @@ export interface WarDateTimePickerProps extends Omit<
     }>,
   ) => void;
   onResetRequest?: (event: CustomEvent<void>) => void;
+  onVisibleRangeChange?: (
+    event: CustomEvent<{ start: string; end: string }>,
+  ) => void;
+  onViewChange?: (event: CustomEvent<{ view: string }>) => void;
+  onEndpointChange?: (event: CustomEvent<{ endpoint: string }>) => void;
+  onRangeChange?: (
+    event: CustomEvent<{
+      start: string;
+      end: string;
+      minutes: number | undefined;
+    }>,
+  ) => void;
   onCalendarUpdate?: (
     event: CustomEvent<{ viewDate: string; view: string }>,
   ) => void;
@@ -1886,6 +1902,10 @@ export const WarDateTimePicker = forwardRef<
     onValueTypeResolved,
     onExternalUpdateConflict,
     onResetRequest,
+    onVisibleRangeChange,
+    onViewChange,
+    onEndpointChange,
+    onRangeChange,
     onCalendarUpdate,
     headerContent,
     navigationContent,
@@ -2501,6 +2521,33 @@ export const WarDateTimePicker = forwardRef<
       onResetRequest?.(event as CustomEvent<void>);
     };
     node.addEventListener('war-reset-request', handleonResetRequest);
+    const handleonVisibleRangeChange = (event: Event) => {
+      onVisibleRangeChange?.(
+        event as CustomEvent<{ start: string; end: string }>,
+      );
+    };
+    node.addEventListener(
+      'war-visible-range-change',
+      handleonVisibleRangeChange,
+    );
+    const handleonViewChange = (event: Event) => {
+      onViewChange?.(event as CustomEvent<{ view: string }>);
+    };
+    node.addEventListener('war-view-change', handleonViewChange);
+    const handleonEndpointChange = (event: Event) => {
+      onEndpointChange?.(event as CustomEvent<{ endpoint: string }>);
+    };
+    node.addEventListener('war-endpoint-change', handleonEndpointChange);
+    const handleonRangeChange = (event: Event) => {
+      onRangeChange?.(
+        event as CustomEvent<{
+          start: string;
+          end: string;
+          minutes: number | undefined;
+        }>,
+      );
+    };
+    node.addEventListener('war-range-change', handleonRangeChange);
     const handleonCalendarUpdate = (event: Event) => {
       onCalendarUpdate?.(
         event as CustomEvent<{ viewDate: string; view: string }>,
@@ -2535,6 +2582,13 @@ export const WarDateTimePicker = forwardRef<
         handleonExternalUpdateConflict,
       );
       node.removeEventListener('war-reset-request', handleonResetRequest);
+      node.removeEventListener(
+        'war-visible-range-change',
+        handleonVisibleRangeChange,
+      );
+      node.removeEventListener('war-view-change', handleonViewChange);
+      node.removeEventListener('war-endpoint-change', handleonEndpointChange);
+      node.removeEventListener('war-range-change', handleonRangeChange);
       node.removeEventListener('war-calendar-update', handleonCalendarUpdate);
     };
   });
