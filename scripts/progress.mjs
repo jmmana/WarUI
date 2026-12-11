@@ -23,7 +23,7 @@ const rows = planned.map((p) => {
   totalPlanned += p.planned; totalDone += d;
   const pct = p.planned ? (d / p.planned) * 100 : 0;
   const epic = p.epic ? `[#${p.epic}](https://github.com/jmmana/warui/issues/${p.epic})` : '';
-  return `| ${p.component} | ${p.family} | ${epic} | ${p.planned} | ${d} | ${bar(pct)} ${pct.toFixed(1)}% |`;
+  return `| ${p.component} | ${p.family} | ${epic} | ${p.planned} | ${d} | ${bar(pct)}\u00A0${pct.toFixed(1)}% |`;
 });
 const overall = (totalDone / totalPlanned) * 100;
 const body = [

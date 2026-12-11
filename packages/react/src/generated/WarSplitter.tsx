@@ -36,12 +36,16 @@ type NativeElement = HTMLElement & {
   gripText?: string;
   presets?: WarSplitterPreset[];
   rearrange?: boolean;
+  dockable?: boolean;
+  floatable?: boolean;
   link?: string;
   breakpoints?: Record<string, WarSplitterBreakpoint> | null;
   stackBelow?: number;
   collapseBelow?: number;
   drawerBelow?: number;
   safeAreas?: boolean;
+  keyboardAvoidance?: boolean;
+  safeAreaOffset?: number;
   showSize?: boolean;
   label?: string;
   locale?: string;
@@ -106,12 +110,16 @@ export interface WarSplitterProps extends Omit<
   | 'gripText'
   | 'presets'
   | 'rearrange'
+  | 'dockable'
+  | 'floatable'
   | 'link'
   | 'breakpoints'
   | 'stackBelow'
   | 'collapseBelow'
   | 'drawerBelow'
   | 'safeAreas'
+  | 'keyboardAvoidance'
+  | 'safeAreaOffset'
   | 'showSize'
   | 'label'
   | 'locale'
@@ -161,6 +169,8 @@ export interface WarSplitterProps extends Omit<
   | 'onCollapse'
   | 'onClose'
   | 'onReorder'
+  | 'onDock'
+  | 'onFloat'
 > {
   panes?: WarSplitterPane[];
   orientation?: WarSplitterOrientation;
@@ -181,12 +191,16 @@ export interface WarSplitterProps extends Omit<
   gripText?: string;
   presets?: WarSplitterPreset[];
   rearrange?: boolean;
+  dockable?: boolean;
+  floatable?: boolean;
   link?: string;
   breakpoints?: Record<string, WarSplitterBreakpoint> | null;
   stackBelow?: number;
   collapseBelow?: number;
   drawerBelow?: number;
   safeAreas?: boolean;
+  keyboardAvoidance?: boolean;
+  safeAreaOffset?: number;
   showSize?: boolean;
   label?: string;
   locale?: string;
@@ -236,6 +250,8 @@ export interface WarSplitterProps extends Omit<
   onCollapse?: (event: CustomEvent<unknown>) => void;
   onClose?: (event: CustomEvent<unknown>) => void;
   onReorder?: (event: CustomEvent<unknown>) => void;
+  onDock?: (event: CustomEvent<unknown>) => void;
+  onFloat?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
@@ -260,12 +276,16 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
       gripText,
       presets,
       rearrange,
+      dockable,
+      floatable,
       link,
       breakpoints,
       stackBelow,
       collapseBelow,
       drawerBelow,
       safeAreas,
+      keyboardAvoidance,
+      safeAreaOffset,
       showSize,
       label,
       locale,
@@ -315,6 +335,8 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
       onCollapse,
       onClose,
       onReorder,
+      onDock,
+      onFloat,
       ...attributes
     },
     ref,
@@ -345,12 +367,17 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
       if (gripText !== undefined) node.gripText = gripText;
       if (presets !== undefined) node.presets = presets;
       if (rearrange !== undefined) node.rearrange = rearrange;
+      if (dockable !== undefined) node.dockable = dockable;
+      if (floatable !== undefined) node.floatable = floatable;
       if (link !== undefined) node.link = link;
       if (breakpoints !== undefined) node.breakpoints = breakpoints;
       if (stackBelow !== undefined) node.stackBelow = stackBelow;
       if (collapseBelow !== undefined) node.collapseBelow = collapseBelow;
       if (drawerBelow !== undefined) node.drawerBelow = drawerBelow;
       if (safeAreas !== undefined) node.safeAreas = safeAreas;
+      if (keyboardAvoidance !== undefined)
+        node.keyboardAvoidance = keyboardAvoidance;
+      if (safeAreaOffset !== undefined) node.safeAreaOffset = safeAreaOffset;
       if (showSize !== undefined) node.showSize = showSize;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
@@ -424,6 +451,14 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
         onReorder?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-reorder', handleonReorder);
+      const handleonDock = (event: Event) => {
+        onDock?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-dock', handleonDock);
+      const handleonFloat = (event: Event) => {
+        onFloat?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-float', handleonFloat);
       return () => {
         node.removeEventListener('war-resize-start', handleonResizeStart);
         node.removeEventListener('war-resize', handleonResize);
@@ -433,6 +468,8 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
         node.removeEventListener('war-collapse', handleonCollapse);
         node.removeEventListener('war-close', handleonClose);
         node.removeEventListener('war-reorder', handleonReorder);
+        node.removeEventListener('war-dock', handleonDock);
+        node.removeEventListener('war-float', handleonFloat);
       };
     });
 

@@ -5,8 +5,10 @@ import type {
   WarSelectAccessor,
   WarSelectActionItem,
   WarSelectActionName,
+  WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
+  WarSelectClassNames,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
@@ -23,11 +25,14 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPartStyles,
   WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectReactivityAdapter,
   WarSelectRecentStorage,
+  WarSelectRequestCache,
   WarSelectRule,
+  WarSelectSchema,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
@@ -81,6 +86,7 @@ type NativeElement = HTMLElement & {
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
+  editLastOnBackspace?: boolean;
   keepTagsOnBackspace?: boolean;
   confirmBackspace?: boolean;
   tagNavigation?: 'tab' | 'arrows';
@@ -139,7 +145,10 @@ type NativeElement = HTMLElement & {
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -256,6 +265,31 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
+  unstyled?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
+  restoreState?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
+  loadMoreThreshold?: number;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -269,6 +303,9 @@ type NativeElement = HTMLElement & {
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -299,6 +336,8 @@ type NativeElement = HTMLElement & {
   creatable?: boolean;
   freeText?: boolean;
   createOnBlur?: boolean;
+  createdBadge?: string;
+  createdGroup?: string;
   tokenSeparators?: string;
   canCreate?: ((text: string) => boolean) | undefined;
   createOption?: ((text: string) => unknown) | undefined;
@@ -328,9 +367,18 @@ type NativeElement = HTMLElement & {
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenClipped?: boolean;
   pendingTimeout?: number;
 };
 
@@ -366,6 +414,7 @@ export interface WarSelectProps extends Omit<
   | 'closedArrowBehavior'
   | 'enterBehavior'
   | 'closeOnSelect'
+  | 'editLastOnBackspace'
   | 'keepTagsOnBackspace'
   | 'confirmBackspace'
   | 'tagNavigation'
@@ -423,7 +472,10 @@ export interface WarSelectProps extends Omit<
   | 'pendingDismiss'
   | 'actionShortcuts'
   | 'disableShortcuts'
+  | 'keyBindings'
+  | 'platform'
   | 'actionItems'
+  | 'scanned'
   | 'source'
   | 'mapOrder'
   | 'mapValueMode'
@@ -530,6 +582,31 @@ export interface WarSelectProps extends Omit<
   | 'loader'
   | 'loading'
   | 'cacheResults'
+  | 'paged'
+  | 'restoreScroll'
+  | 'instrument'
+  | 'unstyled'
+  | 'partStyles'
+  | 'classNames'
+  | 'restoreState'
+  | 'asyncPolicy'
+  | 'asyncDebounce'
+  | 'asyncValidators'
+  | 'lazyTemplates'
+  | 'preserveScrollOnUpdate'
+  | 'memoizeOptions'
+  | 'measureItems'
+  | 'estimatedItemHeight'
+  | 'stickyGroupHeaders'
+  | 'filterIsMonotonic'
+  | 'incrementalFilter'
+  | 'normalizeSearch'
+  | 'indexSearch'
+  | 'loadMoreThreshold'
+  | 'requestCache'
+  | 'staleAfter'
+  | 'preload'
+  | 'preloadDelay'
   | 'loadRetries'
   | 'retryDelay'
   | 'loadTimeout'
@@ -543,6 +620,9 @@ export interface WarSelectProps extends Omit<
   | 'typeaheadTimeout'
   | 'filterDuringComposition'
   | 'validators'
+  | 'schema'
+  | 'dependsOn'
+  | 'createValidator'
   | 'validateOn'
   | 'messages'
   | 'variant'
@@ -570,6 +650,8 @@ export interface WarSelectProps extends Omit<
   | 'creatable'
   | 'freeText'
   | 'createOnBlur'
+  | 'createdBadge'
+  | 'createdGroup'
   | 'tokenSeparators'
   | 'canCreate'
   | 'createOption'
@@ -589,13 +671,23 @@ export interface WarSelectProps extends Omit<
   | 'renderEmpty'
   | 'sort'
   | 'collation'
+  | 'selectOn'
   | 'density'
   | 'mobileMode'
   | 'mobileBreakpoint'
+  | 'outsideIgnore'
+  | 'returnFocus'
+  | 'loadOnOpen'
+  | 'scrollBehavior'
+  | 'hideWhenClipped'
   | 'pendingTimeout'
   | 'onTreeToggle'
   | 'onTreeError'
   | 'onSelectionOrphaned'
+  | 'onItemMeasured'
+  | 'onViewportResize'
+  | 'onIndexBuilt'
+  | 'onOptionRender'
   | 'onOptionsChange'
   | 'onSourceChange'
   | 'onSourceError'
@@ -621,7 +713,11 @@ export interface WarSelectProps extends Omit<
   | 'onAction'
   | 'onTypeahead'
   | 'onFilter'
+  | 'onPlacementChange'
+  | 'onKeyAction'
+  | 'onPerf'
   | 'onLoadStart'
+  | 'onRequest'
   | 'onLoadMore'
   | 'onGroupToggle'
   | 'onOptionAction'
@@ -690,6 +786,7 @@ export interface WarSelectProps extends Omit<
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
+  editLastOnBackspace?: boolean;
   keepTagsOnBackspace?: boolean;
   confirmBackspace?: boolean;
   tagNavigation?: 'tab' | 'arrows';
@@ -748,7 +845,10 @@ export interface WarSelectProps extends Omit<
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -865,6 +965,31 @@ export interface WarSelectProps extends Omit<
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
+  unstyled?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
+  restoreState?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
+  loadMoreThreshold?: number;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -878,6 +1003,9 @@ export interface WarSelectProps extends Omit<
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -908,6 +1036,8 @@ export interface WarSelectProps extends Omit<
   creatable?: boolean;
   freeText?: boolean;
   createOnBlur?: boolean;
+  createdBadge?: string;
+  createdGroup?: string;
   tokenSeparators?: string;
   canCreate?: ((text: string) => boolean) | undefined;
   createOption?: ((text: string) => unknown) | undefined;
@@ -937,9 +1067,18 @@ export interface WarSelectProps extends Omit<
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenClipped?: boolean;
   pendingTimeout?: number;
   onTreeToggle?: (
     event: CustomEvent<{ value: unknown; expanded: boolean }>,
@@ -949,6 +1088,18 @@ export interface WarSelectProps extends Omit<
   ) => void;
   onSelectionOrphaned?: (
     event: CustomEvent<{ values: unknown[]; policy: string }>,
+  ) => void;
+  onItemMeasured?: (
+    event: CustomEvent<{ value: unknown; index: number; height: number }>,
+  ) => void;
+  onViewportResize?: (
+    event: CustomEvent<{ height: number; width: number }>,
+  ) => void;
+  onIndexBuilt?: (
+    event: CustomEvent<{ count: number; duration: number }>,
+  ) => void;
+  onOptionRender?: (
+    event: CustomEvent<{ key: unknown; count: number }>,
   ) => void;
   onOptionsChange?: (
     event: CustomEvent<{
@@ -998,7 +1149,33 @@ export interface WarSelectProps extends Omit<
   onAction?: (event: CustomEvent<{ id: string; query: string }>) => void;
   onTypeahead?: (event: CustomEvent<{ buffer: string }>) => void;
   onFilter?: (event: CustomEvent<{ query: string; count: number }>) => void;
+  onPlacementChange?: (
+    event: CustomEvent<{ placement: 'top' | 'bottom' }>,
+  ) => void;
+  onKeyAction?: (
+    event: CustomEvent<{
+      action: string;
+      key: string;
+      ctrlKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+      metaKey: boolean;
+    }>,
+  ) => void;
+  onPerf?: (
+    event: CustomEvent<{ phase: string; duration: number; count: number }>,
+  ) => void;
   onLoadStart?: (event: CustomEvent<{ query: string }>) => void;
+  onRequest?: (
+    event: CustomEvent<{
+      stage: string;
+      query: string;
+      duration: number;
+      attempt: number;
+      count?: number;
+      error?: unknown;
+    }>,
+  ) => void;
   onLoadMore?: (event: CustomEvent<{ page: number; count: number }>) => void;
   onGroupToggle?: (
     event: CustomEvent<{
@@ -1089,6 +1266,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       closedArrowBehavior,
       enterBehavior,
       closeOnSelect,
+      editLastOnBackspace,
       keepTagsOnBackspace,
       confirmBackspace,
       tagNavigation,
@@ -1146,7 +1324,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       pendingDismiss,
       actionShortcuts,
       disableShortcuts,
+      keyBindings,
+      platform,
       actionItems,
+      scanned,
       source,
       mapOrder,
       mapValueMode,
@@ -1253,6 +1434,31 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       loader,
       loading,
       cacheResults,
+      paged,
+      restoreScroll,
+      instrument,
+      unstyled,
+      partStyles,
+      classNames,
+      restoreState,
+      asyncPolicy,
+      asyncDebounce,
+      asyncValidators,
+      lazyTemplates,
+      preserveScrollOnUpdate,
+      memoizeOptions,
+      measureItems,
+      estimatedItemHeight,
+      stickyGroupHeaders,
+      filterIsMonotonic,
+      incrementalFilter,
+      normalizeSearch,
+      indexSearch,
+      loadMoreThreshold,
+      requestCache,
+      staleAfter,
+      preload,
+      preloadDelay,
       loadRetries,
       retryDelay,
       loadTimeout,
@@ -1266,6 +1472,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       typeaheadTimeout,
       filterDuringComposition,
       validators,
+      schema,
+      dependsOn,
+      createValidator,
       validateOn,
       messages,
       variant,
@@ -1293,6 +1502,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       creatable,
       freeText,
       createOnBlur,
+      createdBadge,
+      createdGroup,
       tokenSeparators,
       canCreate,
       createOption,
@@ -1312,13 +1523,23 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       renderEmpty,
       sort,
       collation,
+      selectOn,
       density,
       mobileMode,
       mobileBreakpoint,
+      outsideIgnore,
+      returnFocus,
+      loadOnOpen,
+      scrollBehavior,
+      hideWhenClipped,
       pendingTimeout,
       onTreeToggle,
       onTreeError,
       onSelectionOrphaned,
+      onItemMeasured,
+      onViewportResize,
+      onIndexBuilt,
+      onOptionRender,
       onOptionsChange,
       onSourceChange,
       onSourceError,
@@ -1344,7 +1565,11 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onAction,
       onTypeahead,
       onFilter,
+      onPlacementChange,
+      onKeyAction,
+      onPerf,
       onLoadStart,
+      onRequest,
       onLoadMore,
       onGroupToggle,
       onOptionAction,
@@ -1425,6 +1650,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.closedArrowBehavior = closedArrowBehavior;
       if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
       if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+      if (editLastOnBackspace !== undefined)
+        node.editLastOnBackspace = editLastOnBackspace;
       if (keepTagsOnBackspace !== undefined)
         node.keepTagsOnBackspace = keepTagsOnBackspace;
       if (confirmBackspace !== undefined)
@@ -1502,7 +1729,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (actionShortcuts !== undefined) node.actionShortcuts = actionShortcuts;
       if (disableShortcuts !== undefined)
         node.disableShortcuts = disableShortcuts;
+      if (keyBindings !== undefined) node.keyBindings = keyBindings;
+      if (platform !== undefined) node.platform = platform;
       if (actionItems !== undefined) node.actionItems = actionItems;
+      if (scanned !== undefined) node.scanned = scanned;
       if (source !== undefined) node.source = source;
       if (mapOrder !== undefined) node.mapOrder = mapOrder;
       if (mapValueMode !== undefined) node.mapValueMode = mapValueMode;
@@ -1631,6 +1861,37 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (loader !== undefined) node.loader = loader;
       if (loading !== undefined) node.loading = loading;
       if (cacheResults !== undefined) node.cacheResults = cacheResults;
+      if (paged !== undefined) node.paged = paged;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (instrument !== undefined) node.instrument = instrument;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (partStyles !== undefined) node.partStyles = partStyles;
+      if (classNames !== undefined) node.classNames = classNames;
+      if (restoreState !== undefined) node.restoreState = restoreState;
+      if (asyncPolicy !== undefined) node.asyncPolicy = asyncPolicy;
+      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+      if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
+      if (lazyTemplates !== undefined) node.lazyTemplates = lazyTemplates;
+      if (preserveScrollOnUpdate !== undefined)
+        node.preserveScrollOnUpdate = preserveScrollOnUpdate;
+      if (memoizeOptions !== undefined) node.memoizeOptions = memoizeOptions;
+      if (measureItems !== undefined) node.measureItems = measureItems;
+      if (estimatedItemHeight !== undefined)
+        node.estimatedItemHeight = estimatedItemHeight;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (filterIsMonotonic !== undefined)
+        node.filterIsMonotonic = filterIsMonotonic;
+      if (incrementalFilter !== undefined)
+        node.incrementalFilter = incrementalFilter;
+      if (normalizeSearch !== undefined) node.normalizeSearch = normalizeSearch;
+      if (indexSearch !== undefined) node.indexSearch = indexSearch;
+      if (loadMoreThreshold !== undefined)
+        node.loadMoreThreshold = loadMoreThreshold;
+      if (requestCache !== undefined) node.requestCache = requestCache;
+      if (staleAfter !== undefined) node.staleAfter = staleAfter;
+      if (preload !== undefined) node.preload = preload;
+      if (preloadDelay !== undefined) node.preloadDelay = preloadDelay;
       if (loadRetries !== undefined) node.loadRetries = loadRetries;
       if (retryDelay !== undefined) node.retryDelay = retryDelay;
       if (loadTimeout !== undefined) node.loadTimeout = loadTimeout;
@@ -1646,6 +1907,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (filterDuringComposition !== undefined)
         node.filterDuringComposition = filterDuringComposition;
       if (validators !== undefined) node.validators = validators;
+      if (schema !== undefined) node.schema = schema;
+      if (dependsOn !== undefined) node.dependsOn = dependsOn;
+      if (createValidator !== undefined) node.createValidator = createValidator;
       if (validateOn !== undefined) node.validateOn = validateOn;
       if (messages !== undefined) node.messages = messages;
       if (variant !== undefined) node.variant = variant;
@@ -1676,6 +1940,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (creatable !== undefined) node.creatable = creatable;
       if (freeText !== undefined) node.freeText = freeText;
       if (createOnBlur !== undefined) node.createOnBlur = createOnBlur;
+      if (createdBadge !== undefined) node.createdBadge = createdBadge;
+      if (createdGroup !== undefined) node.createdGroup = createdGroup;
       if (tokenSeparators !== undefined) node.tokenSeparators = tokenSeparators;
       if (canCreate !== undefined) node.canCreate = canCreate;
       if (createOption !== undefined) node.createOption = createOption;
@@ -1698,10 +1964,16 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (renderEmpty !== undefined) node.renderEmpty = renderEmpty;
       if (sort !== undefined) node.sort = sort;
       if (collation !== undefined) node.collation = collation;
+      if (selectOn !== undefined) node.selectOn = selectOn;
       if (density !== undefined) node.density = density;
       if (mobileMode !== undefined) node.mobileMode = mobileMode;
       if (mobileBreakpoint !== undefined)
         node.mobileBreakpoint = mobileBreakpoint;
+      if (outsideIgnore !== undefined) node.outsideIgnore = outsideIgnore;
+      if (returnFocus !== undefined) node.returnFocus = returnFocus;
+      if (loadOnOpen !== undefined) node.loadOnOpen = loadOnOpen;
+      if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
+      if (hideWhenClipped !== undefined) node.hideWhenClipped = hideWhenClipped;
       if (pendingTimeout !== undefined) node.pendingTimeout = pendingTimeout;
       const handleonTreeToggle = (event: Event) => {
         onTreeToggle?.(
@@ -1722,6 +1994,32 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         'war-selection-orphaned',
         handleonSelectionOrphaned,
       );
+      const handleonItemMeasured = (event: Event) => {
+        onItemMeasured?.(
+          event as CustomEvent<{
+            value: unknown;
+            index: number;
+            height: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-item-measured', handleonItemMeasured);
+      const handleonViewportResize = (event: Event) => {
+        onViewportResize?.(
+          event as CustomEvent<{ height: number; width: number }>,
+        );
+      };
+      node.addEventListener('war-viewport-resize', handleonViewportResize);
+      const handleonIndexBuilt = (event: Event) => {
+        onIndexBuilt?.(
+          event as CustomEvent<{ count: number; duration: number }>,
+        );
+      };
+      node.addEventListener('war-index-built', handleonIndexBuilt);
+      const handleonOptionRender = (event: Event) => {
+        onOptionRender?.(event as CustomEvent<{ key: unknown; count: number }>);
+      };
+      node.addEventListener('war-option-render', handleonOptionRender);
       const handleonOptionsChange = (event: Event) => {
         onOptionsChange?.(
           event as CustomEvent<{
@@ -1852,10 +2150,52 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         onFilter?.(event as CustomEvent<{ query: string; count: number }>);
       };
       node.addEventListener('war-filter', handleonFilter);
+      const handleonPlacementChange = (event: Event) => {
+        onPlacementChange?.(
+          event as CustomEvent<{ placement: 'top' | 'bottom' }>,
+        );
+      };
+      node.addEventListener('war-placement-change', handleonPlacementChange);
+      const handleonKeyAction = (event: Event) => {
+        onKeyAction?.(
+          event as CustomEvent<{
+            action: string;
+            key: string;
+            ctrlKey: boolean;
+            shiftKey: boolean;
+            altKey: boolean;
+            metaKey: boolean;
+          }>,
+        );
+      };
+      node.addEventListener('war-key-action', handleonKeyAction);
+      const handleonPerf = (event: Event) => {
+        onPerf?.(
+          event as CustomEvent<{
+            phase: string;
+            duration: number;
+            count: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-perf', handleonPerf);
       const handleonLoadStart = (event: Event) => {
         onLoadStart?.(event as CustomEvent<{ query: string }>);
       };
       node.addEventListener('war-load-start', handleonLoadStart);
+      const handleonRequest = (event: Event) => {
+        onRequest?.(
+          event as CustomEvent<{
+            stage: string;
+            query: string;
+            duration: number;
+            attempt: number;
+            count?: number;
+            error?: unknown;
+          }>,
+        );
+      };
+      node.addEventListener('war-request', handleonRequest);
       const handleonLoadMore = (event: Event) => {
         onLoadMore?.(event as CustomEvent<{ page: number; count: number }>);
       };
@@ -2028,6 +2368,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
           'war-selection-orphaned',
           handleonSelectionOrphaned,
         );
+        node.removeEventListener('war-item-measured', handleonItemMeasured);
+        node.removeEventListener('war-viewport-resize', handleonViewportResize);
+        node.removeEventListener('war-index-built', handleonIndexBuilt);
+        node.removeEventListener('war-option-render', handleonOptionRender);
         node.removeEventListener('war-options-change', handleonOptionsChange);
         node.removeEventListener('war-source-change', handleonSourceChange);
         node.removeEventListener('war-source-error', handleonSourceError);
@@ -2071,7 +2415,14 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.removeEventListener('war-action', handleonAction);
         node.removeEventListener('war-typeahead', handleonTypeahead);
         node.removeEventListener('war-filter', handleonFilter);
+        node.removeEventListener(
+          'war-placement-change',
+          handleonPlacementChange,
+        );
+        node.removeEventListener('war-key-action', handleonKeyAction);
+        node.removeEventListener('war-perf', handleonPerf);
         node.removeEventListener('war-load-start', handleonLoadStart);
+        node.removeEventListener('war-request', handleonRequest);
         node.removeEventListener('war-load-more', handleonLoadMore);
         node.removeEventListener('war-group-toggle', handleonGroupToggle);
         node.removeEventListener('war-option-action', handleonOptionAction);

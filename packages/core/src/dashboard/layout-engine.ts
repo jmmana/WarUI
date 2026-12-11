@@ -138,6 +138,16 @@ export interface LayoutApplyResult<T extends LayoutItem = LayoutItem> {
 
 export interface LayoutEngine<T extends LayoutItem = LayoutItem> {
   apply(operation: LayoutOperation<T>): LayoutApplyResult<T>;
+  /**
+   * Atomic transaction (F25). Operations run in order against a working copy.
+   * If one throws, the engine state is restored and the error is rethrown.
+   * Rejected move/resize operations do not abort the batch; their indexes are
+   * returned in `rejected`. Listeners fire once per setColumns, after commit.
+   */
+  batch(operations: readonly LayoutOperation<T>[]): {
+    layout: T[];
+    rejected: { index: number; rejected: ChangeRejected }[];
+  };
   getLayout(): T[];
   getColumns(): number;
   validate(layout: readonly LayoutItem[]): LayoutValidation;
@@ -195,6 +205,31 @@ export function createLayoutEngine<T extends LayoutItem = LayoutItem>(
         }
       }
       return { layout: snapshot() };
+    },
+    batch(operations) {
+      const savedLayout = layout;
+      const savedCfg = cfg;
+      const pending: ColumnsChange[] = [];
+      const hold = new Set(listeners);
+      listeners.clear();
+      const stop = this.on('columnsChange', (c) => pending.push(c));
+      const rejected: { index: number; rejected: ChangeRejected }[] = [];
+      try {
+        operations.forEach((op, index) => {
+          const r = this.apply(op);
+          if (r.rejected) rejected.push({ index, rejected: r.rejected });
+        });
+      } catch (error) {
+        layout = savedLayout;
+        cfg = savedCfg;
+        throw error;
+      } finally {
+        stop();
+        for (const l of hold) listeners.add(l);
+      }
+      for (const change of pending)
+        for (const listener of [...listeners]) listener(change);
+      return { layout: snapshot(), rejected };
     },
     getLayout: snapshot,
     getColumns: () => cfg.columns,

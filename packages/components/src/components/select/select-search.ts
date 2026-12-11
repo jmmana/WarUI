@@ -152,3 +152,35 @@ export function segments(
     parts.push({ text: label.slice(from), match: false });
   return parts;
 }
+
+/** Normalized text of one option, built once and reused for every query. */
+export type SearchIndex = Map<unknown, string>;
+
+/** Items whose precomputed key contains every token; the key is built on first use. */
+export function indexedFilter(
+  items: readonly Item[],
+  query: string,
+  settings: SearchSettings,
+  index: SearchIndex,
+  normalize?: (text: string) => string,
+): { found: Item[]; built: number } {
+  const clean = (text: string) =>
+    normalize ? normalize(text) : fold(text, settings).text;
+  let built = 0;
+  const wanted = clean(query).split(/\s+/).filter(Boolean);
+  const found = items.filter((item, order) => {
+    let key = index.get(item.key);
+    if (key === undefined) {
+      const texts = settings.fields.length
+        ? settings.fields.map((field) =>
+            str(read(item.option, field, order) ?? ''),
+          )
+        : [item.label];
+      key = clean(texts.join('\u0000'));
+      index.set(item.key, key);
+      built++;
+    }
+    return wanted.every((token) => key.includes(token));
+  });
+  return { found, built };
+}
