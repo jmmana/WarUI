@@ -32,6 +32,21 @@ type NativeElement = HTMLElement & {
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   beforeValueChange?:
@@ -136,6 +151,16 @@ export interface WarAutocompleteProps extends Omit<
   | 'noResultsText'
   | 'escapeBehavior'
   | 'blurBehavior'
+  | 'textAccessor'
+  | 'valueAccessor'
+  | 'itemToString'
+  | 'adapter'
+  | 'hooks'
+  | 'extraParams'
+  | 'cache'
+  | 'cacheKey'
+  | 'streamMode'
+  | 'staleWhileRevalidate'
   | 'defaultInputValue'
   | 'compareWith'
   | 'beforeValueChange'
@@ -230,6 +255,21 @@ export interface WarAutocompleteProps extends Omit<
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   beforeValueChange?:
@@ -346,6 +386,16 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       noResultsText,
       escapeBehavior,
       blurBehavior,
+      textAccessor,
+      valueAccessor,
+      itemToString,
+      adapter,
+      hooks,
+      extraParams,
+      cache,
+      cacheKey,
+      streamMode,
+      staleWhileRevalidate,
       defaultInputValue,
       compareWith,
       beforeValueChange,
@@ -451,6 +501,17 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (noResultsText !== undefined) node.noResultsText = noResultsText;
       if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
       if (blurBehavior !== undefined) node.blurBehavior = blurBehavior;
+      if (textAccessor !== undefined) node.textAccessor = textAccessor;
+      if (valueAccessor !== undefined) node.valueAccessor = valueAccessor;
+      if (itemToString !== undefined) node.itemToString = itemToString;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (hooks !== undefined) node.hooks = hooks;
+      if (extraParams !== undefined) node.extraParams = extraParams;
+      if (cache !== undefined) node.cache = cache;
+      if (cacheKey !== undefined) node.cacheKey = cacheKey;
+      if (streamMode !== undefined) node.streamMode = streamMode;
+      if (staleWhileRevalidate !== undefined)
+        node.staleWhileRevalidate = staleWhileRevalidate;
       if (defaultInputValue !== undefined)
         node.defaultInputValue = defaultInputValue;
       if (compareWith !== undefined) node.compareWith = compareWith;

@@ -41,6 +41,16 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public string? NoResultsText { get; set; }
     [Parameter] public string? EscapeBehavior { get; set; }
     [Parameter] public string? BlurBehavior { get; set; }
+    [Parameter] public JsonElement? TextAccessor { get; set; }
+    [Parameter] public JsonElement? ValueAccessor { get; set; }
+    [Parameter] public JsonElement? ItemToString { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public JsonElement? Hooks { get; set; }
+    [Parameter] public JsonElement? ExtraParams { get; set; }
+    [Parameter] public JsonElement? Cache { get; set; }
+    [Parameter] public JsonElement? CacheKey { get; set; }
+    [Parameter] public string? StreamMode { get; set; }
+    [Parameter] public bool? StaleWhileRevalidate { get; set; }
     [Parameter] public string? DefaultInputValue { get; set; }
     [Parameter] public JsonElement? CompareWith { get; set; }
     [Parameter] public JsonElement? BeforeValueChange { get; set; }
@@ -139,6 +149,8 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["no-results-text"] = NoResultsText,
         ["escape-behavior"] = EscapeBehavior,
         ["blur-behavior"] = BlurBehavior,
+        ["stream-mode"] = StreamMode,
+        ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
@@ -227,6 +239,16 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["noResultsText"] = NoResultsText,
             ["escapeBehavior"] = EscapeBehavior,
             ["blurBehavior"] = BlurBehavior,
+            ["textAccessor"] = TextAccessor,
+            ["valueAccessor"] = ValueAccessor,
+            ["itemToString"] = ItemToString,
+            ["adapter"] = Adapter,
+            ["hooks"] = Hooks,
+            ["extraParams"] = ExtraParams,
+            ["cache"] = Cache,
+            ["cacheKey"] = CacheKey,
+            ["streamMode"] = StreamMode,
+            ["staleWhileRevalidate"] = StaleWhileRevalidate,
             ["defaultInputValue"] = DefaultInputValue,
             ["compareWith"] = CompareWith,
             ["beforeValueChange"] = BeforeValueChange,

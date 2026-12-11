@@ -9,6 +9,11 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   ActiveTracker,
+  adapterDataSource,
+  withHooks,
+  type AdapterHooks,
+  type DataAdapter,
+  type LruCacheOptions,
   OptionModel,
   SearchEngine,
   AsyncSource,
@@ -144,6 +149,19 @@ export class WarAutocomplete extends WarElement {
     allowCustom: { type: Boolean, attribute: 'allow-custom', reflect: true },
     escapeBehavior: { attribute: 'escape-behavior' },
     blurBehavior: { attribute: 'blur-behavior' },
+    adapter: { attribute: false },
+    textAccessor: { attribute: false },
+    valueAccessor: { attribute: false },
+    itemToString: { attribute: false },
+    hooks: { attribute: false },
+    extraParams: { attribute: false },
+    cache: { attribute: false },
+    cacheKey: { attribute: false },
+    streamMode: { attribute: 'stream-mode' },
+    staleWhileRevalidate: {
+      type: Boolean,
+      attribute: 'stale-while-revalidate',
+    },
     inputValue: { attribute: 'input-value', noAccessor: true },
     defaultInputValue: { attribute: 'default-input-value' },
     compareWith: { attribute: false },
@@ -393,12 +411,38 @@ export class WarAutocomplete extends WarElement {
   declare escapeBehavior: 'close-only' | 'revert' | 'clear';
   declare blurBehavior: 'revert' | 'keep' | 'commit' | 'clear';
   /** Seeds the text box on mount without committing a value (wins over the text of `value`). */
+  /** Reads the option text with a function (`textField` also accepts nested paths such as `owner.name`). */
+  declare textAccessor: ((item: unknown, index: number) => unknown) | undefined;
+  declare valueAccessor:
+    ((item: unknown, index: number) => unknown) | undefined;
+  /** Text of any item (mixed primitives, objects); wins when the item has no text field. */
+  declare itemToString: ((item: unknown) => string) | undefined;
+  /** A data adapter (REST, OData, GraphQL or custom); used when there is no `dataSource`. */
+  declare adapter: DataAdapter<unknown> | undefined;
+  /** Request/response hooks wrapped around `adapter`. */
+  declare hooks: AdapterHooks<unknown> | undefined;
+  /** Extra request parameters sent by the adapter (and part of the cache key). */
+  declare extraParams: Readonly<Record<string, unknown>> | undefined;
+  /** Caches query results (`true` or LRU options with `ttlMs`, `maxEntries`). */
+  declare cache: boolean | LruCacheOptions | undefined;
+  declare cacheKey:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  /** For streaming sources: `append` keeps earlier batches, `replace` swaps them. */
+  declare streamMode: 'append' | 'replace' | undefined;
+  declare staleWhileRevalidate: boolean;
   declare defaultInputValue: string | undefined;
   /** `compareWith(option, value)` decides whether an option equals the committed value. */
-  declare compareWith: ((option: unknown, value: unknown) => boolean) | undefined;
+  declare compareWith:
+    ((option: unknown, value: unknown) => boolean) | undefined;
   /** Called before a user commit; `preventDefault()` or `false` vetoes (a promise may decide later). */
   declare beforeValueChange:
-    | ((change: import('@warlockcode/warui-core').BeforeValueChange<unknown>) => unknown)
+    | ((
+        change: import('@warlockcode/warui-core').BeforeValueChange<unknown>,
+      ) => unknown)
     | undefined;
   /** Parses typed free text into the committed value; `null` or a throw rejects it. */
   declare parseInput: ((text: string) => unknown) | undefined;
@@ -437,8 +481,7 @@ export class WarAutocomplete extends WarElement {
       ) => number)
     | undefined;
   /** Replaces the built-in matching: return true to keep the option for the typed text. */
-  declare filterFn:
-    WarAutocompleteFilterFn | undefined;
+  declare filterFn: WarAutocompleteFilterFn | undefined;
   declare normalizer:
     | import('@warlockcode/warui-core').Normalizer
     | readonly import('@warlockcode/warui-core').Normalizer[]
@@ -722,7 +765,8 @@ export class WarAutocomplete extends WarElement {
         : {}),
       onStateChange: (state: { dirty: boolean; touched: boolean }) =>
         this.emit('state-change', state),
-      onCleared: (detail: { hadValue: boolean }) => this.emit('cleared', detail),
+      onCleared: (detail: { hadValue: boolean }) =>
+        this.emit('cleared', detail),
       escapeBehavior: this.escapeBehavior,
       blurBehavior: this.blurBehavior,
       clearable: this.clearable,
@@ -759,7 +803,7 @@ export class WarAutocomplete extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.initialValue ??= this.value;
-    if (this.dataSource && !this.source) this.setupSource();
+    if (this.effectiveDataSource() && !this.source) this.setupSource();
   }
 
   override disconnectedCallback(): void {
@@ -769,9 +813,10 @@ export class WarAutocomplete extends WarElement {
 
   private setupSource(): void {
     this.teardownSource();
-    if (!this.dataSource) return;
+    const dataSource = this.effectiveDataSource();
+    if (!dataSource) return;
     const source = new AsyncSource<unknown>({
-      dataSource: this.dataSource,
+      dataSource,
       debounceMs: this.debounce,
       minLength: this.minLength,
       ...this.asyncOptions(),
@@ -801,6 +846,16 @@ export class WarAutocomplete extends WarElement {
         ? { adaptiveDebounce: this.adaptiveDebounce }
         : {}),
       ...(this.dedupeKey ? { dedupeKey: this.dedupeKey } : {}),
+      ...(this.cache ? { cache: this.cache } : {}),
+      ...(this.cacheKey ? { cacheKey: this.cacheKey } : {}),
+      ...(this.streamMode ? { streamMode: this.streamMode } : {}),
+      ...(this.staleWhileRevalidate ? { staleWhileRevalidate: true } : {}),
+      onBatchReceived: ({ count }) => {
+        this.emit('batch', { count });
+      },
+      onSourceComplete: () => {
+        this.emit('source-complete', {});
+      },
       onLoadingChange: (loading) => {
         this.emit('loading-change', { loading });
       },
@@ -814,6 +869,39 @@ export class WarAutocomplete extends WarElement {
         this.emit('request', { phase: 'error', query, ok: false });
       },
     };
+  }
+
+  /** `dataSource`, or the one built from `adapter` + `hooks` + `extraParams`. */
+  private effectiveDataSource():
+    NonNullable<WarAutocomplete['dataSource']> | undefined {
+    if (this.dataSource) return this.dataSource;
+    if (!this.adapter) return undefined;
+    const adapter = this.hooks
+      ? withHooks(this.adapter, this.hooks)
+      : this.adapter;
+    return adapterDataSource<unknown>(adapter, () => ({
+      ...(this.extraParams ? { extraParams: this.extraParams } : {}),
+    }));
+  }
+
+  /** Drops every cached query result. */
+  clearCache(): void {
+    this.source?.clearCache();
+  }
+
+  /** Drops the cache and refetches the current query. */
+  refresh(): void {
+    this.source?.refresh();
+  }
+
+  /** Streaming: a batch has arrived and the source has not finished. */
+  get partialLoading(): boolean {
+    return this.source?.partialLoading ?? false;
+  }
+
+  /** Cached results are shown while a refetch runs. */
+  get revalidating(): boolean {
+    return this.source?.revalidating ?? false;
   }
 
   private teardownSource(): void {
@@ -868,9 +956,15 @@ export class WarAutocomplete extends WarElement {
       changed.has('retryBaseMs') ||
       changed.has('pageSize') ||
       changed.has('adaptiveDebounce') ||
-      changed.has('dedupeKey')
+      changed.has('dedupeKey') ||
+      changed.has('adapter') ||
+      changed.has('hooks') ||
+      changed.has('cache') ||
+      changed.has('cacheKey') ||
+      changed.has('streamMode') ||
+      changed.has('staleWhileRevalidate')
     ) {
-      if (this.dataSource) this.setupSource();
+      if (this.effectiveDataSource()) this.setupSource();
       else this.teardownSource();
     }
     const asyncItems = this.source?.results;
@@ -881,6 +975,9 @@ export class WarAutocomplete extends WarElement {
       asyncChanged ||
       changed.has('options') ||
       changed.has('textField') ||
+      changed.has('textAccessor') ||
+      changed.has('valueAccessor') ||
+      changed.has('itemToString') ||
       changed.has('valueField') ||
       changed.has('descriptionField') ||
       changed.has('disabledField') ||
@@ -994,6 +1091,9 @@ export class WarAutocomplete extends WarElement {
   /** How raw items become options. */
   protected optionConfig(): import('@warlockcode/warui-core').OptionModelConfig<unknown> {
     return {
+      ...(this.textAccessor ? { textAccessor: this.textAccessor } : {}),
+      ...(this.valueAccessor ? { valueAccessor: this.valueAccessor } : {}),
+      ...(this.itemToString ? { itemToString: this.itemToString } : {}),
       ...(this.textField ? { textField: this.textField } : {}),
       ...(this.valueField ? { valueField: this.valueField } : {}),
       ...(this.descriptionField
@@ -1127,9 +1227,7 @@ export class WarAutocomplete extends WarElement {
       const fn = this.filterFn;
       const all = this.optionModel.options.filter((o) => fn(o, query));
       this.totalMatches = all.length;
-      return (this.maxResults ?? 0) > 0
-        ? all.slice(0, this.maxResults)
-        : all;
+      return (this.maxResults ?? 0) > 0 ? all.slice(0, this.maxResults) : all;
     }
     let hits = this.engine.search(query).hits;
     this.totalMatches = hits.length;

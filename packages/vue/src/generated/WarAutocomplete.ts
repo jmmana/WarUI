@@ -30,6 +30,21 @@ type NativeElement = HTMLElement & {
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   beforeValueChange?:
@@ -144,6 +159,48 @@ export const WarAutocomplete = defineComponent({
     blurBehavior: {
       type: null as unknown as PropType<'revert' | 'keep' | 'commit' | 'clear'>,
     },
+    textAccessor: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => unknown) | undefined
+      >,
+    },
+    valueAccessor: {
+      type: null as unknown as PropType<
+        ((item: unknown, index: number) => unknown) | undefined
+      >,
+    },
+    itemToString: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string) | undefined
+      >,
+    },
+    adapter: {
+      type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
+    },
+    hooks: {
+      type: null as unknown as PropType<AdapterHooks<unknown> | undefined>,
+    },
+    extraParams: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
+    cache: {
+      type: null as unknown as PropType<boolean | LruCacheOptions | undefined>,
+    },
+    cacheKey: {
+      type: null as unknown as PropType<
+        | ((
+            query: string,
+            context: import('@warlockcode/warui-core').FetchContext,
+          ) => string)
+        | undefined
+      >,
+    },
+    streamMode: {
+      type: null as unknown as PropType<'append' | 'replace' | undefined>,
+    },
+    staleWhileRevalidate: { type: Boolean, default: undefined },
     defaultInputValue: {
       type: null as unknown as PropType<string | undefined>,
     },
@@ -330,6 +387,21 @@ export const WarAutocomplete = defineComponent({
           node.escapeBehavior = props.escapeBehavior;
         if (props.blurBehavior !== undefined)
           node.blurBehavior = props.blurBehavior;
+        if (props.textAccessor !== undefined)
+          node.textAccessor = props.textAccessor;
+        if (props.valueAccessor !== undefined)
+          node.valueAccessor = props.valueAccessor;
+        if (props.itemToString !== undefined)
+          node.itemToString = props.itemToString;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.hooks !== undefined) node.hooks = props.hooks;
+        if (props.extraParams !== undefined)
+          node.extraParams = props.extraParams;
+        if (props.cache !== undefined) node.cache = props.cache;
+        if (props.cacheKey !== undefined) node.cacheKey = props.cacheKey;
+        if (props.streamMode !== undefined) node.streamMode = props.streamMode;
+        if (props.staleWhileRevalidate !== undefined)
+          node.staleWhileRevalidate = props.staleWhileRevalidate;
         if (props.defaultInputValue !== undefined)
           node.defaultInputValue = props.defaultInputValue;
         if (props.compareWith !== undefined)

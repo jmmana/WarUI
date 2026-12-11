@@ -29,8 +29,8 @@ type NativeElement = HTMLElement & {
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: ((item: unknown) => unknown) | undefined;
-  valueAccessor?: ((item: unknown) => unknown) | undefined;
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
@@ -149,6 +149,19 @@ type NativeElement = HTMLElement & {
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   beforeValueChange?:
     | ((
@@ -245,12 +258,12 @@ export const WarComboBox = defineComponent({
     },
     textAccessor: {
       type: null as unknown as PropType<
-        ((item: unknown) => unknown) | undefined
+        ((item: unknown, index: number) => unknown) | undefined
       >,
     },
     valueAccessor: {
       type: null as unknown as PropType<
-        ((item: unknown) => unknown) | undefined
+        ((item: unknown, index: number) => unknown) | undefined
       >,
     },
     disabledAccessor: {
@@ -483,6 +496,38 @@ export const WarComboBox = defineComponent({
     ignoreDiacritics: { type: Boolean, default: undefined },
     autoHighlight: { type: Boolean, default: undefined },
     noResultsText: String,
+    itemToString: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string) | undefined
+      >,
+    },
+    adapter: {
+      type: null as unknown as PropType<DataAdapter<unknown> | undefined>,
+    },
+    hooks: {
+      type: null as unknown as PropType<AdapterHooks<unknown> | undefined>,
+    },
+    extraParams: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
+    cache: {
+      type: null as unknown as PropType<boolean | LruCacheOptions | undefined>,
+    },
+    cacheKey: {
+      type: null as unknown as PropType<
+        | ((
+            query: string,
+            context: import('@warlockcode/warui-core').FetchContext,
+          ) => string)
+        | undefined
+      >,
+    },
+    streamMode: {
+      type: null as unknown as PropType<'append' | 'replace' | undefined>,
+    },
+    staleWhileRevalidate: { type: Boolean, default: undefined },
     defaultInputValue: {
       type: null as unknown as PropType<string | undefined>,
     },
@@ -840,6 +885,17 @@ export const WarComboBox = defineComponent({
           node.autoHighlight = props.autoHighlight;
         if (props.noResultsText !== undefined)
           node.noResultsText = props.noResultsText;
+        if (props.itemToString !== undefined)
+          node.itemToString = props.itemToString;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.hooks !== undefined) node.hooks = props.hooks;
+        if (props.extraParams !== undefined)
+          node.extraParams = props.extraParams;
+        if (props.cache !== undefined) node.cache = props.cache;
+        if (props.cacheKey !== undefined) node.cacheKey = props.cacheKey;
+        if (props.streamMode !== undefined) node.streamMode = props.streamMode;
+        if (props.staleWhileRevalidate !== undefined)
+          node.staleWhileRevalidate = props.staleWhileRevalidate;
         if (props.defaultInputValue !== undefined)
           node.defaultInputValue = props.defaultInputValue;
         if (props.beforeValueChange !== undefined)

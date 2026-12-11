@@ -34,8 +34,8 @@ type NativeElement = HTMLElement & {
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: ((item: unknown) => unknown) | undefined;
-  valueAccessor?: ((item: unknown) => unknown) | undefined;
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
@@ -154,6 +154,19 @@ type NativeElement = HTMLElement & {
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   beforeValueChange?:
     | ((
@@ -284,8 +297,12 @@ export class WarComboBox implements ControlValueAccessor {
   readonly multiple = input<boolean>();
   readonly values = input<readonly unknown[] | undefined>();
   readonly defaultValues = input<readonly unknown[] | undefined>();
-  readonly textAccessor = input<((item: unknown) => unknown) | undefined>();
-  readonly valueAccessor = input<((item: unknown) => unknown) | undefined>();
+  readonly textAccessor = input<
+    ((item: unknown, index: number) => unknown) | undefined
+  >();
+  readonly valueAccessor = input<
+    ((item: unknown, index: number) => unknown) | undefined
+  >();
   readonly disabledAccessor = input<((item: unknown) => boolean) | undefined>();
   readonly descriptionAccessor = input<
     ((item: unknown) => unknown) | undefined
@@ -425,6 +442,20 @@ export class WarComboBox implements ControlValueAccessor {
   readonly ignoreDiacritics = input<boolean>();
   readonly autoHighlight = input<boolean>();
   readonly noResultsText = input<string>();
+  readonly itemToString = input<((item: unknown) => string) | undefined>();
+  readonly adapter = input<DataAdapter<unknown> | undefined>();
+  readonly hooks = input<AdapterHooks<unknown> | undefined>();
+  readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
+  readonly cache = input<boolean | LruCacheOptions | undefined>();
+  readonly cacheKey = input<
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined
+  >();
+  readonly streamMode = input<'append' | 'replace' | undefined>();
+  readonly staleWhileRevalidate = input<boolean>();
   readonly defaultInputValue = input<string | undefined>();
   readonly beforeValueChange = input<
     | ((
@@ -802,6 +833,23 @@ export class WarComboBox implements ControlValueAccessor {
       if (autoHighlight !== undefined) control.autoHighlight = autoHighlight;
       const noResultsText = this.noResultsText();
       if (noResultsText !== undefined) control.noResultsText = noResultsText;
+      const itemToString = this.itemToString();
+      if (itemToString !== undefined) control.itemToString = itemToString;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const hooks = this.hooks();
+      if (hooks !== undefined) control.hooks = hooks;
+      const extraParams = this.extraParams();
+      if (extraParams !== undefined) control.extraParams = extraParams;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const cacheKey = this.cacheKey();
+      if (cacheKey !== undefined) control.cacheKey = cacheKey;
+      const streamMode = this.streamMode();
+      if (streamMode !== undefined) control.streamMode = streamMode;
+      const staleWhileRevalidate = this.staleWhileRevalidate();
+      if (staleWhileRevalidate !== undefined)
+        control.staleWhileRevalidate = staleWhileRevalidate;
       const defaultInputValue = this.defaultInputValue();
       if (defaultInputValue !== undefined)
         control.defaultInputValue = defaultInputValue;

@@ -32,8 +32,8 @@ type NativeElement = HTMLElement & {
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: ((item: unknown) => unknown) | undefined;
-  valueAccessor?: ((item: unknown) => unknown) | undefined;
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
@@ -152,6 +152,19 @@ type NativeElement = HTMLElement & {
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   beforeValueChange?:
     | ((
@@ -355,6 +368,14 @@ export interface WarComboBoxProps extends Omit<
   | 'ignoreDiacritics'
   | 'autoHighlight'
   | 'noResultsText'
+  | 'itemToString'
+  | 'adapter'
+  | 'hooks'
+  | 'extraParams'
+  | 'cache'
+  | 'cacheKey'
+  | 'streamMode'
+  | 'staleWhileRevalidate'
   | 'defaultInputValue'
   | 'beforeValueChange'
   | 'parseInput'
@@ -450,8 +471,8 @@ export interface WarComboBoxProps extends Omit<
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: ((item: unknown) => unknown) | undefined;
-  valueAccessor?: ((item: unknown) => unknown) | undefined;
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
   descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
@@ -570,6 +591,19 @@ export interface WarComboBoxProps extends Omit<
   ignoreDiacritics?: boolean;
   autoHighlight?: boolean;
   noResultsText?: string;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   beforeValueChange?:
     | ((
@@ -808,6 +842,14 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       ignoreDiacritics,
       autoHighlight,
       noResultsText,
+      itemToString,
+      adapter,
+      hooks,
+      extraParams,
+      cache,
+      cacheKey,
+      streamMode,
+      staleWhileRevalidate,
       defaultInputValue,
       beforeValueChange,
       parseInput,
@@ -1038,6 +1080,15 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
         node.ignoreDiacritics = ignoreDiacritics;
       if (autoHighlight !== undefined) node.autoHighlight = autoHighlight;
       if (noResultsText !== undefined) node.noResultsText = noResultsText;
+      if (itemToString !== undefined) node.itemToString = itemToString;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (hooks !== undefined) node.hooks = hooks;
+      if (extraParams !== undefined) node.extraParams = extraParams;
+      if (cache !== undefined) node.cache = cache;
+      if (cacheKey !== undefined) node.cacheKey = cacheKey;
+      if (streamMode !== undefined) node.streamMode = streamMode;
+      if (staleWhileRevalidate !== undefined)
+        node.staleWhileRevalidate = staleWhileRevalidate;
       if (defaultInputValue !== undefined)
         node.defaultInputValue = defaultInputValue;
       if (beforeValueChange !== undefined)

@@ -35,6 +35,21 @@ type NativeElement = HTMLElement & {
   noResultsText?: string;
   escapeBehavior?: 'close-only' | 'revert' | 'clear';
   blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
+  itemToString?: ((item: unknown) => string) | undefined;
+  adapter?: DataAdapter<unknown> | undefined;
+  hooks?: AdapterHooks<unknown> | undefined;
+  extraParams?: Readonly<Record<string, unknown>> | undefined;
+  cache?: boolean | LruCacheOptions | undefined;
+  cacheKey?:
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined;
+  streamMode?: 'append' | 'replace' | undefined;
+  staleWhileRevalidate?: boolean;
   defaultInputValue?: string | undefined;
   compareWith?: ((option: unknown, value: unknown) => boolean) | undefined;
   beforeValueChange?:
@@ -164,6 +179,26 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly noResultsText = input<string>();
   readonly escapeBehavior = input<'close-only' | 'revert' | 'clear'>();
   readonly blurBehavior = input<'revert' | 'keep' | 'commit' | 'clear'>();
+  readonly textAccessor = input<
+    ((item: unknown, index: number) => unknown) | undefined
+  >();
+  readonly valueAccessor = input<
+    ((item: unknown, index: number) => unknown) | undefined
+  >();
+  readonly itemToString = input<((item: unknown) => string) | undefined>();
+  readonly adapter = input<DataAdapter<unknown> | undefined>();
+  readonly hooks = input<AdapterHooks<unknown> | undefined>();
+  readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
+  readonly cache = input<boolean | LruCacheOptions | undefined>();
+  readonly cacheKey = input<
+    | ((
+        query: string,
+        context: import('@warlockcode/warui-core').FetchContext,
+      ) => string)
+    | undefined
+  >();
+  readonly streamMode = input<'append' | 'replace' | undefined>();
+  readonly staleWhileRevalidate = input<boolean>();
   readonly defaultInputValue = input<string | undefined>();
   readonly compareWith = input<
     ((option: unknown, value: unknown) => boolean) | undefined
@@ -316,6 +351,27 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
       const blurBehavior = this.blurBehavior();
       if (blurBehavior !== undefined) control.blurBehavior = blurBehavior;
+      const textAccessor = this.textAccessor();
+      if (textAccessor !== undefined) control.textAccessor = textAccessor;
+      const valueAccessor = this.valueAccessor();
+      if (valueAccessor !== undefined) control.valueAccessor = valueAccessor;
+      const itemToString = this.itemToString();
+      if (itemToString !== undefined) control.itemToString = itemToString;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const hooks = this.hooks();
+      if (hooks !== undefined) control.hooks = hooks;
+      const extraParams = this.extraParams();
+      if (extraParams !== undefined) control.extraParams = extraParams;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const cacheKey = this.cacheKey();
+      if (cacheKey !== undefined) control.cacheKey = cacheKey;
+      const streamMode = this.streamMode();
+      if (streamMode !== undefined) control.streamMode = streamMode;
+      const staleWhileRevalidate = this.staleWhileRevalidate();
+      if (staleWhileRevalidate !== undefined)
+        control.staleWhileRevalidate = staleWhileRevalidate;
       const defaultInputValue = this.defaultInputValue();
       if (defaultInputValue !== undefined)
         control.defaultInputValue = defaultInputValue;

@@ -154,6 +154,14 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? IgnoreDiacritics { get; set; }
     [Parameter] public bool? AutoHighlight { get; set; }
     [Parameter] public string? NoResultsText { get; set; }
+    [Parameter] public JsonElement? ItemToString { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public JsonElement? Hooks { get; set; }
+    [Parameter] public JsonElement? ExtraParams { get; set; }
+    [Parameter] public JsonElement? Cache { get; set; }
+    [Parameter] public JsonElement? CacheKey { get; set; }
+    [Parameter] public string? StreamMode { get; set; }
+    [Parameter] public bool? StaleWhileRevalidate { get; set; }
     [Parameter] public string? DefaultInputValue { get; set; }
     [Parameter] public JsonElement? BeforeValueChange { get; set; }
     [Parameter] public JsonElement? ParseInput { get; set; }
@@ -333,6 +341,8 @@ public partial class WarComboBox : IAsyncDisposable
         ["ignore-diacritics"] = IgnoreDiacritics,
         ["auto-highlight"] = AutoHighlight,
         ["no-results-text"] = NoResultsText,
+        ["stream-mode"] = StreamMode,
+        ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
@@ -534,6 +544,14 @@ public partial class WarComboBox : IAsyncDisposable
             ["ignoreDiacritics"] = IgnoreDiacritics,
             ["autoHighlight"] = AutoHighlight,
             ["noResultsText"] = NoResultsText,
+            ["itemToString"] = ItemToString,
+            ["adapter"] = Adapter,
+            ["hooks"] = Hooks,
+            ["extraParams"] = ExtraParams,
+            ["cache"] = Cache,
+            ["cacheKey"] = CacheKey,
+            ["streamMode"] = StreamMode,
+            ["staleWhileRevalidate"] = StaleWhileRevalidate,
             ["defaultInputValue"] = DefaultInputValue,
             ["beforeValueChange"] = BeforeValueChange,
             ["parseInput"] = ParseInput,
