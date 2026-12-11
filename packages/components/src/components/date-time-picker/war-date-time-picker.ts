@@ -892,6 +892,10 @@ export class WarDateTimePicker extends WarElement {
     shiftExtend: { type: Boolean, attribute: 'shift-extend' },
     shiftExtendMode: { attribute: 'shift-extend-mode' },
     restoreFocus: { attribute: 'restore-focus' },
+    sanitizeInput: { type: Boolean, attribute: 'sanitize-input' },
+    ambiguityMode: { attribute: 'ambiguity-mode' },
+    inputDir: { attribute: 'input-dir' },
+    iconMirror: { attribute: false },
     dayDescriptionFormatter: { attribute: false },
     inRangeLabel: { attribute: 'in-range-label' },
     contrast: { reflect: true },
@@ -1785,6 +1789,16 @@ export class WarDateTimePicker extends WarElement {
   /** Shift plus an arrow extends a range from an anchor day. */
   declare shiftExtend: boolean | undefined;
   /** Where focus goes after the popup closes. */
+  /** Strips invisible bidi marks from typed or pasted text (default on). */
+  declare sanitizeInput: boolean | undefined;
+  /** 'reject' refuses slash dates that read differently as day-first and month-first. */
+  declare ambiguityMode: 'accept' | 'reject' | undefined;
+  /** Forces the text direction of the date inputs, isolated from the page. */
+  declare inputDir: 'ltr' | 'rtl' | 'auto' | undefined;
+  /** Per-slot icon mirroring for the previous and next buttons. */
+  declare iconMirror:
+    | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+    | undefined;
   declare restoreFocus: 'trigger' | 'end-input' | 'none' | undefined;
   /** Appends text to every day cell's description. */
   declare dayDescriptionFormatter:
@@ -4573,6 +4587,7 @@ export class WarDateTimePicker extends WarElement {
       (which) =>
         html`<input
           part="input"
+          dir=${ifDefined(this.inputDir)}
           data-end=${which}
           type="text"
           aria-label=${which === 'start' ? (this.startLabel ?? 'Start date') : (this.endLabel ?? 'End date')}
@@ -6114,8 +6129,19 @@ export class WarDateTimePicker extends WarElement {
   private parseTextBase(
     text: string,
   ): { wall: number } | { reason: InvalidReason } | 'empty' {
-    let trimmed = fromDigits(text.trim(), this.numberingSystem);
+    let trimmed = fromDigits(
+      (this.sanitizeInput === false
+        ? text
+        : text.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '')
+      ).trim(),
+      this.numberingSystem,
+    );
     if (trimmed === '') return 'empty';
+    if (this.ambiguityMode === 'reject') {
+      const m = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}$/.exec(trimmed);
+      if (m && Number(m[1]) <= 12 && Number(m[2]) <= 12 && m[1] !== m[2])
+        return { reason: 'unparseable' };
+    }
     this.parsedWith = undefined;
     if (this.shorthand || this.shorthands) {
       const wall = shorthandWall(trimmed, this.nowWall(), this.shorthands);
@@ -8429,6 +8455,7 @@ export class WarDateTimePicker extends WarElement {
           <button
             type="button"
             part="previous"
+            data-mirror=${ifDefined(this.iconMirror?.previous)}
             @pointerenter=${() => {
               this.autoNavigate('previous', true);
             }}
@@ -8469,6 +8496,7 @@ export class WarDateTimePicker extends WarElement {
           <button
             type="button"
             part="next"
+            data-mirror=${ifDefined(this.iconMirror?.next)}
             @pointerenter=${() => {
               this.autoNavigate('next', true);
             }}

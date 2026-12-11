@@ -40,3 +40,16 @@ test('restoreFocus, description formatter and preview template are applied', asy
   expect(cell.getAttribute('aria-description')).toContain('would be 4 nights');
   expect((await open('DATE-A14-F03')).restoreFocus).toBe('end-input');
 });
+
+test('hidden bidi marks are stripped and ambiguous dates rejected', async () => {
+  const el = await open('DATE-A16-F22');
+  expect(el.sanitizeInput).toBe(true);
+  const rej = await open('DATE-A15-F10');
+  expect(rej.ambiguityMode).toBe('reject');
+  const mirror = await open('DATE-A16-F25');
+  expect(
+    mirror
+      .shadowRoot!.querySelector('[part=previous]')!
+      .getAttribute('data-mirror'),
+  ).toBe('always');
+});

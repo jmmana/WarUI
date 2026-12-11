@@ -274,4 +274,14 @@ export const themeStyles = css`
       outline: 2px solid currentcolor;
     }
   }
+  [part='input'] {
+    unicode-bidi: isolate;
+  }
+  [data-mirror='always'] {
+    transform: scaleX(-1);
+  }
+  [data-mirror='never'] {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
 `;

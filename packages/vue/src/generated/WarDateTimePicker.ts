@@ -467,6 +467,12 @@ type NativeElement = HTMLElement & {
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  sanitizeInput?: boolean | undefined;
+  ambiguityMode?: 'accept' | 'reject' | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  iconMirror?:
+    | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+    | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -1498,6 +1504,19 @@ export const WarDateTimePicker = defineComponent({
     },
     historyLimit: { type: null as unknown as PropType<number | undefined> },
     shiftExtend: { type: null as unknown as PropType<boolean | undefined> },
+    sanitizeInput: { type: null as unknown as PropType<boolean | undefined> },
+    ambiguityMode: {
+      type: null as unknown as PropType<'accept' | 'reject' | undefined>,
+    },
+    inputDir: {
+      type: null as unknown as PropType<'ltr' | 'rtl' | 'auto' | undefined>,
+    },
+    iconMirror: {
+      type: null as unknown as PropType<
+        | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+        | undefined
+      >,
+    },
     restoreFocus: {
       type: null as unknown as PropType<
         'trigger' | 'end-input' | 'none' | undefined
@@ -2431,6 +2450,12 @@ export const WarDateTimePicker = defineComponent({
           node.historyLimit = props.historyLimit;
         if (props.shiftExtend !== undefined)
           node.shiftExtend = props.shiftExtend;
+        if (props.sanitizeInput !== undefined)
+          node.sanitizeInput = props.sanitizeInput;
+        if (props.ambiguityMode !== undefined)
+          node.ambiguityMode = props.ambiguityMode;
+        if (props.inputDir !== undefined) node.inputDir = props.inputDir;
+        if (props.iconMirror !== undefined) node.iconMirror = props.iconMirror;
         if (props.restoreFocus !== undefined)
           node.restoreFocus = props.restoreFocus;
         if (props.dayDescriptionFormatter !== undefined)

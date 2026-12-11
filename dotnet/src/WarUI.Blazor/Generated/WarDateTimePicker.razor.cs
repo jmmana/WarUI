@@ -342,6 +342,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? KeywordTokens { get; set; }
     [Parameter] public JsonElement? HistoryLimit { get; set; }
     [Parameter] public JsonElement? ShiftExtend { get; set; }
+    [Parameter] public JsonElement? SanitizeInput { get; set; }
+    [Parameter] public string? AmbiguityMode { get; set; }
+    [Parameter] public string? InputDir { get; set; }
+    [Parameter] public JsonElement? IconMirror { get; set; }
     [Parameter] public string? RestoreFocus { get; set; }
     [Parameter] public JsonElement? DayDescriptionFormatter { get; set; }
     [Parameter] public string? InRangeLabel { get; set; }
@@ -641,6 +645,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["mount-strategy"] = MountStrategy,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
+        ["ambiguity-mode"] = AmbiguityMode,
+        ["input-dir"] = InputDir,
         ["restore-focus"] = RestoreFocus,
         ["in-range-label"] = InRangeLabel,
         ["contrast"] = Contrast,
@@ -1027,6 +1033,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["keywordTokens"] = KeywordTokens,
             ["historyLimit"] = HistoryLimit,
             ["shiftExtend"] = ShiftExtend,
+            ["sanitizeInput"] = SanitizeInput,
+            ["ambiguityMode"] = AmbiguityMode,
+            ["inputDir"] = InputDir,
+            ["iconMirror"] = IconMirror,
             ["restoreFocus"] = RestoreFocus,
             ["dayDescriptionFormatter"] = DayDescriptionFormatter,
             ["inRangeLabel"] = InRangeLabel,

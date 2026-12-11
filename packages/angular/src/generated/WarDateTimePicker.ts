@@ -472,6 +472,12 @@ type NativeElement = HTMLElement & {
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  sanitizeInput?: boolean | undefined;
+  ambiguityMode?: 'accept' | 'reject' | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  iconMirror?:
+    | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+    | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -1149,6 +1155,13 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly historyLimit = input<number | undefined>();
   readonly shiftExtend = input<boolean | undefined>();
+  readonly sanitizeInput = input<boolean | undefined>();
+  readonly ambiguityMode = input<'accept' | 'reject' | undefined>();
+  readonly inputDir = input<'ltr' | 'rtl' | 'auto' | undefined>();
+  readonly iconMirror = input<
+    | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+    | undefined
+  >();
   readonly restoreFocus = input<'trigger' | 'end-input' | 'none' | undefined>();
   readonly dayDescriptionFormatter = input<
     ((iso: string) => string | undefined) | undefined
@@ -2109,6 +2122,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (historyLimit !== undefined) control.historyLimit = historyLimit;
       const shiftExtend = this.shiftExtend();
       if (shiftExtend !== undefined) control.shiftExtend = shiftExtend;
+      const sanitizeInput = this.sanitizeInput();
+      if (sanitizeInput !== undefined) control.sanitizeInput = sanitizeInput;
+      const ambiguityMode = this.ambiguityMode();
+      if (ambiguityMode !== undefined) control.ambiguityMode = ambiguityMode;
+      const inputDir = this.inputDir();
+      if (inputDir !== undefined) control.inputDir = inputDir;
+      const iconMirror = this.iconMirror();
+      if (iconMirror !== undefined) control.iconMirror = iconMirror;
       const restoreFocus = this.restoreFocus();
       if (restoreFocus !== undefined) control.restoreFocus = restoreFocus;
       const dayDescriptionFormatter = this.dayDescriptionFormatter();

@@ -131,4 +131,116 @@ export const rangeDemos16: Record<string, Feature> = {
       'Walk the live picker with a screen reader and compare to the expected spoken output (docs tooling: matrix limited to this demo).',
     props: range({ open: true }),
   },
+  'DATE-A15-F10': {
+    title: 'Ambiguity resolution and two-digit year pivot',
+    behaviour:
+      'Type 04/05/2024: with ambiguityMode="reject" a slash date that reads differently day-first and month-first is refused.',
+    props: range({ ambiguityMode: 'reject', twoDigitYearPivot: 70 }),
+  },
+  'DATE-A15-F21': {
+    title: 'Dual-calendar display (secondary annotations)',
+    behaviour:
+      'Each day shows a secondary calendar date as a small annotation next to the primary one.',
+    props: range({ open: true, locale: 'ar-SA', secondaryCalendar: 'gregory' }),
+  },
+  'DATE-A15-F22': {
+    title: 'Calendar-aware range presets and arithmetic',
+    behaviour:
+      'Presets such as This month are computed in the display calendar and labelled from the catalog.',
+    props: range({
+      open: true,
+      locale: 'ar-SA',
+      presets: ['last:7:day', 'this:month'],
+    }),
+  },
+  'DATE-A15-F23': {
+    title: 'Locale-independent value serialization',
+    behaviour:
+      'Whatever the display locale or numerals, the emitted value stays ISO 8601 (check the event log).',
+    props: range({
+      locale: 'ar-EG',
+      numberingSystem: 'arab',
+      name: 'stay',
+      defaultRangeValue: { start: '2024-03-11', end: '2024-03-14' },
+    }),
+  },
+  'DATE-A16-F04': {
+    title: 'Logical-Property Styling Contract',
+    behaviour:
+      'Spacing, borders and radii use logical properties, so theme overrides work in both directions.',
+    props: range({ open: true }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
+  'DATE-A16-F08': {
+    title: 'Home/End, PageUp/PageDown and Modifier Keys in RTL',
+    behaviour:
+      'In RTL, Home and End jump to the logical week edges, PageUp/PageDown change month and Shift+Arrow extends visually.',
+    props: range({ open: true, shiftExtend: true, locale: 'ar-EG' }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
+  'DATE-A16-F10': {
+    title: 'Hover and Focus Range Preview in RTL',
+    behaviour:
+      'After picking a start, hovering or focusing later days previews the range, growing leftwards in RTL.',
+    props: range({ open: true, showKeyboardPreview: true, locale: 'ar-EG' }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
+  'DATE-A16-F11': {
+    title: 'Bidi-Isolated Mixed-Direction Input Text',
+    behaviour:
+      'Typed dates stay in a stable left-to-right order inside an RTL page thanks to inputDir and bidi isolation.',
+    props: range({
+      inputDir: 'ltr',
+      locale: 'ar-EG',
+      defaultRangeValue: { start: '2024-03-11', end: '2024-03-14' },
+    }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
+  'DATE-A16-F13': {
+    title: 'Segmented Input Caret Navigation in RTL',
+    behaviour:
+      'In segment mode the arrow keys follow visual order in RTL; Up and Down still step the value.',
+    props: range({ inputMode: 'segments', locale: 'ar-EG' }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
+  'DATE-A16-F20': {
+    title: 'Screen Reader Semantics in RTL',
+    behaviour:
+      'Roles, labels and live announcements are localized and keep logical order in RTL (limit: no transcript panel).',
+    props: range({
+      open: true,
+      locale: 'ar-EG',
+      defaultRangeValue: { start: '2024-03-11', end: '2024-03-14' },
+    }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
+  'DATE-A16-F22': {
+    title: 'Paste Sanitization of Bidi Control Characters',
+    behaviour:
+      'Paste a date copied from RTL text with hidden LRM/RLM marks; they are stripped before parsing.',
+    props: range({ sanitizeInput: true }),
+  },
+  'DATE-A16-F23': {
+    title: 'Mirrored Swipe Gestures on Touch',
+    behaviour:
+      'On touch, swiping changes the month; in RTL the direction is mirrored.',
+    props: range({ open: true, swipeNavigation: true, locale: 'ar-EG' }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
+  'DATE-A16-F25': {
+    title: 'Icon Mirroring Control for Custom Slots',
+    behaviour:
+      'iconMirror marks the previous button as always mirrored and the next button as never mirrored.',
+    props: range({
+      open: true,
+      iconMirror: { previous: 'always', next: 'never' },
+    }),
+  },
+  'DATE-A16-F26': {
+    title: 'RTL Audit Mode and Pseudo-Locale Test Harness',
+    behaviour:
+      'Dev-only audit overlay is not built; this demo is the RTL pseudo-locale (ar-EG, dir=rtl) for manual checks.',
+    props: range({ open: true, locale: 'ar-EG' }),
+    setup: (h) => h.el.setAttribute('dir', 'rtl'),
+  },
 };

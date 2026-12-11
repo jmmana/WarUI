@@ -470,6 +470,12 @@ type NativeElement = HTMLElement & {
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  sanitizeInput?: boolean | undefined;
+  ambiguityMode?: 'accept' | 'reject' | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  iconMirror?:
+    | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+    | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -925,6 +931,10 @@ export interface WarDateTimePickerProps extends Omit<
   | 'keywordTokens'
   | 'historyLimit'
   | 'shiftExtend'
+  | 'sanitizeInput'
+  | 'ambiguityMode'
+  | 'inputDir'
+  | 'iconMirror'
   | 'restoreFocus'
   | 'dayDescriptionFormatter'
   | 'inRangeLabel'
@@ -1481,6 +1491,12 @@ export interface WarDateTimePickerProps extends Omit<
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  sanitizeInput?: boolean | undefined;
+  ambiguityMode?: 'accept' | 'reject' | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  iconMirror?:
+    | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
+    | undefined;
   restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
   dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
   inRangeLabel?: string | undefined;
@@ -2001,6 +2017,10 @@ export const WarDateTimePicker = forwardRef<
     keywordTokens,
     historyLimit,
     shiftExtend,
+    sanitizeInput,
+    ambiguityMode,
+    inputDir,
+    iconMirror,
     restoreFocus,
     dayDescriptionFormatter,
     inRangeLabel,
@@ -2552,6 +2572,10 @@ export const WarDateTimePicker = forwardRef<
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;
     if (historyLimit !== undefined) node.historyLimit = historyLimit;
     if (shiftExtend !== undefined) node.shiftExtend = shiftExtend;
+    if (sanitizeInput !== undefined) node.sanitizeInput = sanitizeInput;
+    if (ambiguityMode !== undefined) node.ambiguityMode = ambiguityMode;
+    if (inputDir !== undefined) node.inputDir = inputDir;
+    if (iconMirror !== undefined) node.iconMirror = iconMirror;
     if (restoreFocus !== undefined) node.restoreFocus = restoreFocus;
     if (dayDescriptionFormatter !== undefined)
       node.dayDescriptionFormatter = dayDescriptionFormatter;
