@@ -189,3 +189,18 @@ export function selectDemo(
     },
   });
 }
+
+/** Writes one assertion result under the demo, so a demo runs the behaviour it describes. */
+export function check(
+  target: HTMLElement,
+  name: string,
+  passed: boolean,
+  detail = '',
+): void {
+  const line = target.ownerDocument.createElement('output');
+  line.dataset.role = 'check';
+  line.dataset.passed = String(passed);
+  line.style.display = 'block';
+  line.textContent = `${passed ? 'PASS' : 'FAIL'}: ${name}${detail ? ` (${detail})` : ''}`;
+  target.append(line);
+}

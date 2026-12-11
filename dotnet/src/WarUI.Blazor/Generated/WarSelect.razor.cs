@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSelectViewportResizeDetail([property: JsonPropertyName("height")] double Height, [property: JsonPropertyName("width")] double Width);
+public sealed record WarSelectIndexBuiltDetail([property: JsonPropertyName("count")] double Count, [property: JsonPropertyName("duration")] double Duration);
 public sealed record WarSelectSourceChangeDetail([property: JsonPropertyName("previous")] string Previous, [property: JsonPropertyName("kind")] string Kind);
 public sealed record WarSelectRecentSearchSelectDetail([property: JsonPropertyName("term")] string Term);
 public sealed record WarSelectHistoryChangeDetail([property: JsonPropertyName("canUndo")] bool CanUndo, [property: JsonPropertyName("canRedo")] bool CanRedo);
@@ -18,6 +20,8 @@ public sealed record WarSelectDismissDetail([property: JsonPropertyName("reason"
 public sealed record WarSelectActionDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("query")] string Query);
 public sealed record WarSelectTypeaheadDetail([property: JsonPropertyName("buffer")] string Buffer);
 public sealed record WarSelectFilterDetail([property: JsonPropertyName("query")] string Query, [property: JsonPropertyName("count")] double Count);
+public sealed record WarSelectKeyActionDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("ctrlKey")] bool CtrlKey, [property: JsonPropertyName("shiftKey")] bool ShiftKey, [property: JsonPropertyName("altKey")] bool AltKey, [property: JsonPropertyName("metaKey")] bool MetaKey);
+public sealed record WarSelectPerfDetail([property: JsonPropertyName("phase")] string Phase, [property: JsonPropertyName("duration")] double Duration, [property: JsonPropertyName("count")] double Count);
 public sealed record WarSelectLoadStartDetail([property: JsonPropertyName("query")] string Query);
 public sealed record WarSelectLoadMoreDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("count")] double Count);
 public sealed record WarSelectBeforeCreateDetail([property: JsonPropertyName("text")] string Text);
@@ -65,6 +69,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? ClosedArrowBehavior { get; set; }
     [Parameter] public string? EnterBehavior { get; set; }
     [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public bool? EditLastOnBackspace { get; set; }
     [Parameter] public bool? KeepTagsOnBackspace { get; set; }
     [Parameter] public bool? ConfirmBackspace { get; set; }
     [Parameter] public string? TagNavigation { get; set; }
@@ -122,7 +127,10 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? PendingDismiss { get; set; }
     [Parameter] public JsonElement? ActionShortcuts { get; set; }
     [Parameter] public bool? DisableShortcuts { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public string? Platform { get; set; }
     [Parameter] public JsonElement? ActionItems { get; set; }
+    [Parameter] public double? Scanned { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? MapOrder { get; set; }
     [Parameter] public string? MapValueMode { get; set; }
@@ -229,6 +237,31 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? Loader { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? CacheResults { get; set; }
+    [Parameter] public bool? Paged { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public bool? Instrument { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? PartStyles { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public bool? RestoreState { get; set; }
+    [Parameter] public string? AsyncPolicy { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public JsonElement? AsyncValidators { get; set; }
+    [Parameter] public bool? LazyTemplates { get; set; }
+    [Parameter] public bool? PreserveScrollOnUpdate { get; set; }
+    [Parameter] public bool? MemoizeOptions { get; set; }
+    [Parameter] public bool? MeasureItems { get; set; }
+    [Parameter] public double? EstimatedItemHeight { get; set; }
+    [Parameter] public bool? StickyGroupHeaders { get; set; }
+    [Parameter] public bool? FilterIsMonotonic { get; set; }
+    [Parameter] public bool? IncrementalFilter { get; set; }
+    [Parameter] public JsonElement? NormalizeSearch { get; set; }
+    [Parameter] public bool? IndexSearch { get; set; }
+    [Parameter] public double? LoadMoreThreshold { get; set; }
+    [Parameter] public JsonElement? RequestCache { get; set; }
+    [Parameter] public double? StaleAfter { get; set; }
+    [Parameter] public string? Preload { get; set; }
+    [Parameter] public double? PreloadDelay { get; set; }
     [Parameter] public double? LoadRetries { get; set; }
     [Parameter] public double? RetryDelay { get; set; }
     [Parameter] public double? LoadTimeout { get; set; }
@@ -242,6 +275,9 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public double? TypeaheadTimeout { get; set; }
     [Parameter] public bool? FilterDuringComposition { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public JsonElement? DependsOn { get; set; }
+    [Parameter] public JsonElement? CreateValidator { get; set; }
     [Parameter] public string? ValidateOn { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Variant { get; set; }
@@ -269,6 +305,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public bool? Creatable { get; set; }
     [Parameter] public bool? FreeText { get; set; }
     [Parameter] public bool? CreateOnBlur { get; set; }
+    [Parameter] public string? CreatedBadge { get; set; }
+    [Parameter] public string? CreatedGroup { get; set; }
     [Parameter] public string? TokenSeparators { get; set; }
     [Parameter] public JsonElement? CanCreate { get; set; }
     [Parameter] public JsonElement? CreateOption { get; set; }
@@ -288,13 +326,23 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? RenderEmpty { get; set; }
     [Parameter] public string? Sort { get; set; }
     [Parameter] public JsonElement? Collation { get; set; }
+    [Parameter] public string? SelectOn { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public JsonElement? OutsideIgnore { get; set; }
+    [Parameter] public JsonElement? ReturnFocus { get; set; }
+    [Parameter] public string? LoadOnOpen { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
+    [Parameter] public bool? HideWhenClipped { get; set; }
     [Parameter] public double? PendingTimeout { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTreeToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTreeError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionOrphaned { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnItemMeasured { get; set; }
+    [Parameter] public EventCallback<WarSelectViewportResizeDetail> OnViewportResize { get; set; }
+    [Parameter] public EventCallback<WarSelectIndexBuiltDetail> OnIndexBuilt { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOptionRender { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOptionsChange { get; set; }
     [Parameter] public EventCallback<WarSelectSourceChangeDetail> OnSourceChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSourceError { get; set; }
@@ -320,7 +368,11 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarSelectActionDetail> OnAction { get; set; }
     [Parameter] public EventCallback<WarSelectTypeaheadDetail> OnTypeahead { get; set; }
     [Parameter] public EventCallback<WarSelectFilterDetail> OnFilter { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPlacementChange { get; set; }
+    [Parameter] public EventCallback<WarSelectKeyActionDetail> OnKeyAction { get; set; }
+    [Parameter] public EventCallback<WarSelectPerfDetail> OnPerf { get; set; }
     [Parameter] public EventCallback<WarSelectLoadStartDetail> OnLoadStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public EventCallback<WarSelectLoadMoreDetail> OnLoadMore { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOptionAction { get; set; }
@@ -373,6 +425,7 @@ public partial class WarSelect : IAsyncDisposable
         ["closed-arrow-behavior"] = ClosedArrowBehavior,
         ["enter-behavior"] = EnterBehavior,
         ["close-on-select"] = CloseOnSelect,
+        ["edit-last-on-backspace"] = EditLastOnBackspace,
         ["keep-tags-on-backspace"] = KeepTagsOnBackspace,
         ["confirm-backspace"] = ConfirmBackspace,
         ["tag-navigation"] = TagNavigation,
@@ -414,6 +467,7 @@ public partial class WarSelect : IAsyncDisposable
         ["show-pending-changes"] = ShowPendingChanges,
         ["pending-dismiss"] = PendingDismiss,
         ["disable-shortcuts"] = DisableShortcuts,
+        ["platform"] = Platform,
         ["map-value-mode"] = MapValueMode,
         ["value-coercion"] = ValueCoercion,
         ["orphan-policy"] = OrphanPolicy,
@@ -475,6 +529,26 @@ public partial class WarSelect : IAsyncDisposable
         ["keep-query"] = KeepQuery,
         ["loading"] = Loading,
         ["cache-results"] = CacheResults,
+        ["paged"] = Paged,
+        ["restore-scroll"] = RestoreScroll,
+        ["instrument"] = Instrument,
+        ["unstyled"] = Unstyled,
+        ["restore-state"] = RestoreState,
+        ["async-policy"] = AsyncPolicy,
+        ["async-debounce"] = AsyncDebounce,
+        ["lazy-templates"] = LazyTemplates,
+        ["preserve-scroll-on-update"] = PreserveScrollOnUpdate,
+        ["memoize-options"] = MemoizeOptions,
+        ["measure-items"] = MeasureItems,
+        ["estimated-item-height"] = EstimatedItemHeight,
+        ["sticky-group-headers"] = StickyGroupHeaders,
+        ["filter-is-monotonic"] = FilterIsMonotonic,
+        ["incremental-filter"] = IncrementalFilter,
+        ["index-search"] = IndexSearch,
+        ["load-more-threshold"] = LoadMoreThreshold,
+        ["stale-after"] = StaleAfter,
+        ["preload"] = Preload,
+        ["preload-delay"] = PreloadDelay,
         ["load-retries"] = LoadRetries,
         ["retry-delay"] = RetryDelay,
         ["load-timeout"] = LoadTimeout,
@@ -508,6 +582,8 @@ public partial class WarSelect : IAsyncDisposable
         ["creatable"] = Creatable,
         ["free-text"] = FreeText,
         ["create-on-blur"] = CreateOnBlur,
+        ["created-badge"] = CreatedBadge,
+        ["created-group"] = CreatedGroup,
         ["token-separators"] = TokenSeparators,
         ["min-create-length"] = MinCreateLength,
         ["max-create-length"] = MaxCreateLength,
@@ -517,9 +593,13 @@ public partial class WarSelect : IAsyncDisposable
         ["overscan"] = Overscan,
         ["check-indicator"] = CheckIndicator,
         ["sort"] = Sort,
+        ["select-on"] = SelectOn,
         ["density"] = Density,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["load-on-open"] = LoadOnOpen,
+        ["scroll-behavior"] = ScrollBehavior,
+        ["hide-when-clipped"] = HideWhenClipped,
         ["pending-timeout"] = PendingTimeout,
     };
 
@@ -534,6 +614,10 @@ public partial class WarSelect : IAsyncDisposable
                 ["war-tree-toggle"] = nameof(ReceiveOnTreeToggle),
                 ["war-tree-error"] = nameof(ReceiveOnTreeError),
                 ["war-selection-orphaned"] = nameof(ReceiveOnSelectionOrphaned),
+                ["war-item-measured"] = nameof(ReceiveOnItemMeasured),
+                ["war-viewport-resize"] = nameof(ReceiveOnViewportResize),
+                ["war-index-built"] = nameof(ReceiveOnIndexBuilt),
+                ["war-option-render"] = nameof(ReceiveOnOptionRender),
                 ["war-options-change"] = nameof(ReceiveOnOptionsChange),
                 ["war-source-change"] = nameof(ReceiveOnSourceChange),
                 ["war-source-error"] = nameof(ReceiveOnSourceError),
@@ -559,7 +643,11 @@ public partial class WarSelect : IAsyncDisposable
                 ["war-action"] = nameof(ReceiveOnAction),
                 ["war-typeahead"] = nameof(ReceiveOnTypeahead),
                 ["war-filter"] = nameof(ReceiveOnFilter),
+                ["war-placement-change"] = nameof(ReceiveOnPlacementChange),
+                ["war-key-action"] = nameof(ReceiveOnKeyAction),
+                ["war-perf"] = nameof(ReceiveOnPerf),
                 ["war-load-start"] = nameof(ReceiveOnLoadStart),
+                ["war-request"] = nameof(ReceiveOnRequest),
                 ["war-load-more"] = nameof(ReceiveOnLoadMore),
                 ["war-group-toggle"] = nameof(ReceiveOnGroupToggle),
                 ["war-option-action"] = nameof(ReceiveOnOptionAction),
@@ -627,6 +715,7 @@ public partial class WarSelect : IAsyncDisposable
             ["closedArrowBehavior"] = ClosedArrowBehavior,
             ["enterBehavior"] = EnterBehavior,
             ["closeOnSelect"] = CloseOnSelect,
+            ["editLastOnBackspace"] = EditLastOnBackspace,
             ["keepTagsOnBackspace"] = KeepTagsOnBackspace,
             ["confirmBackspace"] = ConfirmBackspace,
             ["tagNavigation"] = TagNavigation,
@@ -684,7 +773,10 @@ public partial class WarSelect : IAsyncDisposable
             ["pendingDismiss"] = PendingDismiss,
             ["actionShortcuts"] = ActionShortcuts,
             ["disableShortcuts"] = DisableShortcuts,
+            ["keyBindings"] = KeyBindings,
+            ["platform"] = Platform,
             ["actionItems"] = ActionItems,
+            ["scanned"] = Scanned,
             ["source"] = Source,
             ["mapOrder"] = MapOrder,
             ["mapValueMode"] = MapValueMode,
@@ -791,6 +883,31 @@ public partial class WarSelect : IAsyncDisposable
             ["loader"] = Loader,
             ["loading"] = Loading,
             ["cacheResults"] = CacheResults,
+            ["paged"] = Paged,
+            ["restoreScroll"] = RestoreScroll,
+            ["instrument"] = Instrument,
+            ["unstyled"] = Unstyled,
+            ["partStyles"] = PartStyles,
+            ["classNames"] = ClassNames,
+            ["restoreState"] = RestoreState,
+            ["asyncPolicy"] = AsyncPolicy,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["asyncValidators"] = AsyncValidators,
+            ["lazyTemplates"] = LazyTemplates,
+            ["preserveScrollOnUpdate"] = PreserveScrollOnUpdate,
+            ["memoizeOptions"] = MemoizeOptions,
+            ["measureItems"] = MeasureItems,
+            ["estimatedItemHeight"] = EstimatedItemHeight,
+            ["stickyGroupHeaders"] = StickyGroupHeaders,
+            ["filterIsMonotonic"] = FilterIsMonotonic,
+            ["incrementalFilter"] = IncrementalFilter,
+            ["normalizeSearch"] = NormalizeSearch,
+            ["indexSearch"] = IndexSearch,
+            ["loadMoreThreshold"] = LoadMoreThreshold,
+            ["requestCache"] = RequestCache,
+            ["staleAfter"] = StaleAfter,
+            ["preload"] = Preload,
+            ["preloadDelay"] = PreloadDelay,
             ["loadRetries"] = LoadRetries,
             ["retryDelay"] = RetryDelay,
             ["loadTimeout"] = LoadTimeout,
@@ -804,6 +921,9 @@ public partial class WarSelect : IAsyncDisposable
             ["typeaheadTimeout"] = TypeaheadTimeout,
             ["filterDuringComposition"] = FilterDuringComposition,
             ["validators"] = Validators,
+            ["schema"] = Schema,
+            ["dependsOn"] = DependsOn,
+            ["createValidator"] = CreateValidator,
             ["validateOn"] = ValidateOn,
             ["messages"] = Messages,
             ["variant"] = Variant,
@@ -831,6 +951,8 @@ public partial class WarSelect : IAsyncDisposable
             ["creatable"] = Creatable,
             ["freeText"] = FreeText,
             ["createOnBlur"] = CreateOnBlur,
+            ["createdBadge"] = CreatedBadge,
+            ["createdGroup"] = CreatedGroup,
             ["tokenSeparators"] = TokenSeparators,
             ["canCreate"] = CanCreate,
             ["createOption"] = CreateOption,
@@ -850,9 +972,15 @@ public partial class WarSelect : IAsyncDisposable
             ["renderEmpty"] = RenderEmpty,
             ["sort"] = Sort,
             ["collation"] = Collation,
+            ["selectOn"] = SelectOn,
             ["density"] = Density,
             ["mobileMode"] = MobileMode,
             ["mobileBreakpoint"] = MobileBreakpoint,
+            ["outsideIgnore"] = OutsideIgnore,
+            ["returnFocus"] = ReturnFocus,
+            ["loadOnOpen"] = LoadOnOpen,
+            ["scrollBehavior"] = ScrollBehavior,
+            ["hideWhenClipped"] = HideWhenClipped,
             ["pendingTimeout"] = PendingTimeout,
         });
     }
@@ -873,6 +1001,30 @@ public partial class WarSelect : IAsyncDisposable
     public async Task ReceiveOnSelectionOrphaned(JsonElement detail)
     {
         await OnSelectionOrphaned.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnItemMeasured(JsonElement detail)
+    {
+        await OnItemMeasured.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnViewportResize(WarSelectViewportResizeDetail detail)
+    {
+        await OnViewportResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnIndexBuilt(WarSelectIndexBuiltDetail detail)
+    {
+        await OnIndexBuilt.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOptionRender(JsonElement detail)
+    {
+        await OnOptionRender.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -1026,9 +1178,33 @@ public partial class WarSelect : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnPlacementChange(JsonElement detail)
+    {
+        await OnPlacementChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKeyAction(WarSelectKeyActionDetail detail)
+    {
+        await OnKeyAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPerf(WarSelectPerfDetail detail)
+    {
+        await OnPerf.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnLoadStart(WarSelectLoadStartDetail detail)
     {
         await OnLoadStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRequest(JsonElement detail)
+    {
+        await OnRequest.InvokeAsync(detail);
     }
 
     [JSInvokable]
