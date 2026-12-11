@@ -122,4 +122,50 @@ export const batch13Demos: Record<string, Feature> = {
       );
     },
   },
+  'DATE-A07-F20': {
+    title: 'Date-time range with per-endpoint times',
+    behaviour:
+      'Each endpoint keeps its own time (default 10:00 and 18:00). activeEndpoint chooses which one the time panel edits and fires endpoint-change; minDuration and maxDuration (minutes) refuse an edit that breaks the span.',
+    props: {
+      ...base,
+      selection: 'range',
+      rangeTimes: true,
+      showRangeEnds: true,
+      defaultStartTime: '10:00',
+      defaultEndTime: '18:00',
+      minDuration: 60,
+    },
+    setup: (h) => {
+      h.el.setRange('2024-05-03', '2024-05-07');
+      h.el.addEventListener('war-endpoint-change', (e: Event) =>
+        h.log(`endpoint ${(e as CustomEvent).detail.endpoint}`),
+      );
+      h.el.addEventListener('war-range-invalid', (e: Event) =>
+        h.log(`invalid ${(e as CustomEvent).detail.reason}`),
+      );
+      h.button('Edit end', () => {
+        h.el.activeEndpoint = 'end';
+      });
+      h.button('Edit start', () => {
+        h.el.activeEndpoint = 'start';
+      });
+    },
+  },
+  'DATE-A11-F25': {
+    title: 'Week settings in multi-month, range and RTL contexts',
+    behaviour:
+      'Two panels, range mode, ar-SA, rtl and week numbers: every panel shares column order, weekend columns and the week-number column side, and ranges span both panels.',
+    props: {
+      ...base,
+      selection: 'range',
+      numberOfMonths: 2,
+      locale: 'ar-SA',
+      dir: 'rtl',
+      showWeekNumbers: true,
+      weekStartsOn: 6,
+    },
+    setup: (h) => {
+      h.el.setRange('2024-03-25', '2024-04-10');
+    },
+  },
 };

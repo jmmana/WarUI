@@ -172,6 +172,8 @@ type NativeElement = HTMLElement & {
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   previewOnFocus?: boolean;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -491,6 +493,7 @@ type NativeElement = HTMLElement & {
   nativeFallback?: 'auto' | 'never' | undefined;
   backButtonCloses?: boolean | undefined;
   mobileOverrides?: Record<string, unknown> | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -755,6 +758,8 @@ export const WarDateTimePicker = defineComponent({
     },
     selectWeekOnWeekNumberClick: { type: Boolean, default: undefined },
     previewOnFocus: { type: Boolean, default: undefined },
+    minDuration: { type: null as unknown as PropType<number | undefined> },
+    maxDuration: { type: null as unknown as PropType<number | undefined> },
     weekSelectionPolicy: {
       type: null as unknown as PropType<'clamp' | 'reject' | 'include'>,
     },
@@ -1461,6 +1466,9 @@ export const WarDateTimePicker = defineComponent({
     mobileOverrides: {
       type: null as unknown as PropType<Record<string, unknown> | undefined>,
     },
+    activeEndpoint: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
     parsedWith: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
@@ -1685,6 +1693,10 @@ export const WarDateTimePicker = defineComponent({
           node.selectWeekOnWeekNumberClick = props.selectWeekOnWeekNumberClick;
         if (props.previewOnFocus !== undefined)
           node.previewOnFocus = props.previewOnFocus;
+        if (props.minDuration !== undefined)
+          node.minDuration = props.minDuration;
+        if (props.maxDuration !== undefined)
+          node.maxDuration = props.maxDuration;
         if (props.weekSelectionPolicy !== undefined)
           node.weekSelectionPolicy = props.weekSelectionPolicy;
         if (props.fiscalCalendarType !== undefined)
@@ -2175,6 +2187,8 @@ export const WarDateTimePicker = defineComponent({
           node.backButtonCloses = props.backButtonCloses;
         if (props.mobileOverrides !== undefined)
           node.mobileOverrides = props.mobileOverrides;
+        if (props.activeEndpoint !== undefined)
+          node.activeEndpoint = props.activeEndpoint;
         if (props.parsedWith !== undefined) node.parsedWith = props.parsedWith;
       },
       { flush: 'post' },

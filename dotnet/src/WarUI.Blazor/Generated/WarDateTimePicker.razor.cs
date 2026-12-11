@@ -123,6 +123,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? WeekNumberFn { get; set; }
     [Parameter] public bool? SelectWeekOnWeekNumberClick { get; set; }
     [Parameter] public bool? PreviewOnFocus { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public JsonElement? MaxDuration { get; set; }
     [Parameter] public string? WeekSelectionPolicy { get; set; }
     [Parameter] public string? FiscalCalendarType { get; set; }
     [Parameter] public double? FiscalYearEndMonth { get; set; }
@@ -402,6 +404,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? NativeFallback { get; set; }
     [Parameter] public JsonElement? BackButtonCloses { get; set; }
     [Parameter] public JsonElement? MobileOverrides { get; set; }
+    [Parameter] public string? ActiveEndpoint { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -739,6 +742,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["weekNumberFn"] = WeekNumberFn,
             ["selectWeekOnWeekNumberClick"] = SelectWeekOnWeekNumberClick,
             ["previewOnFocus"] = PreviewOnFocus,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
             ["weekSelectionPolicy"] = WeekSelectionPolicy,
             ["fiscalCalendarType"] = FiscalCalendarType,
             ["fiscalYearEndMonth"] = FiscalYearEndMonth,
@@ -1018,6 +1023,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["nativeFallback"] = NativeFallback,
             ["backButtonCloses"] = BackButtonCloses,
             ["mobileOverrides"] = MobileOverrides,
+            ["activeEndpoint"] = ActiveEndpoint,
             ["parsedWith"] = ParsedWith,
         });
     }

@@ -177,6 +177,8 @@ type NativeElement = HTMLElement & {
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   previewOnFocus?: boolean;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -496,6 +498,7 @@ type NativeElement = HTMLElement & {
   nativeFallback?: 'auto' | 'never' | undefined;
   backButtonCloses?: boolean | undefined;
   mobileOverrides?: Record<string, unknown> | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -696,6 +699,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly selectWeekOnWeekNumberClick = input<boolean>();
   readonly previewOnFocus = input<boolean>();
+  readonly minDuration = input<number | undefined>();
+  readonly maxDuration = input<number | undefined>();
   readonly weekSelectionPolicy = input<'clamp' | 'reject' | 'include'>();
   readonly fiscalCalendarType = input<'standard' | '52-53'>();
   readonly fiscalYearEndMonth = input<number>();
@@ -1081,6 +1086,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly nativeFallback = input<'auto' | 'never' | undefined>();
   readonly backButtonCloses = input<boolean | undefined>();
   readonly mobileOverrides = input<Record<string, unknown> | undefined>();
+  readonly activeEndpoint = input<'start' | 'end' | undefined>();
   readonly parsedWith = input<string | undefined>();
   readonly valueInput =
     output<
@@ -1363,6 +1369,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
       const previewOnFocus = this.previewOnFocus();
       if (previewOnFocus !== undefined) control.previewOnFocus = previewOnFocus;
+      const minDuration = this.minDuration();
+      if (minDuration !== undefined) control.minDuration = minDuration;
+      const maxDuration = this.maxDuration();
+      if (maxDuration !== undefined) control.maxDuration = maxDuration;
       const weekSelectionPolicy = this.weekSelectionPolicy();
       if (weekSelectionPolicy !== undefined)
         control.weekSelectionPolicy = weekSelectionPolicy;
@@ -2013,6 +2023,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const mobileOverrides = this.mobileOverrides();
       if (mobileOverrides !== undefined)
         control.mobileOverrides = mobileOverrides;
+      const activeEndpoint = this.activeEndpoint();
+      if (activeEndpoint !== undefined) control.activeEndpoint = activeEndpoint;
       const parsedWith = this.parsedWith();
       if (parsedWith !== undefined) control.parsedWith = parsedWith;
     });

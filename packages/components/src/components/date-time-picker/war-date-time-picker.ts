@@ -458,6 +458,8 @@ export class WarDateTimePicker extends WarElement {
     weekNumberMode: { attribute: 'week-number-mode' },
     weekNumberHeaderLabel: { attribute: 'week-number-header-label' },
     weekNumberFn: { attribute: false },
+    minDuration: { type: Number, attribute: 'min-duration' },
+    maxDuration: { type: Number, attribute: 'max-duration' },
     weekSelectionPolicy: { attribute: 'week-selection-policy' },
     previewOnFocus: { type: Boolean, attribute: 'preview-on-focus' },
     fiscalCalendarType: { attribute: 'fiscal-calendar-type' },
@@ -1227,6 +1229,8 @@ export class WarDateTimePicker extends WarElement {
   declare weekNumberFn: ((dates: Date[]) => number | string) | undefined;
   declare selectWeekOnWeekNumberClick: boolean;
   declare previewOnFocus: boolean;
+  declare minDuration: number | undefined;
+  declare maxDuration: number | undefined;
   declare weekSelectionPolicy: 'clamp' | 'reject' | 'include';
   declare fiscalCalendarType: 'standard' | '52-53';
   declare fiscalYearEndMonth: number;
@@ -3397,12 +3401,39 @@ export class WarDateTimePicker extends WarElement {
     );
   }
 
+  /** Which endpoint the time panel edits. */
+  get activeEndpoint(): 'start' | 'end' | undefined {
+    return this.activeEnd;
+  }
+
+  set activeEndpoint(which: 'start' | 'end' | undefined) {
+    if (which === this.activeEnd) return;
+    this.activeEnd = which;
+    if (which) this.emit('endpoint-change', { endpoint: which });
+  }
+
   private setRangeTime(which: 'start' | 'end', value: string): void {
     this.rangeClock[which] = value;
     const times = this.getRangeDateTimes();
     const order = !!times.start && !!times.end && times.end < times.start;
-    this.rangeProblem = order ? 'order' : undefined;
-    this.emit(order ? 'range-invalid' : 'range-time-change', times);
+    const minutes =
+      times.start && times.end
+        ? (Date.parse(`${times.end}Z`) - Date.parse(`${times.start}Z`)) / 60000
+        : undefined;
+    const duration =
+      minutes === undefined || order
+        ? undefined
+        : this.minDuration !== undefined && minutes < this.minDuration
+          ? 'min-duration'
+          : this.maxDuration !== undefined && minutes > this.maxDuration
+            ? 'max-duration'
+            : undefined;
+    this.rangeProblem = order ? 'order' : duration;
+    this.emit(order || duration ? 'range-invalid' : 'range-time-change', {
+      ...times,
+      reason: order ? 'order' : duration,
+      minutes,
+    });
     this.requestUpdate();
     this.syncForm();
   }
@@ -3443,7 +3474,7 @@ export class WarDateTimePicker extends WarElement {
                   data-end=${which}
                   aria-pressed=${this.activeEnd === which ? 'true' : 'false'}
                   @click=${() => {
-                    this.activeEnd = which;
+                    this.activeEndpoint = which;
                   }}
                 >
                   ${label(which)}: ${(which === 'start' ? start : end) ?? '—'}

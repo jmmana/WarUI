@@ -207,3 +207,37 @@ test('A14-F10 logical padding token and edge overlay', async () => {
     /(margin|padding)-(left|right)/,
   );
 });
+
+test('A07-F20 endpoint times and duration limits', async () => {
+  const c = await open('DATE-A07-F20');
+  const setTime = (w: string, v: string) =>
+    (
+      c.el as unknown as { setRangeTime: (a: string, b: string) => void }
+    ).setRangeTime(w, v);
+  expect(c.el.getRangeDateTimes()).toEqual({
+    start: '2024-05-03T10:00',
+    end: '2024-05-07T18:00',
+  });
+  await c.button('Edit end');
+  expect(c.el.activeEndpoint).toBe('end');
+  expect(c.log()).toContain('endpoint end');
+  c.el.setRange('2024-05-03', '2024-05-03');
+  setTime('end', '10:30');
+  await c.settle();
+  expect(c.log()).toContain('invalid min-duration');
+  setTime('end', '12:00');
+  await c.settle();
+  expect(c.log()).not.toContain('invalid order');
+});
+
+test('A11-F25 week settings across panels', async () => {
+  const c = await open('DATE-A11-F25');
+  const grids = c.all('[role=grid]');
+  expect(grids).toHaveLength(2);
+  const heads = grids.map(
+    (g) => g.querySelectorAll('[role=columnheader]').length,
+  );
+  expect(heads[0]).toBe(heads[1]);
+  expect(c.range()).toBe('2024-03-25..2024-04-10');
+  expect(c.all('[data-range]').length).toBeGreaterThan(10);
+});

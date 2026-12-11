@@ -175,6 +175,8 @@ type NativeElement = HTMLElement & {
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   previewOnFocus?: boolean;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -494,6 +496,7 @@ type NativeElement = HTMLElement & {
   nativeFallback?: 'auto' | 'never' | undefined;
   backButtonCloses?: boolean | undefined;
   mobileOverrides?: Record<string, unknown> | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -599,6 +602,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'weekNumberFn'
   | 'selectWeekOnWeekNumberClick'
   | 'previewOnFocus'
+  | 'minDuration'
+  | 'maxDuration'
   | 'weekSelectionPolicy'
   | 'fiscalCalendarType'
   | 'fiscalYearEndMonth'
@@ -878,6 +883,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'nativeFallback'
   | 'backButtonCloses'
   | 'mobileOverrides'
+  | 'activeEndpoint'
   | 'parsedWith'
   | 'onValueInput'
   | 'onValueChange'
@@ -1029,6 +1035,8 @@ export interface WarDateTimePickerProps extends Omit<
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
   previewOnFocus?: boolean;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -1348,6 +1356,7 @@ export interface WarDateTimePickerProps extends Omit<
   nativeFallback?: 'auto' | 'never' | undefined;
   backButtonCloses?: boolean | undefined;
   mobileOverrides?: Record<string, unknown> | undefined;
+  activeEndpoint?: 'start' | 'end' | undefined;
   parsedWith?: string | undefined;
   onValueInput?: (
     event: CustomEvent<{
@@ -1518,6 +1527,8 @@ export const WarDateTimePicker = forwardRef<
     weekNumberFn,
     selectWeekOnWeekNumberClick,
     previewOnFocus,
+    minDuration,
+    maxDuration,
     weekSelectionPolicy,
     fiscalCalendarType,
     fiscalYearEndMonth,
@@ -1797,6 +1808,7 @@ export const WarDateTimePicker = forwardRef<
     nativeFallback,
     backButtonCloses,
     mobileOverrides,
+    activeEndpoint,
     parsedWith,
     onValueInput,
     onValueChange,
@@ -1946,6 +1958,8 @@ export const WarDateTimePicker = forwardRef<
     if (selectWeekOnWeekNumberClick !== undefined)
       node.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
     if (previewOnFocus !== undefined) node.previewOnFocus = previewOnFocus;
+    if (minDuration !== undefined) node.minDuration = minDuration;
+    if (maxDuration !== undefined) node.maxDuration = maxDuration;
     if (weekSelectionPolicy !== undefined)
       node.weekSelectionPolicy = weekSelectionPolicy;
     if (fiscalCalendarType !== undefined)
@@ -2295,6 +2309,7 @@ export const WarDateTimePicker = forwardRef<
     if (backButtonCloses !== undefined)
       node.backButtonCloses = backButtonCloses;
     if (mobileOverrides !== undefined) node.mobileOverrides = mobileOverrides;
+    if (activeEndpoint !== undefined) node.activeEndpoint = activeEndpoint;
     if (parsedWith !== undefined) node.parsedWith = parsedWith;
     const handleonValueInput = (event: Event) => {
       onValueInput?.(
