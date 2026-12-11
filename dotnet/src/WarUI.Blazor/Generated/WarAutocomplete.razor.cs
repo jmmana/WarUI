@@ -86,6 +86,22 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public string? FieldDensity { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public JsonElement? GetOptionClass { get; set; }
+    [Parameter] public string? FieldVariant { get; set; }
+    [Parameter] public string? FieldSize { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? PrefixText { get; set; }
+    [Parameter] public string? SuffixText { get; set; }
+    [Parameter] public bool? ShowToggle { get; set; }
+    [Parameter] public string? ToggleButtonLabel { get; set; }
+    [Parameter] public string? ClearVisibility { get; set; }
+    [Parameter] public string? FieldStatus { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public bool? ShowSpinner { get; set; }
+    [Parameter] public double? SpinnerMinMs { get; set; }
+    [Parameter] public JsonElement? AdornmentOrder { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
     [Parameter] public JsonElement? AsyncValidators { get; set; }
     [Parameter] public double? AsyncDebounce { get; set; }
@@ -314,6 +330,19 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
         ["multiple"] = Multiple,
+        ["field-density"] = FieldDensity,
+        ["field-variant"] = FieldVariant,
+        ["field-size"] = FieldSize,
+        ["label-position"] = LabelPosition,
+        ["prefix-text"] = PrefixText,
+        ["suffix-text"] = SuffixText,
+        ["show-toggle"] = ShowToggle,
+        ["toggle-button-label"] = ToggleButtonLabel,
+        ["clear-visibility"] = ClearVisibility,
+        ["field-status"] = FieldStatus,
+        ["helper-text"] = HelperText,
+        ["show-spinner"] = ShowSpinner,
+        ["spinner-min-ms"] = SpinnerMinMs,
         ["async-debounce"] = AsyncDebounce,
         ["pattern-message"] = PatternMessage,
         ["must-match"] = MustMatch,
@@ -506,6 +535,22 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
             ["multiple"] = Multiple,
+            ["fieldDensity"] = FieldDensity,
+            ["classNames"] = ClassNames,
+            ["getOptionClass"] = GetOptionClass,
+            ["fieldVariant"] = FieldVariant,
+            ["fieldSize"] = FieldSize,
+            ["labelPosition"] = LabelPosition,
+            ["prefixText"] = PrefixText,
+            ["suffixText"] = SuffixText,
+            ["showToggle"] = ShowToggle,
+            ["toggleButtonLabel"] = ToggleButtonLabel,
+            ["clearVisibility"] = ClearVisibility,
+            ["fieldStatus"] = FieldStatus,
+            ["helperText"] = HelperText,
+            ["showSpinner"] = ShowSpinner,
+            ["spinnerMinMs"] = SpinnerMinMs,
+            ["adornmentOrder"] = AdornmentOrder,
             ["validators"] = Validators,
             ["asyncValidators"] = AsyncValidators,
             ["asyncDebounce"] = AsyncDebounce,

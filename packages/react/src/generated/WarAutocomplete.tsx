@@ -83,6 +83,34 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  helperText?: string;
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
   validators?: readonly AutoCompleteValidator[] | undefined;
   asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
   asyncDebounce?: number;
@@ -368,6 +396,22 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'fieldDensity'
+  | 'classNames'
+  | 'getOptionClass'
+  | 'fieldVariant'
+  | 'fieldSize'
+  | 'labelPosition'
+  | 'prefixText'
+  | 'suffixText'
+  | 'showToggle'
+  | 'toggleButtonLabel'
+  | 'clearVisibility'
+  | 'fieldStatus'
+  | 'helperText'
+  | 'showSpinner'
+  | 'spinnerMinMs'
+  | 'adornmentOrder'
   | 'validators'
   | 'asyncValidators'
   | 'asyncDebounce'
@@ -620,6 +664,34 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  helperText?: string;
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
   validators?: readonly AutoCompleteValidator[] | undefined;
   asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
   asyncDebounce?: number;
@@ -917,6 +989,22 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      fieldDensity,
+      classNames,
+      getOptionClass,
+      fieldVariant,
+      fieldSize,
+      labelPosition,
+      prefixText,
+      suffixText,
+      showToggle,
+      toggleButtonLabel,
+      clearVisibility,
+      fieldStatus,
+      helperText,
+      showSpinner,
+      spinnerMinMs,
+      adornmentOrder,
       validators,
       asyncValidators,
       asyncDebounce,
@@ -1184,6 +1272,23 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (fieldDensity !== undefined) node.fieldDensity = fieldDensity;
+      if (classNames !== undefined) node.classNames = classNames;
+      if (getOptionClass !== undefined) node.getOptionClass = getOptionClass;
+      if (fieldVariant !== undefined) node.fieldVariant = fieldVariant;
+      if (fieldSize !== undefined) node.fieldSize = fieldSize;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (prefixText !== undefined) node.prefixText = prefixText;
+      if (suffixText !== undefined) node.suffixText = suffixText;
+      if (showToggle !== undefined) node.showToggle = showToggle;
+      if (toggleButtonLabel !== undefined)
+        node.toggleButtonLabel = toggleButtonLabel;
+      if (clearVisibility !== undefined) node.clearVisibility = clearVisibility;
+      if (fieldStatus !== undefined) node.fieldStatus = fieldStatus;
+      if (helperText !== undefined) node.helperText = helperText;
+      if (showSpinner !== undefined) node.showSpinner = showSpinner;
+      if (spinnerMinMs !== undefined) node.spinnerMinMs = spinnerMinMs;
+      if (adornmentOrder !== undefined) node.adornmentOrder = adornmentOrder;
       if (validators !== undefined) node.validators = validators;
       if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
       if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;

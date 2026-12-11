@@ -2,7 +2,6 @@
 import type {
   WarAutocompleteFilterFn,
   WarComboBoxCatalog,
-  WarComboBoxClassNames,
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
@@ -118,7 +117,14 @@ type NativeElement = HTMLElement & {
   statusMessage?: string;
   floatingLabel?: boolean;
   unstyled?: boolean;
-  classNames?: WarComboBoxClassNames | undefined;
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
   clearIcon?: string;
   toggleIcon?: string;
   checkIcons?: string;
@@ -192,6 +198,25 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
   validators?: readonly AutoCompleteValidator[] | undefined;
   asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
   asyncDebounce?: number;
@@ -621,7 +646,15 @@ export const WarComboBox = defineComponent({
     floatingLabel: { type: Boolean, default: undefined },
     unstyled: { type: Boolean, default: undefined },
     classNames: {
-      type: null as unknown as PropType<WarComboBoxClassNames | undefined>,
+      type: null as unknown as PropType<
+        | Partial<
+            Record<
+              'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+              string
+            >
+          >
+        | undefined
+      >,
     },
     clearIcon: String,
     toggleIcon: String,
@@ -755,6 +788,46 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    fieldDensity: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    getOptionClass: {
+      type: null as unknown as PropType<
+        | ((
+            option: unknown,
+            state: { active: boolean; selected: boolean; disabled: boolean },
+          ) => string)
+        | undefined
+      >,
+    },
+    fieldVariant: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'underlined' | 'search'
+      >,
+    },
+    fieldSize: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    labelPosition: {
+      type: null as unknown as PropType<'top' | 'floating' | 'none'>,
+    },
+    prefixText: String,
+    suffixText: String,
+    showToggle: { type: Boolean, default: undefined },
+    toggleButtonLabel: String,
+    clearVisibility: {
+      type: null as unknown as PropType<'always' | 'hover' | 'focus' | 'never'>,
+    },
+    fieldStatus: {
+      type: null as unknown as PropType<
+        'none' | 'error' | 'warning' | 'success'
+      >,
+    },
+    showSpinner: { type: Boolean, default: undefined },
+    spinnerMinMs: Number,
+    adornmentOrder: {
+      type: null as unknown as PropType<
+        readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[]
+      >,
+    },
     validators: {
       type: null as unknown as PropType<
         readonly AutoCompleteValidator[] | undefined
@@ -1425,6 +1498,30 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.fieldDensity !== undefined)
+          node.fieldDensity = props.fieldDensity;
+        if (props.getOptionClass !== undefined)
+          node.getOptionClass = props.getOptionClass;
+        if (props.fieldVariant !== undefined)
+          node.fieldVariant = props.fieldVariant;
+        if (props.fieldSize !== undefined) node.fieldSize = props.fieldSize;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
+        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
+        if (props.showToggle !== undefined) node.showToggle = props.showToggle;
+        if (props.toggleButtonLabel !== undefined)
+          node.toggleButtonLabel = props.toggleButtonLabel;
+        if (props.clearVisibility !== undefined)
+          node.clearVisibility = props.clearVisibility;
+        if (props.fieldStatus !== undefined)
+          node.fieldStatus = props.fieldStatus;
+        if (props.showSpinner !== undefined)
+          node.showSpinner = props.showSpinner;
+        if (props.spinnerMinMs !== undefined)
+          node.spinnerMinMs = props.spinnerMinMs;
+        if (props.adornmentOrder !== undefined)
+          node.adornmentOrder = props.adornmentOrder;
         if (props.validators !== undefined) node.validators = props.validators;
         if (props.asyncValidators !== undefined)
           node.asyncValidators = props.asyncValidators;

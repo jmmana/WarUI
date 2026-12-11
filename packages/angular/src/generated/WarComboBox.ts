@@ -13,7 +13,6 @@ import {
 import type {
   WarAutocompleteFilterFn,
   WarComboBoxCatalog,
-  WarComboBoxClassNames,
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
@@ -123,7 +122,14 @@ type NativeElement = HTMLElement & {
   statusMessage?: string;
   floatingLabel?: boolean;
   unstyled?: boolean;
-  classNames?: WarComboBoxClassNames | undefined;
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
   clearIcon?: string;
   toggleIcon?: string;
   checkIcons?: string;
@@ -197,6 +203,25 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
   validators?: readonly AutoCompleteValidator[] | undefined;
   asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
   asyncDebounce?: number;
@@ -572,7 +597,15 @@ export class WarComboBox implements ControlValueAccessor {
   readonly statusMessage = input<string>();
   readonly floatingLabel = input<boolean>();
   readonly unstyled = input<boolean>();
-  readonly classNames = input<WarComboBoxClassNames | undefined>();
+  readonly classNames = input<
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined
+  >();
   readonly clearIcon = input<string>();
   readonly toggleIcon = input<string>();
   readonly checkIcons = input<string>();
@@ -661,6 +694,29 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly fieldDensity = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly getOptionClass = input<
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined
+  >();
+  readonly fieldVariant = input<
+    'outlined' | 'filled' | 'underlined' | 'search'
+  >();
+  readonly fieldSize = input<'sm' | 'md' | 'lg'>();
+  readonly labelPosition = input<'top' | 'floating' | 'none'>();
+  readonly prefixText = input<string>();
+  readonly suffixText = input<string>();
+  readonly showToggle = input<boolean>();
+  readonly toggleButtonLabel = input<string>();
+  readonly clearVisibility = input<'always' | 'hover' | 'focus' | 'never'>();
+  readonly fieldStatus = input<'none' | 'error' | 'warning' | 'success'>();
+  readonly showSpinner = input<boolean>();
+  readonly spinnerMinMs = input<number>();
+  readonly adornmentOrder =
+    input<readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[]>();
   readonly validators = input<readonly AutoCompleteValidator[] | undefined>();
   readonly asyncValidators = input<
     readonly AutoCompleteAsyncValidator[] | undefined
@@ -1272,6 +1328,36 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const fieldDensity = this.fieldDensity();
+      if (fieldDensity !== undefined) control.fieldDensity = fieldDensity;
+      const getOptionClass = this.getOptionClass();
+      if (getOptionClass !== undefined) control.getOptionClass = getOptionClass;
+      const fieldVariant = this.fieldVariant();
+      if (fieldVariant !== undefined) control.fieldVariant = fieldVariant;
+      const fieldSize = this.fieldSize();
+      if (fieldSize !== undefined) control.fieldSize = fieldSize;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const prefixText = this.prefixText();
+      if (prefixText !== undefined) control.prefixText = prefixText;
+      const suffixText = this.suffixText();
+      if (suffixText !== undefined) control.suffixText = suffixText;
+      const showToggle = this.showToggle();
+      if (showToggle !== undefined) control.showToggle = showToggle;
+      const toggleButtonLabel = this.toggleButtonLabel();
+      if (toggleButtonLabel !== undefined)
+        control.toggleButtonLabel = toggleButtonLabel;
+      const clearVisibility = this.clearVisibility();
+      if (clearVisibility !== undefined)
+        control.clearVisibility = clearVisibility;
+      const fieldStatus = this.fieldStatus();
+      if (fieldStatus !== undefined) control.fieldStatus = fieldStatus;
+      const showSpinner = this.showSpinner();
+      if (showSpinner !== undefined) control.showSpinner = showSpinner;
+      const spinnerMinMs = this.spinnerMinMs();
+      if (spinnerMinMs !== undefined) control.spinnerMinMs = spinnerMinMs;
+      const adornmentOrder = this.adornmentOrder();
+      if (adornmentOrder !== undefined) control.adornmentOrder = adornmentOrder;
       const validators = this.validators();
       if (validators !== undefined) control.validators = validators;
       const asyncValidators = this.asyncValidators();

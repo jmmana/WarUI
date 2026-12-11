@@ -3,7 +3,6 @@ import '@warlockcode/warui/components/combo-box/war-combo-box';
 import type {
   WarAutocompleteFilterFn,
   WarComboBoxCatalog,
-  WarComboBoxClassNames,
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
@@ -121,7 +120,14 @@ type NativeElement = HTMLElement & {
   statusMessage?: string;
   floatingLabel?: boolean;
   unstyled?: boolean;
-  classNames?: WarComboBoxClassNames | undefined;
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
   clearIcon?: string;
   toggleIcon?: string;
   checkIcons?: string;
@@ -195,6 +201,25 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
   validators?: readonly AutoCompleteValidator[] | undefined;
   asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
   asyncDebounce?: number;
@@ -564,6 +589,20 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'fieldDensity'
+  | 'getOptionClass'
+  | 'fieldVariant'
+  | 'fieldSize'
+  | 'labelPosition'
+  | 'prefixText'
+  | 'suffixText'
+  | 'showToggle'
+  | 'toggleButtonLabel'
+  | 'clearVisibility'
+  | 'fieldStatus'
+  | 'showSpinner'
+  | 'spinnerMinMs'
+  | 'adornmentOrder'
   | 'validators'
   | 'asyncValidators'
   | 'asyncDebounce'
@@ -849,7 +888,14 @@ export interface WarComboBoxProps extends Omit<
   statusMessage?: string;
   floatingLabel?: boolean;
   unstyled?: boolean;
-  classNames?: WarComboBoxClassNames | undefined;
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
   clearIcon?: string;
   toggleIcon?: string;
   checkIcons?: string;
@@ -923,6 +969,25 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
   validators?: readonly AutoCompleteValidator[] | undefined;
   asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
   asyncDebounce?: number;
@@ -1327,6 +1392,20 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      fieldDensity,
+      getOptionClass,
+      fieldVariant,
+      fieldSize,
+      labelPosition,
+      prefixText,
+      suffixText,
+      showToggle,
+      toggleButtonLabel,
+      clearVisibility,
+      fieldStatus,
+      showSpinner,
+      spinnerMinMs,
+      adornmentOrder,
       validators,
       asyncValidators,
       asyncDebounce,
@@ -1704,6 +1783,21 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (fieldDensity !== undefined) node.fieldDensity = fieldDensity;
+      if (getOptionClass !== undefined) node.getOptionClass = getOptionClass;
+      if (fieldVariant !== undefined) node.fieldVariant = fieldVariant;
+      if (fieldSize !== undefined) node.fieldSize = fieldSize;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (prefixText !== undefined) node.prefixText = prefixText;
+      if (suffixText !== undefined) node.suffixText = suffixText;
+      if (showToggle !== undefined) node.showToggle = showToggle;
+      if (toggleButtonLabel !== undefined)
+        node.toggleButtonLabel = toggleButtonLabel;
+      if (clearVisibility !== undefined) node.clearVisibility = clearVisibility;
+      if (fieldStatus !== undefined) node.fieldStatus = fieldStatus;
+      if (showSpinner !== undefined) node.showSpinner = showSpinner;
+      if (spinnerMinMs !== undefined) node.spinnerMinMs = spinnerMinMs;
+      if (adornmentOrder !== undefined) node.adornmentOrder = adornmentOrder;
       if (validators !== undefined) node.validators = validators;
       if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
       if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;

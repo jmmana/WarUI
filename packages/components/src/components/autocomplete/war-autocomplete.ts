@@ -6,6 +6,7 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   ActiveTracker,
@@ -201,6 +202,22 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    fieldDensity: { attribute: 'field-density', reflect: true },
+    classNames: { attribute: false },
+    getOptionClass: { attribute: false },
+    fieldVariant: { attribute: 'field-variant', reflect: true },
+    fieldSize: { attribute: 'field-size', reflect: true },
+    labelPosition: { attribute: 'label-position', reflect: true },
+    prefixText: { attribute: 'prefix-text' },
+    suffixText: { attribute: 'suffix-text' },
+    showToggle: { type: Boolean, attribute: 'show-toggle' },
+    toggleButtonLabel: { attribute: 'toggle-button-label' },
+    clearVisibility: { attribute: 'clear-visibility', reflect: true },
+    fieldStatus: { attribute: 'field-status', reflect: true },
+    helperText: { attribute: 'helper-text' },
+    showSpinner: { type: Boolean, attribute: 'show-spinner' },
+    spinnerMinMs: { type: Number, attribute: 'spinner-min-ms' },
+    adornmentOrder: { attribute: false },
     validators: { attribute: false },
     asyncValidators: { attribute: false },
     asyncDebounce: { type: Number, attribute: 'async-debounce' },
@@ -635,6 +652,96 @@ export class WarAutocomplete extends WarElement {
           scroll-behavior: auto !important;
         }
       }
+      :host([field-variant='filled']) [part='base'] {
+        background: var(--war-color-surface-variant, var(--war-color-surface));
+        border: 0;
+        border-block-end: 2px solid var(--war-color-border);
+      }
+      :host([field-variant='underlined']) [part='base'] {
+        background: transparent;
+        border: 0;
+        border-block-end: 1px solid var(--war-color-border);
+        border-radius: 0;
+      }
+      :host([field-variant='search']) [part='base']::before {
+        content: '\\1F50D';
+        padding-inline-start: var(--war-space-sm);
+      }
+      :host([field-size='sm']) [part='input'] {
+        min-block-size: calc(var(--war-control-block-size) * 0.8);
+        font-size: var(--war-font-size-sm);
+      }
+      :host([field-size='lg']) [part='input'] {
+        min-block-size: calc(var(--war-control-block-size) * 1.25);
+        font-size: var(--war-font-size-lg, 1.125em);
+      }
+      :host([label-position='floating']) [part='label'] {
+        position: absolute;
+        inset-inline-start: var(--war-control-padding-inline);
+        inset-block-start: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        transition: all 120ms ease;
+      }
+      :host([label-position='floating']:focus-within) [part='label'],
+      :host([label-position='floating'][data-filled]) [part='label'] {
+        inset-block-start: 0;
+        font-size: 0.75em;
+      }
+      :host([field-status='error']) [part='base'] {
+        border-color: var(--war-color-danger, var(--war-color-border));
+      }
+      :host([field-status='warning']) [part='base'] {
+        border-color: var(--war-color-warning, var(--war-color-border));
+      }
+      :host([field-status='success']) [part='base'] {
+        border-color: var(--war-color-success, var(--war-color-border));
+      }
+      :host([clear-visibility='hover']:not(:hover):not(:focus-within))
+        [part='clear'],
+      :host([clear-visibility='focus']:not(:focus-within)) [part='clear'] {
+        visibility: hidden;
+      }
+      [part='spinner'] {
+        inline-size: 1em;
+        block-size: 1em;
+        border: 2px solid var(--war-color-border);
+        border-block-start-color: var(--war-color-primary);
+        border-radius: 50%;
+        animation: war-ac-spin 0.8s linear infinite;
+      }
+      @keyframes war-ac-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      :host([field-density='compact']) {
+        --war-density-scale: 0.8;
+      }
+      :host([field-density='spacious']) {
+        --war-density-scale: 1.25;
+      }
+      :host([field-density='compact']) [part~='option'],
+      :host([field-density='spacious']) [part~='option'] {
+        padding-block: calc(var(--war-space-xs) * var(--war-density-scale));
+      }
+      :host([field-density='compact']) [part='input'],
+      :host([field-density='spacious']) [part='input'] {
+        min-block-size: calc(
+          var(--war-control-block-size) * var(--war-density-scale)
+        );
+      }
+      mark[part='match'] {
+        background: var(--war-ac-match-bg, transparent);
+        color: var(--war-ac-match-color, inherit);
+        font-weight: var(--war-ac-match-weight, 600);
+      }
+      [part='input']:focus-visible,
+      [part~='option-active'] {
+        outline-color: var(--war-ac-focus-color, var(--war-color-primary));
+        outline-width: var(--war-ac-focus-width, 2px);
+        outline-offset: var(--war-ac-focus-offset, 1px);
+      }
       [part='ghost'] {
         position: absolute;
         inset-inline-start: var(--war-control-padding-inline);
@@ -822,6 +929,45 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** `compact`, `comfortable` or `spacious`: scales height, padding and gaps together. */
+  declare fieldDensity: 'compact' | 'comfortable' | 'spacious';
+  /** Extra class names per part: `root`, `input`, `listbox`, `option`, `clear`, `toggle`. */
+  declare classNames:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
+  declare getOptionClass:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  private themeTokens: Record<string, string> = {};
+  /** Field look: `outlined` (default), `filled`, `underlined` or `search`. */
+  declare fieldVariant: 'outlined' | 'filled' | 'underlined' | 'search';
+  declare fieldSize: 'sm' | 'md' | 'lg';
+  /** `top` (static label above), `floating` (inside, floats up) or `none`. */
+  declare labelPosition: 'top' | 'floating' | 'none';
+  declare prefixText: string;
+  declare suffixText: string;
+  /** A chevron button that opens/closes the list. */
+  declare showToggle: boolean;
+  declare toggleButtonLabel: string;
+  declare clearVisibility: 'always' | 'hover' | 'focus' | 'never';
+  declare fieldStatus: 'none' | 'error' | 'warning' | 'success';
+  declare helperText: string;
+  /** Show a spinner while the source loads. */
+  declare showSpinner: boolean;
+  /** Keep the spinner at least this long once shown (no flicker). */
+  declare spinnerMinMs: number;
+  /** Order of the end-side items. */
+  declare adornmentOrder: readonly (
+    'suffix' | 'spinner' | 'clear' | 'toggle'
+  )[];
   /** Ordered synchronous validators; each returns `null`, a message or `{ key, message }`. */
   declare validators: readonly AutoCompleteValidator[] | undefined;
   declare asyncValidators: readonly AutoCompleteAsyncValidator[] | undefined;
@@ -1186,6 +1332,20 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.fieldDensity = 'comfortable';
+    this.fieldVariant = 'outlined';
+    this.fieldSize = 'md';
+    this.labelPosition = 'none';
+    this.prefixText = '';
+    this.suffixText = '';
+    this.showToggle = false;
+    this.toggleButtonLabel = 'Toggle suggestions';
+    this.clearVisibility = 'always';
+    this.fieldStatus = 'none';
+    this.helperText = '';
+    this.showSpinner = true;
+    this.spinnerMinMs = 0;
+    this.adornmentOrder = ['suffix', 'spinner', 'clear', 'toggle'];
     this.asyncDebounce = 300;
     this.errorTiming = 'blur';
     this.totalCountKind = 'exact';
@@ -2045,6 +2205,14 @@ export class WarAutocomplete extends WarElement {
       this.input.value = full;
       this.input.setSelectionRange(done.typed.length, full.length);
     }
+    this.toggleAttribute('data-open', this.open);
+    this.toggleAttribute('data-loading', this.requestPending);
+    this.toggleAttribute('data-invalid', this.inputInvalid);
+    this.toggleAttribute('data-disabled', this.disabled);
+    this.toggleAttribute(
+      'data-filled',
+      this.model.inputValue !== '' || this.selection.length > 0,
+    );
     if (this.open || (changed as Map<string, unknown>).has('open')) {
       if (this.open) this.reposition();
       else {
@@ -2912,6 +3080,26 @@ export class WarAutocomplete extends WarElement {
       );
   }
 
+  /** Sets design tokens (CSS custom properties) on this field only; fires `war-theme-change`. */
+  setTokens(tokens: Readonly<Record<string, string>>): void {
+    for (const [k, v] of Object.entries(tokens)) {
+      const name = k.startsWith('--') ? k : `--${k}`;
+      this.themeTokens[name] = v;
+      this.style.setProperty(name, v);
+    }
+    this.emit('theme-change', { tokens: { ...this.themeTokens } });
+  }
+
+  getThemeTokens(): Readonly<Record<string, string>> {
+    return { ...this.themeTokens };
+  }
+
+  /** Applies a named theme to this field (`data-war-theme`) and tells listeners. */
+  setTheme(name: string): void {
+    this.setAttribute('data-war-theme', name);
+    this.emit('theme-change', { theme: name });
+  }
+
   /** Recomputes the list position (flip, shift, fit) from the current boxes. */
   reposition(): void {
     const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
@@ -3538,6 +3726,10 @@ export class WarAutocomplete extends WarElement {
       aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
       part=${`${isActive ? 'option option-active' : 'option'}${this.optionParts(option)}`}
+      class=${classMap({ [this.classNames?.option ?? '']: Boolean(this.classNames?.option), [this.getOptionClass?.(option.item, { active: isActive, selected: this.isSelected(option), disabled: Boolean(option.disabled) }) ?? '']: Boolean(this.getOptionClass) })}
+      data-active=${ifDefined(isActive ? '' : undefined)}
+      data-selected=${ifDefined(this.isSelected(option) ? '' : undefined)}
+      data-disabled=${ifDefined(option.disabled ? '' : undefined)}
       role="option"
       id="${this.uid}-opt-${option.id}"
       title=${ifDefined(this.truncate ? option.label : undefined)}
@@ -3625,16 +3817,29 @@ export class WarAutocomplete extends WarElement {
     const showClear = this.showClear;
     const results = this.listMounted ? this.results : [];
     return html`
+      ${
+        this.label && this.labelPosition !== 'none'
+          ? html`<label part="label" for="${this.uid}-input"
+              >${this.label}${this.required ? html`<span part="required-indicator" aria-hidden="true"> *</span>` : nothing}</label
+            >`
+          : nothing
+      }
       <div
         part="base"
+        class=${this.classNames?.root ?? ''}
         @focusout=${this.onFocusout}
         @pointerenter=${() => {
           if (this.prefetchOnHover) this.prefetch();
         }}
       >
-        ${this.renderPrefix()}${this.renderTags()}
+        ${this.prefixText ? html`<span part="prefix">${this.prefixText}</span>` : nothing}<slot
+          name="prefix"
+        ></slot
+        >${this.renderPrefix()}${this.renderTags()}
         <input
           part="input"
+          class=${this.classNames?.input ?? ''}
+          id="${this.uid}-input"
           type="text"
           role="combobox"
           autocomplete="off"
@@ -3670,25 +3875,59 @@ export class WarAutocomplete extends WarElement {
           @click=${() =>
             this.setOpen(this.clickToggle && this.open ? false : true)}
         />
-        ${
-          showClear
-            ? html`<button
-                part="clear"
-                type="button"
-                aria-label=${this.clearLabel}
-                tabindex="-1"
-                @click=${() => {
-                  this.clear();
-                  this.input?.focus();
-                }}
-              >
-                ${this.renderClearIcon()}
-              </button>`
-            : nothing
-        }
-        ${this.renderSuffix()}
+        ${this.adornmentOrder.map((item) => {
+          switch (item) {
+            case 'suffix':
+              return html`${
+                  this.suffixText
+                    ? html`<span part="suffix">${this.suffixText}</span>`
+                    : nothing
+                }<slot name="suffix"></slot>${this.renderSuffix()}`;
+            case 'spinner':
+              return this.showSpinner && this.requestPending
+                ? html`<span
+                    part="spinner"
+                    role="presentation"
+                    aria-hidden="true"
+                  ></span>`
+                : nothing;
+            case 'clear':
+              return showClear && this.clearVisibility !== 'never'
+                ? html`<button
+                    part="clear"
+                    type="button"
+                    aria-label=${this.clearLabel}
+                    tabindex="-1"
+                    @click=${() => {
+                      this.clear();
+                      this.input?.focus();
+                    }}
+                  >
+                    ${this.renderClearIcon()}
+                  </button>`
+                : nothing;
+            case 'toggle':
+              return this.showToggle
+                ? html`<button
+                    part="toggle"
+                    type="button"
+                    tabindex="-1"
+                    aria-label=${this.toggleButtonLabel}
+                    aria-expanded=${String(this.open)}
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @click=${() => {
+                      this.setOpen(!this.open);
+                      this.input?.focus();
+                    }}
+                  >
+                    ▾
+                  </button>`
+                : nothing;
+          }
+        })}
         <div
           part="listbox"
+          class=${this.classNames?.listbox ?? ''}
           role="listbox"
           id=${listId}
           aria-multiselectable=${ifDefined(this.listMultiselectable ? 'true' : undefined)}
@@ -3763,6 +4002,7 @@ export class WarAutocomplete extends WarElement {
               >`
             : nothing
         }
+        ${this.helperText && !this.shownError ? html`<span part="helper-text">${this.helperText}</span>` : nothing}
         ${this.hint ? html`<span part="hint" id="${this.uid}-hint">${this.hint}</span>` : nothing}
         ${this.shownError ? html`<span part="error-message" id="${this.uid}-error">${this.shownError}</span>` : nothing}
         <span part="status" role="status" aria-live="polite"

@@ -81,6 +81,34 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  fieldDensity?: 'compact' | 'comfortable' | 'spacious';
+  classNames?:
+    | Partial<
+        Record<
+          'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+          string
+        >
+      >
+    | undefined;
+  getOptionClass?:
+    | ((
+        option: unknown,
+        state: { active: boolean; selected: boolean; disabled: boolean },
+      ) => string)
+    | undefined;
+  fieldVariant?: 'outlined' | 'filled' | 'underlined' | 'search';
+  fieldSize?: 'sm' | 'md' | 'lg';
+  labelPosition?: 'top' | 'floating' | 'none';
+  prefixText?: string;
+  suffixText?: string;
+  showToggle?: boolean;
+  toggleButtonLabel?: string;
+  clearVisibility?: 'always' | 'hover' | 'focus' | 'never';
+  fieldStatus?: 'none' | 'error' | 'warning' | 'success';
+  helperText?: string;
+  showSpinner?: boolean;
+  spinnerMinMs?: number;
+  adornmentOrder?: readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[];
   validators?: readonly AutoCompleteValidator[] | undefined;
   asyncValidators?: readonly AutoCompleteAsyncValidator[] | undefined;
   asyncDebounce?: number;
@@ -453,6 +481,58 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    fieldDensity: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    classNames: {
+      type: null as unknown as PropType<
+        | Partial<
+            Record<
+              'root' | 'input' | 'listbox' | 'option' | 'clear' | 'toggle',
+              string
+            >
+          >
+        | undefined
+      >,
+    },
+    getOptionClass: {
+      type: null as unknown as PropType<
+        | ((
+            option: unknown,
+            state: { active: boolean; selected: boolean; disabled: boolean },
+          ) => string)
+        | undefined
+      >,
+    },
+    fieldVariant: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'underlined' | 'search'
+      >,
+    },
+    fieldSize: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    labelPosition: {
+      type: null as unknown as PropType<'top' | 'floating' | 'none'>,
+    },
+    prefixText: String,
+    suffixText: String,
+    showToggle: { type: Boolean, default: undefined },
+    toggleButtonLabel: String,
+    clearVisibility: {
+      type: null as unknown as PropType<'always' | 'hover' | 'focus' | 'never'>,
+    },
+    fieldStatus: {
+      type: null as unknown as PropType<
+        'none' | 'error' | 'warning' | 'success'
+      >,
+    },
+    helperText: String,
+    showSpinner: { type: Boolean, default: undefined },
+    spinnerMinMs: Number,
+    adornmentOrder: {
+      type: null as unknown as PropType<
+        readonly ('suffix' | 'spinner' | 'clear' | 'toggle')[]
+      >,
+    },
     validators: {
       type: null as unknown as PropType<
         readonly AutoCompleteValidator[] | undefined
@@ -978,6 +1058,32 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.fieldDensity !== undefined)
+          node.fieldDensity = props.fieldDensity;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
+        if (props.getOptionClass !== undefined)
+          node.getOptionClass = props.getOptionClass;
+        if (props.fieldVariant !== undefined)
+          node.fieldVariant = props.fieldVariant;
+        if (props.fieldSize !== undefined) node.fieldSize = props.fieldSize;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
+        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
+        if (props.showToggle !== undefined) node.showToggle = props.showToggle;
+        if (props.toggleButtonLabel !== undefined)
+          node.toggleButtonLabel = props.toggleButtonLabel;
+        if (props.clearVisibility !== undefined)
+          node.clearVisibility = props.clearVisibility;
+        if (props.fieldStatus !== undefined)
+          node.fieldStatus = props.fieldStatus;
+        if (props.helperText !== undefined) node.helperText = props.helperText;
+        if (props.showSpinner !== undefined)
+          node.showSpinner = props.showSpinner;
+        if (props.spinnerMinMs !== undefined)
+          node.spinnerMinMs = props.spinnerMinMs;
+        if (props.adornmentOrder !== undefined)
+          node.adornmentOrder = props.adornmentOrder;
         if (props.validators !== undefined) node.validators = props.validators;
         if (props.asyncValidators !== undefined)
           node.asyncValidators = props.asyncValidators;
