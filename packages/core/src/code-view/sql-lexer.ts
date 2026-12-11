@@ -83,6 +83,13 @@ function isWordPart(ch: string): boolean {
 const isDigit = (ch: string | undefined): boolean =>
   ch !== undefined && ch >= '0' && ch <= '9';
 
+const oracleBuiltins = new Set([
+  'ROWNUM',
+  'ROWID',
+  'DUAL',
+  'SYSDATE',
+  'SYSTIMESTAMP',
+]);
 const operatorChars = '+-*/%=<>!|&^~';
 const closers: Record<string, string> = {
   '[': ']',
@@ -253,6 +260,34 @@ export function tokenizeSqlLine(
       continue;
     }
 
+    // psql meta-commands run to the end of the line (CODEV-A06-F13).
+    if (
+      ch === '\\' &&
+      cfg.metaCommands &&
+      !mode &&
+      !line.slice(0, i).trim() &&
+      /[A-Za-z?!]/.test(line[i + 1] ?? '')
+    ) {
+      push(i, n, 'keyword-control', ['meta']);
+      i = n;
+      break;
+    }
+    if (cfg.oracleSyntax && line.startsWith('(+)', i)) {
+      push(i, i + 3, 'operator', ['outer-join']);
+      i += 3;
+      continue;
+    }
+    if (cfg.oracleSyntax && ch === '%') {
+      const m = /^%(?:TYPE|ROWTYPE|FOUND|NOTFOUND|ISOPEN|ROWCOUNT)\b/i.exec(
+        line.slice(i, i + 12),
+      );
+      if (m) {
+        push(i, i + m[0].length, 'keyword', ['attribute']);
+        i += m[0].length;
+        continue;
+      }
+    }
+
     // Comments.
     if (ch === '-' && line[i + 1] === '-') {
       push(i, n, 'comment', ['line']);
@@ -360,7 +395,12 @@ export function tokenizeSqlLine(
         if (line[j] === '.' && isDigit(line[j + 1])) {
           j++;
           while (isDigit(line[j])) j++;
-        } else if (line[j] === '.' && !isWordStart(line[j + 1] ?? ' ')) j++;
+        } else if (
+          line[j] === '.' &&
+          line[j + 1] !== '.' &&
+          !isWordStart(line[j + 1] ?? ' ')
+        )
+          j++;
         if (
           (line[j] === 'e' || line[j] === 'E') &&
           (isDigit(line[j + 1]) ||
@@ -486,6 +526,24 @@ export function tokenizeSqlLine(
         i = end;
         continue;
       }
+      if (
+        cfg.charsetIntroducers &&
+        word[0] === '_' &&
+        /^_[a-z0-9]+$/i.test(word) &&
+        (line[j] === "'" || (line[j] === '"' && cfg.doubleQuoteIsString))
+      ) {
+        const q = line[j]!;
+        const r = scanQuoted(j + 1, q, true);
+        push(
+          i,
+          r.end,
+          'string',
+          r.closed ? ['prefixed', 'introducer'] : ['prefixed', 'unterminated'],
+        );
+        if (!r.closed) mode = `s:${q}`;
+        i = r.end;
+        continue;
+      }
       const upper = word.toUpperCase();
       const k = nextSignificant(j);
       const nextCh = line[k];
@@ -495,9 +553,45 @@ export function tokenizeSqlLine(
       let category: TokenCategory;
       let modifiers: string[] = [];
 
+      const before = line.slice(0, i);
       if (castNext) {
         category = 'type';
         castNext = false;
+      } else if (
+        cfg.id === 'sqlite' &&
+        /\bPRAGMA\s+(?:\w+\.)?$/i.test(before)
+      ) {
+        category = 'keyword';
+        modifiers = ['pragma'];
+      } else if (
+        cfg.id === 'sqlite' &&
+        /\bPRAGMA\s+[\w.]+\s*(?:=|\()\s*$/i.test(before)
+      ) {
+        category = 'constant';
+        modifiers = ['pragma-value'];
+      } else if (
+        cfg.oracleSyntax &&
+        wasDot &&
+        (upper === 'NEXTVAL' || upper === 'CURRVAL')
+      ) {
+        category = 'keyword';
+        modifiers = ['sequence'];
+      } else if (
+        cfg.oracleSyntax &&
+        /\bCURSOR\s+$/i.test(before) &&
+        !keywordLike(upper, vocab)
+      ) {
+        category = 'identifier';
+        modifiers = ['cursor', 'declaration'];
+      } else if (
+        cfg.oracleSyntax &&
+        !wasDot &&
+        !followedByDot &&
+        oracleBuiltins.has(upper)
+      ) {
+        category = 'identifier';
+        modifiers = ctx === 'table' ? ['table', 'builtin'] : ['builtin'];
+        ctx = '';
       } else if (wasDot) {
         category = followedByDot ? 'qualifier' : 'identifier';
         modifiers = followedByDot ? [] : ['column'];
@@ -566,6 +660,14 @@ export function tokenizeSqlLine(
         category = 'identifier';
         modifiers = ['column'];
       }
+
+      if (
+        cfg.id === 'sqlite' &&
+        category === 'keyword-ddl' &&
+        /^(?:STRICT|WITHOUT|ROWID)$/.test(upper) &&
+        /(?:\)|,|\bWITHOUT)\s*$/i.test(before)
+      )
+        modifiers = ['table-option'];
 
       // Context updates.
       if (category.startsWith('keyword') || category === 'type') {

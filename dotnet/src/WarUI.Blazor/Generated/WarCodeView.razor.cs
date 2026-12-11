@@ -62,10 +62,41 @@ public partial class WarCodeView : IAsyncDisposable
     [Parameter] public JsonElement? SearchTerms { get; set; }
     [Parameter] public string? HighlightTerm { get; set; }
     [Parameter] public JsonElement? Annotations { get; set; }
+    [Parameter] public JsonElement? LineWidgets { get; set; }
+    [Parameter] public JsonElement? InlayHints { get; set; }
+    [Parameter] public bool? ShowInlayHints { get; set; }
+    [Parameter] public bool? AnnounceInlayHints { get; set; }
+    [Parameter] public bool? OccurrenceHighlight { get; set; }
+    [Parameter] public JsonElement? Callouts { get; set; }
+    [Parameter] public JsonElement? EmbeddedLanguages { get; set; }
+    [Parameter] public bool? EmbeddedSql { get; set; }
+    [Parameter] public bool? StripPrompts { get; set; }
+    [Parameter] public string? Worker { get; set; }
+    [Parameter] public string? WorkerUrl { get; set; }
+    [Parameter] public double? WorkerThreshold { get; set; }
+    [Parameter] public JsonElement? WorkerFactory { get; set; }
+    [Parameter] public double? ElideAt { get; set; }
+    [Parameter] public JsonElement? Folding { get; set; }
+    [Parameter] public bool? JsonPath { get; set; }
+    [Parameter] public string? JsonPathSyntax { get; set; }
+    [Parameter] public string? LineAnchorPrefix { get; set; }
+    [Parameter] public JsonElement? GutterMarkers { get; set; }
+    [Parameter] public bool? Expandable { get; set; }
+    [Parameter] public JsonElement? MinSeverity { get; set; }
+    [Parameter] public JsonElement? DiagnosticActions { get; set; }
+    [Parameter] public string? Reading { get; set; }
+    [Parameter] public bool? BracketColors { get; set; }
+    [Parameter] public bool? ShowWhitespace { get; set; }
+    [Parameter] public bool? StreamingCaret { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? LineSelect { get; set; }
+    [Parameter] public bool? Inspect { get; set; }
     [Parameter] public JsonElement? HoverProvider { get; set; }
     [Parameter] public JsonElement? CompareTo { get; set; }
     [Parameter] public string? DiffLayout { get; set; }
     [Parameter] public string? DiffIgnore { get; set; }
+    [Parameter] public double? DiffContext { get; set; }
+    [Parameter] public bool? FormatDiff { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? Variant { get; set; }
@@ -125,8 +156,30 @@ public partial class WarCodeView : IAsyncDisposable
         ["follow"] = Follow,
         ["searchable"] = Searchable,
         ["highlight-term"] = HighlightTerm,
+        ["show-inlay-hints"] = ShowInlayHints,
+        ["announce-inlay-hints"] = AnnounceInlayHints,
+        ["occurrence-highlight"] = OccurrenceHighlight,
+        ["embedded-sql"] = EmbeddedSql,
+        ["strip-prompts"] = StripPrompts,
+        ["worker"] = Worker,
+        ["worker-url"] = WorkerUrl,
+        ["worker-threshold"] = WorkerThreshold,
+        ["elide-at"] = ElideAt,
+        ["json-path"] = JsonPath,
+        ["json-path-syntax"] = JsonPathSyntax,
+        ["line-anchor-prefix"] = LineAnchorPrefix,
+        ["expandable"] = Expandable,
+        ["reading"] = Reading,
+        ["bracket-colors"] = BracketColors,
+        ["show-whitespace"] = ShowWhitespace,
+        ["streaming-caret"] = StreamingCaret,
+        ["motion"] = Motion,
+        ["line-select"] = LineSelect,
+        ["inspect"] = Inspect,
         ["diff-layout"] = DiffLayout,
         ["diff-ignore"] = DiffIgnore,
+        ["diff-context"] = DiffContext,
+        ["format-diff"] = FormatDiff,
         ["theme"] = Theme,
         ["density"] = Density,
         ["variant"] = Variant,
@@ -204,10 +257,41 @@ public partial class WarCodeView : IAsyncDisposable
             ["searchTerms"] = SearchTerms,
             ["highlightTerm"] = HighlightTerm,
             ["annotations"] = Annotations,
+            ["lineWidgets"] = LineWidgets,
+            ["inlayHints"] = InlayHints,
+            ["showInlayHints"] = ShowInlayHints,
+            ["announceInlayHints"] = AnnounceInlayHints,
+            ["occurrenceHighlight"] = OccurrenceHighlight,
+            ["callouts"] = Callouts,
+            ["embeddedLanguages"] = EmbeddedLanguages,
+            ["embeddedSql"] = EmbeddedSql,
+            ["stripPrompts"] = StripPrompts,
+            ["worker"] = Worker,
+            ["workerUrl"] = WorkerUrl,
+            ["workerThreshold"] = WorkerThreshold,
+            ["workerFactory"] = WorkerFactory,
+            ["elideAt"] = ElideAt,
+            ["folding"] = Folding,
+            ["jsonPath"] = JsonPath,
+            ["jsonPathSyntax"] = JsonPathSyntax,
+            ["lineAnchorPrefix"] = LineAnchorPrefix,
+            ["gutterMarkers"] = GutterMarkers,
+            ["expandable"] = Expandable,
+            ["minSeverity"] = MinSeverity,
+            ["diagnosticActions"] = DiagnosticActions,
+            ["reading"] = Reading,
+            ["bracketColors"] = BracketColors,
+            ["showWhitespace"] = ShowWhitespace,
+            ["streamingCaret"] = StreamingCaret,
+            ["motion"] = Motion,
+            ["lineSelect"] = LineSelect,
+            ["inspect"] = Inspect,
             ["hoverProvider"] = HoverProvider,
             ["compareTo"] = CompareTo,
             ["diffLayout"] = DiffLayout,
             ["diffIgnore"] = DiffIgnore,
+            ["diffContext"] = DiffContext,
+            ["formatDiff"] = FormatDiff,
             ["theme"] = Theme,
             ["density"] = Density,
             ["variant"] = Variant,
