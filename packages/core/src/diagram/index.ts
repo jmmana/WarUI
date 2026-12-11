@@ -402,3 +402,4 @@ export * from './clipboard.js';
 export * from './data-binding.js';
 export * from './io.js';
 export * from './diagram-types.js';
+export * from './minimap.js';
