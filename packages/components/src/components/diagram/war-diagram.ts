@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import type { DiagramPort } from '@warlockcode/warui-core';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { DiagramTransformController, transformStyles, type DiagramTransformOptions } from './transform-controller.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { themes } from '@warlockcode/warui-themes';
@@ -131,6 +132,8 @@ import {
   updateDiagramLayer,
   type DiagramArrange,
   type DiagramLayer,
+  diagramIconLayout,
+  diagramImageFitRect,
 } from '@warlockcode/warui-core';
 import { DiagramExtras } from './war-diagram-extras.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -5546,6 +5549,22 @@ export class WarDiagram extends WarElement {
     };
   }
 
+  /** Icon (from the local registry) and image content of a node, read from `data.icon` and `data.image`. */
+  private renderNodeMedia(node: DiagramNode) {
+    const icon = node.data?.icon;
+    const image = node.data?.image as { src?: string; fit?: 'contain'; alt?: string } | undefined;
+    const parts = [];
+    if (typeof icon === 'string') {
+      const l = diagramIconLayout(node, { name: icon, size: Number(node.data?.iconSize) || undefined });
+      if (l.svg) parts.push(svg`<svg class="node-icon" part="node-icon" aria-hidden="true" x=${l.rect.x} y=${l.rect.y} width=${l.rect.width} height=${l.rect.height}>${unsafeSVG(l.svg)}</svg>`);
+    }
+    if (image?.src && /^(https?:|\/|data:image\/)/i.test(image.src)) {
+      const r = diagramImageFitRect(node, { width: node.width, height: node.height }, image.fit ?? 'contain');
+      parts.push(svg`<image class="node-image" part="node-image" href=${image.src} x=${r.x} y=${r.y} width=${r.width} height=${r.height} role="img" aria-label=${image.alt ?? ''}></image>`);
+    }
+    return parts.length ? parts : nothing;
+  }
+
   private renderNode(
     node: DiagramNode,
     index: number,
@@ -5600,6 +5619,7 @@ export class WarDiagram extends WarElement {
               ${collapsed ? svg`<text class="group-count" x=${node.width - 36} y=${node.height / 2}>${hiddenCount}</text>` : nothing}`
             : svg`<text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2} style=${styleMap(paint.label ? { fill: paint.label } : {})}>${nodeLabel(node)}</text>`
         }
+        ${this.renderNodeMedia(node)}
         ${this.renderNodeLabels(node, true)}
         ${
           this.showAnchors
