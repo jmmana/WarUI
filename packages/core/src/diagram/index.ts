@@ -380,3 +380,15 @@ export {
   type DiagramPortDetail,
   type DiagramReconnectPlan,
 } from './attachment.js';
+export {
+  diagramLayoutAsync,
+  diagramLayoutReadingOrder,
+  diagramLayoutSummary,
+  diagramLayoutWorkerHandler,
+  diagramNestedLayout,
+  diagramSubtreeLayout,
+  type DiagramAsyncLayoutResult,
+  type DiagramLayoutRequest,
+  type DiagramLayoutRunner,
+  type DiagramNestedLayoutResult,
+} from './layout-advanced.js';
