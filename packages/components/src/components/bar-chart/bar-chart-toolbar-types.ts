@@ -27,12 +27,13 @@ export interface WarBarChartToolItem extends WarBarChartToolState {
   run?: () => void;
 }
 
-export type WarBarChartExportFormat = 'png' | 'svg' | 'csv' | 'json';
+export type WarBarChartExportFormat = 'png' | 'svg' | 'csv' | 'json' | 'pdf';
 
 export interface WarBarChartToolbar {
   visible?: boolean;
   items?: (WarBarChartTool | 'separator' | WarBarChartToolItem)[];
-  position?: 'top' | 'bottom' | 'left' | 'right';
+  /** `start` and `end` mirror in rtl; `left` and `right` are physical. */
+  position?: 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
   align?: 'start' | 'center' | 'end';
   /** Floats over the plot without shrinking it. */
   overlay?: boolean;

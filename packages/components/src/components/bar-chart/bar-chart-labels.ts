@@ -2,11 +2,15 @@
 import { nothing, svg } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { BarShape } from './bar-chart-layout.js';
-import type { WarBarChartDataLabels } from './bar-chart-types.js';
+import type {
+  WarBarChartDataLabels,
+  WarBarChartLabelStyle,
+} from './bar-chart-types.js';
 
 type Position = 'outside' | 'inside-end' | 'center' | 'inside-base';
 
-export interface LabelOptions extends WarBarChartDataLabels {
+export interface LabelOptions extends Omit<WarBarChartDataLabels, 'style'> {
+  style?: WarBarChartLabelStyle;
   horizontal: boolean;
   /** Position used when none is given. */
   fallback: 'outside' | 'center';
@@ -278,6 +282,7 @@ export function renderLabels(
           : nothing
       }<text class="value-label ${label.inside && !style.color && !style.background ? 'inside' : ''}"
         part="value-label" x=${label.x} y=${y}
+        data-shape=${shape.id} data-value=${shape.value}
         data-auto=${auto ? (label.inside ? shape.id : '') : nothing}
         text-anchor=${label.anchor} dominant-baseline=${label.baseline}
         style=${styleMap({
@@ -323,7 +328,10 @@ export function paintContrast(root: ParentNode, minimum = 4.5): void {
     const bar = id && root.querySelector(`.bar[data-id="${id}"]`);
     const fill = bar && rgbOf(getComputedStyle(bar).fill);
     if (!fill) {
+      // Patterned or gradient fills have no single color: a halo keeps it readable.
       text.style.fill = 'var(--war-color-on-surface)';
+      text.style.stroke = 'var(--war-color-surface)';
+      text.style.paintOrder = 'stroke';
       continue;
     }
     // The theme's surface and text colors are the light and dark candidates.
