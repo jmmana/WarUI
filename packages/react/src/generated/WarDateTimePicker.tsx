@@ -110,6 +110,9 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timePresentation?: 'columns' | 'clock';
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -554,6 +557,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'strictFormat'
   | 'locale'
   | 'hourCycle'
+  | 'timePresentation'
+  | 'clockAutoAdvance'
+  | 'clockInnerRing'
   | 'showSeconds'
   | 'periodValue'
   | 'display'
@@ -972,6 +978,9 @@ export interface WarDateTimePickerProps extends Omit<
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timePresentation?: 'columns' | 'clock';
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -1481,6 +1490,9 @@ export const WarDateTimePicker = forwardRef<
     strictFormat,
     locale,
     hourCycle,
+    timePresentation,
+    clockAutoAdvance,
+    clockInnerRing,
     showSeconds,
     periodValue,
     display,
@@ -1897,6 +1909,11 @@ export const WarDateTimePicker = forwardRef<
     if (strictFormat !== undefined) node.strictFormat = strictFormat;
     if (locale !== undefined) node.locale = locale;
     if (hourCycle !== undefined) node.hourCycle = hourCycle;
+    if (timePresentation !== undefined)
+      node.timePresentation = timePresentation;
+    if (clockAutoAdvance !== undefined)
+      node.clockAutoAdvance = clockAutoAdvance;
+    if (clockInnerRing !== undefined) node.clockInnerRing = clockInnerRing;
     if (showSeconds !== undefined) node.showSeconds = showSeconds;
     if (periodValue !== undefined) node.periodValue = periodValue;
     if (display !== undefined) node.display = display;

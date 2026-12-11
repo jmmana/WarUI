@@ -112,6 +112,9 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timePresentation?: 'columns' | 'clock';
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -618,6 +621,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly strictFormat = input<boolean>();
   readonly locale = input<string | undefined>();
   readonly hourCycle = input<'h12' | 'h23' | undefined>();
+  readonly timePresentation = input<'columns' | 'clock'>();
+  readonly clockAutoAdvance = input<boolean>();
+  readonly clockInnerRing = input<boolean>();
   readonly showSeconds = input<boolean>();
   readonly periodValue = input<'start' | 'end' | 'range'>();
   readonly display = input<'popup' | 'inline'>();
@@ -1255,6 +1261,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (locale !== undefined) control.locale = locale;
       const hourCycle = this.hourCycle();
       if (hourCycle !== undefined) control.hourCycle = hourCycle;
+      const timePresentation = this.timePresentation();
+      if (timePresentation !== undefined)
+        control.timePresentation = timePresentation;
+      const clockAutoAdvance = this.clockAutoAdvance();
+      if (clockAutoAdvance !== undefined)
+        control.clockAutoAdvance = clockAutoAdvance;
+      const clockInnerRing = this.clockInnerRing();
+      if (clockInnerRing !== undefined) control.clockInnerRing = clockInnerRing;
       const showSeconds = this.showSeconds();
       if (showSeconds !== undefined) control.showSeconds = showSeconds;
       const periodValue = this.periodValue();

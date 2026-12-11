@@ -107,6 +107,9 @@ type NativeElement = HTMLElement & {
   strictFormat?: boolean;
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
+  timePresentation?: 'columns' | 'clock';
+  clockAutoAdvance?: boolean;
+  clockInnerRing?: boolean;
   showSeconds?: boolean;
   periodValue?: 'start' | 'end' | 'range';
   display?: 'popup' | 'inline';
@@ -631,6 +634,11 @@ export const WarDateTimePicker = defineComponent({
     strictFormat: { type: Boolean, default: undefined },
     locale: { type: null as unknown as PropType<string | undefined> },
     hourCycle: { type: null as unknown as PropType<'h12' | 'h23' | undefined> },
+    timePresentation: {
+      type: null as unknown as PropType<'columns' | 'clock'>,
+    },
+    clockAutoAdvance: { type: Boolean, default: undefined },
+    clockInnerRing: { type: Boolean, default: undefined },
     showSeconds: { type: Boolean, default: undefined },
     periodValue: {
       type: null as unknown as PropType<'start' | 'end' | 'range'>,
@@ -1616,6 +1624,12 @@ export const WarDateTimePicker = defineComponent({
           node.strictFormat = props.strictFormat;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.hourCycle !== undefined) node.hourCycle = props.hourCycle;
+        if (props.timePresentation !== undefined)
+          node.timePresentation = props.timePresentation;
+        if (props.clockAutoAdvance !== undefined)
+          node.clockAutoAdvance = props.clockAutoAdvance;
+        if (props.clockInnerRing !== undefined)
+          node.clockInnerRing = props.clockInnerRing;
         if (props.showSeconds !== undefined)
           node.showSeconds = props.showSeconds;
         if (props.periodValue !== undefined)

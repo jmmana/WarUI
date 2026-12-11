@@ -74,6 +74,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? StrictFormat { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? HourCycle { get; set; }
+    [Parameter] public string? TimePresentation { get; set; }
+    [Parameter] public bool? ClockAutoAdvance { get; set; }
+    [Parameter] public bool? ClockInnerRing { get; set; }
     [Parameter] public bool? ShowSeconds { get; set; }
     [Parameter] public string? PeriodValue { get; set; }
     [Parameter] public string? Display { get; set; }
@@ -462,6 +465,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["strict-format"] = StrictFormat,
         ["locale"] = Locale,
         ["hour-cycle"] = HourCycle,
+        ["time-presentation"] = TimePresentation,
+        ["clock-auto-advance"] = ClockAutoAdvance,
+        ["clock-inner-ring"] = ClockInnerRing,
         ["show-seconds"] = ShowSeconds,
         ["period-value"] = PeriodValue,
         ["display"] = Display,
@@ -695,6 +701,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["strictFormat"] = StrictFormat,
             ["locale"] = Locale,
             ["hourCycle"] = HourCycle,
+            ["timePresentation"] = TimePresentation,
+            ["clockAutoAdvance"] = ClockAutoAdvance,
+            ["clockInnerRing"] = ClockInnerRing,
             ["showSeconds"] = ShowSeconds,
             ["periodValue"] = PeriodValue,
             ["display"] = Display,

@@ -2,6 +2,7 @@ import {
   css,
   html,
   nothing,
+  svg,
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
@@ -96,6 +97,15 @@ import {
   type WarDateTimePickerReversePolicy,
 } from './range-extras.js';
 import { extraPickerStyles } from './more-styles.js';
+import {
+  DIAL_CENTER,
+  handEnd,
+  hourAt,
+  hourMarks,
+  minuteAt,
+  minuteMarks,
+  polar,
+} from './clock-dial.js';
 import {
   fiscalPeriods,
   fiscalYearFor,
@@ -395,6 +405,10 @@ export class WarDateTimePicker extends WarElement {
     strictFormat: { type: Boolean, attribute: 'strict-format' },
     locale: {},
     hourCycle: { attribute: 'hour-cycle' },
+    timePresentation: { attribute: 'time-presentation' },
+    clockAutoAdvance: { type: Boolean, attribute: 'clock-auto-advance' },
+    clockInnerRing: { type: Boolean, attribute: 'clock-inner-ring' },
+    clockView: { state: true },
     showSeconds: { type: Boolean, attribute: 'show-seconds' },
     periodValue: { attribute: 'period-value' },
     display: { reflect: true },
@@ -1163,6 +1177,13 @@ export class WarDateTimePicker extends WarElement {
   declare strictFormat: boolean;
   declare locale: string | undefined;
   declare hourCycle: 'h12' | 'h23' | undefined;
+  /** 'clock' shows an analog dial instead of the columns. */
+  declare timePresentation: 'columns' | 'clock';
+  /** Switch from hours to minutes after an hour is picked on the dial. */
+  declare clockAutoAdvance: boolean;
+  /** In 24-hour mode, put hours 12..23 on an inner ring. */
+  declare clockInnerRing: boolean;
+  declare private clockView: 'hours' | 'minutes';
   declare showSeconds: boolean;
   declare periodValue: 'start' | 'end' | 'range';
   declare display: 'popup' | 'inline';
@@ -1706,6 +1727,10 @@ export class WarDateTimePicker extends WarElement {
     this.tick = 0;
     this.strictFormat = false;
     this.showSeconds = false;
+    this.timePresentation = 'columns';
+    this.clockAutoAdvance = true;
+    this.clockInnerRing = true;
+    this.clockView = 'hours';
     this.periodValue = 'start';
     this.display = 'popup';
     this.open = false;
@@ -7368,6 +7393,138 @@ export class WarDateTimePicker extends WarElement {
     return timeOptionBlocked(at.getTime(), unit, this.constraints());
   }
 
+  private clockPick(event: PointerEvent, commit: boolean): void {
+    const svg = event.currentTarget as SVGSVGElement;
+    const box = svg.getBoundingClientRect();
+    const size = box.width || 1;
+    const dx = ((event.clientX - box.left) / size) * 100 - DIAL_CENTER;
+    const dy = ((event.clientY - box.top) / size) * 100 - DIAL_CENTER;
+    const { turn, dist } = polar(dx, dy);
+    const h12 = this.hourCycle === 'h12';
+    if (this.clockView === 'hours') {
+      const base = this.draft ?? this.selectedWall();
+      const t = wallParts(base ?? this.nowWall());
+      const raw = hourAt(turn, dist, h12, this.clockInnerRing);
+      const hour = h12 ? (raw % 12) + (t.hour >= 12 ? 12 : 0) : raw;
+      if (this.timeBlocked('hour', hour)) return;
+      this.pickTime('hour', hour);
+      if (commit && this.clockAutoAdvance) this.setClockView('minutes');
+    } else {
+      const minute = minuteAt(turn, this.minuteStep ?? 1);
+      if (!this.timeBlocked('minute', minute)) this.pickTime('minute', minute);
+    }
+  }
+
+  private setClockView(view: 'hours' | 'minutes'): void {
+    if (this.clockView === view) return;
+    this.clockView = view;
+    this.emit('view-change', { view });
+  }
+
+  private renderClock(
+    t: ReturnType<typeof wallParts> | undefined,
+    h12: boolean,
+    pm: boolean,
+  ) {
+    const view = this.clockView;
+    const marks =
+      view === 'hours'
+        ? hourMarks(h12, this.clockInnerRing)
+        : minuteMarks();
+    const current =
+      view === 'hours' ? (t?.hour ?? undefined) : (t?.minute ?? undefined);
+    const end =
+      current === undefined ? undefined : handEnd(view, current, h12);
+    const isSel = (v: number): boolean =>
+      current !== undefined &&
+      (view === 'hours'
+        ? h12
+          ? (current % 12 === 0 ? 12 : current % 12) === v
+          : current === v
+        : current === v);
+    const periods = dayPeriods(this.formatLocale);
+    return html`<div class="clock" part="clock" role="group" aria-label="Clock">
+      <div class="clock-tabs">
+        <button
+          type="button"
+          class="clock-tab"
+          part="clock-hours"
+          aria-pressed=${view === 'hours' ? 'true' : 'false'}
+          @click=${() => {
+            this.setClockView('hours');
+          }}
+        >
+          ${t === undefined ? '--' : String(t.hour).padStart(2, '0')}
+        </button>
+        <button
+          type="button"
+          class="clock-tab"
+          part="clock-minutes"
+          aria-pressed=${view === 'minutes' ? 'true' : 'false'}
+          @click=${() => {
+            this.setClockView('minutes');
+          }}
+        >
+          ${t === undefined ? '--' : String(t.minute).padStart(2, '0')}
+        </button>
+        ${h12
+          ? html`<button
+              type="button"
+              class="clock-tab"
+              @click=${() => {
+                this.pickTime('hour', ((t?.hour ?? 0) + 12) % 24);
+              }}
+            >
+              ${pm ? periods.pm : periods.am}
+            </button>`
+          : nothing}
+      </div>
+      <svg
+        class="dial"
+        part="dial"
+        viewBox="0 0 100 100"
+        data-view=${view}
+        @pointerdown=${(e: PointerEvent) => {
+          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          this.dialDragging = true;
+          this.clockPick(e, false);
+        }}
+        @pointermove=${(e: PointerEvent) => {
+          if (this.dialDragging) this.clockPick(e, false);
+        }}
+        @pointerup=${(e: PointerEvent) => {
+          if (!this.dialDragging) return;
+          this.dialDragging = false;
+          this.clockPick(e, true);
+        }}
+      >
+        <circle class="dial-face" cx="50" cy="50" r="48"></circle>
+        ${end
+          ? svg`<line class="dial-hand" x1="50" y1="50" x2=${end.x} y2=${end.y}></line>
+              <circle class="dial-knob" cx=${end.x} cy=${end.y} r="6"></circle>`
+          : nothing}
+        ${marks.map((m) => {
+          const blocked = this.timeBlocked(
+            view === 'hours' ? 'hour' : 'minute',
+            m.value,
+          );
+          return svg`<text
+            class="dial-mark"
+            data-selected=${isSel(m.value) ? '' : nothing}
+            data-disabled=${blocked ? '' : nothing}
+            data-value=${m.value}
+            x=${m.x}
+            y=${m.y}
+            text-anchor="middle"
+            dominant-baseline="central"
+          >${String(m.value).padStart(2, '0')}</text>`;
+        })}
+      </svg>
+    </div>`;
+  }
+
+  private dialDragging = false;
+
   private renderTime() {
     const sel = this.draft ?? this.selectedWall();
     const t = sel === undefined ? undefined : wallParts(sel);
@@ -7409,6 +7566,7 @@ export class WarDateTimePicker extends WarElement {
     const pm = t !== undefined && t.hour >= 12;
     const periods = dayPeriods(this.formatLocale);
     if (this.timeView === 'list') return this.renderSlots(t);
+    if (this.timePresentation === 'clock') return this.renderClock(t, h12, pm);
     return html`<div class="time" part="time" role="group" aria-label="Time">
       ${this.column(
         'Hours',

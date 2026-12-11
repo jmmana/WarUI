@@ -1,6 +1,47 @@
 import { css } from 'lit';
 
 export const extraPickerStyles = css`
+  .clock {
+    display: grid;
+    gap: var(--war-spacing-sm, 0.5rem);
+    justify-items: center;
+  }
+  .clock-tabs {
+    display: flex;
+    gap: var(--war-spacing-xs, 0.25rem);
+  }
+  .clock-tab[aria-pressed='true'] {
+    background: var(--war-color-primary);
+    color: var(--war-color-on-primary);
+  }
+  .dial {
+    width: 14rem;
+    height: 14rem;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .dial-face {
+    fill: var(--war-color-surface-variant, var(--war-color-surface));
+  }
+  .dial-hand {
+    stroke: var(--war-color-primary);
+    stroke-width: 1;
+  }
+  .dial-knob {
+    fill: var(--war-color-primary);
+  }
+  .dial-mark {
+    font-size: 5px;
+    fill: var(--war-color-on-surface);
+    pointer-events: none;
+  }
+  .dial-mark[data-selected] {
+    fill: var(--war-color-on-primary);
+  }
+  .dial-mark[data-disabled] {
+    opacity: 0.35;
+  }
+
   .column button:disabled {
     opacity: 0.35;
     cursor: default;
