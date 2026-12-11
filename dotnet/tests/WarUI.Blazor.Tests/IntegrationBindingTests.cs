@@ -190,6 +190,29 @@ public sealed class IntegrationBindingTests
     }
 
     [Fact]
+    public async Task MapsTheMasonryMethodsToTheElementAndHearsItsEvents()
+    {
+        await using var context = Create();
+        var layouts = 0;
+        var cut = context.Render<WarMasonry>(p => p
+            .Add(c => c.Columns, 3d)
+            .Add(c => c.OnLayout, _ => layouts++));
+
+        await cut.InvokeAsync(() => cut.Instance.ReceiveOnLayout(Json(new { columns = 3 })));
+        await cut.InvokeAsync(() => cut.Instance.LayoutAsync());
+        await cut.InvokeAsync(() => cut.Instance.AppendItemsAsync(Json(new[] { new { id = 9, title = "Nine" } })));
+        await cut.InvokeAsync(() => cut.Instance.RemoveItemAsync("9"));
+        await cut.InvokeAsync(() => cut.Instance.ReorderAsync(0, 2));
+
+        Assert.Equal(1, layouts);
+        var calls = context.JSInterop.Invocations["call"].ToList();
+        Assert.Equal(
+            new object?[] { "layout", "appendItems", "removeItem", "reorder" },
+            calls.Select(c => c.Arguments[1]).ToArray());
+        Assert.Equal(new object?[] { 0, 2 }, (object?[])calls[3].Arguments[2]!);
+    }
+
+    [Fact]
     public async Task DisposingTheCarouselAfterTheCircuitDroppedDoesNotThrow()
     {
         await using var context = Create();
