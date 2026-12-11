@@ -188,6 +188,22 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    hint: {},
+    errorMessage: { attribute: 'error-message' },
+    invalidState: { type: Boolean, attribute: 'invalid', reflect: true },
+    spokenMessages: { attribute: false },
+    formatResultsMessage: { attribute: false },
+    ariaLabelText: { attribute: 'aria-label-text' },
+    respectReducedMotion: {
+      type: Boolean,
+      attribute: 'respect-reduced-motion',
+      reflect: true,
+    },
+    touchTargetMode: {
+      type: Boolean,
+      attribute: 'touch-target-mode',
+      reflect: true,
+    },
     homeEndTarget: { attribute: 'home-end-target' },
     pageJump: { type: Number, attribute: 'page-jump' },
     loopNavigation: { type: Boolean, attribute: 'loop-navigation' },
@@ -489,6 +505,56 @@ export class WarAutocomplete extends WarElement {
         padding: var(--war-space-xs) var(--war-control-padding-inline);
         cursor: pointer;
       }
+      [part='hint'],
+      [part='error-message'] {
+        position: absolute;
+        inset-block-start: 100%;
+        font-size: 0.85em;
+      }
+      :host([touch-target-mode]) [part='input'],
+      :host([touch-target-mode]) [part~='option'],
+      :host([touch-target-mode]) [part='clear'],
+      :host([touch-target-mode]) [part='tag-remove'] {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+      }
+      [part='clear'],
+      [part='tag-remove'],
+      [part~='option'] {
+        min-block-size: 24px;
+      }
+      [part='clear'],
+      [part='tag-remove'] {
+        min-inline-size: 24px;
+      }
+      [part='input']:focus-visible {
+        outline: var(--war-focus-ring-width, 2px) solid
+          var(--war-color-focus, var(--war-color-primary));
+        outline-offset: 1px;
+      }
+      @media (forced-colors: active) {
+        [part='base'],
+        [part='list'] {
+          border: 1px solid CanvasText;
+        }
+        [part~='option-active'] {
+          outline: 2px solid Highlight;
+          forced-color-adjust: none;
+          background: Highlight;
+          color: HighlightText;
+        }
+        [part='selected-indicator'] {
+          forced-color-adjust: none;
+          color: CanvasText;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host([respect-reduced-motion]) * {
+          transition: none !important;
+          animation: none !important;
+          scroll-behavior: auto !important;
+        }
+      }
       [part='ghost'] {
         position: absolute;
         inset-inline-start: var(--war-control-padding-inline);
@@ -676,6 +742,27 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Helper text linked with `aria-describedby`. */
+  declare hint: string;
+  /** Error text linked with `aria-errormessage`; shown while `invalid`. */
+  declare errorMessage: string;
+  declare invalidState: boolean;
+  /** Overrides of the spoken strings (`noResults`, `loading`, `error`, `selected`, `results`). */
+  declare spokenMessages:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  declare formatResultsMessage:
+    ((count: number, locale: string) => string) | undefined;
+  declare ariaLabelText: string;
+  declare respectReducedMotion: boolean;
+  /** Grow every control to a 44px target. */
+  declare touchTargetMode: boolean;
   /** Home/End move the text caret (`caret`) or jump to the first/last option (`list`). */
   declare homeEndTarget: 'caret' | 'list';
   /** Options skipped by PageUp/PageDown (default: the visible rows, at least 5). */
@@ -948,6 +1035,12 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.hint = '';
+    this.errorMessage = '';
+    this.invalidState = false;
+    this.ariaLabelText = '';
+    this.respectReducedMotion = true;
+    this.touchTargetMode = false;
     this.homeEndTarget = 'list';
     this.loopNavigation = true;
     this.autofill = 'none';
@@ -1114,6 +1207,33 @@ export class WarAutocomplete extends WarElement {
 
   get form(): HTMLFormElement | null {
     return this.internals?.form ?? null;
+  }
+
+  /** "N results available" with locale-aware plural rules and number format. */
+  protected resultsMessage(count: number): string {
+    const locale = this.locale ?? (this.lang || 'en');
+    if (this.formatResultsMessage)
+      return this.formatResultsMessage(count, locale);
+    if (this.spokenMessages?.results)
+      return this.spokenMessages.results(count, locale);
+    let safe = 'en';
+    try {
+      safe = Intl.NumberFormat.supportedLocalesOf(locale)[0] ?? 'en';
+    } catch {
+      safe = 'en';
+    }
+    const n = new Intl.NumberFormat(safe).format(count);
+    return new Intl.PluralRules(safe).select(count) === 'one'
+      ? `${n} result available`
+      : `${n} results available`;
+  }
+
+  private get describedBy(): string | undefined {
+    const ids = [
+      this.hint ? `${this.uid}-hint` : '',
+      this.invalidState && this.errorMessage ? `${this.uid}-error` : '',
+    ].filter(Boolean);
+    return ids.length > 0 ? ids.join(' ') : undefined;
   }
 
   /** Opens the list. */
@@ -1593,14 +1713,14 @@ export class WarAutocomplete extends WarElement {
           ? this.source.announcement
           : this.open
             ? asyncState === 'loading'
-              ? this.loadingText
+              ? (this.spokenMessages?.loading ?? this.loadingText)
               : this.source?.loadingMoreItems
                 ? this.loadingMoreText
                 : asyncState === 'error'
-                  ? this.errorText
+                  ? (this.spokenMessages?.error ?? this.errorText)
                   : this.results.length === 0
-                    ? this.noResultsText
-                    : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+                    ? (this.spokenMessages?.noResults ?? this.noResultsText)
+                    : this.resultsMessage(this.results.length)
             : '';
   }
 
@@ -1718,7 +1838,7 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected get inputInvalid(): boolean {
-    return false;
+    return this.invalidState;
   }
 
   protected get inputDescription(): string {
@@ -3032,6 +3152,8 @@ export class WarAutocomplete extends WarElement {
           ?disabled=${this.disabled}
           ?readonly=${this.inputReadOnly}
           aria-invalid=${ifDefined(this.inputInvalid ? 'true' : undefined)}
+          aria-describedby=${ifDefined(this.describedBy)}
+          aria-errormessage=${ifDefined(this.invalidState && this.errorMessage ? `${this.uid}-error` : undefined)}
           aria-description=${ifDefined(this.inputDescription || undefined)}
           @input=${this.onInput}
           @paste=${this.onPaste}
@@ -3142,6 +3264,8 @@ export class WarAutocomplete extends WarElement {
               >`
             : nothing
         }
+        ${this.hint ? html`<span part="hint" id="${this.uid}-hint">${this.hint}</span>` : nothing}
+        ${this.invalidState && this.errorMessage ? html`<span part="error-message" id="${this.uid}-error">${this.errorMessage}</span>` : nothing}
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
         >

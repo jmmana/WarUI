@@ -192,6 +192,22 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  hint?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
   homeEndTarget?: 'caret' | 'list';
   pageJump?: number | undefined;
   loopNavigation?: boolean;
@@ -703,6 +719,28 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    hint: String,
+    invalidState: { type: Boolean, default: undefined },
+    spokenMessages: {
+      type: null as unknown as PropType<
+        | Partial<{
+            noResults: string;
+            loading: string;
+            error: string;
+            selected: (count: number) => string;
+            results: (count: number, locale: string) => string;
+          }>
+        | undefined
+      >,
+    },
+    formatResultsMessage: {
+      type: null as unknown as PropType<
+        ((count: number, locale: string) => string) | undefined
+      >,
+    },
+    ariaLabelText: String,
+    respectReducedMotion: { type: Boolean, default: undefined },
+    touchTargetMode: { type: Boolean, default: undefined },
     homeEndTarget: { type: null as unknown as PropType<'caret' | 'list'> },
     pageJump: { type: null as unknown as PropType<number | undefined> },
     loopNavigation: { type: Boolean, default: undefined },
@@ -1281,6 +1319,19 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.invalidState !== undefined)
+          node.invalidState = props.invalidState;
+        if (props.spokenMessages !== undefined)
+          node.spokenMessages = props.spokenMessages;
+        if (props.formatResultsMessage !== undefined)
+          node.formatResultsMessage = props.formatResultsMessage;
+        if (props.ariaLabelText !== undefined)
+          node.ariaLabelText = props.ariaLabelText;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.touchTargetMode !== undefined)
+          node.touchTargetMode = props.touchTargetMode;
         if (props.homeEndTarget !== undefined)
           node.homeEndTarget = props.homeEndTarget;
         if (props.pageJump !== undefined) node.pageJump = props.pageJump;

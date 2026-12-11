@@ -192,6 +192,13 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public bool? InvalidState { get; set; }
+    [Parameter] public JsonElement? SpokenMessages { get; set; }
+    [Parameter] public JsonElement? FormatResultsMessage { get; set; }
+    [Parameter] public string? AriaLabelText { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? TouchTargetMode { get; set; }
     [Parameter] public string? HomeEndTarget { get; set; }
     [Parameter] public JsonElement? PageJump { get; set; }
     [Parameter] public bool? LoopNavigation { get; set; }
@@ -446,6 +453,11 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["hint"] = Hint,
+        ["invalid"] = InvalidState,
+        ["aria-label-text"] = AriaLabelText,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["touch-target-mode"] = TouchTargetMode,
         ["home-end-target"] = HomeEndTarget,
         ["loop-navigation"] = LoopNavigation,
         ["tab-behavior"] = TabBehavior,
@@ -713,6 +725,13 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["hint"] = Hint,
+            ["invalidState"] = InvalidState,
+            ["spokenMessages"] = SpokenMessages,
+            ["formatResultsMessage"] = FormatResultsMessage,
+            ["ariaLabelText"] = AriaLabelText,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["touchTargetMode"] = TouchTargetMode,
             ["homeEndTarget"] = HomeEndTarget,
             ["pageJump"] = PageJump,
             ["loopNavigation"] = LoopNavigation,

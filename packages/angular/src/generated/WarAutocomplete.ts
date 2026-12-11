@@ -86,6 +86,23 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  hint?: string;
+  errorMessage?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
   homeEndTarget?: 'caret' | 'list';
   pageJump?: number | undefined;
   loopNavigation?: boolean;
@@ -370,6 +387,25 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
   readonly multiple = input<boolean>();
+  readonly hint = input<string>();
+  readonly errorMessage = input<string>();
+  readonly invalidState = input<boolean>();
+  readonly spokenMessages = input<
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined
+  >();
+  readonly formatResultsMessage = input<
+    ((count: number, locale: string) => string) | undefined
+  >();
+  readonly ariaLabelText = input<string>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly touchTargetMode = input<boolean>();
   readonly homeEndTarget = input<'caret' | 'list'>();
   readonly pageJump = input<number | undefined>();
   readonly loopNavigation = input<boolean>();
@@ -720,6 +756,25 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
       const multiple = this.multiple();
       if (multiple !== undefined) control.multiple = multiple;
+      const hint = this.hint();
+      if (hint !== undefined) control.hint = hint;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const invalidState = this.invalidState();
+      if (invalidState !== undefined) control.invalidState = invalidState;
+      const spokenMessages = this.spokenMessages();
+      if (spokenMessages !== undefined) control.spokenMessages = spokenMessages;
+      const formatResultsMessage = this.formatResultsMessage();
+      if (formatResultsMessage !== undefined)
+        control.formatResultsMessage = formatResultsMessage;
+      const ariaLabelText = this.ariaLabelText();
+      if (ariaLabelText !== undefined) control.ariaLabelText = ariaLabelText;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const touchTargetMode = this.touchTargetMode();
+      if (touchTargetMode !== undefined)
+        control.touchTargetMode = touchTargetMode;
       const homeEndTarget = this.homeEndTarget();
       if (homeEndTarget !== undefined) control.homeEndTarget = homeEndTarget;
       const pageJump = this.pageJump();

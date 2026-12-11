@@ -195,6 +195,22 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  hint?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
   homeEndTarget?: 'caret' | 'list';
   pageJump?: number | undefined;
   loopNavigation?: boolean;
@@ -512,6 +528,13 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'hint'
+  | 'invalidState'
+  | 'spokenMessages'
+  | 'formatResultsMessage'
+  | 'ariaLabelText'
+  | 'respectReducedMotion'
+  | 'touchTargetMode'
   | 'homeEndTarget'
   | 'pageJump'
   | 'loopNavigation'
@@ -828,6 +851,22 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  hint?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
   homeEndTarget?: 'caret' | 'list';
   pageJump?: number | undefined;
   loopNavigation?: boolean;
@@ -1180,6 +1219,13 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      hint,
+      invalidState,
+      spokenMessages,
+      formatResultsMessage,
+      ariaLabelText,
+      respectReducedMotion,
+      touchTargetMode,
       homeEndTarget,
       pageJump,
       loopNavigation,
@@ -1514,6 +1560,15 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (hint !== undefined) node.hint = hint;
+      if (invalidState !== undefined) node.invalidState = invalidState;
+      if (spokenMessages !== undefined) node.spokenMessages = spokenMessages;
+      if (formatResultsMessage !== undefined)
+        node.formatResultsMessage = formatResultsMessage;
+      if (ariaLabelText !== undefined) node.ariaLabelText = ariaLabelText;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (touchTargetMode !== undefined) node.touchTargetMode = touchTargetMode;
       if (homeEndTarget !== undefined) node.homeEndTarget = homeEndTarget;
       if (pageJump !== undefined) node.pageJump = pageJump;
       if (loopNavigation !== undefined) node.loopNavigation = loopNavigation;

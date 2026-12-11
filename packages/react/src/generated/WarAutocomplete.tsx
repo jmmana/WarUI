@@ -83,6 +83,23 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  hint?: string;
+  errorMessage?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
   homeEndTarget?: 'caret' | 'list';
   pageJump?: number | undefined;
   loopNavigation?: boolean;
@@ -315,6 +332,14 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'hint'
+  | 'errorMessage'
+  | 'invalidState'
+  | 'spokenMessages'
+  | 'formatResultsMessage'
+  | 'ariaLabelText'
+  | 'respectReducedMotion'
+  | 'touchTargetMode'
   | 'homeEndTarget'
   | 'pageJump'
   | 'loopNavigation'
@@ -523,6 +548,23 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  hint?: string;
+  errorMessage?: string;
+  invalidState?: boolean;
+  spokenMessages?:
+    | Partial<{
+        noResults: string;
+        loading: string;
+        error: string;
+        selected: (count: number) => string;
+        results: (count: number, locale: string) => string;
+      }>
+    | undefined;
+  formatResultsMessage?:
+    ((count: number, locale: string) => string) | undefined;
+  ariaLabelText?: string;
+  respectReducedMotion?: boolean;
+  touchTargetMode?: boolean;
   homeEndTarget?: 'caret' | 'list';
   pageJump?: number | undefined;
   loopNavigation?: boolean;
@@ -767,6 +809,14 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      hint,
+      errorMessage,
+      invalidState,
+      spokenMessages,
+      formatResultsMessage,
+      ariaLabelText,
+      respectReducedMotion,
+      touchTargetMode,
       homeEndTarget,
       pageJump,
       loopNavigation,
@@ -990,6 +1040,16 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (hint !== undefined) node.hint = hint;
+      if (errorMessage !== undefined) node.errorMessage = errorMessage;
+      if (invalidState !== undefined) node.invalidState = invalidState;
+      if (spokenMessages !== undefined) node.spokenMessages = spokenMessages;
+      if (formatResultsMessage !== undefined)
+        node.formatResultsMessage = formatResultsMessage;
+      if (ariaLabelText !== undefined) node.ariaLabelText = ariaLabelText;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
+      if (touchTargetMode !== undefined) node.touchTargetMode = touchTargetMode;
       if (homeEndTarget !== undefined) node.homeEndTarget = homeEndTarget;
       if (pageJump !== undefined) node.pageJump = pageJump;
       if (loopNavigation !== undefined) node.loopNavigation = loopNavigation;

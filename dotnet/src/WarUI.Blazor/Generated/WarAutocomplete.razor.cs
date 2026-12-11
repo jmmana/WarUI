@@ -86,6 +86,14 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public bool? InvalidState { get; set; }
+    [Parameter] public JsonElement? SpokenMessages { get; set; }
+    [Parameter] public JsonElement? FormatResultsMessage { get; set; }
+    [Parameter] public string? AriaLabelText { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public bool? TouchTargetMode { get; set; }
     [Parameter] public string? HomeEndTarget { get; set; }
     [Parameter] public JsonElement? PageJump { get; set; }
     [Parameter] public bool? LoopNavigation { get; set; }
@@ -270,6 +278,12 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
         ["multiple"] = Multiple,
+        ["hint"] = Hint,
+        ["error-message"] = ErrorMessage,
+        ["invalid"] = InvalidState,
+        ["aria-label-text"] = AriaLabelText,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["touch-target-mode"] = TouchTargetMode,
         ["home-end-target"] = HomeEndTarget,
         ["loop-navigation"] = LoopNavigation,
         ["tab-behavior"] = TabBehavior,
@@ -434,6 +448,14 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
             ["multiple"] = Multiple,
+            ["hint"] = Hint,
+            ["errorMessage"] = ErrorMessage,
+            ["invalidState"] = InvalidState,
+            ["spokenMessages"] = SpokenMessages,
+            ["formatResultsMessage"] = FormatResultsMessage,
+            ["ariaLabelText"] = AriaLabelText,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["touchTargetMode"] = TouchTargetMode,
             ["homeEndTarget"] = HomeEndTarget,
             ["pageJump"] = PageJump,
             ["loopNavigation"] = LoopNavigation,
