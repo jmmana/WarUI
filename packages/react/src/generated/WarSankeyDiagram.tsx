@@ -34,6 +34,9 @@ type NativeElement = HTMLElement & {
   targetField?: string;
   groupField?: string;
   mergeParallel?: boolean;
+  collapsed?: string[];
+  expandable?: boolean;
+  brush?: boolean;
   minValue?: number;
   align?: WarSankeyDiagramAlign;
   orientation?: WarSankeyDiagramOrientation;
@@ -123,6 +126,9 @@ export interface WarSankeyDiagramProps extends Omit<
   | 'targetField'
   | 'groupField'
   | 'mergeParallel'
+  | 'collapsed'
+  | 'expandable'
+  | 'brush'
   | 'minValue'
   | 'align'
   | 'orientation'
@@ -223,6 +229,9 @@ export interface WarSankeyDiagramProps extends Omit<
   targetField?: string;
   groupField?: string;
   mergeParallel?: boolean;
+  collapsed?: string[];
+  expandable?: boolean;
+  brush?: boolean;
   minValue?: number;
   align?: WarSankeyDiagramAlign;
   orientation?: WarSankeyDiagramOrientation;
@@ -327,6 +336,9 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       targetField,
       groupField,
       mergeParallel,
+      collapsed,
+      expandable,
+      brush,
       minValue,
       align,
       orientation,
@@ -437,6 +449,9 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
       if (targetField !== undefined) node.targetField = targetField;
       if (groupField !== undefined) node.groupField = groupField;
       if (mergeParallel !== undefined) node.mergeParallel = mergeParallel;
+      if (collapsed !== undefined) node.collapsed = collapsed;
+      if (expandable !== undefined) node.expandable = expandable;
+      if (brush !== undefined) node.brush = brush;
       if (minValue !== undefined) node.minValue = minValue;
       if (align !== undefined) node.align = align;
       if (orientation !== undefined) node.orientation = orientation;

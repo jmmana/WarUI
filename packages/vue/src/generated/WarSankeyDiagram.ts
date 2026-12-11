@@ -31,6 +31,9 @@ type NativeElement = HTMLElement & {
   targetField?: string;
   groupField?: string;
   mergeParallel?: boolean;
+  collapsed?: string[];
+  expandable?: boolean;
+  brush?: boolean;
   minValue?: number;
   align?: WarSankeyDiagramAlign;
   orientation?: WarSankeyDiagramOrientation;
@@ -124,6 +127,9 @@ export const WarSankeyDiagram = defineComponent({
     targetField: String,
     groupField: String,
     mergeParallel: { type: Boolean, default: undefined },
+    collapsed: { type: null as unknown as PropType<string[]> },
+    expandable: { type: Boolean, default: undefined },
+    brush: { type: Boolean, default: undefined },
     minValue: Number,
     align: { type: null as unknown as PropType<WarSankeyDiagramAlign> },
     orientation: {
@@ -271,6 +277,9 @@ export const WarSankeyDiagram = defineComponent({
         if (props.groupField !== undefined) node.groupField = props.groupField;
         if (props.mergeParallel !== undefined)
           node.mergeParallel = props.mergeParallel;
+        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
+        if (props.expandable !== undefined) node.expandable = props.expandable;
+        if (props.brush !== undefined) node.brush = props.brush;
         if (props.minValue !== undefined) node.minValue = props.minValue;
         if (props.align !== undefined) node.align = props.align;
         if (props.orientation !== undefined)
