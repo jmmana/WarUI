@@ -291,7 +291,10 @@ export const calendarResourceOps = {
     const drop = new Set([id]);
     for (let grew = true; grew; ) {
       grew = false;
-      for (const r of list) if (r.parentId && drop.has(r.parentId) && !drop.has(r.id)) (drop.add(r.id), (grew = true));
+      for (const r of list) if (r.parentId && drop.has(r.parentId) && !drop.has(r.id)) {
+        drop.add(r.id);
+        grew = true;
+      }
     }
     return list.filter((r) => !drop.has(r.id));
   },
