@@ -6,6 +6,8 @@ export interface SlotGeometry {
   readonly slotMinutes: number;
   /** Height of one slot in px. */
   readonly slotHeight: number;
+  /** Minutes at the top of the axis (`slotMinTime`); defaults to 0. */
+  readonly origin?: number;
 }
 
 export function isValidSlotMinutes(value: unknown): value is number {
@@ -54,11 +56,12 @@ export function clampTime(minutes: number): number {
 
 /** Pixel offset of a time from the top of the slot area. */
 export function timeToOffset(minutes: number, geometry: SlotGeometry): number {
-  return (clampTime(minutes) / geometry.slotMinutes) * geometry.slotHeight;
+  const origin = geometry.origin ?? 0;
+  return (Math.max(clampTime(minutes) - origin, 0) / geometry.slotMinutes) * geometry.slotHeight;
 }
 
 export function offsetToTime(offset: number, geometry: SlotGeometry): number {
-  return clampTime((Math.max(offset, 0) / geometry.slotHeight) * geometry.slotMinutes);
+  return clampTime((Math.max(offset, 0) / geometry.slotHeight) * geometry.slotMinutes + (geometry.origin ?? 0));
 }
 
 /** Time range covered by a viewport of `viewportHeight` px scrolled by `scrollTop`. */

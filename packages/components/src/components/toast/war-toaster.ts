@@ -1,16 +1,42 @@
-import { css, html, nothing, type CSSResultGroup } from 'lit';
+import {
+  isFullyObscured,
+  obscureShift,
+  type WarToasterObscureStrategy,
+} from './toast-focus.js';
+import {
+  resolveToastLayout,
+  type WarToasterResponsiveRule,
+} from './toast-responsive.js';
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
+import {
+  getToastTransition,
+  resolveToastKeyframes,
+  type WarToastDirection,
+} from './toast-transitions.js';
+import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { literal, html as shtml, unsafeStatic } from 'lit/static-html.js';
+import { relativeTimeLabel, shouldMirrorIcon } from './toast-i18n.js';
+import { warnToast } from './toast-warnings.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { formatMessage, type Message } from '@warlockcode/warui-core';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarToastAnnouncement } from './toast-announce.js';
 import {
   createToaster,
   type WarToastAction,
   type WarToastActionDismiss,
   type WarToastActionDuration,
+  type WarToastActionHelpers,
   type WarToastCloseButton,
+  type WarToastRenderContext,
   type WarToasterStore,
   type WarToasterConfig,
   type WarToastOverflow,
@@ -103,6 +129,15 @@ const icons: Record<WarToastType, string> = {
 };
 
 /**
+ * Applies declarations through the CSSOM. A `style` attribute written from
+ * markup is blocked by a strict Content-Security-Policy; this is not.
+ */
+function setStyles(element: HTMLElement, declarations: string): void {
+  if (element.style.cssText !== declarations)
+    element.style.cssText = declarations;
+}
+
+/**
  * Region that renders the toasts created with `toast()`.
  *
  * @tag war-toaster
@@ -118,7 +153,13 @@ const icons: Record<WarToastType, string> = {
  * @csspart expand - Show more or less control for clamped text.
  * @csspart task-progress - Determinate task progress.
  * @csspart description - The secondary text.
- * @csspart action - The action button.
+ * @csspart action - The action button or link.
+ * @fires {CustomEvent<{theme:string}>} war-toast-theme-resolved - The theme in effect changed (for example the system switched to dark).
+ * @fires {CustomEvent<{text:string,politeness:string,at:number,toastId?:string}>} war-toast-announce - Text was written to a live region.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitized - HTML content lost pieces to the allowlist.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitize-error - A custom sanitizer failed; the text is shown.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-sanitize-missing - HTML mode was asked without a sanitizer; text is shown.
+ * @fires {CustomEvent<{id?:string,detail:unknown}>} war-toast-blocked-url - An action link used a blocked scheme.
  * @csspart close - The close button.
  * @csspart progress - The countdown indicator.
  * @csspart input - The reply field.
@@ -154,6 +195,8 @@ export class WarToaster extends WarElement {
     durationByType: { attribute: false },
     queueOverflow: { type: String, attribute: 'queue-overflow' },
     dedupeWindow: { type: Number, attribute: 'dedupe-window' },
+    groupThreshold: { type: Number, attribute: 'group-threshold' },
+    groupSummary: { type: String, attribute: 'group-summary' },
     hookTimeout: { type: Number, attribute: 'hook-timeout' },
     noPauseOnHover: { type: Boolean, attribute: 'no-pause-on-hover' },
     noPauseOnFocus: { type: Boolean, attribute: 'no-pause-on-focus' },
@@ -171,6 +214,12 @@ export class WarToaster extends WarElement {
     pauseOnBlur: { type: Boolean, attribute: 'pause-on-blur' },
     pauseScope: { type: String, attribute: 'pause-scope' },
     hotkey: { type: String },
+    regionLabel: { type: String, attribute: 'region-label' },
+    responsive: { attribute: false },
+    portalTarget: { attribute: false },
+    disablePortal: { type: Boolean, attribute: 'disable-portal' },
+    breakpoints: { attribute: false },
+    fullWidthBelow: { type: Number, attribute: 'full-width-below' },
     stackOrder: { type: String, attribute: 'stack-order' },
     collapsed: { type: Boolean, reflect: true },
     contained: { type: Boolean, reflect: true },
@@ -188,6 +237,24 @@ export class WarToaster extends WarElement {
     messages: { attribute: false },
     pseudo: { type: Boolean, attribute: 'pseudo', reflect: true },
     transition: { type: String, reflect: true },
+    reorderTransition: {
+      attribute: 'reorder-transition',
+      converter: (value: string | null) => value !== 'false' && value !== 'off',
+    },
+    reorderDuration: { type: Number, attribute: 'reorder-duration' },
+    swipeDismissAlternative: {
+      attribute: 'swipe-dismiss-alternative',
+      converter: (value: string | null) => value !== 'false' && value !== 'off',
+    },
+    styleStrategy: { type: String, attribute: 'style-strategy' },
+    nonce: { type: String },
+    styleHref: { type: String, attribute: 'style-href' },
+    avoidFocusObscuring: {
+      attribute: 'avoid-focus-obscuring',
+      converter: (value: string | null) => value !== 'false' && value !== 'off',
+    },
+    obscureStrategy: { type: String, attribute: 'obscure-strategy' },
+    reorderEasing: { type: String, attribute: 'reorder-easing' },
     exitTransition: {
       type: String,
       attribute: 'exit-transition',
@@ -196,6 +263,11 @@ export class WarToaster extends WarElement {
     enterDuration: { type: Number, attribute: 'enter-duration' },
     exitDuration: { type: Number, attribute: 'exit-duration' },
     motion: { type: String, reflect: true },
+    reducedMotion: { type: String, attribute: 'reduced-motion' },
+    reducedMotionDurationMultiplier: {
+      type: Number,
+      attribute: 'reduced-motion-duration-multiplier',
+    },
     swipe: { type: Boolean, reflect: true },
     swipeDirections: { type: String, attribute: 'swipe-directions' },
     swipeThreshold: { type: Number, attribute: 'swipe-threshold' },
@@ -204,6 +276,27 @@ export class WarToaster extends WarElement {
     density: { type: String, reflect: true },
     unstyled: { type: Boolean, reflect: true },
     severityLabel: { type: Boolean, attribute: 'severity-label' },
+    liveRegions: { type: String, attribute: 'live-regions' },
+    announceSeverity: { type: Boolean, attribute: 'announce-severity' },
+    minAnnounceGap: { type: Number, attribute: 'min-announce-gap' },
+    batchThreshold: { type: Number, attribute: 'batch-threshold' },
+    batchTemplate: { type: String, attribute: 'batch-template' },
+    liveUsed: { state: true },
+    theme: { type: String, reflect: true },
+    progressDirection: { type: String, attribute: 'progress-direction' },
+    progressAxis: { type: String, attribute: 'progress-axis' },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    textOrientation: {
+      type: String,
+      attribute: 'text-orientation',
+      reflect: true,
+    },
+    relativeTimeRefresh: { type: Number, attribute: 'relative-time-refresh' },
+    themeTransition: {
+      type: Boolean,
+      attribute: 'theme-transition',
+      reflect: true,
+    },
     politenessMap: { attribute: false },
     classNames: { attribute: false },
   };
@@ -211,395 +304,515 @@ export class WarToaster extends WarElement {
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
-      :host {
-        --_block: calc(
-          var(
-              --war-toaster-offset-block,
-              var(--war-toaster-offset, var(--war-space-md))
-            ) +
-            var(--war-toaster-safe-area-block, env(safe-area-inset-bottom, 0px))
-        );
-        --_inline: var(
-          --war-toaster-offset-inline,
-          var(--war-toaster-offset, var(--war-space-md))
-        );
-        position: fixed;
-        z-index: var(--war-toaster-z-index, 1100);
-        inset-block-end: var(--_block);
-        inset-inline-end: var(--_inline);
-        inline-size: min(24rem, calc(100vw - 2 * var(--war-space-md)));
-        pointer-events: none;
-      }
-      :host([position^='top']) {
-        --_block: calc(
-          var(
-              --war-toaster-offset-block,
-              var(--war-toaster-offset, var(--war-space-md))
-            ) +
-            var(--war-toaster-safe-area-block, env(safe-area-inset-top, 0px))
-        );
-        inset-block: var(--_block) auto;
-      }
-      :host([position^='middle']) {
-        inset-block: 50% auto;
-        translate: 0 -50%;
-      }
-      :host([position$='start']) {
-        inset-inline: var(--_inline) auto;
-      }
-      :host([position$='center']) {
-        inset-inline: 0;
-        margin-inline: auto;
-      }
-      :host([contained]) {
-        position: absolute;
-        inline-size: min(24rem, calc(100% - 2 * var(--war-space-md)));
-      }
-      :host(:popover-open) {
-        position: fixed;
-        inset: auto;
-        inset-block-end: var(--_block);
-        inset-inline-end: var(--_inline);
-        margin: 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        overflow: visible;
-      }
-      [part='region'] {
-        display: flex;
-        flex-direction: column;
-        gap: var(--war-toaster-gap, var(--war-space-sm));
-      }
-      :host([collapsed]) [part='region']:not(:hover, :focus-within) {
-        display: grid;
-        gap: 0;
-      }
-      :host([collapsed])
-        [part='region']:not(:hover, :focus-within)
+      /* Author CSS outside these layers always wins, whatever its specificity. */
+      @layer warui.reset, warui.structural, warui.theme, warui.components;
+      @layer warui.components {
+        :host {
+          --_block: calc(
+            var(
+                --war-toaster-offset-block,
+                var(--war-toaster-offset, var(--war-space-md))
+              ) +
+              var(
+                --war-toaster-safe-area-block,
+                env(safe-area-inset-bottom, 0px)
+              )
+          );
+          --_inline: var(
+            --war-toaster-offset-inline,
+            var(--war-toaster-offset, var(--war-space-md))
+          );
+          position: fixed;
+          z-index: var(--war-toaster-z-index, 1100);
+          inset-block-end: var(--_block);
+          inset-inline-end: var(--_inline);
+          inline-size: min(24rem, calc(100vw - 2 * var(--war-space-md)));
+          pointer-events: none;
+        }
+        :host([position^='top']) {
+          --_block: calc(
+            var(
+                --war-toaster-offset-block,
+                var(--war-toaster-offset, var(--war-space-md))
+              ) +
+              var(--war-toaster-safe-area-block, env(safe-area-inset-top, 0px))
+          );
+          inset-block: var(--_block) auto;
+        }
+        :host([position^='middle']) {
+          inset-block: 50% auto;
+          translate: 0 -50%;
+        }
+        :host([position$='start']) {
+          inset-inline: var(--_inline) auto;
+        }
+        :host([position$='center']) {
+          inset-inline: 0;
+          margin-inline: auto;
+        }
+        :host([contained]) {
+          position: absolute;
+          inline-size: min(24rem, calc(100% - 2 * var(--war-space-md)));
+        }
+        :host(:popover-open) {
+          position: fixed;
+          inset: auto;
+          inset-block-end: var(--_block);
+          inset-inline-end: var(--_inline);
+          margin: 0;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          overflow: visible;
+        }
+        [part='region'] {
+          display: flex;
+          flex-direction: column;
+          gap: var(--war-toaster-gap, var(--war-space-sm));
+        }
+        :host([collapsed]) [part='region']:not(:hover, :focus-within) {
+          display: grid;
+          gap: 0;
+        }
+        :host([collapsed])
+          [part='region']:not(:hover, :focus-within)
+          [part~='toast'] {
+          grid-area: 1 / 1;
+          translate: 0 calc(var(--depth) * -0.6rem);
+          scale: calc(1 - var(--depth) * 0.05) 1;
+          z-index: calc(10 - var(--depth));
+        }
+        :host([click-through]) [part~='toast'] {
+          pointer-events: none;
+        }
+        :host([click-through]) :is(button, input) {
+          pointer-events: auto;
+        }
+        .live {
+          position: absolute;
+          inline-size: 1px;
+          block-size: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+        [data-headless] {
+          background: none;
+          border: 0;
+          padding: 0;
+          box-shadow: none;
+          display: block;
+        }
+        [part='header'],
+        [part='footer'] {
+          font-size: var(--war-font-size-sm);
+        }
+        .actions {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: var(--war-space-sm);
+        }
+        :host([action-layout='stacked']) .actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        [data-variant='primary'] {
+          background: var(--war-color-on-surface);
+          color: var(--war-color-surface);
+        }
+        [data-variant='secondary'] {
+          border-color: transparent;
+          text-decoration: underline;
+        }
+        [data-variant='danger'] {
+          color: var(--war-color-danger);
+        }
+        [part='error'] {
+          color: var(--war-color-danger);
+          font-size: var(--war-font-size-sm);
+        }
+        form {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--war-space-sm);
+          margin-block-start: var(--war-space-sm);
+        }
+        [part='input'] {
+          flex: 1;
+          min-inline-size: 8rem;
+          font: inherit;
+          color: inherit;
+          background: var(--war-color-surface);
+          border: var(--war-border-width) solid currentColor;
+          border-radius: var(--war-radius-md);
+          padding-inline: var(--war-space-sm);
+        }
+        [data-close='hover']:not(:hover, :focus-within) [part='close'] {
+          opacity: 0;
+        }
+        [part='title'],
+        [part='description'] {
+          overflow-wrap: anywhere;
+          min-inline-size: 0;
+        }
+        [part='region']:lang(ja),
+        [part='region']:lang(zh),
+        [part='region']:lang(ko) {
+          line-break: strict;
+          word-break: keep-all;
+        }
+        [part='progress'] {
+          font-size: var(--war-font-size-sm);
+        }
+        [data-progress='bar'] {
+          position: absolute;
+          inset-inline-start: 0;
+          inset-block-end: 0;
+          block-size: 0.25rem;
+          background: var(--tone);
+        }
+        [data-progress='bar'][data-axis='physical'] {
+          inset-inline-start: auto;
+          left: 0;
+        }
+        :host([writing-mode='vertical-rl']) [part='region'],
+        [data-writing-mode='vertical-rl'] {
+          writing-mode: vertical-rl;
+        }
+        :host([writing-mode='vertical-lr']) [part='region'],
+        [data-writing-mode='vertical-lr'] {
+          writing-mode: vertical-lr;
+        }
+        [data-writing-mode='horizontal-tb'] {
+          writing-mode: horizontal-tb;
+        }
+        :host([text-orientation='upright']) [part='region'],
+        [data-text-orientation='upright'] {
+          text-orientation: upright;
+        }
+        [part='icon'][data-mirror] {
+          scale: -1 1;
+        }
+        [part='timestamp'] {
+          display: block;
+          font-size: var(--war-font-size-sm);
+          opacity: 0.75;
+        }
+        [data-progress='ring'] {
+          inline-size: 1rem;
+          block-size: 1rem;
+          border-radius: 50%;
+          background: conic-gradient(
+            var(--tone) calc(var(--left) * 1%),
+            transparent 0
+          );
+          flex: none;
+        }
+        [data-paused][part='progress'] {
+          opacity: 0.45;
+        }
         [part~='toast'] {
-        grid-area: 1 / 1;
-        translate: 0 calc(var(--depth) * -0.6rem);
-        scale: calc(1 - var(--depth) * 0.05) 1;
-        z-index: calc(10 - var(--depth));
-      }
-      :host([click-through]) [part~='toast'] {
-        pointer-events: none;
-      }
-      :host([click-through]) :is(button, input) {
-        pointer-events: auto;
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--war-space-sm);
-      }
-      :host([action-layout='stacked']) .actions {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      [data-variant='primary'] {
-        background: var(--war-color-on-surface);
-        color: var(--war-color-surface);
-      }
-      [data-variant='secondary'] {
-        border-color: transparent;
-        text-decoration: underline;
-      }
-      [data-variant='danger'] {
-        color: var(--war-color-danger);
-      }
-      [part='error'] {
-        color: var(--war-color-danger);
-        font-size: var(--war-font-size-sm);
-      }
-      form {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--war-space-sm);
-        margin-block-start: var(--war-space-sm);
-      }
-      [part='input'] {
-        flex: 1;
-        min-inline-size: 8rem;
-        font: inherit;
-        color: inherit;
-        background: var(--war-color-surface);
-        border: var(--war-border-width) solid currentColor;
-        border-radius: var(--war-radius-md);
-        padding-inline: var(--war-space-sm);
-      }
-      [data-close='hover']:not(:hover, :focus-within) [part='close'] {
-        opacity: 0;
-      }
-      [part='title'],
-      [part='description'] {
-        overflow-wrap: anywhere;
-        min-inline-size: 0;
-      }
-      [part='region']:lang(ja),
-      [part='region']:lang(zh),
-      [part='region']:lang(ko) {
-        line-break: strict;
-        word-break: keep-all;
-      }
-      [part='progress'] {
-        font-size: var(--war-font-size-sm);
-      }
-      [data-progress='bar'] {
-        position: absolute;
-        inset-inline-start: 0;
-        inset-block-end: 0;
-        block-size: 0.25rem;
-        background: var(--tone);
-      }
-      [data-progress='ring'] {
-        inline-size: 1rem;
-        block-size: 1rem;
-        border-radius: 50%;
-        background: conic-gradient(
-          var(--tone) calc(var(--left) * 1%),
-          transparent 0
-        );
-        flex: none;
-      }
-      [data-paused][part='progress'] {
-        opacity: 0.45;
-      }
-      [part~='toast'] {
-        --_x: 0px;
-        --_y: 0.5rem;
-        --_scale: 1;
-        pointer-events: auto;
-        position: relative;
-        display: flex;
-        align-items: flex-start;
-        gap: var(--war-space-sm);
-        transition:
-          opacity var(--war-toast-duration-enter, 150ms)
-            var(--war-toast-easing-enter, ease),
-          translate var(--war-toast-duration-enter, 150ms)
-            var(--war-toast-easing-enter, ease),
-          scale var(--war-toast-duration-enter, 150ms)
-            var(--war-toast-easing-enter, ease);
-      }
-      :host(:not([unstyled])) [part~='toast'] {
-        --tone: var(--war-toast-accent, var(--war-color-on-surface));
-        padding: var(--war-toast-padding, var(--war-space-md));
-        font-family: var(--war-toast-font-family, inherit);
-        background: var(--war-toast-bg, var(--war-color-surface));
-        color: var(--war-toast-fg, var(--war-color-on-surface));
-        border: var(--war-border-width) solid var(--tone);
-        border-inline-start-width: 0.3rem;
-        border-radius: var(--war-toast-radius, var(--war-radius-md));
-        box-shadow: var(--war-toast-shadow, var(--war-elevation-md));
-      }
-      :host(:not([unstyled])) [data-type='info'] {
-        --tone: var(--war-toast-info-accent, var(--war-color-info));
-      }
-      :host(:not([unstyled])) [data-type='success'] {
-        --tone: var(--war-toast-success-accent, var(--war-color-success));
-      }
-      :host(:not([unstyled])) [data-type='warning'] {
-        --tone: var(--war-toast-warning-accent, var(--war-color-warning));
-      }
-      :host(:not([unstyled])) [data-type='error'] {
-        --tone: var(--war-toast-error-accent, var(--war-color-danger));
-      }
-      [data-variant-style='subtle'] {
-        background: color-mix(
-          in srgb,
-          var(--tone) 12%,
-          var(--war-color-surface)
-        );
-        border-color: transparent;
-      }
-      [data-variant-style='outlined'] {
-        background: transparent;
-        box-shadow: none;
-      }
-      [data-variant-style='filled'] {
-        background: var(--tone);
-        color: var(--war-color-surface);
-      }
-      [part='avatar'] {
-        flex: none;
-        inline-size: 2rem;
-        block-size: 2rem;
-        border-radius: 50%;
-        object-fit: cover;
-        overflow: hidden;
-      }
-      [data-lines]:not([data-expanded]) [part='description'] {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        -webkit-line-clamp: var(--_lines);
-        line-clamp: var(--_lines);
-      }
-      [data-lines='1'] {
-        --_lines: 1;
-      }
-      [data-lines='2'] {
-        --_lines: 2;
-      }
-      [data-lines='3'] {
-        --_lines: 3;
-      }
-      [data-lines='4'] {
-        --_lines: 4;
-      }
-      [data-lines='5'] {
-        --_lines: 5;
-      }
-      [data-lines='6'] {
-        --_lines: 6;
-      }
-      [part='expand'] {
-        margin-block-start: var(--war-space-xs, 0.25rem);
-      }
-      [part='task-progress'] {
-        display: block;
-        inline-size: 100%;
-        block-size: 0.375rem;
-        margin-block-start: var(--war-space-xs, 0.25rem);
-        accent-color: var(--tone);
-      }
-      [part='title'] {
-        font-weight: var(--war-toast-title-font-weight, inherit);
-      }
-      :host([size='sm']) [part~='toast'] {
-        font-size: var(--war-font-size-sm);
-      }
-      :host([size='lg']) [part~='toast'] {
-        font-size: var(--war-font-size-lg, 1.125rem);
-      }
-      :host([size='lg']) {
-        inline-size: min(30rem, calc(100vw - 2 * var(--war-space-md)));
-      }
-      :host([size='sm']) {
-        inline-size: min(18rem, calc(100vw - 2 * var(--war-space-md)));
-      }
-      :host([density='compact']:not([unstyled])) [part~='toast'] {
-        padding: var(--war-space-xs, 0.25rem) var(--war-space-sm);
-      }
-      :host([density='spacious']:not([unstyled])) [part~='toast'] {
-        padding: var(--war-space-lg, 1.5rem);
-      }
-      :host([position^='top']) [part~='toast'] {
-        --_y: -0.5rem;
-      }
-      :host([position$='end']) [part~='toast'] {
-        --_x: 100%;
-        --_y: 0px;
-      }
-      :host([position$='start']) [part~='toast'] {
-        --_x: -100%;
-        --_y: 0px;
-      }
-      :host([position$='end']) [part~='toast']:dir(rtl) {
-        --_x: -100%;
-      }
-      :host([position$='start']) [part~='toast']:dir(rtl) {
-        --_x: 100%;
-      }
-      :host([transition='fade']) [part~='toast'],
-      :host([transition='scale']) [part~='toast'],
-      :host([transition='none']) [part~='toast'] {
-        --_x: 0px;
-        --_y: 0px;
-      }
-      :host([transition='scale']) [part~='toast'] {
-        --_scale: 0.8;
-      }
-      [data-state='exiting'] {
-        opacity: 0;
-        translate: var(--_x) var(--_y);
-        scale: var(--_scale);
-        transition-duration: var(--war-toast-duration-exit, 150ms);
-        transition-timing-function: var(--war-toast-easing-exit, ease);
-      }
-      :host([exit-transition='fade']) [data-state='exiting'] {
-        translate: none;
-        scale: 1;
-      }
-      :host([exit-transition='scale']) [data-state='exiting'] {
-        translate: none;
-        scale: 0.8;
-      }
-      @starting-style {
-        [part~='toast'] {
+          --_x: 0px;
+          --_y: 0.5rem;
+          --_scale: 1;
+          pointer-events: auto;
+          position: relative;
+          display: flex;
+          align-items: flex-start;
+          gap: var(--war-space-sm);
+          transition:
+            opacity var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            translate var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            scale var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease);
+        }
+        :host(:not([unstyled])) [part~='toast'] {
+          --tone: var(--war-toast-accent, var(--war-color-on-surface));
+          padding: var(--war-toast-padding, var(--war-space-md));
+          font-family: var(--war-toast-font-family, inherit);
+          background: var(--war-toast-bg, var(--war-color-surface));
+          color: var(--war-toast-fg, var(--war-color-on-surface));
+          border: var(--war-border-width) solid var(--tone);
+          border-inline-start-width: 0.3rem;
+          border-radius: var(--war-toast-radius, var(--war-radius-md));
+          box-shadow: var(--war-toast-shadow, var(--war-elevation-md));
+        }
+        :host(:not([unstyled])) [data-type='info'] {
+          --tone: var(--war-toast-info-accent, var(--war-color-info));
+        }
+        :host(:not([unstyled])) [data-type='success'] {
+          --tone: var(--war-toast-success-accent, var(--war-color-success));
+        }
+        :host(:not([unstyled])) [data-type='warning'] {
+          --tone: var(--war-toast-warning-accent, var(--war-color-warning));
+        }
+        :host(:not([unstyled])) [data-type='error'] {
+          --tone: var(--war-toast-error-accent, var(--war-color-danger));
+        }
+        [data-variant-style='subtle'] {
+          background: color-mix(
+            in srgb,
+            var(--tone) 12%,
+            var(--war-color-surface)
+          );
+          border-color: transparent;
+        }
+        [data-variant-style='outlined'] {
+          background: transparent;
+          box-shadow: none;
+        }
+        [data-variant-style='filled'] {
+          background: var(--tone);
+          color: var(--war-color-surface);
+        }
+        [part='avatar'] {
+          flex: none;
+          inline-size: 2rem;
+          block-size: 2rem;
+          border-radius: 50%;
+          object-fit: cover;
+          overflow: hidden;
+        }
+        [data-lines]:not([data-expanded]) [part='description'] {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          -webkit-line-clamp: var(--_lines);
+          line-clamp: var(--_lines);
+        }
+        [data-lines='1'] {
+          --_lines: 1;
+        }
+        [data-lines='2'] {
+          --_lines: 2;
+        }
+        [data-lines='3'] {
+          --_lines: 3;
+        }
+        [data-lines='4'] {
+          --_lines: 4;
+        }
+        [data-lines='5'] {
+          --_lines: 5;
+        }
+        [data-lines='6'] {
+          --_lines: 6;
+        }
+        [part='expand'] {
+          margin-block-start: var(--war-space-xs, 0.25rem);
+        }
+        [part='task-progress'] {
+          display: block;
+          inline-size: 100%;
+          block-size: 0.375rem;
+          margin-block-start: var(--war-space-xs, 0.25rem);
+          accent-color: var(--tone);
+        }
+        [part='title'] {
+          font-weight: var(--war-toast-title-font-weight, inherit);
+        }
+        :host([size='sm']) [part~='toast'] {
+          font-size: var(--war-font-size-sm);
+        }
+        :host([size='lg']) [part~='toast'] {
+          font-size: var(--war-font-size-lg, 1.125rem);
+        }
+        :host([size='lg']) {
+          inline-size: min(30rem, calc(100vw - 2 * var(--war-space-md)));
+        }
+        :host([size='sm']) {
+          inline-size: min(18rem, calc(100vw - 2 * var(--war-space-md)));
+        }
+        :host([density='compact']:not([unstyled])) [part~='toast'] {
+          padding: var(--war-space-xs, 0.25rem) var(--war-space-sm);
+        }
+        :host([density='spacious']:not([unstyled])) [part~='toast'] {
+          padding: var(--war-space-lg, 1.5rem);
+        }
+        :host([data-avoid='flip'][position^='bottom']) {
+          inset-block: var(--_block) auto;
+          inset-block-end: auto;
+        }
+        :host([data-avoid='flip'][position^='top']) {
+          inset-block: auto var(--_block);
+        }
+        :host(:not([data-avoid])) {
+          translate: 0 var(--war-toaster-avoid-shift, 0px);
+        }
+        :host([data-full-width]) {
+          inline-size: calc(
+            100vw - 2 *
+              var(
+                --war-toaster-offset-inline,
+                var(--war-toaster-offset, var(--war-space-md))
+              )
+          );
+          inset-inline: var(--_inline) auto;
+        }
+        :host([position^='top']) [part~='toast'] {
+          --_y: -0.5rem;
+        }
+        :host([position$='end']) [part~='toast'] {
+          --_x: 100%;
+          --_y: 0px;
+        }
+        :host([position$='start']) [part~='toast'] {
+          --_x: -100%;
+          --_y: 0px;
+        }
+        :host([position$='end']) [part~='toast']:dir(rtl) {
+          --_x: -100%;
+        }
+        :host([position$='start']) [part~='toast']:dir(rtl) {
+          --_x: 100%;
+        }
+        :host([theme-transition]) [part~='toast'] {
+          transition:
+            opacity var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            translate var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            scale var(--war-toast-duration-enter, 150ms)
+              var(--war-toast-easing-enter, ease),
+            background-color var(--war-toast-duration-theme, 200ms) ease,
+            color var(--war-toast-duration-theme, 200ms) ease,
+            border-color var(--war-toast-duration-theme, 200ms) ease;
+        }
+        :host([transition='fade']) [part~='toast'],
+        :host([transition='scale']) [part~='toast'],
+        :host([transition='none']) [part~='toast'] {
+          --_x: 0px;
+          --_y: 0px;
+        }
+        :host([transition='scale']) [part~='toast'] {
+          --_scale: 0.8;
+        }
+        [data-state='exiting'] {
           opacity: 0;
           translate: var(--_x) var(--_y);
           scale: var(--_scale);
+          transition-duration: var(--war-toast-duration-exit, 150ms);
+          transition-timing-function: var(--war-toast-easing-exit, ease);
         }
-      }
-      :host([transition='none']) [part~='toast'],
-      :host([motion='reduce']) [part~='toast'] {
-        transition: none;
-      }
-      :host([swipe]) [part~='toast'] {
-        touch-action: none;
-      }
-      [part~='toast'][data-swiping] {
-        transition: none;
-      }
-      :focus-visible {
-        outline: 2px solid
-          var(--war-toast-focus-ring-color, var(--war-color-focus));
-        outline-offset: 2px;
-      }
-      @media (forced-colors: active) {
-        [part~='toast'] {
-          border: 2px solid CanvasText;
+        :host([exit-transition='fade']) [data-state='exiting'] {
+          translate: none;
+          scale: 1;
         }
-      }
-      [part='icon'] {
-        color: var(--tone);
-      }
-      [data-type='loading'] [part='icon'] {
-        display: inline-block;
-        animation: spin 1s linear infinite;
-      }
-      @keyframes spin {
-        to {
-          rotate: 360deg;
+        :host([exit-transition='scale']) [data-state='exiting'] {
+          translate: none;
+          scale: 0.8;
         }
-      }
-      .body {
-        flex: 1;
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
-      }
-      [part='description'] {
-        font-size: var(
-          --war-toast-description-font-size,
-          var(--war-font-size-sm)
-        );
-      }
-      .severity {
-        font-weight: bold;
-        margin-inline-end: 0.25em;
-      }
-      button {
-        font: inherit;
-        color: inherit;
-        background: transparent;
-        border: var(--war-border-width) solid currentColor;
-        border-radius: var(--war-radius-md);
-        cursor: pointer;
-        min-block-size: 1.75rem;
-        min-inline-size: 1.75rem;
-      }
-      [part='close'] {
-        border-color: transparent;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        :host(:not([motion='full'])) [part~='toast'],
-        :host(:not([motion='full'])) [data-type='loading'] [part='icon'] {
+        @starting-style {
+          [part~='toast'] {
+            opacity: 0;
+            translate: var(--_x) var(--_y);
+            scale: var(--_scale);
+          }
+        }
+        [data-state='entering'],
+        [data-state='exiting'] {
+          will-change: var(--war-toast-will-change, transform, opacity);
+        }
+        :host([show-layers]) [data-state='entering'],
+        :host([show-layers]) [data-state='exiting'] {
+          outline: 1px dashed var(--war-color-focus);
+        }
+        :host([data-custom-transition]) [part~='toast'] {
           transition: none;
-          animation: none;
+          --_x: 0px;
+          --_y: 0px;
+        }
+        :host([data-custom-transition]) [data-state='exiting'] {
+          opacity: 1;
+        }
+        :host([transition='none']) [part~='toast'],
+        :host([motion='reduce']) [part~='toast'] {
+          transition: none;
+        }
+        :host([swipe]) [part~='toast'] {
+          touch-action: none;
+        }
+        [part~='toast'][data-swiping] {
+          transition: none;
+        }
+        :focus-visible {
+          outline: 2px solid
+            var(--war-toast-focus-ring-color, var(--war-color-focus));
+          outline-offset: 2px;
+        }
+        @media (forced-colors: active) {
+          [part~='toast'] {
+            border: 2px solid CanvasText;
+          }
+        }
+        [part='icon'] {
+          color: var(--tone);
+        }
+        [data-type='loading'] [part='icon'] {
+          display: inline-block;
+          animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+          to {
+            rotate: 360deg;
+          }
+        }
+        .body {
+          flex: 1;
+          min-inline-size: 0;
+          overflow-wrap: anywhere;
+        }
+        [part='description'] {
+          font-size: var(
+            --war-toast-description-font-size,
+            var(--war-font-size-sm)
+          );
+        }
+        .severity {
+          font-weight: bold;
+          margin-inline-end: 0.25em;
+        }
+        button,
+        a[part='action'] {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          text-decoration: none;
+          padding-inline: var(--war-space-sm);
+          box-sizing: border-box;
+          font: inherit;
+          color: inherit;
+          background: transparent;
+          border: var(--war-border-width) solid currentColor;
+          border-radius: var(--war-radius-md);
+          cursor: pointer;
+          min-block-size: 1.75rem;
+          min-inline-size: 1.75rem;
+        }
+        [part='close'] {
+          border-color: transparent;
+        }
+        :host([swipe])
+          [data-close='hover']:not(:hover, :focus-within)
+          [part='close'] {
+          opacity: 1;
+        }
+        @media (pointer: coarse) {
+          button,
+          a[part='action'] {
+            min-block-size: var(--war-toast-touch-target, 2.75rem);
+            min-inline-size: var(--war-toast-touch-target, 2.75rem);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          :host(:not([motion='full'])) [part~='toast'],
+          :host(:not([motion='full'])) [data-type='loading'] [part='icon'] {
+            transition: none;
+            animation: none;
+          }
         }
       }
     `,
@@ -612,6 +825,64 @@ export class WarToaster extends WarElement {
   declare durationByType: WarToasterDurationByType | undefined;
   declare queueOverflow: WarToasterQueueOverflow | undefined;
   declare dedupeWindow: number | undefined;
+  /** Toasts per groupId from which they merge into one summary toast (0 = off). */
+  declare groupThreshold: number | undefined;
+  /** Summary text; `{count}` and `{group}` are replaced. */
+  declare groupSummary: string | undefined;
+  private readonly expandedGroups = new Set<string>();
+
+  expandGroup(groupId: string, expanded = true): void {
+    if (expanded === this.expandedGroups.has(groupId)) return;
+    if (expanded) this.expandedGroups.add(groupId);
+    else this.expandedGroups.delete(groupId);
+    const count = (this.bound?.getSnapshot() ?? []).filter(
+      (toast) => toast.groupId === groupId && toast.state !== 'queued',
+    ).length;
+    this.dispatchEvent(
+      new CustomEvent('war-toaster-group-change', {
+        bubbles: true,
+        composed: true,
+        detail: { groupId, expanded, count },
+      }),
+    );
+    this.requestUpdate();
+  }
+
+  private renderGroupSummary(
+    groupId: string,
+    members: readonly WarToastSnapshot[],
+  ) {
+    const template = this.groupSummary ?? '{count} new {group}';
+    const text = template
+      .replace('{count}', String(members.length))
+      .replace('{group}', groupId);
+    return html`<div
+      part="toast summary"
+      data-type="neutral"
+      data-group=${groupId}
+      role="status"
+    >
+      <span part="message">${text}</span>
+      <button
+        part="action"
+        type="button"
+        aria-expanded="false"
+        @click=${() => this.expandGroup(groupId)}
+      >
+        ${this.messages?.['toastGroupExpand'] ? this.text('toastGroupExpand') : 'Show'}
+      </button>
+      <button
+        part="close"
+        type="button"
+        aria-label=${this.text('toastClose')}
+        @click=${() => {
+          for (const member of members) this.close(member.id, 'user');
+        }}
+      >
+        ×
+      </button>
+    </div>`;
+  }
   declare hookTimeout: number | undefined;
   declare noPauseOnHover: boolean;
   declare noPauseOnFocus: boolean;
@@ -626,7 +897,21 @@ export class WarToaster extends WarElement {
   declare progress: WarToasterProgress;
   declare pauseOnBlur: boolean;
   declare pauseScope: WarToasterPauseScope;
-  declare hotkey: string | undefined;
+  declare hotkey: string | null | undefined;
+  declare regionLabel: string | undefined;
+  /** Per-breakpoint overrides (position, maxVisible, width) merged smallest to largest. */
+  /** Where the region is mounted: an element, a selector or a function; body by default when set but unresolvable. */
+  declare portalTarget: Element | string | (() => Element | null) | undefined;
+  declare disablePortal: boolean;
+  private portalling = false;
+  declare responsive: Record<string, WarToasterResponsiveRule> | undefined;
+  declare breakpoints: Record<string, number> | undefined;
+  /** Below this viewport width toasts span the full width minus the offsets. */
+  declare fullWidthBelow: number | undefined;
+  private viewportWidth = 0;
+  private baseRule:
+    { position: WarToasterPosition; applied?: WarToasterPosition } | undefined;
+  private effectiveMax: number | undefined;
   declare stackOrder: WarToasterStackOrder;
   declare collapsed: boolean;
   declare contained: boolean;
@@ -646,12 +931,37 @@ export class WarToaster extends WarElement {
   declare messages: Readonly<Record<string, Message>> | undefined;
   /** Accents and stretches every built-in string to expose layout limits. */
   declare pseudo: boolean;
-  declare transition: WarToasterTransition;
+  declare transition: WarToasterTransition | (string & {});
+  /** Siblings glide into place when a toast is added or removed (transform only). */
+  declare reorderTransition: boolean;
+  /** Reorder time in ms; `--war-toast-duration-reorder` overrides it. */
+  declare reorderDuration: number | undefined;
+  /** Keep the focused element from being fully hidden under the region (WCAG 2.4.11). */
+  declare avoidFocusObscuring: boolean;
+  /** `adopted` (constructable stylesheets, default), `link` (a stylesheet at `styleHref`) or `none`. */
+  declare styleStrategy: 'adopted' | 'link' | 'none';
+  /** Nonce for the stylesheet link and for style fallbacks under a strict CSP. */
+  declare nonce: string;
+  declare styleHref: string | undefined;
+  declare obscureStrategy: WarToasterObscureStrategy;
+  private obscureFrame: number | undefined;
+  private obscureActive = false;
+  declare reorderEasing: string | undefined;
+  private readonly toastPositions = new Map<string, { x: number; y: number }>();
+  private readonly toastStates = new Map<string, string>();
+  /** Reads are batched per update; `forcedLayouts` stays at most one per batch. */
+  readonly layoutStats = { batches: 0, reads: 0, writes: 0 };
   declare exitTransition: WarToasterTransition | undefined;
   declare enterDuration: number | undefined;
   declare exitDuration: number | undefined;
   declare motion: WarToasterMotion;
+  /** `auto` follows prefers-reduced-motion; the countdown then moves in steps. */
+  declare reducedMotion: 'auto' | 'always' | 'never' | undefined;
+  /** Multiplies finite durations while reduced motion is active. */
+  declare reducedMotionDurationMultiplier: number | undefined;
   declare swipe: boolean;
+  /** Keeps a visible close button next to every swipe gesture (WCAG 2.5.1, 2.5.7). */
+  declare swipeDismissAlternative: boolean;
   /** Space separated; defaults to the side the region is anchored to. */
   declare swipeDirections: string | undefined;
   /** Pixels a toast must travel to be dismissed. */
@@ -663,6 +973,37 @@ export class WarToaster extends WarElement {
   /** Drop the built-in look, to style the parts yourself. */
   declare unstyled: boolean;
   declare severityLabel: boolean;
+  /**
+   * `eager` mounts the two live regions before any toast, so the first
+   * message is announced; `lazy` creates them on first use; `off` leaves
+   * announcing to each toast's own role.
+   */
+  declare liveRegions: 'off' | 'eager' | 'lazy';
+  /** Start announcements with the severity, for example "Error:". */
+  declare announceSeverity: boolean | undefined;
+  declare minAnnounceGap: number | undefined;
+  declare batchThreshold: number | undefined;
+  declare batchTemplate: string | undefined;
+  declare liveUsed: boolean;
+  /**
+   * `light`, `dark` or `high-contrast` pin the theme on this toaster through
+   * `data-war-theme`; `auto` (default) follows the page and the system
+   * (prefers-color-scheme and prefers-contrast).
+   */
+  declare theme: string;
+  /** `drain` empties the countdown; `fill` fills it. */
+  declare progressDirection: 'drain' | 'fill';
+  /** `inline` follows the writing direction; `physical-ltr` always runs left to right. */
+  declare progressAxis: 'inline' | 'physical-ltr';
+  /** Writing mode of the region, for vertical interfaces. */
+  declare writingMode:
+    'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare textOrientation: 'mixed' | 'upright' | 'sideways';
+  /** Milliseconds between updates of relative timestamps. */
+  declare relativeTimeRefresh: number;
+  /** Crossfade colours when the theme changes. */
+  declare themeTransition: boolean;
+  private resolved = '';
   declare politenessMap: WarToasterPoliteness | undefined;
   declare classNames: WarToasterClassNames | undefined;
 
@@ -671,6 +1012,7 @@ export class WarToaster extends WarElement {
   private readonly expanded = new Set<string>();
   private readonly actionState = new Map<string, ActionState>();
   private ticker?: ReturnType<typeof setInterval>;
+  private stampTicker?: ReturnType<typeof setInterval>;
   private readonly localize = new LocalizeController(this);
   private bound?: WarToasterStore;
   private release: (() => void)[] = [];
@@ -694,10 +1036,16 @@ export class WarToaster extends WarElement {
     this.pauseScope = 'toast';
     this.stackOrder = 'auto';
     this.collapsed = false;
+    this.hotkey = 'F8';
     this.contained = false;
     this.topLayer = false;
     this.counterMax = 99;
     this.transition = 'slide';
+    this.reorderTransition = true;
+    this.avoidFocusObscuring = true;
+    this.styleStrategy = 'adopted';
+    this.swipeDismissAlternative = true;
+    this.obscureStrategy = 'reposition';
     this.motion = 'system';
     this.swipe = false;
     this.swipeThreshold = 80;
@@ -706,6 +1054,15 @@ export class WarToaster extends WarElement {
     this.density = 'comfortable';
     this.unstyled = false;
     this.severityLabel = false;
+    this.liveRegions = 'off';
+    this.theme = 'auto';
+    this.progressDirection = 'drain';
+    this.progressAxis = 'inline';
+    this.writingMode = 'inherit';
+    this.textOrientation = 'mixed';
+    this.relativeTimeRefresh = 30000;
+    this.themeTransition = false;
+    this.liveUsed = false;
   }
 
   /** The store behind this region. */
@@ -713,10 +1070,67 @@ export class WarToaster extends WarElement {
     return createToaster({ id: this.toasterId });
   }
 
+  private resolvePortal(): Element | undefined {
+    const target = this.portalTarget;
+    if (target === undefined || this.disablePortal) return undefined;
+    const doc = this.ownerDocument;
+    const found =
+      typeof target === 'string'
+        ? doc.querySelector(target)
+        : typeof target === 'function'
+          ? target()
+          : target;
+    if (found) return found;
+    warnToast(
+      'WT-W013',
+      `portalTarget ${String(typeof target === 'string' ? target : 'value')} not found.`,
+    );
+    return doc.body;
+  }
+
   override connectedCallback(): void {
+    if (!this.portalling) {
+      const target = this.resolvePortal();
+      if (target && this.parentNode !== target) {
+        this.portalling = true;
+        target.appendChild(this);
+        this.portalling = false;
+        this.dispatchEvent(
+          new CustomEvent('war-toaster-portal-mounted', {
+            bubbles: true,
+            composed: true,
+            detail: { target },
+          }),
+        );
+        return;
+      }
+    }
     super.connectedCallback();
     this.bind();
+    WarToaster.regions.add(this);
+    this.disposables.add(() => WarToaster.regions.delete(this));
+    const system = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)']
+      .map((query) =>
+        typeof matchMedia === 'function' ? matchMedia(query) : undefined,
+      )
+      .filter((media): media is MediaQueryList => media !== undefined);
+    const onSystem = () => this.applyTheme();
+    for (const media of system) media.addEventListener?.('change', onSystem);
+    this.disposables.add(() => {
+      for (const media of system)
+        media.removeEventListener?.('change', onSystem);
+    });
     const doc = this.ownerDocument;
+    const viewWindow = doc.defaultView;
+    const onResize = () => {
+      this.viewportWidth = viewWindow?.innerWidth ?? 0;
+      this.requestUpdate();
+    };
+    onResize();
+    viewWindow?.addEventListener('resize', onResize);
+    this.disposables.add(() =>
+      viewWindow?.removeEventListener('resize', onResize),
+    );
     const visibility = () => {
       if (this.noPauseOnPageHidden) return;
       if (doc.visibilityState === 'hidden')
@@ -729,6 +1143,13 @@ export class WarToaster extends WarElement {
       if (this.pauseOnBlur) this.bound?.pause(undefined, 'blur');
     };
     const focus = () => this.bound?.resume(undefined, 'blur');
+    const onFocusChange = () => this.scheduleObscureCheck();
+    doc.addEventListener('focusin', onFocusChange);
+    this.disposables.add(() => {
+      doc.removeEventListener('focusin', onFocusChange);
+      if (this.obscureFrame !== undefined)
+        viewWindow?.cancelAnimationFrame?.(this.obscureFrame);
+    });
     const key = (event: KeyboardEvent) => this.onHotkey(event);
     view?.addEventListener('blur', blur);
     view?.addEventListener('focus', focus);
@@ -739,19 +1160,54 @@ export class WarToaster extends WarElement {
       doc.removeEventListener('keydown', key);
       clearInterval(this.ticker);
       this.ticker = undefined;
+      clearInterval(this.stampTicker);
+      this.stampTicker = undefined;
       doc.removeEventListener('visibilitychange', visibility);
       this.unbind();
     });
   }
 
+  private applyResponsive(): void {
+    if (!this.responsive && this.fullWidthBelow === undefined) {
+      this.effectiveMax = undefined;
+      this.toggleAttribute('data-full-width', false);
+      return;
+    }
+    if (
+      !this.baseRule ||
+      (this.baseRule.applied ?? this.baseRule.position) !== this.position
+    )
+      this.baseRule = { position: this.position };
+    const layout = resolveToastLayout(
+      this.viewportWidth,
+      this.responsive,
+      this.breakpoints,
+      this.fullWidthBelow,
+    );
+    const next = layout.position ?? this.baseRule.position;
+    this.baseRule.applied = next;
+    if (this.position !== next) this.position = next;
+    this.effectiveMax = layout.maxVisible;
+    this.toggleAttribute('data-full-width', layout.fullWidth);
+    this.dataset['breakpoints'] = layout.matched.join(' ');
+  }
+
   protected override willUpdate(): void {
     if (this.bound && this.bound.id !== this.toasterId) this.bind();
+    this.applyResponsive();
+    this.toggleAttribute(
+      'unstyled',
+      this.styleStrategy === 'none' || this.hasAttribute('unstyled'),
+    );
+    if (this.nonce)
+      (globalThis as { litNonce?: string }).litNonce ??= this.nonce;
     const config: Partial<WarToasterConfig> = {
-      maxVisible: this.maxVisible,
+      maxVisible: this.effectiveMax ?? this.maxVisible,
       defaultDuration: this.defaultDuration,
       durationByType: this.durationByType,
       queueOverflow: this.queueOverflow,
       dedupeWindow: this.dedupeWindow,
+      groupThreshold: this.groupThreshold,
       hookTimeout: this.hookTimeout,
       minDuration: this.minDuration,
       maxDuration: this.maxDuration,
@@ -765,10 +1221,50 @@ export class WarToaster extends WarElement {
       normalizeText: this.normalizeText,
       enterDuration: this.enterDuration,
       exitDuration: this.exitDuration,
+      locale: this.localize.locale,
+      reducedMotion: this.reducedMotion,
+      reducedMotionDurationMultiplier: this.reducedMotionDurationMultiplier,
     };
     for (const key of Object.keys(config) as (keyof WarToasterConfig)[])
       if (config[key] === undefined) delete config[key];
     this.bound?.configure(config);
+    this.bound?.announcer.configure({
+      ...(this.announceSeverity !== undefined && {
+        severityPrefix: this.announceSeverity,
+      }),
+      ...(this.minAnnounceGap !== undefined && {
+        minAnnounceGap: this.minAnnounceGap,
+      }),
+      ...(this.batchThreshold !== undefined && {
+        batchThreshold: this.batchThreshold,
+      }),
+      ...(this.batchTemplate !== undefined && {
+        batchTemplate: this.batchTemplate,
+      }),
+      severityLabels: Object.fromEntries(
+        ['info', 'success', 'warning', 'error', 'loading'].map((type) => [
+          type,
+          this.text(`toastType_${type}`),
+        ]),
+      ),
+    });
+  }
+
+  private writeLive(announcement: WarToastAnnouncement): void {
+    this.emit('toast-announce', announcement);
+    if (this.liveRegions === 'off') return;
+    if (!this.liveUsed) {
+      this.liveUsed = true;
+      void this.updateComplete.then(() => this.writeLive(announcement));
+      return;
+    }
+    const target = this.shadowRoot?.querySelector<HTMLElement>(
+      `[data-live="${announcement.politeness}"]`,
+    );
+    if (!target) return;
+    // Clearing first makes the same text speak again.
+    target.textContent = '';
+    setTimeout(() => (target.textContent = announcement.text), 20);
   }
 
   /** A built-in string: the `messages` override first, then the catalog. */
@@ -788,6 +1284,13 @@ export class WarToaster extends WarElement {
     this.bound = store;
     this.release = [
       store.subscribe(() => this.requestUpdate()),
+      store.announcer.subscribe((announcement) => this.writeLive(announcement)),
+      store.onSecurity((event) =>
+        this.emit(`toast-${event.type}`, {
+          id: event.id,
+          detail: event.detail,
+        }),
+      ),
       store.on('removed', (event) =>
         this.emit('toast-removed', {
           id: event.id,
@@ -807,7 +1310,202 @@ export class WarToaster extends WarElement {
     this.bound = undefined;
   }
 
+  /** Changes the theme at runtime; toasts and timers are not touched. */
+  setTheme(theme: string): void {
+    this.theme = theme;
+  }
+
+  /** The theme in effect, with `auto` resolved from the system settings. */
+  get resolvedTheme(): string {
+    if (this.theme !== 'auto') return this.theme;
+    const media = (query: string) =>
+      typeof matchMedia === 'function' && matchMedia(query).matches;
+    if (media('(prefers-contrast: more)')) return 'high-contrast';
+    return media('(prefers-color-scheme: dark)') ? 'dark' : 'light';
+  }
+
+  private applyTheme(): void {
+    if (this.theme === 'auto') this.removeAttribute('data-war-theme');
+    else this.setAttribute('data-war-theme', this.theme);
+    const resolved = this.resolvedTheme;
+    if (resolved !== this.resolved) {
+      this.resolved = resolved;
+      this.emit('toast-theme-resolved', { theme: resolved });
+    }
+  }
+
+  protected override update(changed: PropertyValues): void {
+    this.toastPositions.clear();
+    if (this.reorderTransition)
+      for (const element of this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '[part~="toast"][data-toast-id]',
+      ) ?? []) {
+        const box = element.getBoundingClientRect();
+        this.toastPositions.set(element.dataset['toastId']!, {
+          x: box.left,
+          y: box.top,
+        });
+      }
+    super.update(changed);
+  }
+
+  private scheduleObscureCheck(): void {
+    if (!this.avoidFocusObscuring) return;
+    const view = this.ownerDocument.defaultView;
+    if (!view?.requestAnimationFrame) return;
+    if (this.obscureFrame !== undefined)
+      view.cancelAnimationFrame(this.obscureFrame);
+    this.obscureFrame = view.requestAnimationFrame(() => {
+      this.obscureFrame = undefined;
+      this.checkObscured();
+    });
+  }
+
+  private checkObscured(): void {
+    const target = this.ownerDocument.activeElement;
+    const region =
+      this.shadowRoot?.querySelector<HTMLElement>('[part="region"]');
+    const hasToasts = this.hasFocusable();
+    if (
+      !target ||
+      !region ||
+      target === this ||
+      this.contains(target) ||
+      !hasToasts
+    ) {
+      this.clearObscure();
+      return;
+    }
+    const regionBox = this.getBoundingClientRect();
+    const box = region.getBoundingClientRect();
+    const area = box.width > 0 ? box : regionBox;
+    const hit = target.getBoundingClientRect();
+    if (!isFullyObscured(hit, area)) {
+      this.clearObscure();
+      return;
+    }
+    const strategy = this.obscureStrategy;
+    if (strategy === 'collapse') this.collapsed = true;
+    else if (strategy === 'offset') {
+      const shift = obscureShift(
+        hit,
+        area,
+        this.ownerDocument.defaultView?.innerHeight ?? 0,
+      );
+      this.style.setProperty('--war-toaster-avoid-shift', `${shift}px`);
+    } else this.setAttribute('data-avoid', 'flip');
+    this.obscureActive = true;
+    this.dispatchEvent(
+      new CustomEvent('war-toaster-obscure-avoided', {
+        bubbles: true,
+        composed: true,
+        detail: { strategy, target },
+      }),
+    );
+  }
+
+  private clearObscure(): void {
+    if (!this.obscureActive) return;
+    this.obscureActive = false;
+    this.removeAttribute('data-avoid');
+    this.style.removeProperty('--war-toaster-avoid-shift');
+  }
+
+  private travelDirection(): WarToastDirection {
+    if (this.position.endsWith('start')) return 'start';
+    if (this.position.endsWith('end')) return 'end';
+    return this.position.startsWith('top') ? 'up' : 'down';
+  }
+
+  private runMotion(): void {
+    const elements = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '[part~="toast"][data-toast-id]',
+      ) ?? []),
+    ];
+    const custom = getToastTransition(this.transition) !== undefined;
+    this.toggleAttribute('data-custom-transition', custom);
+    const reduced = this.bound?.isReducedMotion() ?? false;
+    const reorder = this.reorderTransition && !reduced;
+    const style = getComputedStyle(this);
+    const token = Number.parseFloat(
+      style.getPropertyValue('--war-toast-duration-reorder'),
+    );
+    const reorderMs = Number.isFinite(token)
+      ? token
+      : (this.reorderDuration ?? 200);
+    // Read phase: every measurement happens before the first write.
+    const phaseMs = {
+      enter:
+        Number.parseFloat(
+          style.getPropertyValue('--war-toast-duration-enter'),
+        ) ||
+        (this.enterDuration ?? 150),
+      exit:
+        Number.parseFloat(
+          style.getPropertyValue('--war-toast-duration-exit'),
+        ) ||
+        (this.exitDuration ?? 150),
+    };
+    const boxes = reorder
+      ? elements.map((el) => el.getBoundingClientRect())
+      : [];
+    this.layoutStats.batches += 1;
+    this.layoutStats.reads += boxes.length;
+    // Write phase: only Web Animations (transform/opacity), no layout reads.
+    for (const [index, element] of elements.entries()) {
+      const id = element.dataset['toastId']!;
+      const state = element.dataset['state'] ?? '';
+      const before = this.toastStates.get(id);
+      this.toastStates.set(id, state);
+      if (typeof element.animate !== 'function') continue;
+      if (
+        custom &&
+        before !== state &&
+        (state === 'entering' || state === 'exiting')
+      ) {
+        const phase = state === 'entering' ? 'enter' : 'exit';
+        const frames = resolveToastKeyframes(
+          this.transition,
+          phase,
+          this.travelDirection(),
+          reduced,
+        );
+        if (frames)
+          element.animate([...frames], {
+            duration: phaseMs[phase],
+            easing: 'ease',
+            fill: phase === 'exit' ? 'forwards' : 'none',
+          });
+      }
+      const from = this.toastPositions.get(id);
+      if (
+        !reorder ||
+        !from ||
+        reorderMs <= 0 ||
+        element.hasAttribute('data-swiping')
+      )
+        continue;
+      const box = boxes[index]!;
+      const dx = from.x - box.left;
+      const dy = from.y - box.top;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      this.layoutStats.writes += 1;
+      element.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: reorderMs, easing: this.reorderEasing ?? 'ease' },
+      );
+    }
+    const alive = new Set(
+      elements.map((element) => element.dataset['toastId']!),
+    );
+    for (const id of this.toastStates.keys())
+      if (!alive.has(id)) this.toastStates.delete(id);
+  }
+
   protected override updated(): void {
+    this.runMotion();
+    this.applyTheme();
     this.focusAlerts();
     for (const [name, value] of [
       ['--war-toast-duration-enter', this.enterDuration],
@@ -817,6 +1515,18 @@ export class WarToaster extends WarElement {
     if (this.topLayer && this.showPopover && !this.matches(':popover-open')) {
       this.popover = 'manual';
       this.showPopover();
+    }
+    const stamped = (this.bound?.getSnapshot() ?? []).some(
+      (toast) => toast.showRelativeTime && toast.timestamp !== undefined,
+    );
+    if (stamped && this.stampTicker === undefined)
+      this.stampTicker = setInterval(
+        () => this.requestUpdate(),
+        Math.max(250, this.relativeTimeRefresh),
+      );
+    else if (!stamped && this.stampTicker !== undefined) {
+      clearInterval(this.stampTicker);
+      this.stampTicker = undefined;
     }
     const ticking =
       this.progress !== 'none' &&
@@ -843,19 +1553,72 @@ export class WarToaster extends WarElement {
       event.shiftKey === parts.includes('shift') &&
       event.metaKey === parts.includes('meta');
     if (!matches) return;
-    if (this.shadowRoot?.activeElement) {
+    const regions = [...WarToaster.regions].filter(
+      (region) => region.isConnected && region.hotkey,
+    );
+    if (regions[0] !== this) return;
+    const current = regions.findIndex((region) => region.hasFocusWithin());
+    if (current >= 0) {
       event.preventDefault();
-      this.origin?.focus();
+      const withToasts = regions.filter((region) => region.hasFocusable());
+      const next =
+        withToasts[
+          (withToasts.indexOf(regions[current]!) + 1) % withToasts.length
+        ];
+      if (next && next !== regions[current] && next.focusRegion()) {
+        next.origin = regions[current]!.origin;
+        return;
+      }
+      regions[current]!.origin?.focus();
       return;
     }
-    const toasts = this.shadowRoot?.querySelectorAll('[part="toast"]') ?? [];
-    const target = [...toasts]
-      .at(this.newestOnTop() ? 0 : -1)
-      ?.querySelector<HTMLElement>('button, input');
+    const candidates = regions.filter((region) => region.hasFocusable());
+    const target = candidates.at(-1);
     if (!target) return;
     event.preventDefault();
-    this.origin = this.ownerDocument.activeElement as HTMLElement;
+    const previous = this.ownerDocument.activeElement as HTMLElement;
+    if (target.focusRegion()) target.origin = previous;
+  }
+
+  private static readonly regions = new Set<WarToaster>();
+
+  private hasFocusWithin(): boolean {
+    try {
+      return !!this.shadowRoot?.activeElement;
+    } catch {
+      return false;
+    }
+  }
+
+  private hasFocusable(): boolean {
+    return (
+      (this.shadowRoot?.querySelectorAll('[part="toast"]').length ?? 0) > 0
+    );
+  }
+
+  override focus(): void {
+    this.focusRegion();
+  }
+
+  /** Move focus into the newest toast of this region, expanding a collapsed stack. Returns false when empty. */
+  focusRegion(): boolean {
+    const toasts = [
+      ...(this.shadowRoot?.querySelectorAll('[part="toast"]') ?? []),
+    ];
+    const target = toasts
+      .at(this.newestOnTop() ? 0 : -1)
+      ?.querySelector<HTMLElement>('button, input');
+    if (!target) return false;
+    if (this.collapsed) this.collapsed = false;
     target.focus();
+    this.dispatchEvent(
+      new CustomEvent('war-toaster-region-focus', {
+        bubbles: true,
+        composed: true,
+        detail: { label: this.regionLabel ?? null },
+      }),
+    );
+    return true;
   }
 
   private newestOnTop(): boolean {
@@ -901,6 +1664,8 @@ export class WarToaster extends WarElement {
   private act(toast: WarToastSnapshot, action: WarToastAction): void {
     const state = this.actionState.get(toast.id);
     if (state?.busy === action.id) return;
+    if (!action.confirm || state?.confirm === action.id)
+      this.store.notifyAction(toast.id, action.id);
     if (action.confirm && state?.confirm !== action.id) {
       this.setActionState(toast.id, { confirm: action.id });
       void this.updateComplete.then(() =>
@@ -968,6 +1733,10 @@ export class WarToaster extends WarElement {
       ...(toast.action ? [toast.action] : []),
       ...(toast.actions ?? []),
     ];
+    if (toast.renderActions) {
+      const custom = this.customActions(toast);
+      return custom ? html`<div class="actions">${custom}</div>` : nothing;
+    }
     if (!actions.length) return nothing;
     const state = this.actionState.get(toast.id);
     const confirming = actions.find((a) => a.id === state?.confirm);
@@ -998,6 +1767,17 @@ export class WarToaster extends WarElement {
       ${actions.map((action) => {
         const busy = state?.busy === action.id;
         const failed = state?.failed === action.id;
+        if (action.href)
+          return html`<a
+            part="action"
+            class=${this.classNames?.action ?? ''}
+            data-action=${action.id}
+            data-variant=${action.variant ?? nothing}
+            href=${action.href}
+            rel="noopener noreferrer"
+            @click=${() => this.act(toast, action)}
+            >${action.label}</a
+          >`;
         return html`<button
           part="action"
           class=${this.classNames?.action ?? ''}
@@ -1066,19 +1846,30 @@ export class WarToaster extends WarElement {
     if (this.progress === 'none' || !Number.isFinite(toast.duration))
       return nothing;
     const remaining = this.bound?.getRemaining(toast.id) ?? 0;
-    const left = Math.round((remaining / toast.duration) * 100);
+    const exact = (remaining / toast.duration) * 100;
+    // Reduced motion: the countdown moves in 25% steps instead of smoothly.
+    const drained = this.bound?.isReducedMotion()
+      ? Math.min(100, Math.ceil(exact / 25) * 25)
+      : Math.round(exact);
+    const left = this.progressDirection === 'fill' ? 100 - drained : drained;
     return html`<span
       part="progress"
       aria-hidden="true"
       data-progress=${this.progress}
+      data-axis=${this.progressAxis === 'physical-ltr' ? 'physical' : nothing}
       ?data-paused=${toast.state === 'paused'}
-      style=${
-        this.progress === 'bar'
-          ? `inline-size:${left}%`
-          : this.progress === 'ring'
-            ? `--left:${left}`
-            : ''
-      }
+      ${ref((el) =>
+        el instanceof HTMLElement
+          ? setStyles(
+              el,
+              this.progress === 'bar'
+                ? `inline-size:${left}%`
+                : this.progress === 'ring'
+                  ? `--left:${left}`
+                  : '',
+            )
+          : undefined,
+      )}
       >${this.progress === 'text' ? `${Math.ceil(remaining / 1000)}s` : ''}</span
     >`;
   }
@@ -1104,6 +1895,13 @@ export class WarToaster extends WarElement {
   }
 
   private onBodyClick(event: MouseEvent, toast: WarToastSnapshot): void {
+    const closer = event
+      .composedPath()
+      .find(
+        (node) =>
+          node instanceof HTMLElement && node.hasAttribute('data-toast-close'),
+      );
+    if (closer) return this.close(toast.id, 'user');
     if (!(toast.dismissOnClick ?? this.dismissOnClick)) return;
     const onControl = event
       .composedPath()
@@ -1118,8 +1916,31 @@ export class WarToaster extends WarElement {
   }
 
   private directions(): string[] {
-    if (this.swipeDirections) return this.swipeDirections.split(/\s+/);
     const rtl = this.matches(':dir(rtl)');
+    if (this.swipeDirections) {
+      // Logical names follow the writing direction; `toward-edge` is the nearest screen edge.
+      const toward = this.position.endsWith('start')
+        ? rtl
+          ? 'right'
+          : 'left'
+        : this.position.endsWith('end')
+          ? rtl
+            ? 'left'
+            : 'right'
+          : this.position.startsWith('top')
+            ? 'up'
+            : 'down';
+      const map: Record<string, string> = {
+        'inline-end': rtl ? 'left' : 'right',
+        'inline-start': rtl ? 'right' : 'left',
+        'toward-edge': toward,
+        none: '',
+      };
+      return this.swipeDirections
+        .split(/\s+/)
+        .map((token) => map[token] ?? token)
+        .filter(Boolean);
+    }
     if (this.position.endsWith('end')) return [rtl ? 'left' : 'right'];
     if (this.position.endsWith('start')) return [rtl ? 'right' : 'left'];
     return [this.position.startsWith('top') ? 'up' : 'down'];
@@ -1299,31 +2120,183 @@ export class WarToaster extends WarElement {
       : html`<span part="avatar" aria-hidden="true">${avatar}</span>`;
   }
 
-  private renderToast(toast: WarToastSnapshot, depth: number, index: number) {
-    const icon = toast.icon === null ? null : (toast.icon ?? icons[toast.type]);
-    const closeMode = toast.closeButton ?? this.closeButton;
-    const hasClose =
-      closeMode !== 'never' &&
-      (closeMode !== 'auto' ||
-        !Number.isFinite(toast.duration) ||
-        !(toast.action || toast.actions?.length));
-    const failed = this.actionState.get(toast.id)?.failed;
+  private renderTimestamp(toast: WarToastSnapshot) {
+    if (!toast.showRelativeTime || toast.timestamp === undefined)
+      return nothing;
+    const now = Date.now();
+    return html`<time
+      part="timestamp"
+      datetime=${new Date(toast.timestamp).toISOString()}
+      title=${new Intl.DateTimeFormat(this.localize.locale, {
+        dateStyle: 'medium',
+        timeStyle: 'medium',
+      }).format(toast.timestamp)}
+      >${relativeTimeLabel(
+        toast.timestamp,
+        now,
+        this.localize.locale,
+        toast.relativeTimeStyle,
+        this.text('toastJustNow'),
+      )}</time
+    >`;
+  }
+
+  private roleFor(toast: WarToastSnapshot): string {
     const politeness =
       toast.politeness ??
-      this.politenessMap?.[toast.type] ??
+      this.politenessMap?.[toast.type as WarToastType] ??
       (toast.type === 'error' ? 'assertive' : 'polite');
-    const role =
-      toast.role ?? (politeness === 'assertive' ? 'alert' : 'status');
+    return toast.role ?? (politeness === 'assertive' ? 'alert' : 'status');
+  }
+
+  private rendered = new Map<
+    string,
+    { snapshot: WarToastSnapshot; node: Node | null }
+  >();
+
+  private context(toast: WarToastSnapshot): WarToastRenderContext {
+    const store = this.store;
+    const ids = {
+      root: toast.id,
+      title: `${toast.id}-title`,
+      description: `${toast.id}-desc`,
+    };
+    return {
+      toast,
+      data: toast.data,
+      type: toast.type,
+      state: toast.state,
+      remainingMs: store.getRemaining(toast.id) ?? 0,
+      paused: toast.state === 'paused',
+      ids,
+      titleId: ids.title,
+      formatters: store.formatters,
+      dismiss: (reason = 'user') => store.dismiss(toast.id, { reason }),
+      update: (patch) => store.update(toast.id, patch),
+      pauseTimer: () => store.pause(toast.id, 'api'),
+      resumeTimer: () => store.resume(toast.id, 'api'),
+      runAction: (id) => {
+        const action = [toast.action, ...(toast.actions ?? [])].find(
+          (a) => a?.id === id,
+        );
+        if (action) this.act(toast, action);
+      },
+      getRootProps: () => ({
+        role: this.roleFor(toast),
+        'aria-atomic': 'true',
+        'data-toast-id': toast.id,
+      }),
+      getCloseProps: () => ({
+        type: 'button',
+        'aria-label': toast.closeLabel ?? this.text('toastClose'),
+        'data-toast-close': '',
+      }),
+    };
+  }
+
+  /** Output of `render`, kept until the toast changes. */
+  private renderedContent(toast: WarToastSnapshot): Node | null {
+    const cached = this.rendered.get(toast.id);
+    if (cached?.snapshot === toast) return cached.node;
+    let node: Node | null = null;
+    try {
+      const output = toast.render?.(this.context(toast));
+      if (typeof output === 'string')
+        node = this.ownerDocument.createTextNode(output);
+      else if (output) node = output;
+    } catch (error) {
+      warnToast('WT-W007', `a render function failed (${String(error)}).`);
+    }
+    if (
+      node instanceof Element &&
+      toast.headless &&
+      !node.hasAttribute('role')
+    ) {
+      warnToast(
+        'WT-W008',
+        'a headless render did not apply getRootProps(); added the live-region role.',
+      );
+      node.setAttribute('role', this.roleFor(toast));
+      node.setAttribute('aria-atomic', 'true');
+    }
+    this.rendered.set(toast.id, { snapshot: toast, node });
+    return node;
+  }
+
+  private customActions(toast: WarToastSnapshot): Node | null {
+    const key = `${toast.id}:actions`;
+    const cached = this.rendered.get(key);
+    if (cached?.snapshot === toast) return cached.node;
+    const find = (id: string) =>
+      [toast.action, ...(toast.actions ?? [])].find((a) => a?.id === id);
+    const helpers: WarToastActionHelpers = {
+      bindAction: (element, actionId) => {
+        const action = find(actionId);
+        if (!action) {
+          warnToast('WT-W009', `no action \"${actionId}\" to bind.`);
+          return () => undefined;
+        }
+        const run = () => this.act(toast, action);
+        element.addEventListener('click', run);
+        element.dataset['action'] = actionId;
+        return () => element.removeEventListener('click', run);
+      },
+      getActionProps: (actionId) => ({
+        type: 'button',
+        'data-action': actionId,
+        ...(find(actionId)?.key
+          ? { 'aria-keyshortcuts': find(actionId)!.key! }
+          : {}),
+      }),
+    };
+    let node: Node | null = null;
+    try {
+      node = toast.renderActions?.(this.context(toast), helpers) ?? null;
+    } catch (error) {
+      warnToast('WT-W007', `renderActions failed (${String(error)}).`);
+    }
+    if (
+      node instanceof Element &&
+      !node.querySelector('[data-action]') &&
+      !node.hasAttribute('data-action')
+    )
+      warnToast(
+        'WT-W009',
+        'renderActions did not bind any action; use helpers.bindAction().',
+      );
+    this.rendered.set(key, { snapshot: toast, node });
+    return node;
+  }
+
+  private renderToast(toast: WarToastSnapshot, depth: number, index: number) {
+    const icon =
+      toast.icon === null
+        ? null
+        : (toast.icon ?? icons[toast.type as WarToastType]);
+    const closeMode = toast.closeButton ?? this.closeButton;
+    const hasClose =
+      (closeMode !== 'never' &&
+        (closeMode !== 'auto' ||
+          !Number.isFinite(toast.duration) ||
+          !(toast.action || toast.actions?.length))) ||
+      (this.swipe && this.swipeDismissAlternative);
+    const failed = this.actionState.get(toast.id)?.failed;
+    const role = this.liveRegions === 'off' ? this.roleFor(toast) : 'group';
+    const content = toast.render ? this.renderedContent(toast) : undefined;
+    const headless = Boolean(toast.headless && content);
     const names = this.classNames;
     return html`<div
       part="toast"
       class=${[names?.toast, toast.className].filter(Boolean).join(' ')}
-      role=${role}
-      aria-atomic="true"
+      role=${headless ? nothing : role}
+      aria-atomic=${headless || this.liveRegions !== 'off' ? nothing : 'true'}
+      ?data-headless=${headless}
       aria-labelledby=${toast.role ? `${toast.id}-title` : nothing}
       aria-describedby=${toast.role && toast.description ? `${toast.id}-desc` : nothing}
-      dir=${toast.dir ?? nothing}
+      dir=${toast.chromeDir ?? toast.dir ?? nothing}
       lang=${toast.lang ?? nothing}
+      data-writing-mode=${toast.writingMode && toast.writingMode !== 'inherit' ? toast.writingMode : nothing}
+      data-text-orientation=${toast.textOrientation ?? nothing}
       data-variant-style=${toast.variant ?? nothing}
       data-lines=${toast.lines ? Math.min(6, Math.max(1, Math.round(toast.lines))) : nothing}
       ?data-expanded=${this.expanded.has(toast.id)}
@@ -1340,7 +2313,11 @@ export class WarToaster extends WarElement {
       data-toast-id=${toast.id}
       data-testid=${`war-toast-${toast.type}`}
       data-close=${closeMode}
-      style="--depth:${depth};${toast.style ?? ''}"
+      ${ref((el) =>
+        el instanceof HTMLElement
+          ? setStyles(el, `--depth:${depth};${toast.style ?? ''}`)
+          : undefined,
+      )}
       @pointerenter=${() => {
         if (!this.noPauseOnHover) this.pause(toast.id, 'hover');
       }}
@@ -1350,10 +2327,42 @@ export class WarToaster extends WarElement {
       @keydown=${(event: KeyboardEvent) => this.onToastKey(event, toast)}
       @click=${(event: MouseEvent) => this.onBodyClick(event, toast)}
     >
+      ${headless ? content : this.renderFrame(toast, content, icon, hasClose, failed)}
+    </div>`;
+  }
+
+  private renderFrame(
+    toast: WarToastSnapshot,
+    content: Node | null | undefined,
+    icon: unknown,
+    hasClose: boolean,
+    failed: string | undefined,
+  ) {
+    const names = this.classNames;
+    return html`
       ${this.renderAvatar(toast)}
-      ${icon ? html`<span part="icon" aria-hidden="true">${icon}</span>` : nothing}
-      <div class="body">
-        ${this.renderText(toast)} ${this.renderExtras(toast)}
+      ${
+        icon
+          ? html`<span
+              part="icon"
+              aria-hidden="true"
+              ?data-mirror=${shouldMirrorIcon(
+                toast.iconMirror,
+                icon,
+                toast.iconDirectional,
+                (toast.chromeDir ?? toast.dir ?? this.localize.direction) ===
+                  'rtl',
+              )}
+              >${icon}</span
+            >`
+          : nothing
+      }
+      <div class="body" dir=${toast.contentDir ?? nothing}>
+        ${toast.header ? html`<div part="header">${toast.header}</div>` : nothing}
+        ${content ? html`<div part="content">${content}</div>` : this.renderText(toast)}
+        ${content ? nothing : this.renderExtras(toast)}
+        ${this.renderTimestamp(toast)}
+        ${toast.footer ? html`<div part="footer">${toast.footer}</div>` : nothing}
         ${this.renderInput(toast)}
         ${
           failed
@@ -1399,7 +2408,7 @@ export class WarToaster extends WarElement {
           : nothing
       }
       ${this.renderProgress(toast)}
-    </div>`;
+    `;
   }
 
   override render() {
@@ -1408,31 +2417,90 @@ export class WarToaster extends WarElement {
     const waiting = all.length - shown.length;
     const newest = shown.length - 1;
     const depths = new Map(shown.map((toast, i) => [toast.id, newest - i]));
+    const live = new Set(shown.map((toast) => toast.id));
+    for (const key of this.rendered.keys())
+      if (!live.has(key.split(':')[0]!)) this.rendered.delete(key);
     if (this.newestOnTop()) shown.reverse();
-    return html`<div
-      part="region"
-      role="region"
-      aria-label=${this.getAttribute('aria-label') ?? this.text('toastRegion')}
-      lang=${this.localize.locale}
-      dir=${this.localize.direction}
-    >
-      ${repeat(
-        shown,
-        (toast) => toast.id,
-        (toast, index) => this.renderToast(toast, depths.get(toast.id)!, index),
-      )}
-      ${
-        waiting
-          ? html`<span part="queued"
-              >${
-                waiting > this.counterMax
-                  ? `${this.counterMax}+`
-                  : this.text('toastQueued', { count: waiting })
-              }</span
-            >`
-          : nothing
+    const threshold = this.groupThreshold ?? 0;
+    const merged = new Map<string, WarToastSnapshot[]>();
+    if (threshold > 0)
+      for (const toast of shown) {
+        if (toast.groupId === undefined) continue;
+        const list = merged.get(toast.groupId) ?? [];
+        list.push(toast);
+        merged.set(toast.groupId, list);
       }
-    </div>`;
+    for (const [id, list] of merged)
+      if (list.length < threshold || this.expandedGroups.has(id))
+        merged.delete(id);
+    const summarized = new Set<string>();
+    const rows = shown.flatMap((toast) => {
+      const id = toast.groupId;
+      if (id === undefined || !merged.has(id))
+        return [
+          { key: toast.id, toast, group: undefined as string | undefined },
+        ];
+      if (summarized.has(id)) return [];
+      summarized.add(id);
+      return [{ key: `group:${id}`, toast, group: id }];
+    });
+    const styleLink =
+      this.styleStrategy === 'link' && this.styleHref
+        ? html`<link
+            rel="stylesheet"
+            href=${this.styleHref}
+            nonce=${this.nonce || nothing}
+          />`
+        : nothing;
+    return html`${styleLink}
+      <div
+        part="region"
+        role="region"
+        aria-label=${this.regionLabel ?? this.getAttribute('aria-label') ?? this.text('toastRegion')}
+        lang=${this.localize.locale}
+        dir=${this.localize.direction}
+      >
+        ${
+          this.liveRegions === 'eager' ||
+          (this.liveRegions === 'lazy' && this.liveUsed)
+            ? html`<div
+                  part="live"
+                  class="live"
+                  data-live="polite"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                ></div>
+                <div
+                  part="live"
+                  class="live"
+                  data-live="assertive"
+                  role="alert"
+                  aria-live="assertive"
+                  aria-atomic="true"
+                ></div>`
+            : nothing
+        }
+        ${repeat(
+          rows,
+          (row) => row.key,
+          (row, index) =>
+            row.group === undefined
+              ? this.renderToast(row.toast, depths.get(row.toast.id)!, index)
+              : this.renderGroupSummary(row.group, merged.get(row.group)!),
+        )}
+        ${
+          waiting
+            ? html`<span part="queued"
+                >${
+                  waiting > this.counterMax
+                    ? `${this.counterMax}+`
+                    : this.text('toastQueued', { count: waiting })
+                }</span
+              >`
+            : nothing
+        }
+      </div>`;
   }
 }
 

@@ -3,6 +3,7 @@ import { parseLength } from './length.js';
 import { parseAspectRatio } from './sizing.js';
 import type { DayHeaderFormat, NowInput, WeekNumberRule } from './month.js';
 import { isValidSlotMinutes, parseTime } from './time-grid.js';
+import { EXTRA_CHECKS, EXTRA_DEFAULTS, type ExtraOptions } from './extra-options.js';
 import type {
   DayCellContext,
   EventRenderContext,
@@ -32,7 +33,7 @@ export type RegionRenderer = (
   context: RegionRenderContext,
 ) => RegionContent | null | undefined;
 
-export interface WarCalendarOptions {
+export interface WarCalendarOptions extends Partial<ExtraOptions> {
   label?: string;
   toolbarLabel?: string;
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
@@ -54,7 +55,8 @@ export interface WarCalendarOptions {
   firstDay?: number | null;
   /** BCP 47 tag; `null` uses the runtime locale. Unknown tags fall back to `en-US`. */
   locale?: string | null;
-  dayHeaderFormat?: DayHeaderFormat;
+  /** Month: a width. Week and day: Intl options or a formatter. */
+  dayHeaderFormat?: DayHeaderFormat | Intl.DateTimeFormatOptions | ((date: Date) => string);
   /** Month view: render days of the previous and next month. */
   showAdjacentDays?: boolean;
   adjacentDaysStyle?: 'normal' | 'dimmed';
@@ -267,6 +269,7 @@ const defaults: ResolvedWarCalendarOptions = {
   allDaySlot: true,
   allDayMaxRows: null,
   nowIndicator: false,
+  ...EXTRA_DEFAULTS,
 };
 
 export const DEFAULT_OPTIONS: ResolvedWarCalendarOptions = Object.freeze(defaults);
@@ -326,7 +329,10 @@ const CHECKS: Readonly<Record<string, Check>> = {
         : 'must be a number from 0 to 6 or null',
   locale: (v) =>
     v === null || typeof v === 'string' ? ok(v) : 'must be a string or null',
-  dayHeaderFormat: oneOf('narrow', 'short', 'long'),
+  dayHeaderFormat: (v) =>
+    v === 'narrow' || v === 'short' || v === 'long' || typeof v === 'function' || (typeof v === 'object' && v !== null)
+      ? ok(v)
+      : 'must be "narrow", "short", "long", Intl options or a function',
   showAdjacentDays: bool,
   adjacentDaysStyle: oneOf('normal', 'dimmed'),
   weekendDays: weekdays(false),
@@ -435,6 +441,7 @@ const CHECKS: Readonly<Record<string, Check>> = {
   nowIndicator: bool,
   slotHeight: (v) =>
     typeof v === 'number' && Number.isFinite(v) && v > 0 ? ok(v) : 'must be a positive number',
+  ...EXTRA_CHECKS,
 };
 
 /**
