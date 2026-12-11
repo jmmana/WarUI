@@ -8,7 +8,9 @@ export default selectDemo(
   {
     attributes: [['label', 'Migration from native select']],
     options: ['One', 'Two', 'Three'],
-    setup: (_element, target) => {
+    setup: (_element, host) => {
+      const target = document.createElement('div');
+      host.append(target);
       void Promise.resolve(
         (() => {
           target.innerHTML =
