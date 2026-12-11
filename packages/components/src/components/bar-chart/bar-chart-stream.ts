@@ -114,6 +114,7 @@ export class StreamController {
     const { kept, removed } = trim(added.rows, this.options);
     this.latest = kept;
     this.updates += 1;
+    this.host.emit('data-change', { reason: 'append', count: kept.length });
     this.host.emit('data-appended', {
       records: list.filter((r) => !added.late.includes(r)),
     });
