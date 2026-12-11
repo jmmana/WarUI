@@ -81,6 +81,18 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  keyBindings?:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -388,6 +400,28 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    homeEndTarget: { type: null as unknown as PropType<'caret' | 'list'> },
+    pageJump: { type: null as unknown as PropType<number | undefined> },
+    loopNavigation: { type: Boolean, default: undefined },
+    tabBehavior: {
+      type: null as unknown as PropType<
+        'commit' | 'discard' | 'keep' | undefined
+      >,
+    },
+    keyBindings: {
+      type: null as unknown as PropType<
+        Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined
+      >,
+    },
+    beforeKeyAction: {
+      type: null as unknown as PropType<
+        | ((detail: {
+            action: AutoCompleteKeyAction;
+            key: string;
+          }) => boolean | void)
+        | undefined
+      >,
+    },
     autofill: {
       type: null as unknown as PropType<'none' | 'inline' | 'ghost'>,
     },
@@ -798,6 +832,17 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.homeEndTarget !== undefined)
+          node.homeEndTarget = props.homeEndTarget;
+        if (props.pageJump !== undefined) node.pageJump = props.pageJump;
+        if (props.loopNavigation !== undefined)
+          node.loopNavigation = props.loopNavigation;
+        if (props.tabBehavior !== undefined)
+          node.tabBehavior = props.tabBehavior;
+        if (props.keyBindings !== undefined)
+          node.keyBindings = props.keyBindings;
+        if (props.beforeKeyAction !== undefined)
+          node.beforeKeyAction = props.beforeKeyAction;
         if (props.autofill !== undefined) node.autofill = props.autofill;
         if (props.autofillCase !== undefined)
           node.autofillCase = props.autofillCase;

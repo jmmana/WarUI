@@ -38,6 +38,12 @@ import {
   type AutoCompleteOptionContext,
 } from './autocomplete-templates.js';
 import {
+  autoCompleteDefaultKeys,
+  autoCompleteKeyCombo,
+  autoCompleteResolveKeyAction,
+  type AutoCompleteKeyAction,
+} from './autocomplete-keys.js';
+import {
   autoCompleteCompletionText,
   autoCompleteFindCompletion,
   autoCompletePresets,
@@ -182,6 +188,12 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    homeEndTarget: { attribute: 'home-end-target' },
+    pageJump: { type: Number, attribute: 'page-jump' },
+    loopNavigation: { type: Boolean, attribute: 'loop-navigation' },
+    tabBehavior: { attribute: 'tab-behavior' },
+    keyBindings: { attribute: false },
+    beforeKeyAction: { attribute: false },
     autofill: { reflect: true },
     autofillCase: { attribute: 'autofill-case' },
     autofillOnPaste: { type: Boolean, attribute: 'autofill-on-paste' },
@@ -664,6 +676,23 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Home/End move the text caret (`caret`) or jump to the first/last option (`list`). */
+  declare homeEndTarget: 'caret' | 'list';
+  /** Options skipped by PageUp/PageDown (default: the visible rows, at least 5). */
+  declare pageJump: number | undefined;
+  declare loopNavigation: boolean;
+  /** What Tab does with the active option: commit it, discard it or keep the typed text. */
+  declare tabBehavior: 'commit' | 'discard' | 'keep' | undefined;
+  /** Overrides of the key map, e.g. `{ next: ['Ctrl+n'] }`. */
+  declare keyBindings:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  /** Called with the resolved action before it runs; return `false` to veto. */
+  declare beforeKeyAction:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   /** `inline` completes in the input (suffix selected); `ghost` shows a dimmed hint. */
   declare autofill: 'none' | 'inline' | 'ghost';
   declare autofillCase: AutoCompleteCaseMode;
@@ -919,6 +948,8 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.homeEndTarget = 'list';
+    this.loopNavigation = true;
     this.autofill = 'none';
     this.autofillCase = 'preserve-typed';
     this.autofillOnPaste = false;
@@ -2478,13 +2509,26 @@ export class WarAutocomplete extends WarElement {
     }
     this.model.select(this.optionModel.committedOf(option));
     this.setOpen(false);
-    this.input?.focus();
+    this.restoreFocus();
+  }
+
+  /** Puts focus back on the input with the caret after the text. */
+  protected restoreFocus(): void {
+    const field = this.input;
+    if (!field) return;
+    field.focus();
+    const end = field.value.length;
+    field.setSelectionRange(end, end);
   }
 
   protected move(direction: 1 | -1): void {
     const count = this.results.length;
     if (count === 0) return;
     let next = this.tracker.index + direction;
+    if (!this.loopNavigation) {
+      next = Math.min(count - 1, Math.max(0, next));
+      if (this.results[next]?.disabled) return;
+    }
     for (let i = 0; i < count; i++) {
       if (next < 0) next = count - 1;
       if (next >= count) next = 0;
@@ -2496,6 +2540,101 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   }
 
+  /** The effective key map (defaults plus `keyBindings`). */
+  getKeyMap(): Record<AutoCompleteKeyAction, readonly string[]> {
+    return { ...autoCompleteDefaultKeys, ...(this.keyBindings ?? {}) };
+  }
+
+  private jumpBy(delta: number): void {
+    const count = this.results.length;
+    if (count === 0) return;
+    const page =
+      this.pageJump ??
+      Math.max(
+        5,
+        Math.floor(this.listHeight / Math.max(1, this.itemHeight)) || 5,
+      );
+    const from =
+      this.tracker.index < 0 ? (delta > 0 ? -1 : count) : this.tracker.index;
+    let next = Math.min(count - 1, Math.max(0, from + delta * page));
+    while (this.results[next]?.disabled && next > 0 && next < count - 1)
+      next += delta;
+    this.tracker.setActiveIndex(next);
+    this.revealActive();
+    this.requestUpdate();
+  }
+
+  /** Runs the configurable keyboard actions; returns `true` when the key was handled. */
+  private runKeyAction(event: KeyboardEvent): boolean {
+    const action = autoCompleteResolveKeyAction(
+      autoCompleteKeyCombo(event),
+      this.getKeyMap(),
+    );
+    if (!action) return false;
+    if (this.beforeKeyAction?.({ action, key: event.key }) === false) {
+      event.preventDefault();
+      return true;
+    }
+    const veto = !this.emit(
+      'before-key-action',
+      { action, key: event.key },
+      { cancelable: true },
+    );
+    if (veto) {
+      event.preventDefault();
+      return true;
+    }
+    switch (action) {
+      case 'pageNext':
+      case 'pagePrevious':
+        event.preventDefault();
+        if (!this.open) this.setOpen(true);
+        this.jumpBy(action === 'pageNext' ? 1 : -1);
+        return true;
+      case 'first':
+      case 'last':
+        if (
+          this.homeEndTarget === 'caret' ||
+          !this.open ||
+          this.results.length === 0
+        )
+          return false;
+        event.preventDefault();
+        this.tracker.setActiveIndex(
+          action === 'first' ? 0 : this.results.length - 1,
+        );
+        this.revealActive();
+        this.requestUpdate();
+        return true;
+      case 'open':
+        event.preventDefault();
+        this.setOpen(true);
+        return true;
+      case 'closeAlt':
+        event.preventDefault();
+        this.setOpen(false);
+        return true;
+      case 'next':
+        if (event.key !== 'ArrowDown') {
+          event.preventDefault();
+          if (!this.open) this.setOpen(true);
+          this.move(1);
+          return true;
+        }
+        return false;
+      case 'previous':
+        if (event.key !== 'ArrowUp') {
+          event.preventDefault();
+          if (!this.open) this.setOpen(true);
+          this.move(-1);
+          return true;
+        }
+        return false;
+      default:
+        return false;
+    }
+  }
+
   protected onKeydown = (event: KeyboardEvent): void => {
     if (
       this.disabled ||
@@ -2504,6 +2643,7 @@ export class WarAutocomplete extends WarElement {
       event.isComposing
     )
       return;
+    if (this.runKeyAction(event)) return;
     if (this.pendingCompletion) {
       const caretEnd =
         this.input?.selectionStart === this.input?.value.length ||
@@ -2555,7 +2695,11 @@ export class WarAutocomplete extends WarElement {
         break;
       case 'Home':
       case 'End':
-        if (this.open && this.tracker.index >= 0) {
+        if (
+          this.homeEndTarget === 'list' &&
+          this.open &&
+          this.tracker.index >= 0
+        ) {
           event.preventDefault();
           this.tracker.setActiveIndex(
             event.key === 'Home' ? 0 : this.results.length - 1,
@@ -2585,8 +2729,12 @@ export class WarAutocomplete extends WarElement {
       }
       case 'Tab': {
         const active = this.tracker.active;
-        if (this.selectOnTab && this.open && active && !active.disabled)
-          this.model.select(this.optionModel.committedOf(active));
+        const tab =
+          this.tabBehavior ?? (this.selectOnTab ? 'commit' : 'discard');
+        if (tab === 'commit' && this.open && active && !active.disabled) {
+          if (this.multiple) this.multiChoose(active);
+          else this.model.select(this.optionModel.committedOf(active));
+        }
         this.setOpen(false);
         break;
       }

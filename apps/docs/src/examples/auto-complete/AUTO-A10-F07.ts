@@ -1,5 +1,4 @@
 import { warAutocompleteExample } from '../../lib/auto-complete-example.js';
-import { produce } from '../../lib/listbox-example.js';
 
 export default warAutocompleteExample(
   'AUTO-A10-F07',

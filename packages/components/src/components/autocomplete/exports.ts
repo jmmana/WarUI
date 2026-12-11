@@ -39,3 +39,9 @@ export {
   type AutoCompleteCompletion,
   type AutoCompleteCompletionMatcher,
 } from './autocomplete-completion.js';
+export {
+  autoCompleteDefaultKeys,
+  autoCompleteKeyCombo,
+  autoCompleteResolveKeyAction,
+  type AutoCompleteKeyAction,
+} from './autocomplete-keys.js';

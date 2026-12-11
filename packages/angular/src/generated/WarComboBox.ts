@@ -111,7 +111,7 @@ type NativeElement = HTMLElement & {
   resolveLabels?:
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
-    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
   locale?: string | undefined;
   catalog?: WarComboBoxCatalog | undefined;
   pseudo?: boolean;
@@ -197,6 +197,16 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -495,7 +505,7 @@ export class WarComboBox implements ControlValueAccessor {
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined
   >();
   readonly keyBindings = input<
-    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined
   >();
   readonly locale = input<string | undefined>();
   readonly catalog = input<WarComboBoxCatalog | undefined>();
@@ -599,6 +609,17 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly homeEndTarget = input<'caret' | 'list'>();
+  readonly pageJump = input<number | undefined>();
+  readonly loopNavigation = input<boolean>();
+  readonly tabBehavior = input<'commit' | 'discard' | 'keep' | undefined>();
+  readonly beforeKeyAction = input<
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined
+  >();
   readonly autofill = input<'none' | 'inline' | 'ghost'>();
   readonly autofillCase = input<AutoCompleteCaseMode>();
   readonly autofillOnPaste = input<boolean>();
@@ -1139,6 +1160,17 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const homeEndTarget = this.homeEndTarget();
+      if (homeEndTarget !== undefined) control.homeEndTarget = homeEndTarget;
+      const pageJump = this.pageJump();
+      if (pageJump !== undefined) control.pageJump = pageJump;
+      const loopNavigation = this.loopNavigation();
+      if (loopNavigation !== undefined) control.loopNavigation = loopNavigation;
+      const tabBehavior = this.tabBehavior();
+      if (tabBehavior !== undefined) control.tabBehavior = tabBehavior;
+      const beforeKeyAction = this.beforeKeyAction();
+      if (beforeKeyAction !== undefined)
+        control.beforeKeyAction = beforeKeyAction;
       const autofill = this.autofill();
       if (autofill !== undefined) control.autofill = autofill;
       const autofillCase = this.autofillCase();

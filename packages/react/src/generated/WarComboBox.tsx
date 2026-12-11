@@ -109,7 +109,7 @@ type NativeElement = HTMLElement & {
   resolveLabels?:
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
-    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
   locale?: string | undefined;
   catalog?: WarComboBoxCatalog | undefined;
   pseudo?: boolean;
@@ -195,6 +195,16 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -502,6 +512,11 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'homeEndTarget'
+  | 'pageJump'
+  | 'loopNavigation'
+  | 'tabBehavior'
+  | 'beforeKeyAction'
   | 'autofill'
   | 'autofillCase'
   | 'autofillOnPaste'
@@ -727,7 +742,7 @@ export interface WarComboBoxProps extends Omit<
   resolveLabels?:
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
-    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
   locale?: string | undefined;
   catalog?: WarComboBoxCatalog | undefined;
   pseudo?: boolean;
@@ -813,6 +828,16 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -1155,6 +1180,11 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      homeEndTarget,
+      pageJump,
+      loopNavigation,
+      tabBehavior,
+      beforeKeyAction,
       autofill,
       autofillCase,
       autofillOnPaste,
@@ -1484,6 +1514,11 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (homeEndTarget !== undefined) node.homeEndTarget = homeEndTarget;
+      if (pageJump !== undefined) node.pageJump = pageJump;
+      if (loopNavigation !== undefined) node.loopNavigation = loopNavigation;
+      if (tabBehavior !== undefined) node.tabBehavior = tabBehavior;
+      if (beforeKeyAction !== undefined) node.beforeKeyAction = beforeKeyAction;
       if (autofill !== undefined) node.autofill = autofill;
       if (autofillCase !== undefined) node.autofillCase = autofillCase;
       if (autofillOnPaste !== undefined) node.autofillOnPaste = autofillOnPaste;

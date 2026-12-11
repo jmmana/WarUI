@@ -106,7 +106,7 @@ type NativeElement = HTMLElement & {
   resolveLabels?:
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
-    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
   locale?: string | undefined;
   catalog?: WarComboBoxCatalog | undefined;
   pseudo?: boolean;
@@ -192,6 +192,16 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -532,7 +542,7 @@ export const WarComboBox = defineComponent({
     },
     keyBindings: {
       type: null as unknown as PropType<
-        Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined
+        Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined
       >,
     },
     locale: { type: null as unknown as PropType<string | undefined> },
@@ -693,6 +703,23 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    homeEndTarget: { type: null as unknown as PropType<'caret' | 'list'> },
+    pageJump: { type: null as unknown as PropType<number | undefined> },
+    loopNavigation: { type: Boolean, default: undefined },
+    tabBehavior: {
+      type: null as unknown as PropType<
+        'commit' | 'discard' | 'keep' | undefined
+      >,
+    },
+    beforeKeyAction: {
+      type: null as unknown as PropType<
+        | ((detail: {
+            action: AutoCompleteKeyAction;
+            key: string;
+          }) => boolean | void)
+        | undefined
+      >,
+    },
     autofill: {
       type: null as unknown as PropType<'none' | 'inline' | 'ghost'>,
     },
@@ -1254,6 +1281,15 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.homeEndTarget !== undefined)
+          node.homeEndTarget = props.homeEndTarget;
+        if (props.pageJump !== undefined) node.pageJump = props.pageJump;
+        if (props.loopNavigation !== undefined)
+          node.loopNavigation = props.loopNavigation;
+        if (props.tabBehavior !== undefined)
+          node.tabBehavior = props.tabBehavior;
+        if (props.beforeKeyAction !== undefined)
+          node.beforeKeyAction = props.beforeKeyAction;
         if (props.autofill !== undefined) node.autofill = props.autofill;
         if (props.autofillCase !== undefined)
           node.autofillCase = props.autofillCase;

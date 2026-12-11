@@ -192,6 +192,11 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public string? HomeEndTarget { get; set; }
+    [Parameter] public JsonElement? PageJump { get; set; }
+    [Parameter] public bool? LoopNavigation { get; set; }
+    [Parameter] public string? TabBehavior { get; set; }
+    [Parameter] public JsonElement? BeforeKeyAction { get; set; }
     [Parameter] public string? Autofill { get; set; }
     [Parameter] public JsonElement? AutofillCase { get; set; }
     [Parameter] public bool? AutofillOnPaste { get; set; }
@@ -441,6 +446,9 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["home-end-target"] = HomeEndTarget,
+        ["loop-navigation"] = LoopNavigation,
+        ["tab-behavior"] = TabBehavior,
         ["autofill"] = Autofill,
         ["autofill-on-paste"] = AutofillOnPaste,
         ["preset"] = Preset,
@@ -705,6 +713,11 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["homeEndTarget"] = HomeEndTarget,
+            ["pageJump"] = PageJump,
+            ["loopNavigation"] = LoopNavigation,
+            ["tabBehavior"] = TabBehavior,
+            ["beforeKeyAction"] = BeforeKeyAction,
             ["autofill"] = Autofill,
             ["autofillCase"] = AutofillCase,
             ["autofillOnPaste"] = AutofillOnPaste,

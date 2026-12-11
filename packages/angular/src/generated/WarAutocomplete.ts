@@ -86,6 +86,18 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  keyBindings?:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -358,6 +370,20 @@ export class WarAutocomplete implements ControlValueAccessor {
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
   readonly multiple = input<boolean>();
+  readonly homeEndTarget = input<'caret' | 'list'>();
+  readonly pageJump = input<number | undefined>();
+  readonly loopNavigation = input<boolean>();
+  readonly tabBehavior = input<'commit' | 'discard' | 'keep' | undefined>();
+  readonly keyBindings = input<
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined
+  >();
+  readonly beforeKeyAction = input<
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined
+  >();
   readonly autofill = input<'none' | 'inline' | 'ghost'>();
   readonly autofillCase = input<AutoCompleteCaseMode>();
   readonly autofillOnPaste = input<boolean>();
@@ -694,6 +720,19 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
       const multiple = this.multiple();
       if (multiple !== undefined) control.multiple = multiple;
+      const homeEndTarget = this.homeEndTarget();
+      if (homeEndTarget !== undefined) control.homeEndTarget = homeEndTarget;
+      const pageJump = this.pageJump();
+      if (pageJump !== undefined) control.pageJump = pageJump;
+      const loopNavigation = this.loopNavigation();
+      if (loopNavigation !== undefined) control.loopNavigation = loopNavigation;
+      const tabBehavior = this.tabBehavior();
+      if (tabBehavior !== undefined) control.tabBehavior = tabBehavior;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const beforeKeyAction = this.beforeKeyAction();
+      if (beforeKeyAction !== undefined)
+        control.beforeKeyAction = beforeKeyAction;
       const autofill = this.autofill();
       if (autofill !== undefined) control.autofill = autofill;
       const autofillCase = this.autofillCase();

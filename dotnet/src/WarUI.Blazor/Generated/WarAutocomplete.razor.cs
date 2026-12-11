@@ -86,6 +86,12 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
     [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public string? HomeEndTarget { get; set; }
+    [Parameter] public JsonElement? PageJump { get; set; }
+    [Parameter] public bool? LoopNavigation { get; set; }
+    [Parameter] public string? TabBehavior { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public JsonElement? BeforeKeyAction { get; set; }
     [Parameter] public string? Autofill { get; set; }
     [Parameter] public JsonElement? AutofillCase { get; set; }
     [Parameter] public bool? AutofillOnPaste { get; set; }
@@ -264,6 +270,9 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
         ["multiple"] = Multiple,
+        ["home-end-target"] = HomeEndTarget,
+        ["loop-navigation"] = LoopNavigation,
+        ["tab-behavior"] = TabBehavior,
         ["autofill"] = Autofill,
         ["autofill-on-paste"] = AutofillOnPaste,
         ["preset"] = Preset,
@@ -425,6 +434,12 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
             ["multiple"] = Multiple,
+            ["homeEndTarget"] = HomeEndTarget,
+            ["pageJump"] = PageJump,
+            ["loopNavigation"] = LoopNavigation,
+            ["tabBehavior"] = TabBehavior,
+            ["keyBindings"] = KeyBindings,
+            ["beforeKeyAction"] = BeforeKeyAction,
             ["autofill"] = Autofill,
             ["autofillCase"] = AutofillCase,
             ["autofillOnPaste"] = AutofillOnPaste,

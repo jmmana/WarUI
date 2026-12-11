@@ -83,6 +83,18 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  keyBindings?:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -303,6 +315,12 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'homeEndTarget'
+  | 'pageJump'
+  | 'loopNavigation'
+  | 'tabBehavior'
+  | 'keyBindings'
+  | 'beforeKeyAction'
   | 'autofill'
   | 'autofillCase'
   | 'autofillOnPaste'
@@ -505,6 +523,18 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  homeEndTarget?: 'caret' | 'list';
+  pageJump?: number | undefined;
+  loopNavigation?: boolean;
+  tabBehavior?: 'commit' | 'discard' | 'keep' | undefined;
+  keyBindings?:
+    Partial<Record<AutoCompleteKeyAction, readonly string[]>> | undefined;
+  beforeKeyAction?:
+    | ((detail: {
+        action: AutoCompleteKeyAction;
+        key: string;
+      }) => boolean | void)
+    | undefined;
   autofill?: 'none' | 'inline' | 'ghost';
   autofillCase?: AutoCompleteCaseMode;
   autofillOnPaste?: boolean;
@@ -737,6 +767,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      homeEndTarget,
+      pageJump,
+      loopNavigation,
+      tabBehavior,
+      keyBindings,
+      beforeKeyAction,
       autofill,
       autofillCase,
       autofillOnPaste,
@@ -954,6 +990,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (homeEndTarget !== undefined) node.homeEndTarget = homeEndTarget;
+      if (pageJump !== undefined) node.pageJump = pageJump;
+      if (loopNavigation !== undefined) node.loopNavigation = loopNavigation;
+      if (tabBehavior !== undefined) node.tabBehavior = tabBehavior;
+      if (keyBindings !== undefined) node.keyBindings = keyBindings;
+      if (beforeKeyAction !== undefined) node.beforeKeyAction = beforeKeyAction;
       if (autofill !== undefined) node.autofill = autofill;
       if (autofillCase !== undefined) node.autofillCase = autofillCase;
       if (autofillOnPaste !== undefined) node.autofillOnPaste = autofillOnPaste;
