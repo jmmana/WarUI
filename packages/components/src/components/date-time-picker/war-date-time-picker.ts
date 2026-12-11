@@ -1381,6 +1381,7 @@ export class WarDateTimePicker extends WarElement {
   declare weekStrip: boolean | undefined;
   /** Focus ring thickness and offset in pixels (maps to --war-dtp-focus-width and -offset). */
   declare focusRingWidth: number | undefined;
+  private readonly focusRingApplied = new Set<string>();
   declare focusRingOffset: number | undefined;
   /** Adds non-colour state cues: selected, today and disabled days differ by shape too. */
   declare highContrast: boolean | undefined;
@@ -3980,8 +3981,13 @@ export class WarDateTimePicker extends WarElement {
       ['--war-dtp-focus-width', this.focusRingWidth],
       ['--war-dtp-focus-offset', this.focusRingOffset],
     ] as const)
-      if (value === undefined) this.style.removeProperty(name);
-      else this.style.setProperty(name, `${value}px`);
+      if (value === undefined) {
+        // Only undo what the property set; a token the page set inline stays.
+        if (this.focusRingApplied.delete(name)) this.style.removeProperty(name);
+      } else {
+        this.focusRingApplied.add(name);
+        this.style.setProperty(name, `${value}px`);
+      }
     this.reportOpen();
     if (this.pendingSegmentFocus) {
       this.pendingSegmentFocus = false;
