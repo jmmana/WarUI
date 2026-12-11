@@ -19,6 +19,14 @@ export {
   type WarMasonrySnapshot,
 } from './war-masonry.js';
 export {
+  auditMasonryAccessibility,
+  masonryAtMatrix,
+  masonryKnownDifferences,
+  type WarMasonryAtFinding,
+  type WarMasonryAtTarget,
+  type WarMasonryAuditTarget,
+} from './masonry-at.js';
+export {
   columnSpread,
   detectScriptLanguage,
   findOverlaps,
