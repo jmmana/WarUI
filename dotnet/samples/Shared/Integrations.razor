@@ -61,6 +61,16 @@
         <output aria-label="Speed dial model">@(dialOpen == true ? "open" : "closed")</output>
     </section>
 
+    <section aria-label="Splitter">
+        <div style="block-size: 20rem">
+            <WarSplitter Label="Workspace" @bind-Sizes="paneSizes">
+                <div data-title="Files" data-size="30%" data-min="40px">Files</div>
+                <div data-title="Editor" data-min="40px">Editor</div>
+            </WarSplitter>
+        </div>
+        <output aria-label="Splitter model">@Show(paneSizes)</output>
+    </section>
+
     <section aria-label="Carousel">
         <WarCarousel @ref="carousel" Label="Slides" Loop="true" @bind-ActiveIndex="slide" OnSlideChange="_ => slideChanges++">
             <div>First</div>
@@ -192,6 +202,7 @@
     private bool? dropdownOpen = false;
     private bool? dialOpen = false;
     private bool? splitOpen = false;
+    private JsonElement? paneSizes;
     private WarCarousel? carousel;
     private double? slide = 0;
     private int slideChanges;

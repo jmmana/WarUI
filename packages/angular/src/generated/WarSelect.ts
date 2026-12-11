@@ -14,8 +14,10 @@ import type {
   WarSelectAccessor,
   WarSelectActionItem,
   WarSelectActionName,
+  WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
+  WarSelectClassNames,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
@@ -32,11 +34,14 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPartStyles,
   WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectReactivityAdapter,
   WarSelectRecentStorage,
+  WarSelectRequestCache,
   WarSelectRule,
+  WarSelectSchema,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
@@ -82,6 +87,7 @@ type NativeElement = HTMLElement & {
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
+  editLastOnBackspace?: boolean;
   keepTagsOnBackspace?: boolean;
   confirmBackspace?: boolean;
   tagNavigation?: 'tab' | 'arrows';
@@ -140,7 +146,10 @@ type NativeElement = HTMLElement & {
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -257,6 +266,31 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
+  unstyled?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
+  restoreState?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
+  loadMoreThreshold?: number;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -270,6 +304,9 @@ type NativeElement = HTMLElement & {
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -300,6 +337,8 @@ type NativeElement = HTMLElement & {
   creatable?: boolean;
   freeText?: boolean;
   createOnBlur?: boolean;
+  createdBadge?: string;
+  createdGroup?: string;
   tokenSeparators?: string;
   canCreate?: ((text: string) => boolean) | undefined;
   createOption?: ((text: string) => unknown) | undefined;
@@ -329,9 +368,18 @@ type NativeElement = HTMLElement & {
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenClipped?: boolean;
   pendingTimeout?: number;
 };
 
@@ -352,6 +400,10 @@ type NativeElement = HTMLElement & {
       (war-tree-toggle)="handleonTreeToggle($event)"
       (war-tree-error)="handleonTreeError($event)"
       (war-selection-orphaned)="handleonSelectionOrphaned($event)"
+      (war-item-measured)="handleonItemMeasured($event)"
+      (war-viewport-resize)="handleonViewportResize($event)"
+      (war-index-built)="handleonIndexBuilt($event)"
+      (war-option-render)="handleonOptionRender($event)"
       (war-options-change)="handleonOptionsChange($event)"
       (war-source-change)="handleonSourceChange($event)"
       (war-source-error)="handleonSourceError($event)"
@@ -377,7 +429,11 @@ type NativeElement = HTMLElement & {
       (war-action)="handleonAction($event)"
       (war-typeahead)="handleonTypeahead($event)"
       (war-filter)="handleonFilter($event)"
+      (war-placement-change)="handleonPlacementChange($event)"
+      (war-key-action)="handleonKeyAction($event)"
+      (war-perf)="handleonPerf($event)"
       (war-load-start)="handleonLoadStart($event)"
+      (war-request)="handleonRequest($event)"
       (war-load-more)="handleonLoadMore($event)"
       (war-group-toggle)="handleonGroupToggle($event)"
       (war-option-action)="handleonOptionAction($event)"
@@ -453,6 +509,7 @@ export class WarSelect implements ControlValueAccessor {
   readonly closedArrowBehavior = input<'open' | 'step' | 'none'>();
   readonly enterBehavior = input<'toggle' | 'toggle-close' | 'close'>();
   readonly closeOnSelect = input<boolean>();
+  readonly editLastOnBackspace = input<boolean>();
   readonly keepTagsOnBackspace = input<boolean>();
   readonly confirmBackspace = input<boolean>();
   readonly tagNavigation = input<'tab' | 'arrows'>();
@@ -523,7 +580,10 @@ export class WarSelect implements ControlValueAccessor {
   readonly actionShortcuts =
     input<Partial<Record<WarSelectActionName, string>>>();
   readonly disableShortcuts = input<boolean>();
+  readonly keyBindings = input<Partial<Record<string, string>>>();
+  readonly platform = input<'auto' | 'mac' | 'windows' | 'linux'>();
   readonly actionItems = input<readonly WarSelectActionItem[]>();
+  readonly scanned = input<number>();
   readonly source = input<WarSelectSource | undefined>();
   readonly mapOrder = input<WarSelectMapOrder | undefined>();
   readonly mapValueMode = input<'key' | 'entry' | undefined>();
@@ -665,6 +725,31 @@ export class WarSelect implements ControlValueAccessor {
   readonly loader = input<WarSelectLoader | undefined>();
   readonly loading = input<boolean>();
   readonly cacheResults = input<boolean>();
+  readonly paged = input<boolean>();
+  readonly restoreScroll = input<boolean>();
+  readonly instrument = input<boolean>();
+  readonly unstyled = input<boolean>();
+  readonly partStyles = input<WarSelectPartStyles | undefined>();
+  readonly classNames = input<WarSelectClassNames | undefined>();
+  readonly restoreState = input<boolean>();
+  readonly asyncPolicy = input<'block' | 'allow'>();
+  readonly asyncDebounce = input<number>();
+  readonly asyncValidators = input<readonly WarSelectAsyncValidator[]>();
+  readonly lazyTemplates = input<boolean>();
+  readonly preserveScrollOnUpdate = input<boolean>();
+  readonly memoizeOptions = input<boolean>();
+  readonly measureItems = input<boolean>();
+  readonly estimatedItemHeight = input<number>();
+  readonly stickyGroupHeaders = input<boolean>();
+  readonly filterIsMonotonic = input<boolean>();
+  readonly incrementalFilter = input<boolean>();
+  readonly normalizeSearch = input<((text: string) => string) | undefined>();
+  readonly indexSearch = input<boolean>();
+  readonly loadMoreThreshold = input<number>();
+  readonly requestCache = input<WarSelectRequestCache | undefined>();
+  readonly staleAfter = input<number>();
+  readonly preload = input<'none' | 'hover' | 'focus' | 'intent'>();
+  readonly preloadDelay = input<number>();
   readonly loadRetries = input<number>();
   readonly retryDelay = input<number>();
   readonly loadTimeout = input<number>();
@@ -682,6 +767,11 @@ export class WarSelect implements ControlValueAccessor {
   readonly typeaheadTimeout = input<number>();
   readonly filterDuringComposition = input<boolean>();
   readonly validators = input<readonly WarSelectValidator[]>();
+  readonly schema = input<WarSelectSchema | undefined>();
+  readonly dependsOn = input<readonly string[]>();
+  readonly createValidator = input<
+    ((text: string) => string | null | undefined) | undefined
+  >();
   readonly validateOn = input<'submit' | 'blur' | 'change' | 'always'>();
   readonly messages = input<WarSelectMessageOverrides>();
   readonly variant = input<'outlined' | 'filled' | 'borderless'>();
@@ -718,6 +808,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly creatable = input<boolean>();
   readonly freeText = input<boolean>();
   readonly createOnBlur = input<boolean>();
+  readonly createdBadge = input<string>();
+  readonly createdGroup = input<string>();
   readonly tokenSeparators = input<string>();
   readonly canCreate = input<((text: string) => boolean) | undefined>();
   readonly createOption = input<((text: string) => unknown) | undefined>();
@@ -755,9 +847,17 @@ export class WarSelect implements ControlValueAccessor {
   readonly renderEmpty = input<((query: string) => unknown) | undefined>();
   readonly sort = input<'none' | 'asc' | 'desc'>();
   readonly collation = input<Intl.CollatorOptions | undefined>();
+  readonly selectOn = input<'click' | 'pointerup'>();
   readonly density = input<'default' | 'compact' | 'comfortable'>();
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
+  readonly outsideIgnore = input<readonly (string | Element)[]>();
+  readonly returnFocus = input<
+    boolean | HTMLElement | ((reason: string) => HTMLElement | null | undefined)
+  >();
+  readonly loadOnOpen = input<'always' | 'once'>();
+  readonly scrollBehavior = input<'reposition' | 'close' | 'block'>();
+  readonly hideWhenClipped = input<boolean>();
   readonly pendingTimeout = input<number>();
   readonly treeToggle =
     output<CustomEvent<{ value: unknown; expanded: boolean }>>();
@@ -765,6 +865,14 @@ export class WarSelect implements ControlValueAccessor {
     output<CustomEvent<{ value: unknown; error: unknown }>>();
   readonly selectionOrphaned =
     output<CustomEvent<{ values: unknown[]; policy: string }>>();
+  readonly itemMeasured =
+    output<CustomEvent<{ value: unknown; index: number; height: number }>>();
+  readonly viewportResize =
+    output<CustomEvent<{ height: number; width: number }>>();
+  readonly indexBuilt =
+    output<CustomEvent<{ count: number; duration: number }>>();
+  readonly optionRender =
+    output<CustomEvent<{ key: unknown; count: number }>>();
   readonly optionsChange = output<
     CustomEvent<{
       added: unknown;
@@ -806,7 +914,31 @@ export class WarSelect implements ControlValueAccessor {
   readonly typeahead = output<CustomEvent<{ buffer: string }>>();
   readonly filterEvent =
     output<CustomEvent<{ query: string; count: number }>>();
+  readonly placementChange =
+    output<CustomEvent<{ placement: 'top' | 'bottom' }>>();
+  readonly keyAction = output<
+    CustomEvent<{
+      action: string;
+      key: string;
+      ctrlKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+      metaKey: boolean;
+    }>
+  >();
+  readonly perf =
+    output<CustomEvent<{ phase: string; duration: number; count: number }>>();
   readonly loadStart = output<CustomEvent<{ query: string }>>();
+  readonly request = output<
+    CustomEvent<{
+      stage: string;
+      query: string;
+      duration: number;
+      attempt: number;
+      count?: number;
+      error?: unknown;
+    }>
+  >();
   readonly loadMore = output<CustomEvent<{ page: number; count: number }>>();
   readonly groupToggle = output<
     CustomEvent<{
@@ -923,6 +1055,9 @@ export class WarSelect implements ControlValueAccessor {
       if (enterBehavior !== undefined) control.enterBehavior = enterBehavior;
       const closeOnSelect = this.closeOnSelect();
       if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
+      const editLastOnBackspace = this.editLastOnBackspace();
+      if (editLastOnBackspace !== undefined)
+        control.editLastOnBackspace = editLastOnBackspace;
       const keepTagsOnBackspace = this.keepTagsOnBackspace();
       if (keepTagsOnBackspace !== undefined)
         control.keepTagsOnBackspace = keepTagsOnBackspace;
@@ -1062,8 +1197,14 @@ export class WarSelect implements ControlValueAccessor {
       const disableShortcuts = this.disableShortcuts();
       if (disableShortcuts !== undefined)
         control.disableShortcuts = disableShortcuts;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const platform = this.platform();
+      if (platform !== undefined) control.platform = platform;
       const actionItems = this.actionItems();
       if (actionItems !== undefined) control.actionItems = actionItems;
+      const scanned = this.scanned();
+      if (scanned !== undefined) control.scanned = scanned;
       const source = this.source();
       if (source !== undefined) control.source = source;
       const mapOrder = this.mapOrder();
@@ -1302,6 +1443,64 @@ export class WarSelect implements ControlValueAccessor {
       if (loading !== undefined) control.loading = loading;
       const cacheResults = this.cacheResults();
       if (cacheResults !== undefined) control.cacheResults = cacheResults;
+      const paged = this.paged();
+      if (paged !== undefined) control.paged = paged;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const instrument = this.instrument();
+      if (instrument !== undefined) control.instrument = instrument;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const partStyles = this.partStyles();
+      if (partStyles !== undefined) control.partStyles = partStyles;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
+      const restoreState = this.restoreState();
+      if (restoreState !== undefined) control.restoreState = restoreState;
+      const asyncPolicy = this.asyncPolicy();
+      if (asyncPolicy !== undefined) control.asyncPolicy = asyncPolicy;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const asyncValidators = this.asyncValidators();
+      if (asyncValidators !== undefined)
+        control.asyncValidators = asyncValidators;
+      const lazyTemplates = this.lazyTemplates();
+      if (lazyTemplates !== undefined) control.lazyTemplates = lazyTemplates;
+      const preserveScrollOnUpdate = this.preserveScrollOnUpdate();
+      if (preserveScrollOnUpdate !== undefined)
+        control.preserveScrollOnUpdate = preserveScrollOnUpdate;
+      const memoizeOptions = this.memoizeOptions();
+      if (memoizeOptions !== undefined) control.memoizeOptions = memoizeOptions;
+      const measureItems = this.measureItems();
+      if (measureItems !== undefined) control.measureItems = measureItems;
+      const estimatedItemHeight = this.estimatedItemHeight();
+      if (estimatedItemHeight !== undefined)
+        control.estimatedItemHeight = estimatedItemHeight;
+      const stickyGroupHeaders = this.stickyGroupHeaders();
+      if (stickyGroupHeaders !== undefined)
+        control.stickyGroupHeaders = stickyGroupHeaders;
+      const filterIsMonotonic = this.filterIsMonotonic();
+      if (filterIsMonotonic !== undefined)
+        control.filterIsMonotonic = filterIsMonotonic;
+      const incrementalFilter = this.incrementalFilter();
+      if (incrementalFilter !== undefined)
+        control.incrementalFilter = incrementalFilter;
+      const normalizeSearch = this.normalizeSearch();
+      if (normalizeSearch !== undefined)
+        control.normalizeSearch = normalizeSearch;
+      const indexSearch = this.indexSearch();
+      if (indexSearch !== undefined) control.indexSearch = indexSearch;
+      const loadMoreThreshold = this.loadMoreThreshold();
+      if (loadMoreThreshold !== undefined)
+        control.loadMoreThreshold = loadMoreThreshold;
+      const requestCache = this.requestCache();
+      if (requestCache !== undefined) control.requestCache = requestCache;
+      const staleAfter = this.staleAfter();
+      if (staleAfter !== undefined) control.staleAfter = staleAfter;
+      const preload = this.preload();
+      if (preload !== undefined) control.preload = preload;
+      const preloadDelay = this.preloadDelay();
+      if (preloadDelay !== undefined) control.preloadDelay = preloadDelay;
       const loadRetries = this.loadRetries();
       if (loadRetries !== undefined) control.loadRetries = loadRetries;
       const retryDelay = this.retryDelay();
@@ -1330,6 +1529,13 @@ export class WarSelect implements ControlValueAccessor {
         control.filterDuringComposition = filterDuringComposition;
       const validators = this.validators();
       if (validators !== undefined) control.validators = validators;
+      const schema = this.schema();
+      if (schema !== undefined) control.schema = schema;
+      const dependsOn = this.dependsOn();
+      if (dependsOn !== undefined) control.dependsOn = dependsOn;
+      const createValidator = this.createValidator();
+      if (createValidator !== undefined)
+        control.createValidator = createValidator;
       const validateOn = this.validateOn();
       if (validateOn !== undefined) control.validateOn = validateOn;
       const messages = this.messages();
@@ -1388,6 +1594,10 @@ export class WarSelect implements ControlValueAccessor {
       if (freeText !== undefined) control.freeText = freeText;
       const createOnBlur = this.createOnBlur();
       if (createOnBlur !== undefined) control.createOnBlur = createOnBlur;
+      const createdBadge = this.createdBadge();
+      if (createdBadge !== undefined) control.createdBadge = createdBadge;
+      const createdGroup = this.createdGroup();
+      if (createdGroup !== undefined) control.createdGroup = createdGroup;
       const tokenSeparators = this.tokenSeparators();
       if (tokenSeparators !== undefined)
         control.tokenSeparators = tokenSeparators;
@@ -1433,6 +1643,8 @@ export class WarSelect implements ControlValueAccessor {
       if (sort !== undefined) control.sort = sort;
       const collation = this.collation();
       if (collation !== undefined) control.collation = collation;
+      const selectOn = this.selectOn();
+      if (selectOn !== undefined) control.selectOn = selectOn;
       const density = this.density();
       if (density !== undefined) control.density = density;
       const mobileMode = this.mobileMode();
@@ -1440,6 +1652,17 @@ export class WarSelect implements ControlValueAccessor {
       const mobileBreakpoint = this.mobileBreakpoint();
       if (mobileBreakpoint !== undefined)
         control.mobileBreakpoint = mobileBreakpoint;
+      const outsideIgnore = this.outsideIgnore();
+      if (outsideIgnore !== undefined) control.outsideIgnore = outsideIgnore;
+      const returnFocus = this.returnFocus();
+      if (returnFocus !== undefined) control.returnFocus = returnFocus;
+      const loadOnOpen = this.loadOnOpen();
+      if (loadOnOpen !== undefined) control.loadOnOpen = loadOnOpen;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
+      const hideWhenClipped = this.hideWhenClipped();
+      if (hideWhenClipped !== undefined)
+        control.hideWhenClipped = hideWhenClipped;
       const pendingTimeout = this.pendingTimeout();
       if (pendingTimeout !== undefined) control.pendingTimeout = pendingTimeout;
     });
@@ -1490,6 +1713,37 @@ export class WarSelect implements ControlValueAccessor {
     }>;
 
     this.selectionOrphaned.emit(customEvent);
+  }
+
+  protected handleonItemMeasured(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      index: number;
+      height: number;
+    }>;
+
+    this.itemMeasured.emit(customEvent);
+  }
+
+  protected handleonViewportResize(event: Event): void {
+    const customEvent = event as CustomEvent<{ height: number; width: number }>;
+
+    this.viewportResize.emit(customEvent);
+  }
+
+  protected handleonIndexBuilt(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      count: number;
+      duration: number;
+    }>;
+
+    this.indexBuilt.emit(customEvent);
+  }
+
+  protected handleonOptionRender(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: unknown; count: number }>;
+
+    this.optionRender.emit(customEvent);
   }
 
   protected handleonOptionsChange(event: Event): void {
@@ -1668,10 +1922,52 @@ export class WarSelect implements ControlValueAccessor {
     this.filterEvent.emit(customEvent);
   }
 
+  protected handleonPlacementChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ placement: 'top' | 'bottom' }>;
+
+    this.placementChange.emit(customEvent);
+  }
+
+  protected handleonKeyAction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      action: string;
+      key: string;
+      ctrlKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+      metaKey: boolean;
+    }>;
+
+    this.keyAction.emit(customEvent);
+  }
+
+  protected handleonPerf(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      phase: string;
+      duration: number;
+      count: number;
+    }>;
+
+    this.perf.emit(customEvent);
+  }
+
   protected handleonLoadStart(event: Event): void {
     const customEvent = event as CustomEvent<{ query: string }>;
 
     this.loadStart.emit(customEvent);
+  }
+
+  protected handleonRequest(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      stage: string;
+      query: string;
+      duration: number;
+      attempt: number;
+      count?: number;
+      error?: unknown;
+    }>;
+
+    this.request.emit(customEvent);
   }
 
   protected handleonLoadMore(event: Event): void {

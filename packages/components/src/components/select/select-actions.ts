@@ -58,14 +58,20 @@ const defaultShortcuts: Record<WarSelectActionName, string> = {
   selectedOnly: '',
 };
 
-const matches = (event: KeyboardEvent, shortcut: string): boolean => {
+const matches = (
+  event: KeyboardEvent,
+  shortcut: string,
+  apple = false,
+): boolean => {
   if (!shortcut) return false;
+  // AltGr reports Ctrl+Alt: a printable character, not a shortcut.
+  if (event.ctrlKey && event.altKey && event.key.length === 1) return false;
   const parts = shortcut.split('+');
   const key = parts.pop()!.toLowerCase();
   const wanted = new Set(parts.map((part) => part.toLowerCase()));
   return (
     event.key.toLowerCase() === key &&
-    (event.ctrlKey || event.metaKey) === wanted.has('mod') &&
+    (apple ? event.metaKey : event.ctrlKey) === wanted.has('mod') &&
     event.shiftKey === wanted.has('shift') &&
     event.altKey === wanted.has('alt')
   );
@@ -100,6 +106,8 @@ export abstract class SelectActions extends SelectRender {
     showPendingChanges: { type: Boolean, attribute: 'show-pending-changes' },
     pendingDismiss: { attribute: 'pending-dismiss' },
     actionShortcuts: { attribute: false },
+    keyBindings: { attribute: false },
+    platform: {},
     disableShortcuts: { type: Boolean, attribute: 'disable-shortcuts' },
     actionItems: { attribute: false },
   };
@@ -132,6 +140,21 @@ export abstract class SelectActions extends SelectRender {
   declare pendingDismiss: 'discard' | 'apply' | 'keep';
   declare actionShortcuts: Partial<Record<WarSelectActionName, string>>;
   declare disableShortcuts: boolean;
+  /** Remaps or disables (empty string) shortcuts by action name. */
+  declare keyBindings: Partial<Record<string, string>>;
+  /** Decides what `mod` means; `auto` reads the browser. */
+  declare platform: 'auto' | 'mac' | 'windows' | 'linux';
+
+  protected get apple(): boolean {
+    if (this.platform !== 'auto') return this.platform === 'mac';
+    return /mac|iphone|ipad/i.test(globalThis.navigator?.platform ?? '');
+  }
+
+  /** The shortcuts in effect after remapping. */
+  getKeyBindings(): Record<string, string> {
+    const names = Object.keys(defaultShortcuts) as WarSelectActionName[];
+    return Object.fromEntries(names.map((n) => [n, this.shortcut(n)]));
+  }
   declare actionItems: readonly WarSelectActionItem[];
 
   private onlyValues: unknown[] | undefined;
@@ -158,6 +181,8 @@ export abstract class SelectActions extends SelectRender {
       showPendingChanges: false,
       pendingDismiss: 'discard',
       actionShortcuts: {},
+      keyBindings: {},
+      platform: 'auto',
       disableShortcuts: false,
       actionItems: [],
     });
@@ -322,7 +347,11 @@ export abstract class SelectActions extends SelectRender {
 
   private shortcut(name: WarSelectActionName): string {
     if (this.disableShortcuts) return '';
-    return this.actionShortcuts[name] ?? defaultShortcuts[name];
+    return (
+      this.keyBindings[name] ??
+      this.actionShortcuts[name] ??
+      defaultShortcuts[name]
+    );
   }
 
   private shortcutAria(name: WarSelectActionName) {
@@ -336,19 +365,19 @@ export abstract class SelectActions extends SelectRender {
   ): boolean {
     const typing = inSearch && Boolean(this.typedQuery);
     if (this.shown) {
-      if (!typing && matches(event, this.shortcut('selectAll'))) {
+      if (!typing && matches(event, this.shortcut('selectAll'), this.apple)) {
         this.bulkSelect('keyboard', false);
         return true;
       }
-      if (!typing && matches(event, this.shortcut('clearAll'))) {
+      if (!typing && matches(event, this.shortcut('clearAll'), this.apple)) {
         this.clearAll();
         return true;
       }
-      if (this.draft && matches(event, this.shortcut('apply'))) {
+      if (this.draft && matches(event, this.shortcut('apply'), this.apple)) {
         this.done();
         return true;
       }
-      if (matches(event, this.shortcut('selectedOnly'))) {
+      if (matches(event, this.shortcut('selectedOnly'), this.apple)) {
         this.setSelectedOnly(!this.selectedOnly);
         return true;
       }

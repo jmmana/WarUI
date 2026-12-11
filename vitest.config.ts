@@ -14,6 +14,15 @@ const packageAliases: Record<string, Record<string, string>> = {
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
   },
+  components: {
+    '@warlockcode/warui-core': fileURLToPath(
+      new URL('./packages/core/src/index.ts', import.meta.url),
+    ),
+    // Docs specs import the package name; keep it on the same source module the tests use.
+    '@warlockcode/warui/components': fileURLToPath(
+      new URL('./packages/components/src/components', import.meta.url),
+    ),
+  },
   react: {
     // Same module instance as the tests' source imports (one registration).
     '@warlockcode/warui/components': fileURLToPath(
