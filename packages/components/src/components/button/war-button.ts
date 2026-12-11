@@ -1,4 +1,12 @@
-import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import {
+  css,
+  html,
+  nothing,
+  unsafeCSS,
+  type CSSResult,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
 import { html as staticHtml, literal } from 'lit/static-html.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -719,14 +727,24 @@ export class WarButton extends WarElement {
     resolvedDir: { state: true },
   };
 
-  static override styles: CSSResultGroup = [
-    WarElement.styles,
-    toneStyles('button'),
-    buttonStyles,
-    buttonContentStyles,
-    buttonStateStyles,
-    buttonPressStyles,
-  ];
+  static override styles: CSSResultGroup = css`
+    @layer war.base, war.components;
+    @layer war.components {
+      ${unsafeCSS(
+        [
+          WarElement.styles,
+          toneStyles('button'),
+          buttonStyles,
+          buttonContentStyles,
+          buttonStateStyles,
+          buttonPressStyles,
+        ]
+          .flat(Infinity as 1)
+          .map((sheet) => (sheet as CSSResult).cssText)
+          .join('\n'),
+      )}
+    }
+  `;
 
   static isHapticSupported(): boolean {
     return typeof globalThis.navigator?.vibrate === 'function';
