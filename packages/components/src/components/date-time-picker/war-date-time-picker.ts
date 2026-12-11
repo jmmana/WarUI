@@ -700,6 +700,32 @@ export class WarDateTimePicker extends WarElement {
     scrollPolicy: { attribute: 'scroll-policy' },
     popupAnimation: { attribute: 'popup-animation' },
     modalPopup: { type: Boolean, attribute: 'modal-popup' },
+    weekStrip: { type: Boolean, attribute: 'week-strip' },
+    focusRingWidth: { type: Number, attribute: 'focus-ring-width' },
+    focusRingOffset: { type: Number, attribute: 'focus-ring-offset' },
+    highContrast: { type: Boolean, attribute: 'high-contrast', reflect: true },
+    directionSource: { attribute: 'direction-source' },
+    observeDirection: { type: Boolean, attribute: 'observe-direction' },
+    bidiIsolation: { type: Boolean, attribute: 'bidi-isolation' },
+    inputDir: { attribute: 'input-dir' },
+    comparison: { type: Boolean },
+    comparisonMode: { attribute: 'comparison-mode' },
+    comparisonAlign: { attribute: 'comparison-align' },
+    comparisonValue: { attribute: false },
+    comparisonLabel: { attribute: 'comparison-label' },
+    comparisonInputLayout: { attribute: 'comparison-input-layout' },
+    comparisonSeparator: { attribute: 'comparison-separator' },
+    backdrop: { type: Boolean },
+    closeOnBackdropClick: {
+      type: Boolean,
+      attribute: 'close-on-backdrop-click',
+    },
+    zIndex: { type: Number, attribute: 'z-index' },
+    showArrow: { type: Boolean, attribute: 'show-arrow' },
+    arrowSize: { type: Number, attribute: 'arrow-size' },
+    maxPopupHeight: { type: Number, attribute: 'max-popup-height' },
+    positionTarget: { attribute: 'position-target' },
+    resizeBehavior: { attribute: 'resize-behavior' },
     reversePolicy: { attribute: 'reverse-policy' },
     showRangeEnds: { type: Boolean, attribute: 'show-range-ends' },
     noSameDay: { type: Boolean, attribute: 'no-same-day' },
@@ -1351,6 +1377,46 @@ export class WarDateTimePicker extends WarElement {
   declare scrollPolicy: 'reposition' | 'close' | 'block' | undefined;
   declare popupAnimation: 'fade' | 'scale' | 'slide' | undefined;
   declare modalPopup: boolean | undefined;
+  /** Shows only the week holding the cursor; previous and next step seven days. */
+  declare weekStrip: boolean | undefined;
+  /** Focus ring thickness and offset in pixels (maps to --war-dtp-focus-width and -offset). */
+  declare focusRingWidth: number | undefined;
+  private readonly focusRingApplied = new Set<string>();
+  declare focusRingOffset: number | undefined;
+  /** Adds non-colour state cues: selected, today and disabled days differ by shape too. */
+  declare highContrast: boolean | undefined;
+  /** Where the layout direction comes from: the DOM (default) or the locale. */
+  declare directionSource: 'dom' | 'locale' | undefined;
+  /** Re-reads the direction when the document's dir attribute changes. */
+  declare observeDirection: boolean | undefined;
+  /** Isolates the input text so mixed-direction values do not reorder neighbours. */
+  declare bidiIsolation: boolean | undefined;
+  declare inputDir: 'ltr' | 'rtl' | 'auto' | undefined;
+  /** Derives a second range to compare the picked range with. */
+  declare comparison: boolean | undefined;
+  declare comparisonMode:
+    'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  /** Year mode keeps the same calendar date or the same weekday. */
+  declare comparisonAlign: 'date' | 'weekday' | undefined;
+  /** The comparison range when the mode is custom. */
+  declare comparisonValue: { start: string; end: string } | undefined;
+  declare comparisonLabel: string | undefined;
+  declare comparisonInputLayout: 'inline' | 'stacked' | 'hidden' | undefined;
+  declare comparisonSeparator: string | undefined;
+  /** Dims the page behind the popup and captures outside clicks. */
+  declare backdrop: boolean | undefined;
+  /** With a backdrop, a click on it closes the popup unless set to false. */
+  declare closeOnBackdropClick: boolean | undefined;
+  /** Stacking order of the popup. */
+  declare zIndex: number | undefined;
+  declare showArrow: boolean | undefined;
+  declare arrowSize: number | undefined;
+  /** Largest popup height in pixels; taller content scrolls inside. */
+  declare maxPopupHeight: number | undefined;
+  /** CSS selector of the element the popup aligns to instead of the field. */
+  declare positionTarget: string | undefined;
+  /** What a window resize does to an open popup. */
+  declare resizeBehavior: 'reposition' | 'close' | undefined;
   declare reversePolicy: WarDateTimePickerReversePolicy | undefined;
   declare showRangeEnds: boolean | undefined;
   declare noSameDay: boolean | undefined;
@@ -1538,6 +1604,38 @@ export class WarDateTimePicker extends WarElement {
     this.editing = undefined;
     this.refresh();
     return changed;
+  }
+
+  /** Time of day of the value as HH:mm:ss, or null while empty. */
+  getTime(): string | null {
+    const wall = this.selectedWall();
+    if (wall === undefined) return null;
+    const p = wallParts(wall);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${two(p.hour)}:${two(p.minute)}:${two(p.second)}`;
+  }
+
+  /** Sets the time of day from "HH:mm" or "HH:mm:ss". A bad time emits `invalid` and changes nothing. */
+  setTime(time: string): boolean {
+    const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time.trim());
+    const [h, min, sec] = [Number(m?.[1]), Number(m?.[2]), Number(m?.[3] ?? 0)];
+    if (!m || h > 23 || min > 59 || sec > 59) {
+      this.emit('invalid', { reason: 'time', input: time });
+      return false;
+    }
+    const changed = this.enterParts({ hour: h, minute: min, second: sec });
+    if (changed) this.emit('time-change', { time: this.getTime() });
+    return changed;
+  }
+
+  /** Moves focus to the Hours, Minutes or Seconds column. */
+  focusColumn(name: 'hour' | 'minute' | 'second'): boolean {
+    const label = { hour: 'Hours', minute: 'Minutes', second: 'Seconds' }[name];
+    const option = this.renderRoot.querySelector<HTMLElement>(
+      `[role=listbox][aria-label=${label}] [role=option][tabindex="0"], [role=listbox][aria-label=${label}] [role=option]`,
+    );
+    option?.focus();
+    return !!option;
   }
 
   /** Picks a calendar date as if the user chose it, applying `defaultTime` or the current time. */
@@ -2551,6 +2649,11 @@ export class WarDateTimePicker extends WarElement {
       value: { ...range },
       complete: !!(range.start && range.end),
     });
+    if (this.announce)
+      this.live =
+        range.start && range.end
+          ? `Range selected: ${this.rangeText()}`
+          : `Range start: ${this.formatDay(range.start)}`;
     this.syncForm();
   }
 
@@ -3037,6 +3140,65 @@ export class WarDateTimePicker extends WarElement {
     )}`;
   }
 
+  /** The range being compared against, or undefined when comparison is off. */
+  get comparisonRange(): { start: string; end: string } | undefined {
+    if (!this.comparison) return undefined;
+    if (this.comparisonMode === 'custom') return this.comparisonValue;
+    const { start, end } = this.rangeValue ?? EMPTY_RANGE;
+    const a = start ? dayWall(start) : undefined;
+    const b = end ? dayWall(end) : undefined;
+    if (a === undefined || b === undefined) return undefined;
+    if (this.comparisonMode === 'previousYear') {
+      if (this.comparisonAlign === 'weekday')
+        return {
+          start: isoDay(a - 364 * DAY_MS),
+          end: isoDay(b - 364 * DAY_MS),
+        };
+      const back = (w: number) => {
+        const d = new Date(w);
+        d.setUTCFullYear(d.getUTCFullYear() - 1);
+        return isoDay(d.getTime());
+      };
+      return { start: back(a), end: back(b) };
+    }
+    const days = Math.round((b - a) / DAY_MS) + 1;
+    return {
+      start: isoDay(a - days * DAY_MS),
+      end: isoDay(a - DAY_MS),
+    };
+  }
+
+  private comparisonPart(wall: number): string | undefined {
+    const c = this.comparisonRange;
+    if (!c) return undefined;
+    const day = isoDay(wall);
+    if (day < c.start || day > c.end) return undefined;
+    return day === c.start ? 'start' : day === c.end ? 'end' : 'middle';
+  }
+
+  private lastComparison: string | undefined;
+  private reportComparison(): void {
+    const c = this.comparisonRange;
+    const key = c ? `${c.start}..${c.end}` : '';
+    if (key === this.lastComparison) return;
+    this.lastComparison = key;
+    this.emit('comparison-change', { comparison: c ?? null });
+  }
+
+  private renderComparison() {
+    const c = this.comparisonRange;
+    if (!c || this.comparisonInputLayout === 'hidden') return nothing;
+    return html`<div
+      part="comparison-text"
+      data-layout=${this.comparisonInputLayout ?? 'inline'}
+    >
+      <span part="comparison-label"
+        >${this.comparisonLabel ?? 'Compared with'}</span
+      >
+      ${c.start}${this.comparisonSeparator ?? ' – '}${c.end}
+    </div>`;
+  }
+
   private rangePosition(wall: number): {
     part?: 'start' | 'middle' | 'end';
     preview: boolean;
@@ -3450,6 +3612,8 @@ export class WarDateTimePicker extends WarElement {
     super.disconnectedCallback();
     this.scrollCleanup?.();
     this.scrollCleanup = undefined;
+    this.dirObserver?.disconnect();
+    this.dirObserver = undefined;
     this.back.sync(false);
     clearTimeout(this.rolloverTimer);
     this.mediaQuery?.removeEventListener('change', this.onMedia);
@@ -3514,8 +3678,10 @@ export class WarDateTimePicker extends WarElement {
           this.pagedNavigation ? this.panelCount : 1,
         ),
       );
+    else if (this.weekStrip && this.view === 'day')
+      this.cursor = this.cursor + sign * 7 * 86_400_000;
     else this.shiftCursor(sign);
-    if (this.view === 'day' && !paged) {
+    if (this.view === 'day' && !paged && !this.weekStrip) {
       const month = periodBounds('month', this.cursor, this.periodOptions);
       // A month wholly outside min/max has nothing to pick.
       if (this.blocked(month.start, month.end)) this.cursor = before;
@@ -3545,11 +3711,61 @@ export class WarDateTimePicker extends WarElement {
       onPlacement: (placement: string) => {
         this.emit('placement-change', { placement });
       },
-      dismissPointer: !this.keepOnOutside && !this.modalPopup,
+      arrow: () =>
+        this.showArrow
+          ? (this.renderRoot.querySelector<HTMLElement>('[part=arrow]') ??
+            undefined)
+          : undefined,
+      anchor: () => this.anchorElement(),
+      dismissPointer:
+        !this.keepOnOutside &&
+        !this.modalPopup &&
+        !(this.backdrop && this.closeOnBackdropClick === false),
       dismissEscape: !this.keepOnEscape,
       dismissFocus: !!this.closeOnTabOut,
       ignore: this.outsideIgnore,
     });
+  }
+
+  private anchorElement(): HTMLElement | undefined {
+    const target = this.positionTarget
+      ? (this.ownerDocument.querySelector<HTMLElement>(this.positionTarget) ??
+        undefined)
+      : undefined;
+    return (
+      target ??
+      this.renderRoot.querySelector<HTMLElement>('[part=base]') ??
+      undefined
+    );
+  }
+
+  private resizeCleanup: (() => void) | undefined;
+
+  private syncPopupBox(): void {
+    const box = this.renderRoot.querySelector<HTMLElement>('[part=popup]');
+    if (box) {
+      box.style.zIndex = this.zIndex === undefined ? '' : String(this.zIndex);
+      box.style.maxHeight =
+        this.maxPopupHeight === undefined ? '' : `${this.maxPopupHeight}px`;
+      box.style.overflowY = this.maxPopupHeight === undefined ? '' : 'auto';
+      box.style.setProperty('--_arrow-size', `${this.arrowSize ?? 8}px`);
+    }
+    const active =
+      this.open && this.display === 'popup' && !!this.resizeBehavior;
+    if (!active) {
+      this.resizeCleanup?.();
+      this.resizeCleanup = undefined;
+      return;
+    }
+    if (this.resizeCleanup) return;
+    const win = this.ownerDocument.defaultView;
+    if (!win) return;
+    const onResize = () => {
+      if (this.resizeBehavior === 'close') this.hide();
+      else this.reposition();
+    };
+    win.addEventListener('resize', onResize);
+    this.resizeCleanup = () => win.removeEventListener('resize', onResize);
   }
 
   /** Recomputes the popup position, for layout changes the browser does not report. */
@@ -3757,6 +3973,21 @@ export class WarDateTimePicker extends WarElement {
       this.popup.update();
     this.syncOverlays();
     this.syncScrollPolicy();
+    this.syncPopupBox();
+    this.reportComparison();
+    this.syncDirectionObserver();
+    this.toggleAttribute('data-bidi-isolation', !!this.bidiIsolation);
+    for (const [name, value] of [
+      ['--war-dtp-focus-width', this.focusRingWidth],
+      ['--war-dtp-focus-offset', this.focusRingOffset],
+    ] as const)
+      if (value === undefined) {
+        // Only undo what the property set; a token the page set inline stays.
+        if (this.focusRingApplied.delete(name)) this.style.removeProperty(name);
+      } else {
+        this.focusRingApplied.add(name);
+        this.style.setProperty(name, `${value}px`);
+      }
     this.reportOpen();
     if (this.pendingSegmentFocus) {
       this.pendingSegmentFocus = false;
@@ -5366,6 +5597,51 @@ export class WarDateTimePicker extends WarElement {
       );
   };
 
+  protected override get direction(): 'ltr' | 'rtl' {
+    if (this.directionSource === 'locale') {
+      const lang = (this.formatLocale ?? 'en').split('-')[0]!.toLowerCase();
+      return ['ar', 'he', 'fa', 'ur', 'ps', 'yi', 'dv'].includes(lang)
+        ? 'rtl'
+        : 'ltr';
+    }
+    const attr = this.closest('[dir]')?.getAttribute('dir');
+    return attr === 'rtl' || attr === 'ltr' ? attr : super.direction;
+  }
+
+  /** The direction the picker lays out in right now. */
+  getResolvedDirection(): 'ltr' | 'rtl' {
+    return this.direction;
+  }
+
+  private dirObserver: MutationObserver | undefined;
+  private lastDirection: string | undefined;
+
+  private syncDirectionObserver(): void {
+    if (!this.observeDirection) {
+      this.dirObserver?.disconnect();
+      this.dirObserver = undefined;
+      return;
+    }
+    if (this.dirObserver) return;
+    this.lastDirection = this.direction;
+    this.dirObserver = new MutationObserver(() => {
+      const now = this.direction;
+      if (now === this.lastDirection) return;
+      this.lastDirection = now;
+      this.emit('direction-change', { direction: now });
+      this.requestUpdate();
+    });
+    const doc = this.ownerDocument.documentElement;
+    this.dirObserver.observe(doc, {
+      attributes: true,
+      attributeFilter: ['dir'],
+    });
+    this.dirObserver.observe(this, {
+      attributes: true,
+      attributeFilter: ['dir'],
+    });
+  }
+
   private rtlSign(): number {
     return this.direction === 'rtl' ? -1 : 1;
   }
@@ -5746,7 +6022,18 @@ export class WarDateTimePicker extends WarElement {
       .join(', ');
     return html`<button
       aria-description=${ifDefined(described || undefined)}
-      part=${['day', custom?.part].filter(Boolean).join(' ')}
+      part=${[
+        'day',
+        custom?.part,
+        ...(view === 'day' && this.comparisonPart(wall)
+          ? [`day-comparison-${this.comparisonPart(wall)}`]
+          : []),
+        ...(view === 'day' && this.comparisonPart(wall) && ranged?.part
+          ? ['day-overlap']
+          : []),
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style=${ifDefined(custom?.style)}
       ?data-weekend=${weekend}
       ?data-badged=${view === 'day' && !!this.dayBadges?.length}
@@ -5770,6 +6057,7 @@ export class WarDateTimePicker extends WarElement {
       data-day=${ifDefined(view === 'day' ? isoDay(wall) : undefined)}
       data-reason=${ifDefined(reason?.code)}
       data-range=${ifDefined(ranged?.part)}
+      data-comparison=${ifDefined(view === 'day' ? this.comparisonPart(wall) : undefined)}
       ?data-preview=${ranged?.preview}
       @focus=${() => {
         this.previewRange(view, wall);
@@ -6024,6 +6312,11 @@ export class WarDateTimePicker extends WarElement {
       weekStartsOn: system.weekStartsOn,
       fixedWeeks: this.fixedWeeks,
     });
+    if (this.weekStrip && !multiple) {
+      const at = startOfDay(this.cursor);
+      const row = grid.findIndex((w) => w.some((c) => c.wall === at));
+      if (row >= 0) grid.splice(0, grid.length, grid[row]!);
+    }
     const width = ['narrow', 'short', 'long'].includes(this.weekdayFormat)
       ? this.weekdayFormat
       : 'short';
@@ -6934,6 +7227,7 @@ export class WarDateTimePicker extends WarElement {
                 aria-required=${ifDefined(this.required ? 'true' : undefined)}
                 aria-haspopup=${ifDefined(popup ? 'dialog' : undefined)}
                 autocomplete=${this.autocomplete}
+                dir=${ifDefined(this.inputDir)}
                 inputmode=${ifDefined(this.pickerOnly ? 'none' : this.inputModeHint)}
                 enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
                 aria-describedby=${ifDefined(describedBy)}
@@ -7042,7 +7336,7 @@ export class WarDateTimePicker extends WarElement {
             </div>`
           : nothing
       }
-      ${this.zones.render()} ${error} ${live}`;
+      ${this.zones.render()} ${this.renderComparison()} ${error} ${live}`;
     if (!popup)
       return html`<div
         part="inline"
@@ -7057,12 +7351,14 @@ export class WarDateTimePicker extends WarElement {
         part="popup"
         data-animation=${ifDefined(this.popupAnimation)}
         data-modal=${ifDefined(this.modalPopup ? 'true' : undefined)}
+        data-backdrop=${ifDefined(this.backdrop ? 'true' : undefined)}
         aria-modal=${ifDefined(this.modalPopup ? 'true' : undefined)}
         id=${panelId}
         role="dialog"
         aria-label=${this.label || this.ui('choose', 'Choose date')}
         hidden
       >
+        ${this.showArrow ? html`<div part="arrow" aria-hidden="true"></div>` : nothing}
         ${this.open && desktop && !this.native ? this.renderPanel() : nothing}
       </div>
       <dialog

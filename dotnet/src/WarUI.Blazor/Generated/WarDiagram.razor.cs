@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarDiagramLayoutStartDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("count")] double Count);
+public sealed record WarDiagramLayoutCancelDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("count")] double Count);
 public sealed record WarDiagramConnectorClickDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDiagramConnectorRemoveDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDiagramReadOnlyChangeDetail([property: JsonPropertyName("readOnly")] bool ReadOnly);
@@ -28,6 +30,14 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? SelectionAnnouncement { get; set; }
     [Parameter] public bool? PointerBubbling { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? ActiveLayer { get; set; }
+    [Parameter] public double? NudgeStep { get; set; }
+    [Parameter] public string? SoloLayer { get; set; }
+    [Parameter] public bool? LockIndicators { get; set; }
+    [Parameter] public JsonElement? EditPolicy { get; set; }
+    [Parameter] public string? DragAxis { get; set; }
+    [Parameter] public JsonElement? SelectableTypes { get; set; }
+    [Parameter] public string? ConnectorLayer { get; set; }
     [Parameter] public JsonElement? ReadOnlyExceptions { get; set; }
     [Parameter] public bool? StrictLock { get; set; }
     [Parameter] public bool? TooltipEnabled { get; set; }
@@ -121,11 +131,17 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? PreserveLayoutOnUpdate { get; set; }
     [Parameter] public JsonElement? Layout { get; set; }
     [Parameter] public bool? ShowTypes { get; set; }
+    [Parameter] public double? GroupPadding { get; set; }
+    [Parameter] public bool? ShowGroupBorder { get; set; }
+    [Parameter] public JsonElement? CollapsedSize { get; set; }
     [Parameter] public JsonElement? Edges { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
     [Parameter] public JsonElement? Connectors { get; set; }
+    [Parameter] public JsonElement? Layers { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
+    [Parameter] public EventCallback<WarDiagramLayoutStartDetail> OnLayoutStart { get; set; }
+    [Parameter] public EventCallback<WarDiagramLayoutCancelDetail> OnLayoutCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<WarDiagramConnectorClickDetail> OnConnectorClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConnectorHover { get; set; }
@@ -148,6 +164,12 @@ public partial class WarDiagram : IAsyncDisposable
         ["selectionAnnouncement"] = SelectionAnnouncement,
         ["pointer-bubbling"] = PointerBubbling,
         ["read-only"] = ReadOnly,
+        ["active-layer"] = ActiveLayer,
+        ["nudge-step"] = NudgeStep,
+        ["solo-layer"] = SoloLayer,
+        ["lock-indicators"] = LockIndicators,
+        ["drag-axis"] = DragAxis,
+        ["connector-layer"] = ConnectorLayer,
         ["strict-lock"] = StrictLock,
         ["tooltip-enabled"] = TooltipEnabled,
         ["tooltip-targets"] = TooltipTargets,
@@ -220,6 +242,8 @@ public partial class WarDiagram : IAsyncDisposable
         ["a11y-connection-counts"] = A11yConnectionCounts,
         ["preserve-layout"] = PreserveLayoutOnUpdate,
         ["show-types"] = ShowTypes,
+        ["group-padding"] = GroupPadding,
+        ["show-group-border"] = ShowGroupBorder,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -231,6 +255,8 @@ public partial class WarDiagram : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
+                ["war-layout-start"] = nameof(ReceiveOnLayoutStart),
+                ["war-layout-cancel"] = nameof(ReceiveOnLayoutCancel),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
                 ["war-connector-click"] = nameof(ReceiveOnConnectorClick),
                 ["war-connector-hover"] = nameof(ReceiveOnConnectorHover),
@@ -258,6 +284,14 @@ public partial class WarDiagram : IAsyncDisposable
             ["selectionAnnouncement"] = SelectionAnnouncement,
             ["pointerBubbling"] = PointerBubbling,
             ["readOnly"] = ReadOnly,
+            ["activeLayer"] = ActiveLayer,
+            ["nudgeStep"] = NudgeStep,
+            ["soloLayer"] = SoloLayer,
+            ["lockIndicators"] = LockIndicators,
+            ["editPolicy"] = EditPolicy,
+            ["dragAxis"] = DragAxis,
+            ["selectableTypes"] = SelectableTypes,
+            ["connectorLayer"] = ConnectorLayer,
             ["readOnlyExceptions"] = ReadOnlyExceptions,
             ["strictLock"] = StrictLock,
             ["tooltipEnabled"] = TooltipEnabled,
@@ -351,10 +385,14 @@ public partial class WarDiagram : IAsyncDisposable
             ["preserveLayoutOnUpdate"] = PreserveLayoutOnUpdate,
             ["layout"] = Layout,
             ["showTypes"] = ShowTypes,
+            ["groupPadding"] = GroupPadding,
+            ["showGroupBorder"] = ShowGroupBorder,
+            ["collapsedSize"] = CollapsedSize,
             ["edges"] = Edges,
             ["options"] = Options,
             ["nodes"] = Nodes,
             ["connectors"] = Connectors,
+            ["layers"] = Layers,
         });
     }
 
@@ -362,6 +400,18 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnViewportChange(JsonElement detail)
     {
         await OnViewportChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutStart(WarDiagramLayoutStartDetail detail)
+    {
+        await OnLayoutStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutCancel(WarDiagramLayoutCancelDetail detail)
+    {
+        await OnLayoutCancel.InvokeAsync(detail);
     }
 
     [JSInvokable]

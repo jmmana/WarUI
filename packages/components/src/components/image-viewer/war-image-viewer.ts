@@ -2,6 +2,24 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
+import {
+  TileCache,
+  averageHash,
+  cropRect,
+  groupSimilar,
+  levelFor,
+  pickMetadata,
+  pixelText,
+  readExif,
+  slidesHtml,
+  sniffFormat,
+  tileLevels,
+  visibleTiles,
+  type WarImageMetadata,
+  type WarSlideLayout,
+  type WarTile,
+  type WarTileSource,
+} from './image-tools.js';
 
 export interface WarImageViewerNote {
   /** Position as a fraction of the image, from 0 to 1. */
@@ -26,6 +44,21 @@ export interface WarImageViewerItem {
   meta?: Record<string, string>;
   /** Regions supplied by your data, such as faces or text. */
   regions?: WarImageViewerNote[];
+}
+
+/** What the host allows; `false` turns a tool off. Missing means allowed. */
+export interface WarImageViewerPermissions {
+  download?: boolean;
+  print?: boolean;
+  share?: boolean;
+  edit?: boolean;
+}
+
+/** Share details defined by the host and only displayed here. */
+export interface WarImageViewerShareInfo {
+  url?: string;
+  /** ISO date; after it the link is shown as expired. */
+  expires?: string;
 }
 
 export interface WarImageViewerMark {
@@ -112,6 +145,23 @@ export class WarImageViewer extends WarKitElement {
     annotating: { type: Boolean, reflect: true },
     adjust: {},
     protect: { type: Boolean },
+    respectOrientation: { type: Boolean, attribute: 'respect-orientation' },
+    inspector: { type: Boolean },
+    pixelGrid: { type: Boolean, attribute: 'pixel-grid' },
+    permissions: { attribute: false },
+    shareInfo: { attribute: false },
+    metadataFields: { attribute: 'metadata-fields' },
+    hidePrivate: { type: Boolean, attribute: 'hide-private' },
+    tiles: { attribute: false },
+    editor: { type: Boolean },
+    cropRatio: { attribute: 'crop-ratio' },
+    straighten: { type: Number },
+    diagnosticsPanel: { type: Boolean, attribute: 'diagnostics-panel' },
+    metadata: { state: true },
+    pixel: { state: true },
+    edited: { state: true },
+    duplicateGroups: { state: true },
+    tileWindow: { state: true },
     notes: { attribute: false },
     marks: { attribute: false },
     broken: { state: true },
@@ -324,6 +374,39 @@ export class WarImageViewer extends WarKitElement {
   /** CSS filter, such as `brightness(1.2)`. */
   declare adjust: string;
   declare protect: boolean;
+  /** Shows photos upright using their stored orientation; false shows them as stored. */
+  declare respectOrientation: boolean;
+  /** Shows coordinates and colour under the pointer. */
+  declare inspector: boolean;
+  /** Draws a pixel grid when the picture is enlarged past 8 screen pixels per pixel. */
+  declare pixelGrid: boolean;
+  declare permissions: WarImageViewerPermissions | null;
+  declare shareInfo: WarImageViewerShareInfo | null;
+  /** Fields of the metadata list, such as `format size camera location`; empty hides the list. */
+  declare metadataFields: string;
+  /** Hides camera, time and location before sharing. */
+  declare hidePrivate: boolean;
+  /** A tiled picture; replaces the single image. */
+  declare tiles: WarTileSource | null;
+  declare editor: boolean;
+  /** Ratio of the crop, such as `1` or `16/9`. */
+  declare cropRatio: string;
+  /** Straightening angle in degrees. */
+  declare straighten: number;
+  /** Local timings panel; off unless asked. */
+  declare diagnosticsPanel: boolean;
+  declare private metadata: [string, string][] | null;
+  declare private pixel: {
+    x: number;
+    y: number;
+    hex: string;
+    css: string;
+  } | null;
+  declare private edited: { url: string; width: number; height: number } | null;
+  declare private duplicateGroups: string[][] | null;
+  declare private tileWindow: { level: number; tiles: WarTile[] } | null;
+  private readonly tileCache = new TileCache<string>(64);
+  private metadataFor = '';
   /** Notes added by users, by image address. */
   declare notes: Record<string, WarImageViewerNote[]>;
   declare marks: Record<string, WarImageViewerMark>;
@@ -372,6 +455,23 @@ export class WarImageViewer extends WarKitElement {
     this.annotating = false;
     this.adjust = '';
     this.protect = false;
+    this.respectOrientation = true;
+    this.inspector = false;
+    this.pixelGrid = false;
+    this.permissions = null;
+    this.shareInfo = null;
+    this.metadataFields = '';
+    this.hidePrivate = false;
+    this.tiles = null;
+    this.editor = false;
+    this.cropRatio = '1';
+    this.straighten = 0;
+    this.diagnosticsPanel = false;
+    this.metadata = null;
+    this.pixel = null;
+    this.edited = null;
+    this.duplicateGroups = null;
+    this.tileWindow = null;
     this.notes = {};
     this.marks = {};
     this.broken = {};
@@ -389,6 +489,19 @@ export class WarImageViewer extends WarKitElement {
     if (saved) {
       this.index = saved.index;
       this.marks = saved.marks;
+    }
+    // Server markup: plain <img> children become the items, so the page shows
+    // pictures before scripts run and the viewer takes over without a mismatch.
+    if (!this.items.length) {
+      const pictures = [
+        ...this.querySelectorAll<HTMLImageElement>(':scope > img'),
+      ];
+      if (pictures.length)
+        this.items = pictures.map((img) => ({
+          src: img.getAttribute('src') ?? '',
+          alt: img.getAttribute('alt') ?? undefined,
+          caption: img.getAttribute('data-caption') ?? undefined,
+        }));
     }
     const win = this.ownerDocument.defaultView;
     const fromHash = () => {
@@ -587,7 +700,8 @@ export class WarImageViewer extends WarKitElement {
 
   private action(name: 'download' | 'print' | 'share'): boolean {
     const item = this.current;
-    if (!item || this.protect) return false;
+    if (!item || this.protect || this.permissions?.[name] === false)
+      return false;
     if (!this.send('action', { name, src: item.src }, true)) return false;
     return true;
   }
@@ -634,6 +748,318 @@ export class WarImageViewer extends WarKitElement {
     const doc = this.ownerDocument;
     if (doc.fullscreenElement) await doc.exitFullscreen();
     else await this.requestFullscreen?.().catch(() => {});
+  }
+
+  /** Reads what the file says about itself, locally. Camera, time and location come from EXIF. */
+  async readMetadata(src = this.current?.src): Promise<WarImageMetadata> {
+    if (!src) return {};
+    const meta: WarImageMetadata = {};
+    try {
+      const response = await fetch(src);
+      const buffer = await response.arrayBuffer();
+      meta.bytes = buffer.byteLength;
+      meta.format =
+        sniffFormat(new Uint8Array(buffer)) ??
+        response.headers.get('content-type') ??
+        undefined;
+      Object.assign(meta, readExif(buffer));
+    } catch {
+      // Some sources cannot be read as data; the picture itself still gives its size.
+    }
+    const size = await this.measure(src);
+    if (size) {
+      meta.width = size.width;
+      meta.height = size.height;
+    }
+    return meta;
+  }
+
+  private measure(
+    src: string,
+  ): Promise<{ width: number; height: number } | null> {
+    const Img = this.ownerDocument.defaultView?.Image;
+    if (!Img) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const image = new Img();
+      image.onload = () =>
+        resolve({ width: image.naturalWidth, height: image.naturalHeight });
+      image.onerror = () => resolve(null);
+      image.src = src;
+    });
+  }
+
+  private async loadMetadata(): Promise<void> {
+    const src = this.current?.src;
+    if (!src || !this.metadataFields) return;
+    this.metadataFor = src;
+    const meta = await this.readMetadata(src);
+    if (this.metadataFor !== src) return;
+    this.metadata = pickMetadata(
+      meta,
+      this.metadataFields.split(/[\s,]+/).filter(Boolean),
+      this.hidePrivate,
+    );
+  }
+
+  private async pixels(
+    src: string,
+    size = 8,
+  ): Promise<Uint8ClampedArray | null> {
+    const doc = this.ownerDocument;
+    const image = doc.createElement('img');
+    image.crossOrigin = 'anonymous';
+    const loaded = new Promise<boolean>((resolve) => {
+      image.onload = () => resolve(true);
+      image.onerror = () => resolve(false);
+    });
+    image.src = src;
+    if (!(await loaded)) return null;
+    const canvas = doc.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(image, 0, 0, size, size);
+    try {
+      return context.getImageData(0, 0, size, size).data;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Finds exact and near duplicates among the images, locally. `threshold` is
+   * the share of equal hash bits (0 to 1). Images are read in steps of `step`
+   * so the page stays responsive; `war-progress` reports each step.
+   */
+  async findDuplicates(
+    options: { threshold?: number; step?: number } = {},
+  ): Promise<string[][]> {
+    const { threshold = 0.95, step = 4 } = options;
+    const list = this.shown;
+    const hashes: string[] = [];
+    const known: number[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const data = await this.pixels(list[i]!.src);
+      if (data) {
+        hashes.push(averageHash(data));
+        known.push(i);
+      }
+      if ((i + 1) % step === 0 || i === list.length - 1) {
+        this.send('progress', { done: i + 1, total: list.length });
+        this.speak(
+          this.text('viewerProgress', { done: i + 1, total: list.length }),
+          'minimal',
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+    const groups = groupSimilar(hashes, threshold).map((g) =>
+      g.map((at) => list[known[at]!]!.src),
+    );
+    this.duplicateGroups = groups;
+    this.send('duplicates', { groups });
+    return groups;
+  }
+
+  /** A presentation-ready page of the shown images and their captions, built locally. */
+  exportSlides(layout: WarSlideLayout = 'one-per-page'): string {
+    const html = slidesHtml(
+      this.shown.map((item) => ({
+        ...item,
+        src: new URL(item.src, this.ownerDocument.baseURI).href,
+      })),
+      layout,
+      this.label || 'Slides',
+    );
+    this.send('export', { layout, count: this.shown.length });
+    return html;
+  }
+
+  /**
+   * Straightens and crops the shown image into a new picture. The original
+   * is not touched; the result is a PNG made in the browser.
+   */
+  async editImage(
+    options: { ratio?: string | number; angle?: number } = {},
+  ): Promise<{
+    blob: Blob;
+    url: string;
+    width: number;
+    height: number;
+  } | null> {
+    const src = this.current?.src;
+    if (!src || this.permissions?.edit === false) return null;
+    const doc = this.ownerDocument;
+    const image = doc.createElement('img');
+    image.crossOrigin = 'anonymous';
+    const loaded = new Promise<boolean>((resolve) => {
+      image.onload = () => resolve(true);
+      image.onerror = () => resolve(false);
+    });
+    image.src = src;
+    if (!(await loaded)) return null;
+    const angle = ((options.angle ?? this.straighten) * Math.PI) / 180;
+    const crop = cropRect(
+      image.naturalWidth,
+      image.naturalHeight,
+      options.ratio ?? this.cropRatio,
+    );
+    const canvas = doc.createElement('canvas');
+    canvas.width = crop.width;
+    canvas.height = crop.height;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.translate(crop.width / 2, crop.height / 2);
+    context.rotate(angle);
+    context.drawImage(
+      image,
+      -(crop.x + crop.width / 2),
+      -(crop.y + crop.height / 2),
+    );
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/png'),
+    );
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    if (this.edited) URL.revokeObjectURL(this.edited.url);
+    this.edited = { url, width: crop.width, height: crop.height };
+    this.send('edit', { src, width: crop.width, height: crop.height, url });
+    return { blob, url, width: crop.width, height: crop.height };
+  }
+
+  /** Colour of the pixel at image coordinates, or null when the browser blocks reading it. */
+  readPixel(
+    x: number,
+    y: number,
+  ): { x: number; y: number; hex: string; css: string } | null {
+    const image =
+      this.renderRoot.querySelector<HTMLImageElement>('.picture > img');
+    if (!image?.naturalWidth) return null;
+    const canvas = this.ownerDocument.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return null;
+    try {
+      context.drawImage(image, Math.floor(x), Math.floor(y), 1, 1, 0, 0, 1, 1);
+      return {
+        x: Math.floor(x),
+        y: Math.floor(y),
+        ...pixelText(context.getImageData(0, 0, 1, 1).data),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private inspect(event: PointerEvent): void {
+    if (!this.inspector) return;
+    const image =
+      this.renderRoot.querySelector<HTMLImageElement>('.picture > img');
+    if (!image?.naturalWidth) return;
+    const box = image.getBoundingClientRect();
+    const scale = Math.min(
+      box.width / image.naturalWidth,
+      box.height / image.naturalHeight,
+    );
+    const shownW = image.naturalWidth * scale;
+    const shownH = image.naturalHeight * scale;
+    const x = (event.clientX - box.left - (box.width - shownW) / 2) / scale;
+    const y = (event.clientY - box.top - (box.height - shownH) / 2) / scale;
+    if (x < 0 || y < 0 || x >= image.naturalWidth || y >= image.naturalHeight) {
+      this.pixel = null;
+      return;
+    }
+    this.pixel = this.readPixel(x, y) ?? {
+      x: Math.floor(x),
+      y: Math.floor(y),
+      hex: '',
+      css: '',
+    };
+  }
+
+  /** Tiles and level that cover what is on screen now. */
+  private updateTiles(): void {
+    const source = this.tiles;
+    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
+    if (!source || !stage) return;
+    const w = stage.clientWidth || this.hostWidth || 600;
+    const h = stage.clientHeight || 288;
+    const aspect = source.width / source.height;
+    const shownW = Math.min(w, h * aspect);
+    const shownH = shownW / aspect;
+    const z = this.zoom;
+    const win = {
+      x0: Math.max(0, 0.5 + (-w / 2 - this.view.x) / (z * shownW)),
+      x1: Math.min(1, 0.5 + (w / 2 - this.view.x) / (z * shownW)),
+      y0: Math.max(0, 0.5 + (-h / 2 - this.view.y) / (z * shownH)),
+      y1: Math.min(1, 0.5 + (h / 2 - this.view.y) / (z * shownH)),
+    };
+    const level = levelFor(source, shownW, z);
+    const last = tileLevels(source) - 1;
+    const wanted = [
+      ...visibleTiles(source, last, { x0: 0, y0: 0, x1: 1, y1: 1 }),
+      ...(level < last ? visibleTiles(source, level, win) : []),
+    ];
+    // Memory stays bounded: the cache keeps the most recent tile addresses only.
+    for (const tile of wanted) this.tileCache.set(tile.url, tile.url);
+    const next = { level, tiles: wanted.slice(0, 96) };
+    const same =
+      this.tileWindow?.level === level &&
+      this.tileWindow.tiles.map((t) => t.url).join() ===
+        next.tiles.map((t) => t.url).join();
+    if (same) return;
+    const changedLevel = this.tileWindow?.level !== level;
+    this.tileWindow = next;
+    if (changedLevel)
+      this.speak(
+        this.text('viewerTileLevel', {
+          zoom: z.toFixed(1),
+          level: last - level + 1,
+        }),
+        'minimal',
+      );
+  }
+
+  /** Named combinations for screenshot and accessibility checks. */
+  static readonly referenceStates: Record<string, Record<string, unknown>> = {
+    default: {},
+    zoomed: { zoom: 2 },
+    thumbnails: { thumbnails: true },
+    grid: { grid: true },
+    info: { info: true },
+    editable: { editable: true },
+    protected: { protect: true },
+    'view only': {
+      permissions: { download: false, print: false, share: false },
+    },
+    inspector: { inspector: true, zoom: 4 },
+    rtl: { dir: 'rtl' },
+  };
+
+  /** Local timings and warnings. Nothing is sent anywhere. */
+  diagnostics(): {
+    renders: number;
+    lastRenderMs: number;
+    withinBudget: boolean;
+    images: number;
+    broken: number;
+    warnings: string[];
+  } {
+    const warnings: string[] = [];
+    const broken = Object.keys(this.broken).filter(
+      (k) => this.broken[k],
+    ).length;
+    if (broken) warnings.push(`${broken} image(s) failed to load`);
+    if (!this.getDiagnostics().withinBudget)
+      warnings.push('The last render was over budget');
+    return {
+      ...this.getDiagnostics(),
+      images: this.items.length,
+      broken,
+      warnings,
+    };
   }
 
   getState() {
@@ -745,6 +1171,14 @@ export class WarImageViewer extends WarKitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (
+      changed.has('index') ||
+      changed.has('items') ||
+      changed.has('metadataFields') ||
+      changed.has('hidePrivate')
+    )
+      void this.loadMetadata();
+    if (this.tiles) this.updateTiles();
     if (changed.has('playing') || changed.has('index')) {
       if (this.playing)
         this.later(
@@ -785,11 +1219,16 @@ export class WarImageViewer extends WarKitElement {
     };
     const action = actions[name];
     if (!action) return html`<slot name=${`tool-${name}`}></slot>`;
-    const off = this.protect && ['download', 'print', 'share'].includes(name);
+    const permission =
+      this.permissions?.[name as 'download' | 'print' | 'share'];
+    const off =
+      (this.protect || permission === false) &&
+      ['download', 'print', 'share'].includes(name);
     return html`<button
       type="button"
       data-tool=${name}
       ?disabled=${off}
+      aria-describedby=${off ? 'permission-note' : nothing}
       @click=${() => void action[1]()}
     >
       ${this.text(action[0])}
@@ -862,7 +1301,10 @@ export class WarImageViewer extends WarKitElement {
       }}
       @dblclick=${() => (this.zoom > 1 ? this.reset() : this.setView({ zoom: 2 }))}
       @pointerdown=${(e: PointerEvent) => this.down(e)}
-      @pointermove=${(e: PointerEvent) => this.drag(e)}
+      @pointermove=${(e: PointerEvent) => {
+        this.drag(e);
+        this.inspect(e);
+      }}
       @pointerup=${(e: PointerEvent) => this.pointers.delete(e.pointerId)}
       @pointercancel=${(e: PointerEvent) => this.pointers.delete(e.pointerId)}
       @contextmenu=${(event: MouseEvent) => {
@@ -888,30 +1330,52 @@ export class WarImageViewer extends WarKitElement {
         })}
       >
         ${
-          src
-            ? html`<img
-                part="image"
-                src=${src}
-                srcset=${item.srcset ?? nothing}
-                sizes=${item.srcset ? '(min-width: 40rem) 40rem, 100vw' : nothing}
-                alt=${item.alt ?? ''}
-                draggable="false"
-                style=${styleMap({
-                  objectFit: this.fit,
-                  imageRendering: this.rendering,
-                  filter: this.adjust || undefined,
-                })}
-                @load=${() => (this.ready = true)}
-                @error=${() => {
-                  this.broken = { ...this.broken, [item.src]: true };
-                  this.send('error', { message: item.src });
-                }}
-              />`
-            : html`<p role="alert" part="broken">
-                <slot name="broken">${this.text('viewerBroken')}</slot>
-              </p>`
+          this.tiles
+            ? this.renderTiles(this.tiles)
+            : src
+              ? html`<img
+                  part="image"
+                  src=${src}
+                  srcset=${item.srcset ?? nothing}
+                  sizes=${item.srcset ? '(min-width: 40rem) 40rem, 100vw' : nothing}
+                  alt=${item.alt ?? ''}
+                  draggable="false"
+                  style=${styleMap({
+                    objectFit: this.fit,
+                    imageRendering: this.rendering,
+                    imageOrientation: this.respectOrientation
+                      ? 'from-image'
+                      : 'none',
+                    filter: this.adjust || undefined,
+                  })}
+                  @load=${() => (this.ready = true)}
+                  @error=${() => {
+                    this.broken = { ...this.broken, [item.src]: true };
+                    this.send('error', { message: item.src });
+                  }}
+                />`
+              : html`<p role="alert" part="broken">
+                  <slot name="broken">${this.text('viewerBroken')}</slot>
+                </p>`
         }
         ${this.renderNotes(item)}
+        ${
+          this.pixelGrid && this.zoom >= 4
+            ? html`<div
+                class="pixel-grid"
+                part="pixel-grid-lines"
+                aria-hidden="true"
+                style=${styleMap({
+                  position: 'absolute',
+                  inset: '0',
+                  pointerEvents: 'none',
+                  backgroundImage:
+                    `linear-gradient(to right, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px), linear-gradient(to bottom, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px)`,
+                  backgroundSize: `${this.zoom}px ${this.zoom}px`,
+                })}
+              ></div>`
+            : nothing
+        }
       </div>
       ${
         !this.ready && src
@@ -1002,6 +1466,182 @@ export class WarImageViewer extends WarKitElement {
     </div>`;
   }
 
+  private renderTiles(source: WarTileSource) {
+    const w = this.tileWindow;
+    return html`<div
+      class="tiles"
+      part="tiles"
+      role="img"
+      aria-label=${this.current?.alt ?? this.label ?? ''}
+      style=${styleMap({
+        aspectRatio: `${source.width} / ${source.height}`,
+        position: 'relative',
+        inlineSize: '100%',
+        maxBlockSize: '100%',
+        margin: 'auto',
+      })}
+    >
+      ${(w?.tiles ?? []).map(
+        (tile) =>
+          html`<img
+            data-level=${tile.level}
+            alt=""
+            draggable="false"
+            src=${tile.url}
+            style=${styleMap({
+              position: 'absolute',
+              left: `${tile.left * 100}%`,
+              top: `${tile.top * 100}%`,
+              width: `${tile.w * 100}%`,
+              height: `${tile.h * 100}%`,
+              imageRendering: this.rendering,
+            })}
+          />`,
+      )}
+    </div>`;
+  }
+
+  private renderPanels(item: WarImageViewerItem) {
+    const allowed = this.permissions;
+    const expired =
+      this.shareInfo?.expires && new Date(this.shareInfo.expires) < new Date();
+    const off = allowed
+      ? (['download', 'print', 'share', 'edit'] as const).filter(
+          (k) => allowed[k] === false,
+        )
+      : [];
+    return html`
+      ${
+        allowed || this.shareInfo
+          ? html`<p part="permissions" id="permission-note" role="status">
+              ${off.length ? `View only: ${off.join(', ')} off.` : 'Full access.'}
+              ${this.shareInfo?.url ? html`<a href=${this.shareInfo.url}>${this.shareInfo.url}</a>` : nothing}
+              ${this.shareInfo?.expires ? (expired ? ' Link expired.' : ` Link expires ${this.shareInfo.expires}.`) : nothing}
+            </p>`
+          : nothing
+      }
+      ${
+        this.inspector
+          ? html`<div part="inspector" role="status" aria-live="polite">
+              ${
+                this.pixel
+                  ? html`<span>x ${this.pixel.x}, y ${this.pixel.y}</span> ${
+                        this.pixel.hex
+                          ? html`<span
+                                class="swatch"
+                                style=${styleMap({ background: this.pixel.css, display: 'inline-block', inlineSize: '1em', blockSize: '1em', border: '1px solid currentColor' })}
+                              ></span>
+                              <code>${this.pixel.hex}</code>
+                              <code>${this.pixel.css}</code>
+                              <button
+                                type="button"
+                                @click=${() =>
+                                  void this.ownerDocument.defaultView?.navigator.clipboard
+                                    ?.writeText(this.pixel!.hex)
+                                    .catch(() => {})}
+                              >
+                                Copy
+                              </button>`
+                          : html`<span
+                              >colour unavailable for this source</span
+                            >`
+                      }`
+                  : html`<span>Move the pointer over the image.</span>`
+              }
+            </div>`
+          : nothing
+      }
+      ${
+        this.metadataFields && this.metadata
+          ? html`<dl part="metadata" aria-label="Metadata">
+              ${
+                this.metadata.length
+                  ? this.metadata.map(
+                      ([k, v]) =>
+                        html`<dt>${k}</dt>
+                          <dd>${v}</dd>`,
+                    )
+                  : html`<dd>No metadata</dd>`
+              }
+            </dl>`
+          : nothing
+      }
+      ${
+        this.editor && allowed?.edit !== false
+          ? html`<form
+              part="editor"
+              aria-label="Edit image"
+              @submit=${(e: Event) => {
+                e.preventDefault();
+                void this.editImage();
+              }}
+            >
+              <label
+                >Ratio
+                <select
+                  @change=${(e: Event) =>
+                    (this.cropRatio = (e.target as HTMLSelectElement).value)}
+                >
+                  ${['1', '4/3', '16/9', '3/4'].map(
+                    (r) =>
+                      html`<option value=${r} ?selected=${r === this.cropRatio}>
+                        ${r}
+                      </option>`,
+                  )}
+                </select></label
+              >
+              <label
+                >Straighten
+                <input
+                  type="range"
+                  min="-15"
+                  max="15"
+                  step="0.5"
+                  .value=${String(this.straighten)}
+                  @input=${(e: Event) =>
+                    (this.straighten = Number(
+                      (e.target as HTMLInputElement).value,
+                    ))}
+                />
+              </label>
+              <button type="submit">Save as new image</button>
+              ${
+                this.edited
+                  ? html`<img
+                      part="edited"
+                      src=${this.edited.url}
+                      alt="Edited ${item.alt ?? ''} ${this.edited.width} by ${this.edited.height}"
+                    />`
+                  : nothing
+              }
+            </form>`
+          : nothing
+      }
+      ${
+        this.duplicateGroups
+          ? html`<ul part="duplicates" aria-label="Similar images">
+              ${
+                this.duplicateGroups.length
+                  ? this.duplicateGroups.map(
+                      (g) =>
+                        html`<li>${g.length} similar: ${g.join(', ')}</li>`,
+                    )
+                  : html`<li>No duplicates found</li>`
+              }
+            </ul>`
+          : nothing
+      }
+      ${
+        this.diagnosticsPanel
+          ? html`<details part="diagnostics">
+              <summary>Diagnostics (local only)</summary>
+              <pre>${JSON.stringify(this.diagnostics(), null, 1)}</pre>
+            </details>`
+          : nothing
+      }
+    `;
+  }
+
   private thumb(item: WarImageViewerItem, i: number) {
     return html`<button
       type="button"
@@ -1070,7 +1710,7 @@ export class WarImageViewer extends WarKitElement {
       <div hidden>
         ${ahead.map((entry) => html`<img data-preload src=${entry.src} alt="" />`)}
       </div>
-      ${this.renderExtras()}
+      ${this.renderPanels(item)} ${this.renderExtras()}
     `);
   }
 }
