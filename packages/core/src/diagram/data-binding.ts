@@ -15,6 +15,11 @@ export interface BoundEdge {
 export type FieldSpec<T> = string | ((item: T) => unknown);
 
 /** F09 a mapped field is a property name or a getter. */
+const str = (v: unknown): string =>
+  typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+    ? String(v)
+    : '';
+
 export function diagramResolveField<T extends object>(
   item: T,
   spec: FieldSpec<T> | undefined,
@@ -29,21 +34,17 @@ export function diagramFromParentKeys<T extends object>(
   m: { key: FieldSpec<T>; parent: FieldSpec<T>; text?: FieldSpec<T> },
 ) {
   const nodes: BoundNode[] = items.map((it) => ({
-    id: String(diagramResolveField(it, m.key)),
-    text: String(diagramResolveField(it, m.text, 'text') ?? ''),
+    id: str(diagramResolveField(it, m.key)),
+    text: str(diagramResolveField(it, m.text, 'text')),
     parentId: null,
     source: it,
   }));
   const ids = new Set(nodes.map((n) => n.id));
   const edges: BoundEdge[] = [];
   items.forEach((it, i) => {
-    const p = diagramResolveField(it, m.parent);
-    if (p !== null && p !== undefined && p !== '' && ids.has(String(p)))
-      edges.push({
-        id: `${String(p)}->${nodes[i]!.id}`,
-        from: String(p),
-        to: nodes[i]!.id,
-      });
+    const p = str(diagramResolveField(it, m.parent));
+    if (p && ids.has(p))
+      edges.push({ id: `${p}->${nodes[i]!.id}`, from: p, to: nodes[i]!.id });
   });
   return { nodes, edges };
 }
@@ -56,10 +57,10 @@ export function diagramFromNested<T extends object>(
   const edges: BoundEdge[] = [];
   const walk = (list: readonly T[], parent: string | null) => {
     for (const it of list) {
-      const id = String(diagramResolveField(it, m.key));
+      const id = str(diagramResolveField(it, m.key));
       nodes.push({
         id,
-        text: String(diagramResolveField(it, m.text, 'text') ?? ''),
+        text: str(diagramResolveField(it, m.text, 'text')),
         parentId: null,
         source: it,
       });
@@ -452,7 +453,8 @@ export async function diagramSyncChanges(
     errors: Record<string, string> = {};
   for (const p of parts) {
     const r = await adapter.save(p);
-    (Object.assign(keys, r.keys), Object.assign(errors, r.errors));
+    Object.assign(keys, r.keys);
+    Object.assign(errors, r.errors);
   }
   return { keys, errors, calls: parts.length };
 }
