@@ -14,6 +14,8 @@ import type {
   WarImageComparerNote,
   WarImageComparerPair,
   WarImageComparerResult,
+  WarImageDiffSource,
+  WarTileSource,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -66,6 +68,22 @@ type NativeElement = HTMLElement & {
   index?: number;
   thumbnails?: boolean;
   review?: boolean;
+  respectOrientation?: boolean;
+  showMetadata?: boolean;
+  placeholder?: string;
+  beforePlaceholder?: string;
+  afterPlaceholder?: string;
+  beforeTiles?: WarTileSource | null;
+  afterTiles?: WarTileSource | null;
+  showHistogram?: boolean;
+  sampleColor?: boolean;
+  detect?: '' | 'structural';
+  beforeText?: string;
+  afterText?: string;
+  lightbox?: boolean;
+  open?: boolean;
+  diffSource?: WarImageDiffSource | null;
+  diagnosticsPanel?: boolean;
   notes?: WarImageComparerNote[];
   annotating?: boolean;
   result?: WarImageComparerResult | null;
@@ -186,6 +204,22 @@ export class WarImageComparer {
   readonly index = input<number>();
   readonly thumbnails = input<boolean>();
   readonly review = input<boolean>();
+  readonly respectOrientation = input<boolean>();
+  readonly showMetadata = input<boolean>();
+  readonly placeholder = input<string>();
+  readonly beforePlaceholder = input<string>();
+  readonly afterPlaceholder = input<string>();
+  readonly beforeTiles = input<WarTileSource | null>();
+  readonly afterTiles = input<WarTileSource | null>();
+  readonly showHistogram = input<boolean>();
+  readonly sampleColor = input<boolean>();
+  readonly detect = input<'' | 'structural'>();
+  readonly beforeText = input<string>();
+  readonly afterText = input<string>();
+  readonly lightbox = input<boolean>();
+  readonly open = input<boolean>();
+  readonly diffSource = input<WarImageDiffSource | null>();
+  readonly diagnosticsPanel = input<boolean>();
   readonly notes = input<WarImageComparerNote[]>();
   readonly annotating = input<boolean>();
   readonly result = input<WarImageComparerResult | null>();
@@ -350,6 +384,42 @@ export class WarImageComparer {
       if (thumbnails !== undefined) control.thumbnails = thumbnails;
       const review = this.review();
       if (review !== undefined) control.review = review;
+      const respectOrientation = this.respectOrientation();
+      if (respectOrientation !== undefined)
+        control.respectOrientation = respectOrientation;
+      const showMetadata = this.showMetadata();
+      if (showMetadata !== undefined) control.showMetadata = showMetadata;
+      const placeholder = this.placeholder();
+      if (placeholder !== undefined) control.placeholder = placeholder;
+      const beforePlaceholder = this.beforePlaceholder();
+      if (beforePlaceholder !== undefined)
+        control.beforePlaceholder = beforePlaceholder;
+      const afterPlaceholder = this.afterPlaceholder();
+      if (afterPlaceholder !== undefined)
+        control.afterPlaceholder = afterPlaceholder;
+      const beforeTiles = this.beforeTiles();
+      if (beforeTiles !== undefined) control.beforeTiles = beforeTiles;
+      const afterTiles = this.afterTiles();
+      if (afterTiles !== undefined) control.afterTiles = afterTiles;
+      const showHistogram = this.showHistogram();
+      if (showHistogram !== undefined) control.showHistogram = showHistogram;
+      const sampleColor = this.sampleColor();
+      if (sampleColor !== undefined) control.sampleColor = sampleColor;
+      const detect = this.detect();
+      if (detect !== undefined) control.detect = detect;
+      const beforeText = this.beforeText();
+      if (beforeText !== undefined) control.beforeText = beforeText;
+      const afterText = this.afterText();
+      if (afterText !== undefined) control.afterText = afterText;
+      const lightbox = this.lightbox();
+      if (lightbox !== undefined) control.lightbox = lightbox;
+      const open = this.open();
+      if (open !== undefined) control.open = open;
+      const diffSource = this.diffSource();
+      if (diffSource !== undefined) control.diffSource = diffSource;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
       const notes = this.notes();
       if (notes !== undefined) control.notes = notes;
       const annotating = this.annotating();

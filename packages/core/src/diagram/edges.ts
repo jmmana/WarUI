@@ -1,3 +1,4 @@
+import { resolveNodePorts } from './ports.js';
 import type {
   DiagramConnector,
   DiagramDecorator,
@@ -102,7 +103,7 @@ function portAttachment(
   node: DiagramNode,
   endpoint: DiagramEndpoint,
 ): Attachment | undefined {
-  const port = node.ports?.find((item) => item.id === endpoint.portId);
+  const port = resolveNodePorts(node).find((item) => item.id === endpoint.portId);
   if (!port) return undefined;
   const gaps: [DiagramSide, number][] = [
     ['top', port.y],

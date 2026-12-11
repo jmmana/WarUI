@@ -14,6 +14,8 @@ export interface SsrFixture {
 
 /** Lazy so that the hydration support can load before any Lit element. */
 export const ssrModules: Record<string, () => Promise<unknown>> = {
+  'grid-system': () =>
+    import('@warlockcode/warui/components/grid-system/war-grid-system'),
   'bottom-sheet': () =>
     import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet'),
   'alert-dialog': () =>
@@ -88,6 +90,30 @@ const carousel = (attributes: Record<string, string>): SsrFixture => ({
 });
 
 const base = {
+  'grid-system': {
+    tag: 'war-grid-system',
+    component: 'grid-system',
+    attributes: { label: 'Dashboard', columns: '3', lang: 'en' },
+    properties: {
+      items: [
+        { id: 'sales', text: 'Sales' },
+        { id: 'orders', text: 'Orders' },
+        { id: 'stock', text: 'Stock' },
+      ],
+    },
+  },
+  'grid-system-es': {
+    tag: 'war-grid-system',
+    component: 'grid-system',
+    attributes: { label: 'Panel', columns: '3', lang: 'es' },
+    properties: {
+      items: [
+        { id: 'sales', text: 'Ventas' },
+        { id: 'orders', text: 'Pedidos' },
+        { id: 'stock', text: 'Inventario' },
+      ],
+    },
+  },
   'bottom-sheet': sheet(false),
   'bottom-sheet-open': sheet(true),
   'alert-dialog': alert(false),

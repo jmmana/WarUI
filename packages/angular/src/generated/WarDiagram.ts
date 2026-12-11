@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type { DiagramTransformOptions } from '@warlockcode/warui';
 import type {
   DiagramAnimationConfig,
   DiagramConnector,
@@ -30,6 +31,7 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  transformOptions?: DiagramTransformOptions;
   selectionMode?: 'none' | 'single' | 'multiple';
   clearOnBackgroundClick?: boolean;
   selectionAnnouncement?: string;
@@ -185,6 +187,19 @@ type NativeElement = HTMLElement & {
       (war-read-only-change)="handleonReadOnlyChange($event)"
       (war-node-move)="handleonNodeMove($event)"
       (war-node-resize)="handleonNodeResize($event)"
+      (war-theme-change)="handleonThemeChange($event)"
+      (war-marquee-select)="handleonMarqueeSelect($event)"
+      (war-port-enter)="handleonPortEnter($event)"
+      (war-port-leave)="handleonPortLeave($event)"
+      (war-port-click)="handleonPortClick($event)"
+      (war-port-connect)="handleonPortConnect($event)"
+      (war-port-connect-rejected)="handleonPortConnectRejected($event)"
+      (war-port-add)="handleonPortAdd($event)"
+      (war-port-update)="handleonPortUpdate($event)"
+      (war-port-remove)="handleonPortRemove($event)"
+      (war-lasso-select)="handleonLassoSelect($event)"
+      (war-transform-resize)="handleonTransformResize($event)"
+      (war-transform-rotate)="handleonTransformRotate($event)"
       (war-shape-change)="handleonShapeChange($event)"
       (war-node-state-change)="handleonNodeStateChange($event)"
     >
@@ -195,6 +210,7 @@ export class WarDiagram {
   readonly model = input<DiagramModel>();
   readonly viewport = input<DiagramViewportState>();
   readonly selectedIds = input<string[]>();
+  readonly transformOptions = input<DiagramTransformOptions>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly clearOnBackgroundClick = input<boolean>();
   readonly selectionAnnouncement = input<string>();
@@ -391,6 +407,22 @@ export class WarDiagram {
       clamped: boolean;
     }>
   >();
+  readonly themeChange =
+    output<CustomEvent<{ theme: string; previous: string }>>();
+  readonly marqueeSelect = output<CustomEvent<{ ids: string[] }>>();
+  readonly portEnter = output<CustomEvent<Record<string, unknown>>>();
+  readonly portLeave = output<CustomEvent<Record<string, unknown>>>();
+  readonly portClick = output<CustomEvent<Record<string, unknown>>>();
+  readonly portConnect = output<CustomEvent<Record<string, unknown>>>();
+  readonly portConnectRejected = output<CustomEvent<Record<string, unknown>>>();
+  readonly portAdd = output<CustomEvent<Record<string, unknown>>>();
+  readonly portUpdate = output<CustomEvent<Record<string, unknown>>>();
+  readonly portRemove = output<CustomEvent<Record<string, unknown>>>();
+  readonly lassoSelect = output<CustomEvent<{ ids: string[] }>>();
+  readonly transformResize =
+    output<CustomEvent<{ ids: string[]; nodes: unknown[] }>>();
+  readonly transformRotate =
+    output<CustomEvent<{ ids: string[]; nodes: unknown[] }>>();
   readonly shapeChange =
     output<
       CustomEvent<{ id: string; previous: string | null; shape: string | null }>
@@ -410,6 +442,9 @@ export class WarDiagram {
       if (viewport !== undefined) control.viewport = viewport;
       const selectedIds = this.selectedIds();
       if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      const transformOptions = this.transformOptions();
+      if (transformOptions !== undefined)
+        control.transformOptions = transformOptions;
       const selectionMode = this.selectionMode();
       if (selectionMode !== undefined) control.selectionMode = selectionMode;
       const clearOnBackgroundClick = this.clearOnBackgroundClick();
@@ -800,6 +835,93 @@ export class WarDiagram {
     }>;
 
     this.nodeResize.emit(customEvent);
+  }
+
+  protected handleonThemeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      theme: string;
+      previous: string;
+    }>;
+
+    this.themeChange.emit(customEvent);
+  }
+
+  protected handleonMarqueeSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.marqueeSelect.emit(customEvent);
+  }
+
+  protected handleonPortEnter(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portEnter.emit(customEvent);
+  }
+
+  protected handleonPortLeave(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portLeave.emit(customEvent);
+  }
+
+  protected handleonPortClick(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portClick.emit(customEvent);
+  }
+
+  protected handleonPortConnect(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portConnect.emit(customEvent);
+  }
+
+  protected handleonPortConnectRejected(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portConnectRejected.emit(customEvent);
+  }
+
+  protected handleonPortAdd(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portAdd.emit(customEvent);
+  }
+
+  protected handleonPortUpdate(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portUpdate.emit(customEvent);
+  }
+
+  protected handleonPortRemove(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, unknown>>;
+
+    this.portRemove.emit(customEvent);
+  }
+
+  protected handleonLassoSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.lassoSelect.emit(customEvent);
+  }
+
+  protected handleonTransformResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      nodes: unknown[];
+    }>;
+
+    this.transformResize.emit(customEvent);
+  }
+
+  protected handleonTransformRotate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      nodes: unknown[];
+    }>;
+
+    this.transformRotate.emit(customEvent);
   }
 
   protected handleonShapeChange(event: Event): void {
