@@ -855,3 +855,95 @@ describe('option anatomy', () => {
     expect(el.value).toEqual(['Belgium', 'Canada']);
   });
 });
+
+describe('async source features', () => {
+  const settle = async (el: WarMultiSelect): Promise<void> => {
+    await new Promise((r) => setTimeout(r, 10));
+    await el.updateComplete;
+  };
+  it('transformResponse, params, total and lifecycle events', async () => {
+    const seen: string[] = [];
+    let params: unknown;
+    const el = await make((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.debugLog = true;
+      e.sourceParams = { country: 'de' };
+      e.transformResponse = (r) => ({
+        items: (r as { rows: string[] }).rows,
+        total: 1240,
+      });
+      e.dataSource = (ctx) => {
+        params = (ctx as unknown as { params: unknown }).params;
+        return Promise.resolve({ rows: ['x', 'y'] } as never);
+      };
+    });
+    el.addEventListener('war-request', (ev) =>
+      seen.push((ev as CustomEvent<{ phase: string }>).detail.phase),
+    );
+    el.setFilter('a');
+    await settle(el);
+    expect(params).toEqual({ country: 'de' });
+    expect(el.serverTotal).toBe(1240);
+    expect(el.totalText).toBe('Showing 2 of 1,240');
+    expect(seen).toEqual(['start', 'success']);
+    expect(el.requestLog.entries.map((e) => e.phase)).toEqual([
+      'start',
+      'success',
+    ]);
+  });
+  it('changing sourceParams rebuilds the source', async () => {
+    let calls = 0;
+    const el = await make((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = () => {
+        calls++;
+        return Promise.resolve([]);
+      };
+    });
+    el.setFilter('a');
+    await settle(el);
+    const before = calls;
+    el.sourceParams = { k: 1 };
+    await el.updateComplete;
+    el.setFilter('a');
+    await settle(el);
+    expect(calls).toBeGreaterThan(before);
+  });
+  it('offline pauses requests and online retries', async () => {
+    let calls = 0;
+    const el = await make((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.dataSource = () => {
+        calls++;
+        return Promise.resolve([]);
+      };
+    });
+    globalThis.dispatchEvent(new Event('offline'));
+    await el.updateComplete;
+    el.setFilter('a');
+    await settle(el);
+    expect(calls).toBe(0);
+    globalThis.dispatchEvent(new Event('online'));
+    await settle(el);
+    expect(calls).toBeGreaterThan(0);
+  });
+  it('fetchOn open loads when the panel opens', async () => {
+    let calls = 0;
+    const el = await make((e) => {
+      e.options = [];
+      e.debounce = 0;
+      e.fetchOn = 'open';
+      e.dataSource = () => {
+        calls++;
+        return Promise.resolve(['q']);
+      };
+    });
+    expect(calls).toBe(0);
+    el.show();
+    await settle(el);
+    expect(calls).toBe(1);
+  });
+});

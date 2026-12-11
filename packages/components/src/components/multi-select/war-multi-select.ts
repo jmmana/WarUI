@@ -10,6 +10,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import {
   ActiveTracker,
   AsyncSource,
+  type DataSourceFn,
   BulkSelection,
   GroupModel,
   VirtualAxis,
@@ -22,6 +23,13 @@ import {
   type OptionItem,
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
+import {
+  MultiSelectRequestLog,
+  multiSelectMapResponse,
+  multiSelectThrottledAnnouncer,
+  multiSelectTotalText,
+  type MultiSelectRequestPhase,
+} from './ms-async.js';
 import {
   multiSelectInitials,
   multiSelectSelectedFirst,
@@ -225,6 +233,13 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    transformResponse: { attribute: false },
+    sourceParams: { attribute: false },
+    fetchOn: { attribute: 'fetch-on' },
+    debugLog: { type: Boolean, attribute: 'debug-log' },
+    offlineText: { attribute: 'offline-text' },
+    totalTemplate: { attribute: 'total-template' },
+    offline: { state: true },
     indicator: { reflect: true },
     optionIcon: { attribute: false },
     optionAvatar: { attribute: false },
@@ -891,6 +906,28 @@ export class WarMultiSelect extends WarElement {
   declare optionClass: ((item: unknown) => string | undefined) | undefined;
   declare failedAvatars: ReadonlySet<string>;
   private openSnapshot: ReadonlySet<unknown> | undefined;
+  /** Maps any server response to an array or {items,total}. */
+  declare transformResponse: ((response: unknown) => unknown) | undefined;
+  /** Extra parameters passed to the data source; changing them resets cache and paging. */
+  declare sourceParams: Readonly<Record<string, unknown>>;
+  /** When the first request runs: mount, focus, open or type (default). */
+  declare fetchOn: 'mount' | 'focus' | 'open' | 'type';
+  /** Keep a bounded local request log (requestLog.entries). */
+  declare debugLog: boolean;
+  declare offlineText: string;
+  declare totalTemplate: string;
+  declare offline: boolean;
+  /** Server total from the last response, if reported. */
+  serverTotal: number | undefined;
+  readonly requestLog = new MultiSelectRequestLog();
+  private readonly announce = multiSelectThrottledAnnouncer(800);
+  private readonly onOnline = (): void => {
+    this.offline = false;
+    this.source?.retry();
+  };
+  private readonly onOffline = (): void => {
+    this.offline = true;
+  };
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -1000,6 +1037,13 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.transformResponse = undefined;
+    this.sourceParams = {};
+    this.fetchOn = 'type';
+    this.debugLog = false;
+    this.offlineText = 'You are offline';
+    this.totalTemplate = 'Showing {shown} of {total}';
+    this.offline = false;
     this.indicator = 'none';
     this.optionIcon = undefined;
     this.optionAvatar = undefined;
@@ -1422,6 +1466,21 @@ export class WarMultiSelect extends WarElement {
     </div>`;
   }
 
+  /** 'Showing N of M' from the server total. */
+  get totalText(): string {
+    return multiSelectTotalText(
+      this.results.length,
+      this.serverTotal,
+      this.totalTemplate,
+      this.locale || undefined,
+    );
+  }
+
+  /** Query-based 'select all matching' that does not load every item (F22). */
+  selectAllMatching(): { query: string; total: number | undefined } {
+    return { query: this.query, total: this.serverTotal };
+  }
+
   /** Commits a deferred draft and closes the panel. */
   apply(): void {
     this.draftBase = undefined;
@@ -1675,11 +1734,15 @@ export class WarMultiSelect extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    globalThis.addEventListener?.('online', this.onOnline);
+    globalThis.addEventListener?.('offline', this.onOffline);
     if (this.dataSource && !this.source) this.setupSource();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    globalThis.removeEventListener?.('online', this.onOnline);
+    globalThis.removeEventListener?.('offline', this.onOffline);
     this.sourceOff?.();
     this.sourceOff = undefined;
     this.teardownSource();
@@ -1688,12 +1751,44 @@ export class WarMultiSelect extends WarElement {
   private setupSource(): void {
     this.teardownSource();
     if (!this.dataSource) return;
+    const user = this.dataSource;
+    const note = (phase: MultiSelectRequestPhase, query: string): void => {
+      this.emit('request', { phase, query });
+      if (this.debugLog) this.requestLog.add({ phase, query, at: Date.now() });
+    };
+    const wrapped: DataSourceFn<unknown> = (ctx) => {
+      const query = (ctx as { query?: string }).query ?? '';
+      if (this.offline) return Promise.reject(new Error('offline'));
+      note('start', query);
+      const aborted = (): boolean =>
+        (ctx as { signal?: AbortSignal }).signal?.aborted === true;
+      return Promise.resolve(
+        user({ ...ctx, params: this.sourceParams }),
+      ).then(
+        (res) => {
+          if (aborted()) {
+            note('abort', query);
+            return [];
+          }
+          const mapped = multiSelectMapResponse(res, this.transformResponse);
+          this.serverTotal = mapped.total;
+          note('success', query);
+          return mapped.items;
+        },
+        (error: unknown) => {
+          note(aborted() ? 'abort' : 'error', query);
+          throw error;
+        },
+      );
+    };
     const source = new AsyncSource<unknown>({
-      dataSource: this.dataSource,
+      dataSource: wrapped,
       debounceMs: this.debounce,
+      fetchOnFocus: this.fetchOn === 'focus',
     });
     this.source = source;
     this.unsubscribeSource = source.subscribe(() => this.requestUpdate());
+    if (this.fetchOn === 'mount') source.input('');
   }
 
   private teardownSource(): void {
@@ -1743,6 +1838,8 @@ export class WarMultiSelect extends WarElement {
       changed.has('optionSort') ||
       changed.has('selectedFirst') ||
       changed.has('normalizeOption');
+    if (changed.has('sourceParams') && this.source && this.dataSource)
+      this.setupSource();
     if (changed.has('optionsSource')) {
       this.sourceOff?.();
       this.sourceOff = this.optionsSource
@@ -1823,13 +1920,28 @@ export class WarMultiSelect extends WarElement {
     }
     this.results = this.computeResults();
     this.tracker.update(this.results);
-    this.announcement = this.bulkMessage
+    const message = this.bulkMessage
       ? this.bulkMessage
-      : this.open
-        ? this.results.length === 0
-          ? this.noResultsText
-          : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
-        : '';
+      : this.offline
+        ? this.offlineText
+        : this.source?.state === 'loading'
+          ? this.loadingText
+          : this.source?.state === 'error'
+            ? this.errorText
+            : this.open
+              ? this.results.length === 0
+                ? this.noResultsText
+                : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+              : '';
+    this.announcement =
+      message === ''
+        ? ''
+        : (this.announce(
+            message,
+            this.source?.state === 'error' ||
+              this.offline ||
+              !!this.bulkMessage,
+          ) ?? this.announcement);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -1981,6 +2093,7 @@ export class WarMultiSelect extends WarElement {
     }
     this.open = open;
     if (open) this.ensureLoaded('open');
+    if (open && this.fetchOn === 'open') this.source?.input(this.query);
     if (!open) {
       this.tracker.setActiveIndex(-1);
       if (this.filterResetOn.includes('close')) this.query = '';
@@ -2860,6 +2973,12 @@ export class WarMultiSelect extends WarElement {
           }
           ${this.renderCreateRow('last')}
         </div>
+        ${this.offline ? html`<div part="offline" role="status">${this.offlineText}</div>` : nothing}
+        ${
+          this.serverTotal !== undefined
+            ? html`<div part="total">${this.totalText}</div>`
+            : nothing
+        }
         <slot name="footer" part="panel-footer"></slot>
         ${
           this.applyMode === 'deferred' && this.open

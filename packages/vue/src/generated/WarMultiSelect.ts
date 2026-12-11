@@ -129,6 +129,14 @@ type NativeElement = HTMLElement & {
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
+  transformResponse?: ((response: unknown) => unknown) | undefined;
+  sourceParams?: Readonly<Record<string, unknown>>;
+  fetchOn?: 'mount' | 'focus' | 'open' | 'type';
+  debugLog?: boolean;
+  offlineText?: string;
+  totalTemplate?: string;
+  offline?: boolean;
+  serverTotal?: number | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -400,6 +408,22 @@ export const WarMultiSelect = defineComponent({
       >,
     },
     failedAvatars: { type: null as unknown as PropType<ReadonlySet<string>> },
+    transformResponse: {
+      type: null as unknown as PropType<
+        ((response: unknown) => unknown) | undefined
+      >,
+    },
+    sourceParams: {
+      type: null as unknown as PropType<Readonly<Record<string, unknown>>>,
+    },
+    fetchOn: {
+      type: null as unknown as PropType<'mount' | 'focus' | 'open' | 'type'>,
+    },
+    debugLog: { type: Boolean, default: undefined },
+    offlineText: String,
+    totalTemplate: String,
+    offline: { type: Boolean, default: undefined },
+    serverTotal: { type: null as unknown as PropType<number | undefined> },
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -690,6 +714,19 @@ export const WarMultiSelect = defineComponent({
           node.optionClass = props.optionClass;
         if (props.failedAvatars !== undefined)
           node.failedAvatars = props.failedAvatars;
+        if (props.transformResponse !== undefined)
+          node.transformResponse = props.transformResponse;
+        if (props.sourceParams !== undefined)
+          node.sourceParams = props.sourceParams;
+        if (props.fetchOn !== undefined) node.fetchOn = props.fetchOn;
+        if (props.debugLog !== undefined) node.debugLog = props.debugLog;
+        if (props.offlineText !== undefined)
+          node.offlineText = props.offlineText;
+        if (props.totalTemplate !== undefined)
+          node.totalTemplate = props.totalTemplate;
+        if (props.offline !== undefined) node.offline = props.offline;
+        if (props.serverTotal !== undefined)
+          node.serverTotal = props.serverTotal;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

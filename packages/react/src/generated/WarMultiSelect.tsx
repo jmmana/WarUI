@@ -131,6 +131,14 @@ type NativeElement = HTMLElement & {
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
+  transformResponse?: ((response: unknown) => unknown) | undefined;
+  sourceParams?: Readonly<Record<string, unknown>>;
+  fetchOn?: 'mount' | 'focus' | 'open' | 'type';
+  debugLog?: boolean;
+  offlineText?: string;
+  totalTemplate?: string;
+  offline?: boolean;
+  serverTotal?: number | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -275,6 +283,14 @@ export interface WarMultiSelectProps extends Omit<
   | 'optionTemplate'
   | 'optionClass'
   | 'failedAvatars'
+  | 'transformResponse'
+  | 'sourceParams'
+  | 'fetchOn'
+  | 'debugLog'
+  | 'offlineText'
+  | 'totalTemplate'
+  | 'offline'
+  | 'serverTotal'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -426,6 +442,14 @@ export interface WarMultiSelectProps extends Omit<
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
+  transformResponse?: ((response: unknown) => unknown) | undefined;
+  sourceParams?: Readonly<Record<string, unknown>>;
+  fetchOn?: 'mount' | 'focus' | 'open' | 'type';
+  debugLog?: boolean;
+  offlineText?: string;
+  totalTemplate?: string;
+  offline?: boolean;
+  serverTotal?: number | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -591,6 +615,14 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       optionTemplate,
       optionClass,
       failedAvatars,
+      transformResponse,
+      sourceParams,
+      fetchOn,
+      debugLog,
+      offlineText,
+      totalTemplate,
+      offline,
+      serverTotal,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -758,6 +790,15 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (optionTemplate !== undefined) node.optionTemplate = optionTemplate;
       if (optionClass !== undefined) node.optionClass = optionClass;
       if (failedAvatars !== undefined) node.failedAvatars = failedAvatars;
+      if (transformResponse !== undefined)
+        node.transformResponse = transformResponse;
+      if (sourceParams !== undefined) node.sourceParams = sourceParams;
+      if (fetchOn !== undefined) node.fetchOn = fetchOn;
+      if (debugLog !== undefined) node.debugLog = debugLog;
+      if (offlineText !== undefined) node.offlineText = offlineText;
+      if (totalTemplate !== undefined) node.totalTemplate = totalTemplate;
+      if (offline !== undefined) node.offline = offline;
+      if (serverTotal !== undefined) node.serverTotal = serverTotal;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

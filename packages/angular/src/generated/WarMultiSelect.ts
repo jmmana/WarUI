@@ -134,6 +134,14 @@ type NativeElement = HTMLElement & {
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
+  transformResponse?: ((response: unknown) => unknown) | undefined;
+  sourceParams?: Readonly<Record<string, unknown>>;
+  fetchOn?: 'mount' | 'focus' | 'open' | 'type';
+  debugLog?: boolean;
+  offlineText?: string;
+  totalTemplate?: string;
+  offline?: boolean;
+  serverTotal?: number | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -336,6 +344,16 @@ export class WarMultiSelect implements ControlValueAccessor {
     ((item: unknown) => string | undefined) | undefined
   >();
   readonly failedAvatars = input<ReadonlySet<string>>();
+  readonly transformResponse = input<
+    ((response: unknown) => unknown) | undefined
+  >();
+  readonly sourceParams = input<Readonly<Record<string, unknown>>>();
+  readonly fetchOn = input<'mount' | 'focus' | 'open' | 'type'>();
+  readonly debugLog = input<boolean>();
+  readonly offlineText = input<string>();
+  readonly totalTemplate = input<string>();
+  readonly offline = input<boolean>();
+  readonly serverTotal = input<number | undefined>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -648,6 +666,23 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (optionClass !== undefined) control.optionClass = optionClass;
       const failedAvatars = this.failedAvatars();
       if (failedAvatars !== undefined) control.failedAvatars = failedAvatars;
+      const transformResponse = this.transformResponse();
+      if (transformResponse !== undefined)
+        control.transformResponse = transformResponse;
+      const sourceParams = this.sourceParams();
+      if (sourceParams !== undefined) control.sourceParams = sourceParams;
+      const fetchOn = this.fetchOn();
+      if (fetchOn !== undefined) control.fetchOn = fetchOn;
+      const debugLog = this.debugLog();
+      if (debugLog !== undefined) control.debugLog = debugLog;
+      const offlineText = this.offlineText();
+      if (offlineText !== undefined) control.offlineText = offlineText;
+      const totalTemplate = this.totalTemplate();
+      if (totalTemplate !== undefined) control.totalTemplate = totalTemplate;
+      const offline = this.offline();
+      if (offline !== undefined) control.offline = offline;
+      const serverTotal = this.serverTotal();
+      if (serverTotal !== undefined) control.serverTotal = serverTotal;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

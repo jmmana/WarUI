@@ -139,6 +139,14 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? OptionTemplate { get; set; }
     [Parameter] public JsonElement? OptionClass { get; set; }
     [Parameter] public JsonElement? FailedAvatars { get; set; }
+    [Parameter] public JsonElement? TransformResponse { get; set; }
+    [Parameter] public JsonElement? SourceParams { get; set; }
+    [Parameter] public string? FetchOn { get; set; }
+    [Parameter] public bool? DebugLog { get; set; }
+    [Parameter] public string? OfflineText { get; set; }
+    [Parameter] public string? TotalTemplate { get; set; }
+    [Parameter] public bool? Offline { get; set; }
+    [Parameter] public JsonElement? ServerTotal { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -243,6 +251,11 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["density"] = Density,
         ["text-overflow"] = TextOverflow,
         ["stable-order"] = StableOrder,
+        ["fetch-on"] = FetchOn,
+        ["debug-log"] = DebugLog,
+        ["offline-text"] = OfflineText,
+        ["total-template"] = TotalTemplate,
+        ["offline"] = Offline,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -393,6 +406,14 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["optionTemplate"] = OptionTemplate,
             ["optionClass"] = OptionClass,
             ["failedAvatars"] = FailedAvatars,
+            ["transformResponse"] = TransformResponse,
+            ["sourceParams"] = SourceParams,
+            ["fetchOn"] = FetchOn,
+            ["debugLog"] = DebugLog,
+            ["offlineText"] = OfflineText,
+            ["totalTemplate"] = TotalTemplate,
+            ["offline"] = Offline,
+            ["serverTotal"] = ServerTotal,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

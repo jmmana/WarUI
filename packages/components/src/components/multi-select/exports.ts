@@ -12,3 +12,4 @@ export * from './ms-create.js';
 export * from './ms-tree.js';
 export * from './ms-commands.js';
 export * from './ms-option-view.js';
+export * from './ms-async.js';
