@@ -109,7 +109,7 @@ describe('MSNRY-A08-F14 worker-assisted packing', () => {
     const m = await mount(worker);
     const errors: string[] = [];
     m.addEventListener('war-error', (e) =>
-      errors.push((e as CustomEvent<{ message: string }>).detail.message),
+      errors.push((e as unknown as CustomEvent<{ message: string }>).detail.message),
     );
     m.layout();
     await settle();
