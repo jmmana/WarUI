@@ -41,3 +41,4 @@ export {
   type UseToastResult,
   type WarToasterProviderProps,
 } from './use-toast.js';
+export { useAppBar, type WarAppBarRef } from './use-app-bar.js';

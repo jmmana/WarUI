@@ -312,6 +312,9 @@ export class WarAppBar extends WarElement {
   private frame = 0;
   private searchTimer?: ReturnType<typeof setTimeout>;
   private previousPadding: string | undefined;
+  private stateSnapshot?: Readonly<WarAppBarState>;
+  private readonly stateListeners = new Set<() => void>();
+  private imperativeFocus?: HTMLElement;
   private renders = 0;
   private scrollUpdates = 0;
 
@@ -593,15 +596,64 @@ export class WarAppBar extends WarElement {
     this.previousPadding = undefined;
   }
 
+  /** Stable external-store snapshot; unchanged scroll pixels keep the same identity. */
+  getSnapshot(): Readonly<WarAppBarState> {
+    const next = this.getState();
+    if (
+      !this.stateSnapshot ||
+      (Object.keys(next) as (keyof WarAppBarState)[]).some(
+        (key) => next[key] !== this.stateSnapshot![key],
+      )
+    )
+      this.stateSnapshot = Object.freeze(next);
+    return this.stateSnapshot;
+  }
+
+  /** Subscribe to semantic state changes. Call the returned disposer on unmount. */
+  subscribe(listener: () => void): () => void {
+    this.stateListeners.add(listener);
+    return () => {
+      this.stateListeners.delete(listener);
+    };
+  }
+
+  private rememberFocus(): void {
+    const active = this.ownerDocument.activeElement;
+    if (active instanceof HTMLElement && active !== this)
+      this.imperativeFocus = active;
+  }
+
+  private restoreImperativeFocus(): void {
+    if (this.imperativeFocus?.isConnected) this.imperativeFocus.focus();
+    this.imperativeFocus = undefined;
+  }
+
+  expandSearch(): void {
+    this.rememberFocus();
+    this.showSearch = true;
+    this.searching = true;
+  }
+
+  collapseSearch(): void {
+    this.searching = false;
+    this.restoreImperativeFocus();
+  }
+
+  openMobileDrawer(): void {
+    this.rememberFocus();
+    this.drawer = true;
+  }
+
   /** Closes every menu, popover, search list and the drawer. */
   closeAllMenus(): void {
-    for (const node of this.renderRoot.querySelectorAll<
+    for (const node of this.renderRoot?.querySelectorAll<
       HTMLElement & { hide(): void }
-    >('war-dropdown, war-popover'))
+    >('war-dropdown, war-popover') ?? [])
       node.hide();
-    void this.renderRoot.querySelector<WarMenuBar>('war-menu-bar')?.close();
+    void this.renderRoot?.querySelector<WarMenuBar>('war-menu-bar')?.close();
     this.drawer = false;
     this.searching = false;
+    this.restoreImperativeFocus();
   }
 
   getState(): WarAppBarState {
@@ -680,6 +732,14 @@ export class WarAppBar extends WarElement {
       this.renderRoot.querySelector('input')?.focus();
     }
     if (this.toolbarNavigation) this.rove();
+    if (
+      (changed.has('drawer') && !this.drawer) ||
+      (changed.has('searching') && !this.searching)
+    )
+      this.restoreImperativeFocus();
+    const previous = this.stateSnapshot;
+    if (this.getSnapshot() !== previous)
+      for (const listener of [...this.stateListeners]) listener();
   }
 
   private say(message: string): void {

@@ -7,3 +7,9 @@ Import `renderToString` from `@warlockcode/warui/components/app-bar/app-bar-ssr`
 The server and client must receive identical properties, locale, theme tokens and fonts. The default height follows the existing `--war-appbar-height` token (3.5rem); set that token to 64px in the application stylesheet when a 64px header is required. Load Lit's `@lit-labs/ssr-client/lit-element-hydrate-support.js` before importing Lit or WarUI on the client. Preserve the server DOM and assign the same object properties before releasing `defer-hydration`.
 
 Scroll state is synchronized when the client attaches its scroll listener, including pages initially scrolled down. Unit tests verify serialized semantics and server execution without browser globals. CLS depends on application fonts, tokens, viewport and slotted content; a browser layout measurement is required to establish CLS = 0 for an application. Deno and Workers are not available in this offline worktree.
+
+## APPB-A10-F03 — React external store (#1766)
+
+`useAppBar(ref: WarAppBarRef)` exposes the immutable snapshot, `isScrolled`, `expandSearch()`, `collapseSearch()`, `closeAllMenus()` and `openMobileDrawer()`. Calls before attachment are no-ops. Place the hook in a child consumer: React updates that consumer, while its parent shell does not rerender. Calling the hook in the shell itself will update the shell. The ref must attach during the consumer's mount; remount the consumer when replacing the element.
+
+The element's `subscribe(listener)` returns a disposer. `getSnapshot()` retains identity until semantic state changes; pixel-only scroll changes do not notify subscribers. The hook uses `useSyncExternalStore` and disposes its subscription on unmount. Imperative search and drawer interactions restore the external trigger's focus when closed. The framework-neutral live example uses the same element methods; React tests verify parent render isolation and cleanup.
