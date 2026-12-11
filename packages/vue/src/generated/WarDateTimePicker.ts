@@ -324,6 +324,8 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  copyWithBidiMarks?: boolean | undefined;
+  transition?: 'none' | 'slide' | undefined;
   showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
   cellDataProvider?:
     | ((
@@ -1075,6 +1077,12 @@ export const WarDateTimePicker = defineComponent({
     fieldPrefix: { type: null as unknown as PropType<string | undefined> },
     fieldSuffix: { type: null as unknown as PropType<string | undefined> },
     clearConfirm: { type: null as unknown as PropType<boolean | undefined> },
+    copyWithBidiMarks: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    transition: {
+      type: null as unknown as PropType<'none' | 'slide' | undefined>,
+    },
     showWeekYearHint: {
       type: null as unknown as PropType<
         'never' | 'boundary' | 'always' | undefined
@@ -1871,6 +1879,9 @@ export const WarDateTimePicker = defineComponent({
           node.fieldSuffix = props.fieldSuffix;
         if (props.clearConfirm !== undefined)
           node.clearConfirm = props.clearConfirm;
+        if (props.copyWithBidiMarks !== undefined)
+          node.copyWithBidiMarks = props.copyWithBidiMarks;
+        if (props.transition !== undefined) node.transition = props.transition;
         if (props.showWeekYearHint !== undefined)
           node.showWeekYearHint = props.showWeekYearHint;
         if (props.cellDataProvider !== undefined)

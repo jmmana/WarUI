@@ -327,6 +327,8 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  copyWithBidiMarks?: boolean | undefined;
+  transition?: 'none' | 'slide' | undefined;
   showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
   cellDataProvider?:
     | ((
@@ -713,6 +715,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'fieldPrefix'
   | 'fieldSuffix'
   | 'clearConfirm'
+  | 'copyWithBidiMarks'
+  | 'transition'
   | 'showWeekYearHint'
   | 'cellDataProvider'
   | 'cellDataCache'
@@ -1159,6 +1163,8 @@ export interface WarDateTimePickerProps extends Omit<
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  copyWithBidiMarks?: boolean | undefined;
+  transition?: 'none' | 'slide' | undefined;
   showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
   cellDataProvider?:
     | ((
@@ -1610,6 +1616,8 @@ export const WarDateTimePicker = forwardRef<
     fieldPrefix,
     fieldSuffix,
     clearConfirm,
+    copyWithBidiMarks,
+    transition,
     showWeekYearHint,
     cellDataProvider,
     cellDataCache,
@@ -2061,6 +2069,9 @@ export const WarDateTimePicker = forwardRef<
     if (fieldPrefix !== undefined) node.fieldPrefix = fieldPrefix;
     if (fieldSuffix !== undefined) node.fieldSuffix = fieldSuffix;
     if (clearConfirm !== undefined) node.clearConfirm = clearConfirm;
+    if (copyWithBidiMarks !== undefined)
+      node.copyWithBidiMarks = copyWithBidiMarks;
+    if (transition !== undefined) node.transition = transition;
     if (showWeekYearHint !== undefined)
       node.showWeekYearHint = showWeekYearHint;
     if (cellDataProvider !== undefined)

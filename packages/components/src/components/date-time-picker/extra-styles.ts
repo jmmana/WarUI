@@ -77,6 +77,29 @@ export const extraStyles = css`
     color: var(--war-color-success, currentcolor);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    [role='grid'][data-slide] {
+      animation: dtp-grid-in 180ms ease-out;
+    }
+    [role='grid'][data-slide='backward'] {
+      animation-name: dtp-grid-in-back;
+    }
+  }
+
+  @keyframes dtp-grid-in {
+    from {
+      opacity: 0;
+      translate: 12px 0;
+    }
+  }
+
+  @keyframes dtp-grid-in-back {
+    from {
+      opacity: 0;
+      translate: -12px 0;
+    }
+  }
+
   .cell[data-comparison] {
     background: var(
       --war-comparison-bg,

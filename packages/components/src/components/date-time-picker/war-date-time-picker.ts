@@ -716,6 +716,8 @@ export class WarDateTimePicker extends WarElement {
     fieldPrefix: { attribute: 'field-prefix' },
     fieldSuffix: { attribute: 'field-suffix' },
     clearConfirm: { type: Boolean, attribute: 'clear-confirm' },
+    copyWithBidiMarks: { type: Boolean, attribute: 'copy-with-bidi-marks' },
+    transition: { attribute: 'transition' },
     showWeekYearHint: { attribute: 'show-week-year-hint' },
     cellDataProvider: { attribute: false },
     cellDataCache: { type: Boolean, attribute: 'cell-data-cache' },
@@ -1428,6 +1430,22 @@ export class WarDateTimePicker extends WarElement {
   /** Asks before the clear button empties the value. */
   declare clearConfirm: boolean | undefined;
   private confirmingClear = false;
+  /** Wraps copied input text in left-to-right isolate marks so it keeps its order when pasted elsewhere. */
+  declare copyWithBidiMarks: boolean | undefined;
+  /** Month change animation: none, or slide that follows the reading direction. */
+  declare transition: 'none' | 'slide' | undefined;
+  private lastNavigation: 'previous' | 'next' | undefined;
+
+  private readonly onCopy = (event: ClipboardEvent): void => {
+    if (!this.copyWithBidiMarks) return;
+    const field = event.target as HTMLInputElement;
+    const text = field.value.slice(
+      field.selectionStart ?? 0,
+      field.selectionEnd ?? field.value.length,
+    );
+    event.preventDefault();
+    event.clipboardData?.setData('text/plain', `\u2066${text}\u2069`);
+  };
   /** Shows the week-based year beside a week number: never, only across a year boundary, or always. */
   declare showWeekYearHint: 'never' | 'boundary' | 'always' | undefined;
 
@@ -3902,6 +3920,7 @@ export class WarDateTimePicker extends WarElement {
       if (this.blocked(month.start, month.end)) this.cursor = before;
     }
     this.pendingFocus = false;
+    this.lastNavigation = direction;
     this.emit('navigation', { view: this.view, direction });
     this.requestUpdate();
   }
@@ -5496,6 +5515,9 @@ export class WarDateTimePicker extends WarElement {
     const deleting = (event as InputEvent).inputType?.startsWith('delete');
     if (this.mask && !deleting && this.selection !== 'range')
       field.value = maskDate(field.value, this.effectiveFormat);
+    // Direction marks pasted from right-to-left text are not part of the date.
+    const bidi = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
+    if (bidi.test(field.value)) field.value = field.value.replace(bidi, '');
     const text = field.value;
     this.editing = text;
     this.emit('input-change', { text });
@@ -6290,6 +6312,16 @@ export class WarDateTimePicker extends WarElement {
       aria-description=${ifDefined(described || undefined)}
       part=${[
         'day',
+        ...(view === 'day'
+          ? [
+              ...(selected ? ['day-selected'] : []),
+              ...(today && this.showTodayIndicator ? ['day-today'] : []),
+              ...(disabled || reason ? ['day-disabled'] : []),
+              ...(outside ? ['day-outside'] : []),
+              ...(weekend ? ['day-weekend'] : []),
+              ...(holiday ? ['day-holiday'] : []),
+            ]
+          : []),
         custom?.part,
         ...(view === 'day' && this.comparisonPart(wall)
           ? [`day-comparison-${this.comparisonPart(wall)}`]
@@ -6628,8 +6660,15 @@ export class WarDateTimePicker extends WarElement {
     const interactive = this.selectWeekOnWeekNumberClick;
     const weekHeader =
       this.weekNumberHeaderLabel ?? this.i18n.message('dtpWeekShort');
+    const slide =
+      this.transition === 'slide' && this.lastNavigation
+        ? (this.lastNavigation === 'next') === (this.direction === 'ltr')
+          ? 'forward'
+          : 'backward'
+        : undefined;
     return html`<div
       role="grid"
+      data-slide=${ifDefined(slide)}
       aria-label=${this.headerText(month)}
       aria-multiselectable=${ifDefined(this.multiple ? 'true' : undefined)}
       aria-keyshortcuts=${ifDefined(this.multiple && this.modifierSelection ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Control+Space' : undefined)}
@@ -7565,6 +7604,7 @@ export class WarDateTimePicker extends WarElement {
                 @keydown=${this.onKeydown}
                 @blur=${this.onBlur}
                 @paste=${this.onPaste}
+                @copy=${this.onCopy}
                 @click=${this.onInputClick}
               />`;
     const hint = this.showFormatHint
