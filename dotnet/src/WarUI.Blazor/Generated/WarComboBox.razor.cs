@@ -192,6 +192,15 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public bool? MemoizeFilter { get; set; }
+    [Parameter] public double? FilterCacheSize { get; set; }
+    [Parameter] public double? FilterDelayMs { get; set; }
+    [Parameter] public JsonElement? MaxRendered { get; set; }
+    [Parameter] public bool? LazyMount { get; set; }
+    [Parameter] public bool? EnableMetrics { get; set; }
+    [Parameter] public double? MetricsSampleRate { get; set; }
+    [Parameter] public bool? ScrollRestoration { get; set; }
+    [Parameter] public JsonElement? ItemKey { get; set; }
     [Parameter] public JsonElement? ListPlacement { get; set; }
     [Parameter] public bool? Flip { get; set; }
     [Parameter] public double? FlipMinSpace { get; set; }
@@ -465,6 +474,13 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["memoize-filter"] = MemoizeFilter,
+        ["filter-cache-size"] = FilterCacheSize,
+        ["filter-delay-ms"] = FilterDelayMs,
+        ["lazy-mount"] = LazyMount,
+        ["enable-metrics"] = EnableMetrics,
+        ["metrics-sample-rate"] = MetricsSampleRate,
+        ["scroll-restoration"] = ScrollRestoration,
         ["flip"] = Flip,
         ["flip-min-space"] = FlipMinSpace,
         ["shift"] = Shift,
@@ -746,6 +762,15 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["memoizeFilter"] = MemoizeFilter,
+            ["filterCacheSize"] = FilterCacheSize,
+            ["filterDelayMs"] = FilterDelayMs,
+            ["maxRendered"] = MaxRendered,
+            ["lazyMount"] = LazyMount,
+            ["enableMetrics"] = EnableMetrics,
+            ["metricsSampleRate"] = MetricsSampleRate,
+            ["scrollRestoration"] = ScrollRestoration,
+            ["itemKey"] = ItemKey,
             ["listPlacement"] = ListPlacement,
             ["flip"] = Flip,
             ["flipMinSpace"] = FlipMinSpace,

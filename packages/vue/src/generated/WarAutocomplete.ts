@@ -81,6 +81,15 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
   listPlacement?: AutoCompletePlacement;
   flip?: boolean;
   flipMinSpace?: number;
@@ -429,6 +438,19 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    memoizeFilter: { type: Boolean, default: undefined },
+    filterCacheSize: Number,
+    filterDelayMs: Number,
+    maxRendered: { type: null as unknown as PropType<number | undefined> },
+    lazyMount: { type: Boolean, default: undefined },
+    enableMetrics: { type: Boolean, default: undefined },
+    metricsSampleRate: Number,
+    scrollRestoration: { type: Boolean, default: undefined },
+    itemKey: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
     listPlacement: { type: null as unknown as PropType<AutoCompletePlacement> },
     flip: { type: Boolean, default: undefined },
     flipMinSpace: Number,
@@ -900,6 +922,22 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.memoizeFilter !== undefined)
+          node.memoizeFilter = props.memoizeFilter;
+        if (props.filterCacheSize !== undefined)
+          node.filterCacheSize = props.filterCacheSize;
+        if (props.filterDelayMs !== undefined)
+          node.filterDelayMs = props.filterDelayMs;
+        if (props.maxRendered !== undefined)
+          node.maxRendered = props.maxRendered;
+        if (props.lazyMount !== undefined) node.lazyMount = props.lazyMount;
+        if (props.enableMetrics !== undefined)
+          node.enableMetrics = props.enableMetrics;
+        if (props.metricsSampleRate !== undefined)
+          node.metricsSampleRate = props.metricsSampleRate;
+        if (props.scrollRestoration !== undefined)
+          node.scrollRestoration = props.scrollRestoration;
+        if (props.itemKey !== undefined) node.itemKey = props.itemKey;
         if (props.listPlacement !== undefined)
           node.listPlacement = props.listPlacement;
         if (props.flip !== undefined) node.flip = props.flip;

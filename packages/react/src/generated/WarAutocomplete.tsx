@@ -83,6 +83,15 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
   listPlacement?: AutoCompletePlacement;
   flip?: boolean;
   flipMinSpace?: number;
@@ -344,6 +353,15 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'memoizeFilter'
+  | 'filterCacheSize'
+  | 'filterDelayMs'
+  | 'maxRendered'
+  | 'lazyMount'
+  | 'enableMetrics'
+  | 'metricsSampleRate'
+  | 'scrollRestoration'
+  | 'itemKey'
   | 'listPlacement'
   | 'flip'
   | 'flipMinSpace'
@@ -572,6 +590,15 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
   listPlacement?: AutoCompletePlacement;
   flip?: boolean;
   flipMinSpace?: number;
@@ -845,6 +872,15 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      memoizeFilter,
+      filterCacheSize,
+      filterDelayMs,
+      maxRendered,
+      lazyMount,
+      enableMetrics,
+      metricsSampleRate,
+      scrollRestoration,
+      itemKey,
       listPlacement,
       flip,
       flipMinSpace,
@@ -1088,6 +1124,17 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (memoizeFilter !== undefined) node.memoizeFilter = memoizeFilter;
+      if (filterCacheSize !== undefined) node.filterCacheSize = filterCacheSize;
+      if (filterDelayMs !== undefined) node.filterDelayMs = filterDelayMs;
+      if (maxRendered !== undefined) node.maxRendered = maxRendered;
+      if (lazyMount !== undefined) node.lazyMount = lazyMount;
+      if (enableMetrics !== undefined) node.enableMetrics = enableMetrics;
+      if (metricsSampleRate !== undefined)
+        node.metricsSampleRate = metricsSampleRate;
+      if (scrollRestoration !== undefined)
+        node.scrollRestoration = scrollRestoration;
+      if (itemKey !== undefined) node.itemKey = itemKey;
       if (listPlacement !== undefined) node.listPlacement = listPlacement;
       if (flip !== undefined) node.flip = flip;
       if (flipMinSpace !== undefined) node.flipMinSpace = flipMinSpace;

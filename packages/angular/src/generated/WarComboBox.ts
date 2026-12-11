@@ -197,6 +197,15 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  memoizeFilter?: boolean;
+  filterCacheSize?: number;
+  filterDelayMs?: number;
+  maxRendered?: number | undefined;
+  lazyMount?: boolean;
+  enableMetrics?: boolean;
+  metricsSampleRate?: number;
+  scrollRestoration?: boolean;
+  itemKey?: ((item: unknown) => unknown) | undefined;
   listPlacement?: AutoCompletePlacement;
   flip?: boolean;
   flipMinSpace?: number;
@@ -637,6 +646,15 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly memoizeFilter = input<boolean>();
+  readonly filterCacheSize = input<number>();
+  readonly filterDelayMs = input<number>();
+  readonly maxRendered = input<number | undefined>();
+  readonly lazyMount = input<boolean>();
+  readonly enableMetrics = input<boolean>();
+  readonly metricsSampleRate = input<number>();
+  readonly scrollRestoration = input<boolean>();
+  readonly itemKey = input<((item: unknown) => unknown) | undefined>();
   readonly listPlacement = input<AutoCompletePlacement>();
   readonly flip = input<boolean>();
   readonly flipMinSpace = input<number>();
@@ -1218,6 +1236,27 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const memoizeFilter = this.memoizeFilter();
+      if (memoizeFilter !== undefined) control.memoizeFilter = memoizeFilter;
+      const filterCacheSize = this.filterCacheSize();
+      if (filterCacheSize !== undefined)
+        control.filterCacheSize = filterCacheSize;
+      const filterDelayMs = this.filterDelayMs();
+      if (filterDelayMs !== undefined) control.filterDelayMs = filterDelayMs;
+      const maxRendered = this.maxRendered();
+      if (maxRendered !== undefined) control.maxRendered = maxRendered;
+      const lazyMount = this.lazyMount();
+      if (lazyMount !== undefined) control.lazyMount = lazyMount;
+      const enableMetrics = this.enableMetrics();
+      if (enableMetrics !== undefined) control.enableMetrics = enableMetrics;
+      const metricsSampleRate = this.metricsSampleRate();
+      if (metricsSampleRate !== undefined)
+        control.metricsSampleRate = metricsSampleRate;
+      const scrollRestoration = this.scrollRestoration();
+      if (scrollRestoration !== undefined)
+        control.scrollRestoration = scrollRestoration;
+      const itemKey = this.itemKey();
+      if (itemKey !== undefined) control.itemKey = itemKey;
       const listPlacement = this.listPlacement();
       if (listPlacement !== undefined) control.listPlacement = listPlacement;
       const flip = this.flip();

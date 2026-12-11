@@ -53,3 +53,11 @@ export {
   type AutoCompletePositionInput,
   type AutoCompleteRect,
 } from './autocomplete-position.js';
+export {
+  AutoCompleteFilterMemo,
+  AutoCompleteMetrics,
+  autoCompleteBuildIndex,
+  autoCompleteFilterChunked,
+  autoCompleteSearchIndex,
+  type AutoCompleteMetric,
+} from './autocomplete-perf.js';

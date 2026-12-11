@@ -37,6 +37,7 @@ import {
   type AutoCompleteGroupContext,
   type AutoCompleteOptionContext,
 } from './autocomplete-templates.js';
+import { AutoCompleteMetrics } from './autocomplete-perf.js';
 import {
   autoCompletePosition,
   type AutoCompletePlacement,
@@ -192,6 +193,15 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    memoizeFilter: { type: Boolean, attribute: 'memoize-filter' },
+    filterCacheSize: { type: Number, attribute: 'filter-cache-size' },
+    filterDelayMs: { type: Number, attribute: 'filter-delay-ms' },
+    maxRendered: { type: Number, attribute: 'max-rendered' },
+    lazyMount: { type: Boolean, attribute: 'lazy-mount' },
+    enableMetrics: { type: Boolean, attribute: 'enable-metrics' },
+    metricsSampleRate: { type: Number, attribute: 'metrics-sample-rate' },
+    scrollRestoration: { type: Boolean, attribute: 'scroll-restoration' },
+    itemKey: { attribute: false },
     listPlacement: { attribute: 'list-placement' },
     flip: { type: Boolean },
     flipMinSpace: { type: Number, attribute: 'flip-min-space' },
@@ -786,6 +796,30 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Reuse filter results per query (cleared when options or matching options change). */
+  declare memoizeFilter: boolean;
+  declare filterCacheSize: number;
+  /** Debounce for local filtering while typing (0 = immediate). */
+  declare filterDelayMs: number;
+  /** Render budget: options drawn at most; the rest are reported in `war-budget`. */
+  declare maxRendered: number | undefined;
+  /** Create the option rows only after the first open. */
+  declare lazyMount: boolean;
+  declare enableMetrics: boolean;
+  declare metricsSampleRate: number;
+  /** Keep the list scroll offset across close/open. */
+  declare scrollRestoration: boolean;
+  /** Stable key of an item (kept for recycling the option rows). */
+  declare itemKey: ((item: unknown) => unknown) | undefined;
+  private readonly metrics = new AutoCompleteMetrics();
+  private everOpened = false;
+  private memoStore:
+    | Map<string, ReturnType<WarAutocomplete['engine']['search']>['hits']>
+    | undefined;
+  private readonly memoStats = { hits: 0, misses: 0 };
+  private savedScroll = 0;
+  private filterPending = false;
+  private filterTimer: ReturnType<typeof setTimeout> | undefined;
   /** Where the list opens: `bottom-start` (default), `bottom-end`, `top-start`, `top-end`. */
   declare listPlacement: AutoCompletePlacement;
   /** Open on the opposite side when the preferred one lacks room. */
@@ -1097,6 +1131,13 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.memoizeFilter = false;
+    this.filterCacheSize = 50;
+    this.filterDelayMs = 0;
+    this.lazyMount = false;
+    this.enableMetrics = false;
+    this.metricsSampleRate = 1;
+    this.scrollRestoration = false;
     this.listPlacement = 'bottom-start';
     this.flip = true;
     this.flipMinSpace = 0;
@@ -1698,6 +1739,7 @@ export class WarAutocomplete extends WarElement {
     }
     if (
       rebuild ||
+      changed.has('memoizeFilter') ||
       changed.has('match') ||
       changed.has('ignoreDiacritics') ||
       changed.has('minLength') ||
@@ -1771,7 +1813,8 @@ export class WarAutocomplete extends WarElement {
           emitEvent: false,
         });
     }
-    this.results = this.computeResults();
+    if (rebuild || changed.size > 1) this.memoStore?.clear();
+    if (!this.filterPending) this.results = this.computeResults();
     this.tracker.update(this.results);
     if (
       this.open &&
@@ -1891,7 +1934,7 @@ export class WarAutocomplete extends WarElement {
 
   /** Whether the option rows are in the DOM. */
   protected get listMounted(): boolean {
-    return true;
+    return !this.lazyMount || this.everOpened;
   }
 
   protected get showClear(): boolean {
@@ -1980,6 +2023,55 @@ export class WarAutocomplete extends WarElement {
   }
 
   protected computeResults(): readonly OptionItem<unknown>[] {
+    const started = this.enableMetrics ? performance.now() : 0;
+    const out = this.computeResultsCore();
+    if (this.enableMetrics) {
+      this.metrics.enabled = true;
+      this.metrics.sampleRate = this.metricsSampleRate;
+      const ms = performance.now() - started;
+      if (this.metrics.record({ phase: 'filter', ms, count: out.length }))
+        this.emit('metrics', { phase: 'filter', ms, count: out.length });
+    }
+    if (this.maxRendered && out.length > this.maxRendered) {
+      this.emit('budget', { rendered: this.maxRendered, total: out.length });
+      return out.slice(0, this.maxRendered);
+    }
+    return out;
+  }
+
+  /** Aggregated timings (`filter`, `open`, `render`, `scroll`) when `enable-metrics` is on. */
+  getMetricsSnapshot(): ReturnType<AutoCompleteMetrics['snapshot']> {
+    return this.metrics.snapshot();
+  }
+
+  /** Cached filter results: hits, misses and narrowed lookups. */
+  getFilterCacheStats(): { hits: number; misses: number; size: number } {
+    return {
+      hits: this.memoStats.hits,
+      misses: this.memoStats.misses,
+      size: this.memoStore?.size ?? 0,
+    };
+  }
+
+  /** The list scroll offset, for restoring it later. */
+  getScrollState(): { scrollTop: number; activeIndex: number } {
+    const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+    return {
+      scrollTop: list?.scrollTop ?? this.savedScroll,
+      activeIndex: this.tracker.index,
+    };
+  }
+
+  setScrollState(state: { scrollTop: number; activeIndex?: number }): void {
+    this.savedScroll = state.scrollTop;
+    if (state.activeIndex !== undefined && state.activeIndex >= 0)
+      this.tracker.setActiveIndex(state.activeIndex);
+    const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+    if (list) list.scrollTop = state.scrollTop;
+    this.requestUpdate();
+  }
+
+  protected computeResultsCore(): readonly OptionItem<unknown>[] {
     const query = this.typed ? this.model.inputValue : '';
     this.matchRanges.clear();
     let flat = this.filterOptions(query);
@@ -2525,7 +2617,24 @@ export class WarAutocomplete extends WarElement {
       this.totalMatches = all.length;
       return (this.maxResults ?? 0) > 0 ? all.slice(0, this.maxResults) : all;
     }
-    let hits = this.engine.search(query).hits;
+    const key = `${query}\u0000${this.maxResults ?? ''}`;
+    let hits: ReturnType<typeof this.engine.search>['hits'];
+    if (this.memoizeFilter) {
+      this.memoStore ??= new Map();
+      const cached = this.memoStore.get(key);
+      if (cached) {
+        this.memoStats.hits++;
+        hits = cached;
+      } else {
+        this.memoStats.misses++;
+        hits = this.engine.search(query).hits;
+        this.memoStore.set(key, hits);
+        if (this.memoStore.size > this.filterCacheSize) {
+          const first = this.memoStore.keys().next().value;
+          if (first !== undefined) this.memoStore.delete(first);
+        }
+      }
+    } else hits = this.engine.search(query).hits;
     this.totalMatches = hits.length;
     if ((this.maxResults ?? 0) > 0) hits = hits.slice(0, this.maxResults);
     const labelField = (this.searchFields ?? ['label']).indexOf('label');
@@ -2580,11 +2689,18 @@ export class WarAutocomplete extends WarElement {
     if (open && (this.disabled || this.readonly)) return;
     this.open = open;
     if (open) {
+      this.everOpened = true;
+      if (this.scrollRestoration)
+        queueMicrotask(() =>
+          this.setScrollState({ scrollTop: this.savedScroll }),
+        );
       const selected = this.optionModel.find(this.model.value);
       const at = selected ? this.results.indexOf(selected) : -1;
       this.tracker.setActiveIndex(this.autoHighlight && at < 0 ? 0 : at);
       this.emit('open', undefined);
     } else {
+      if (this.scrollRestoration)
+        this.savedScroll = this.getScrollState().scrollTop;
       this.tracker.setActiveIndex(-1);
       if (this.cancelOnClose && this.source?.loading) this.source.cancel();
       this.emit('close', undefined);
@@ -2773,7 +2889,18 @@ export class WarAutocomplete extends WarElement {
     this.lastInputType = (event as InputEvent).inputType ?? '';
     this.model.input(text);
     this.source?.input(text, this.model.isComposing);
-    this.results = this.computeResults();
+    if (this.filterDelayMs > 0 && !this.source) {
+      clearTimeout(this.filterTimer);
+      const latest = text;
+      this.filterPending = true;
+      this.filterTimer = setTimeout(() => {
+        this.filterPending = false;
+        if (this.model.inputValue !== latest) return;
+        this.results = this.computeResults();
+        this.tracker.update(this.results);
+        this.requestUpdate();
+      }, this.filterDelayMs);
+    } else this.results = this.computeResults();
     this.updateCompletion(text, event as InputEvent);
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(
