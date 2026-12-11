@@ -30,11 +30,11 @@ test('A13-F14 contrast checks custom numeric colors and rejects invalid channels
 });
 test('A13-F16 calls local axe and fails serious violations without hiding incomplete checks', async () => {
   let context: Element | undefined;
-  const result = await warButtonRunAxe(document.body, { async run(root) { context = root; return { violations: [{ id: 'button-name', impact: 'critical', description: 'Missing name' }], incomplete: ['contrast'] }; } });
+  const result = await warButtonRunAxe(document.body, { run(root) { context = root; return Promise.resolve({ violations: [{ id: 'button-name', impact: 'critical', description: 'Missing name' }], incomplete: ['contrast'] }); } });
   expect(context).toBe(document.body);
   expect(result.passes).toBe(false);
   expect(result.incomplete).toEqual(['contrast']);
-  expect((await warButtonRunAxe(document.body, { async run() { return { violations: [] }; } })).passes).toBe(true);
+  expect((await warButtonRunAxe(document.body, { run() { return Promise.resolve({ violations: [] }); } })).passes).toBe(true);
 });
 test('A13-F18 absence of a layout engine is unmeasured, never a pass', () => {
   const element = document.createElement('button');

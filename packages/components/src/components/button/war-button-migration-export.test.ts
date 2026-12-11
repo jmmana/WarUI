@@ -44,7 +44,8 @@ describe('BUTT-A14 offline tooling', () => {
   });
   it('F18 pins versions, preserves recipes and exports a ZIP central directory', () => {
     const files = warButtonExportProject(config, '1.2.3', { 'src/recipes/helper.js': 'export const x = 1;' });
-    expect(JSON.parse(files['package.json'] ?? '{}').dependencies['@warlockcode/warui']).toBe('1.2.3');
+    const manifest = JSON.parse(files['package.json'] ?? '{}') as { dependencies: Record<string, string> };
+    expect(manifest.dependencies['@warlockcode/warui']).toBe('1.2.3');
     expect(files['src/Example.js']).toContain('textContent');
     expect(files['src/recipes/helper.js']).toBeDefined();
     expect(() => warButtonExportProject(config, 'latest')).toThrow();

@@ -2686,6 +2686,10 @@ export class WarButton extends WarElement {
       () => {
         if (controller.signal.aborted || this.activation !== controller) return;
         this.onSettled?.();
+        if (this.loading) {
+          this.pending = false;
+          return;
+        }
         this.announceLoadedText();
         this.showFeedback('success', 'promise', undefined);
         this.startCooldown();
@@ -2694,6 +2698,10 @@ export class WarButton extends WarElement {
         if (controller.signal.aborted || this.activation !== controller) return;
         this.onSettled?.(error);
         this.emit('settled', { error });
+        if (this.loading) {
+          this.pending = false;
+          return;
+        }
         this.showFeedback('error', 'promise', error);
         this.startCooldown();
       },
