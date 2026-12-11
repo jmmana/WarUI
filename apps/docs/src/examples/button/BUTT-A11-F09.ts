@@ -3,6 +3,7 @@ import {
   warButtonLiteCss,
 } from '@warlockcode/warui/components/button/button-lite.js';
 import {
+  button,
   buttonExample,
   buttonSource,
   choice,
@@ -27,7 +28,7 @@ export default buttonExample(
       for (let index = 0; index < Number(count); index++)
         panel.append(warButtonLite(doc, { label: `Action ${index + 1}` }));
       output.textContent = `${panel.children.length} elements; creation ${(performance.now() - started).toFixed(2)} ms`;
-      target.append(sheet, output, panel);
+      target.append(button(doc, 'Reference WarButton'), sheet, output, panel);
     },
   },
   (frame) => buttonSource(frame, 'Action'),

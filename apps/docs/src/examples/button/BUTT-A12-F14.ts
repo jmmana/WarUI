@@ -26,6 +26,7 @@ export default buttonExample(
       const doc = target.ownerDocument;
       const output = doc.createElement('output');
       output.setAttribute('aria-live', 'polite');
+      target.append(button(doc, 'Save'));
       const log = doc.createElement('ol');
       const latency = Math.max(0, Math.min(2000, Number(values.latency) || 0));
       const pending = [

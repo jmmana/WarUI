@@ -34,6 +34,7 @@ export default buttonExample(
       const doc = target.ownerDocument;
       const output = doc.createElement('output');
       output.setAttribute('aria-live', 'polite');
+      target.append(button(doc, 'Save'));
       const factor = 1 + Number(values.slowdown || 0) / 100;
       const baseline = [100, 101, 99, 100, 102];
       const current = baseline.map((v) => v * factor);

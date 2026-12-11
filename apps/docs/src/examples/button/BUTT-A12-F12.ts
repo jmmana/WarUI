@@ -22,6 +22,7 @@ export default buttonExample(
       const doc = target.ownerDocument;
       const output = doc.createElement('output');
       output.setAttribute('aria-live', 'polite');
+      target.append(button(doc, 'Save'));
       const scope = String(values.scope || 'app');
       const count = Math.max(1, Math.min(20, Number(values.count) || 1));
       const make = () => {

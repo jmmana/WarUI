@@ -19,6 +19,7 @@ export default buttonExample(
       const doc = target.ownerDocument;
       const output = doc.createElement('output');
       output.setAttribute('aria-live', 'polite');
+      target.append(button(doc, 'Save'));
       const module = values.globals
         ? 'export const w = window.innerWidth;'
         : 'export const label = "Save";';

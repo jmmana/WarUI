@@ -32,7 +32,9 @@ export default buttonExample(
       });
       button.addEventListener('click', activate);
       output.textContent = 'Not hydrated — wait four seconds';
-      target.append(button, output);
+      const upgraded = target.ownerDocument.createElement('war-button');
+      upgraded.textContent = 'Hydrated WarButton for comparison';
+      target.append(button, upgraded, output);
       setTimeout(() => {
         if (!button.isConnected) {
           controller.dispose();

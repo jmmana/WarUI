@@ -28,6 +28,7 @@ export default buttonExample(
       const doc = target.ownerDocument;
       const output = doc.createElement('output');
       output.setAttribute('aria-live', 'polite');
+      target.append(button(doc, 'Save'));
       const props = {
         label: String(values.label),
         variant: String(values.variant),

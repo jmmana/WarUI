@@ -20,7 +20,7 @@ export default buttonExample(
       registry.registerIcons({
         add: { path: 'M2 11H11V2H13V11H22V13H13V22H11V13H2Z' },
       });
-      for (let i = 0; i < Number(count); i++) {
+      for (let i = 0; i < (Number(count) || 20); i++) {
         const el = button(doc, `Add ${i + 1}`);
         const icon = registry.iconRef('add');
         icon.setAttribute('slot', 'start');
