@@ -316,7 +316,6 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
     return html`<span part="placeholder">${this.placeholder}</span>`;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected renderMessage(status: string, busy: boolean): unknown {
     return !busy && !this.loadFailed && this.renderEmpty
       ? this.renderEmpty(this.typedQuery)

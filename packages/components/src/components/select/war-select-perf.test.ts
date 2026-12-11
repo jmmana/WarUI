@@ -133,7 +133,7 @@ describe('WarSelect performance features', () => {
       observe() {}
       unobserve() {}
       disconnect() {}
-    } as unknown as typeof ResizeObserver;
+    };
     try {
       const el = await create({ options: many, virtual: true });
       const resized = events(el, 'war-viewport-resize');
