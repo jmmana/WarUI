@@ -31,6 +31,7 @@ import {
   exportErSql,
   layoutErTables,
   layoutDiagram,
+  getDiagramLayoutNames,
   type DiagramLayoutOptions,
   type DiagramLayoutType,
   bindDiagramData,
@@ -214,7 +215,7 @@ const CHANGE_EVENTS = new Set([
   'group-parent-change',
 ]);
 
-const LAYOUT_PRESETS = new Set<DiagramLayoutType>(['hierarchical', 'tree', 'radial', 'force', 'circular', 'grid']);
+const LAYOUT_PRESETS = new Set<DiagramLayoutType>(['hierarchical', 'tree', 'radial', 'force', 'circular', 'grid', 'orgchart', 'mindmap', 'flowchart']);
 
 let warnedTheme = false;
 
@@ -227,6 +228,8 @@ function nodeLabel(node: DiagramNode): string {
  * Accessible SVG diagram surface backed by the framework-free DiagramModel.
  * @tag war-diagram
  * @fires {CustomEvent<{previous: DiagramViewportState, viewport: DiagramViewportState}>} war-viewport-change - The viewport changed.
+ * @fires {CustomEvent<{type: string, count: number}>} war-layout-start - A layout is about to run. Cancelable: preventDefault() leaves every node where it is.
+ * @fires {CustomEvent<{type: string, count: number}>} war-layout-cancel - A layout was cancelled from war-layout-start.
  * @fires {CustomEvent<{ids: string[], connectorIds: string[], added: string[], removed: string[], current: string[], source: 'user' | 'api' | 'keyboard'}>} war-selection-change - The selection changed. Fires once per change with the ids added and removed; never when nothing changed.
  * @fires {CustomEvent<{id: string}>} war-connector-click - A connector was clicked or activated with the keyboard.
  * @fires {CustomEvent<{id: string | null}>} war-connector-hover - The pointer entered or left a connector.
@@ -1246,11 +1249,11 @@ export class WarDiagram extends WarElement {
     return this.layoutOptions;
   }
 
-  set layout(value: DiagramLayoutOptions | DiagramLayoutType | 'manual' | null | undefined) {
+  set layout(value: DiagramLayoutOptions | DiagramLayoutType | (string & {}) | 'manual' | null | undefined) {
     const old = this.layoutOptions;
     if (typeof value === 'string') {
       if (value === 'manual') this.layoutOptions = {};
-      else if (LAYOUT_PRESETS.has(value)) {
+      else if (LAYOUT_PRESETS.has(value as DiagramLayoutType) || getDiagramLayoutNames().includes(value)) {
         this.layoutOptions = { ...old, type: value };
         void this.updateComplete.then(() => {
           if (this.model.nodes.length) this.runLayout();
@@ -4579,6 +4582,12 @@ export class WarDiagram extends WarElement {
     const screenBefore = before
       ? diagramModelToScreen(this.viewport, { x: before.x, y: before.y })
       : undefined;
+    const type = options.type ?? 'hierarchical';
+    const count = options.only?.length ?? this.model.nodes.length;
+    if (!this.emit('layout-start', { type, count }, { cancelable: true })) {
+      this.emit('layout-cancel', { type, count });
+      return;
+    }
     this.record();
     const layoutBefore = new Map(this.model.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
     const positions = layoutDiagram(
@@ -4586,8 +4595,22 @@ export class WarDiagram extends WarElement {
       this.model.connectors,
       options,
     );
-    for (const [id, at] of positions)
-      this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
+    const duration =
+      options.animate === true ? 300 : typeof options.animate === 'number' ? options.animate : 0;
+    const reduced =
+      this.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const animated = duration > 0 && this.motionPolicy !== 'never' && !(reduced && this.motionPolicy === 'system');
+    if (animated) this.tweenNodes(positions, duration);
+    else
+      for (const [id, at] of positions)
+        this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
+    if (options.edgeRouting) {
+      const routing = options.edgeRouting;
+      this.restore({
+        nodes: this.model.nodes,
+        connectors: this.model.connectors.map((c) => ({ ...c, type: routing, points: undefined })),
+      });
+    }
     this.declaredNodes = this.model.nodes;
     this.declaredConnectors = this.model.connectors;
     this.extras.layoutFrom(layoutBefore);
@@ -4621,7 +4644,57 @@ export class WarDiagram extends WarElement {
           { recordHistory: true, animate: true },
         );
     }
-    this.emit('layout-end', { type: options.type ?? 'hierarchical', count: positions.size });
+    this.emit('layout-end', { type, count: positions.size });
+  }
+
+  private layoutTween = 0;
+
+  /** Moves the nodes to `target` over `duration` ms; each frame replaces the previous tween. */
+  private tweenNodes(target: Map<string, { x: number; y: number }>, duration: number): void {
+    const from = new Map([...target.keys()].map((id) => [id, { x: this.model.getNode(id)!.x, y: this.model.getNode(id)!.y }]));
+    const token = ++this.layoutTween;
+    const started = performance.now();
+    const step = (now: number) => {
+      if (token !== this.layoutTween) return;
+      const t = Math.min(1, (now - started) / duration);
+      const e = 1 - (1 - t) ** 3;
+      for (const [id, to] of target) {
+        const f = from.get(id)!;
+        this.model.updateNode(id, {
+          x: t === 1 ? this.snap(to.x) : Math.round(f.x + (to.x - f.x) * e),
+          y: t === 1 ? this.snap(to.y) : Math.round(f.y + (to.y - f.y) * e),
+        });
+      }
+      this.requestUpdate();
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /** Lays out only the selected nodes, anchored where they were (A06-F18). */
+  layoutSelection(overrides: DiagramLayoutOptions = {}): void {
+    if (!this.selectedIds.length) return;
+    this.runLayout({ viewportAfter: 'keepCurrent', ...overrides, only: [...this.selectedIds] });
+  }
+
+  /** Current node positions keyed by id, for saving a layout (A06-F25). */
+  getLayoutPositions(): Record<string, { x: number; y: number }> {
+    return Object.fromEntries(this.model.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+  }
+
+  /** Restores positions made by getLayoutPositions(); unknown ids are skipped. Returns how many moved. */
+  applyLayoutPositions(positions: Record<string, { x: number; y: number }>): number {
+    let moved = 0;
+    this.record();
+    for (const [id, at] of Object.entries(positions)) {
+      const node = this.model.getNode(id);
+      if (!node || !Number.isFinite(at?.x) || !Number.isFinite(at?.y)) continue;
+      this.model.updateNode(id, { x: at.x, y: at.y });
+      moved += 1;
+    }
+    this.declaredNodes = this.model.nodes;
+    this.requestUpdate();
+    return moved;
   }
 
   /** Arranges the tables in left-to-right layers following the relationships. */
