@@ -83,6 +83,14 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  keyboardMode?: string | undefined;
+  enterAction?: string | undefined;
+  nativeAutocomplete?: string;
+  autoCapitalize?: string | undefined;
+  autoCorrect?: 'on' | 'off' | undefined;
+  spellCheck?: boolean;
+  minTouchTarget?: number | undefined;
+  tapMoveTolerance?: number;
   collate?: boolean;
   collatorOptions?: Intl.CollatorOptions | undefined;
   displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
@@ -399,6 +407,14 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'keyboardMode'
+  | 'enterAction'
+  | 'nativeAutocomplete'
+  | 'autoCapitalize'
+  | 'autoCorrect'
+  | 'spellCheck'
+  | 'minTouchTarget'
+  | 'tapMoveTolerance'
   | 'collate'
   | 'collatorOptions'
   | 'displayNamesType'
@@ -670,6 +686,14 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  keyboardMode?: string | undefined;
+  enterAction?: string | undefined;
+  nativeAutocomplete?: string;
+  autoCapitalize?: string | undefined;
+  autoCorrect?: 'on' | 'off' | undefined;
+  spellCheck?: boolean;
+  minTouchTarget?: number | undefined;
+  tapMoveTolerance?: number;
   collate?: boolean;
   collatorOptions?: Intl.CollatorOptions | undefined;
   displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
@@ -998,6 +1022,14 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      keyboardMode,
+      enterAction,
+      nativeAutocomplete,
+      autoCapitalize,
+      autoCorrect,
+      spellCheck,
+      minTouchTarget,
+      tapMoveTolerance,
       collate,
       collatorOptions,
       displayNamesType,
@@ -1284,6 +1316,16 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (keyboardMode !== undefined) node.keyboardMode = keyboardMode;
+      if (enterAction !== undefined) node.enterAction = enterAction;
+      if (nativeAutocomplete !== undefined)
+        node.nativeAutocomplete = nativeAutocomplete;
+      if (autoCapitalize !== undefined) node.autoCapitalize = autoCapitalize;
+      if (autoCorrect !== undefined) node.autoCorrect = autoCorrect;
+      if (spellCheck !== undefined) node.spellCheck = spellCheck;
+      if (minTouchTarget !== undefined) node.minTouchTarget = minTouchTarget;
+      if (tapMoveTolerance !== undefined)
+        node.tapMoveTolerance = tapMoveTolerance;
       if (collate !== undefined) node.collate = collate;
       if (collatorOptions !== undefined) node.collatorOptions = collatorOptions;
       if (displayNamesType !== undefined)

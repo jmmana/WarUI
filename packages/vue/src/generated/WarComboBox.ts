@@ -198,6 +198,14 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  keyboardMode?: string | undefined;
+  enterAction?: string | undefined;
+  nativeAutocomplete?: string;
+  autoCapitalize?: string | undefined;
+  autoCorrect?: 'on' | 'off' | undefined;
+  spellCheck?: boolean;
+  minTouchTarget?: number | undefined;
+  tapMoveTolerance?: number;
   collate?: boolean;
   collatorOptions?: Intl.CollatorOptions | undefined;
   displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
@@ -791,6 +799,16 @@ export const WarComboBox = defineComponent({
     groupLimit: { type: null as unknown as PropType<number | undefined> },
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
+    keyboardMode: { type: null as unknown as PropType<string | undefined> },
+    enterAction: { type: null as unknown as PropType<string | undefined> },
+    nativeAutocomplete: String,
+    autoCapitalize: { type: null as unknown as PropType<string | undefined> },
+    autoCorrect: {
+      type: null as unknown as PropType<'on' | 'off' | undefined>,
+    },
+    spellCheck: { type: Boolean, default: undefined },
+    minTouchTarget: { type: null as unknown as PropType<number | undefined> },
+    tapMoveTolerance: Number,
     collate: { type: Boolean, default: undefined },
     collatorOptions: {
       type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
@@ -1510,6 +1528,21 @@ export const WarComboBox = defineComponent({
           node.showGroupCount = props.showGroupCount;
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
+        if (props.keyboardMode !== undefined)
+          node.keyboardMode = props.keyboardMode;
+        if (props.enterAction !== undefined)
+          node.enterAction = props.enterAction;
+        if (props.nativeAutocomplete !== undefined)
+          node.nativeAutocomplete = props.nativeAutocomplete;
+        if (props.autoCapitalize !== undefined)
+          node.autoCapitalize = props.autoCapitalize;
+        if (props.autoCorrect !== undefined)
+          node.autoCorrect = props.autoCorrect;
+        if (props.spellCheck !== undefined) node.spellCheck = props.spellCheck;
+        if (props.minTouchTarget !== undefined)
+          node.minTouchTarget = props.minTouchTarget;
+        if (props.tapMoveTolerance !== undefined)
+          node.tapMoveTolerance = props.tapMoveTolerance;
         if (props.collate !== undefined) node.collate = props.collate;
         if (props.collatorOptions !== undefined)
           node.collatorOptions = props.collatorOptions;

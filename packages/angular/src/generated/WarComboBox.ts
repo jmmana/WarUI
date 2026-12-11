@@ -203,6 +203,14 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  keyboardMode?: string | undefined;
+  enterAction?: string | undefined;
+  nativeAutocomplete?: string;
+  autoCapitalize?: string | undefined;
+  autoCorrect?: 'on' | 'off' | undefined;
+  spellCheck?: boolean;
+  minTouchTarget?: number | undefined;
+  tapMoveTolerance?: number;
   collate?: boolean;
   collatorOptions?: Intl.CollatorOptions | undefined;
   displayNamesType?: 'region' | 'language' | 'currency' | 'script' | undefined;
@@ -697,6 +705,14 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly keyboardMode = input<string | undefined>();
+  readonly enterAction = input<string | undefined>();
+  readonly nativeAutocomplete = input<string>();
+  readonly autoCapitalize = input<string | undefined>();
+  readonly autoCorrect = input<'on' | 'off' | undefined>();
+  readonly spellCheck = input<boolean>();
+  readonly minTouchTarget = input<number | undefined>();
+  readonly tapMoveTolerance = input<number>();
   readonly collate = input<boolean>();
   readonly collatorOptions = input<Intl.CollatorOptions | undefined>();
   readonly displayNamesType = input<
@@ -1336,6 +1352,24 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const keyboardMode = this.keyboardMode();
+      if (keyboardMode !== undefined) control.keyboardMode = keyboardMode;
+      const enterAction = this.enterAction();
+      if (enterAction !== undefined) control.enterAction = enterAction;
+      const nativeAutocomplete = this.nativeAutocomplete();
+      if (nativeAutocomplete !== undefined)
+        control.nativeAutocomplete = nativeAutocomplete;
+      const autoCapitalize = this.autoCapitalize();
+      if (autoCapitalize !== undefined) control.autoCapitalize = autoCapitalize;
+      const autoCorrect = this.autoCorrect();
+      if (autoCorrect !== undefined) control.autoCorrect = autoCorrect;
+      const spellCheck = this.spellCheck();
+      if (spellCheck !== undefined) control.spellCheck = spellCheck;
+      const minTouchTarget = this.minTouchTarget();
+      if (minTouchTarget !== undefined) control.minTouchTarget = minTouchTarget;
+      const tapMoveTolerance = this.tapMoveTolerance();
+      if (tapMoveTolerance !== undefined)
+        control.tapMoveTolerance = tapMoveTolerance;
       const collate = this.collate();
       if (collate !== undefined) control.collate = collate;
       const collatorOptions = this.collatorOptions();

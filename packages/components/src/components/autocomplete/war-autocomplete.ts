@@ -208,6 +208,14 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    keyboardMode: { attribute: 'keyboard-mode' },
+    enterAction: { attribute: 'enter-action' },
+    nativeAutocomplete: { attribute: 'native-autocomplete' },
+    autoCapitalize: { attribute: 'auto-capitalize' },
+    autoCorrect: { attribute: 'auto-correct' },
+    spellCheck: { type: Boolean, attribute: 'spell-check' },
+    minTouchTarget: { type: Number, attribute: 'min-touch-target' },
+    tapMoveTolerance: { type: Number, attribute: 'tap-move-tolerance' },
     collate: { type: Boolean },
     collatorOptions: { attribute: false },
     displayNamesType: { attribute: 'display-names-type' },
@@ -627,7 +635,7 @@ export class WarAutocomplete extends WarElement {
       [part='clear'],
       [part='tag-remove'],
       [part~='option'] {
-        min-block-size: 24px;
+        min-block-size: var(--war-autocomplete-touch, 24px);
       }
       [part='clear'],
       [part='tag-remove'] {
@@ -938,6 +946,20 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Native `inputmode` (virtual keyboard type): `text`, `numeric`, `email`, `search`... */
+  declare keyboardMode: string | undefined;
+  /** Native `enterkeyhint`; defaults to `search` for async sources. */
+  declare enterAction: string | undefined;
+  /** Native `autocomplete` token of the input; default `off`. */
+  declare nativeAutocomplete: string;
+  declare autoCapitalize: string | undefined;
+  declare autoCorrect: 'on' | 'off' | undefined;
+  declare spellCheck: boolean;
+  /** Minimum height in pixels of options and buttons (touch targets). */
+  declare minTouchTarget: number | undefined;
+  /** Pixels a finger may move on an option and still count as a tap. */
+  declare tapMoveTolerance: number;
+  private tapStart: { x: number; y: number } | undefined;
   /** Sort the suggestions with `Intl.Collator` of the active `locale`. */
   declare collate: boolean;
   declare collatorOptions: Intl.CollatorOptions | undefined;
@@ -1348,6 +1370,9 @@ export class WarAutocomplete extends WarElement {
     this.groupBy = undefined;
     this.loadingText = 'Loading…';
     this.multiple = false;
+    this.nativeAutocomplete = 'off';
+    this.spellCheck = false;
+    this.tapMoveTolerance = 10;
     this.collate = false;
     this.fieldDensity = 'comfortable';
     this.fieldVariant = 'outlined';
@@ -2243,6 +2268,15 @@ export class WarAutocomplete extends WarElement {
         this.removeAttribute('data-placement');
         this.removeAttribute('data-flipped');
       }
+    }
+    if (changed.has('minTouchTarget')) {
+      if (this.minTouchTarget === undefined)
+        this.style.removeProperty('--war-autocomplete-touch');
+      else
+        this.style.setProperty(
+          '--war-autocomplete-touch',
+          `${this.minTouchTarget}px`,
+        );
     }
     if (changed.has('zIndex')) {
       if (this.zIndex === undefined)
@@ -3797,7 +3831,20 @@ export class WarAutocomplete extends WarElement {
       aria-selected=${String(this.isSelected(option))}
       aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
       @mousedown=${(e: Event) => e.preventDefault()}
-      @click=${() => this.choose(option)}
+      @pointerdown=${(e: PointerEvent) => {
+        this.tapStart = { x: e.clientX, y: e.clientY };
+      }}
+      @click=${(e: MouseEvent) => {
+        const t = this.tapStart;
+        this.tapStart = undefined;
+        if (
+          t &&
+          e.detail !== 0 &&
+          Math.hypot(e.clientX - t.x, e.clientY - t.y) > this.tapMoveTolerance
+        )
+          return;
+        this.choose(option);
+      }}
       @mousemove=${() => {
         if (!isActive && !option.disabled) {
           this.tracker.setActiveIndex(results.indexOf(option));
@@ -3903,7 +3950,12 @@ export class WarAutocomplete extends WarElement {
           id="${this.uid}-input"
           type="text"
           role="combobox"
-          autocomplete="off"
+          autocomplete=${this.nativeAutocomplete}
+          inputmode=${ifDefined(this.keyboardMode)}
+          enterkeyhint=${ifDefined(this.enterAction ?? (this.source ? 'search' : undefined))}
+          autocapitalize=${ifDefined(this.autoCapitalize)}
+          autocorrect=${ifDefined(this.autoCorrect)}
+          spellcheck=${String(this.spellCheck)}
           aria-autocomplete=${this.ariaAutocomplete}
           aria-haspopup="listbox"
           aria-expanded=${String(this.open)}

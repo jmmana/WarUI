@@ -192,6 +192,14 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public string? KeyboardMode { get; set; }
+    [Parameter] public string? EnterAction { get; set; }
+    [Parameter] public string? NativeAutocomplete { get; set; }
+    [Parameter] public string? AutoCapitalize { get; set; }
+    [Parameter] public string? AutoCorrect { get; set; }
+    [Parameter] public bool? SpellCheck { get; set; }
+    [Parameter] public JsonElement? MinTouchTarget { get; set; }
+    [Parameter] public double? TapMoveTolerance { get; set; }
     [Parameter] public bool? Collate { get; set; }
     [Parameter] public JsonElement? CollatorOptions { get; set; }
     [Parameter] public string? DisplayNamesType { get; set; }
@@ -506,6 +514,13 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["keyboard-mode"] = KeyboardMode,
+        ["enter-action"] = EnterAction,
+        ["native-autocomplete"] = NativeAutocomplete,
+        ["auto-capitalize"] = AutoCapitalize,
+        ["auto-correct"] = AutoCorrect,
+        ["spell-check"] = SpellCheck,
+        ["tap-move-tolerance"] = TapMoveTolerance,
         ["collate"] = Collate,
         ["display-names-type"] = DisplayNamesType,
         ["field-density"] = FieldDensity,
@@ -814,6 +829,14 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["keyboardMode"] = KeyboardMode,
+            ["enterAction"] = EnterAction,
+            ["nativeAutocomplete"] = NativeAutocomplete,
+            ["autoCapitalize"] = AutoCapitalize,
+            ["autoCorrect"] = AutoCorrect,
+            ["spellCheck"] = SpellCheck,
+            ["minTouchTarget"] = MinTouchTarget,
+            ["tapMoveTolerance"] = TapMoveTolerance,
             ["collate"] = Collate,
             ["collatorOptions"] = CollatorOptions,
             ["displayNamesType"] = DisplayNamesType,
