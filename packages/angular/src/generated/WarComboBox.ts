@@ -17,7 +17,6 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
-  WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
 } from '@warlockcode/warui';
@@ -27,7 +26,7 @@ type NativeElement = HTMLElement & {
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
-  filterPredicate?: WarComboBoxPredicate | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
   maxResults?: number | undefined;
   openOnFocus?: boolean;
   toggleLabel?: string;
@@ -155,6 +154,10 @@ type NativeElement = HTMLElement & {
   autoHighlight?: boolean;
   noResultsText?: string;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -290,7 +293,9 @@ export class WarComboBox implements ControlValueAccessor {
   readonly defaultValue = input<string>();
   readonly filterMode = input<WarComboBoxFilterMode>();
   readonly caseSensitive = input<boolean>();
-  readonly filterPredicate = input<WarComboBoxPredicate | undefined>();
+  readonly filterPredicate = input<
+    ((item: unknown, query: string) => boolean) | undefined
+  >();
   readonly maxResults = input<number | undefined>();
   readonly openOnFocus = input<boolean>();
   readonly toggleLabel = input<string>();
@@ -443,6 +448,12 @@ export class WarComboBox implements ControlValueAccessor {
   readonly autoHighlight = input<boolean>();
   readonly noResultsText = input<string>();
   readonly itemToString = input<((item: unknown) => string) | undefined>();
+  readonly filterSide = input<'client' | 'server' | undefined>();
+  readonly trackBy = input<((item: unknown) => unknown) | undefined>();
+  readonly loadingTemplate = input<(() => unknown) | undefined>();
+  readonly errorTemplate = input<
+    ((error: unknown, retry: () => void) => unknown) | undefined
+  >();
   readonly adapter = input<DataAdapter<unknown> | undefined>();
   readonly hooks = input<AdapterHooks<unknown> | undefined>();
   readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
@@ -835,6 +846,15 @@ export class WarComboBox implements ControlValueAccessor {
       if (noResultsText !== undefined) control.noResultsText = noResultsText;
       const itemToString = this.itemToString();
       if (itemToString !== undefined) control.itemToString = itemToString;
+      const filterSide = this.filterSide();
+      if (filterSide !== undefined) control.filterSide = filterSide;
+      const trackBy = this.trackBy();
+      if (trackBy !== undefined) control.trackBy = trackBy;
+      const loadingTemplate = this.loadingTemplate();
+      if (loadingTemplate !== undefined)
+        control.loadingTemplate = loadingTemplate;
+      const errorTemplate = this.errorTemplate();
+      if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
       const hooks = this.hooks();

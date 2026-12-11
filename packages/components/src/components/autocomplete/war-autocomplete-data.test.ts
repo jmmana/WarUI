@@ -205,3 +205,85 @@ describe('A02 accessors', () => {
     expect(texts(el)).toEqual(['<a>', '<2>', '<true>']);
   });
 });
+
+describe('A02 filtering, states and live updates', () => {
+  it('F16 (filterSide) server mode skips client filtering, client mode with predicate filters', async () => {
+    const server = await create((e) => {
+      e.options = ['Alpha', 'Beta'];
+      e.filterSide = 'server';
+    });
+    await type(server, 'zzz');
+    expect(texts(server)).toEqual(['Alpha', 'Beta']);
+    const client = await create((e) => {
+      e.options = ['Álamo', 'Beta', 'Alta'];
+      e.filterSide = 'client';
+      e.filterPredicate = (i, q) => String(i).startsWith(q);
+    });
+    await type(client, 'Al');
+    expect(texts(client)).toEqual(['Alta']);
+  });
+
+  it('F16 client mode filters an async source locally', async () => {
+    const el = await create((e) => {
+      e.filterSide = 'client';
+      e.dataSource = () => Promise.resolve({ items: ['Kiwi', 'Pear'] });
+    });
+    await type(el, 'ki');
+    expect(texts(el)).toEqual(['Kiwi']);
+  });
+
+  it('F11 templates replace loading, error and empty content; requestError is exposed', async () => {
+    const failing = await create((e) => {
+      e.dataSource = () => Promise.reject(new Error('down'));
+      e.errorTemplate = (err, retry) => {
+        void retry;
+        return `Failed: ${(err as Error).message}`;
+      };
+    });
+    await type(failing, 'a');
+    await flush(failing);
+    expect(
+      failing.shadowRoot!.querySelector('[part~=error]')?.textContent,
+    ).toContain('Failed: down');
+    expect((failing.requestError as Error).message).toBe('down');
+    const empty = await create((e) => {
+      e.options = ['x'];
+      e.emptyTemplate = (q) => `Nothing for ${q}`;
+    });
+    await type(empty, 'qq');
+    expect(
+      empty.shadowRoot!.querySelector('[part=empty]')?.textContent,
+    ).toContain('Nothing for qq');
+  });
+
+  it('F24 trackBy keeps the active item when the list changes', async () => {
+    type Agent = { id: number; n: string };
+    const el = await create((e) => {
+      e.textField = 'n';
+      e.trackBy = (i) => (i as Agent).id;
+      e.options = [
+        { id: 1, n: 'A' },
+        { id: 2, n: 'B' },
+      ];
+    });
+    el.show();
+    await flush(el);
+    const field =
+      el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]')!;
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    await flush(el);
+    expect((el.activeItem as Agent).id).toBe(2);
+    el.options = [
+      { id: 3, n: 'C' },
+      { id: 1, n: 'A' },
+      { id: 2, n: 'B' },
+    ];
+    await flush(el);
+    expect((el.activeItem as Agent).id).toBe(2);
+  });
+});

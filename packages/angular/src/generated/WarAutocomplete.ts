@@ -38,6 +38,12 @@ type NativeElement = HTMLElement & {
   textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -186,6 +192,16 @@ export class WarAutocomplete implements ControlValueAccessor {
     ((item: unknown, index: number) => unknown) | undefined
   >();
   readonly itemToString = input<((item: unknown) => string) | undefined>();
+  readonly filterSide = input<'client' | 'server' | undefined>();
+  readonly filterPredicate = input<
+    ((item: unknown, query: string) => boolean) | undefined
+  >();
+  readonly trackBy = input<((item: unknown) => unknown) | undefined>();
+  readonly loadingTemplate = input<(() => unknown) | undefined>();
+  readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
+  readonly errorTemplate = input<
+    ((error: unknown, retry: () => void) => unknown) | undefined
+  >();
   readonly adapter = input<DataAdapter<unknown> | undefined>();
   readonly hooks = input<AdapterHooks<unknown> | undefined>();
   readonly extraParams = input<Readonly<Record<string, unknown>> | undefined>();
@@ -357,6 +373,20 @@ export class WarAutocomplete implements ControlValueAccessor {
       if (valueAccessor !== undefined) control.valueAccessor = valueAccessor;
       const itemToString = this.itemToString();
       if (itemToString !== undefined) control.itemToString = itemToString;
+      const filterSide = this.filterSide();
+      if (filterSide !== undefined) control.filterSide = filterSide;
+      const filterPredicate = this.filterPredicate();
+      if (filterPredicate !== undefined)
+        control.filterPredicate = filterPredicate;
+      const trackBy = this.trackBy();
+      if (trackBy !== undefined) control.trackBy = trackBy;
+      const loadingTemplate = this.loadingTemplate();
+      if (loadingTemplate !== undefined)
+        control.loadingTemplate = loadingTemplate;
+      const emptyTemplate = this.emptyTemplate();
+      if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
+      const errorTemplate = this.errorTemplate();
+      if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
       const hooks = this.hooks();

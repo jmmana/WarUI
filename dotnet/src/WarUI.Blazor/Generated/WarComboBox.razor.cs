@@ -155,6 +155,10 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? AutoHighlight { get; set; }
     [Parameter] public string? NoResultsText { get; set; }
     [Parameter] public JsonElement? ItemToString { get; set; }
+    [Parameter] public string? FilterSide { get; set; }
+    [Parameter] public JsonElement? TrackBy { get; set; }
+    [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Hooks { get; set; }
     [Parameter] public JsonElement? ExtraParams { get; set; }
@@ -341,6 +345,7 @@ public partial class WarComboBox : IAsyncDisposable
         ["ignore-diacritics"] = IgnoreDiacritics,
         ["auto-highlight"] = AutoHighlight,
         ["no-results-text"] = NoResultsText,
+        ["filter-side"] = FilterSide,
         ["stream-mode"] = StreamMode,
         ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
@@ -545,6 +550,10 @@ public partial class WarComboBox : IAsyncDisposable
             ["autoHighlight"] = AutoHighlight,
             ["noResultsText"] = NoResultsText,
             ["itemToString"] = ItemToString,
+            ["filterSide"] = FilterSide,
+            ["trackBy"] = TrackBy,
+            ["loadingTemplate"] = LoadingTemplate,
+            ["errorTemplate"] = ErrorTemplate,
             ["adapter"] = Adapter,
             ["hooks"] = Hooks,
             ["extraParams"] = ExtraParams,

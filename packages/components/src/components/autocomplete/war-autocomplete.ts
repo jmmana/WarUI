@@ -150,6 +150,12 @@ export class WarAutocomplete extends WarElement {
     escapeBehavior: { attribute: 'escape-behavior' },
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
+    filterSide: { attribute: 'filter-side' },
+    filterPredicate: { attribute: false },
+    trackBy: { attribute: false },
+    loadingTemplate: { attribute: false },
+    emptyTemplate: { attribute: false },
+    errorTemplate: { attribute: false },
     textAccessor: { attribute: false },
     valueAccessor: { attribute: false },
     itemToString: { attribute: false },
@@ -417,6 +423,17 @@ export class WarAutocomplete extends WarElement {
     ((item: unknown, index: number) => unknown) | undefined;
   /** Text of any item (mixed primitives, objects); wins when the item has no text field. */
   declare itemToString: ((item: unknown) => string) | undefined;
+  /** `client` filters in the component (default for static options); `server` trusts the source. */
+  declare filterSide: 'client' | 'server' | undefined;
+  /** Client-mode predicate on the raw item; overrides the text matching. */
+  declare filterPredicate:
+    ((item: unknown, query: string) => boolean) | undefined;
+  /** Identity of an item; keeps the active option stable across live updates. */
+  declare trackBy: ((item: unknown) => unknown) | undefined;
+  declare loadingTemplate: (() => unknown) | undefined;
+  declare emptyTemplate: ((query: string) => unknown) | undefined;
+  declare errorTemplate:
+    ((error: unknown, retry: () => void) => unknown) | undefined;
   /** A data adapter (REST, OData, GraphQL or custom); used when there is no `dataSource`. */
   declare adapter: DataAdapter<unknown> | undefined;
   /** Request/response hooks wrapped around `adapter`. */
@@ -545,7 +562,10 @@ export class WarAutocomplete extends WarElement {
   protected engine = new SearchEngine<unknown>(this.optionModel);
   protected results: readonly OptionItem<unknown>[] = [];
   protected readonly tracker = new ActiveTracker<unknown>({
-    same: (a, b) => this.optionModel.sameOption(a, b),
+    same: (a, b) =>
+      this.trackBy
+        ? this.trackBy(a.item) === this.trackBy(b.item)
+        : this.optionModel.sameOption(a, b),
   });
   protected typed = false;
   protected announcement = '';
@@ -882,6 +902,16 @@ export class WarAutocomplete extends WarElement {
     return adapterDataSource<unknown>(adapter, () => ({
       ...(this.extraParams ? { extraParams: this.extraParams } : {}),
     }));
+  }
+
+  /** The failure of the last request, if any. */
+  get requestError(): unknown {
+    return this.source?.error;
+  }
+
+  /** The highlighted item, or `undefined`. */
+  get activeItem(): unknown {
+    return this.tracker.active?.item;
   }
 
   /** Drops every cached query result. */
@@ -1222,7 +1252,20 @@ export class WarAutocomplete extends WarElement {
 
   /** The options that match the query, before grouping. Subclasses may filter differently. */
   protected filterOptions(query: string): readonly OptionItem<unknown>[] {
-    if (this.source) return this.optionModel.options;
+    const mode = this.filterSide ?? (this.source ? 'server' : 'client');
+    if (mode === 'server') return this.optionModel.options;
+    if (this.filterPredicate) {
+      const fn = this.filterPredicate;
+      const all = this.optionModel.options.filter((o) => {
+        try {
+          return query.trim() === '' || fn(o.item, query);
+        } catch {
+          return false;
+        }
+      });
+      this.totalMatches = all.length;
+      return (this.maxResults ?? 0) > 0 ? all.slice(0, this.maxResults) : all;
+    }
     if (this.filterFn) {
       const fn = this.filterFn;
       const all = this.optionModel.options.filter((o) => fn(o, query));
@@ -1681,26 +1724,36 @@ export class WarAutocomplete extends WarElement {
               ? this.source?.state === 'loading'
                 ? this.source.showLoading
                   ? html`<div part="empty loading" role="presentation">
-                      ${this.loadingText}
+                      ${this.loadingTemplate?.() ?? this.loadingText}
                     </div>`
                   : nothing
                 : this.source?.state === 'error'
-                  ? html`<div part="empty error" role="presentation">
-                      ${this.errorText}
-                      <button
-                        part="retry"
-                        type="button"
-                        tabindex="-1"
-                        @mousedown=${(e: Event) => e.preventDefault()}
-                        @click=${() => this.source?.retry()}
-                      >
-                        ${this.retryText}
-                      </button>
-                    </div>`
+                  ? this.errorTemplate
+                    ? html`<div part="empty error" role="presentation">
+                        ${this.errorTemplate(this.source.error, () =>
+                          this.source?.retry(),
+                        )}
+                      </div>`
+                    : html`<div part="empty error" role="presentation">
+                        ${this.errorText}
+                        <button
+                          part="retry"
+                          type="button"
+                          tabindex="-1"
+                          @mousedown=${(e: Event) => e.preventDefault()}
+                          @click=${() => this.source?.retry()}
+                        >
+                          ${this.retryText}
+                        </button>
+                      </div>`
                   : this.source && this.source.state !== 'empty'
                     ? nothing
                     : html`<div part="empty" role="presentation">
-                        ${this.renderEmpty()}
+                        ${
+                          this.emptyTemplate
+                            ? this.emptyTemplate(this.model.inputValue)
+                            : this.renderEmpty()
+                        }
                       </div>`
               : this.virtualActive
                 ? this.renderVirtual(results, active)

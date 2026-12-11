@@ -33,6 +33,12 @@ type NativeElement = HTMLElement & {
   textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -172,6 +178,32 @@ export const WarAutocomplete = defineComponent({
     itemToString: {
       type: null as unknown as PropType<
         ((item: unknown) => string) | undefined
+      >,
+    },
+    filterSide: {
+      type: null as unknown as PropType<'client' | 'server' | undefined>,
+    },
+    filterPredicate: {
+      type: null as unknown as PropType<
+        ((item: unknown, query: string) => boolean) | undefined
+      >,
+    },
+    trackBy: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
+    loadingTemplate: {
+      type: null as unknown as PropType<(() => unknown) | undefined>,
+    },
+    emptyTemplate: {
+      type: null as unknown as PropType<
+        ((query: string) => unknown) | undefined
+      >,
+    },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        ((error: unknown, retry: () => void) => unknown) | undefined
       >,
     },
     adapter: {
@@ -393,6 +425,16 @@ export const WarAutocomplete = defineComponent({
           node.valueAccessor = props.valueAccessor;
         if (props.itemToString !== undefined)
           node.itemToString = props.itemToString;
+        if (props.filterSide !== undefined) node.filterSide = props.filterSide;
+        if (props.filterPredicate !== undefined)
+          node.filterPredicate = props.filterPredicate;
+        if (props.trackBy !== undefined) node.trackBy = props.trackBy;
+        if (props.loadingTemplate !== undefined)
+          node.loadingTemplate = props.loadingTemplate;
+        if (props.emptyTemplate !== undefined)
+          node.emptyTemplate = props.emptyTemplate;
+        if (props.errorTemplate !== undefined)
+          node.errorTemplate = props.errorTemplate;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.hooks !== undefined) node.hooks = props.hooks;
         if (props.extraParams !== undefined)

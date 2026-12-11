@@ -7,7 +7,6 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
-  WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
 } from '@warlockcode/warui';
@@ -25,7 +24,7 @@ type NativeElement = HTMLElement & {
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
-  filterPredicate?: WarComboBoxPredicate | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
   maxResults?: number | undefined;
   openOnFocus?: boolean;
   toggleLabel?: string;
@@ -153,6 +152,10 @@ type NativeElement = HTMLElement & {
   autoHighlight?: boolean;
   noResultsText?: string;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -369,6 +372,10 @@ export interface WarComboBoxProps extends Omit<
   | 'autoHighlight'
   | 'noResultsText'
   | 'itemToString'
+  | 'filterSide'
+  | 'trackBy'
+  | 'loadingTemplate'
+  | 'errorTemplate'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -464,7 +471,7 @@ export interface WarComboBoxProps extends Omit<
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
-  filterPredicate?: WarComboBoxPredicate | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
   maxResults?: number | undefined;
   openOnFocus?: boolean;
   toggleLabel?: string;
@@ -592,6 +599,10 @@ export interface WarComboBoxProps extends Omit<
   autoHighlight?: boolean;
   noResultsText?: string;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -843,6 +854,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       autoHighlight,
       noResultsText,
       itemToString,
+      filterSide,
+      trackBy,
+      loadingTemplate,
+      errorTemplate,
       adapter,
       hooks,
       extraParams,
@@ -1081,6 +1096,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (autoHighlight !== undefined) node.autoHighlight = autoHighlight;
       if (noResultsText !== undefined) node.noResultsText = noResultsText;
       if (itemToString !== undefined) node.itemToString = itemToString;
+      if (filterSide !== undefined) node.filterSide = filterSide;
+      if (trackBy !== undefined) node.trackBy = trackBy;
+      if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
+      if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;

@@ -6,7 +6,6 @@ import type {
   WarComboBoxColumn,
   WarComboBoxFilterMode,
   WarComboBoxMessages,
-  WarComboBoxPredicate,
   WarComboBoxRow,
   WarComboBoxSourceOptions,
 } from '@warlockcode/warui';
@@ -22,7 +21,7 @@ type NativeElement = HTMLElement & {
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
-  filterPredicate?: WarComboBoxPredicate | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
   maxResults?: number | undefined;
   openOnFocus?: boolean;
   toggleLabel?: string;
@@ -150,6 +149,10 @@ type NativeElement = HTMLElement & {
   autoHighlight?: boolean;
   noResultsText?: string;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -244,7 +247,9 @@ export const WarComboBox = defineComponent({
     filterMode: { type: null as unknown as PropType<WarComboBoxFilterMode> },
     caseSensitive: { type: Boolean, default: undefined },
     filterPredicate: {
-      type: null as unknown as PropType<WarComboBoxPredicate | undefined>,
+      type: null as unknown as PropType<
+        ((item: unknown, query: string) => boolean) | undefined
+      >,
     },
     maxResults: { type: null as unknown as PropType<number | undefined> },
     openOnFocus: { type: Boolean, default: undefined },
@@ -499,6 +504,22 @@ export const WarComboBox = defineComponent({
     itemToString: {
       type: null as unknown as PropType<
         ((item: unknown) => string) | undefined
+      >,
+    },
+    filterSide: {
+      type: null as unknown as PropType<'client' | 'server' | undefined>,
+    },
+    trackBy: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
+    loadingTemplate: {
+      type: null as unknown as PropType<(() => unknown) | undefined>,
+    },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        ((error: unknown, retry: () => void) => unknown) | undefined
       >,
     },
     adapter: {
@@ -887,6 +908,12 @@ export const WarComboBox = defineComponent({
           node.noResultsText = props.noResultsText;
         if (props.itemToString !== undefined)
           node.itemToString = props.itemToString;
+        if (props.filterSide !== undefined) node.filterSide = props.filterSide;
+        if (props.trackBy !== undefined) node.trackBy = props.trackBy;
+        if (props.loadingTemplate !== undefined)
+          node.loadingTemplate = props.loadingTemplate;
+        if (props.errorTemplate !== undefined)
+          node.errorTemplate = props.errorTemplate;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.hooks !== undefined) node.hooks = props.hooks;
         if (props.extraParams !== undefined)

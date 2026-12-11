@@ -35,6 +35,12 @@ type NativeElement = HTMLElement & {
   textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -154,6 +160,12 @@ export interface WarAutocompleteProps extends Omit<
   | 'textAccessor'
   | 'valueAccessor'
   | 'itemToString'
+  | 'filterSide'
+  | 'filterPredicate'
+  | 'trackBy'
+  | 'loadingTemplate'
+  | 'emptyTemplate'
+  | 'errorTemplate'
   | 'adapter'
   | 'hooks'
   | 'extraParams'
@@ -258,6 +270,12 @@ export interface WarAutocompleteProps extends Omit<
   textAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   valueAccessor?: ((item: unknown, index: number) => unknown) | undefined;
   itemToString?: ((item: unknown) => string) | undefined;
+  filterSide?: 'client' | 'server' | undefined;
+  filterPredicate?: ((item: unknown, query: string) => boolean) | undefined;
+  trackBy?: ((item: unknown) => unknown) | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  errorTemplate?: ((error: unknown, retry: () => void) => unknown) | undefined;
   adapter?: DataAdapter<unknown> | undefined;
   hooks?: AdapterHooks<unknown> | undefined;
   extraParams?: Readonly<Record<string, unknown>> | undefined;
@@ -389,6 +407,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       textAccessor,
       valueAccessor,
       itemToString,
+      filterSide,
+      filterPredicate,
+      trackBy,
+      loadingTemplate,
+      emptyTemplate,
+      errorTemplate,
       adapter,
       hooks,
       extraParams,
@@ -504,6 +528,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (textAccessor !== undefined) node.textAccessor = textAccessor;
       if (valueAccessor !== undefined) node.valueAccessor = valueAccessor;
       if (itemToString !== undefined) node.itemToString = itemToString;
+      if (filterSide !== undefined) node.filterSide = filterSide;
+      if (filterPredicate !== undefined) node.filterPredicate = filterPredicate;
+      if (trackBy !== undefined) node.trackBy = trackBy;
+      if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
+      if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
+      if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
       if (adapter !== undefined) node.adapter = adapter;
       if (hooks !== undefined) node.hooks = hooks;
       if (extraParams !== undefined) node.extraParams = extraParams;

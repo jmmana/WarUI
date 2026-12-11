@@ -44,6 +44,12 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? TextAccessor { get; set; }
     [Parameter] public JsonElement? ValueAccessor { get; set; }
     [Parameter] public JsonElement? ItemToString { get; set; }
+    [Parameter] public string? FilterSide { get; set; }
+    [Parameter] public JsonElement? FilterPredicate { get; set; }
+    [Parameter] public JsonElement? TrackBy { get; set; }
+    [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public JsonElement? EmptyTemplate { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? Hooks { get; set; }
     [Parameter] public JsonElement? ExtraParams { get; set; }
@@ -149,6 +155,7 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["no-results-text"] = NoResultsText,
         ["escape-behavior"] = EscapeBehavior,
         ["blur-behavior"] = BlurBehavior,
+        ["filter-side"] = FilterSide,
         ["stream-mode"] = StreamMode,
         ["stale-while-revalidate"] = StaleWhileRevalidate,
         ["default-input-value"] = DefaultInputValue,
@@ -242,6 +249,12 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["textAccessor"] = TextAccessor,
             ["valueAccessor"] = ValueAccessor,
             ["itemToString"] = ItemToString,
+            ["filterSide"] = FilterSide,
+            ["filterPredicate"] = FilterPredicate,
+            ["trackBy"] = TrackBy,
+            ["loadingTemplate"] = LoadingTemplate,
+            ["emptyTemplate"] = EmptyTemplate,
+            ["errorTemplate"] = ErrorTemplate,
             ["adapter"] = Adapter,
             ["hooks"] = Hooks,
             ["extraParams"] = ExtraParams,
