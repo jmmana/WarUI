@@ -262,6 +262,8 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -400,6 +402,7 @@ type NativeElement = HTMLElement & {
       (war-filter)="handleonFilter($event)"
       (war-placement-change)="handleonPlacementChange($event)"
       (war-key-action)="handleonKeyAction($event)"
+      (war-perf)="handleonPerf($event)"
       (war-load-start)="handleonLoadStart($event)"
       (war-request)="handleonRequest($event)"
       (war-load-more)="handleonLoadMore($event)"
@@ -693,6 +696,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly loading = input<boolean>();
   readonly cacheResults = input<boolean>();
   readonly paged = input<boolean>();
+  readonly restoreScroll = input<boolean>();
+  readonly instrument = input<boolean>();
   readonly loadMoreThreshold = input<number>();
   readonly requestCache = input<WarSelectRequestCache | undefined>();
   readonly staleAfter = input<number>();
@@ -861,6 +866,8 @@ export class WarSelect implements ControlValueAccessor {
       metaKey: boolean;
     }>
   >();
+  readonly perf =
+    output<CustomEvent<{ phase: string; duration: number; count: number }>>();
   readonly loadStart = output<CustomEvent<{ query: string }>>();
   readonly request = output<
     CustomEvent<{
@@ -1376,6 +1383,10 @@ export class WarSelect implements ControlValueAccessor {
       if (cacheResults !== undefined) control.cacheResults = cacheResults;
       const paged = this.paged();
       if (paged !== undefined) control.paged = paged;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const instrument = this.instrument();
+      if (instrument !== undefined) control.instrument = instrument;
       const loadMoreThreshold = this.loadMoreThreshold();
       if (loadMoreThreshold !== undefined)
         control.loadMoreThreshold = loadMoreThreshold;
@@ -1787,6 +1798,16 @@ export class WarSelect implements ControlValueAccessor {
     }>;
 
     this.keyAction.emit(customEvent);
+  }
+
+  protected handleonPerf(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      phase: string;
+      duration: number;
+      count: number;
+    }>;
+
+    this.perf.emit(customEvent);
   }
 
   protected handleonLoadStart(event: Event): void {

@@ -4,11 +4,16 @@ import { SelectQuery } from './select-query.js';
 
 /** Internal layer of `war-select`. */
 export abstract class SelectPopup extends SelectQuery {
+  private savedScroll = 0;
+
   protected apply(open: boolean): void {
     if (open === this.shown) return;
     this.shown = open;
     if (!open) {
       const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
+      this.savedScroll =
+        this.renderRoot.querySelector<HTMLElement>('[part=listbox]')
+          ?.scrollTop ?? 0;
       if (panel?.popover && panel.matches(':popover-open')) panel.hidePopover();
       this.unlisten();
       clearTimeout(this.searchTimer);
@@ -42,6 +47,12 @@ export abstract class SelectPopup extends SelectQuery {
       !this.loadFailed;
     if (this.loader && !this.warmed && !kept) this.load(this.appliedQuery);
     this.warmed = false;
+    if (this.restoreScroll && this.savedScroll)
+      void this.updateComplete.then(() => {
+        const list =
+          this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+        if (list) list.scrollTop = this.savedScroll;
+      });
     if (this.searching)
       void this.updateComplete.then(() =>
         this.renderRoot

@@ -257,6 +257,8 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -805,6 +807,8 @@ export const WarSelect = defineComponent({
     loading: { type: Boolean, default: undefined },
     cacheResults: { type: Boolean, default: undefined },
     paged: { type: Boolean, default: undefined },
+    restoreScroll: { type: Boolean, default: undefined },
+    instrument: { type: Boolean, default: undefined },
     loadMoreThreshold: Number,
     requestCache: {
       type: null as unknown as PropType<WarSelectRequestCache | undefined>,
@@ -1060,6 +1064,9 @@ export const WarSelect = defineComponent({
         altKey: boolean;
         metaKey: boolean;
       }>,
+    ) => event instanceof CustomEvent,
+    perf: (
+      event: CustomEvent<{ phase: string; duration: number; count: number }>,
     ) => event instanceof CustomEvent,
     'load-start': (event: CustomEvent<{ query: string }>) =>
       event instanceof CustomEvent,
@@ -1491,6 +1498,9 @@ export const WarSelect = defineComponent({
         if (props.cacheResults !== undefined)
           node.cacheResults = props.cacheResults;
         if (props.paged !== undefined) node.paged = props.paged;
+        if (props.restoreScroll !== undefined)
+          node.restoreScroll = props.restoreScroll;
+        if (props.instrument !== undefined) node.instrument = props.instrument;
         if (props.loadMoreThreshold !== undefined)
           node.loadMoreThreshold = props.loadMoreThreshold;
         if (props.requestCache !== undefined)
@@ -1762,6 +1772,15 @@ export const WarSelect = defineComponent({
             }>,
           ) => {
             emit('key-action', event);
+          },
+          'on:war-perf': (
+            event: CustomEvent<{
+              phase: string;
+              duration: number;
+              count: number;
+            }>,
+          ) => {
+            emit('perf', event);
           },
           'on:war-load-start': (event: CustomEvent<{ query: string }>) => {
             emit('load-start', event);

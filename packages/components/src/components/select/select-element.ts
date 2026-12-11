@@ -75,6 +75,8 @@ export abstract class SelectElement extends WarElement {
     cacheResults: { type: Boolean, attribute: 'cache-results' },
     requestCache: { attribute: false },
     paged: { type: Boolean, reflect: true },
+    restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
+    instrument: { type: Boolean },
     loadMoreThreshold: { type: Number, attribute: 'load-more-threshold' },
     staleAfter: { type: Number, attribute: 'stale-after' },
     preload: { reflect: true },
@@ -256,6 +258,10 @@ export abstract class SelectElement extends WarElement {
   /** Cache and in-flight requests shared with other selects. */
   /** The loader is asked for the next `offset` as the list nears its end. */
   declare paged: boolean;
+  /** Reopening returns the list to where it was scrolled. */
+  declare restoreScroll: boolean;
+  /** Emits `war-perf` with local timings; nothing leaves the page. */
+  declare instrument: boolean;
   /** Rows from the end at which the next page starts loading. */
   declare loadMoreThreshold: number;
   declare requestCache: WarSelectRequestCache | undefined;
@@ -494,6 +500,8 @@ export abstract class SelectElement extends WarElement {
       cacheResults: false,
       staleAfter: 0,
       paged: false,
+      restoreScroll: false,
+      instrument: false,
       loadMoreThreshold: 3,
       preload: 'none',
       preloadDelay: 150,

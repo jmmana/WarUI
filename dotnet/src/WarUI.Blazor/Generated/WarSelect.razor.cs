@@ -19,6 +19,7 @@ public sealed record WarSelectActionDetail([property: JsonPropertyName("id")] st
 public sealed record WarSelectTypeaheadDetail([property: JsonPropertyName("buffer")] string Buffer);
 public sealed record WarSelectFilterDetail([property: JsonPropertyName("query")] string Query, [property: JsonPropertyName("count")] double Count);
 public sealed record WarSelectKeyActionDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("ctrlKey")] bool CtrlKey, [property: JsonPropertyName("shiftKey")] bool ShiftKey, [property: JsonPropertyName("altKey")] bool AltKey, [property: JsonPropertyName("metaKey")] bool MetaKey);
+public sealed record WarSelectPerfDetail([property: JsonPropertyName("phase")] string Phase, [property: JsonPropertyName("duration")] double Duration, [property: JsonPropertyName("count")] double Count);
 public sealed record WarSelectLoadStartDetail([property: JsonPropertyName("query")] string Query);
 public sealed record WarSelectLoadMoreDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("count")] double Count);
 public sealed record WarSelectBeforeCreateDetail([property: JsonPropertyName("text")] string Text);
@@ -234,6 +235,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? CacheResults { get; set; }
     [Parameter] public bool? Paged { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public bool? Instrument { get; set; }
     [Parameter] public double? LoadMoreThreshold { get; set; }
     [Parameter] public JsonElement? RequestCache { get; set; }
     [Parameter] public double? StaleAfter { get; set; }
@@ -340,6 +343,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarSelectFilterDetail> OnFilter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPlacementChange { get; set; }
     [Parameter] public EventCallback<WarSelectKeyActionDetail> OnKeyAction { get; set; }
+    [Parameter] public EventCallback<WarSelectPerfDetail> OnPerf { get; set; }
     [Parameter] public EventCallback<WarSelectLoadStartDetail> OnLoadStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRequest { get; set; }
     [Parameter] public EventCallback<WarSelectLoadMoreDetail> OnLoadMore { get; set; }
@@ -499,6 +503,8 @@ public partial class WarSelect : IAsyncDisposable
         ["loading"] = Loading,
         ["cache-results"] = CacheResults,
         ["paged"] = Paged,
+        ["restore-scroll"] = RestoreScroll,
+        ["instrument"] = Instrument,
         ["load-more-threshold"] = LoadMoreThreshold,
         ["stale-after"] = StaleAfter,
         ["preload"] = Preload,
@@ -595,6 +601,7 @@ public partial class WarSelect : IAsyncDisposable
                 ["war-filter"] = nameof(ReceiveOnFilter),
                 ["war-placement-change"] = nameof(ReceiveOnPlacementChange),
                 ["war-key-action"] = nameof(ReceiveOnKeyAction),
+                ["war-perf"] = nameof(ReceiveOnPerf),
                 ["war-load-start"] = nameof(ReceiveOnLoadStart),
                 ["war-request"] = nameof(ReceiveOnRequest),
                 ["war-load-more"] = nameof(ReceiveOnLoadMore),
@@ -832,6 +839,8 @@ public partial class WarSelect : IAsyncDisposable
             ["loading"] = Loading,
             ["cacheResults"] = CacheResults,
             ["paged"] = Paged,
+            ["restoreScroll"] = RestoreScroll,
+            ["instrument"] = Instrument,
             ["loadMoreThreshold"] = LoadMoreThreshold,
             ["requestCache"] = RequestCache,
             ["staleAfter"] = StaleAfter,
@@ -1089,6 +1098,12 @@ public partial class WarSelect : IAsyncDisposable
     public async Task ReceiveOnKeyAction(WarSelectKeyActionDetail detail)
     {
         await OnKeyAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPerf(WarSelectPerfDetail detail)
+    {
+        await OnPerf.InvokeAsync(detail);
     }
 
     [JSInvokable]

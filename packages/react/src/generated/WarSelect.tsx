@@ -260,6 +260,8 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -554,6 +556,8 @@ export interface WarSelectProps extends Omit<
   | 'loading'
   | 'cacheResults'
   | 'paged'
+  | 'restoreScroll'
+  | 'instrument'
   | 'loadMoreThreshold'
   | 'requestCache'
   | 'staleAfter'
@@ -660,6 +664,7 @@ export interface WarSelectProps extends Omit<
   | 'onFilter'
   | 'onPlacementChange'
   | 'onKeyAction'
+  | 'onPerf'
   | 'onLoadStart'
   | 'onRequest'
   | 'onLoadMore'
@@ -909,6 +914,8 @@ export interface WarSelectProps extends Omit<
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
   loadMoreThreshold?: number;
   requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
@@ -1070,6 +1077,9 @@ export interface WarSelectProps extends Omit<
       altKey: boolean;
       metaKey: boolean;
     }>,
+  ) => void;
+  onPerf?: (
+    event: CustomEvent<{ phase: string; duration: number; count: number }>,
   ) => void;
   onLoadStart?: (event: CustomEvent<{ query: string }>) => void;
   onRequest?: (
@@ -1340,6 +1350,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       loading,
       cacheResults,
       paged,
+      restoreScroll,
+      instrument,
       loadMoreThreshold,
       requestCache,
       staleAfter,
@@ -1446,6 +1458,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onFilter,
       onPlacementChange,
       onKeyAction,
+      onPerf,
       onLoadStart,
       onRequest,
       onLoadMore,
@@ -1739,6 +1752,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (loading !== undefined) node.loading = loading;
       if (cacheResults !== undefined) node.cacheResults = cacheResults;
       if (paged !== undefined) node.paged = paged;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (instrument !== undefined) node.instrument = instrument;
       if (loadMoreThreshold !== undefined)
         node.loadMoreThreshold = loadMoreThreshold;
       if (requestCache !== undefined) node.requestCache = requestCache;
@@ -1993,6 +2008,16 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         );
       };
       node.addEventListener('war-key-action', handleonKeyAction);
+      const handleonPerf = (event: Event) => {
+        onPerf?.(
+          event as CustomEvent<{
+            phase: string;
+            duration: number;
+            count: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-perf', handleonPerf);
       const handleonLoadStart = (event: Event) => {
         onLoadStart?.(event as CustomEvent<{ query: string }>);
       };
@@ -2230,6 +2255,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
           handleonPlacementChange,
         );
         node.removeEventListener('war-key-action', handleonKeyAction);
+        node.removeEventListener('war-perf', handleonPerf);
         node.removeEventListener('war-load-start', handleonLoadStart);
         node.removeEventListener('war-request', handleonRequest);
         node.removeEventListener('war-load-more', handleonLoadMore);

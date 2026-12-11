@@ -84,6 +84,7 @@ export type {
  * @fires {CustomEvent<{ query: string, count: number }>} war-filter - Local filtering ran.
  * @fires {CustomEvent<{ placement: 'top' | 'bottom' }>} war-placement-change - The list flipped to the other side of the trigger.
  * @fires {CustomEvent<{ action: string, key: string, ctrlKey: boolean, shiftKey: boolean, altKey: boolean, metaKey: boolean }>} war-key-action - Cancelable, before a list key such as ArrowDown or Home acts.
+ * @fires {CustomEvent<{ phase: string, duration: number, count: number }>} war-perf - Local timing of a view computation, when `instrument` is set.
  * @fires {CustomEvent<{ query: string }>} war-load-start - The loader was called.
  * @fires {CustomEvent<{ stage: string, query: string, duration: number, attempt: number, count?: number, error?: unknown }>} war-request - A loader request changed stage: start, success, error, cancel, cache-hit, retry or revalidate.
  * @fires {CustomEvent<{ page: number, count: number }>} war-load-more - A further page arrived.
@@ -309,7 +310,14 @@ export class WarSelect extends SelectPersist {
       this.pending = false;
       if (this.shown) this.load(this.appliedQuery);
     }
+    const began = this.instrument ? performance.now() : 0;
     this.computeView();
+    if (this.instrument)
+      this.emit('perf', {
+        phase: 'view',
+        duration: performance.now() - began,
+        count: this.view.length,
+      });
     this.toggleAttribute('virtual-active', this.virtualised);
     if (this.locked) {
       this.hide('locked');

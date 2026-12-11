@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { $, create, settle } from './select-test-kit.js';
+import { $, create, events, settle } from './select-test-kit.js';
 
 afterEach(() => document.body.replaceChildren());
 const items = ['A', 'B', 'C'];
@@ -69,5 +69,35 @@ describe('WarSelect pointer selection', () => {
     rows[2]!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await settle(el);
     expect(el.value).toBe('C');
+  });
+});
+
+describe('WarSelect local performance and scroll restore', () => {
+  it('SELE-A14-F22 reports timings only when instrumented', async () => {
+    const el = await create({ options: items, instrument: true });
+    const seen = events<{ phase: string; duration: number }>(el, 'war-perf');
+    el.show();
+    await settle(el);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen[0]!.phase).toBe('view');
+    const quiet = await create({ options: items });
+    const none = events(quiet, 'war-perf');
+    quiet.show();
+    await settle(quiet);
+    expect(none).toEqual([]);
+  });
+  it('SELE-A14-F20 restores the scroll position on reopen', async () => {
+    const el = await create({ options: items, restoreScroll: true });
+    el.show();
+    await settle(el);
+    const list = el.shadowRoot!.querySelector<HTMLElement>('[part=listbox]')!;
+    list.scrollTop = 40;
+    el.hide();
+    el.show();
+    await settle(el);
+    await settle(el);
+    expect(
+      el.shadowRoot!.querySelector<HTMLElement>('[part=listbox]')!.scrollTop,
+    ).toBe(40);
   });
 });
