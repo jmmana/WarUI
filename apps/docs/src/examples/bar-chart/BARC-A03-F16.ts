@@ -34,7 +34,7 @@ export default barChartExample({
   code: "  remote: { url: '/sales', params: { year: 2024 }, debounceMs: 150, transformResponse: (body) => body.items },",
   props: {
     experimental: true,
-    data: [],
+    data: byYear['2024'],
     setup(chart: HTMLElement & { remote?: unknown }, target: HTMLElement) {
       const doc = target.ownerDocument;
       const select = doc.createElement('select');
