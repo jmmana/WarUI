@@ -409,7 +409,8 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
         cell.className = 'war-calendar__resource-col';
         cell.setAttribute('role', 'gridcell');
         cell.dataset.key = col.key;
-        cell.textContent = String(r.extendedProps?.[col.key] ?? '');
+        const raw = r.extendedProps?.[col.key];
+        cell.textContent = typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? String(raw) : '';
         el.append(cell);
       }
       el.append(lane);
