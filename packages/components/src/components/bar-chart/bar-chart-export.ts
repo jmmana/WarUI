@@ -9,6 +9,10 @@ export function toCsv(
   const delimiter = options.delimiter ?? ',';
   const cell = (value: unknown) => {
     if (value === null || value === undefined) return '';
+    if (typeof value === 'number' && options.numberFormatter) {
+      const text = options.numberFormatter(value);
+      return text.includes(delimiter) ? `"${text}"` : text;
+    }
     let text = typeof value === 'number' ? String(value) : `${value as string}`;
     // A leading =, +, - or @ would run as a formula in a spreadsheet.
     if (
@@ -127,6 +131,10 @@ export function toSvgText(
         fill: options.background,
       }),
     );
+  copy.setAttribute('role', options.svg?.role ?? 'img');
+  const desc = copy.querySelector('desc');
+  if (desc && options.accessibility?.description)
+    desc.textContent = options.accessibility.description;
   copy.setAttribute('xmlns', NS);
   copy.setAttribute('height', String(height));
   copy.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -182,4 +190,121 @@ export function printSvg(svgText: string, title: string): void {
   page.body.append(holder);
   frame.contentWindow?.print();
   setTimeout(() => frame.remove(), 1000);
+}
+
+const toBase64 = (bytes: Uint8Array): string => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+};
+
+const sameOrigin = (url: string): boolean =>
+  new URL(url, document.baseURI).origin === location.origin;
+
+async function fetchData(
+  url: string,
+  options: WarBarChartExport,
+  what: string,
+): Promise<{ bytes: Uint8Array; type: string }> {
+  const crossed = !sameOrigin(url);
+  try {
+    const response = await fetch(url, {
+      mode: 'cors',
+      credentials:
+        options.crossOrigin === 'use-credentials' ? 'include' : 'same-origin',
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return {
+      bytes: new Uint8Array(await response.arrayBuffer()),
+      type: response.headers.get('content-type') ?? 'application/octet-stream',
+    };
+  } catch (error) {
+    throw new Error(
+      crossed
+        ? `Cannot embed ${what} ${url}: the server must allow CORS (${String(error)}).`
+        : `Cannot embed ${what} ${url} (${String(error)}).`,
+    );
+  }
+}
+
+/** Families named by `font-family` declarations of the SVG text. */
+export function familiesIn(svgText: string): string[] {
+  const found = new Set<string>();
+  for (const [, list] of svgText.matchAll(
+    /font-family:([^;"]+(?:&quot;[^;]*&quot;)?[^;"]*)/g,
+  ))
+    for (const name of list!.replaceAll('&quot;', '').split(','))
+      found.add(name.trim().replace(/^['"]|['"]$/g, ''));
+  return [...found].filter(Boolean);
+}
+
+/** Inlines used fonts as @font-face data URLs and images as data URLs. */
+export async function embedAssets(
+  svgText: string,
+  options: WarBarChartExport,
+): Promise<string> {
+  await document.fonts?.ready;
+  const root = new DOMParser().parseFromString(
+    svgText,
+    'image/svg+xml',
+  ).documentElement;
+  if (options.embedFonts) {
+    const used = familiesIn(svgText);
+    const rules: string[] = [];
+    for (const [family, data] of Object.entries(options.fonts ?? {})) {
+      if (!used.includes(family)) continue;
+      const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+      rules.push(
+        `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${toBase64(bytes)}) format("truetype")}`,
+      );
+    }
+    const given = new Set(Object.keys(options.fonts ?? {}));
+    for (const sheet of [...document.styleSheets]) {
+      let list: CSSRuleList;
+      try {
+        list = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of [...list]) {
+        if (!(rule instanceof CSSFontFaceRule)) continue;
+        const family = rule.style
+          .getPropertyValue('font-family')
+          .replace(/^['"]|['"]$/g, '');
+        if (!used.includes(family) || given.has(family)) continue;
+        const source = /url\((['"]?)(.*?)\1\)/.exec(
+          rule.style.getPropertyValue('src'),
+        );
+        if (!source) continue;
+        const url = new URL(source[2]!, sheet.href ?? document.baseURI).href;
+        const { bytes, type } = await fetchData(url, options, 'font');
+        const body = rule.cssText.replace(
+          /src:[^;]*;/,
+          `src:url(data:${type};base64,${toBase64(bytes)});`,
+        );
+        rules.push(body);
+      }
+    }
+    if (rules.length) {
+      const style = root.ownerDocument.createElementNS(NS, 'style');
+      if (options.nonce) style.setAttribute('nonce', options.nonce);
+      style.textContent = rules.join('\n');
+      root.prepend(style);
+    }
+  }
+  if (options.embedImages)
+    for (const image of root.querySelectorAll('image')) {
+      const url =
+        image.getAttribute('href') ??
+        image.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+      if (!url || url.startsWith('data:')) continue;
+      const { bytes, type } = await fetchData(
+        new URL(url, document.baseURI).href,
+        options,
+        'image',
+      );
+      image.setAttribute('href', `data:${type};base64,${toBase64(bytes)}`);
+    }
+  return new XMLSerializer().serializeToString(root);
 }
