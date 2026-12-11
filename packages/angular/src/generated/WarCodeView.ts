@@ -18,6 +18,7 @@ import type {
   WarCodeViewAnnotation,
   WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewEmbeddedRule,
   WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
@@ -25,6 +26,7 @@ import type {
   WarCodeViewLineMarks,
   WarCodeViewLineWidget,
   WarCodeViewValidator,
+  WarCodeViewWorkerLike,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -80,13 +82,13 @@ type NativeElement = HTMLElement & {
   announceInlayHints?: boolean;
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
-  embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
   worker?: 'off' | 'auto' | 'on';
   workerUrl?: string;
   workerThreshold?: number;
-  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;
@@ -204,14 +206,14 @@ export class WarCodeView {
   readonly announceInlayHints = input<boolean>();
   readonly occurrenceHighlight = input<boolean>();
   readonly callouts = input<readonly WarCodeViewCallout[]>();
-  readonly embeddedLanguages = input<readonly codeView.EmbeddedRule[]>();
+  readonly embeddedLanguages = input<readonly WarCodeViewEmbeddedRule[]>();
   readonly embeddedSql = input<boolean>();
   readonly stripPrompts = input<boolean>();
   readonly worker = input<'off' | 'auto' | 'on'>();
   readonly workerUrl = input<string>();
   readonly workerThreshold = input<number>();
   readonly workerFactory = input<
-    ((url: string) => codeView.WorkerLike) | undefined
+    ((url: string) => WarCodeViewWorkerLike) | undefined
   >();
   readonly elideAt = input<number>();
   readonly folding = input<'' | 'statement' | 'block' | 'indent'>();

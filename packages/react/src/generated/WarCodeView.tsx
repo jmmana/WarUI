@@ -10,6 +10,7 @@ import type {
   WarCodeViewAnnotation,
   WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewEmbeddedRule,
   WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
@@ -17,6 +18,7 @@ import type {
   WarCodeViewLineMarks,
   WarCodeViewLineWidget,
   WarCodeViewValidator,
+  WarCodeViewWorkerLike,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -81,13 +83,13 @@ type NativeElement = HTMLElement & {
   announceInlayHints?: boolean;
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
-  embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
   worker?: 'off' | 'auto' | 'on';
   workerUrl?: string;
   workerThreshold?: number;
-  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;
@@ -282,13 +284,13 @@ export interface WarCodeViewProps extends Omit<
   announceInlayHints?: boolean;
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
-  embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
   worker?: 'off' | 'auto' | 'on';
   workerUrl?: string;
   workerThreshold?: number;
-  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;

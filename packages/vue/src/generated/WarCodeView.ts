@@ -9,6 +9,7 @@ import type {
   WarCodeViewAnnotation,
   WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewEmbeddedRule,
   WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
@@ -16,6 +17,7 @@ import type {
   WarCodeViewLineMarks,
   WarCodeViewLineWidget,
   WarCodeViewValidator,
+  WarCodeViewWorkerLike,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -78,13 +80,13 @@ type NativeElement = HTMLElement & {
   announceInlayHints?: boolean;
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
-  embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
   embeddedSql?: boolean;
   stripPrompts?: boolean;
   worker?: 'off' | 'auto' | 'on';
   workerUrl?: string;
   workerThreshold?: number;
-  workerFactory?: ((url: string) => codeView.WorkerLike) | undefined;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
   elideAt?: number;
   folding?: '' | 'statement' | 'block' | 'indent';
   jsonPath?: boolean;
@@ -206,7 +208,7 @@ export const WarCodeView = defineComponent({
       type: null as unknown as PropType<readonly WarCodeViewCallout[]>,
     },
     embeddedLanguages: {
-      type: null as unknown as PropType<readonly codeView.EmbeddedRule[]>,
+      type: null as unknown as PropType<readonly WarCodeViewEmbeddedRule[]>,
     },
     embeddedSql: { type: Boolean, default: undefined },
     stripPrompts: { type: Boolean, default: undefined },
@@ -215,7 +217,7 @@ export const WarCodeView = defineComponent({
     workerThreshold: Number,
     workerFactory: {
       type: null as unknown as PropType<
-        ((url: string) => codeView.WorkerLike) | undefined
+        ((url: string) => WarCodeViewWorkerLike) | undefined
       >,
     },
     elideAt: Number,

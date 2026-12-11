@@ -45,6 +45,9 @@ type TokenOverlay = codeView.TokenOverlay;
 
 export type WarCodeViewCopySourceExtra = 'markdown';
 
+export type WarCodeViewEmbeddedRule = codeView.EmbeddedRule;
+export type WarCodeViewWorkerLike = codeView.WorkerLike;
+
 export interface WarCodeViewLineWidget {
   /** 1-based line the widget sits under. */
   line: number;
@@ -420,13 +423,13 @@ export class WarCodeView extends WarElement {
   declare announceInlayHints: boolean;
   declare occurrenceHighlight: boolean;
   declare callouts: readonly WarCodeViewCallout[];
-  declare embeddedLanguages: readonly codeView.EmbeddedRule[];
+  declare embeddedLanguages: readonly WarCodeViewEmbeddedRule[];
   declare embeddedSql: boolean;
   declare stripPrompts: boolean;
   declare worker: 'off' | 'auto' | 'on';
   declare workerUrl: string;
   declare workerThreshold: number;
-  declare workerFactory: ((url: string) => codeView.WorkerLike) | undefined;
+  declare workerFactory: ((url: string) => WarCodeViewWorkerLike) | undefined;
   declare elideAt: number;
   declare folding: '' | 'statement' | 'block' | 'indent';
   declare jsonPath: boolean;
