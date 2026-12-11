@@ -35,7 +35,7 @@ export interface DiagramPaletteGroup {
   symbols: DiagramPaletteSymbol[];
   open?: boolean;
 }
-export type DiagramPoint = { x: number; y: number };
+export type DiagramPalettePoint = { x: number; y: number };
 
 /** F01 built-in basic shapes stencil. */
 export const DIAGRAM_BASIC_STENCIL: DiagramPaletteGroup[] = [
@@ -75,7 +75,7 @@ export const DIAGRAM_BASIC_STENCIL: DiagramPaletteGroup[] = [
 /** F02 node created centered on the drop point. */
 export function diagramPaletteNodeAt(
   symbol: DiagramPaletteSymbol,
-  point: DiagramPoint,
+  point: DiagramPalettePoint,
   id: string,
 ) {
   const t = symbol.template ?? { width: 120, height: 60 };
@@ -96,7 +96,7 @@ export function diagramPaletteInsertPoint(
   viewport: { x: number; y: number; width: number; height: number },
   selection?: { x: number; y: number; width: number; height: number },
   gap = 40,
-): DiagramPoint {
+): DiagramPalettePoint {
   if (selection)
     return {
       x: selection.x + selection.width + gap + 60,
@@ -214,8 +214,8 @@ export function diagramConnectorDraft(
     width: number;
     height: number;
   }[],
-  from: DiagramPoint,
-  to: DiagramPoint,
+  from: DiagramPalettePoint,
+  to: DiagramPalettePoint,
   routing: 'straight' | 'orthogonal' | 'curved' = 'straight',
 ) {
   const target = nodes.find(
@@ -232,8 +232,8 @@ export function diagramConnectorDraft(
 
 /** F11 + F14 rectangle from a drag with grid snap, Shift aspect lock and Alt centre-out. */
 export function diagramShapeFromDrag(
-  start: DiagramPoint,
-  end: DiagramPoint,
+  start: DiagramPalettePoint,
+  end: DiagramPalettePoint,
   opts: { grid?: number; shift?: boolean; alt?: boolean } = {},
 ) {
   const snap = (v: number) =>
@@ -263,10 +263,10 @@ export function diagramShapeFromDrag(
 }
 /** F14 lock a drag angle to multiples of `step` degrees. */
 export function diagramLockAngle(
-  start: DiagramPoint,
-  end: DiagramPoint,
+  start: DiagramPalettePoint,
+  end: DiagramPalettePoint,
   step = 45,
-): DiagramPoint {
+): DiagramPalettePoint {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const len = Math.hypot(dx, dy);
@@ -278,9 +278,9 @@ export function diagramLockAngle(
 
 /** F12 smooth a freehand stroke (moving average, `smoothing` 0..1) and emit an SVG path. */
 export function diagramSmoothStroke(
-  points: readonly DiagramPoint[],
+  points: readonly DiagramPalettePoint[],
   smoothing = 0.5,
-): { points: DiagramPoint[]; d: string } {
+): { points: DiagramPalettePoint[]; d: string } {
   const k = Math.round(Math.max(0, Math.min(1, smoothing)) * 3);
   const out = points.map((p, i) => {
     const w = points.slice(Math.max(0, i - k), i + k + 1);
@@ -445,8 +445,8 @@ export const diagramPaletteMutate = {
 /** F21 drop validation hook with feedback class. */
 export function diagramPaletteCanDrop(
   symbol: DiagramPaletteSymbol,
-  point: DiagramPoint,
-  hook?: (s: DiagramPaletteSymbol, p: DiagramPoint) => boolean,
+  point: DiagramPalettePoint,
+  hook?: (s: DiagramPaletteSymbol, p: DiagramPalettePoint) => boolean,
 ) {
   const allowed = !symbol.disabled && (hook ? hook(symbol, point) : true);
   return {
@@ -458,7 +458,7 @@ export function diagramPaletteCanDrop(
 
 /** F22 what a drop lands on: a container becomes the parent, an edge is split. */
 export function diagramPaletteDropTarget(
-  point: DiagramPoint,
+  point: DiagramPalettePoint,
   containers: readonly {
     id: string;
     x: number;
@@ -466,7 +466,7 @@ export function diagramPaletteDropTarget(
     width: number;
     height: number;
   }[],
-  edges: readonly { id: string; points: readonly DiagramPoint[] }[] = [],
+  edges: readonly { id: string; points: readonly DiagramPalettePoint[] }[] = [],
   tolerance = 8,
 ):
   | { kind: 'container'; id: string }
@@ -519,7 +519,7 @@ export const diagramSplitEdge = (
 /** F23 instantiate a snippet at a point with fresh ids and intact connections. */
 export function diagramPaletteSnippet(
   symbol: DiagramPaletteSymbol,
-  point: DiagramPoint,
+  point: DiagramPalettePoint,
   prefix: string,
 ) {
   const s = symbol.snippet;
@@ -634,7 +634,7 @@ export interface DiagramPlacement {
   active: boolean;
   x: number;
   y: number;
-  placed: DiagramPoint | null;
+  placed: DiagramPalettePoint | null;
 }
 export function diagramPlacementKey(
   p: DiagramPlacement,
@@ -658,9 +658,9 @@ export function diagramPlacementKey(
 /** F27 map an external drag payload to a node through a resolver. */
 export function diagramExternalDrop<T>(
   payload: { types: readonly string[]; data: Record<string, string> },
-  point: DiagramPoint,
+  point: DiagramPalettePoint,
   resolver: (type: string, data: string) => T | null,
-): { type: string; node: T; point: DiagramPoint } | null {
+): { type: string; node: T; point: DiagramPalettePoint } | null {
   for (const type of payload.types) {
     const raw = payload.data[type];
     if (raw === undefined) continue;
