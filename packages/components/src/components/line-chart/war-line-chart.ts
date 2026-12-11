@@ -120,6 +120,8 @@ export interface WarLineChartResizeDetail {
 export type WarLineChartSize = number | 'auto' | '100%';
 export type WarLineChartSeries = LineSeriesOptions;
 export type WarLineChartMissing = LineMissing;
+export type WarLineChartMarkers = LineMarkers;
+export type WarLineChartDataOptions = LineDataOptions;
 export type WarLineChartCurve = LineCurve;
 export type WarLineChartPalette = LinePaletteName;
 export type WarLineChartColorAssignment = LineColorAssignment;
@@ -247,13 +249,13 @@ export class WarLineChart extends WarElement {
   /** How null and absent values draw: a gap, a bridge or zero. */
   declare missing: WarLineChartMissing;
   declare curve: WarLineChartCurve;
-  declare markers: LineMarkers | undefined;
+  declare markers: WarLineChartMarkers | undefined;
   declare palette: WarLineChartPalette;
   declare colorAssignment: WarLineChartColorAssignment;
   /** `false` or `{ enabled: false }` turns every animation off. */
   declare animation:
     boolean | { enabled?: boolean; duration?: number } | undefined;
-  declare dataOptions: LineDataOptions | undefined;
+  declare dataOptions: WarLineChartDataOptions | undefined;
   /** Secondary value axis for series with `axis: 'y2'`. */
   declare y2Axis: WarLineChartYAxis | undefined;
   declare private hiddenIds: ReadonlySet<string>;

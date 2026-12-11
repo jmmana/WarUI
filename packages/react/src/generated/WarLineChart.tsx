@@ -4,6 +4,8 @@ import type {
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
   WarLineChartCurve,
+  WarLineChartDataOptions,
+  WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
@@ -30,11 +32,11 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: LineMarkers | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
-  dataOptions?: LineDataOptions | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
   dataVersion?: unknown;
@@ -94,11 +96,11 @@ export interface WarLineChartProps extends Omit<
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: LineMarkers | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
-  dataOptions?: LineDataOptions | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
   dataVersion?: unknown;

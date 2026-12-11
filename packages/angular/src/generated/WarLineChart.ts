@@ -12,6 +12,8 @@ import type {
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
   WarLineChartCurve,
+  WarLineChartDataOptions,
+  WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
@@ -30,11 +32,11 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: LineMarkers | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
-  dataOptions?: LineDataOptions | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
   dataVersion?: unknown;
@@ -77,13 +79,13 @@ export class WarLineChart {
   readonly yField = input<string | undefined>();
   readonly missing = input<WarLineChartMissing>();
   readonly curve = input<WarLineChartCurve>();
-  readonly markers = input<LineMarkers | undefined>();
+  readonly markers = input<WarLineChartMarkers | undefined>();
   readonly palette = input<WarLineChartPalette>();
   readonly colorAssignment = input<WarLineChartColorAssignment>();
   readonly animation = input<
     boolean | { enabled?: boolean; duration?: number } | undefined
   >();
-  readonly dataOptions = input<LineDataOptions | undefined>();
+  readonly dataOptions = input<WarLineChartDataOptions | undefined>();
   readonly y2Axis = input<WarLineChartYAxis | undefined>();
   readonly source = input<unknown>();
   readonly dataVersion = input<unknown>();

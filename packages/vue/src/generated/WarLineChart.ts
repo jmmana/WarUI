@@ -3,6 +3,8 @@ import type {
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
   WarLineChartCurve,
+  WarLineChartDataOptions,
+  WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
@@ -28,11 +30,11 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: LineMarkers | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
-  dataOptions?: LineDataOptions | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
   dataVersion?: unknown;
@@ -61,7 +63,9 @@ export const WarLineChart = defineComponent({
     yField: { type: null as unknown as PropType<string | undefined> },
     missing: { type: null as unknown as PropType<WarLineChartMissing> },
     curve: { type: null as unknown as PropType<WarLineChartCurve> },
-    markers: { type: null as unknown as PropType<LineMarkers | undefined> },
+    markers: {
+      type: null as unknown as PropType<WarLineChartMarkers | undefined>,
+    },
     palette: { type: null as unknown as PropType<WarLineChartPalette> },
     colorAssignment: {
       type: null as unknown as PropType<WarLineChartColorAssignment>,
@@ -72,7 +76,7 @@ export const WarLineChart = defineComponent({
       >,
     },
     dataOptions: {
-      type: null as unknown as PropType<LineDataOptions | undefined>,
+      type: null as unknown as PropType<WarLineChartDataOptions | undefined>,
     },
     y2Axis: {
       type: null as unknown as PropType<WarLineChartYAxis | undefined>,
