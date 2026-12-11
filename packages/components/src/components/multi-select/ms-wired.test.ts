@@ -402,3 +402,110 @@ describe('create pipeline', () => {
     expect(el.value).toEqual(['typed']);
   });
 });
+
+describe('creation rendering', () => {
+  const mk = (cfg: (e: WarMultiSelect) => void) =>
+    make((e) => {
+      e.allowCreate = true;
+      cfg(e);
+    });
+  const q = (el: WarMultiSelect, sel: string) =>
+    el.shadowRoot?.querySelector(sel);
+  it('shows a spinner while pending and a retry chip after failure', async () => {
+    let reject: (e: Error) => void = () => undefined;
+    const el = await mk((e) => {
+      e.onCreate = () =>
+        new Promise((_r, rej) => {
+          reject = rej;
+        });
+    });
+    el.pasteEntries('job');
+    await el.updateComplete;
+    expect(q(el, '[part=chip-spinner]')).not.toBeNull();
+    await Promise.resolve();
+    reject(new Error('x'));
+    await new Promise((r) => setTimeout(r, 5));
+    await el.updateComplete;
+    expect(q(el, '[part=chip-spinner]')).toBeNull();
+    expect(q(el, '[part~=chip-failed]')).not.toBeNull();
+    expect(q(el, '[part=entry-error]')?.getAttribute('role')).toBe('alert');
+    (q(el, '[part=chip-dismiss]') as HTMLElement).click();
+    await el.updateComplete;
+    expect(q(el, '[part~=chip-failed]')).toBeNull();
+  });
+  it('marks created chips with a badge and edits them in place', async () => {
+    const el = await mk((e) => {
+      e.createdBadge = true;
+    });
+    el.pasteEntries('mine');
+    await el.updateComplete;
+    expect(q(el, '[part=chip-badge]')?.textContent.trim()).toBe('New');
+    expect(el.editCreated('mine')).toBe(true);
+    expect(el.value).toEqual([]);
+    expect(el.getFilterState().query).toBe('mine');
+  });
+  it('renders a Create row, hidden on exact match', async () => {
+    const el = await mk(() => undefined);
+    el.show();
+    el.setFilter('Zzz');
+    await el.updateComplete;
+    expect(q(el, '[part=create-row]')?.textContent.trim()).toBe('Create "Zzz"');
+    (q(el, '[part=create-row]') as HTMLElement).click();
+    expect(el.value).toEqual(['Zzz']);
+    el.setFilter('Austria');
+    await el.updateComplete;
+    expect(q(el, '[part=create-row]')).toBeNull();
+  });
+  it('full-width separator commits the preceding text', async () => {
+    const el = await mk(() => undefined);
+    const field =
+      el.shadowRoot?.querySelector<HTMLInputElement>('[part=input]');
+    if (!field) throw new Error('no input');
+    field.value = '甲，';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(el.value).toEqual(['甲']);
+  });
+});
+
+describe('groups, panel search, match info', () => {
+  it('groups orders options by definition', async () => {
+    const el = await make((e) => {
+      e.valueField = 'value';
+      e.groupBy = 'g';
+      e.textField = 'label';
+      e.groups = [{ id: 'second' }, { id: 'first' }];
+      e.options = [
+        { value: 1, label: 'One', g: 'first' },
+        { value: 2, label: 'Two', g: 'second' },
+      ];
+    });
+    el.show();
+    await el.updateComplete;
+    const text = [
+      ...(el.shadowRoot?.querySelectorAll('[role=option]') ?? []),
+    ].map((n) => n.textContent.trim());
+    expect(text[0]).toContain('Two');
+  });
+  it('panel placement renders a search box that filters', async () => {
+    const el = await make((e) => {
+      e.filterPlacement = 'panel';
+    });
+    el.show();
+    await el.updateComplete;
+    const box = el.shadowRoot?.querySelector<HTMLInputElement>(
+      '[part=panel-search]',
+    );
+    if (!box) throw new Error('no panel search');
+    box.value = 'bra';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(el.getFilterState().count).toBe(1);
+  });
+  it('getMatchInfo exposes tier and ranges', async () => {
+    const el = await make(() => undefined);
+    el.setFilter('bra');
+    const info = el.getMatchInfo('Brazil');
+    expect(info?.tier).toBe(1);
+    expect(info?.ranges.length).toBeGreaterThan(0);
+    expect(el.getMatchInfo('Austria')).toBeUndefined();
+  });
+});

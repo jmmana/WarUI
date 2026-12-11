@@ -99,6 +99,15 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? PendingValues { get; set; }
     [Parameter] public JsonElement? FailedEntries { get; set; }
     [Parameter] public JsonElement? LastPasteSummary { get; set; }
+    [Parameter] public bool? CreatedBadge { get; set; }
+    [Parameter] public string? CreatedBadgeText { get; set; }
+    [Parameter] public string? CreateRowPosition { get; set; }
+    [Parameter] public string? CreateRowTemplate { get; set; }
+    [Parameter] public bool? HideCreateOnExact { get; set; }
+    [Parameter] public double? CreatedTick { get; set; }
+    [Parameter] public JsonElement? CreatedValues { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public string? FilterPlacement { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -184,6 +193,13 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["backspace-edit"] = BackspaceEdit,
         ["create-scope"] = CreateScope,
         ["entryError"] = EntryError,
+        ["created-badge"] = CreatedBadge,
+        ["created-badge-text"] = CreatedBadgeText,
+        ["create-row-position"] = CreateRowPosition,
+        ["create-row-template"] = CreateRowTemplate,
+        ["hide-create-on-exact"] = HideCreateOnExact,
+        ["createdTick"] = CreatedTick,
+        ["filter-placement"] = FilterPlacement,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -294,6 +310,15 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["pendingValues"] = PendingValues,
             ["failedEntries"] = FailedEntries,
             ["lastPasteSummary"] = LastPasteSummary,
+            ["createdBadge"] = CreatedBadge,
+            ["createdBadgeText"] = CreatedBadgeText,
+            ["createRowPosition"] = CreateRowPosition,
+            ["createRowTemplate"] = CreateRowTemplate,
+            ["hideCreateOnExact"] = HideCreateOnExact,
+            ["createdTick"] = CreatedTick,
+            ["createdValues"] = CreatedValues,
+            ["groups"] = Groups,
+            ["filterPlacement"] = FilterPlacement,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

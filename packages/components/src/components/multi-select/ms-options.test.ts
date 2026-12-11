@@ -76,3 +76,25 @@ describe('normalize and merge', () => {
     expect(r.map((o) => o.n)).toEqual(['a', 'B', 'c']);
   });
 });
+
+import { multiSelectApplyGroups } from './ms-options.js';
+
+describe('group definitions', () => {
+  const opts = [
+    { n: 1, g: 'b' },
+    { n: 2, g: 'a' },
+    { n: 3, g: 'b' },
+  ];
+  it('orders by definition and flags disabled groups', () => {
+    const r = multiSelectApplyGroups(
+      opts,
+      [{ id: 'b' }, { id: 'a', disabled: true }],
+      (o) => o.g,
+    );
+    expect(r.options.map((o) => o.n)).toEqual([1, 3, 2]);
+    expect([...r.disabled].map((o) => o.n)).toEqual([2]);
+  });
+  it('is a no-op without definitions', () => {
+    expect(multiSelectApplyGroups(opts, [], (o) => o.g).options).toBe(opts);
+  });
+});

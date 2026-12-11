@@ -89,6 +89,15 @@ type NativeElement = HTMLElement & {
   pendingValues?: ReadonlySet<unknown>;
   failedEntries?: readonly string[];
   lastPasteSummary?: MultiSelectPasteSummary | undefined;
+  createdBadge?: boolean;
+  createdBadgeText?: string;
+  createRowPosition?: 'first' | 'last';
+  createRowTemplate?: string;
+  hideCreateOnExact?: boolean;
+  createdTick?: number;
+  createdValues?: ReadonlySet<unknown>;
+  groups?: readonly MultiSelectGroupDef[];
+  filterPlacement?: 'input' | 'panel';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -193,6 +202,15 @@ export interface WarMultiSelectProps extends Omit<
   | 'pendingValues'
   | 'failedEntries'
   | 'lastPasteSummary'
+  | 'createdBadge'
+  | 'createdBadgeText'
+  | 'createRowPosition'
+  | 'createRowTemplate'
+  | 'hideCreateOnExact'
+  | 'createdTick'
+  | 'createdValues'
+  | 'groups'
+  | 'filterPlacement'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -302,6 +320,15 @@ export interface WarMultiSelectProps extends Omit<
   pendingValues?: ReadonlySet<unknown>;
   failedEntries?: readonly string[];
   lastPasteSummary?: MultiSelectPasteSummary | undefined;
+  createdBadge?: boolean;
+  createdBadgeText?: string;
+  createRowPosition?: 'first' | 'last';
+  createRowTemplate?: string;
+  hideCreateOnExact?: boolean;
+  createdTick?: number;
+  createdValues?: ReadonlySet<unknown>;
+  groups?: readonly MultiSelectGroupDef[];
+  filterPlacement?: 'input' | 'panel';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -427,6 +454,15 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       pendingValues,
       failedEntries,
       lastPasteSummary,
+      createdBadge,
+      createdBadgeText,
+      createRowPosition,
+      createRowTemplate,
+      hideCreateOnExact,
+      createdTick,
+      createdValues,
+      groups,
+      filterPlacement,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -548,6 +584,19 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (failedEntries !== undefined) node.failedEntries = failedEntries;
       if (lastPasteSummary !== undefined)
         node.lastPasteSummary = lastPasteSummary;
+      if (createdBadge !== undefined) node.createdBadge = createdBadge;
+      if (createdBadgeText !== undefined)
+        node.createdBadgeText = createdBadgeText;
+      if (createRowPosition !== undefined)
+        node.createRowPosition = createRowPosition;
+      if (createRowTemplate !== undefined)
+        node.createRowTemplate = createRowTemplate;
+      if (hideCreateOnExact !== undefined)
+        node.hideCreateOnExact = hideCreateOnExact;
+      if (createdTick !== undefined) node.createdTick = createdTick;
+      if (createdValues !== undefined) node.createdValues = createdValues;
+      if (groups !== undefined) node.groups = groups;
+      if (filterPlacement !== undefined) node.filterPlacement = filterPlacement;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

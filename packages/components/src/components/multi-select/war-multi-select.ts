@@ -28,9 +28,15 @@ import {
   multiSelectSplitPaste,
   type MultiSelectPasteSummary,
 } from './ms-create.js';
-import { multiSelectBestTier, multiSelectRank } from './ms-filter.js';
+import {
+  multiSelectBestTier,
+  multiSelectRank,
+  multiSelectTier,
+} from './ms-filter.js';
 import {
   multiSelectApplyDuplicatePolicy,
+  multiSelectApplyGroups,
+  type MultiSelectGroupDef,
   multiSelectConnectSource,
   type MultiSelectDataSource,
   multiSelectMergeOptions,
@@ -175,6 +181,14 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    groups: { attribute: false },
+    filterPlacement: { attribute: 'filter-placement' },
+    createdBadge: { type: Boolean, attribute: 'created-badge' },
+    createdBadgeText: { attribute: 'created-badge-text' },
+    createRowPosition: { attribute: 'create-row-position' },
+    createRowTemplate: { attribute: 'create-row-template' },
+    hideCreateOnExact: { type: Boolean, attribute: 'hide-create-on-exact' },
+    createdTick: { state: true },
     normalizeEntry: { attribute: false },
     validateEntry: { attribute: false },
     entryMinLength: { type: Number, attribute: 'entry-min-length' },
@@ -317,6 +331,50 @@ export class WarMultiSelect extends WarElement {
       }
       :host([tag-shape='square']) [part~='chip'] {
         border-radius: 0;
+      }
+      [part='chip-spinner'] {
+        inline-size: 0.8em;
+        block-size: 0.8em;
+        border: 2px solid currentcolor;
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+        animation: war-ms-spin 0.8s linear infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='chip-spinner'] {
+          animation: none;
+        }
+      }
+      @keyframes war-ms-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      [part='chip-badge'] {
+        font-size: 0.75em;
+        opacity: 0.8;
+        text-transform: uppercase;
+      }
+      [part~='chip-failed'] {
+        border: 1px dashed currentcolor;
+      }
+      [part='chip-retry'],
+      [part='chip-dismiss'],
+      [part='create-row'] {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+      [part='create-row'] {
+        display: block;
+        inline-size: 100%;
+        text-align: start;
+        padding: var(--war-space-xs) var(--war-control-padding-inline);
+      }
+      [part='entry-error'] {
+        font-size: 0.8em;
       }
       [part~='chip-locked'] {
         opacity: 0.85;
@@ -560,6 +618,22 @@ export class WarMultiSelect extends WarElement {
   /** Result of the last bulk paste. */
   lastPasteSummary: MultiSelectPasteSummary | undefined;
   private readonly pendingControllers = new Map<unknown, AbortController>();
+  /** Marks chips created in this session with a badge. */
+  declare createdBadge: boolean;
+  declare createdBadgeText: string;
+  /** Where the Create row sits in the list. */
+  declare createRowPosition: 'first' | 'last';
+  /** Label of the Create row; {text} is the typed text. */
+  declare createRowTemplate: string;
+  /** Hide the Create row when the typed text equals an existing option. */
+  declare hideCreateOnExact: boolean;
+  declare createdTick: number;
+  /** Values created (not picked from options) in this session. */
+  createdValues: ReadonlySet<unknown> = new Set();
+  /** Group ids, order and disabled state defined apart from the options. */
+  declare groups: readonly MultiSelectGroupDef[];
+  /** 'input' types inline in the chip field; 'panel' adds a search box in the panel. */
+  declare filterPlacement: 'input' | 'panel';
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -669,6 +743,14 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.groups = [];
+    this.filterPlacement = 'input';
+    this.createdBadge = false;
+    this.createdBadgeText = 'New';
+    this.createRowPosition = 'last';
+    this.createRowTemplate = 'Create "{text}"';
+    this.hideCreateOnExact = true;
+    this.createdTick = 0;
     this.normalizeEntry = undefined;
     this.validateEntry = undefined;
     this.entryMinLength = undefined;
@@ -835,7 +917,20 @@ export class WarMultiSelect extends WarElement {
               : o;
     const r = multiSelectApplyDuplicatePolicy(raw, keyOf, this.duplicatePolicy);
     this.duplicateKeys = r.duplicates;
-    return r.options;
+    const g = this.groupBy;
+    if (this.groups.length === 0 || !g) return r.options;
+    const groupOf = (o: unknown): string | null | undefined =>
+      typeof g === 'function'
+        ? g(o)
+        : o !== null && typeof o === 'object'
+          ? (() => {
+              const v = (o as Record<string, unknown>)[g];
+              return typeof v === 'string' || typeof v === 'number'
+                ? String(v)
+                : '';
+            })()
+          : undefined;
+    return multiSelectApplyGroups(r.options, this.groups, groupOf).options;
   }
 
   /** Sets the search text programmatically (F22). */
@@ -857,6 +952,22 @@ export class WarMultiSelect extends WarElement {
       query: this.query,
       count: this.results.length,
       hidden: this.hiddenResultCount,
+    };
+  }
+
+  /** Match metadata for a value in the current results (F24): tier and ranges per label. */
+  getMatchInfo(
+    value: unknown,
+  ): { tier: number; ranges: readonly [number, number][] } | undefined {
+    const option = this.optionModel.find(value);
+    if (!option || !this.results.includes(option)) return undefined;
+    return {
+      tier: multiSelectTier(
+        this.query,
+        option.label,
+        this.filterLocale || undefined,
+      ),
+      ranges: this.matchRanges.get(option.id) ?? [],
     };
   }
 
@@ -1127,6 +1238,7 @@ export class WarMultiSelect extends WarElement {
       changed.has('getOptionValue') ||
       changed.has('optionKey') ||
       changed.has('duplicatePolicy') ||
+      changed.has('groups') ||
       changed.has('normalizeOption');
     if (changed.has('optionsSource')) {
       this.sourceOff?.();
@@ -1398,6 +1510,7 @@ export class WarMultiSelect extends WarElement {
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(-1);
     if (added && !match) {
+      this.createdValues = new Set([...this.createdValues, value]);
       this.emit('create', { value: label });
       if (this.onCreate) this.persist(value, label);
     }
@@ -1530,7 +1643,14 @@ export class WarMultiSelect extends WarElement {
   }
 
   private readonly onInput = (event: Event): void => {
-    this.query = (event.target as HTMLInputElement).value;
+    const typed = (event.target as HTMLInputElement).value;
+    const composing = (event as InputEvent).isComposing;
+    if (this.allowCreate && !composing && /[，、；]$/u.test(typed)) {
+      this.create(typed.slice(0, -1));
+      (event.target as HTMLInputElement).value = this.query;
+      return;
+    }
+    this.query = typed;
     this.source?.input(this.query);
     this.bulkMessage = '';
     this.setOpen(true);
@@ -1825,6 +1945,69 @@ export class WarMultiSelect extends WarElement {
     this.model.deselect(value);
   }
 
+  /** Moves a created chip back into the input for editing (F15). */
+  editCreated(value: unknown): boolean {
+    if (!this.createdValues.has(value) || this.model.isLocked(value))
+      return false;
+    if (!this.model.deselect(value, 'api')) return false;
+    this.createdValues = new Set(
+      [...this.createdValues].filter((v) => v !== value),
+    );
+    this.setFilter(this.labelOf(value));
+    this.input?.focus();
+    return true;
+  }
+
+  private renderFailed() {
+    return html`${this.failedEntries.map(
+      (text) =>
+        html`<span part="chip chip-failed" data-failed>
+          <span part="chip-label">${text}</span>
+          <button
+            part="chip-retry"
+            type="button"
+            @click=${() => this.retryCreate(text)}
+          >
+            Retry
+          </button>
+          <button
+            part="chip-dismiss"
+            type="button"
+            aria-label="Dismiss ${text}"
+            @click=${() => this.dismissFailed(text)}
+          >
+            x
+          </button>
+        </span>`,
+    )}${
+      this.entryError
+        ? html`<span part="entry-error" role="alert">${this.entryError}</span>`
+        : nothing
+    }`;
+  }
+
+  private renderCreateRow(position: 'first' | 'last') {
+    const text = this.query.trim();
+    if (!this.allowCreate || text === '' || this.createRowPosition !== position)
+      return nothing;
+    if (
+      this.hideCreateOnExact &&
+      this.optionModel.options.some(
+        (o) => o.label.toLowerCase() === text.toLowerCase(),
+      )
+    )
+      return nothing;
+    return html`<button
+      part="create-row"
+      type="button"
+      tabindex="-1"
+      @mousedown=${(e: Event) => e.preventDefault()}
+      @click=${() => this.create(text)}
+    >
+      ${this.createRowTemplate.replace('{text}', text)}
+    </button>`;
+  }
+
   private renderChips(values: readonly unknown[]) {
     if (this.displayMode === 'text')
       return values.length === 0
@@ -1859,6 +2042,10 @@ export class WarMultiSelect extends WarElement {
         data-color=${ifDefined(color)}
         draggable=${ifDefined(drag ? 'true' : undefined)}
         @click=${() => this.emit('tag-click', { value, index })}
+        @dblclick=${() => this.editCreated(value)}
+        @keydown=${(e: KeyboardEvent) => {
+          if (e.key === 'F2') this.editCreated(value);
+        }}
         @dragstart=${(e: DragEvent) => {
           this.dragFrom = index;
           (e.currentTarget as HTMLElement).setAttribute('data-dragging', '');
@@ -1883,9 +2070,23 @@ export class WarMultiSelect extends WarElement {
           (e.currentTarget as HTMLElement).removeAttribute('data-dragging');
         }}
       >
+        ${
+          this.pendingValues.has(value)
+            ? html`<span
+                part="chip-spinner"
+                role="progressbar"
+                aria-label="Saving"
+              ></span>`
+            : nothing
+        }
         <span part="chip-label" title=${this.labelOf(value)}
           >${this.chipText(value)}</span
         >
+        ${
+          this.createdBadge && this.createdValues.has(value)
+            ? html`<span part="chip-badge">${this.createdBadgeText}</span>`
+            : nothing
+        }
         ${
           fixed
             ? nothing
@@ -1957,7 +2158,7 @@ export class WarMultiSelect extends WarElement {
         @focusin=${() => (this.focused = true)}
         @focusout=${this.onFocusout}
       >
-        ${this.renderChips(values)}
+        ${this.renderChips(values)}${this.renderFailed()}
         <input
           part="input"
           type="text"
@@ -1995,6 +2196,19 @@ export class WarMultiSelect extends WarElement {
               </button>`
             : nothing
         }
+        ${
+          this.filterPlacement === 'panel'
+            ? html`<input
+                part="panel-search"
+                type="search"
+                autocomplete="off"
+                aria-label=${this.label || 'Search'}
+                .value=${this.query}
+                @input=${(e: Event) =>
+                  this.setFilter((e.target as HTMLInputElement).value)}
+              />`
+            : nothing
+        }
         <div
           part="listbox"
           role="listbox"
@@ -2009,6 +2223,7 @@ export class WarMultiSelect extends WarElement {
           )}
           @scroll=${this.onScroll}
         >
+          ${this.renderCreateRow('first')}
           ${
             this.results.length === 0
               ? this.source?.state === 'loading'
@@ -2030,6 +2245,7 @@ export class WarMultiSelect extends WarElement {
                   ? this.renderGroups()
                   : this.results.map((option) => this.renderOption(option))
           }
+          ${this.renderCreateRow('last')}
         </div>
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span

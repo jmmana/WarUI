@@ -108,3 +108,32 @@ export function multiSelectConnectSource(
     off?.();
   };
 }
+
+export interface MultiSelectGroupDef {
+  id: string;
+  label?: string;
+  order?: number;
+  disabled?: boolean;
+}
+
+/** Orders options by group definition order and reports which are in disabled groups. Same array when no definitions. */
+export function multiSelectApplyGroups<T>(
+  options: readonly T[],
+  groups: readonly MultiSelectGroupDef[],
+  groupOf: (option: T) => string | null | undefined,
+): { options: readonly T[]; disabled: ReadonlySet<T> } {
+  if (groups.length === 0) return { options, disabled: new Set() };
+  const rank = new Map(groups.map((g, i) => [g.id, g.order ?? i] as const));
+  const disabled = new Set<T>();
+  const sorted = options
+    .map((o, index) => ({
+      o,
+      index,
+      r: rank.get(groupOf(o) ?? '') ?? Infinity,
+    }))
+    .sort((a, b) => a.r - b.r || a.index - b.index)
+    .map((e) => e.o);
+  const off = new Set(groups.filter((g) => g.disabled).map((g) => g.id));
+  for (const o of options) if (off.has(groupOf(o) ?? '')) disabled.add(o);
+  return { options: sorted, disabled };
+}

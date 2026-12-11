@@ -87,6 +87,15 @@ type NativeElement = HTMLElement & {
   pendingValues?: ReadonlySet<unknown>;
   failedEntries?: readonly string[];
   lastPasteSummary?: MultiSelectPasteSummary | undefined;
+  createdBadge?: boolean;
+  createdBadgeText?: string;
+  createRowPosition?: 'first' | 'last';
+  createRowTemplate?: string;
+  hideCreateOnExact?: boolean;
+  createdTick?: number;
+  createdValues?: ReadonlySet<unknown>;
+  groups?: readonly MultiSelectGroupDef[];
+  filterPlacement?: 'input' | 'panel';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -263,6 +272,17 @@ export const WarMultiSelect = defineComponent({
     lastPasteSummary: {
       type: null as unknown as PropType<MultiSelectPasteSummary | undefined>,
     },
+    createdBadge: { type: Boolean, default: undefined },
+    createdBadgeText: String,
+    createRowPosition: { type: null as unknown as PropType<'first' | 'last'> },
+    createRowTemplate: String,
+    hideCreateOnExact: { type: Boolean, default: undefined },
+    createdTick: Number,
+    createdValues: { type: null as unknown as PropType<ReadonlySet<unknown>> },
+    groups: {
+      type: null as unknown as PropType<readonly MultiSelectGroupDef[]>,
+    },
+    filterPlacement: { type: null as unknown as PropType<'input' | 'panel'> },
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -487,6 +507,23 @@ export const WarMultiSelect = defineComponent({
           node.failedEntries = props.failedEntries;
         if (props.lastPasteSummary !== undefined)
           node.lastPasteSummary = props.lastPasteSummary;
+        if (props.createdBadge !== undefined)
+          node.createdBadge = props.createdBadge;
+        if (props.createdBadgeText !== undefined)
+          node.createdBadgeText = props.createdBadgeText;
+        if (props.createRowPosition !== undefined)
+          node.createRowPosition = props.createRowPosition;
+        if (props.createRowTemplate !== undefined)
+          node.createRowTemplate = props.createRowTemplate;
+        if (props.hideCreateOnExact !== undefined)
+          node.hideCreateOnExact = props.hideCreateOnExact;
+        if (props.createdTick !== undefined)
+          node.createdTick = props.createdTick;
+        if (props.createdValues !== undefined)
+          node.createdValues = props.createdValues;
+        if (props.groups !== undefined) node.groups = props.groups;
+        if (props.filterPlacement !== undefined)
+          node.filterPlacement = props.filterPlacement;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

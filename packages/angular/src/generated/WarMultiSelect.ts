@@ -92,6 +92,15 @@ type NativeElement = HTMLElement & {
   pendingValues?: ReadonlySet<unknown>;
   failedEntries?: readonly string[];
   lastPasteSummary?: MultiSelectPasteSummary | undefined;
+  createdBadge?: boolean;
+  createdBadgeText?: string;
+  createRowPosition?: 'first' | 'last';
+  createRowTemplate?: string;
+  hideCreateOnExact?: boolean;
+  createdTick?: number;
+  createdValues?: ReadonlySet<unknown>;
+  groups?: readonly MultiSelectGroupDef[];
+  filterPlacement?: 'input' | 'panel';
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -238,6 +247,15 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly pendingValues = input<ReadonlySet<unknown>>();
   readonly failedEntries = input<readonly string[]>();
   readonly lastPasteSummary = input<MultiSelectPasteSummary | undefined>();
+  readonly createdBadge = input<boolean>();
+  readonly createdBadgeText = input<string>();
+  readonly createRowPosition = input<'first' | 'last'>();
+  readonly createRowTemplate = input<string>();
+  readonly hideCreateOnExact = input<boolean>();
+  readonly createdTick = input<number>();
+  readonly createdValues = input<ReadonlySet<unknown>>();
+  readonly groups = input<readonly MultiSelectGroupDef[]>();
+  readonly filterPlacement = input<'input' | 'panel'>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -463,6 +481,29 @@ export class WarMultiSelect implements ControlValueAccessor {
       const lastPasteSummary = this.lastPasteSummary();
       if (lastPasteSummary !== undefined)
         control.lastPasteSummary = lastPasteSummary;
+      const createdBadge = this.createdBadge();
+      if (createdBadge !== undefined) control.createdBadge = createdBadge;
+      const createdBadgeText = this.createdBadgeText();
+      if (createdBadgeText !== undefined)
+        control.createdBadgeText = createdBadgeText;
+      const createRowPosition = this.createRowPosition();
+      if (createRowPosition !== undefined)
+        control.createRowPosition = createRowPosition;
+      const createRowTemplate = this.createRowTemplate();
+      if (createRowTemplate !== undefined)
+        control.createRowTemplate = createRowTemplate;
+      const hideCreateOnExact = this.hideCreateOnExact();
+      if (hideCreateOnExact !== undefined)
+        control.hideCreateOnExact = hideCreateOnExact;
+      const createdTick = this.createdTick();
+      if (createdTick !== undefined) control.createdTick = createdTick;
+      const createdValues = this.createdValues();
+      if (createdValues !== undefined) control.createdValues = createdValues;
+      const groups = this.groups();
+      if (groups !== undefined) control.groups = groups;
+      const filterPlacement = this.filterPlacement();
+      if (filterPlacement !== undefined)
+        control.filterPlacement = filterPlacement;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();
