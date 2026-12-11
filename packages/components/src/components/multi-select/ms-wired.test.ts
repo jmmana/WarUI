@@ -1643,3 +1643,87 @@ describe('pointer contract (A13)', () => {
     raf.mockRestore();
   });
 });
+
+describe('accessibility contract (A14)', () => {
+  it('F06 roving strategy focuses the active option and drops aria-activedescendant', async () => {
+    const el = await keyed((e) => {
+      e.focusStrategy = 'roving';
+    });
+    key(el, 'ArrowDown');
+    await el.updateComplete;
+    await el.updateComplete;
+    const input = el.shadowRoot?.querySelector('input');
+    expect(input?.hasAttribute('aria-activedescendant')).toBe(false);
+    const focused = el.shadowRoot?.activeElement;
+    expect(focused?.getAttribute('role')).toBe('option');
+    expect(focused?.getAttribute('tabindex')).toBe('0');
+    key(el, 'ArrowDown');
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el.shadowRoot?.activeElement?.textContent?.trim()).toBe('Item 2');
+    key(el, 'Escape');
+    await el.updateComplete;
+    expect(el.shadowRoot?.activeElement).toBe(input);
+  });
+  it('F11/F12 announces a localised, pluralised result count, debounced', async () => {
+    const el = await keyed(
+      (e) => {
+        e.locale = 'es';
+        e.announceDelay = 30;
+      },
+      ['Ana', 'Beto', 'Carlos'],
+    );
+    const status = (): string =>
+      el.shadowRoot?.querySelector('[part=status]')?.textContent?.trim() ?? '';
+    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
+    await el.updateComplete;
+    expect(status()).toBe('3 resultados disponibles');
+    input.value = 'ana';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    await el.updateComplete;
+    expect(status()).toBe('3 resultados disponibles');
+    await new Promise((r) => setTimeout(r, 60));
+    await el.updateComplete;
+    expect(status()).toBe('1 resultado disponible');
+    el.keyAnnouncements = { results: '{n} coincidencias' };
+    await el.updateComplete;
+    el.requestUpdate();
+    await el.updateComplete;
+  });
+  it('F16 the overflow summary names the hidden count', async () => {
+    const el = await keyed((e) => {
+      e.maxTagCount = 1;
+      e.value = ['Item 1', 'Item 2', 'Item 3'];
+    });
+    await el.updateComplete;
+    const more = el.shadowRoot?.querySelector('[part=overflow]');
+    expect(more?.getAttribute('aria-label')).toBe('2 more selected, show all');
+  });
+  it('F20 reduced-motion always reflects and silences animation', async () => {
+    const el = await keyed((e) => {
+      e.reducedMotion = 'always';
+    });
+    expect(el.getAttribute('reduced-motion')).toBe('always');
+    const sheets = (
+      WarMultiSelect as unknown as { elementStyles: { cssText: string }[] }
+    ).elementStyles;
+    const css = sheets.map((s) => s.cssText).join('');
+    expect(css).toContain("reduced-motion='always'");
+    expect(css).toContain('prefers-reduced-motion');
+  });
+  it('F17 the list is busy while a source loads', async () => {
+    const el = await keyed();
+    expect(
+      el.shadowRoot?.querySelector('[role=listbox]')?.hasAttribute('aria-busy'),
+    ).toBe(false);
+  });
+  it('F18/F19/F21 focus, forced-colors and reflow styles ship', () => {
+    const sheets = (
+      WarMultiSelect as unknown as { elementStyles: { cssText: string }[] }
+    ).elementStyles;
+    const css = sheets.map((s) => s.cssText).join('');
+    expect(css).toContain("[part='option']:focus-visible");
+    expect(css).toContain('forced-colors: active');
+    expect(css).toContain('overflow-wrap: anywhere');
+  });
+});

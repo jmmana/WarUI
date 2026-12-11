@@ -99,6 +99,9 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   chevron?: boolean;
   groupKeyboard?: boolean;
+  announceDelay?: number;
+  reducedMotion?: 'auto' | 'always' | 'never';
+  focusStrategy?: 'activedescendant' | 'roving';
   filterable?: boolean;
   pageSize?: number;
   wrapNavigation?: boolean;
@@ -362,6 +365,13 @@ export const WarMultiSelect = defineComponent({
     touchTargets: { type: Boolean, default: undefined },
     chevron: { type: Boolean, default: undefined },
     groupKeyboard: { type: Boolean, default: undefined },
+    announceDelay: Number,
+    reducedMotion: {
+      type: null as unknown as PropType<'auto' | 'always' | 'never'>,
+    },
+    focusStrategy: {
+      type: null as unknown as PropType<'activedescendant' | 'roving'>,
+    },
     filterable: { type: Boolean, default: undefined },
     pageSize: Number,
     wrapNavigation: { type: Boolean, default: undefined },
@@ -749,6 +759,12 @@ export const WarMultiSelect = defineComponent({
         if (props.chevron !== undefined) node.chevron = props.chevron;
         if (props.groupKeyboard !== undefined)
           node.groupKeyboard = props.groupKeyboard;
+        if (props.announceDelay !== undefined)
+          node.announceDelay = props.announceDelay;
+        if (props.reducedMotion !== undefined)
+          node.reducedMotion = props.reducedMotion;
+        if (props.focusStrategy !== undefined)
+          node.focusStrategy = props.focusStrategy;
         if (props.filterable !== undefined) node.filterable = props.filterable;
         if (props.pageSize !== undefined) node.pageSize = props.pageSize;
         if (props.wrapNavigation !== undefined)

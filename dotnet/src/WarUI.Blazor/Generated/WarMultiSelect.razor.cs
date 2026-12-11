@@ -109,6 +109,9 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public bool? Chevron { get; set; }
     [Parameter] public bool? GroupKeyboard { get; set; }
+    [Parameter] public double? AnnounceDelay { get; set; }
+    [Parameter] public string? ReducedMotion { get; set; }
+    [Parameter] public string? FocusStrategy { get; set; }
     [Parameter] public bool? Filterable { get; set; }
     [Parameter] public double? PageSize { get; set; }
     [Parameter] public bool? WrapNavigation { get; set; }
@@ -269,6 +272,9 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
         ["group-keyboard"] = GroupKeyboard,
+        ["announce-delay"] = AnnounceDelay,
+        ["reduced-motion"] = ReducedMotion,
+        ["focus-strategy"] = FocusStrategy,
         ["filterable"] = Filterable,
         ["page-size"] = PageSize,
         ["wrap-navigation"] = WrapNavigation,
@@ -425,6 +431,9 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["touchTargets"] = TouchTargets,
             ["chevron"] = Chevron,
             ["groupKeyboard"] = GroupKeyboard,
+            ["announceDelay"] = AnnounceDelay,
+            ["reducedMotion"] = ReducedMotion,
+            ["focusStrategy"] = FocusStrategy,
             ["filterable"] = Filterable,
             ["pageSize"] = PageSize,
             ["wrapNavigation"] = WrapNavigation,

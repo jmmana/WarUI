@@ -104,6 +104,9 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   chevron?: boolean;
   groupKeyboard?: boolean;
+  announceDelay?: number;
+  reducedMotion?: 'auto' | 'always' | 'never';
+  focusStrategy?: 'activedescendant' | 'roving';
   filterable?: boolean;
   pageSize?: number;
   wrapNavigation?: boolean;
@@ -334,6 +337,9 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly touchTargets = input<boolean>();
   readonly chevron = input<boolean>();
   readonly groupKeyboard = input<boolean>();
+  readonly announceDelay = input<number>();
+  readonly reducedMotion = input<'auto' | 'always' | 'never'>();
+  readonly focusStrategy = input<'activedescendant' | 'roving'>();
   readonly filterable = input<boolean>();
   readonly pageSize = input<number>();
   readonly wrapNavigation = input<boolean>();
@@ -669,6 +675,12 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (chevron !== undefined) control.chevron = chevron;
       const groupKeyboard = this.groupKeyboard();
       if (groupKeyboard !== undefined) control.groupKeyboard = groupKeyboard;
+      const announceDelay = this.announceDelay();
+      if (announceDelay !== undefined) control.announceDelay = announceDelay;
+      const reducedMotion = this.reducedMotion();
+      if (reducedMotion !== undefined) control.reducedMotion = reducedMotion;
+      const focusStrategy = this.focusStrategy();
+      if (focusStrategy !== undefined) control.focusStrategy = focusStrategy;
       const filterable = this.filterable();
       if (filterable !== undefined) control.filterable = filterable;
       const pageSize = this.pageSize();

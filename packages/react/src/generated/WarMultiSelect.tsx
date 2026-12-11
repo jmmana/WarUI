@@ -101,6 +101,9 @@ type NativeElement = HTMLElement & {
   touchTargets?: boolean;
   chevron?: boolean;
   groupKeyboard?: boolean;
+  announceDelay?: number;
+  reducedMotion?: 'auto' | 'always' | 'never';
+  focusStrategy?: 'activedescendant' | 'roving';
   filterable?: boolean;
   pageSize?: number;
   wrapNavigation?: boolean;
@@ -283,6 +286,9 @@ export interface WarMultiSelectProps extends Omit<
   | 'touchTargets'
   | 'chevron'
   | 'groupKeyboard'
+  | 'announceDelay'
+  | 'reducedMotion'
+  | 'focusStrategy'
   | 'filterable'
   | 'pageSize'
   | 'wrapNavigation'
@@ -471,6 +477,9 @@ export interface WarMultiSelectProps extends Omit<
   touchTargets?: boolean;
   chevron?: boolean;
   groupKeyboard?: boolean;
+  announceDelay?: number;
+  reducedMotion?: 'auto' | 'always' | 'never';
+  focusStrategy?: 'activedescendant' | 'roving';
   filterable?: boolean;
   pageSize?: number;
   wrapNavigation?: boolean;
@@ -677,6 +686,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       touchTargets,
       chevron,
       groupKeyboard,
+      announceDelay,
+      reducedMotion,
+      focusStrategy,
       filterable,
       pageSize,
       wrapNavigation,
@@ -875,6 +887,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (touchTargets !== undefined) node.touchTargets = touchTargets;
       if (chevron !== undefined) node.chevron = chevron;
       if (groupKeyboard !== undefined) node.groupKeyboard = groupKeyboard;
+      if (announceDelay !== undefined) node.announceDelay = announceDelay;
+      if (reducedMotion !== undefined) node.reducedMotion = reducedMotion;
+      if (focusStrategy !== undefined) node.focusStrategy = focusStrategy;
       if (filterable !== undefined) node.filterable = filterable;
       if (pageSize !== undefined) node.pageSize = pageSize;
       if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;

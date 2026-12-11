@@ -22,7 +22,7 @@ import {
   type MultiChange,
   type OptionItem,
 } from '@warlockcode/warui-core';
-import { MsI18n } from './ms-i18n.js';
+import { MsI18n, msInterpolate } from './ms-i18n.js';
 import {
   MultiSelectTypeBuffer,
   multiSelectRange,
@@ -356,6 +356,10 @@ export class WarMultiSelect extends WarElement {
     menuIndex: { state: true },
     selectionMode: { state: true },
     groupKeyboard: { type: Boolean, attribute: 'group-keyboard' },
+    announceDelay: { type: Number, attribute: 'announce-delay' },
+    reducedMotion: { attribute: 'reduced-motion', reflect: true },
+    focusStrategy: { attribute: 'focus-strategy' },
+    holdResults: { state: true },
     filterable: {
       converter: {
         fromAttribute: (v: string | null) => v !== 'false' && v !== null,
@@ -443,6 +447,34 @@ export class WarMultiSelect extends WarElement {
       }
       [part='listbox'] {
         overscroll-behavior: contain;
+      }
+      :host([reduced-motion='always']) *,
+      :host([reduced-motion='always']) *::before,
+      :host([reduced-motion='always']) *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :host(:not([reduced-motion='never'])) * {
+          animation: none !important;
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      [part='chip-label'] {
+        overflow-wrap: anywhere;
+      }
+      [part='base'] {
+        min-block-size: 2rem;
+      }
+      [part='option']:focus-visible,
+      [part='overflow']:focus-visible,
+      [part='chip-remove']:focus-visible,
+      [part='bulk']:focus-visible,
+      [part='chevron']:focus-visible {
+        outline: 2px solid var(--war-color-focus-ring);
+        outline-offset: 2px;
       }
       [part~='chip'][data-invalid] {
         outline: 2px solid var(--war-color-danger, currentColor);
@@ -1005,6 +1037,13 @@ export class WarMultiSelect extends WarElement {
   declare private selectionMode: boolean;
   /** Group headers become keyboard stops; Enter or Space toggles the whole group (A12-F20). */
   declare groupKeyboard: boolean;
+  /** Milliseconds the result-count announcement waits after typing stops (A14-F11). */
+  declare announceDelay: number;
+  /** auto follows prefers-reduced-motion; always or never overrides it (A14-F20). */
+  declare reducedMotion: 'auto' | 'always' | 'never';
+  /** activedescendant keeps focus on the input; roving moves focus onto the options (A14-F06). */
+  declare focusStrategy: 'activedescendant' | 'roving';
+  declare private holdResults: boolean;
   /** When false the input is read-only and typing jumps between options (A12-F15). */
   declare filterable: boolean;
   /** Options a PageUp or PageDown press moves; 0 uses the visible rows (A12-F04). */
@@ -1121,7 +1160,8 @@ export class WarMultiSelect extends WarElement {
   /** Server total from the last response, if reported. */
   serverTotal: number | undefined;
   readonly requestLog = new MultiSelectRequestLog();
-  private readonly announce = multiSelectThrottledAnnouncer(800);
+  private readonly announceThrottled = multiSelectThrottledAnnouncer(800);
+  private readonly announceDebounced = multiSelectThrottledAnnouncer(0);
   private readonly onOnline = (): void => {
     this.offline = false;
     this.source?.retry();
@@ -1139,6 +1179,8 @@ export class WarMultiSelect extends WarElement {
   private rangeAnchor = -1;
   private rangeState = true;
   private activeGroup: string | undefined;
+  private roveFocus = false;
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
   private lastPointerType: MultiSelectPointerType = 'mouse';
   private downAt = { x: 0, y: 0 };
   private hoverAt = { x: -1, y: -1 };
@@ -1348,6 +1390,10 @@ export class WarMultiSelect extends WarElement {
     this.menuIndex = -1;
     this.selectionMode = false;
     this.groupKeyboard = false;
+    this.announceDelay = 0;
+    this.reducedMotion = 'auto';
+    this.focusStrategy = 'activedescendant';
+    this.holdResults = false;
     this.filterable = true;
     this.pageSize = 0;
     this.wrapNavigation = false;
@@ -2219,20 +2265,32 @@ export class WarMultiSelect extends WarElement {
             : this.open
               ? this.results.length === 0
                 ? this.noResultsText
-                : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+                : this.resultsMessage(this.results.length)
               : '';
     this.announcement =
       message === ''
         ? ''
-        : (this.announce(
-            message,
-            this.source?.state === 'error' ||
-              this.offline ||
-              !!this.bulkMessage,
-          ) ?? this.announcement);
+        : this.holdResults && this.open && !this.bulkMessage
+          ? this.announcement
+          : ((this.announceDelay > 0
+              ? this.announceDebounced
+              : this.announceThrottled)(
+              message,
+              this.source?.state === 'error' ||
+                this.offline ||
+                !!this.bulkMessage,
+            ) ?? this.announcement);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.roveFocus) {
+      this.roveFocus = false;
+      const active = this.tracker.active;
+      if (this.focusStrategy === 'roving' && this.open && active)
+        this.renderRoot
+          .querySelector<HTMLElement>(`#${this.uid}-opt-${active.id}`)
+          ?.focus();
+    }
     if (this.virtualActive && this.open) {
       const { visible } = this.axis().visibleRange(
         this.listScroll,
@@ -2394,6 +2452,8 @@ export class WarMultiSelect extends WarElement {
     if (open && this.lockScroll && !this.unlockScroll)
       this.unlockScroll = multiSelectLockScroll(document);
     if (!open) {
+      if (this.shadowRoot?.activeElement?.getAttribute('role') === 'option')
+        this.input?.focus();
       this.unlockScroll?.();
       this.unlockScroll = undefined;
       this.selectionMode = false;
@@ -2675,6 +2735,14 @@ export class WarMultiSelect extends WarElement {
     return n === 0 ? 'false' : n === opts.length ? 'true' : 'mixed';
   }
 
+  /** Localised, pluralised result count for the live region (A14-F11, F12). */
+  private resultsMessage(n: number): string {
+    const template = this.keyAnnouncements?.results;
+    if (template !== undefined)
+      return msInterpolate(template, { n }, this.locale || 'en');
+    return new MsI18n(this.locale || 'en').plural('results', n);
+  }
+
   private move(direction: 1 | -1): void {
     if (this.moveAcrossGroups(direction)) return;
     const next = multiSelectStep(
@@ -2689,6 +2757,7 @@ export class WarMultiSelect extends WarElement {
   }
 
   private activate(index: number): void {
+    this.roveFocus = true;
     this.tracker.setActiveIndex(index);
     this.revealActive();
     this.requestUpdate();
@@ -2825,6 +2894,13 @@ export class WarMultiSelect extends WarElement {
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(-1);
     this.activeGroup = undefined;
+    if (this.announceDelay > 0) {
+      this.holdResults = true;
+      clearTimeout(this.holdTimer);
+      this.holdTimer = setTimeout(() => {
+        this.holdResults = false;
+      }, this.announceDelay);
+    }
     if (this.autoActivate && this.query !== '') {
       const first = multiSelectEdge(
         this.results.length,
@@ -3608,6 +3684,8 @@ export class WarMultiSelect extends WarElement {
         aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
         aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
         part=${isActive ? 'option option-active' : 'option'}
+        tabindex=${ifDefined(this.focusStrategy === 'roving' ? (isActive ? '0' : '-1') : undefined)}
+        @keydown=${(e: KeyboardEvent) => this.focusStrategy === 'roving' && this.onKeydown(e)}
         class=${ifDefined(this.optionClass?.(option.item))}
         data-selected=${ifDefined(selected ? '' : undefined)}
         role="option"
@@ -3960,6 +4038,7 @@ export class WarMultiSelect extends WarElement {
             part="overflow"
             type="button"
             aria-expanded="false"
+            aria-label=${new MsI18n(this.locale || 'en').t('overflow', { n: hidden })}
             @click=${() => (this.expanded = true)}
           >
             ${this.overflowText.replace('{n}', String(hidden))}
@@ -4025,7 +4104,7 @@ export class WarMultiSelect extends WarElement {
           aria-haspopup="listbox"
           aria-expanded=${String(this.open)}
           aria-controls=${listId}
-          aria-activedescendant=${ifDefined(this.open ? (this.activeGroup !== undefined ? `${this.uid}-group-${this.kbGroupKeys().indexOf(this.activeGroup)}` : active ? `${this.uid}-opt-${active.id}` : undefined) : undefined)}
+          aria-activedescendant=${ifDefined(this.open && this.focusStrategy !== 'roving' ? (this.activeGroup !== undefined ? `${this.uid}-group-${this.kbGroupKeys().indexOf(this.activeGroup)}` : active ? `${this.uid}-opt-${active.id}` : undefined) : undefined)}
           aria-label=${ifDefined(this.label || undefined)}
           aria-required=${ifDefined(this.required ? 'true' : undefined)}
           .value=${this.query}
@@ -4092,6 +4171,7 @@ export class WarMultiSelect extends WarElement {
           role="listbox"
           id=${listId}
           aria-multiselectable="true"
+          aria-busy=${ifDefined(this.source?.state === 'loading' ? 'true' : undefined)}
           aria-label=${ifDefined(this.label || undefined)}
           ?hidden=${!this.open}
           style=${styleMap(
