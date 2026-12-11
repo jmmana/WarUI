@@ -24,6 +24,8 @@ import {
 import { MsI18n } from './ms-i18n.js';
 import {
   multiSelectApplyDuplicatePolicy,
+  multiSelectConnectSource,
+  type MultiSelectDataSource,
   multiSelectMergeOptions,
   multiSelectNormalizeOptions,
   type MultiSelectOptionsInput,
@@ -166,6 +168,11 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    optionsSource: { attribute: false },
+    orphans: {},
+    valueMode: { attribute: 'value-mode' },
+    loadOn: { attribute: 'load-on' },
+    normalizeOption: { attribute: false },
     filterMatchMode: { attribute: 'filter-match-mode' },
     filterMinLength: { type: Number, attribute: 'filter-min-length' },
     filterMaxResults: { type: Number, attribute: 'filter-max-results' },
@@ -476,6 +483,20 @@ export class WarMultiSelect extends WarElement {
   declare filterResetOn: readonly ('close' | 'select' | 'never')[];
   /** Matches hidden by filterMaxResults. */
   hiddenResultCount = 0;
+  /** What happens to selected values missing after the options change. */
+  declare orphans: 'keep' | 'drop' | 'flag';
+  /** 'value' emits resolved values; 'option' emits the original option objects in `options` of the change event. */
+  declare valueMode: 'value' | 'option';
+  /** When an options factory first runs. */
+  declare loadOn: 'immediate' | 'open' | 'focus';
+  /** Transforms each raw item before the option model sees it. */
+  declare normalizeOption: ((raw: unknown) => unknown) | undefined;
+  /** Raw items normalizeOption rejected (returned null or undefined). */
+  invalidOptions: readonly unknown[] = [];
+  private loaded = false;
+  /** Unified adapter (load/subscribe) that feeds options live. */
+  declare optionsSource: MultiSelectDataSource | undefined;
+  private sourceOff: (() => void) | undefined;
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -585,6 +606,12 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.optionsSource = undefined;
+    this.addEventListener('focusin', () => this.ensureLoaded('focus'));
+    this.orphans = 'keep';
+    this.valueMode = 'value';
+    this.loadOn = 'immediate';
+    this.normalizeOption = undefined;
     this.filterMatchMode = 'default';
     this.filterMinLength = 0;
     this.filterMaxResults = 0;
@@ -690,6 +717,28 @@ export class WarMultiSelect extends WarElement {
       return hit ?? v;
     this.seenValues.push(v);
     return v;
+  }
+
+  private normalizeAll(items: readonly unknown[]): readonly unknown[] {
+    const fn = this.normalizeOption;
+    if (!fn) return items;
+    const out: unknown[] = [];
+    const bad: unknown[] = [];
+    for (const raw of items) {
+      const n = fn(raw);
+      if (n === null || n === undefined) bad.push(raw);
+      else out.push(n);
+    }
+    this.invalidOptions = bad;
+    if (bad.length > 0) this.emit('option-diagnostics', { invalid: bad });
+    return out;
+  }
+
+  /** Runs a deferred options factory (loadOn) once. */
+  private ensureLoaded(trigger: 'open' | 'focus'): void {
+    if (this.loaded || this.loadOn !== trigger) return;
+    this.loaded = true;
+    this.requestUpdate('options');
   }
 
   private prepareOptions(raw: readonly unknown[]): readonly unknown[] {
@@ -862,6 +911,7 @@ export class WarMultiSelect extends WarElement {
       delimiter: this.delimiter,
       reorderable: this.reorderable,
       locked: (value: unknown) => this.isLockedValue(value),
+      orphans: this.orphans,
       ...(this.beforeChange
         ? {
             beforeChange: (change: {
@@ -909,6 +959,13 @@ export class WarMultiSelect extends WarElement {
       added: [...change.added],
       removed: [...change.removed],
       reason: change.reason,
+      ...(this.valueMode === 'option'
+        ? {
+            options: change.value.map(
+              (v) => this.optionModel.find(v)?.item ?? v,
+            ),
+          }
+        : {}),
     });
   }
 
@@ -931,6 +988,8 @@ export class WarMultiSelect extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.sourceOff?.();
+    this.sourceOff = undefined;
     this.teardownSource();
   }
 
@@ -986,11 +1045,25 @@ export class WarMultiSelect extends WarElement {
       changed.has('getOptionLabel') ||
       changed.has('getOptionValue') ||
       changed.has('optionKey') ||
-      changed.has('duplicatePolicy');
+      changed.has('duplicatePolicy') ||
+      changed.has('normalizeOption');
+    if (changed.has('optionsSource')) {
+      this.sourceOff?.();
+      this.sourceOff = this.optionsSource
+        ? multiSelectConnectSource(this.optionsSource, (o) => {
+            this.options = o;
+          })
+        : undefined;
+    }
     if (rebuild) {
-      const raw = this.source
-        ? (asyncItems ?? [])
+      const gated =
+        typeof this.options === 'function' &&
+        this.loadOn !== 'immediate' &&
+        !this.loaded;
+      const derived = gated
+        ? []
         : multiSelectNormalizeOptions(this.options, this.optionsContext);
+      const raw = this.source ? (asyncItems ?? []) : this.normalizeAll(derived);
       const keyFn = this.optionKey;
       const prepared = this.prepareOptions(raw);
       this.optionModel = new OptionModel<unknown>(prepared, {
@@ -1021,6 +1094,7 @@ export class WarMultiSelect extends WarElement {
     if (
       changed.has('lockedValues') ||
       changed.has('beforeChange') ||
+      changed.has('orphans') ||
       changed.has('isOptionEqual') ||
       changed.has('valueEquals') ||
       changed.has('lockedField') ||
@@ -1034,6 +1108,10 @@ export class WarMultiSelect extends WarElement {
       this.model = this.createModel();
       this.model.setValue(current, { force: true });
     }
+    if (rebuild && this.orphans !== 'keep' && this.initialised)
+      this.model.resolveOrphans(
+        this.optionModel.options.map((o) => this.optionModel.committedOf(o)),
+      );
     if (changed.has('value') && !this.syncing) {
       const wanted = this.value;
       const same =
@@ -1143,6 +1221,7 @@ export class WarMultiSelect extends WarElement {
     if (open === this.open) return;
     if (open && this.locked) return;
     this.open = open;
+    if (open) this.ensureLoaded('open');
     if (!open) {
       this.tracker.setActiveIndex(-1);
       if (this.filterResetOn.includes('close')) this.query = '';

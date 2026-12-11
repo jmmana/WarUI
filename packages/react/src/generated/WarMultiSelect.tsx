@@ -62,6 +62,12 @@ type NativeElement = HTMLElement & {
   filterMaxResults?: number;
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
+  orphans?: 'keep' | 'drop' | 'flag';
+  valueMode?: 'value' | 'option';
+  loadOn?: 'immediate' | 'open' | 'focus';
+  normalizeOption?: ((raw: unknown) => unknown) | undefined;
+  invalidOptions?: readonly unknown[];
+  optionsSource?: MultiSelectDataSource | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -140,6 +146,12 @@ export interface WarMultiSelectProps extends Omit<
   | 'filterMaxResults'
   | 'filterResetOn'
   | 'hiddenResultCount'
+  | 'orphans'
+  | 'valueMode'
+  | 'loadOn'
+  | 'normalizeOption'
+  | 'invalidOptions'
+  | 'optionsSource'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -222,6 +234,12 @@ export interface WarMultiSelectProps extends Omit<
   filterMaxResults?: number;
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
+  orphans?: 'keep' | 'drop' | 'flag';
+  valueMode?: 'value' | 'option';
+  loadOn?: 'immediate' | 'open' | 'focus';
+  normalizeOption?: ((raw: unknown) => unknown) | undefined;
+  invalidOptions?: readonly unknown[];
+  optionsSource?: MultiSelectDataSource | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -321,6 +339,12 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       filterMaxResults,
       filterResetOn,
       hiddenResultCount,
+      orphans,
+      valueMode,
+      loadOn,
+      normalizeOption,
+      invalidOptions,
+      optionsSource,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -415,6 +439,12 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (filterResetOn !== undefined) node.filterResetOn = filterResetOn;
       if (hiddenResultCount !== undefined)
         node.hiddenResultCount = hiddenResultCount;
+      if (orphans !== undefined) node.orphans = orphans;
+      if (valueMode !== undefined) node.valueMode = valueMode;
+      if (loadOn !== undefined) node.loadOn = loadOn;
+      if (normalizeOption !== undefined) node.normalizeOption = normalizeOption;
+      if (invalidOptions !== undefined) node.invalidOptions = invalidOptions;
+      if (optionsSource !== undefined) node.optionsSource = optionsSource;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

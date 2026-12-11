@@ -193,3 +193,76 @@ describe('filtering', () => {
     expect(el.getFilterState().query).toBe('');
   });
 });
+
+describe('options lifecycle', () => {
+  it('orphans drop removes values missing after refresh', async () => {
+    const el = await make((e) => {
+      e.orphans = 'drop';
+      e.value = ['Austria', 'Brazil'];
+    });
+    el.options = ['Austria'];
+    await el.updateComplete;
+    expect(el.value).toEqual(['Austria']);
+  });
+  it('valueMode option adds option objects to change', async () => {
+    const seen: unknown[] = [];
+    const el = await make((e) => {
+      e.valueMode = 'option';
+      e.valueField = 'value';
+      e.options = [{ value: 'a', label: 'A', extra: 1 }];
+    });
+    el.addEventListener('war-change', (ev) =>
+      seen.push((ev as CustomEvent).detail),
+    );
+    el.select('a');
+    expect(JSON.stringify(seen[0])).toContain('extra');
+  });
+  it('loadOn open defers the factory', async () => {
+    let calls = 0;
+    const el = await make((e) => {
+      e.loadOn = 'open';
+      e.options = () => {
+        calls++;
+        return ['x'];
+      };
+    });
+    expect(calls).toBe(0);
+    el.show();
+    await el.updateComplete;
+    expect(calls).toBe(1);
+  });
+  it('normalizeOption rejects invalid items and reports them', async () => {
+    const el = await make((e) => {
+      e.normalizeOption = (r) => (r === 'bad' ? null : r);
+      e.options = ['ok', 'bad'];
+    });
+    expect(el.invalidOptions).toEqual(['bad']);
+    expect(el.select('bad')).toBe(true);
+  });
+});
+
+describe('reactive source', () => {
+  it('load then subscribe updates options and unsubscribes on removal', async () => {
+    let push: (o: readonly unknown[]) => void = () => undefined;
+    let off = 0;
+    const el = await make((e) => {
+      e.optionsSource = {
+        load: () => ['a'],
+        subscribe: (cb) => {
+          push = cb;
+          return () => {
+            off++;
+          };
+        },
+      };
+    });
+    await Promise.resolve();
+    await el.updateComplete;
+    expect(el.select('a')).toBe(true);
+    push(['a', 'z']);
+    await el.updateComplete;
+    expect(el.select('z')).toBe(true);
+    el.remove();
+    expect(off).toBe(1);
+  });
+});

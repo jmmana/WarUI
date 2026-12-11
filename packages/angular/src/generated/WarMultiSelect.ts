@@ -65,6 +65,12 @@ type NativeElement = HTMLElement & {
   filterMaxResults?: number;
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
+  orphans?: 'keep' | 'drop' | 'flag';
+  valueMode?: 'value' | 'option';
+  loadOn?: 'immediate' | 'open' | 'focus';
+  normalizeOption?: ((raw: unknown) => unknown) | undefined;
+  invalidOptions?: readonly unknown[];
+  optionsSource?: MultiSelectDataSource | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -177,6 +183,12 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly filterMaxResults = input<number>();
   readonly filterResetOn = input<readonly ('close' | 'select' | 'never')[]>();
   readonly hiddenResultCount = input<number>();
+  readonly orphans = input<'keep' | 'drop' | 'flag'>();
+  readonly valueMode = input<'value' | 'option'>();
+  readonly loadOn = input<'immediate' | 'open' | 'focus'>();
+  readonly normalizeOption = input<((raw: unknown) => unknown) | undefined>();
+  readonly invalidOptions = input<readonly unknown[]>();
+  readonly optionsSource = input<MultiSelectDataSource | undefined>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -347,6 +359,19 @@ export class WarMultiSelect implements ControlValueAccessor {
       const hiddenResultCount = this.hiddenResultCount();
       if (hiddenResultCount !== undefined)
         control.hiddenResultCount = hiddenResultCount;
+      const orphans = this.orphans();
+      if (orphans !== undefined) control.orphans = orphans;
+      const valueMode = this.valueMode();
+      if (valueMode !== undefined) control.valueMode = valueMode;
+      const loadOn = this.loadOn();
+      if (loadOn !== undefined) control.loadOn = loadOn;
+      const normalizeOption = this.normalizeOption();
+      if (normalizeOption !== undefined)
+        control.normalizeOption = normalizeOption;
+      const invalidOptions = this.invalidOptions();
+      if (invalidOptions !== undefined) control.invalidOptions = invalidOptions;
+      const optionsSource = this.optionsSource();
+      if (optionsSource !== undefined) control.optionsSource = optionsSource;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

@@ -60,6 +60,12 @@ type NativeElement = HTMLElement & {
   filterMaxResults?: number;
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
+  orphans?: 'keep' | 'drop' | 'flag';
+  valueMode?: 'value' | 'option';
+  loadOn?: 'immediate' | 'open' | 'focus';
+  normalizeOption?: ((raw: unknown) => unknown) | undefined;
+  invalidOptions?: readonly unknown[];
+  optionsSource?: MultiSelectDataSource | undefined;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -176,6 +182,20 @@ export const WarMultiSelect = defineComponent({
       >,
     },
     hiddenResultCount: Number,
+    orphans: { type: null as unknown as PropType<'keep' | 'drop' | 'flag'> },
+    valueMode: { type: null as unknown as PropType<'value' | 'option'> },
+    loadOn: {
+      type: null as unknown as PropType<'immediate' | 'open' | 'focus'>,
+    },
+    normalizeOption: {
+      type: null as unknown as PropType<
+        ((raw: unknown) => unknown) | undefined
+      >,
+    },
+    invalidOptions: { type: null as unknown as PropType<readonly unknown[]> },
+    optionsSource: {
+      type: null as unknown as PropType<MultiSelectDataSource | undefined>,
+    },
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -354,6 +374,15 @@ export const WarMultiSelect = defineComponent({
           node.filterResetOn = props.filterResetOn;
         if (props.hiddenResultCount !== undefined)
           node.hiddenResultCount = props.hiddenResultCount;
+        if (props.orphans !== undefined) node.orphans = props.orphans;
+        if (props.valueMode !== undefined) node.valueMode = props.valueMode;
+        if (props.loadOn !== undefined) node.loadOn = props.loadOn;
+        if (props.normalizeOption !== undefined)
+          node.normalizeOption = props.normalizeOption;
+        if (props.invalidOptions !== undefined)
+          node.invalidOptions = props.invalidOptions;
+        if (props.optionsSource !== undefined)
+          node.optionsSource = props.optionsSource;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

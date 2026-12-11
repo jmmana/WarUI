@@ -79,3 +79,32 @@ export function multiSelectMergeOptions<T>(
   }
   return out;
 }
+
+export interface MultiSelectSubscribable {
+  subscribe(callback: (options: readonly unknown[]) => void): () => void;
+}
+
+/** Unified adapter contract: static, async or reactive sources behind one shape. */
+export interface MultiSelectDataSource {
+  load?(): readonly unknown[] | Promise<readonly unknown[]>;
+  subscribe?: MultiSelectSubscribable['subscribe'];
+}
+
+/** Pulls options from a data source: load() first, then live updates through subscribe(). Returns unsubscribe. */
+export function multiSelectConnectSource(
+  source: MultiSelectDataSource,
+  apply: (options: readonly unknown[]) => void,
+): () => void {
+  let live = true;
+  const guarded = (o: readonly unknown[]): void => {
+    if (live) apply(o);
+  };
+  void Promise.resolve(source.load?.()).then((o) => {
+    if (o) guarded(o);
+  });
+  const off = source.subscribe?.(guarded);
+  return () => {
+    live = false;
+    off?.();
+  };
+}

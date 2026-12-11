@@ -73,6 +73,12 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public double? FilterMaxResults { get; set; }
     [Parameter] public JsonElement? FilterResetOn { get; set; }
     [Parameter] public double? HiddenResultCount { get; set; }
+    [Parameter] public string? Orphans { get; set; }
+    [Parameter] public string? ValueMode { get; set; }
+    [Parameter] public string? LoadOn { get; set; }
+    [Parameter] public JsonElement? NormalizeOption { get; set; }
+    [Parameter] public JsonElement? InvalidOptions { get; set; }
+    [Parameter] public JsonElement? OptionsSource { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -147,6 +153,9 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["filter-match-mode"] = FilterMatchMode,
         ["filter-min-length"] = FilterMinLength,
         ["filter-max-results"] = FilterMaxResults,
+        ["orphans"] = Orphans,
+        ["value-mode"] = ValueMode,
+        ["load-on"] = LoadOn,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -231,6 +240,12 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["filterMaxResults"] = FilterMaxResults,
             ["filterResetOn"] = FilterResetOn,
             ["hiddenResultCount"] = HiddenResultCount,
+            ["orphans"] = Orphans,
+            ["valueMode"] = ValueMode,
+            ["loadOn"] = LoadOn,
+            ["normalizeOption"] = NormalizeOption,
+            ["invalidOptions"] = InvalidOptions,
+            ["optionsSource"] = OptionsSource,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,
