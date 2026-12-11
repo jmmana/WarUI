@@ -467,6 +467,14 @@ type NativeElement = HTMLElement & {
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  inRangeLabel?: string | undefined;
+  contrast?: 'standard' | 'high' | 'auto' | undefined;
+  touchTargetMode?: 'auto' | 'off' | undefined;
+  previewDescriptionTemplate?: string | undefined;
+  adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
   formatAnnouncement?:
@@ -1490,6 +1498,38 @@ export const WarDateTimePicker = defineComponent({
     },
     historyLimit: { type: null as unknown as PropType<number | undefined> },
     shiftExtend: { type: null as unknown as PropType<boolean | undefined> },
+    restoreFocus: {
+      type: null as unknown as PropType<
+        'trigger' | 'end-input' | 'none' | undefined
+      >,
+    },
+    dayDescriptionFormatter: {
+      type: null as unknown as PropType<
+        ((iso: string) => string | undefined) | undefined
+      >,
+    },
+    inRangeLabel: { type: null as unknown as PropType<string | undefined> },
+    contrast: {
+      type: null as unknown as PropType<
+        'standard' | 'high' | 'auto' | undefined
+      >,
+    },
+    touchTargetMode: {
+      type: null as unknown as PropType<'auto' | 'off' | undefined>,
+    },
+    previewDescriptionTemplate: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    adjustMode: {
+      type: null as unknown as PropType<
+        'tap-to-move' | 'keyboard-only' | undefined
+      >,
+    },
+    shiftExtendMode: {
+      type: null as unknown as PropType<
+        'anchor-start' | 'active-endpoint' | undefined
+      >,
+    },
     edgeDrag: { type: null as unknown as PropType<boolean | undefined> },
     rangeAnnouncements: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -2391,6 +2431,20 @@ export const WarDateTimePicker = defineComponent({
           node.historyLimit = props.historyLimit;
         if (props.shiftExtend !== undefined)
           node.shiftExtend = props.shiftExtend;
+        if (props.restoreFocus !== undefined)
+          node.restoreFocus = props.restoreFocus;
+        if (props.dayDescriptionFormatter !== undefined)
+          node.dayDescriptionFormatter = props.dayDescriptionFormatter;
+        if (props.inRangeLabel !== undefined)
+          node.inRangeLabel = props.inRangeLabel;
+        if (props.contrast !== undefined) node.contrast = props.contrast;
+        if (props.touchTargetMode !== undefined)
+          node.touchTargetMode = props.touchTargetMode;
+        if (props.previewDescriptionTemplate !== undefined)
+          node.previewDescriptionTemplate = props.previewDescriptionTemplate;
+        if (props.adjustMode !== undefined) node.adjustMode = props.adjustMode;
+        if (props.shiftExtendMode !== undefined)
+          node.shiftExtendMode = props.shiftExtendMode;
         if (props.edgeDrag !== undefined) node.edgeDrag = props.edgeDrag;
         if (props.rangeAnnouncements !== undefined)
           node.rangeAnnouncements = props.rangeAnnouncements;

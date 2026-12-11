@@ -252,4 +252,26 @@ export const themeStyles = css`
       border-color: Highlight;
     }
   }
+  :host([touch-target-mode='auto']) .cell {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+  :host([contrast='high']) .cell[data-range='middle'],
+  :host([contrast='high']) .cell[data-preview] {
+    background: color-mix(in srgb, currentcolor 32%, transparent);
+  }
+  :host([contrast='high']) .cell[data-selected],
+  :host([contrast='high']) .cell[data-today] {
+    outline: 2px solid currentcolor;
+  }
+  @media (prefers-contrast: more) {
+    :host([contrast='auto']) .cell[data-range='middle'],
+    :host([contrast='auto']) .cell[data-preview] {
+      background: color-mix(in srgb, currentcolor 32%, transparent);
+    }
+    :host([contrast='auto']) .cell[data-selected],
+    :host([contrast='auto']) .cell[data-today] {
+      outline: 2px solid currentcolor;
+    }
+  }
 `;

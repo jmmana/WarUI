@@ -890,6 +890,14 @@ export class WarDateTimePicker extends WarElement {
     keywordTokens: { attribute: false },
     historyLimit: { type: Number, attribute: 'history-limit' },
     shiftExtend: { type: Boolean, attribute: 'shift-extend' },
+    shiftExtendMode: { attribute: 'shift-extend-mode' },
+    restoreFocus: { attribute: 'restore-focus' },
+    dayDescriptionFormatter: { attribute: false },
+    inRangeLabel: { attribute: 'in-range-label' },
+    contrast: { reflect: true },
+    touchTargetMode: { attribute: 'touch-target-mode', reflect: true },
+    previewDescriptionTemplate: { attribute: 'preview-description-template' },
+    adjustMode: { attribute: 'adjust-mode' },
     edgeDrag: { type: Boolean, attribute: 'edge-drag' },
     rangeAnnouncements: { type: Boolean, attribute: 'range-announcements' },
     formatAnnouncement: { attribute: false },
@@ -1776,6 +1784,21 @@ export class WarDateTimePicker extends WarElement {
   private future: WarDateTimePickerRange[] = [];
   /** Shift plus an arrow extends a range from an anchor day. */
   declare shiftExtend: boolean | undefined;
+  /** Where focus goes after the popup closes. */
+  declare restoreFocus: 'trigger' | 'end-input' | 'none' | undefined;
+  /** Appends text to every day cell's description. */
+  declare dayDescriptionFormatter:
+    ((iso: string) => string | undefined) | undefined;
+  declare inRangeLabel: string | undefined;
+  /** 'high' raises text and range-state contrast; 'auto' follows prefers-contrast. */
+  declare contrast: 'standard' | 'high' | 'auto' | undefined;
+  /** 'auto' enlarges day cells to a 44px touch target. */
+  declare touchTargetMode: 'auto' | 'off' | undefined;
+  /** Template for the focused cell's description while the end is pending; {n} is the day count. */
+  declare previewDescriptionTemplate: string | undefined;
+  declare adjustMode: 'tap-to-move' | 'keyboard-only' | undefined;
+  /** 'active-endpoint' grows a committed range from the endpoint under focus. */
+  declare shiftExtendMode: 'anchor-start' | 'active-endpoint' | undefined;
   /** Dragging the start or end cell of a complete range moves only that edge. */
   declare edgeDrag: boolean | undefined;
   /** Announces range progress (start chosen, range committed) in the live region. */
@@ -4961,7 +4984,10 @@ export class WarDateTimePicker extends WarElement {
 
   private focusTrigger(): void {
     void this.updateComplete.then(() => {
-      this.renderRoot.querySelector<HTMLElement>('[part=trigger]')?.focus();
+      if (this.restoreFocus === 'none') return;
+      const target =
+        this.restoreFocus === 'end-input' ? '[data-end=end]' : '[part=trigger]';
+      this.renderRoot.querySelector<HTMLElement>(target)?.focus();
     });
   }
 
@@ -7076,6 +7102,21 @@ export class WarDateTimePicker extends WarElement {
         const sign = ['ArrowLeft', 'ArrowRight'].includes(event.key)
           ? this.rtlSign()
           : 1;
+        if (
+          !this.shiftAnchor &&
+          this.shiftExtendMode === 'active-endpoint' &&
+          this.rangeValue?.start &&
+          this.rangeValue.end
+        ) {
+          const at = isoDay(this.cursor);
+          const other =
+            at === this.rangeValue.start
+              ? this.rangeValue.end
+              : at === this.rangeValue.end
+                ? this.rangeValue.start
+                : undefined;
+          if (other) this.shiftAnchor = dayWall(other) ?? undefined;
+        }
         this.shiftAnchor ??= this.cursor;
         this.cursor = this.clampWall(
           addUnits(this.cursor, delta * sign, 'day'),
@@ -7374,6 +7415,14 @@ export class WarDateTimePicker extends WarElement {
     this.hide();
   };
 
+  /** Describes the range that clicking this day would complete. */
+  private previewLengthText(iso: string): string {
+    const start = this.rangeValue?.start;
+    if (this.selection !== 'range' || !start || this.rangeValue?.end) return '';
+    const days = Math.abs(Date.parse(iso) - Date.parse(start)) / 86400000;
+    return (this.previewDescriptionTemplate ?? '').replace('{n}', String(days));
+  }
+
   private headerText(month: number): string {
     const pattern =
       this.view === 'day'
@@ -7527,7 +7576,7 @@ export class WarDateTimePicker extends WarElement {
         : ranged?.part === 'end'
           ? (this.endLabel ?? 'range end')
           : ranged?.part === 'middle'
-            ? 'in range'
+            ? (this.inRangeLabel ?? 'in range')
             : '';
     const full =
       view === 'day' &&
@@ -7579,6 +7628,10 @@ export class WarDateTimePicker extends WarElement {
         : undefined;
     const described = [
       context ? (this.getCellDescription?.(context) ?? '') : '',
+      dayIso ? (this.dayDescriptionFormatter?.(dayIso) ?? '') : '',
+      dayIso && this.previewDescriptionTemplate
+        ? this.previewLengthText(dayIso)
+        : '',
       ...(marks?.words ?? []),
     ]
       .filter(Boolean)

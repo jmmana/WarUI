@@ -342,6 +342,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? KeywordTokens { get; set; }
     [Parameter] public JsonElement? HistoryLimit { get; set; }
     [Parameter] public JsonElement? ShiftExtend { get; set; }
+    [Parameter] public string? RestoreFocus { get; set; }
+    [Parameter] public JsonElement? DayDescriptionFormatter { get; set; }
+    [Parameter] public string? InRangeLabel { get; set; }
+    [Parameter] public string? Contrast { get; set; }
+    [Parameter] public string? TouchTargetMode { get; set; }
+    [Parameter] public string? PreviewDescriptionTemplate { get; set; }
+    [Parameter] public string? AdjustMode { get; set; }
+    [Parameter] public string? ShiftExtendMode { get; set; }
     [Parameter] public JsonElement? EdgeDrag { get; set; }
     [Parameter] public JsonElement? RangeAnnouncements { get; set; }
     [Parameter] public JsonElement? FormatAnnouncement { get; set; }
@@ -633,6 +641,13 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["mount-strategy"] = MountStrategy,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
+        ["restore-focus"] = RestoreFocus,
+        ["in-range-label"] = InRangeLabel,
+        ["contrast"] = Contrast,
+        ["touch-target-mode"] = TouchTargetMode,
+        ["preview-description-template"] = PreviewDescriptionTemplate,
+        ["adjust-mode"] = AdjustMode,
+        ["shift-extend-mode"] = ShiftExtendMode,
         ["panel-orientation"] = PanelOrientation,
         ["year-order"] = YearOrder,
         ["default-start-time"] = DefaultStartTime,
@@ -1012,6 +1027,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["keywordTokens"] = KeywordTokens,
             ["historyLimit"] = HistoryLimit,
             ["shiftExtend"] = ShiftExtend,
+            ["restoreFocus"] = RestoreFocus,
+            ["dayDescriptionFormatter"] = DayDescriptionFormatter,
+            ["inRangeLabel"] = InRangeLabel,
+            ["contrast"] = Contrast,
+            ["touchTargetMode"] = TouchTargetMode,
+            ["previewDescriptionTemplate"] = PreviewDescriptionTemplate,
+            ["adjustMode"] = AdjustMode,
+            ["shiftExtendMode"] = ShiftExtendMode,
             ["edgeDrag"] = EdgeDrag,
             ["rangeAnnouncements"] = RangeAnnouncements,
             ["formatAnnouncement"] = FormatAnnouncement,

@@ -472,6 +472,14 @@ type NativeElement = HTMLElement & {
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  inRangeLabel?: string | undefined;
+  contrast?: 'standard' | 'high' | 'auto' | undefined;
+  touchTargetMode?: 'auto' | 'off' | undefined;
+  previewDescriptionTemplate?: string | undefined;
+  adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
   formatAnnouncement?:
@@ -1141,6 +1149,18 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly historyLimit = input<number | undefined>();
   readonly shiftExtend = input<boolean | undefined>();
+  readonly restoreFocus = input<'trigger' | 'end-input' | 'none' | undefined>();
+  readonly dayDescriptionFormatter = input<
+    ((iso: string) => string | undefined) | undefined
+  >();
+  readonly inRangeLabel = input<string | undefined>();
+  readonly contrast = input<'standard' | 'high' | 'auto' | undefined>();
+  readonly touchTargetMode = input<'auto' | 'off' | undefined>();
+  readonly previewDescriptionTemplate = input<string | undefined>();
+  readonly adjustMode = input<'tap-to-move' | 'keyboard-only' | undefined>();
+  readonly shiftExtendMode = input<
+    'anchor-start' | 'active-endpoint' | undefined
+  >();
   readonly edgeDrag = input<boolean | undefined>();
   readonly rangeAnnouncements = input<boolean | undefined>();
   readonly formatAnnouncement = input<
@@ -2089,6 +2109,26 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (historyLimit !== undefined) control.historyLimit = historyLimit;
       const shiftExtend = this.shiftExtend();
       if (shiftExtend !== undefined) control.shiftExtend = shiftExtend;
+      const restoreFocus = this.restoreFocus();
+      if (restoreFocus !== undefined) control.restoreFocus = restoreFocus;
+      const dayDescriptionFormatter = this.dayDescriptionFormatter();
+      if (dayDescriptionFormatter !== undefined)
+        control.dayDescriptionFormatter = dayDescriptionFormatter;
+      const inRangeLabel = this.inRangeLabel();
+      if (inRangeLabel !== undefined) control.inRangeLabel = inRangeLabel;
+      const contrast = this.contrast();
+      if (contrast !== undefined) control.contrast = contrast;
+      const touchTargetMode = this.touchTargetMode();
+      if (touchTargetMode !== undefined)
+        control.touchTargetMode = touchTargetMode;
+      const previewDescriptionTemplate = this.previewDescriptionTemplate();
+      if (previewDescriptionTemplate !== undefined)
+        control.previewDescriptionTemplate = previewDescriptionTemplate;
+      const adjustMode = this.adjustMode();
+      if (adjustMode !== undefined) control.adjustMode = adjustMode;
+      const shiftExtendMode = this.shiftExtendMode();
+      if (shiftExtendMode !== undefined)
+        control.shiftExtendMode = shiftExtendMode;
       const edgeDrag = this.edgeDrag();
       if (edgeDrag !== undefined) control.edgeDrag = edgeDrag;
       const rangeAnnouncements = this.rangeAnnouncements();

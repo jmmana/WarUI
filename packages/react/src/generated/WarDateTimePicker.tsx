@@ -470,6 +470,14 @@ type NativeElement = HTMLElement & {
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  inRangeLabel?: string | undefined;
+  contrast?: 'standard' | 'high' | 'auto' | undefined;
+  touchTargetMode?: 'auto' | 'off' | undefined;
+  previewDescriptionTemplate?: string | undefined;
+  adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
   formatAnnouncement?:
@@ -917,6 +925,14 @@ export interface WarDateTimePickerProps extends Omit<
   | 'keywordTokens'
   | 'historyLimit'
   | 'shiftExtend'
+  | 'restoreFocus'
+  | 'dayDescriptionFormatter'
+  | 'inRangeLabel'
+  | 'contrast'
+  | 'touchTargetMode'
+  | 'previewDescriptionTemplate'
+  | 'adjustMode'
+  | 'shiftExtendMode'
   | 'edgeDrag'
   | 'rangeAnnouncements'
   | 'formatAnnouncement'
@@ -1465,6 +1481,14 @@ export interface WarDateTimePickerProps extends Omit<
     | undefined;
   historyLimit?: number | undefined;
   shiftExtend?: boolean | undefined;
+  restoreFocus?: 'trigger' | 'end-input' | 'none' | undefined;
+  dayDescriptionFormatter?: ((iso: string) => string | undefined) | undefined;
+  inRangeLabel?: string | undefined;
+  contrast?: 'standard' | 'high' | 'auto' | undefined;
+  touchTargetMode?: 'auto' | 'off' | undefined;
+  previewDescriptionTemplate?: string | undefined;
+  adjustMode?: 'tap-to-move' | 'keyboard-only' | undefined;
+  shiftExtendMode?: 'anchor-start' | 'active-endpoint' | undefined;
   edgeDrag?: boolean | undefined;
   rangeAnnouncements?: boolean | undefined;
   formatAnnouncement?:
@@ -1977,6 +2001,14 @@ export const WarDateTimePicker = forwardRef<
     keywordTokens,
     historyLimit,
     shiftExtend,
+    restoreFocus,
+    dayDescriptionFormatter,
+    inRangeLabel,
+    contrast,
+    touchTargetMode,
+    previewDescriptionTemplate,
+    adjustMode,
+    shiftExtendMode,
     edgeDrag,
     rangeAnnouncements,
     formatAnnouncement,
@@ -2520,6 +2552,16 @@ export const WarDateTimePicker = forwardRef<
     if (keywordTokens !== undefined) node.keywordTokens = keywordTokens;
     if (historyLimit !== undefined) node.historyLimit = historyLimit;
     if (shiftExtend !== undefined) node.shiftExtend = shiftExtend;
+    if (restoreFocus !== undefined) node.restoreFocus = restoreFocus;
+    if (dayDescriptionFormatter !== undefined)
+      node.dayDescriptionFormatter = dayDescriptionFormatter;
+    if (inRangeLabel !== undefined) node.inRangeLabel = inRangeLabel;
+    if (contrast !== undefined) node.contrast = contrast;
+    if (touchTargetMode !== undefined) node.touchTargetMode = touchTargetMode;
+    if (previewDescriptionTemplate !== undefined)
+      node.previewDescriptionTemplate = previewDescriptionTemplate;
+    if (adjustMode !== undefined) node.adjustMode = adjustMode;
+    if (shiftExtendMode !== undefined) node.shiftExtendMode = shiftExtendMode;
     if (edgeDrag !== undefined) node.edgeDrag = edgeDrag;
     if (rangeAnnouncements !== undefined)
       node.rangeAnnouncements = rangeAnnouncements;
