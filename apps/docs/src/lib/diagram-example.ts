@@ -71,8 +71,39 @@ export interface DiagramExampleElement extends HTMLElement {
   layout: Record<string, unknown>;
   runLayout(overrides?: Record<string, unknown>): void;
   getLayout(): Record<string, unknown>;
-  exportSvg(padding?: number): string;
-  exportPng(scale?: number): Promise<Blob>;
+  exportSvg(
+    options?:
+      | number
+      | {
+          padding?: number;
+          background?: string;
+          inlineStyles?: boolean;
+          title?: string;
+          description?: string;
+        },
+  ): string;
+  exportPng(
+    options?:
+      | number
+      | {
+          scale?: number;
+          dpi?: number;
+          padding?: number;
+          background?: string;
+          maxPixels?: number;
+        },
+  ): Promise<Blob>;
+  groupPadding: number;
+  showGroupBorder: boolean;
+  collapsedSize: { width: number; height: number };
+  getChildren(groupId: string): string[];
+  getParent(id: string): string | undefined;
+  setParent(id: string, parentId: string | null): void;
+  collapseGroup(id: string): void;
+  expandGroup(id: string): void;
+  toggleGroup(id: string): void;
+  collapseAllGroups(): void;
+  expandAllGroups(): void;
   addNode(node: DiagramNode): void;
   fitToContent(): void;
   fitToSelection(): void;

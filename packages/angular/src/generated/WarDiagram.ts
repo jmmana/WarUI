@@ -143,6 +143,9 @@ type NativeElement = HTMLElement & {
   preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
   showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
   edges?: DiagramConnector[];
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
@@ -303,6 +306,9 @@ export class WarDiagram {
   readonly preserveLayoutOnUpdate = input<boolean>();
   readonly layout = input<DiagramLayoutOptions>();
   readonly showTypes = input<boolean>();
+  readonly groupPadding = input<number>();
+  readonly showGroupBorder = input<boolean>();
+  readonly collapsedSize = input<{ width: number; height: number }>();
   readonly edges = input<DiagramConnector[]>();
   readonly options = input<Record<string, unknown> | undefined>();
   readonly nodes = input<DiagramNode[]>();
@@ -619,6 +625,13 @@ export class WarDiagram {
       if (layout !== undefined) control.layout = layout;
       const showTypes = this.showTypes();
       if (showTypes !== undefined) control.showTypes = showTypes;
+      const groupPadding = this.groupPadding();
+      if (groupPadding !== undefined) control.groupPadding = groupPadding;
+      const showGroupBorder = this.showGroupBorder();
+      if (showGroupBorder !== undefined)
+        control.showGroupBorder = showGroupBorder;
+      const collapsedSize = this.collapsedSize();
+      if (collapsedSize !== undefined) control.collapsedSize = collapsedSize;
       const edges = this.edges();
       if (edges !== undefined) control.edges = edges;
       const options = this.options();
