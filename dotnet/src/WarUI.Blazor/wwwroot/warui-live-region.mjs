@@ -1,13 +1,25 @@
 import "./warui-lit.mjs";
 // packages/components/dist/controllers/live-region.js
-var e = /* @__PURE__ */ new WeakMap(), t = "position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+var e = /* @__PURE__ */ new WeakMap(), t = [
+	["position", "absolute"],
+	["inline-size", "1px"],
+	["block-size", "1px"],
+	["margin", "-1px"],
+	["padding", "0"],
+	["border", "0"],
+	["overflow", "hidden"],
+	["clip-path", "inset(50%)"],
+	["white-space", "nowrap"]
+];
 function n(n, r) {
 	let i = e.get(n);
 	i || (i = /* @__PURE__ */ new Map(), e.set(n, i));
 	let a = i.get(r);
 	if (!a) {
 		let e = n.createElement("div");
-		e.setAttribute("data-war-live-region", r), e.setAttribute("role", r === "assertive" ? "alert" : "status"), e.setAttribute("aria-live", r), e.setAttribute("aria-atomic", "true"), e.style.cssText = t, n.body.append(e), a = {
+		e.setAttribute("data-war-live-region", r), e.setAttribute("role", r === "assertive" ? "alert" : "status"), e.setAttribute("aria-live", r), e.setAttribute("aria-atomic", "true");
+		for (let [n, r] of t) e.style.setProperty(n, r);
+		n.body.append(e), a = {
 			element: e,
 			users: 0
 		}, i.set(r, a);

@@ -175,7 +175,7 @@ function E(e, t) {
 	return t === "upper" ? e.toLocaleUpperCase() : t === "lower" ? e.toLocaleLowerCase() : e;
 }
 function D(e, t) {
-	return t === "word" ? Array.from(new Intl.Segmenter(void 0, { granularity: "word" }).segment(e)).filter((e) => e.isWordLike).length : t === "byte" ? new TextEncoder().encode(e).length : Array.from(new Intl.Segmenter().segment(e)).length;
+	return t === "word" ? Array.from(new Intl.Segmenter(void 0, { granularity: "word" }).segment(e)).filter((e) => e.isWordLike).length : t === "byte" ? new TextEncoder().encode(e).length : t === "utf16" ? e.length : t === "codepoint" ? Array.from(e).length : Array.from(new Intl.Segmenter().segment(e)).length;
 }
 function ne(e) {
 	return e.replace(/\r\n?/g, "\n");
@@ -688,10 +688,10 @@ var ae = r`
 function oe(e, t) {
 	N.set(e, { ...t });
 }
-function P(e) {
+function se(e) {
 	return N.get(e) ?? {};
 }
-function F(e) {
+function P(e) {
 	let [t = 0, n = 0, r = 0] = [
 		1,
 		3,
@@ -702,12 +702,12 @@ function F(e) {
 	});
 	return .2126 * t + .7152 * n + .0722 * r;
 }
-function I(e, t) {
-	let [n, r] = [F(e), F(t)].sort((e, t) => t - e);
+function F(e, t) {
+	let [n, r] = [P(e), P(t)].sort((e, t) => t - e);
 	return (n + .05) / (r + .05);
 }
 // packages/components/dist/components/text-box/text-box-layout.js
-var L = [
+var I = [
 	[
 		"label-placement",
 		"data-war-label-placement",
@@ -739,25 +739,25 @@ var L = [
 		""
 	]
 ];
-function R(e) {
+function L(e) {
 	let t = e;
-	for (let [n, r, i, a] of L) {
+	for (let [n, r, i, a] of I) {
 		if (e.hasAttribute(n) || t[i] !== a) continue;
 		let o = e.closest(`[${r}]`)?.getAttribute(r);
 		o && e.setAttribute(n, o);
 	}
 }
-function z(e, t) {
+function R(e, t) {
 	return t && (e === "left" || e === "inline") ? "top" : e;
 }
-function B(e) {
+function z(e) {
 	let t = e.closest("[data-war-align-labels]");
 	if (!t) return;
 	let n = [...t.querySelectorAll("war-text-box")], r = Math.max(0, ...n.map((e) => e.shadowRoot?.querySelector("label")?.scrollWidth ?? 0));
 	if (r) for (let e of n) e.shadowRoot?.querySelector(".root")?.style.setProperty("--war-textbox-label-width", `${r}px`);
 }
 // packages/components/dist/components/text-box/text-box-emit.js
-var V = class {
+var B = class {
 	sendDebounced;
 	sendThrottled;
 	debounceTimer;
@@ -793,19 +793,19 @@ var V = class {
 	cancel() {
 		clearTimeout(this.debounceTimer), clearTimeout(this.throttleTimer), this.throttleTimer = void 0, this.debounced = void 0, this.throttled = void 0;
 	}
-}, H = [
+}, V = [
 	"error",
 	"warning",
 	"info",
 	"success"
 ];
-function U(e, t, n) {
+function H(e, t, n) {
 	return e.map((e) => ({
 		severity: e.severity ?? "error",
 		message: e.check(t, n)
-	})).filter((e) => e.message).sort((e, t) => H.indexOf(e.severity) - H.indexOf(t.severity));
+	})).filter((e) => e.message).sort((e, t) => V.indexOf(e.severity) - V.indexOf(t.severity));
 }
-var W = class {
+var U = class {
 	changed;
 	error = "";
 	pending = !1;
@@ -828,7 +828,7 @@ var W = class {
 		clearTimeout(this.timer), this.controller?.abort(), this.pending = !1, this.value = void 0;
 	}
 };
-function G(e) {
+function W(e) {
 	return [...e.querySelectorAll("war-text-box")].filter((e) => !e.validity.valid).map((e) => ({
 		field: e,
 		label: e.label,
@@ -836,32 +836,32 @@ function G(e) {
 	}));
 }
 // packages/components/dist/components/text-box/text-box-assist.js
-var K = {
+var G = {
 	autocapitalize: "none",
 	spellcheck: "false"
-}, q = {
+}, K = {
 	email: {
 		autocomplete: "email",
 		inputmode: "email",
-		...K
+		...G
 	},
 	username: {
 		autocomplete: "username",
-		...K
+		...G
 	},
 	"current-password": {
 		autocomplete: "current-password",
-		...K
+		...G
 	},
 	"new-password": {
 		autocomplete: "new-password",
-		...K
+		...G
 	},
 	"one-time-code": {
 		autocomplete: "one-time-code",
 		inputmode: "numeric",
 		enterkeyhint: "done",
-		...K
+		...G
 	},
 	name: {
 		autocomplete: "name",
@@ -874,7 +874,7 @@ var K = {
 	url: {
 		autocomplete: "url",
 		inputmode: "url",
-		...K
+		...G
 	},
 	search: {
 		autocomplete: "off",
@@ -882,7 +882,7 @@ var K = {
 		inputmode: "search"
 	}
 };
-function se(e) {
+function ce(e) {
 	return [
 		e.section && `section-${e.section}`,
 		e.address,
@@ -891,13 +891,13 @@ function se(e) {
 		e.webauthn && "webauthn"
 	].filter(Boolean).join(" ");
 }
-function ce(e) {
+function le(e) {
 	let t = [], n = e.autocomplete;
 	return e.type === "password" && !n.includes("password") && t.push("Password fields need autocomplete=\"current-password\" or \"new-password\"."), n && n !== "off" && !e.name && t.push("Autofill needs a name attribute."), e.suggestions && n && n !== "off" && t.push("Suggestions and browser autofill will compete; use \"off\"."), t;
 }
 // packages/components/dist/components/text-box/war-text-box.js
-var le = /* @__PURE__ */ e({ WarTextBox: () => $ }), J = {}, ue = { setGlobalMessages(e) {
-	J = { ...e };
+var ue = /* @__PURE__ */ e({ WarTextBox: () => $ }), q = {}, J = { setGlobalMessages(e) {
+	q = { ...e };
 } }, Y = [
 	"text",
 	"password",
@@ -1174,6 +1174,7 @@ var $ = class extends a {
 	};
 	static styles = [a.styles, ae];
 	adopted;
+	lastCount = -1;
 	observer;
 	themed = [];
 	announceTimer;
@@ -1186,10 +1187,10 @@ var $ = class extends a {
 	writeFrame = 0;
 	delegated = [];
 	suggestionRun;
-	asyncRun = new W(() => {
+	asyncRun = new U(() => {
 		this.sync(), this.requestUpdate();
 	});
-	emitter = new V((e) => this.emit("debounced-value-change", { value: e }), (e) => this.emit("throttled-value-change", { value: e }));
+	emitter = new B((e) => this.emit("debounced-value-change", { value: e }), (e) => this.emit("throttled-value-change", { value: e }));
 	dependency = (e) => {
 		let t = e.target;
 		t !== this && t.name && this.dependsOn.split(" ").includes(t.name) && (this.sync(), this.requestUpdate());
@@ -1218,7 +1219,7 @@ var $ = class extends a {
 		});
 	}
 	connectedCallback() {
-		super.connectedCallback(), R(this), this.listening = this.getRootNode(), this.listening.addEventListener("war-input", this.dependency), typeof ResizeObserver == "function" && (this.observer = new ResizeObserver(([e]) => {
+		super.connectedCallback(), L(this), this.listening = this.getRootNode(), this.listening.addEventListener("war-input", this.dependency), typeof ResizeObserver == "function" && (this.observer = new ResizeObserver(([e]) => {
 			let t = e?.contentRect.width ?? 0;
 			this.narrow = t > 0 && t < this.placementBreakpoint;
 		}), this.observer.observe(this));
@@ -1248,14 +1249,14 @@ var $ = class extends a {
 	}
 	applyTheme() {
 		for (let e of this.themed) this.style.removeProperty(e);
-		let e = P(this.theme);
+		let e = se(this.theme);
 		this.themed = Object.keys(e);
 		for (let [t, n] of Object.entries(e)) this.style.setProperty(t, n);
 	}
 	applyAssist() {
 		let e = this.inputElement;
 		if (!e) return;
-		let t = q[this.purpose], n = (t, n, r) => {
+		let t = K[this.purpose], n = (t, n, r) => {
 			!n && r && e.setAttribute(t, r);
 		};
 		t && (n("autocomplete", this.autocomplete, t.autocomplete), n("inputmode", this.inputMode, t.inputmode), n("enterkeyhint", this.enterKeyHint, t.enterkeyhint), n("autocapitalize", this.autocapitalize, t.autocapitalize), n("spellcheck", this.spellCheck, t.spellcheck));
@@ -1303,7 +1304,7 @@ var $ = class extends a {
 		};
 	}
 	get messagesBySeverity() {
-		return U(this.rules ?? [], this.text, (e) => this.other(e));
+		return H(this.rules ?? [], this.text, (e) => this.other(e));
 	}
 	get errors() {
 		let e = this.messagesBySeverity.filter((e) => e.severity === "error").map((e) => e.message);
@@ -1335,7 +1336,7 @@ var $ = class extends a {
 			min: this.minLength ?? 0,
 			max: this.maxLength ?? 0,
 			length: Q(this.text).length
-		}, r = this.messageFormatter?.(t, n) ?? this.messages?.[t] ?? J[t];
+		}, r = this.messageFormatter?.(t, n) ?? this.messages?.[t] ?? q[t];
 		return r === void 0 ? t === "customError" ? this.customMessage : this.localize.message(de[t], n) : r.replace(/\{(label|min|max|length)\}/g, (e, t) => String(n[t]));
 	}
 	checkValidity() {
@@ -1677,7 +1678,11 @@ var $ = class extends a {
 		return this.composing ? this.reportedInvalid : this.invalid === void 0 ? this.errorText ? !0 : this.hostInvalid !== null && this.hostInvalid !== void 0 ? this.hostInvalid !== "false" : this.showErrors && !this.blocked && !this.validity.valid : this.invalid;
 	}
 	updated(e) {
-		this.sync(), this.asyncRun.update(this.text, this.asyncValidator, this.testMode ? 0 : this.asyncDebounce, !this.errorText && !this.validate?.(this.text)), this.reflectStates(this.showsInvalid), this.announceLength(), this.applyPartClasses(), e.has("unstyled") && this.shadowRoot && (this.shadowRoot.adoptedStyleSheets = this.unstyled ? [] : this.constructor.elementStyles.map((e) => e.styleSheet)), B(this), this.applyAssist(), this.multiline && (e.has("autoGrow") || e.has("maxRows") ? this.measure() : this.scheduleMeasure());
+		this.sync(), this.counter && this.lastCount !== this.length && (this.lastCount = this.length, this.emit("count-change", {
+			count: this.length,
+			max: this.countMode === "word" ? this.maxWords : this.maxLength,
+			mode: this.countMode
+		})), this.asyncRun.update(this.text, this.asyncValidator, this.testMode ? 0 : this.asyncDebounce, !this.errorText && !this.validate?.(this.text)), this.reflectStates(this.showsInvalid), this.announceLength(), this.applyPartClasses(), e.has("unstyled") && this.shadowRoot && (this.shadowRoot.adoptedStyleSheets = this.unstyled ? [] : this.constructor.elementStyles.map((e) => e.styleSheet)), z(this), this.applyAssist(), this.multiline && (e.has("autoGrow") || e.has("maxRows") ? this.measure() : this.scheduleMeasure());
 		let t = this.showsInvalid;
 		t !== this.reportedInvalid && (this.reportedInvalid = t, this.emit("validation-change", {
 			invalid: t,
@@ -1833,7 +1838,7 @@ var $ = class extends a {
 			s && `${e}-error`,
 			this.helperText && `${e}-helper`,
 			a && `${e}-external`
-		].filter(Boolean).join(" "), u = this.labelPlacement === "hidden" || this.visuallyHiddenLabel, d = z(this.labelPlacement, this.narrow), f = d === "floating" && (this.focused || !!this.text), p = this.statusIcons ? o ? "⚠" : this.touched && this.text && this.validity.valid ? "✓" : "" : "";
+		].filter(Boolean).join(" "), u = this.labelPlacement === "hidden" || this.visuallyHiddenLabel, d = R(this.labelPlacement, this.narrow), f = d === "floating" && (this.focused || !!this.text), p = this.statusIcons ? o ? "⚠" : this.touched && this.text && this.validity.valid ? "✓" : "" : "";
 		return n`<div
       class="root"
       data-placement=${d}
@@ -1926,4 +1931,4 @@ var $ = class extends a {
 	}
 };
 o("text-box", $);
-export { h as _, ce as a, oe as c, T as d, E as f, f as g, m as h, se as i, I as l, d as m, ue as n, q as o, ee as p, le as r, G as s, $ as t, k as u, l as v };
+export { f as _, le as a, oe as c, D as d, T as f, m as g, d as h, ce as i, F as l, ee as m, J as n, K as o, E as p, ue as r, W as s, $ as t, k as u, h as v, l as y };

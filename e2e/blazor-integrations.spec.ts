@@ -115,10 +115,11 @@ for (const [host, url] of Object.entries(hosts)) {
     });
 
     test('binds the currency amount as an exact decimal', async ({ page }) => {
-      const field = section(page, 'Currency input').getByRole('textbox');
+      const field = section(page, 'Currency input').getByRole('spinbutton');
       await field.fill('1234.56');
       await field.blur();
       await expect(model(page, 'Currency input')).toHaveText('1234.56 0');
+      await field.click();
       await field.fill('0.10');
       await field.blur();
       await expect(model(page, 'Currency input')).toHaveText('0.1 0');
