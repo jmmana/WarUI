@@ -414,3 +414,4 @@ export * from './collab.js';
 export * from './security.js';
 export * from './testing.js';
 export * from './integration.js';
+export * from './extensibility.js';
