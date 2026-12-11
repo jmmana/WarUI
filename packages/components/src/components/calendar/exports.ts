@@ -72,3 +72,4 @@ export {
 } from '../../calendar/period-views.js';
 export * from '../../calendar/resources.js';
 export * from '../../calendar/picker.js';
+export { calendarZoneWall, calendarDayHoursInZone } from '../../calendar/timezone-axis.js';

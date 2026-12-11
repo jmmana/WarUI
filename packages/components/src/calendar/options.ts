@@ -229,7 +229,8 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   /** Days. */
   defaultAllDayEventDuration?: number;
   forceEventDuration?: boolean;
-  timeZone?: 'local' | 'UTC';
+  /** `'local'`, `'UTC'` or an IANA zone such as `'Asia/Tokyo'`; the grid shows that zone's wall clock. */
+  timeZone?: string;
   eventDataTransform?: ((raw: EventInput) => EventInput | null | undefined) | null;
   dateParser?: ((value: string) => Date | number | null | undefined) | null;
   autoContrastText?: boolean;
@@ -600,7 +601,16 @@ const CHECKS: Readonly<Record<string, Check>> = {
   defaultAllDayEventDuration: (v) =>
     typeof v === 'number' && v >= 1 ? ok(Math.floor(v)) : 'must be a whole number of days, 1 or more',
   forceEventDuration: bool,
-  timeZone: oneOf('local', 'UTC'),
+  timeZone: (v) => {
+    if (v === 'local' || v === 'UTC') return ok(v);
+    if (typeof v !== 'string') return 'must be local, UTC or an IANA zone';
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: v });
+      return ok(v);
+    } catch {
+      return 'must be local, UTC or a valid IANA zone';
+    }
+  },
   eventDataTransform: fnOrNull,
   dateParser: fnOrNull,
   autoContrastText: bool,

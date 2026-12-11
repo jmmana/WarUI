@@ -69,3 +69,22 @@ describe('large datasets (CALE-A02-F26)', () => {
     expect(elapsed).toBeLessThan(2000);
   });
 });
+
+describe('IANA zone grid (CALE-A03-F23)', () => {
+  it('places events on the wall clock of the configured zone', () => {
+    mount({ timeZone: 'Asia/Tokyo', events: [{ id: 't', title: 'Tokyo', start: '2026-03-10T23:30:00Z', end: '2026-03-11T00:30:00Z' }] });
+    const hits = [...host.querySelectorAll('td[data-date]')].filter((t) => t.textContent?.includes('Tokyo')).map((t) => (t as HTMLElement).dataset.date);
+    expect(hits).toEqual(['2026-03-11']);
+  });
+  it('rejects an unknown zone', () => {
+    const c = mount({ timeZone: 'Asia/Tokyo' });
+    c.setOptions({ timeZone: 'Mars/Base' });
+    expect(c.getOption('timeZone')).toBe('Asia/Tokyo');
+  });
+  it('measures spring-forward and fall-back days', async () => {
+    const { calendarDayHoursInZone } = await import('./timezone-axis.js');
+    expect(calendarDayHoursInZone('2026-03-08', 'America/New_York')).toBe(23);
+    expect(calendarDayHoursInZone('2026-11-01', 'America/New_York')).toBe(25);
+    expect(calendarDayHoursInZone('2026-06-01', 'America/New_York')).toBe(24);
+  });
+});
