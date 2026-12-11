@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Forms
 @using System.Text.Json
 @using Microsoft.AspNetCore.Components.Web
 @using WarUI.Blazor.Generated
@@ -60,6 +61,16 @@
         <output aria-label="Speed dial model">@(dialOpen == true ? "open" : "closed")</output>
     </section>
 
+    <section aria-label="Splitter">
+        <div style="block-size: 20rem">
+            <WarSplitter Label="Workspace" @bind-Sizes="paneSizes">
+                <div data-title="Files" data-size="30%" data-min="40px">Files</div>
+                <div data-title="Editor" data-min="40px">Editor</div>
+            </WarSplitter>
+        </div>
+        <output aria-label="Splitter model">@Show(paneSizes)</output>
+    </section>
+
     <section aria-label="Carousel">
         <WarCarousel @ref="carousel" Label="Slides" Loop="true" @bind-ActiveIndex="slide" OnSlideChange="_ => slideChanges++">
             <div>First</div>
@@ -75,6 +86,15 @@
             <HeaderContent><strong>Contents</strong></HeaderContent>
         </WarAnchor>
         <output aria-label="Anchor model">@(section)</output>
+    </section>
+
+    <section aria-label="Currency input">
+        <EditForm Model="order" OnValidSubmit="() => submitted++">
+            <WarCurrencyInput Label="Total" Locale="@System.Globalization.CultureInfo.CurrentCulture.Name" Currency="USD" @bind-Amount="order.Total" />
+            <ValidationMessage For="() => order.Total" />
+            <button type="submit">Pay</button>
+        </EditForm>
+        <output aria-label="Currency input model">@(order.Total?.ToString(System.Globalization.CultureInfo.InvariantCulture)) @submitted</output>
     </section>
 
     <section aria-label="Split button">
@@ -111,6 +131,14 @@
 </main>
 
 @code {
+    private sealed class Order
+    {
+        [System.ComponentModel.DataAnnotations.Range(typeof(decimal), "0.01", "1000000", ErrorMessage = "Enter an amount")]
+        public decimal? Total { get; set; }
+    }
+
+    private readonly Order order = new();
+    private int submitted;
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
     private static string Show(JsonElement? value) => value?.GetRawText() ?? "";
 
@@ -187,6 +215,7 @@
     private bool? dropdownOpen = false;
     private bool? dialOpen = false;
     private bool? splitOpen = false;
+    private JsonElement? paneSizes;
     private WarCarousel? carousel;
     private double? slide = 0;
     private int slideChanges;
