@@ -48,7 +48,27 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   renderRegion?: RegionRenderer | null;
   view?: 'month' | 'week' | 'day';
   /** Replaces the grid with a year, quarter or agenda view (or `null` for the `view` grid). */
-  periodView?: 'year' | 'quarter' | 'agenda' | null;
+  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | null;
+  /** Mini-month columns of year, quarter and multi-month views; `null` fits to the width. */
+  yearColumns?: number | null;
+  /** Months shown by the multi-month view. */
+  multiMonthCount?: number;
+  /** Mini months: show ISO week numbers. */
+  miniWeekNumbers?: boolean;
+  /** Mini months: show days of neighbouring months. */
+  miniAdjacentDays?: boolean;
+  /** Mini months: always six rows. */
+  miniFixedRows?: boolean;
+  /** Agenda: text shown when the range has no events. */
+  agendaEmptyContent?: string | null;
+  /** Agenda: custom event row content. */
+  agendaEventContent?: ((event: import('./events.js').EventApi) => string | Node) | null;
+  /** Agenda: custom group header content. */
+  agendaGroupContent?: ((group: { start: Date; count: number }) => string | Node) | null;
+  /** Agenda: rows expand in place (one or many at once). */
+  agendaExpandable?: 'none' | 'single' | 'multiple';
+  /** Agenda: dim past events, mark today and the now divider. */
+  agendaMarkToday?: boolean;
   /** Month (1-12) the fiscal year starts in; drives quarter titles. */
   fiscalYearStartMonth?: number;
   /** Agenda view: how events are grouped. */
@@ -204,6 +224,16 @@ const defaults: ResolvedWarCalendarOptions = {
   renderRegion: null,
   view: 'month',
   periodView: null,
+  yearColumns: null,
+  multiMonthCount: 3,
+  miniWeekNumbers: false,
+  miniAdjacentDays: false,
+  miniFixedRows: false,
+  agendaEmptyContent: null,
+  agendaEventContent: null,
+  agendaGroupContent: null,
+  agendaExpandable: 'none',
+  agendaMarkToday: false,
   fiscalYearStartMonth: 1,
   agendaGroupBy: 'day',
   agendaDays: 30,
@@ -343,7 +373,19 @@ const CHECKS: Readonly<Record<string, Check>> = {
   footerContent: content,
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
-  periodView: oneOf('year', 'quarter', 'agenda', null),
+  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', null),
+  yearColumns: (v) =>
+    v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12) ? ok(v) : 'must be null or a whole number from 1 to 12',
+  multiMonthCount: (v) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 36 ? ok(v) : 'must be a whole number from 1 to 36',
+  miniWeekNumbers: bool,
+  miniAdjacentDays: bool,
+  miniFixedRows: bool,
+  agendaEmptyContent: (v) => (v === null || typeof v === 'string' ? ok(v) : 'must be a string or null'),
+  agendaEventContent: fnOrNull,
+  agendaGroupContent: fnOrNull,
+  agendaExpandable: oneOf('none', 'single', 'multiple'),
+  agendaMarkToday: bool,
   fiscalYearStartMonth: (v) =>
     typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12 ? ok(v) : 'must be a whole month from 1 to 12',
   agendaGroupBy: oneOf('day', 'week', 'month'),

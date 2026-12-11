@@ -99,3 +99,85 @@ describe('secondary axis and week numbers (CALE-A05-F27 wiring, A03-F24)', () =>
     expect(th?.tabIndex).toBe(0);
   });
 });
+
+describe('mini-month options (CALE-A04-F02, F06, F16, F17)', () => {
+  it('fixes the column count', () => {
+    mount({ periodView: 'year', yearColumns: 4 });
+    const wrap = host.querySelector<HTMLElement>('.war-calendar__period');
+    expect(wrap?.style.getPropertyValue('grid-template-columns')).toContain('repeat(4,');
+  });
+  it('rejects an invalid column count', () => {
+    const c = mount({ periodView: 'year', yearColumns: 4 });
+    c.setOptions({ yearColumns: 99 });
+    expect(c.getOption('yearColumns')).toBe(4);
+  });
+  it('shows N consecutive months and pages by N', () => {
+    const c = mount({ periodView: 'multimonth', multiMonthCount: 2 });
+    expect(host.querySelectorAll('.war-calendar__mini')).toHaveLength(2);
+    c.next();
+    expect(host.querySelector('td[data-date="2026-05-01"]')).not.toBeNull();
+    expect(host.querySelector('td[data-date="2026-03-01"]')).toBeNull();
+  });
+  it('adds ISO week numbers', () => {
+    mount({ periodView: 'quarter', miniWeekNumbers: true });
+    const numbers = [...host.querySelectorAll('.war-calendar__mini')[0]!.querySelectorAll('.war-calendar__mini-weeknumber')].map((e) => e.textContent);
+    expect(numbers.slice(0, 2)).toEqual(['1', '2']);
+  });
+  it('keeps six rows and shows adjacent days when asked', () => {
+    mount({ periodView: 'multimonth', multiMonthCount: 1, miniFixedRows: true, miniAdjacentDays: true });
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(6);
+    expect(host.querySelector('.war-cal-day--other-month')?.textContent).not.toBe('');
+  });
+});
+
+describe('agenda templates and expansion (CALE-A05-F05, F07, F11, F12, F14, F15, F20)', () => {
+  it('renders custom event and group content', () => {
+    mount({
+      periodView: 'agenda',
+      agendaEventContent: (e: { title: string }) => `>> ${e.title}`,
+      agendaGroupContent: (g: { count: number }) => `${g.count} items`,
+    });
+    expect(host.querySelector('.war-calendar__agenda-row')?.textContent).toBe('>> Alpha');
+    expect(host.querySelector('.war-calendar__agenda-heading')?.textContent).toBe('2 items');
+  });
+  it('expands rows in single and multiple modes', () => {
+    const c = mount({ periodView: 'agenda', agendaExpandable: 'single' });
+    c.expandEvent('a');
+    c.expandEvent('b');
+    expect(c.getExpandedEvents()).toEqual(['b']);
+    expect(host.querySelectorAll('.war-calendar__agenda-detail')).toHaveLength(1);
+    c.setOptions({ agendaExpandable: 'multiple' });
+    c.expandEvent('a');
+    expect(c.getExpandedEvents().sort()).toEqual(['a', 'b']);
+    c.collapseEvent();
+    expect(c.getExpandedEvents()).toEqual([]);
+  });
+  it('selects and reports a clicked row', () => {
+    const c = mount({ periodView: 'agenda' });
+    const seen: string[] = [];
+    c.on('eventclick', (e) => seen.push(e.event.id));
+    host.querySelector<HTMLElement>('[data-event-id="b"]')?.click();
+    expect(seen).toEqual(['b']);
+    expect(host.querySelector('[data-event-id="b"]')?.getAttribute('aria-current')).toBe('true');
+  });
+  it('moves focus with the arrow keys', () => {
+    mount({ periodView: 'agenda' });
+    const first = host.querySelector<HTMLElement>('.war-calendar__agenda-event') as HTMLElement;
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement?.getAttribute('data-event-id')).toBe('b');
+  });
+  it('marks today, dims the past and places the now divider', () => {
+    mount({ periodView: 'agenda', agendaMarkToday: true, events: [
+      { id: 'p', title: 'Past', start: '2026-03-11T08:00', end: '2026-03-11T09:00' },
+      { id: 'f', title: 'Future', start: '2026-03-11T15:00', end: '2026-03-11T16:00' },
+    ] });
+    expect(host.querySelector('[data-today]')).not.toBeNull();
+    expect(host.querySelector('[data-event-id="p"]')?.hasAttribute('data-past')).toBe(true);
+    expect(host.querySelector('.war-calendar__agenda-now')).not.toBeNull();
+  });
+  it('uses a custom empty message', () => {
+    mount({ periodView: 'agenda', events: [], agendaEmptyContent: 'Nothing here' });
+    expect(host.querySelector('.war-calendar__agenda-empty')?.textContent).toBe('Nothing here');
+  });
+});

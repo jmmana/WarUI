@@ -312,6 +312,9 @@ export class WarCalendar {
   });
   private committed: ResolvedWarCalendarOptions;
   private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
+  private agendaVersion = 0;
+  private agendaExpanded = new Set<string>();
+  private agendaSelected = new Set<string>();
   private flushing = false;
   private reflush = false;
   private batching = 0;
@@ -747,7 +750,7 @@ export class WarCalendar {
   }
 
   /** Shows the year, quarter or agenda view, or returns to the grid view with `null`. */
-  setPeriodView(view: 'year' | 'quarter' | 'agenda' | null): void {
+  setPeriodView(view: 'year' | 'quarter' | 'agenda' | 'multimonth' | null): void {
     if (!this.alive()) return;
     this.setOptions({ periodView: view }, { pinned: true });
   }
@@ -861,7 +864,7 @@ export class WarCalendar {
   next(): void {
     if (!this.alive()) return;
     if (this.resolved.periodView) {
-      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, 1, this.resolved.agendaDays);
+      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, 1, this.resolved.agendaDays, this.resolved.multiMonthCount);
       this.flush();
       return;
     }
@@ -872,7 +875,7 @@ export class WarCalendar {
   prev(): void {
     if (!this.alive()) return;
     if (this.resolved.periodView) {
-      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, -1, this.resolved.agendaDays);
+      this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, -1, this.resolved.agendaDays, this.resolved.multiMonthCount);
       this.flush();
       return;
     }
@@ -1479,6 +1482,23 @@ export class WarCalendar {
         o.nowIndicator,
         o.autoContrastText,
         this.focusIso,
+        o.periodView,
+        o.fiscalYearStartMonth,
+        o.agendaGroupBy,
+        o.agendaDays,
+        o.heatmap,
+        o.secondaryTimeZones,
+        o.yearColumns,
+        o.multiMonthCount,
+        o.miniWeekNumbers,
+        o.miniAdjacentDays,
+        o.miniFixedRows,
+        o.agendaEmptyContent,
+        o.agendaEventContent,
+        o.agendaGroupContent,
+        o.agendaExpandable,
+        o.agendaMarkToday,
+        this.agendaVersion,
         ...extraInputs(o),
         o.compact === 'auto' ? this.activeBreakpoint : null,
       );
@@ -1642,7 +1662,7 @@ export class WarCalendar {
   private visibleEventRange(): EventRange {
     const d = this.viewDate;
     if (this.resolved.periodView) {
-      return calendarPeriodRange(this.resolved.periodView, d, this.fiscal(), this.resolved.agendaDays);
+      return calendarPeriodRange(this.resolved.periodView, d, this.fiscal(), this.resolved.agendaDays, this.resolved.multiMonthCount);
     }
     const view = this.resolved.view;
     if (view === 'month') {
@@ -1959,6 +1979,7 @@ export class WarCalendar {
         locale: this.localeTag(),
         fiscal: this.fiscal(),
         agendaDays: this.resolved.agendaDays,
+        months: this.resolved.multiMonthCount,
       });
     }
     return viewTitle(this.resolved.view, this.viewDate, this.localeTag(), this.dayLayout());
@@ -2025,6 +2046,18 @@ export class WarCalendar {
         agendaGroupBy: o.agendaGroupBy,
         agendaDays: o.agendaDays,
         id: this.id,
+        columns: o.yearColumns,
+        months: o.multiMonthCount,
+        weekNumbers: o.miniWeekNumbers,
+        adjacentDays: o.miniAdjacentDays,
+        fixedRows: o.miniFixedRows,
+        emptyContent: o.agendaEmptyContent,
+        eventContent: o.agendaEventContent,
+        groupContent: o.agendaGroupContent,
+        expandable: o.agendaExpandable,
+        expanded: this.agendaExpanded,
+        selected: this.agendaSelected,
+        markToday: o.agendaMarkToday,
       });
     }
     return buildView(doc, {
@@ -2110,6 +2143,76 @@ export class WarCalendar {
     }
   }
 
+  /** Ids of the agenda rows that are expanded. */
+  getExpandedEvents(): string[] {
+    return [...this.agendaExpanded];
+  }
+
+  /** Expands an agenda row; in `single` mode the others collapse. */
+  expandEvent(id: string): void {
+    if (!this.alive()) return;
+    if (this.resolved.agendaExpandable === 'none') return;
+    if (this.resolved.agendaExpandable === 'single') this.agendaExpanded.clear();
+    this.agendaExpanded.add(id);
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  collapseEvent(id?: string): void {
+    if (!this.alive()) return;
+    if (id === undefined) this.agendaExpanded.clear();
+    else this.agendaExpanded.delete(id);
+    this.agendaVersion += 1;
+    this.flush();
+  }
+
+  /** Agenda row click: select, expand and report; returns true when it handled the event. */
+  private agendaRowActivate(event: Event): boolean {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__agenda-event');
+    const id = row?.dataset.eventId;
+    if (!row || id === undefined) return false;
+    const api = this.store.getEvents(this.visibleEventRange()).find((e) => e.id === id);
+    if (api) {
+      this.resolved.eventClick?.(api, row);
+      this.emit('eventclick', { event: api, element: row });
+    }
+    this.agendaSelected = new Set([id]);
+    if (this.resolved.agendaExpandable !== 'none') {
+      if (this.agendaExpanded.has(id)) this.agendaExpanded.delete(id);
+      else {
+        if (this.resolved.agendaExpandable === 'single') this.agendaExpanded.clear();
+        this.agendaExpanded.add(id);
+      }
+    }
+    this.agendaVersion += 1;
+    this.flush();
+    return true;
+  }
+
+  /** Roving focus across agenda rows. */
+  private agendaKey(event: KeyboardEvent): boolean {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__agenda-event');
+    if (!row) return false;
+    const rows = [...this.el.querySelectorAll<HTMLElement>('.war-calendar__agenda-event')];
+    const at = rows.indexOf(row);
+    const target =
+      event.key === 'ArrowDown' ? rows[at + 1]
+      : event.key === 'ArrowUp' ? rows[at - 1]
+      : event.key === 'Home' ? rows[0]
+      : event.key === 'End' ? rows[rows.length - 1]
+      : undefined;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      return this.agendaRowActivate(event);
+    }
+    if (!target) return false;
+    event.preventDefault();
+    rows.forEach((r) => (r.tabIndex = -1));
+    target.tabIndex = 0;
+    target.focus();
+    return true;
+  }
+
   /** Opens the day view for a date picked in the year or quarter view. */
   private pickPeriodDay(event: Event): boolean {
     const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__mini-day[data-date]');
@@ -2122,7 +2225,7 @@ export class WarCalendar {
   }
 
   private readonly onBodyClick = (event: MouseEvent): void => {
-    if (this.pickPeriodDay(event)) return;
+    if (this.pickPeriodDay(event) || this.agendaRowActivate(event)) return;
     const wn = (event.target as HTMLElement | null)?.closest<HTMLElement>('th.war-calendar__weeknumber');
     if (wn && wn.closest('.war-calendar__grid')) {
       this.weekNumberClick(wn, event);
@@ -2158,6 +2261,7 @@ export class WarCalendar {
 
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
+    if (this.agendaKey(event)) return;
     if ((event.key === 'Enter' || event.key === ' ') && this.pickPeriodDay(event)) {
       event.preventDefault();
       return;

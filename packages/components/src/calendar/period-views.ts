@@ -3,7 +3,7 @@ import { calendarHeatmapAggregate, calendarHeatmapLevel, calendarHeatmapThreshol
 import { calendarQuarterOf, calendarQuarterTitle, type CalendarFiscalOptions } from './periods.js';
 import type { EventApi } from './events.js';
 
-export type CalendarPeriodView = 'year' | 'quarter' | 'agenda';
+export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth';
 
 export interface PeriodViewContext {
   view: CalendarPeriodView;
@@ -17,6 +17,30 @@ export interface PeriodViewContext {
   agendaGroupBy: 'day' | 'week' | 'month';
   agendaDays: number;
   id: string;
+  /** Mini-month columns for year, quarter and multi-month views; `null` lets the container decide. */
+  columns?: number | null;
+  /** Number of months of the multi-month view. */
+  months?: number;
+  weekNumbers?: boolean;
+  adjacentDays?: boolean;
+  fixedRows?: boolean;
+  emptyContent?: string | null;
+  eventContent?: ((event: EventApi) => string | Node) | null;
+  groupContent?: ((group: { start: Date; count: number }) => string | Node) | null;
+  /** Agenda rows that open an inline detail panel. */
+  expandable?: 'none' | 'single' | 'multiple';
+  expanded?: ReadonlySet<string>;
+  selected?: ReadonlySet<string>;
+  markToday?: boolean;
+}
+
+/** ISO 8601 week number of a date. */
+export function calendarIsoWeek(date: Date): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dow = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dow);
+  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
+  return Math.ceil(((d.getTime() - yearStart) / 86_400_000 + 1) / 7);
 }
 
 const pad = (n: number, w = 2): string => String(n).padStart(w, '0');
@@ -28,7 +52,12 @@ export function calendarPeriodRange(
   date: Date,
   fiscal: CalendarFiscalOptions = {},
   agendaDays = 30,
+  months = 3,
 ): { start: Date; end: Date } {
+  if (view === 'multimonth') {
+    const n = Math.max(1, Math.trunc(months));
+    return { start: new Date(date.getFullYear(), date.getMonth(), 1), end: new Date(date.getFullYear(), date.getMonth() + n, 1) };
+  }
   if (view === 'year') return { start: new Date(date.getFullYear(), 0, 1), end: new Date(date.getFullYear() + 1, 0, 1) };
   if (view === 'quarter') {
     const q = calendarQuarterOf(date, fiscal);
@@ -39,13 +68,19 @@ export function calendarPeriodRange(
 }
 
 /** Moves a date by one step of a period view. */
-export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta: number, agendaDays = 30): Date {
+export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta: number, agendaDays = 30, months = 3): Date {
+  if (view === 'multimonth') return new Date(date.getFullYear(), date.getMonth() + delta * Math.max(1, Math.trunc(months)), 1);
   if (view === 'year') return new Date(date.getFullYear() + delta, date.getMonth(), 1);
   if (view === 'quarter') return new Date(date.getFullYear(), date.getMonth() + delta * 3, 1);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta * agendaDays);
 }
 
-export function calendarPeriodTitle(ctx: Pick<PeriodViewContext, 'view' | 'date' | 'locale' | 'fiscal' | 'agendaDays'>): string {
+export function calendarPeriodTitle(ctx: Pick<PeriodViewContext, 'view' | 'date' | 'locale' | 'fiscal' | 'agendaDays' | 'months'>): string {
+  if (ctx.view === 'multimonth') {
+    const r = calendarPeriodRange('multimonth', ctx.date, ctx.fiscal, ctx.agendaDays, ctx.months);
+    const f = new Intl.DateTimeFormat(ctx.locale, { month: 'short', year: 'numeric' });
+    return `${f.format(r.start)} - ${f.format(new Date(r.end.getFullYear(), r.end.getMonth() - 1, 1))}`;
+  }
   if (ctx.view === 'year') return String(ctx.date.getFullYear());
   if (ctx.view === 'quarter') return calendarQuarterTitle(ctx.date, 'Q{q} {yyyy}', ctx.fiscal);
   const r = calendarPeriodRange('agenda', ctx.date, ctx.fiscal, ctx.agendaDays);
@@ -66,6 +101,12 @@ function miniMonth(doc: Document, ctx: PeriodViewContext, month: Date, levels: R
   table.setAttribute('role', 'grid');
   table.setAttribute('aria-label', new Intl.DateTimeFormat(ctx.locale, { month: 'long', year: 'numeric' }).format(month));
   const head = table.createTHead().insertRow();
+  if (ctx.weekNumbers) {
+    const blank = doc.createElement('th');
+    blank.className = 'war-calendar__mini-weeknumber-head';
+    blank.setAttribute('aria-label', 'Week');
+    head.append(blank);
+  }
   const weekday = new Intl.DateTimeFormat(ctx.locale, { weekday: 'narrow' });
   for (let i = 0; i < 7; i++) {
     const th = doc.createElement('th');
@@ -76,18 +117,30 @@ function miniMonth(doc: Document, ctx: PeriodViewContext, month: Date, levels: R
   const body = table.createTBody();
   const lead = (month.getDay() - ctx.firstDay + 7) % 7;
   const last = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const rows = Math.ceil((lead + last) / 7);
+  const rows = ctx.fixedRows ? 6 : Math.ceil((lead + last) / 7);
   const todayIso = calendarIsoDay(ctx.today);
   for (let r = 0; r < rows; r++) {
     const tr = body.insertRow();
+    if (ctx.weekNumbers) {
+      const th = doc.createElement('th');
+      th.scope = 'row';
+      th.className = 'war-calendar__mini-weeknumber';
+      th.tabIndex = -1;
+      th.textContent = String(calendarIsoWeek(new Date(month.getFullYear(), month.getMonth(), r * 7 - lead + 1 + ((4 - ctx.firstDay + 7) % 7))));
+      tr.append(th);
+    }
     for (let c = 0; c < 7; c++) {
       const day = r * 7 + c - lead + 1;
       const td = tr.insertCell();
+      const date = new Date(month.getFullYear(), month.getMonth(), day);
       if (day < 1 || day > last) {
         td.className = 'war-calendar__mini-blank';
+        if (ctx.adjacentDays) {
+          td.classList.add('war-cal-day--other-month');
+          td.textContent = String(date.getDate());
+        }
         continue;
       }
-      const date = new Date(month.getFullYear(), month.getMonth(), day);
       const iso = calendarIsoDay(date);
       td.className = 'war-calendar__mini-day war-cal-day';
       td.dataset.date = iso;
@@ -109,7 +162,7 @@ function miniMonth(doc: Document, ctx: PeriodViewContext, month: Date, levels: R
 }
 
 function buildMiniMonths(doc: Document, ctx: PeriodViewContext): HTMLElement {
-  const range = calendarPeriodRange(ctx.view, ctx.date, ctx.fiscal);
+  const range = calendarPeriodRange(ctx.view, ctx.date, ctx.fiscal, ctx.agendaDays, ctx.months);
   const counts = calendarHeatmapAggregate(ctx.events);
   const max = Math.max(0, ...counts.values());
   const thresholds = calendarHeatmapThresholds(Math.max(max, 2));
@@ -118,10 +171,20 @@ function buildMiniMonths(doc: Document, ctx: PeriodViewContext): HTMLElement {
   counts.forEach((v, k) => levels.set(k, calendarHeatmapLevel(v, thresholds)));
   const wrap = doc.createElement('div');
   wrap.className = `war-calendar__period war-calendar__period--${ctx.view}`;
+  wrap.style.setProperty('display', 'grid');
+  wrap.style.setProperty(
+    'grid-template-columns',
+    ctx.columns ? `repeat(${ctx.columns}, minmax(0, 1fr))` : 'repeat(auto-fit, minmax(14rem, 1fr))',
+  );
   for (let m = range.start; m < range.end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
     wrap.append(miniMonth(doc, ctx, m, levels));
   }
   return wrap;
+}
+
+function setContent(el: HTMLElement, value: string | Node): void {
+  if (typeof value === 'string') el.textContent = value;
+  else el.replaceChildren(value);
 }
 
 function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
@@ -135,27 +198,66 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
   if (groups.length === 0) {
     const empty = doc.createElement('p');
     empty.className = 'war-calendar__agenda-empty';
-    empty.textContent = 'No events';
+    empty.textContent = ctx.emptyContent ?? 'No events';
     wrap.append(empty);
   }
+  let focusable = true;
   for (const g of groups) {
     const section = doc.createElement('section');
     section.className = 'war-calendar__agenda-group';
     section.setAttribute('role', 'listitem');
     section.dataset.date = calendarIsoDay(g.start);
     const h = doc.createElement('h3');
-    h.textContent = heading.format(g.start);
-    const summary = calendarAgendaSummary(g);
-    const count = doc.createElement('span');
-    count.className = 'war-calendar__agenda-count';
-    count.textContent = ` (${summary.count})`;
-    h.append(count);
+    h.className = 'war-calendar__agenda-heading';
+    if (ctx.groupContent) setContent(h, ctx.groupContent({ start: g.start, count: g.events.length }));
+    else {
+      h.textContent = heading.format(g.start);
+      const count = doc.createElement('span');
+      count.className = 'war-calendar__agenda-count';
+      count.textContent = ` (${calendarAgendaSummary(g).count})`;
+      h.append(count);
+    }
+    if (ctx.markToday && g.start <= ctx.today && ctx.today < g.end) {
+      section.dataset.today = '';
+    }
     const list = doc.createElement('ul');
+    let nowPlaced = !(ctx.markToday && 'today' in section.dataset);
     for (const e of g.events) {
+      if (!nowPlaced && e.start > ctx.today) {
+        const now = doc.createElement('li');
+        now.className = 'war-calendar__agenda-now';
+        now.setAttribute('role', 'separator');
+        now.textContent = 'Now';
+        list.append(now);
+        nowPlaced = true;
+      }
       const li = doc.createElement('li');
       li.className = 'war-calendar__agenda-event';
       li.dataset.eventId = e.id ?? '';
-      li.textContent = `${e.allDay ? 'All day' : time.format(e.start)} ${e.title ?? ''}`.trim();
+      li.tabIndex = focusable ? 0 : -1;
+      focusable = false;
+      if (ctx.selected?.has(e.id ?? '')) {
+        li.dataset.picked = '';
+        li.setAttribute('aria-current', 'true');
+      }
+      if (ctx.markToday && e.start < ctx.today) li.dataset.past = '';
+      const api = ctx.events.find((x) => x.id === e.id);
+      const custom = ctx.eventContent && api ? ctx.eventContent(api) : null;
+      const row = doc.createElement('div');
+      row.className = 'war-calendar__agenda-row';
+      if (custom !== null) setContent(row, custom);
+      else row.textContent = `${e.allDay ? 'All day' : time.format(e.start)} ${e.title ?? ''}`.trim();
+      li.append(row);
+      if (ctx.expandable && ctx.expandable !== 'none') {
+        const open = ctx.expanded?.has(e.id ?? '') ?? false;
+        li.setAttribute('aria-expanded', String(open));
+        if (open) {
+          const detail = doc.createElement('div');
+          detail.className = 'war-calendar__agenda-detail';
+          detail.textContent = `${e.start.toLocaleString(ctx.locale)}${e.end ? ` - ${e.end.toLocaleString(ctx.locale)}` : ''}`;
+          li.append(detail);
+        }
+      }
       list.append(li);
     }
     section.append(h, list);
