@@ -481,7 +481,8 @@ export function warPaginationParity(
   for (const [name, run] of Object.entries(adapters)) {
     const r = { passed: 0, failed: 0 };
     for (const c of contract)
-      run(c.input) === c.expected ? r.passed++ : r.failed++;
+      if (run(c.input) === c.expected) r.passed++;
+      else r.failed++;
     out[name] = r;
   }
   return out;
@@ -500,7 +501,7 @@ export function warPaginationTranslateConfig(input: Record<string, number>): {
     else unmapped.push(key);
   }
   if ('offset' in input && input['limit'])
-    config['page'] = Math.floor(input['offset']! / input['limit']) + 1;
+    config['page'] = Math.floor(input['offset'] / input['limit']) + 1;
   return { config, unmapped };
 }
 export function warPaginationBehaviourDiff(

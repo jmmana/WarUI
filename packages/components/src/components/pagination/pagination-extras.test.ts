@@ -48,7 +48,15 @@ test('range label, compact and grouping counts', () => {
     { name: 'a', rows: 30 },
     { name: 'b', rows: 20, expanded: false },
   ];
-  expect(x.warPaginationGroupPageCount(g, 'visibleRows', 25)).toBe(3);
+  // a: 1 header + 30 rows, b collapsed: 1 header => 32 visible rows.
+  expect(x.warPaginationGroupPageCount(g, 'visibleRows', 25)).toBe(2);
+  expect(
+    x.warPaginationGroupPageCount(
+      [g[0]!, { name: 'b', rows: 20, expanded: true }],
+      'visibleRows',
+      25,
+    ),
+  ).toBe(3);
   expect(x.warPaginationGroupPageCount(g, 'leafRows', 25)).toBe(2);
   expect(x.warPaginationGroupPageCount(g, 'topLevelGroups', 1)).toBe(2);
   expect(x.warPaginationRootPageCount(95, 10)).toBe(10);
