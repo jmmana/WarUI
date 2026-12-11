@@ -6,6 +6,8 @@
  * adapters), the per-range cache, loading state and programmatic CRUD.
  */
 
+import { calendarExpandRRule, calendarParseRRule } from './rrule.js';
+
 const MS_DAY = 86_400_000;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const FLOATING = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/;
@@ -377,12 +379,40 @@ export function normalizeEvents(
 // Recurrence
 
 /** Expands a recurring event into the occurrences that start before `range.end`. */
+/** Expands an event whose `rrule` field holds an RFC 5545 RRULE (wall clock of the zone). */
+function expandRRuleText(event: EventApi, text: string, range: EventRange, zone: 'local' | 'UTC'): EventApi[] {
+  const parsed = calendarParseRRule(text);
+  if (!parsed.rule) return [event];
+  const duration = event.renderEnd.getTime() - event.start.getTime();
+  const shift = (d: Date): Date => (zone === 'UTC' ? new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()) : d);
+  const unshift = (d: Date): Date => (zone === 'UTC' ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds())) : d);
+  const ex = event.extendedProps['exdates'];
+  const exdates = Array.isArray(ex) ? ex.map((v) => parseDateInput(v as EventDateInput, { timeZone: zone, dateParser: null })?.date).filter((d): d is Date => d !== undefined).map(shift) : [];
+  const starts = calendarExpandRRule(parsed.rule, shift(event.start), { from: shift(new Date(range.start.getTime() - duration)), to: shift(range.end), limit: 5000, exdates });
+  return starts.map((wall) => {
+    const start = unshift(wall);
+    const end = new Date(start.getTime() + duration);
+    return {
+      ...event,
+      id: `${event.id}@${start.getTime()}`,
+      start,
+      end: event.end ? end : null,
+      renderEnd: end,
+      startStr: formatIso(start, event.allDay, zone),
+      endStr: event.end ? formatIso(end, event.allDay, zone) : '',
+      isOccurrence: true,
+    };
+  });
+}
+
 export function expandRecurrence(
   event: EventApi,
   range: EventRange,
   zone: 'local' | 'UTC' = 'local',
 ): EventApi[] {
   const rule = event.recurrence;
+  const text = event.extendedProps['rrule'];
+  if (!rule && typeof text === 'string') return expandRRuleText(event, text, range, zone);
   if (!rule) return [event];
   const interval = Math.max(1, Math.floor(rule.interval ?? 1));
   const until = rule.until === undefined ? null : parseDateInput(rule.until, { timeZone: zone, dateParser: null })?.date ?? null;
@@ -837,7 +867,7 @@ export class EventStore {
       if (state.fixed) list = state.fixed;
       else if (this.range) list = state.cache.get(rangeKey(this.range)) ?? [];
       for (const event of list) {
-        if (event.recurrence && range) all.push(...expandRecurrence(event, range, zone));
+        if ((event.recurrence || typeof event.extendedProps['rrule'] === 'string') && range) all.push(...expandRecurrence(event, range, zone));
         else all.push(event);
       }
     }

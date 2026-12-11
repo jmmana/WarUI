@@ -526,3 +526,17 @@ describe('mini hooks, strip, heatmap, agenda states (CALE-A04-F07, F21, F23; A05
     expect(host.querySelector<HTMLElement>('.war-calendar__period')?.dir).toBe('rtl');
   });
 });
+
+describe('events with an rrule field (CALE-A10-F01..F07 in the element)', () => {
+  it('expands an RRULE string with exdates in the agenda', () => {
+    mount({
+      periodView: 'agenda',
+      events: [{ id: 'r', title: 'Daily', start: '2026-03-12T09:00', end: '2026-03-12T10:00', rrule: 'FREQ=DAILY;COUNT=4', exdates: ['2026-03-13T09:00'] }],
+    });
+    expect(host.querySelectorAll('.war-calendar__agenda-event')).toHaveLength(3);
+  });
+  it('shows occurrences in the month grid', () => {
+    mount({ events: [{ id: 'w', title: 'Weekly', start: '2026-03-02T09:00', rrule: 'FREQ=WEEKLY;BYDAY=MO' }] });
+    expect(host.querySelectorAll('[data-event-id]').length).toBeGreaterThanOrEqual(4);
+  });
+});
