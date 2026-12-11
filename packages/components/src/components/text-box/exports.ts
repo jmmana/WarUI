@@ -53,3 +53,4 @@ export {
   type WarTextBoxHandle,
   type WarTextBoxI18nCheck,
 } from './text-box-testing.js';
+export * from './text-box-docs.js';
