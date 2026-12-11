@@ -38,7 +38,8 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/components/**/war-*.js",
-    "./dist/ssr.js"
+    "./dist/ssr.js",
+    "./dist/components/app-bar/app-bar-hydrate.js"
   ],
   "files": [
     "dist"
@@ -65,10 +66,9 @@
     "@floating-ui/dom": "1.8.0",
     "@warlockcode/warui-core": "workspace:*",
     "@warlockcode/warui-themes": "workspace:*",
-    "lit": "3.3.3"
-  },
-  "customElements": "dist/custom-elements.json",
-  "devDependencies": {
+    "lit": "3.3.3",
+    "@lit-labs/ssr-client": "^1.1.8",
     "@lit-labs/ssr": "^4.1.0"
-  }
+  },
+  "customElements": "dist/custom-elements.json"
 }

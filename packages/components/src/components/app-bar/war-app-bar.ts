@@ -519,6 +519,13 @@ export class WarAppBar extends WarElement {
     if (this.hasUpdated) this.watchScroll();
   }
 
+  /** Release deferred SSR hydration after assigning the server's object properties. */
+  hydrate(properties: Partial<WarAppBar> = {}): Promise<boolean> {
+    Object.assign(this, properties);
+    this.removeAttribute('defer-hydration');
+    return this.updateComplete;
+  }
+
   /** Removes the bar and undoes what it changed in the document. */
   destroy(): void {
     this.remove();

@@ -28,6 +28,7 @@ export function renderToString(
   return collectResult(
     render(
       html`<war-app-bar
+        defer-hydration
         lang=${options.lang ?? 'en'}
         .brandTitle=${options.brandTitle ?? ''}
         .brandLogoSrc=${options.brandLogoSrc ?? ''}
