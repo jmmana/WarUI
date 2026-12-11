@@ -118,6 +118,12 @@ export function publicTypeImport(element: ElementModel): string {
     // `nativeTypeImport` already brings the event map of native-typed elements.
     .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
     .sort();
+  // War code view option types are plain aliases of the core namespace; the components package re-exports them.
+  if (prefix === 'WarCodeView') {
+    for (const name of ['CodeDiagnostic', 'FormatSqlOptions', 'LineRange', 'SchemaDef', 'TokenOverlay'])
+      if (new RegExp(`\\b${name}\\b`).test(source) && !componentTypes.includes(name))
+        componentTypes.push(name);
+  }
   // Option types declared by the diagram element itself ship from the components package.
   const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
   const allDiagramTypes =
