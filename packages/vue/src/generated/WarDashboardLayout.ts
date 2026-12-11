@@ -14,6 +14,7 @@ import {
 
 type NativeElement = HTMLElement & {
   items?: DashboardItem[];
+  maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
   breakpoints?: WarDashboardBreakpoint[] | null;
   columns?: number | Record<string, number> | null;
@@ -100,6 +101,7 @@ export const WarDashboardLayout = defineComponent({
   inheritAttrs: false,
   props: {
     items: { type: null as unknown as PropType<DashboardItem[]> },
+    maxHeaderActions: { type: null as unknown as PropType<number | undefined> },
     layouts: {
       type: null as unknown as PropType<Record<string, DashboardItem[]> | null>,
     },
@@ -274,6 +276,8 @@ export const WarDashboardLayout = defineComponent({
         const node = control.value;
         if (!node) return;
         if (props.items !== undefined) node.items = props.items;
+        if (props.maxHeaderActions !== undefined)
+          node.maxHeaderActions = props.maxHeaderActions;
         if (props.layouts !== undefined) node.layouts = props.layouts;
         if (props.breakpoints !== undefined)
           node.breakpoints = props.breakpoints;

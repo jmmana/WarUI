@@ -16,6 +16,7 @@ import type {
 
 type NativeElement = HTMLElement & {
   items?: DashboardItem[];
+  maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
   breakpoints?: WarDashboardBreakpoint[] | null;
   columns?: number | Record<string, number> | null;
@@ -129,6 +130,7 @@ type NativeElement = HTMLElement & {
 })
 export class WarDashboardLayout {
   readonly items = input<DashboardItem[]>();
+  readonly maxHeaderActions = input<number | undefined>();
   readonly layouts = input<Record<string, DashboardItem[]> | null>();
   readonly breakpoints = input<WarDashboardBreakpoint[] | null>();
   readonly columns = input<number | Record<string, number> | null>();
@@ -238,6 +240,9 @@ export class WarDashboardLayout {
       if (!control) return;
       const items = this.items();
       if (items !== undefined) control.items = items;
+      const maxHeaderActions = this.maxHeaderActions();
+      if (maxHeaderActions !== undefined)
+        control.maxHeaderActions = maxHeaderActions;
       const layouts = this.layouts();
       if (layouts !== undefined) control.layouts = layouts;
       const breakpoints = this.breakpoints();

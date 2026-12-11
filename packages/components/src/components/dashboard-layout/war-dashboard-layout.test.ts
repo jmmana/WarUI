@@ -100,3 +100,53 @@ describe('war-dashboard-layout', () => {
     expect(el.setResponsiveState({ version: 9 })).toBe(false);
   });
 });
+
+describe('war-dashboard-layout panel chrome', () => {
+  it('renders icon, subtitle, actions with overflow and chrome parts', async () => {
+    const el = await make();
+    el.maxHeaderActions = 1;
+    el.items = [
+      {
+        id: 'a',
+        x: 0,
+        y: 0,
+        w: 4,
+        h: 2,
+        title: 'A',
+        icon: 'i',
+        subtitle: 'sub',
+        chrome: 'flat',
+        bodyOverflow: 'hidden',
+        actions: [
+          { id: 'one', label: 'One' },
+          { id: 'two', label: 'Two' },
+        ],
+      },
+    ];
+    await el.updateComplete;
+    const root = el.shadowRoot!;
+    expect(root.querySelector('.icon')).not.toBeNull();
+    expect(root.querySelector('.subtitle')?.textContent).toBe('sub');
+    expect(root.querySelector('.tile')?.hasAttribute('data-no-border')).toBe(
+      true,
+    );
+    expect(root.querySelector('.body')?.classList.contains('overflow-hidden')).toBe(
+      true,
+    );
+    expect(root.querySelectorAll('header > .action')).toHaveLength(1);
+    expect(root.querySelectorAll('.overflow .action')).toHaveLength(1);
+    const seen: unknown[] = [];
+    el.addEventListener('war-panel-action', (e) =>
+      seen.push((e as CustomEvent).detail),
+    );
+    root.querySelector<HTMLButtonElement>('header > .action')!.click();
+    expect(seen).toEqual([{ id: 'a', action: 'one' }]);
+  });
+
+  it('hides the header for headerless chrome', async () => {
+    const el = await make();
+    el.items = [{ id: 'a', x: 0, y: 0, w: 4, h: 2, title: 'A', chrome: 'headerless' }];
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('header')).toBeNull();
+  });
+});

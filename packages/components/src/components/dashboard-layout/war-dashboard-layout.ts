@@ -23,6 +23,12 @@ import {
   type LayoutItem,
   type ReflowStrategy,
   type SizeConstraints,
+  dashboardBodyOverflow,
+  dashboardChromeParts,
+  dashboardHeaderModel,
+  dashboardSplitActions,
+  type DashboardChrome,
+  type DashboardHeaderAction,
 } from '@warlockcode/warui-core';
 
 export type WarDashboardBreakpoint = (typeof defaultBreakpoints)[number];
@@ -33,6 +39,12 @@ import { dashboardStyles } from './dashboard-styles.js';
 
 export interface DashboardItem extends LayoutItem, SizeConstraints {
   title?: string;
+  icon?: string;
+  subtitle?: string;
+  chrome?: DashboardChrome;
+  actions?: readonly DashboardHeaderAction[];
+  /** Body overflow policy: scroll (default), hidden, visible or auto. */
+  bodyOverflow?: string;
   content?: string;
   /** Breakpoint names where the panel shows; absent means everywhere. */
   visibleAt?: string[];
@@ -226,6 +238,7 @@ export class WarDashboardLayout extends WarKitElement {
   static override properties = {
     ...WarKitElement.properties,
     items: { type: Array },
+    maxHeaderActions: { type: Number, attribute: 'max-header-actions' },
     layouts: { type: Object },
     breakpoints: { type: Array },
     columns: { type: Object },
@@ -269,6 +282,7 @@ export class WarDashboardLayout extends WarKitElement {
   };
 
   declare items: DashboardItem[];
+  declare maxHeaderActions: number | undefined;
   declare layouts: Record<string, DashboardItem[]> | null;
   declare breakpoints: WarDashboardBreakpoint[] | null;
   declare columns: number | Record<string, number> | null;
@@ -1454,6 +1468,18 @@ export class WarDashboardLayout extends WarKitElement {
       dragging: dragging && this.drag?.mode === 'move',
     };
     const extra = this.tileClass?.(item, state) ?? '';
+    const parts = dashboardChromeParts(item.chrome);
+    const headerModel = dashboardHeaderModel({
+      id: item.id,
+      title: item.title,
+      icon: item.icon,
+      subtitle: item.subtitle,
+      chrome: item.chrome,
+    });
+    const split = dashboardSplitActions(
+      item.actions ?? [],
+      this.maxHeaderActions ?? 2,
+    );
     const first = this.focusId
       ? this.focusId === item.id
       : this.order()[0]?.id === item.id;
@@ -1461,6 +1487,10 @@ export class WarDashboardLayout extends WarKitElement {
       class=${`tile ${extra}`.trim()}
       part="tile"
       data-id=${item.id}
+      data-chrome=${item.chrome ?? 'card'}
+      ?data-no-border=${!parts.border}
+      ?data-flat=${!parts.elevated}
+      ?data-no-background=${!parts.background}
       role="group"
       tabindex=${first ? 0 : -1}
       aria-labelledby=${`t-${item.id}`}
@@ -1477,29 +1507,36 @@ export class WarDashboardLayout extends WarKitElement {
       @focusin=${() => (this.focusId = item.id)}
       @keydown=${(e: KeyboardEvent) => this.onKeyDown(e, item)}
     >
-      <header part="header" data-part="header">
-        <slot name=${`header-${item.id}`}
-          ><span class="title" part="title" id=${`t-${item.id}`}
-            >${this.isolate(title)}</span
-          ></slot
-        >
-        ${item.locked || item.static ? html`<span class="lock" part="lock" role="img" aria-label=${this.text('dashLockedBadge')}>${this.text('dashLockedBadge')}</span>` : nothing}
-        <slot name="actions"></slot>
-        <button
-          type="button"
-          class="grip"
-          part="grip"
-          tabindex="-1"
-          aria-label=${this.text('dashGrip', { title })}
-          aria-pressed=${grabbed ? 'true' : 'false'}
-          ?disabled=${!this.canDrag(item)}
-          @pointerdown=${(e: PointerEvent) => this.onPointerDown(e, item, 'move')}
-        >
-          ⠿
-        </button>
-      </header>
+      ${
+        parts.header && headerModel.visible
+          ? html`<header part="header" data-part="header">
+              ${headerModel.icon ? html`<span class="icon" part="icon" aria-hidden="true">${headerModel.icon}</span>` : nothing}
+              <slot name=${`header-${item.id}`}
+                ><span class="title" part="title" id=${`t-${item.id}`}
+                  >${this.isolate(title)}</span
+                >${headerModel.subtitle ? html`<span class="subtitle" part="subtitle">${headerModel.subtitle}</span>` : nothing}</slot
+              >
+              ${item.locked || item.static ? html`<span class="lock" part="lock" role="img" aria-label=${this.text('dashLockedBadge')}>${this.text('dashLockedBadge')}</span>` : nothing}
+              <slot name="actions"></slot>
+              ${split.visible.map((a) => html`<button type="button" class="action" part="action" data-action=${a.id} ?disabled=${a.disabled} @click=${() => this.send('panel-action', { id: item.id, action: a.id })}>${a.label}</button>`)}
+              ${split.overflow.length ? html`<details class="overflow" part="overflow"><summary aria-label=${this.text('dashHidden')}>…</summary>${split.overflow.map((a) => html`<button type="button" class="action" part="action" data-action=${a.id} ?disabled=${a.disabled} @click=${() => this.send('panel-action', { id: item.id, action: a.id })}>${a.label}</button>`)}</details>` : nothing}
+              <button
+                type="button"
+                class="grip"
+                part="grip"
+                tabindex="-1"
+                aria-label=${this.text('dashGrip', { title })}
+                aria-pressed=${grabbed ? 'true' : 'false'}
+                ?disabled=${!this.canDrag(item)}
+                @pointerdown=${(e: PointerEvent) => this.onPointerDown(e, item, 'move')}
+              >
+                ⠿
+              </button>
+            </header>`
+          : html`<span class="sr-only" id=${`t-${item.id}`}>${title}</span>${this.editable ? html`<button type="button" class="grip" part="grip" tabindex="-1" aria-label=${this.text('dashGrip', { title })} aria-pressed=${grabbed ? 'true' : 'false'} ?disabled=${!this.canDrag(item)} @pointerdown=${(e: PointerEvent) => this.onPointerDown(e, item, 'move')}>⠿</button>` : nothing}`
+      }
       ${item.description ? html`<span id=${`d-${item.id}`} class="sr-only">${item.description}</span>` : nothing}
-      <div class="body" part="body">
+      <div class=${`body overflow-${dashboardBodyOverflow(item.bodyOverflow)}`} part="body">
         <slot name=${`slot-${item.id}`}>${item.content ?? ''}</slot>
       </div>
       ${

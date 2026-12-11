@@ -18,6 +18,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public JsonElement? MaxHeaderActions { get; set; }
     [Parameter] public JsonElement? Layouts { get; set; }
     [Parameter] public JsonElement? Breakpoints { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
@@ -207,6 +208,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["items"] = Items,
+            ["maxHeaderActions"] = MaxHeaderActions,
             ["layouts"] = Layouts,
             ["breakpoints"] = Breakpoints,
             ["columns"] = Columns,

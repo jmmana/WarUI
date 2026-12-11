@@ -16,6 +16,7 @@ import {
 
 type NativeElement = HTMLElement & {
   items?: DashboardItem[];
+  maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
   breakpoints?: WarDashboardBreakpoint[] | null;
   columns?: number | Record<string, number> | null;
@@ -100,6 +101,7 @@ type NativeElement = HTMLElement & {
 export interface WarDashboardLayoutProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'items'
+  | 'maxHeaderActions'
   | 'layouts'
   | 'breakpoints'
   | 'columns'
@@ -196,6 +198,7 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'onForceBreakpointChange'
 > {
   items?: DashboardItem[];
+  maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
   breakpoints?: WarDashboardBreakpoint[] | null;
   columns?: number | Record<string, number> | null;
@@ -300,6 +303,7 @@ export const WarDashboardLayout = forwardRef<
 >(function WarDashboardLayout(
   {
     items,
+    maxHeaderActions,
     layouts,
     breakpoints,
     columns,
@@ -405,6 +409,8 @@ export const WarDashboardLayout = forwardRef<
     const node = element.current;
     if (!node) return;
     if (items !== undefined) node.items = items;
+    if (maxHeaderActions !== undefined)
+      node.maxHeaderActions = maxHeaderActions;
     if (layouts !== undefined) node.layouts = layouts;
     if (breakpoints !== undefined) node.breakpoints = breakpoints;
     if (columns !== undefined) node.columns = columns;

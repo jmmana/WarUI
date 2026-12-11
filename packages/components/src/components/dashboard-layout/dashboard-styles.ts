@@ -110,6 +110,34 @@ export const dashboardStyles = css`
     border-block-end: 1px solid
       var(--war-dash-divider, var(--war-dash-tile-border));
   }
+  .tile[data-no-border] {
+    border-color: transparent;
+  }
+  .tile[data-flat] {
+    box-shadow: none;
+  }
+  .tile[data-no-background] {
+    background: transparent;
+  }
+  .body.overflow-hidden {
+    overflow: hidden;
+  }
+  .body.overflow-visible {
+    overflow: visible;
+  }
+  .body.overflow-auto {
+    overflow: auto;
+  }
+  .subtitle {
+    font-size: 0.75em;
+    opacity: 0.7;
+  }
+  .overflow {
+    position: relative;
+  }
+  .action {
+    cursor: pointer;
+  }
   .title {
     flex: 1;
     font-weight: 600;
