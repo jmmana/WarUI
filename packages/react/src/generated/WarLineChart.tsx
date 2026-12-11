@@ -4,6 +4,8 @@ import type {
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
   WarLineChartCurve,
+  WarLineChartDataOptions,
+  WarLineChartMarkers,
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
@@ -30,10 +32,14 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
+  y2Axis?: WarLineChartYAxis | undefined;
+  source?: unknown;
+  dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
@@ -61,6 +67,10 @@ export interface WarLineChartProps extends Omit<
   | 'palette'
   | 'colorAssignment'
   | 'animation'
+  | 'dataOptions'
+  | 'y2Axis'
+  | 'source'
+  | 'dataVersion'
   | 'xAxis'
   | 'yAxis'
   | 'tooltip'
@@ -86,10 +96,14 @@ export interface WarLineChartProps extends Omit<
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
-  markers?: { visible?: boolean; size?: number } | undefined;
+  markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
   animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  dataOptions?: WarLineChartDataOptions | undefined;
+  y2Axis?: WarLineChartYAxis | undefined;
+  source?: unknown;
+  dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
@@ -123,6 +137,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       palette,
       colorAssignment,
       animation,
+      dataOptions,
+      y2Axis,
+      source,
+      dataVersion,
       xAxis,
       yAxis,
       tooltip,
@@ -161,6 +179,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       if (palette !== undefined) node.palette = palette;
       if (colorAssignment !== undefined) node.colorAssignment = colorAssignment;
       if (animation !== undefined) node.animation = animation;
+      if (dataOptions !== undefined) node.dataOptions = dataOptions;
+      if (y2Axis !== undefined) node.y2Axis = y2Axis;
+      if (source !== undefined) node.source = source;
+      if (dataVersion !== undefined) node.dataVersion = dataVersion;
       if (xAxis !== undefined) node.xAxis = xAxis;
       if (yAxis !== undefined) node.yAxis = yAxis;
       if (tooltip !== undefined) node.tooltip = tooltip;

@@ -1,0 +1,13 @@
+import { lineChartExample } from '../../lib/line-chart-example.js';
+
+export default lineChartExample({
+  featureId: 'LINE-A04-F24',
+  title: 'Fills in forced colours',
+  description: 'Fills use system colours at low opacity.',
+  expectedBehavior: 'In forced-colors mode fills keep a visible tint.',
+  code: '  area: true,',
+  props: {
+    series: [{ yField: 'net', name: 'Net', area: true }],
+    setup: (chart, target) => {},
+  },
+});
