@@ -313,6 +313,7 @@ export class WarCalendar {
   private committed: ResolvedWarCalendarOptions;
   private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
   private agendaVersion = 0;
+  private resourcesCollapsed = new Set<string>();
   private agendaExpanded = new Set<string>();
   private agendaSelected = new Set<string>();
   private flushing = false;
@@ -750,7 +751,7 @@ export class WarCalendar {
   }
 
   /** Shows the year, quarter or agenda view, or returns to the grid view with `null`. */
-  setPeriodView(view: 'year' | 'quarter' | 'agenda' | 'multimonth' | null): void {
+  setPeriodView(view: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | null): void {
     if (!this.alive()) return;
     this.setOptions({ periodView: view }, { pinned: true });
   }
@@ -1500,6 +1501,9 @@ export class WarCalendar {
         o.agendaMarkToday,
         o.agendaStickyHeaders,
         o.agendaHour12,
+        o.resources,
+        o.resourceFilter,
+        o.resourceGroupBy,
         this.agendaVersion,
         ...extraInputs(o),
         o.compact === 'auto' ? this.activeBreakpoint : null,
@@ -2080,6 +2084,10 @@ export class WarCalendar {
         selected: this.agendaSelected,
         markToday: o.agendaMarkToday,
         stickyHeaders: o.agendaStickyHeaders,
+        resources: o.resources,
+        resourceFilter: o.resourceFilter,
+        resourceGroupBy: o.resourceGroupBy,
+        collapsed: this.resourcesCollapsed,
         hour12: o.agendaHour12,
       });
     }
@@ -2164,6 +2172,16 @@ export class WarCalendar {
       this.viewDate = start;
       this.setView('week');
     }
+  }
+
+  /** Collapses or expands a resource row of the resource view. */
+  toggleResource(id: string, collapsed?: boolean): void {
+    if (!this.alive()) return;
+    const next = collapsed ?? !this.resourcesCollapsed.has(id);
+    if (next) this.resourcesCollapsed.add(id);
+    else this.resourcesCollapsed.delete(id);
+    this.agendaVersion += 1;
+    this.flush();
   }
 
   /** Ids of the agenda rows that are expanded. */

@@ -1,9 +1,19 @@
 import { calendarAgendaGroups, calendarAgendaSummary } from './agenda.js';
 import { calendarHeatmapAggregate, calendarHeatmapLevel, calendarHeatmapThresholds } from './heatmap.js';
 import { calendarQuarterOf, calendarQuarterTitle, type CalendarFiscalOptions } from './periods.js';
+import {
+  calendarEventsByResource,
+  calendarFilterResources,
+  calendarGroupResources,
+  calendarResourceRows,
+  calendarSortResources,
+  calendarStackLanes,
+  calendarUtilisation,
+  type CalendarResource,
+} from './resources.js';
 import type { EventApi } from './events.js';
 
-export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth';
+export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources';
 
 export interface PeriodViewContext {
   view: CalendarPeriodView;
@@ -33,6 +43,10 @@ export interface PeriodViewContext {
   selected?: ReadonlySet<string>;
   markToday?: boolean;
   stickyHeaders?: boolean;
+  resources?: readonly CalendarResource[];
+  resourceFilter?: string;
+  resourceGroupBy?: boolean;
+  collapsed?: ReadonlySet<string>;
   hour12?: boolean | null;
 }
 
@@ -56,6 +70,10 @@ export function calendarPeriodRange(
   agendaDays = 30,
   months = 3,
 ): { start: Date; end: Date } {
+  if (view === 'resources') {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) };
+  }
   if (view === 'multimonth') {
     const n = Math.max(1, Math.trunc(months));
     return { start: new Date(date.getFullYear(), date.getMonth(), 1), end: new Date(date.getFullYear(), date.getMonth() + n, 1) };
@@ -73,11 +91,13 @@ export function calendarPeriodRange(
 export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta: number, agendaDays = 30, months = 3): Date {
   if (view === 'multimonth') return new Date(date.getFullYear(), date.getMonth() + delta * Math.max(1, Math.trunc(months)), 1);
   if (view === 'year') return new Date(date.getFullYear() + delta, date.getMonth(), 1);
+  if (view === 'resources') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
   if (view === 'quarter') return new Date(date.getFullYear(), date.getMonth() + delta * 3, 1);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta * agendaDays);
 }
 
 export function calendarPeriodTitle(ctx: Pick<PeriodViewContext, 'view' | 'date' | 'locale' | 'fiscal' | 'agendaDays' | 'months'>): string {
+  if (ctx.view === 'resources') return new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'full' }).format(ctx.date);
   if (ctx.view === 'multimonth') {
     const r = calendarPeriodRange('multimonth', ctx.date, ctx.fiscal, ctx.agendaDays, ctx.months);
     const f = new Intl.DateTimeFormat(ctx.locale, { month: 'short', year: 'numeric' });
@@ -275,9 +295,67 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
   return wrap;
 }
 
+function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
+  const wrap = doc.createElement('div');
+  wrap.className = 'war-calendar__period war-calendar__period--resources';
+  wrap.setAttribute('role', 'treegrid');
+  const filtered = calendarFilterResources(calendarSortResources(ctx.resources ?? [], undefined, ctx.locale), ctx.resourceFilter ?? '');
+  const byRes = calendarEventsByResource(
+    ctx.events.map((e) => ({ id: e.id, start: e.start, end: e.renderEnd, resourceIds: e.resourceIds })),
+  );
+  const day = { start: new Date(ctx.date.getFullYear(), ctx.date.getMonth(), ctx.date.getDate()), end: new Date(ctx.date.getFullYear(), ctx.date.getMonth(), ctx.date.getDate() + 1) };
+  const time = new Intl.DateTimeFormat(ctx.locale, { timeStyle: 'short' });
+  const groups = ctx.resourceGroupBy ? calendarGroupResources(filtered) : [{ key: '', resources: filtered }];
+  for (const g of groups) {
+    if (g.key) {
+      const gh = doc.createElement('div');
+      gh.className = 'war-calendar__resource-group';
+      gh.setAttribute('role', 'row');
+      gh.textContent = g.key;
+      wrap.append(gh);
+    }
+    for (const row of calendarResourceRows(g.resources, ctx.collapsed)) {
+      const r = row.resource;
+      const el = doc.createElement('div');
+      el.className = 'war-calendar__resource-row';
+      el.setAttribute('role', 'row');
+      el.setAttribute('aria-level', String(row.depth + 1));
+      if (row.hasChildren) el.setAttribute('aria-expanded', String(row.expanded));
+      el.dataset.resourceId = r.id;
+      el.dataset.depth = String(row.depth);
+      const label = doc.createElement('div');
+      label.className = 'war-calendar__resource-label';
+      label.setAttribute('role', 'rowheader');
+      label.textContent = r.title;
+      const events = (byRes.get(r.id) ?? []).filter((e) => e.start < day.end && e.end > day.start);
+      const { lanes, count } = calendarStackLanes(events);
+      el.dataset.lanes = String(count);
+      const lane = doc.createElement('div');
+      lane.className = 'war-calendar__resource-lane';
+      for (const e of events) {
+        const api = ctx.events.find((x) => x.id === e.id);
+        const chip = doc.createElement('div');
+        chip.className = 'war-calendar__resource-event';
+        chip.dataset.eventId = e.id;
+        chip.dataset.lane = String(lanes.get(e.id) ?? 0);
+        chip.textContent = `${time.format(e.start)} ${api?.title ?? ''}`.trim();
+        lane.append(chip);
+      }
+      if (r.capacityMinutes !== undefined) {
+        const u = calendarUtilisation(events, day, r.capacityMinutes);
+        el.dataset.utilisation = u.ratio.toFixed(2);
+        if (u.overbooked) el.dataset.overbooked = '';
+      }
+      el.append(label, lane);
+      wrap.append(el);
+    }
+  }
+  return wrap;
+}
+
 /** Builds the year, quarter or agenda body. */
 export function buildPeriodView(doc: Document, ctx: PeriodViewContext): HTMLElement {
-  const el = ctx.view === 'agenda' ? buildAgenda(doc, ctx) : buildMiniMonths(doc, ctx);
+  const el = ctx.view === 'agenda' ? buildAgenda(doc, ctx) : ctx.view === 'resources' ? buildResources(doc, ctx) : buildMiniMonths(doc, ctx);
   el.id = `${ctx.id}-period`;
   return el;
 }

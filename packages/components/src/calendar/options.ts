@@ -48,7 +48,13 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   renderRegion?: RegionRenderer | null;
   view?: 'month' | 'week' | 'day';
   /** Replaces the grid with a year, quarter or agenda view (or `null` for the `view` grid). */
-  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | null;
+  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | null;
+  /** Resource view: the resources (rows) of the timeline. */
+  resources?: readonly import('./resources.js').CalendarResource[];
+  /** Resource view: title filter. */
+  resourceFilter?: string;
+  /** Resource view: group rows by the `group` field. */
+  resourceGroupBy?: boolean;
   /** Mini-month columns of year, quarter and multi-month views; `null` fits to the width. */
   yearColumns?: number | null;
   /** Months shown by the multi-month view. */
@@ -228,6 +234,9 @@ const defaults: ResolvedWarCalendarOptions = {
   renderRegion: null,
   view: 'month',
   periodView: null,
+  resources: [],
+  resourceFilter: '',
+  resourceGroupBy: false,
   yearColumns: null,
   multiMonthCount: 3,
   miniWeekNumbers: false,
@@ -379,7 +388,11 @@ const CHECKS: Readonly<Record<string, Check>> = {
   footerContent: content,
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
-  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', null),
+  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', null),
+  resources: (v) =>
+    Array.isArray(v) && v.every((r) => r && typeof (r as { id?: unknown }).id === 'string') ? ok(v) : 'must be a list of { id, title } objects',
+  resourceFilter: (v) => (typeof v === 'string' ? ok(v) : 'must be a string'),
+  resourceGroupBy: bool,
   yearColumns: (v) =>
     v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12) ? ok(v) : 'must be null or a whole number from 1 to 12',
   multiMonthCount: (v) =>

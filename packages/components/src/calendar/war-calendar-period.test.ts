@@ -231,3 +231,40 @@ describe('custom N-day view (CALE-A04-F10)', () => {
     expect(host.querySelectorAll('[data-colhead][data-date]')).toHaveLength(4);
   });
 });
+
+describe('resource view (CALE-A06-F01, F05, F06, F09, F10, F13, F19, F22, F23)', () => {
+  const resources = [
+    { id: 'a', title: 'Site A', group: 'North', capacityMinutes: 60 },
+    { id: 'a1', title: 'Room 1', parentId: 'a', group: 'North' },
+    { id: 'b', title: 'Site B', group: 'South' },
+  ];
+  const evs = [
+    { id: 'x', title: 'One', start: '2026-03-11T09:00', end: '2026-03-11T11:00', resourceIds: ['a1'] },
+    { id: 'y', title: 'Two', start: '2026-03-11T10:00', end: '2026-03-11T12:00', resourceIds: ['a1', 'b'] },
+  ];
+  const rows = () => [...host.querySelectorAll<HTMLElement>('.war-calendar__resource-row')];
+  it('renders one row per resource with stacked lanes', () => {
+    mount({ periodView: 'resources', resources, events: evs });
+    expect(rows().map((r) => r.dataset.resourceId)).toEqual(['a', 'a1', 'b']);
+    expect(rows()[1]?.dataset.lanes).toBe('2');
+    expect(host.querySelectorAll('[data-event-id="y"]')).toHaveLength(2);
+  });
+  it('filters, groups and collapses', () => {
+    const c = mount({ periodView: 'resources', resources, events: evs });
+    c.setOptions({ resourceFilter: 'room' });
+    c.flush();
+    expect(rows().map((r) => r.dataset.resourceId)).toEqual(['a', 'a1']);
+    c.setOptions({ resourceFilter: '', resourceGroupBy: true });
+    c.flush();
+    expect(host.querySelectorAll('.war-calendar__resource-group')).toHaveLength(2);
+    c.toggleResource('a');
+    expect(rows().map((r) => r.dataset.resourceId)).toEqual(['a', 'b']);
+  });
+  it('flags overbooked resources and updates when resources change', () => {
+    const c = mount({ periodView: 'resources', resources: [{ id: 'a', title: 'A', capacityMinutes: 60 }], events: [{ id: 'x', title: 'One', start: '2026-03-11T09:00', end: '2026-03-11T11:00', resourceIds: ['a'] }] });
+    expect(rows()[0]?.hasAttribute('data-overbooked')).toBe(true);
+    c.setOptions({ resources: [...resources] });
+    c.flush();
+    expect(rows()).toHaveLength(3);
+  });
+});
