@@ -17,3 +17,4 @@ export {
   type WarAppBarProviderValues,
 } from './app-bar-config.js';
 export { createAppBarDriver, type WarAppBarDriver } from './app-bar-testing.js';
+export { type WarAppBarPageMeta } from './app-bar-context.js';

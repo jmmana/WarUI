@@ -15,6 +15,10 @@ import {
   appBarProviderValues,
   subscribeAppBarConfig,
 } from './app-bar-config.js';
+import {
+  applyAppBarPageMeta,
+  type WarAppBarPageMeta,
+} from './app-bar-context.js';
 import { appBarStyles } from './app-bar-styles.js';
 
 /** Properties a `<war-ui-config>` provider can default. */
@@ -656,6 +660,11 @@ export class WarAppBar extends WarElement {
     this.restoreImperativeFocus();
   }
 
+  /** Replace all route metadata together; omitted values clear stale context. */
+  setPageMeta(meta: WarAppBarPageMeta): void {
+    applyAppBarPageMeta(this, meta);
+  }
+
   getState(): WarAppBarState {
     return {
       scrolled: this.scrolled,
@@ -1211,14 +1220,14 @@ export class WarAppBar extends WarElement {
 
   private heading(): unknown {
     const level = Math.min(6, Math.max(1, this.headingLevel));
-    return html`<div
+    return html`<h1
       part="title"
       role="heading"
       aria-level=${level}
       title=${this.pageTitle}
     >
       <bdi>${this.pageTitle}</bdi>
-    </div>`;
+    </h1>`;
   }
 
   private renderStart(): unknown {
@@ -1358,7 +1367,11 @@ export class WarAppBar extends WarElement {
               }
               ${
                 crumb.href
-                  ? html`<a href=${crumb.href}><bdi>${crumb.label}</bdi></a>`
+                  ? html`<a
+                      href=${crumb.href}
+                      aria-current=${crumb === all.at(-1) ? 'page' : nothing}
+                      ><bdi>${crumb.label}</bdi></a
+                    >`
                   : html`<bdi aria-current="page">${crumb.label}</bdi>`
               }
             </li>`,
