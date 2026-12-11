@@ -11,6 +11,6 @@ export default createDiagramFeatureExample({
   async setup(element, values, target) {
     loadFlow(lab(element), 4);
     const out = addReadout(target);
-    out.textContent = JSON.stringify((() => { const t = new DiagramTransaction(0); t.begin(); t.apply((s) => s + 1); t.apply((s) => s + 1); t.commit(); const v = t.state; return [v, t.undo()]; })());
+    out.textContent = JSON.stringify((() => { const t = new DiagramTransaction(0); t.begin(); t.apply((s) => s + 1); t.apply((s) => s + 1); t.commit(); const v = t.state; return { afterCommit: v, afterUndo: t.undo() }; })());
   },
 });
