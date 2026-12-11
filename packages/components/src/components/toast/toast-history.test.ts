@@ -241,7 +241,7 @@ describe('restore and native bridge', () => {
       enterDuration: 0,
       exitDuration: 0,
       clock,
-      restore: { storage: 'memory', storageKey: 'r1', maxAgeMs: 60000 },
+      restore: { storage: 'memory' as const, storageKey: 'r1', maxAgeMs: 60000 },
     };
     const first = createToaster({ id: `restore${++n}`, ...config });
     first.show('Saved', { restore: true, duration: 10000 });
