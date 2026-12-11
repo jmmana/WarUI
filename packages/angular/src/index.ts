@@ -45,6 +45,13 @@ export {
   type WarCarouselSlideContext,
 } from './war-carousel-slide.directive.js';
 export {
+  WarChatTemplateDirective,
+  WarChatTemplatesDirective,
+  type WarChatBlockTemplateContext,
+  type WarChatPartTemplateContext,
+  type WarChatToolTemplateContext,
+} from './war-chat-templates.directive.js';
+export {
   WAR_UI_CONFIG,
   provideWarUI,
   type WarUIConfigOptions,
