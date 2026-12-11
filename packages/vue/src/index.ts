@@ -9,6 +9,9 @@ export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
 export { WarSignaturePad } from './generated/WarSignaturePad.js';
 export { WarGrid } from './war-grid.js';
+export { WarChat } from './generated/WarChat.js';
+export { WarChatComposer } from './generated/WarChatComposer.js';
+export { WarChatView } from './war-chat-view.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
 export { WarAccordionItem } from './generated/WarAccordionItem.js';
