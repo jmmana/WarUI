@@ -23,11 +23,6 @@ export {
   type WarImageDiffSource,
   type WarTextChange,
 } from './compare-tools.js';
-export type {
-  WarImageMetadata,
-  WarTile,
-  WarTileSource,
-} from './image-tools.js';
 export { warImageComparerTestKit } from './framework-test-kit.js';
 export {
   connectImageComparerField,
