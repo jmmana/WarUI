@@ -407,3 +407,4 @@ export * from './validation.js';
 export * from './contextual-ui.js';
 export * from './api.js';
 export * from './performance.js';
+export * from './motion-effects.js';
