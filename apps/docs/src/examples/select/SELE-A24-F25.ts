@@ -9,6 +9,12 @@ export default selectDemo(
     attributes: [['label', 'Filter State Persistence and Restore']],
     options: ['One', 'Two', 'Three'],
     state: () =>
-      `(() => { const f = new SelectColumnFilter(); f.toggle('a'); const g = new SelectColumnFilter(); g.restore(f.save()); return JSON.stringify(g.toModel('c')); })(),
+      (() => {
+        const f = new SelectColumnFilter();
+        f.toggle('a');
+        const g = new SelectColumnFilter();
+        g.restore(f.save());
+        return JSON.stringify(g.toModel('c'));
+      })(),
   },
 );

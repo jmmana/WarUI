@@ -9,6 +9,14 @@ export default selectDemo(
     attributes: [['label', 'Validation and Rejected Commit']],
     options: ['One', 'Two', 'Three'],
     state: () =>
-      `(() => { const c = new SelectGridCellEditor('a', { validate: (v) => (v === 'x' ? 'Not allowed' : null) }); c.activate('enter'); c.draft = 'x'; c.commit('enter'); return String(c.error); })(),
+      (() => {
+        const c = new SelectGridCellEditor('a', {
+          validate: (v) => (v === 'x' ? 'Not allowed' : null),
+        });
+        c.activate('enter');
+        c.draft = 'x';
+        c.commit('enter');
+        return String(c.error);
+      })(),
   },
 );

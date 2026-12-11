@@ -9,6 +9,10 @@ export default selectDemo(
     attributes: [['label', 'Server-Side Filter Model Wiring']],
     options: ['One', 'Two', 'Three'],
     state: () =>
-      `(() => { const f = new SelectColumnFilter(); f.toggle('open'); return JSON.stringify(f.toModel('status')); })(),
+      (() => {
+        const f = new SelectColumnFilter();
+        f.toggle('open');
+        return JSON.stringify(f.toModel('status'));
+      })(),
   },
 );

@@ -9,6 +9,10 @@ export default selectDemo(
     attributes: [['label', 'Column Filter Multi-Select']],
     options: ['One', 'Two', 'Three'],
     state: () =>
-      `(() => { const f = new SelectColumnFilter(); f.toggle('a'); return JSON.stringify(f.toModel('status')); })(),
+      (() => {
+        const f = new SelectColumnFilter();
+        f.toggle('a');
+        return JSON.stringify(f.toModel('status'));
+      })(),
   },
 );
