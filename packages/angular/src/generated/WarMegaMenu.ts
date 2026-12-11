@@ -29,7 +29,7 @@ type NativeElement = HTMLElement & {
   width?: 'contained' | 'full';
   columns?: number;
   collapseBelow?: number;
-  mobileMode?: 'accordion' | 'drilldown' | 'drawer';
+  mobileMode?: 'accordion' | 'drilldown' | 'drawer' | 'bottom';
   overflow?: 'none' | 'more';
   searchable?: boolean;
   currentHref?: string;
@@ -43,6 +43,9 @@ type NativeElement = HTMLElement & {
   roving?: boolean;
   focusReturn?: boolean;
   safeAreas?: boolean;
+  moreItems?: number;
+  fallback?: boolean;
+  printLayout?: boolean;
   now?: (() => number) | null;
   label?: string;
   locale?: string;
@@ -127,7 +130,9 @@ export class WarMegaMenu {
   readonly width = input<'contained' | 'full'>();
   readonly columns = input<number>();
   readonly collapseBelow = input<number>();
-  readonly mobileMode = input<'accordion' | 'drilldown' | 'drawer'>();
+  readonly mobileMode = input<
+    'accordion' | 'drilldown' | 'drawer' | 'bottom'
+  >();
   readonly overflow = input<'none' | 'more'>();
   readonly searchable = input<boolean>();
   readonly currentHref = input<string>();
@@ -141,6 +146,9 @@ export class WarMegaMenu {
   readonly roving = input<boolean>();
   readonly focusReturn = input<boolean>();
   readonly safeAreas = input<boolean>();
+  readonly moreItems = input<number>();
+  readonly fallback = input<boolean>();
+  readonly printLayout = input<boolean>();
   readonly now = input<(() => number) | null>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -262,6 +270,12 @@ export class WarMegaMenu {
       if (focusReturn !== undefined) control.focusReturn = focusReturn;
       const safeAreas = this.safeAreas();
       if (safeAreas !== undefined) control.safeAreas = safeAreas;
+      const moreItems = this.moreItems();
+      if (moreItems !== undefined) control.moreItems = moreItems;
+      const fallback = this.fallback();
+      if (fallback !== undefined) control.fallback = fallback;
+      const printLayout = this.printLayout();
+      if (printLayout !== undefined) control.printLayout = printLayout;
       const now = this.now();
       if (now !== undefined) control.now = now;
       const label = this.label();

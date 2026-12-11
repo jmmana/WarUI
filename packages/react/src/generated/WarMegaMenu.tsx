@@ -30,7 +30,7 @@ type NativeElement = HTMLElement & {
   width?: 'contained' | 'full';
   columns?: number;
   collapseBelow?: number;
-  mobileMode?: 'accordion' | 'drilldown' | 'drawer';
+  mobileMode?: 'accordion' | 'drilldown' | 'drawer' | 'bottom';
   overflow?: 'none' | 'more';
   searchable?: boolean;
   currentHref?: string;
@@ -44,6 +44,9 @@ type NativeElement = HTMLElement & {
   roving?: boolean;
   focusReturn?: boolean;
   safeAreas?: boolean;
+  moreItems?: number;
+  fallback?: boolean;
+  printLayout?: boolean;
   now?: (() => number) | null;
   label?: string;
   locale?: string;
@@ -121,6 +124,9 @@ export interface WarMegaMenuProps extends Omit<
   | 'roving'
   | 'focusReturn'
   | 'safeAreas'
+  | 'moreItems'
+  | 'fallback'
+  | 'printLayout'
   | 'now'
   | 'label'
   | 'locale'
@@ -190,7 +196,7 @@ export interface WarMegaMenuProps extends Omit<
   width?: 'contained' | 'full';
   columns?: number;
   collapseBelow?: number;
-  mobileMode?: 'accordion' | 'drilldown' | 'drawer';
+  mobileMode?: 'accordion' | 'drilldown' | 'drawer' | 'bottom';
   overflow?: 'none' | 'more';
   searchable?: boolean;
   currentHref?: string;
@@ -204,6 +210,9 @@ export interface WarMegaMenuProps extends Omit<
   roving?: boolean;
   focusReturn?: boolean;
   safeAreas?: boolean;
+  moreItems?: number;
+  fallback?: boolean;
+  printLayout?: boolean;
   now?: (() => number) | null;
   label?: string;
   locale?: string;
@@ -291,6 +300,9 @@ export const WarMegaMenu = forwardRef<HTMLElement, WarMegaMenuProps>(
       roving,
       focusReturn,
       safeAreas,
+      moreItems,
+      fallback,
+      printLayout,
       now,
       label,
       locale,
@@ -384,6 +396,9 @@ export const WarMegaMenu = forwardRef<HTMLElement, WarMegaMenuProps>(
       if (roving !== undefined) node.roving = roving;
       if (focusReturn !== undefined) node.focusReturn = focusReturn;
       if (safeAreas !== undefined) node.safeAreas = safeAreas;
+      if (moreItems !== undefined) node.moreItems = moreItems;
+      if (fallback !== undefined) node.fallback = fallback;
+      if (printLayout !== undefined) node.printLayout = printLayout;
       if (now !== undefined) node.now = now;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;

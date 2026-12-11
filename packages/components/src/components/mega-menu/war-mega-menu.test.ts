@@ -1,6 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-mega-menu.js';
 import {
+  megaApplyExternal,
+  megaBinding,
+  megaBottomBarSplit,
+  megaFromRows,
+  megaHydrationKey,
+  megaHydrationMatches,
+  megaLazy,
+  megaPlainHtml,
+  megaRegisterAs,
+  megaSafeInsets,
+  megaTestUtils,
+  megaToRows,
+} from './mega-menu-extras.js';
+import {
   megaAllowed,
   megaInTriangle,
   megaInWindow,
@@ -94,5 +108,109 @@ describe('war-mega-menu', () => {
     menu.items = items;
     menu.addEventListener('war-before-open', (e) => e.preventDefault());
     expect(menu.open('products')).toBe(false);
+  });
+});
+
+describe('mega menu extras', () => {
+  const mk = async (attrs: Record<string, string> = {}) => {
+    const menu = document.createElement('war-mega-menu');
+    for (const [k, v] of Object.entries(attrs)) menu.setAttribute(k, v);
+    menu.items = [
+      { id: 'a', label: 'A', href: '/a', badge: 3 },
+      { id: 'b', label: 'B', href: '/b' },
+      { id: 'c', label: 'C', href: '/c' },
+      {
+        id: 'd',
+        label: 'D',
+        sections: [{ links: [{ label: 'Deep', href: '/d', children: [{ label: 'Deeper', href: '/dd' }] }] }],
+      },
+    ];
+    document.body.append(menu);
+    await menu.updateComplete;
+    return menu;
+  };
+
+  it('splits the bottom bar and computes safe insets', () => {
+    expect(megaBottomBarSplit([1, 2, 3, 4, 5], 4)).toEqual({
+      main: [1, 2, 3],
+      more: [4, 5],
+    });
+    expect(megaBottomBarSplit([1, 2], 4).more).toEqual([]);
+    expect(megaSafeInsets(8, { top: 40, left: Number.NaN })).toEqual({
+      top: 40,
+      right: 8,
+      bottom: 8,
+      left: 8,
+    });
+  });
+
+  it('renders the bottom bar with a more panel', async () => {
+    const menu = await mk({ 'mobile-mode': 'bottom', 'collapse-below': '99999', 'more-items': '3', 'current-href': '/a' });
+    const bar = menu.shadowRoot!.querySelector('.drawer[data-mode="bottom"]')!;
+    expect(bar.querySelectorAll('.tabbar > li')).toHaveLength(3);
+    expect(bar.querySelector('[aria-current="page"]')).not.toBeNull();
+    expect(bar.querySelector('.badge')!.textContent).toBe('3');
+    bar.querySelector<HTMLElement>('.more-button')!.click();
+    await menu.updateComplete;
+    expect(menu.shadowRoot!.querySelectorAll('.more li')).toHaveLength(2);
+  });
+
+  it('renders a plain fallback list and a print list', async () => {
+    const menu = await mk({ fallback: '' });
+    expect(menu.shadowRoot!.querySelector('.bar')).toBeNull();
+    expect(menu.shadowRoot!.querySelectorAll('.plain a')).toHaveLength(6);
+    const printed = await mk({ 'print-layout': '' });
+    expect(printed.shadowRoot!.querySelector('.print-only')).not.toBeNull();
+    expect(printed.shadowRoot!.querySelector('.bar')).not.toBeNull();
+  });
+
+  it('renders server markup and checks hydration', () => {
+    const list: WarMegaMenuItem[] = [
+      { id: 'x', label: 'X & Y', href: '/x?a=1&b=2' },
+    ];
+    const html = megaPlainHtml(list);
+    expect(html).toContain('X &amp; Y');
+    expect(html).toContain('/x?a=1&amp;b=2');
+    expect(megaHydrationMatches(html, list)).toBe(true);
+    expect(megaHydrationMatches(html, [])).toBe(false);
+    expect(megaHydrationKey(list)).toBe('x:/x?a=1&b=2:0');
+  });
+
+  it('describes framework bindings', () => {
+    expect(megaBinding('react').changeEvent).toBe('onChange');
+    expect(megaBinding('angular').valueProp).toBe('[value]');
+    expect(megaBinding('vue').snippet).toContain('v-model');
+    expect(megaBinding('blazor').valueProp).toBe('@bind-Value');
+  });
+
+  it('applies external values, test utils and adapters', async () => {
+    const menu = await mk();
+    expect(megaApplyExternal(menu, 'd')).toBe('opened');
+    expect(megaApplyExternal(menu, 'd')).toBe('same');
+    expect(megaApplyExternal(menu, 'a')).toBe('rejected');
+    expect(megaApplyExternal(menu, '')).toBe('closed');
+    expect(await megaTestUtils.interact(menu, 'toggle', 'd')).toBe('d');
+    expect(megaTestUtils.state(menu).open).toBe('d');
+    await megaTestUtils.setData(menu, [{ id: 'z', label: 'Z', href: '/z' }]);
+    expect(menu.model.map((i) => i.id)).toEqual(['z']);
+    const rows = [
+      { id: 'p', label: 'P' },
+      { id: 'c', parentId: 'p', label: 'C', href: '/c' },
+      { id: 'g', parentId: 'c', label: 'G', href: '/g' },
+    ];
+    const built = megaFromRows(rows);
+    expect(built[0]!.sections![0]!.links[0]!.children).toHaveLength(1);
+    expect(megaToRows(built).map((r) => r.id)).toEqual(['p', 'c', 'g']);
+  });
+
+  it('registers under a prefix and loads lazily once', async () => {
+    expect(megaRegisterAs('acme')).toBe('acme-mega-menu');
+    expect(megaRegisterAs('acme')).toBe('acme-mega-menu');
+    expect(customElements.get('acme-mega-menu')).toBeDefined();
+    let calls = 0;
+    const load = megaLazy(async () => ++calls);
+    await load();
+    await load();
+    expect(calls).toBe(1);
   });
 });

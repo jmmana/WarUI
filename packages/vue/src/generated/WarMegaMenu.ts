@@ -27,7 +27,7 @@ type NativeElement = HTMLElement & {
   width?: 'contained' | 'full';
   columns?: number;
   collapseBelow?: number;
-  mobileMode?: 'accordion' | 'drilldown' | 'drawer';
+  mobileMode?: 'accordion' | 'drilldown' | 'drawer' | 'bottom';
   overflow?: 'none' | 'more';
   searchable?: boolean;
   currentHref?: string;
@@ -41,6 +41,9 @@ type NativeElement = HTMLElement & {
   roving?: boolean;
   focusReturn?: boolean;
   safeAreas?: boolean;
+  moreItems?: number;
+  fallback?: boolean;
+  printLayout?: boolean;
   now?: (() => number) | null;
   label?: string;
   locale?: string;
@@ -113,7 +116,9 @@ export const WarMegaMenu = defineComponent({
     columns: Number,
     collapseBelow: Number,
     mobileMode: {
-      type: null as unknown as PropType<'accordion' | 'drilldown' | 'drawer'>,
+      type: null as unknown as PropType<
+        'accordion' | 'drilldown' | 'drawer' | 'bottom'
+      >,
     },
     overflow: { type: null as unknown as PropType<'none' | 'more'> },
     searchable: { type: Boolean, default: undefined },
@@ -128,6 +133,9 @@ export const WarMegaMenu = defineComponent({
     roving: { type: Boolean, default: undefined },
     focusReturn: { type: Boolean, default: undefined },
     safeAreas: { type: Boolean, default: undefined },
+    moreItems: Number,
+    fallback: { type: Boolean, default: undefined },
+    printLayout: { type: Boolean, default: undefined },
     now: { type: null as unknown as PropType<(() => number) | null> },
     label: String,
     locale: String,
@@ -254,6 +262,10 @@ export const WarMegaMenu = defineComponent({
         if (props.focusReturn !== undefined)
           node.focusReturn = props.focusReturn;
         if (props.safeAreas !== undefined) node.safeAreas = props.safeAreas;
+        if (props.moreItems !== undefined) node.moreItems = props.moreItems;
+        if (props.fallback !== undefined) node.fallback = props.fallback;
+        if (props.printLayout !== undefined)
+          node.printLayout = props.printLayout;
         if (props.now !== undefined) node.now = props.now;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;

@@ -49,6 +49,9 @@ public partial class WarMegaMenu : IAsyncDisposable
     [Parameter] public bool? Roving { get; set; }
     [Parameter] public bool? FocusReturn { get; set; }
     [Parameter] public bool? SafeAreas { get; set; }
+    [Parameter] public double? MoreItems { get; set; }
+    [Parameter] public bool? Fallback { get; set; }
+    [Parameter] public bool? PrintLayout { get; set; }
     [Parameter] public JsonElement? Now { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -133,6 +136,9 @@ public partial class WarMegaMenu : IAsyncDisposable
         ["roving"] = Roving,
         ["focus-return"] = FocusReturn,
         ["safe-areas"] = SafeAreas,
+        ["more-items"] = MoreItems,
+        ["fallback"] = Fallback,
+        ["print-layout"] = PrintLayout,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -218,6 +224,9 @@ public partial class WarMegaMenu : IAsyncDisposable
             ["roving"] = Roving,
             ["focusReturn"] = FocusReturn,
             ["safeAreas"] = SafeAreas,
+            ["moreItems"] = MoreItems,
+            ["fallback"] = Fallback,
+            ["printLayout"] = PrintLayout,
             ["now"] = Now,
             ["label"] = Label,
             ["locale"] = Locale,

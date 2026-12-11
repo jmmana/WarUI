@@ -14,4 +14,22 @@ export {
   type WarMegaMenuSection,
   type WarMegaMenuTab,
 } from './mega-menu-model.js';
+export {
+  megaApplyExternal,
+  megaBinding,
+  megaBottomBarSplit,
+  megaFromRows,
+  megaHydrationKey,
+  megaHydrationMatches,
+  megaLazy,
+  megaPlainHtml,
+  megaRegisterAs,
+  megaSafeInsets,
+  megaTestUtils,
+  megaToRows,
+  type WarMegaMenuBinding,
+  type WarMegaMenuFramework,
+  type WarMegaMenuInsets,
+  type WarMegaMenuRow,
+} from './mega-menu-extras.js';
 export { WarMegaMenu, type WarMegaMenuState } from './war-mega-menu.js';
