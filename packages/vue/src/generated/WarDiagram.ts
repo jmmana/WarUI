@@ -3,6 +3,7 @@ import type {
   DiagramAnimationConfig,
   DiagramConnector,
   DiagramEdgeFields,
+  DiagramLayer,
   DiagramLayoutOptions,
   DiagramMessages,
   DiagramModel,
@@ -32,6 +33,15 @@ type NativeElement = HTMLElement & {
   selectionAnnouncement?: string;
   pointerBubbling?: boolean;
   readOnly?: boolean;
+  activeLayer?: string;
+  nudgeStep?: number;
+  soloLayer?: string | undefined;
+  lockIndicators?: boolean;
+  editPolicy?:
+    ((request: { action: string; id: string }) => boolean) | undefined;
+  dragAxis?: 'both' | 'x' | 'y';
+  selectableTypes?: readonly string[] | undefined;
+  connectorLayer?: 'below' | 'above';
   readOnlyExceptions?: { actions?: string[]; layers?: string[] };
   strictLock?: boolean;
   tooltipEnabled?: boolean;
@@ -141,10 +151,14 @@ type NativeElement = HTMLElement & {
   preserveLayoutOnUpdate?: boolean;
   layout?: DiagramLayoutOptions;
   showTypes?: boolean;
+  groupPadding?: number;
+  showGroupBorder?: boolean;
+  collapsedSize?: { width: number; height: number };
   edges?: DiagramConnector[];
   options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
+  layers?: readonly DiagramLayer[];
 };
 
 export const WarDiagram = defineComponent({
@@ -161,6 +175,20 @@ export const WarDiagram = defineComponent({
     selectionAnnouncement: String,
     pointerBubbling: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
+    activeLayer: String,
+    nudgeStep: Number,
+    soloLayer: { type: null as unknown as PropType<string | undefined> },
+    lockIndicators: { type: Boolean, default: undefined },
+    editPolicy: {
+      type: null as unknown as PropType<
+        ((request: { action: string; id: string }) => boolean) | undefined
+      >,
+    },
+    dragAxis: { type: null as unknown as PropType<'both' | 'x' | 'y'> },
+    selectableTypes: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    connectorLayer: { type: null as unknown as PropType<'below' | 'above'> },
     readOnlyExceptions: {
       type: null as unknown as PropType<{
         actions?: string[];
@@ -314,12 +342,18 @@ export const WarDiagram = defineComponent({
     preserveLayoutOnUpdate: { type: Boolean, default: undefined },
     layout: { type: null as unknown as PropType<DiagramLayoutOptions> },
     showTypes: { type: Boolean, default: undefined },
+    groupPadding: Number,
+    showGroupBorder: { type: Boolean, default: undefined },
+    collapsedSize: {
+      type: null as unknown as PropType<{ width: number; height: number }>,
+    },
     edges: { type: null as unknown as PropType<DiagramConnector[]> },
     options: {
       type: null as unknown as PropType<Record<string, unknown> | undefined>,
     },
     nodes: { type: null as unknown as PropType<DiagramNode[]> },
     connectors: { type: null as unknown as PropType<DiagramConnector[]> },
+    layers: { type: null as unknown as PropType<readonly DiagramLayer[]> },
   },
   emits: {
     'viewport-change': (
@@ -411,6 +445,18 @@ export const WarDiagram = defineComponent({
         if (props.pointerBubbling !== undefined)
           node.pointerBubbling = props.pointerBubbling;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        if (props.activeLayer !== undefined)
+          node.activeLayer = props.activeLayer;
+        if (props.nudgeStep !== undefined) node.nudgeStep = props.nudgeStep;
+        if (props.soloLayer !== undefined) node.soloLayer = props.soloLayer;
+        if (props.lockIndicators !== undefined)
+          node.lockIndicators = props.lockIndicators;
+        if (props.editPolicy !== undefined) node.editPolicy = props.editPolicy;
+        if (props.dragAxis !== undefined) node.dragAxis = props.dragAxis;
+        if (props.selectableTypes !== undefined)
+          node.selectableTypes = props.selectableTypes;
+        if (props.connectorLayer !== undefined)
+          node.connectorLayer = props.connectorLayer;
         if (props.readOnlyExceptions !== undefined)
           node.readOnlyExceptions = props.readOnlyExceptions;
         if (props.strictLock !== undefined) node.strictLock = props.strictLock;
@@ -574,10 +620,17 @@ export const WarDiagram = defineComponent({
           node.preserveLayoutOnUpdate = props.preserveLayoutOnUpdate;
         if (props.layout !== undefined) node.layout = props.layout;
         if (props.showTypes !== undefined) node.showTypes = props.showTypes;
+        if (props.groupPadding !== undefined)
+          node.groupPadding = props.groupPadding;
+        if (props.showGroupBorder !== undefined)
+          node.showGroupBorder = props.showGroupBorder;
+        if (props.collapsedSize !== undefined)
+          node.collapsedSize = props.collapsedSize;
         if (props.edges !== undefined) node.edges = props.edges;
         if (props.options !== undefined) node.options = props.options;
         if (props.nodes !== undefined) node.nodes = props.nodes;
         if (props.connectors !== undefined) node.connectors = props.connectors;
+        if (props.layers !== undefined) node.layers = props.layers;
       },
       { flush: 'post' },
     );
