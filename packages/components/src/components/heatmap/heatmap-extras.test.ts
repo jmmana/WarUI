@@ -97,7 +97,7 @@ describe('tiles', () => {
           .values.flat()
           .some((v) => v === 7),
       ).toBe(true);
-    });
+    }, 5000);
   });
 });
 
