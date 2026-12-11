@@ -284,3 +284,30 @@ export * from './i18n.js';
 export * from './label-text.js';
 export * from './theming.js';
 export * from './anchors.js';
+export {
+  DiagramIconRegistry,
+  diagramAutoSize,
+  diagramChangeShape,
+  diagramContentRegion,
+  diagramHitTestNode,
+  diagramIconLayout,
+  diagramIcons,
+  diagramImageFitRect,
+  diagramImageView,
+  diagramLabelRotation,
+  diagramLockAspectRatio,
+  diagramModelPointToNode,
+  diagramNodePointToModel,
+  diagramParseNodeContent,
+  diagramRenderTemplate,
+  diagramSanitizeHtml,
+  diagramSerializeNodeContent,
+  diagramShapeCatalog,
+  type DiagramContentPadding,
+  type DiagramIconLayout,
+  type DiagramImageFit,
+  type DiagramImageStatus,
+  type DiagramNodeContentJson,
+  type DiagramNodeTransformOptions,
+  type DiagramShapeCatalogEntry,
+} from './node-content.js';

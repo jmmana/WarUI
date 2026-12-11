@@ -7,9 +7,17 @@ import {
 import { diagramStyleDemos } from './diagram-style-demos.js';
 import type { Example } from './examples.js';
 
-const modules = import.meta.glob<{ default: Example }>(
+// Files built with createDiagramFeatureExample (core helpers, tested in
+// diagram-lab-examples.test.ts) are not part of the pinned shape demos.
+const allModules = import.meta.glob<{ default: Example }>(
   '../examples/diagram/DIAG-A02-F*.ts',
   { eager: true },
+);
+const modules = Object.fromEntries(
+  Object.entries(allModules).filter(
+    ([, module]) =>
+      !/^DIAG-A02-F(10|11|12|13|21|22|24|25|27)$/.test(module.default.featureId),
+  ),
 );
 
 const demos = { ...diagramShapeDemos, ...diagramStyleDemos };
