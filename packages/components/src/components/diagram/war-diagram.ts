@@ -1,5 +1,7 @@
 import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
+import type { DiagramPort } from '@warlockcode/warui-core';
+import { DiagramTransformController, transformStyles, type DiagramTransformOptions } from './transform-controller.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { themes } from '@warlockcode/warui-themes';
 import {
@@ -203,6 +205,12 @@ const CHANGE_EVENTS = new Set([
   'node-add',
   'node-move',
   'node-resize',
+  'transform-resize',
+  'transform-rotate',
+  'port-connect',
+  'port-add',
+  'port-update',
+  'port-remove',
   'shape-change',
   'connector-add',
   'connector-remove',
@@ -243,6 +251,19 @@ function nodeLabel(node: DiagramNode): string {
  * @csspart surface - The interactive diagram surface.
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
+ * @fires {CustomEvent<{theme: string, previous: string}>} war-theme-change - The theme changed at runtime.
+ * @fires {CustomEvent<{ids: string[]}>} war-marquee-select - A rubber-band rectangle selected nodes.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-enter - The pointer entered a port.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-leave - The pointer left a port.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-click - A port was clicked.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-connect - A connector was created between two ports.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-connect-rejected - A connection between ports was refused; `reason` says why.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-add - A port was added.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-update - A port was changed.
+ * @fires {CustomEvent<Record<string, unknown>>} war-port-remove - A port was removed.
+ * @fires {CustomEvent<{ids: string[]}>} war-lasso-select - A freeform lasso selected nodes.
+ * @fires {CustomEvent<{ids: string[], nodes: unknown[]}>} war-transform-resize - Resize handles or keyboard transform mode resized nodes.
+ * @fires {CustomEvent<{ids: string[], nodes: unknown[]}>} war-transform-rotate - The rotation handle rotated a node.
  * @fires {CustomEvent<{id: string, previous: string | null, shape: string | null}>} war-shape-change - A node changed shape.
  * @fires {CustomEvent<{id: string, states: DiagramNodeState[]}>} war-node-state-change - A node gained or lost the hover or focused state.
  * @csspart node - The outline of a rendered node.
@@ -263,6 +284,7 @@ export class WarDiagram extends WarElement {
     model: { attribute: false },
     viewport: { attribute: false, state: true },
     selectedIds: { attribute: false, state: true },
+    transformOptions: { attribute: false },
     selectionMode: { attribute: 'selection-mode' },
     clearOnBackgroundClick: { type: Boolean, attribute: 'clear-on-background-click' },
     selectionAnnouncement: { state: true },
@@ -407,6 +429,7 @@ export class WarDiagram extends WarElement {
   };
 
   static override styles = [
+    transformStyles,
     WarElement.styles,
     unsafeCSS(`:host{${DIAGRAM_TOKENS.map((t) => `--war-diagram-${t.name}:${t.default};`).join('')}}
 :host([data-war-theme='light']){${palette('light')}}
@@ -1010,6 +1033,9 @@ export class WarDiagram extends WarElement {
   declare model: DiagramModel;
   declare viewport: DiagramViewportState;
   declare selectedIds: string[];
+  /** Direct manipulation: marquee, lasso, resize and rotate handles, guides, keyboard transform mode. */
+  declare transformOptions: DiagramTransformOptions;
+  private readonly transformer = new DiagramTransformController(this as never);
   /** Which clicks may select: nothing, one element, or several (Shift toggles). API calls ignore it. */
   declare selectionMode: 'none' | 'single' | 'multiple';
   /** Clicking empty canvas clears the selection. */
@@ -1374,6 +1400,7 @@ export class WarDiagram extends WarElement {
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
     this.snapToGrid = 0;
+    this.transformOptions = {};
     this.motion = true;
     this.animatedEdges = false;
     this.relationshipRouting = 'orthogonal';
@@ -1746,8 +1773,11 @@ export class WarDiagram extends WarElement {
       warnedTheme = true;
       console.warn(`war-diagram: unknown theme "${String(this.theme)}", using light.`);
     }
+    const previous = this.getAttribute('data-war-theme') ?? 'auto';
     if (theme === 'auto') this.removeAttribute('data-war-theme');
     else this.setAttribute('data-war-theme', theme);
+    if (previous !== theme && this.hasUpdated)
+      this.emit('theme-change', { theme, previous });
   }
 
   private toolbarStop = 0;
@@ -3212,6 +3242,8 @@ export class WarDiagram extends WarElement {
   }
 
   private onPointerDown = (event: PointerEvent): void => {
+    this.transformer.options = this.transformOptions ?? {};
+    if (this.transformer.pointerDown(event)) return;
     this.startLongPress(event);
     this.down = {
       target: resolveDiagramPointerTarget(event.target as Element),
@@ -3429,6 +3461,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
+    if (this.transformer.pointerMove(event)) return;
     if (this.longPress && this.pressed === undefined) this.cancelLongPress();
     else if (this.longPress && Math.hypot(event.clientX - (this.pressed?.x ?? event.clientX), event.clientY - (this.pressed?.y ?? event.clientY)) > 4)
       this.cancelLongPress();
@@ -3565,6 +3598,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
+    if (this.transformer.pointerUp(event)) return;
     this.cancelLongPress();
     if (this.resizing?.pointerId === event.pointerId) {
       this.emit('node-resize', {
@@ -3686,6 +3720,11 @@ export class WarDiagram extends WarElement {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    this.transformer.options = this.transformOptions ?? {};
+    if (this.transformer.keyDown(event)) {
+      event.preventDefault();
+      return;
+    }
     this.keyboardPointerEvents(event);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
@@ -3804,6 +3843,42 @@ export class WarDiagram extends WarElement {
   }
 
   /** Clicks without a pointer press, such as those of assistive technology. */
+  // ---- transform host adapter ----------------------------------------
+
+  private renderTransform() {
+    this.transformer.options = this.transformOptions ?? {};
+    return this.transformer.render();
+  }
+
+  /** Adds a port to a node (see `transformOptions.ports`). */
+  addPort(nodeId: string, port: DiagramPort): boolean {
+    this.transformer.portController.options = this.transformOptions?.ports;
+    return this.transformer.portController.addPort(nodeId, port);
+  }
+
+  updatePort(nodeId: string, portId: string, patch: Partial<Omit<DiagramPort, 'id'>>): boolean {
+    this.transformer.portController.options = this.transformOptions?.ports;
+    return this.transformer.portController.updatePort(nodeId, portId, patch);
+  }
+
+  removePort(nodeId: string, portId: string): boolean {
+    this.transformer.portController.options = this.transformOptions?.ports;
+    return this.transformer.portController.removePort(nodeId, portId);
+  }
+
+  selectFromGesture(ids: readonly string[], additive: boolean): void {
+    const next = additive ? [...this.selectedIds, ...ids] : ids;
+    this.commitSelection(next, additive ? this.selectedConnectorIds : [], 'user');
+  }
+
+  emitTransform(name: string, detail: Record<string, unknown>): void {
+    this.emit(name, detail as never);
+  }
+
+  announce(text: string): void {
+    this.selectionAnnouncement = text;
+  }
+
   // ---- history -------------------------------------------------------
 
   /** Pushes a snapshot (default: the current model) so the next change can be undone. */
@@ -5492,7 +5567,7 @@ export class WarDiagram extends WarElement {
         class=${`diagram-node${isGroup ? ` group-node${collapsed ? ' collapsed' : ''}${this.showGroupBorder ? '' : ' no-border'}` : ''}${this.findClass(node.id)}`}
         data-node-id=${node.id}
         data-shape=${geometry.shape}
-        transform=${`translate(${node.x} ${node.y})`}
+        transform=${`translate(${node.x} ${node.y})${node.rotation ? ` rotate(${node.rotation} ${node.width / 2} ${node.height / 2})` : ''}`}
         style=${styleMap(paint.group)}
         role="option"
         tabindex=${this.tabStop(node.id)}
@@ -5838,6 +5913,7 @@ export class WarDiagram extends WarElement {
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
             <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.connectorLayer === 'above' ? connectors.map((connector) => this.renderConnector(connector, nodeById, parallel)) : nothing} ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
             ${this.renderEffect()}
+            ${this.renderTransform()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>
         </svg>
