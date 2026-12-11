@@ -3,9 +3,13 @@ import { diagramConnectorDemos } from './diagram-connector-demos.js';
 import type { DiagramDemoElement } from './diagram-shape-demos.js';
 import type { Example } from './examples.js';
 
-const modules = import.meta.glob<{ default: Example }>(
-  '../examples/diagram/DIAG-A03-F*.ts',
-  { eager: true },
+// Helper-driven examples (F11 onwards) are covered by diagram-core-examples.test.ts.
+const modules = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<{ default: Example }>('../examples/diagram/DIAG-A03-F*.ts', {
+      eager: true,
+    }),
+  ).filter(([path]) => !/DIAG-A03-F(1[1-9]|2\d)\.ts$/.test(path) || /F(14|21)\.ts$/.test(path)),
 );
 
 afterEach(() => document.body.replaceChildren());
