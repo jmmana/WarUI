@@ -7,6 +7,14 @@ import {
   type ChartDemo,
   type ChartElement,
 } from './chart-demo.js';
+import type { WarOrgChart } from '@warlockcode/warui';
+import {
+  warOrgChartAngularAccessor,
+  warOrgChartBlazorBridge,
+  warOrgChartHydrationMatches,
+  warOrgChartLazyFeature,
+  warOrgChartStaticMarkup,
+} from '@warlockcode/warui/components/org-chart/org-chart-integration.js';
 import { titles } from './org-chart-titles.js';
 
 const person = (
@@ -1027,6 +1035,162 @@ const demos: Record<string, ChartDemo> = {
         () => (out.textContent = element.exportChartTokens('css')),
       );
     },
+  },
+  'A03-F11': {
+    expected:
+      'Each node carries action buttons. Activating one raises war-action with the node key and does not select the node; Enter and Space also work.',
+    props: {
+      nodeActions: true,
+      selectionMode: 'single',
+      actions: [{ id: 'mail', label: 'Email', field: 'email' }],
+    },
+    setup({ element, panel }) {
+      const out = panel('Actions');
+      out.textContent = 'No action yet';
+      element.addEventListener('war-action', (event) => {
+        const detail = (event as CustomEvent<{ key: string }>).detail;
+        out.textContent = `Action on ${detail.key}; selected: ${element.selected.join(', ') || 'none'}`;
+        event.preventDefault();
+      });
+    },
+    code: "element.nodeActions = true;\nelement.actions = [{ id: 'mail', label: 'Email', field: 'email' }];\nelement.addEventListener('war-action', (e) => open(e.detail.key));",
+  },
+  'A05-F09': {
+    expected:
+      'The table view lists every node; editing a cell updates the chart, headers sort, and the filter narrows the rows while selection stays shared.',
+    props: { tableView: true, selectionMode: 'single' },
+    controls: [{ name: 'filter', label: 'Filter', type: 'text', default: '' }],
+    from: (v) => ({ tableFilter: String(v.filter ?? '') }),
+    setup({ element, button, panel }) {
+      const out = panel('Table');
+      const show = () => {
+        out.textContent = element
+          .getTableRows()
+          .map((r) => String(r['name']))
+          .join(', ');
+      };
+      button('Rename first row', () => {
+        const first = element.getTableRows()[0];
+        if (first) element.editCell(String(first['id']), 'name', 'Renamed');
+        show();
+      });
+      button('Sort by name', () => {
+        element.sortTable('name');
+        show();
+      });
+      show();
+    },
+    code: "element.tableView = true;\nelement.editCell('dev', 'name', 'Linus');\nelement.sortTable('name');",
+  },
+  'A09-F12': {
+    expected:
+      'Vertical mode runs labels top to bottom and the line height grows for scripts with taller glyphs; switching back restores horizontal labels.',
+    controls: [
+      choice('mode', 'Writing mode', 'vertical-rl', [
+        'horizontal-tb',
+        'vertical-rl',
+        'vertical-lr',
+      ]),
+      {
+        name: 'lineHeight',
+        label: 'Line height',
+        type: 'number',
+        default: 1.6,
+      },
+    ],
+    from: (v) => ({
+      writingMode: v.mode,
+      lineHeight: Number(v.lineHeight) || 1.2,
+      data: [
+        { id: 'a', name: '東京本社の部長' },
+        { id: 'b', name: '開発チーム', parent: 'a' },
+      ],
+    }),
+    code: "element.writingMode = 'vertical-rl';\nelement.lineHeight = 1.6;",
+  },
+  'A10-F03': {
+    expected:
+      'The Angular accessor makes the chart a form control: the selected key is the value, inputs are plain property writes and nothing needs zones.',
+    props: { selectionMode: 'single' },
+    controls: [check('disabled', 'Disabled by the form', false)],
+    setup({ element, panel, button, values }) {
+      const out = panel('Form value');
+      const accessor = warOrgChartAngularAccessor(
+        element as unknown as WarOrgChart,
+      );
+      accessor.registerOnChange((value) => {
+        out.textContent = `value: ${value ?? 'null'}`;
+      });
+      accessor.setDisabledState(values['disabled'] === true);
+      button('writeValue("cto")', () => {
+        accessor.writeValue('cto');
+        out.textContent = `selected: ${element.selected.join(', ')}`;
+      });
+      button('writeValue(null)', () => accessor.writeValue(null));
+      out.textContent = 'value: null';
+    },
+    code: "const accessor = warOrgChartAngularAccessor(chart);\naccessor.registerOnChange((key) => (model = key));\naccessor.writeValue('cto');",
+  },
+  'A10-F05': {
+    expected:
+      'The Blazor bridge reports the selected key through OnChange, accepts data as JSON and takes the host culture.',
+    props: { selectionMode: 'single' },
+    setup({ element, panel, button }) {
+      const out = panel('Bridge');
+      const bridge = warOrgChartBlazorBridge(
+        element as unknown as WarOrgChart,
+        (value) => {
+          out.textContent = `OnChange: ${value || '(empty)'}`;
+        },
+      );
+      button('setValue("cto")', () => bridge.setValue('cto'));
+      button('setDataJson (valid)', () => {
+        out.textContent = `accepted: ${bridge.setDataJson('[{"id":"a","name":"Ada"}]')}`;
+      });
+      button('setDataJson (invalid)', () => {
+        out.textContent = `accepted: ${bridge.setDataJson('not json')}`;
+      });
+      button('setCulture("de-DE")', () => bridge.setCulture('de-DE'));
+    },
+    code: "const bridge = warOrgChartBlazorBridge(chart, (key) => dotNet.invokeMethodAsync('OnChange', key));\nbridge.setDataJson(json);",
+  },
+  'A10-F07': {
+    expected:
+      'The server markup is plain SVG built without a DOM; hydration compares it with the live chart and reports whether the node keys match.',
+    controls: [check('changed', 'Change data after render', false)],
+    setup({ element, panel, values }) {
+      const out = panel('Hydration');
+      const records = people;
+      const markup = warOrgChartStaticMarkup(records, {});
+      if (values['changed'] === true) element.data = records.slice(0, 2);
+      out.textContent = `static markup: ${markup.length} characters; matches live chart: ${warOrgChartHydrationMatches(markup, element as unknown as WarOrgChart)}`;
+    },
+    code: 'const markup = warOrgChartStaticMarkup(records);\n// on the client:\nwarOrgChartHydrationMatches(markup, chart);',
+  },
+  'A11-F06': {
+    expected:
+      'A rare feature loads the first time it is requested; the state goes idle, loading, ready, and a failure falls back without breaking the chart.',
+    controls: [check('fail', 'Make the load fail', false)],
+    setup({ panel, button, values }) {
+      const out = panel('Lazy feature');
+      let loads = 0;
+      const feature = warOrgChartLazyFeature(
+        () =>
+          values['fail'] === true
+            ? Promise.reject(new Error('offline'))
+            : Promise.resolve(++loads),
+        { fallback: 0 },
+      );
+      feature.onState((state) => {
+        out.textContent = `state: ${state}, loads: ${loads}`;
+      });
+      button('Use export', async () => {
+        const result = await feature.load();
+        out.textContent = `state: ${feature.state}, result: ${String(result)}, loads: ${loads}`;
+      });
+      out.textContent = `state: ${feature.state}`;
+    },
+    code: "const exportFeature = warOrgChartLazyFeature(() => import('./export.js'));\nawait exportFeature.load();",
   },
   'A10-F02': {
     expected:

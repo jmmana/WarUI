@@ -97,7 +97,14 @@ type NativeElement = HTMLElement & {
   actions?: WarOrgChartAction[] | undefined;
   layoutMode?: 'tree' | 'radial';
   inlineEdit?: boolean;
+  nodeActions?: boolean;
+  tableView?: boolean;
+  tableColumns?: string[] | undefined;
+  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
+  tableFilter?: string;
+  lineHeight?: number | undefined;
   labelField?: string;
+  writingMode?: WarChartWritingMode;
   legend?: WarChartLegendPosition;
   height?: number;
   data?: unknown[];
@@ -146,8 +153,6 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
   lazy?: boolean;
 };
 
@@ -216,7 +221,14 @@ export interface WarOrgChartProps extends Omit<
   | 'actions'
   | 'layoutMode'
   | 'inlineEdit'
+  | 'nodeActions'
+  | 'tableView'
+  | 'tableColumns'
+  | 'tableSort'
+  | 'tableFilter'
+  | 'lineHeight'
   | 'labelField'
+  | 'writingMode'
   | 'legend'
   | 'height'
   | 'data'
@@ -265,8 +277,6 @@ export interface WarOrgChartProps extends Omit<
   | 'patterns'
   | 'gradient'
   | 'exportName'
-  | 'writingMode'
-  | 'lineHeight'
   | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
@@ -347,7 +357,14 @@ export interface WarOrgChartProps extends Omit<
   actions?: WarOrgChartAction[] | undefined;
   layoutMode?: 'tree' | 'radial';
   inlineEdit?: boolean;
+  nodeActions?: boolean;
+  tableView?: boolean;
+  tableColumns?: string[] | undefined;
+  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
+  tableFilter?: string;
+  lineHeight?: number | undefined;
   labelField?: string;
+  writingMode?: WarChartWritingMode;
   legend?: WarChartLegendPosition;
   height?: number;
   data?: unknown[];
@@ -396,8 +413,6 @@ export interface WarOrgChartProps extends Omit<
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
   lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
@@ -482,7 +497,14 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       actions,
       layoutMode,
       inlineEdit,
+      nodeActions,
+      tableView,
+      tableColumns,
+      tableSort,
+      tableFilter,
+      lineHeight,
       labelField,
+      writingMode,
       legend,
       height,
       data,
@@ -531,8 +553,6 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       patterns,
       gradient,
       exportName,
-      writingMode,
-      lineHeight,
       lazy,
       onItemClick,
       onItemHover,
@@ -624,7 +644,14 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       if (actions !== undefined) node.actions = actions;
       if (layoutMode !== undefined) node.layoutMode = layoutMode;
       if (inlineEdit !== undefined) node.inlineEdit = inlineEdit;
+      if (nodeActions !== undefined) node.nodeActions = nodeActions;
+      if (tableView !== undefined) node.tableView = tableView;
+      if (tableColumns !== undefined) node.tableColumns = tableColumns;
+      if (tableSort !== undefined) node.tableSort = tableSort;
+      if (tableFilter !== undefined) node.tableFilter = tableFilter;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
       if (labelField !== undefined) node.labelField = labelField;
+      if (writingMode !== undefined) node.writingMode = writingMode;
       if (legend !== undefined) node.legend = legend;
       if (height !== undefined) node.height = height;
       if (data !== undefined) node.data = data;
@@ -673,8 +700,6 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       if (patterns !== undefined) node.patterns = patterns;
       if (gradient !== undefined) node.gradient = gradient;
       if (exportName !== undefined) node.exportName = exportName;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
       if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);

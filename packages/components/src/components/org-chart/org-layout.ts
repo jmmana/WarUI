@@ -319,3 +319,28 @@ export function printPages(
       });
   return pages;
 }
+
+/**
+ * Size of a node for its labels: vertical writing swaps the axes, and taller
+ * line heights add room so text is never clipped.
+ */
+export function warOrgChartLabelBox(
+  lines: string[],
+  mode: 'horizontal' | 'vertical',
+  lineHeight: number,
+  base: { width: number; height: number },
+  maxLines = 4,
+): { width: number; height: number } {
+  const factor = Math.max(1, lineHeight);
+  const shown = Math.max(1, Math.min(lines.length, maxLines));
+  const longest = Math.max(...lines.slice(0, shown).map((l) => l.length), 1);
+  if (mode === 'vertical')
+    return {
+      width: Math.max(Math.min(base.width, 80), shown * 14 * factor + 22),
+      height: Math.min(260, Math.max(base.height, longest * 7 + 24)),
+    };
+  return {
+    width: base.width,
+    height: Math.max(base.height, shown * 14 * factor + 20),
+  };
+}

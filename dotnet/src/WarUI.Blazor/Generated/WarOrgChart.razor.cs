@@ -80,7 +80,14 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public JsonElement? Actions { get; set; }
     [Parameter] public string? LayoutMode { get; set; }
     [Parameter] public bool? InlineEdit { get; set; }
+    [Parameter] public bool? NodeActions { get; set; }
+    [Parameter] public bool? TableView { get; set; }
+    [Parameter] public JsonElement? TableColumns { get; set; }
+    [Parameter] public JsonElement? TableSort { get; set; }
+    [Parameter] public string? TableFilter { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
     [Parameter] public string? LabelField { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
     [Parameter] public double? Height { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
@@ -129,8 +136,6 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public bool? Patterns { get; set; }
     [Parameter] public bool? Gradient { get; set; }
     [Parameter] public string? ExportName { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
     [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
@@ -188,6 +193,9 @@ public partial class WarOrgChart : IAsyncDisposable
         ["detail-panel"] = DetailPanel,
         ["layout-mode"] = LayoutMode,
         ["inline-edit"] = InlineEdit,
+        ["node-actions"] = NodeActions,
+        ["table-view"] = TableView,
+        ["table-filter"] = TableFilter,
         ["label-field"] = LabelField,
         ["height"] = Height,
         ["value-field"] = ValueField,
@@ -309,7 +317,14 @@ public partial class WarOrgChart : IAsyncDisposable
             ["actions"] = Actions,
             ["layoutMode"] = LayoutMode,
             ["inlineEdit"] = InlineEdit,
+            ["nodeActions"] = NodeActions,
+            ["tableView"] = TableView,
+            ["tableColumns"] = TableColumns,
+            ["tableSort"] = TableSort,
+            ["tableFilter"] = TableFilter,
+            ["lineHeight"] = LineHeight,
             ["labelField"] = LabelField,
+            ["writingMode"] = WritingMode,
             ["legend"] = Legend,
             ["height"] = Height,
             ["data"] = Data,
@@ -358,8 +373,6 @@ public partial class WarOrgChart : IAsyncDisposable
             ["patterns"] = Patterns,
             ["gradient"] = Gradient,
             ["exportName"] = ExportName,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
             ["lazy"] = Lazy,
         });
     }

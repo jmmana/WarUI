@@ -46,3 +46,16 @@ export {
   type WarOrgChartPaper,
 } from './org-layout.js';
 export { warOrgChartTestUtils } from './org-chart-testing.js';
+export {
+  warOrgChartAngularAccessor,
+  warOrgChartBlazorBridge,
+  warOrgChartHydrationMatches,
+  warOrgChartLazyFeature,
+  warOrgChartStaticMarkup,
+  type WarOrgChartAngularAccessor,
+  type WarOrgChartBlazorBridge,
+  type WarOrgChartLazyFeature,
+  type WarOrgChartLazyState,
+  type WarOrgChartStaticOptions,
+} from './org-chart-integration.js';
+export { warOrgChartLabelBox } from './org-layout.js';
