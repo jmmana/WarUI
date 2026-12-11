@@ -1,4 +1,17 @@
 export {
+  closeOnBack as closeSelectOnBack,
+  densityForPointer as selectDensityForPointer,
+  fromNativeSelect,
+  haptic as selectHaptic,
+  inEdgeZone as inSelectEdgeZone,
+  isTap as isSelectTap,
+  keyboardInset as selectKeyboardInset,
+  nearestSnap as nearestSelectSnap,
+  needsDismissConfirm as needsSelectDismissConfirm,
+  shouldDismissSwipe as shouldDismissSelectSwipe,
+  toNativeSelect,
+} from './select-touch.js';
+export {
   formatOptionLabel,
   graphemeSafeRange,
   selectGraphemes,
