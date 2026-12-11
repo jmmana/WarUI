@@ -1,4 +1,11 @@
 export {
+  AllExceptSelection,
+  auditSelectAccessibility,
+  remoteWindow as selectRemoteWindow,
+  resolveInBatches as resolveSelectInBatches,
+  type AuditFinding as SelectAuditFinding,
+} from './select-remote.js';
+export {
   closeOnBack as closeSelectOnBack,
   densityForPointer as selectDensityForPointer,
   fromNativeSelect,
