@@ -174,6 +174,7 @@ type NativeElement = HTMLElement & {
   weekNumberHeaderLabel?: string | undefined;
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
+  previewOnFocus?: boolean;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -597,6 +598,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'weekNumberHeaderLabel'
   | 'weekNumberFn'
   | 'selectWeekOnWeekNumberClick'
+  | 'previewOnFocus'
   | 'weekSelectionPolicy'
   | 'fiscalCalendarType'
   | 'fiscalYearEndMonth'
@@ -1026,6 +1028,7 @@ export interface WarDateTimePickerProps extends Omit<
   weekNumberHeaderLabel?: string | undefined;
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
+  previewOnFocus?: boolean;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -1514,6 +1517,7 @@ export const WarDateTimePicker = forwardRef<
     weekNumberHeaderLabel,
     weekNumberFn,
     selectWeekOnWeekNumberClick,
+    previewOnFocus,
     weekSelectionPolicy,
     fiscalCalendarType,
     fiscalYearEndMonth,
@@ -1941,6 +1945,7 @@ export const WarDateTimePicker = forwardRef<
     if (weekNumberFn !== undefined) node.weekNumberFn = weekNumberFn;
     if (selectWeekOnWeekNumberClick !== undefined)
       node.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
+    if (previewOnFocus !== undefined) node.previewOnFocus = previewOnFocus;
     if (weekSelectionPolicy !== undefined)
       node.weekSelectionPolicy = weekSelectionPolicy;
     if (fiscalCalendarType !== undefined)

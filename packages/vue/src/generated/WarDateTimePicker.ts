@@ -171,6 +171,7 @@ type NativeElement = HTMLElement & {
   weekNumberHeaderLabel?: string | undefined;
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
+  previewOnFocus?: boolean;
   weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   fiscalCalendarType?: 'standard' | '52-53';
   fiscalYearEndMonth?: number;
@@ -753,6 +754,7 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     selectWeekOnWeekNumberClick: { type: Boolean, default: undefined },
+    previewOnFocus: { type: Boolean, default: undefined },
     weekSelectionPolicy: {
       type: null as unknown as PropType<'clamp' | 'reject' | 'include'>,
     },
@@ -1681,6 +1683,8 @@ export const WarDateTimePicker = defineComponent({
           node.weekNumberFn = props.weekNumberFn;
         if (props.selectWeekOnWeekNumberClick !== undefined)
           node.selectWeekOnWeekNumberClick = props.selectWeekOnWeekNumberClick;
+        if (props.previewOnFocus !== undefined)
+          node.previewOnFocus = props.previewOnFocus;
         if (props.weekSelectionPolicy !== undefined)
           node.weekSelectionPolicy = props.weekSelectionPolicy;
         if (props.fiscalCalendarType !== undefined)

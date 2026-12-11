@@ -21,6 +21,12 @@ export const themeStyles = css`
   }
   [part='base'] {
     border-radius: var(--war-dtp-radius, var(--war-radius-md));
+    padding-inline-start: var(--war-dp-cell-padding-inline-start, 0);
+    padding-inline-end: var(--war-dp-cell-padding-inline-end, 0);
+  }
+  :host([data-debug-edges]) .cell {
+    border-inline-start: 2px solid currentcolor;
+    border-inline-end: 1px dotted currentcolor;
   }
   :host([appearance='filled']) [part='base'] {
     background: color-mix(in srgb, currentcolor 8%, transparent);

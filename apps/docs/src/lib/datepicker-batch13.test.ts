@@ -170,3 +170,40 @@ test('A11-F22 fiscal periods and period selection', async () => {
   expect(c.el.getFiscalInfo('2024-03-15')!.period).toBe(2);
   expect(c.all('[data-fiscal-boundary]').length).toBeGreaterThan(0);
 });
+
+test('A14-F09 range preview event and previewOnFocus', async () => {
+  const c = await open('DATE-A14-F09');
+  const seen: { backward: boolean; source: string }[] = [];
+  c.el.addEventListener('war-range-preview', (e) =>
+    seen.push(
+      (e as CustomEvent).detail as { backward: boolean; source: string },
+    ),
+  );
+  c.$(c.day('2024-03-18')).dispatchEvent(new MouseEvent('mouseenter'));
+  c.$(c.day('2024-03-05')).dispatchEvent(new MouseEvent('mouseenter'));
+  expect(seen.map((s) => s.backward)).toEqual([false, true]);
+  c.el.previewOnFocus = false;
+  await c.settle();
+  c.$(c.day('2024-03-20')).dispatchEvent(new FocusEvent('focus'));
+  expect(seen).toHaveLength(2);
+  c.el.previewOnFocus = true;
+  await c.settle();
+  c.$(c.day('2024-03-20')).dispatchEvent(new FocusEvent('focus'));
+  expect(seen[2]!.source).toBe('focus');
+});
+
+test('A14-F10 logical padding token and edge overlay', async () => {
+  const c = await open('DATE-A14-F10');
+  await c.button('Pad inline-start');
+  expect(
+    c.el.style.getPropertyValue('--war-dp-cell-padding-inline-start'),
+  ).toBe('0.5rem');
+  await c.button('Toggle edges');
+  expect(c.el.hasAttribute('data-debug-edges')).toBe(true);
+  const css = (
+    customElements.get('war-date-time-picker') as unknown as { styles: unknown }
+  ).styles;
+  expect(JSON.stringify(css) + String(css)).not.toMatch(
+    /(margin|padding)-(left|right)/,
+  );
+});

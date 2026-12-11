@@ -459,6 +459,7 @@ export class WarDateTimePicker extends WarElement {
     weekNumberHeaderLabel: { attribute: 'week-number-header-label' },
     weekNumberFn: { attribute: false },
     weekSelectionPolicy: { attribute: 'week-selection-policy' },
+    previewOnFocus: { type: Boolean, attribute: 'preview-on-focus' },
     fiscalCalendarType: { attribute: 'fiscal-calendar-type' },
     fiscalYearEndMonth: { type: Number, attribute: 'fiscal-year-end-month' },
     fiscalYearEndWeekday: {
@@ -949,7 +950,7 @@ export class WarDateTimePicker extends WarElement {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: var(--war-space-xs);
+        gap: var(--war-dp-header-gap, var(--war-space-xs));
       }
       .dropdowns {
         display: flex;
@@ -1225,6 +1226,7 @@ export class WarDateTimePicker extends WarElement {
   declare weekNumberHeaderLabel: string | undefined;
   declare weekNumberFn: ((dates: Date[]) => number | string) | undefined;
   declare selectWeekOnWeekNumberClick: boolean;
+  declare previewOnFocus: boolean;
   declare weekSelectionPolicy: 'clamp' | 'reject' | 'include';
   declare fiscalCalendarType: 'standard' | '52-53';
   declare fiscalYearEndMonth: number;
@@ -1720,6 +1722,7 @@ export class WarDateTimePicker extends WarElement {
     this.fixedWeeks = true;
     this.selectWeekOnWeekNumberClick = false;
     this.weekSelectionPolicy = 'include';
+    this.previewOnFocus = true;
     this.fiscalCalendarType = 'standard';
     this.fiscalYearEndMonth = 1;
     this.fiscalYearEndWeekday = 6;
@@ -6342,11 +6345,23 @@ export class WarDateTimePicker extends WarElement {
     }
   }
 
-  private previewRange(view: ViewName, wall: number): void {
+  private previewRange(
+    view: ViewName,
+    wall: number,
+    source: 'pointer' | 'focus' = 'pointer',
+  ): void {
     const range = this.rangeValue;
     if (view !== 'day' || this.selection !== 'range') return;
     if (!range?.start || range.end) return;
+    if (source === 'focus' && !this.previewOnFocus) return;
     this.hoverWall = wall;
+    const a = dayWall(range.start) ?? wall;
+    this.emit('range-preview', {
+      start: isoDay(Math.min(a, wall)),
+      end: isoDay(Math.max(a, wall)),
+      backward: wall < a,
+      source,
+    });
     this.requestUpdate();
   }
 
@@ -6525,7 +6540,7 @@ export class WarDateTimePicker extends WarElement {
       data-comparison=${ifDefined(view === 'day' ? this.comparisonPart(wall) : undefined)}
       ?data-preview=${ranged?.preview}
       @focus=${() => {
-        this.previewRange(view, wall);
+        this.previewRange(view, wall, 'focus');
         this.showReason(reason?.message);
       }}
       tabindex=${focusable ? '0' : '-1'}

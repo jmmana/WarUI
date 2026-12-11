@@ -89,4 +89,37 @@ export const batch13Demos: Record<string, Feature> = {
       h.button('Select P3 FY2024', () => h.el.selectFiscalPeriod(2024, 3));
     },
   },
+  'DATE-A14-F09': {
+    title: 'Range hover preview in RTL',
+    behaviour:
+      'After the start is chosen, hovering or focusing another day previews the band and fires range-preview with logical start, end and backward; previewOnFocus turns the keyboard preview off.',
+    props: { ...base, selection: 'range', dir: 'rtl', previewOnFocus: true },
+    setup: (h) => {
+      h.el.setRange('2024-03-12');
+      h.el.addEventListener('war-range-preview', (e: Event) =>
+        h.log(JSON.stringify((e as CustomEvent).detail)),
+      );
+      h.button('Toggle previewOnFocus', () => {
+        h.el.previewOnFocus = !h.el.previewOnFocus;
+      });
+    },
+  },
+  'DATE-A14-F10': {
+    title: 'Logical CSS properties throughout',
+    behaviour:
+      'Styles use inline-start and inline-end only, so --war-dp-cell-padding-inline-start pads the right edge in rtl and the left in ltr; data-debug-edges outlines the start edge solid and the end edge dotted.',
+    props: { ...base, dir: 'rtl' },
+    setup: (h) => {
+      h.button('Pad inline-start', () =>
+        h.el.style.setProperty('--war-dp-cell-padding-inline-start', '0.5rem'),
+      );
+      h.button('Toggle edges', () => h.el.toggleAttribute('data-debug-edges'));
+      h.button('Toggle direction', () =>
+        h.el.setAttribute(
+          'dir',
+          h.el.getAttribute('dir') === 'rtl' ? 'ltr' : 'rtl',
+        ),
+      );
+    },
+  },
 };
