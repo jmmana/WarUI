@@ -11,6 +11,7 @@
     "src/generated/WarTabs.ts",
     "src/generated/WarAlertDialog.ts",
     "src/generated/WarModal.ts",
-    "src/generated/WarComboBox.ts"
+    "src/generated/WarComboBox.ts",
+    "src/generated/WarChat.ts"
   ]
 }

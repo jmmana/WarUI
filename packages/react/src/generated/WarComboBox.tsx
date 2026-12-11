@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/combo-box/war-combo-box';
 import type {
+  WarAutocompleteFilterFn,
   WarComboBoxCatalog,
   WarComboBoxClassNames,
   WarComboBoxColumn,
@@ -29,7 +30,7 @@ type NativeElement = HTMLElement & {
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
   filterPredicate?: WarComboBoxPredicate | undefined;
-  maxResults?: number;
+  maxResults?: number | undefined;
   openOnFocus?: boolean;
   toggleLabel?: string;
   multiple?: boolean;
@@ -166,7 +167,7 @@ type NativeElement = HTMLElement & {
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
     Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
-  locale?: string;
+  locale?: string | undefined;
   catalog?: WarComboBoxCatalog | undefined;
   pseudo?: boolean;
   sort?: '' | 'asc' | 'desc' | 'relevance';
@@ -214,6 +215,28 @@ type NativeElement = HTMLElement & {
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
   highlight?: boolean;
+  matchMode?: 'contains' | 'startsWith';
+  ignoreWidth?: boolean;
+  collapseWhitespace?: boolean;
+  noTrimQuery?: boolean;
+  fuzzyThreshold?: number | undefined;
+  fuzzyMaxDistance?: number | undefined;
+  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
+  fieldWeights?: readonly number[] | undefined;
+  sortByScore?: boolean;
+  sortComparer?:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
+    | undefined;
+  filterFn?: WarAutocompleteFilterFn | undefined;
+  normalizer?:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  normalizerPosition?: 'before' | 'after' | undefined;
+  totalMatches?: number;
   virtualScroll?: boolean;
   idPrefix?: string;
   itemHeight?: number;
@@ -435,6 +458,20 @@ export interface WarComboBoxProps extends Omit<
   | 'dataSource'
   | 'debounce'
   | 'highlight'
+  | 'matchMode'
+  | 'ignoreWidth'
+  | 'collapseWhitespace'
+  | 'noTrimQuery'
+  | 'fuzzyThreshold'
+  | 'fuzzyMaxDistance'
+  | 'searchFields'
+  | 'fieldWeights'
+  | 'sortByScore'
+  | 'sortComparer'
+  | 'filterFn'
+  | 'normalizer'
+  | 'normalizerPosition'
+  | 'totalMatches'
   | 'virtualScroll'
   | 'idPrefix'
   | 'itemHeight'
@@ -502,7 +539,7 @@ export interface WarComboBoxProps extends Omit<
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
   filterPredicate?: WarComboBoxPredicate | undefined;
-  maxResults?: number;
+  maxResults?: number | undefined;
   openOnFocus?: boolean;
   toggleLabel?: string;
   multiple?: boolean;
@@ -639,7 +676,7 @@ export interface WarComboBoxProps extends Omit<
     ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
   keyBindings?:
     Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
-  locale?: string;
+  locale?: string | undefined;
   catalog?: WarComboBoxCatalog | undefined;
   pseudo?: boolean;
   sort?: '' | 'asc' | 'desc' | 'relevance';
@@ -687,6 +724,28 @@ export interface WarComboBoxProps extends Omit<
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   debounce?: number;
   highlight?: boolean;
+  matchMode?: 'contains' | 'startsWith';
+  ignoreWidth?: boolean;
+  collapseWhitespace?: boolean;
+  noTrimQuery?: boolean;
+  fuzzyThreshold?: number | undefined;
+  fuzzyMaxDistance?: number | undefined;
+  searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
+  fieldWeights?: readonly number[] | undefined;
+  sortByScore?: boolean;
+  sortComparer?:
+    | ((
+        a: import('@warlockcode/warui-core').SearchHit<unknown>,
+        b: import('@warlockcode/warui-core').SearchHit<unknown>,
+      ) => number)
+    | undefined;
+  filterFn?: WarAutocompleteFilterFn | undefined;
+  normalizer?:
+    | import('@warlockcode/warui-core').Normalizer
+    | readonly import('@warlockcode/warui-core').Normalizer[]
+    | undefined;
+  normalizerPosition?: 'before' | 'after' | undefined;
+  totalMatches?: number;
   virtualScroll?: boolean;
   idPrefix?: string;
   itemHeight?: number;
@@ -943,6 +1002,20 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       dataSource,
       debounce,
       highlight,
+      matchMode,
+      ignoreWidth,
+      collapseWhitespace,
+      noTrimQuery,
+      fuzzyThreshold,
+      fuzzyMaxDistance,
+      searchFields,
+      fieldWeights,
+      sortByScore,
+      sortComparer,
+      filterFn,
+      normalizer,
+      normalizerPosition,
+      totalMatches,
       virtualScroll,
       idPrefix,
       itemHeight,
@@ -1215,6 +1288,23 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (dataSource !== undefined) node.dataSource = dataSource;
       if (debounce !== undefined) node.debounce = debounce;
       if (highlight !== undefined) node.highlight = highlight;
+      if (matchMode !== undefined) node.matchMode = matchMode;
+      if (ignoreWidth !== undefined) node.ignoreWidth = ignoreWidth;
+      if (collapseWhitespace !== undefined)
+        node.collapseWhitespace = collapseWhitespace;
+      if (noTrimQuery !== undefined) node.noTrimQuery = noTrimQuery;
+      if (fuzzyThreshold !== undefined) node.fuzzyThreshold = fuzzyThreshold;
+      if (fuzzyMaxDistance !== undefined)
+        node.fuzzyMaxDistance = fuzzyMaxDistance;
+      if (searchFields !== undefined) node.searchFields = searchFields;
+      if (fieldWeights !== undefined) node.fieldWeights = fieldWeights;
+      if (sortByScore !== undefined) node.sortByScore = sortByScore;
+      if (sortComparer !== undefined) node.sortComparer = sortComparer;
+      if (filterFn !== undefined) node.filterFn = filterFn;
+      if (normalizer !== undefined) node.normalizer = normalizer;
+      if (normalizerPosition !== undefined)
+        node.normalizerPosition = normalizerPosition;
+      if (totalMatches !== undefined) node.totalMatches = totalMatches;
       if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
       if (idPrefix !== undefined) node.idPrefix = idPrefix;
       if (itemHeight !== undefined) node.itemHeight = itemHeight;

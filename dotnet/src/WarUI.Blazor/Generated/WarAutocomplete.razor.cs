@@ -44,6 +44,23 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public JsonElement? DataSource { get; set; }
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public bool? Highlight { get; set; }
+    [Parameter] public string? MatchMode { get; set; }
+    [Parameter] public bool? CaseSensitive { get; set; }
+    [Parameter] public bool? IgnoreWidth { get; set; }
+    [Parameter] public bool? CollapseWhitespace { get; set; }
+    [Parameter] public bool? NoTrimQuery { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? FuzzyThreshold { get; set; }
+    [Parameter] public JsonElement? FuzzyMaxDistance { get; set; }
+    [Parameter] public JsonElement? MaxResults { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public JsonElement? FieldWeights { get; set; }
+    [Parameter] public bool? SortByScore { get; set; }
+    [Parameter] public JsonElement? SortComparer { get; set; }
+    [Parameter] public JsonElement? FilterFn { get; set; }
+    [Parameter] public JsonElement? Normalizer { get; set; }
+    [Parameter] public string? NormalizerPosition { get; set; }
+    [Parameter] public double? TotalMatches { get; set; }
     [Parameter] public bool? VirtualScroll { get; set; }
     [Parameter] public string? IdPrefix { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
@@ -118,6 +135,13 @@ public partial class WarAutocomplete : IAsyncDisposable
         ["blur-behavior"] = BlurBehavior,
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
+        ["match-mode"] = MatchMode,
+        ["case-sensitive"] = CaseSensitive,
+        ["ignore-width"] = IgnoreWidth,
+        ["collapse-whitespace"] = CollapseWhitespace,
+        ["no-trim-query"] = NoTrimQuery,
+        ["locale"] = Locale,
+        ["normalizer-position"] = NormalizerPosition,
         ["virtual-scroll"] = VirtualScroll,
         ["id-prefix"] = IdPrefix,
         ["item-height"] = ItemHeight,
@@ -199,6 +223,23 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["dataSource"] = DataSource,
             ["debounce"] = Debounce,
             ["highlight"] = Highlight,
+            ["matchMode"] = MatchMode,
+            ["caseSensitive"] = CaseSensitive,
+            ["ignoreWidth"] = IgnoreWidth,
+            ["collapseWhitespace"] = CollapseWhitespace,
+            ["noTrimQuery"] = NoTrimQuery,
+            ["locale"] = Locale,
+            ["fuzzyThreshold"] = FuzzyThreshold,
+            ["fuzzyMaxDistance"] = FuzzyMaxDistance,
+            ["maxResults"] = MaxResults,
+            ["searchFields"] = SearchFields,
+            ["fieldWeights"] = FieldWeights,
+            ["sortByScore"] = SortByScore,
+            ["sortComparer"] = SortComparer,
+            ["filterFn"] = FilterFn,
+            ["normalizer"] = Normalizer,
+            ["normalizerPosition"] = NormalizerPosition,
+            ["totalMatches"] = TotalMatches,
             ["virtualScroll"] = VirtualScroll,
             ["idPrefix"] = IdPrefix,
             ["itemHeight"] = ItemHeight,

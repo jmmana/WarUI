@@ -90,6 +90,7 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   guardUnload?: boolean;
   cooldownMs?: number;
+  animationDuration?: number;
   steps?: WarAlertDialogStep[];
   step?: number;
   crossTabKey?: string;
@@ -168,6 +169,7 @@ export interface WarAlertDialogProps extends Omit<
   | 'testMode'
   | 'guardUnload'
   | 'cooldownMs'
+  | 'animationDuration'
   | 'steps'
   | 'step'
   | 'crossTabKey'
@@ -261,6 +263,7 @@ export interface WarAlertDialogProps extends Omit<
   testMode?: boolean;
   guardUnload?: boolean;
   cooldownMs?: number;
+  animationDuration?: number;
   steps?: WarAlertDialogStep[];
   step?: number;
   crossTabKey?: string;
@@ -358,6 +361,7 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
       testMode,
       guardUnload,
       cooldownMs,
+      animationDuration,
       steps,
       step,
       crossTabKey,
@@ -463,6 +467,8 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
       if (testMode !== undefined) node.testMode = testMode;
       if (guardUnload !== undefined) node.guardUnload = guardUnload;
       if (cooldownMs !== undefined) node.cooldownMs = cooldownMs;
+      if (animationDuration !== undefined)
+        node.animationDuration = animationDuration;
       if (steps !== undefined) node.steps = steps;
       if (step !== undefined) node.step = step;
       if (crossTabKey !== undefined) node.crossTabKey = crossTabKey;

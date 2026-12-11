@@ -37,6 +37,14 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  variant?: string;
+  density?: 'compact' | 'comfortable' | 'spacious' | '';
+  elevation?: string;
+  unstyled?: boolean;
+  duration?: number;
+  collapseDuration?: number | undefined;
+  easing?: string;
+  fade?: boolean;
   childrenField?: string;
   hashSync?: boolean;
   persistKey?: string;
@@ -100,6 +108,14 @@ export interface WarAccordionListProps extends Omit<
   | 'footerField'
   | 'expandedField'
   | 'emptyText'
+  | 'variant'
+  | 'density'
+  | 'elevation'
+  | 'unstyled'
+  | 'duration'
+  | 'collapseDuration'
+  | 'easing'
+  | 'fade'
   | 'childrenField'
   | 'hashSync'
   | 'persistKey'
@@ -161,6 +177,14 @@ export interface WarAccordionListProps extends Omit<
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  variant?: string;
+  density?: 'compact' | 'comfortable' | 'spacious' | '';
+  elevation?: string;
+  unstyled?: boolean;
+  duration?: number;
+  collapseDuration?: number | undefined;
+  easing?: string;
+  fade?: boolean;
   childrenField?: string;
   hashSync?: boolean;
   persistKey?: string;
@@ -232,6 +256,14 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       footerField,
       expandedField,
       emptyText,
+      variant,
+      density,
+      elevation,
+      unstyled,
+      duration,
+      collapseDuration,
+      easing,
+      fade,
       childrenField,
       hashSync,
       persistKey,
@@ -303,6 +335,15 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (footerField !== undefined) node.footerField = footerField;
       if (expandedField !== undefined) node.expandedField = expandedField;
       if (emptyText !== undefined) node.emptyText = emptyText;
+      if (variant !== undefined) node.variant = variant;
+      if (density !== undefined) node.density = density;
+      if (elevation !== undefined) node.elevation = elevation;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (duration !== undefined) node.duration = duration;
+      if (collapseDuration !== undefined)
+        node.collapseDuration = collapseDuration;
+      if (easing !== undefined) node.easing = easing;
+      if (fade !== undefined) node.fade = fade;
       if (childrenField !== undefined) node.childrenField = childrenField;
       if (hashSync !== undefined) node.hashSync = hashSync;
       if (persistKey !== undefined) node.persistKey = persistKey;

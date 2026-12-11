@@ -3,8 +3,10 @@
 import '@warlockcode/warui/components/pagination/war-pagination';
 import type {
   WarPaginationBeforeChange,
+  WarPaginationBigNumeric,
   WarPaginationBreakpoint,
   WarPaginationClampPolicy,
+  WarPaginationController,
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
   WarPaginationItem,
@@ -130,6 +132,17 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'comfortable' | 'spacious';
   unstyled?: boolean;
   testId?: string | undefined;
+  indexBase?: 0 | 1;
+  defaultPage?: number | undefined;
+  defaultPageSize?: number | undefined;
+  resetKey?: unknown;
+  minPageSize?: number;
+  maxCursorHistory?: number | undefined;
+  numericMode?: 'number' | 'bigint';
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
+  controller?: WarPaginationController | undefined;
   retries?: number;
   retryDelay?: number;
 };
@@ -238,6 +251,17 @@ export interface WarPaginationProps extends Omit<
   | 'density'
   | 'unstyled'
   | 'testId'
+  | 'indexBase'
+  | 'defaultPage'
+  | 'defaultPageSize'
+  | 'resetKey'
+  | 'minPageSize'
+  | 'maxCursorHistory'
+  | 'numericMode'
+  | 'bigTotal'
+  | 'bigPage'
+  | 'bigPageSize'
+  | 'controller'
   | 'retries'
   | 'retryDelay'
   | 'onPageChange'
@@ -378,6 +402,17 @@ export interface WarPaginationProps extends Omit<
   density?: 'compact' | 'comfortable' | 'spacious';
   unstyled?: boolean;
   testId?: string | undefined;
+  indexBase?: 0 | 1;
+  defaultPage?: number | undefined;
+  defaultPageSize?: number | undefined;
+  resetKey?: unknown;
+  minPageSize?: number;
+  maxCursorHistory?: number | undefined;
+  numericMode?: 'number' | 'bigint';
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
+  controller?: WarPaginationController | undefined;
   retries?: number;
   retryDelay?: number;
   onPageChange?: (
@@ -543,6 +578,17 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       density,
       unstyled,
       testId,
+      indexBase,
+      defaultPage,
+      defaultPageSize,
+      resetKey,
+      minPageSize,
+      maxCursorHistory,
+      numericMode,
+      bigTotal,
+      bigPage,
+      bigPageSize,
+      controller,
       retries,
       retryDelay,
       onPageChange,
@@ -712,6 +758,18 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       if (density !== undefined) node.density = density;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (testId !== undefined) node.testId = testId;
+      if (indexBase !== undefined) node.indexBase = indexBase;
+      if (defaultPage !== undefined) node.defaultPage = defaultPage;
+      if (defaultPageSize !== undefined) node.defaultPageSize = defaultPageSize;
+      if (resetKey !== undefined) node.resetKey = resetKey;
+      if (minPageSize !== undefined) node.minPageSize = minPageSize;
+      if (maxCursorHistory !== undefined)
+        node.maxCursorHistory = maxCursorHistory;
+      if (numericMode !== undefined) node.numericMode = numericMode;
+      if (bigTotal !== undefined) node.bigTotal = bigTotal;
+      if (bigPage !== undefined) node.bigPage = bigPage;
+      if (bigPageSize !== undefined) node.bigPageSize = bigPageSize;
+      if (controller !== undefined) node.controller = controller;
       if (retries !== undefined) node.retries = retries;
       if (retryDelay !== undefined) node.retryDelay = retryDelay;
       const handleonPageChange = (event: Event) => {

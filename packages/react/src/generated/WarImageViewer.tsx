@@ -5,6 +5,9 @@ import type {
   WarImageViewerItem,
   WarImageViewerMark,
   WarImageViewerNote,
+  WarImageViewerPermissions,
+  WarImageViewerShareInfo,
+  WarTileSource,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -52,6 +55,18 @@ type NativeElement = HTMLElement & {
   annotating?: boolean;
   adjust?: string;
   protect?: boolean;
+  respectOrientation?: boolean;
+  inspector?: boolean;
+  pixelGrid?: boolean;
+  permissions?: WarImageViewerPermissions | null;
+  shareInfo?: WarImageViewerShareInfo | null;
+  metadataFields?: string;
+  hidePrivate?: boolean;
+  tiles?: WarTileSource | null;
+  editor?: boolean;
+  cropRatio?: string;
+  straighten?: number;
+  diagnosticsPanel?: boolean;
   notes?: Record<string, WarImageViewerNote[]>;
   marks?: Record<string, WarImageViewerMark>;
   ready?: boolean;
@@ -135,6 +150,18 @@ export interface WarImageViewerProps extends Omit<
   | 'annotating'
   | 'adjust'
   | 'protect'
+  | 'respectOrientation'
+  | 'inspector'
+  | 'pixelGrid'
+  | 'permissions'
+  | 'shareInfo'
+  | 'metadataFields'
+  | 'hidePrivate'
+  | 'tiles'
+  | 'editor'
+  | 'cropRatio'
+  | 'straighten'
+  | 'diagnosticsPanel'
   | 'notes'
   | 'marks'
   | 'ready'
@@ -220,6 +247,18 @@ export interface WarImageViewerProps extends Omit<
   annotating?: boolean;
   adjust?: string;
   protect?: boolean;
+  respectOrientation?: boolean;
+  inspector?: boolean;
+  pixelGrid?: boolean;
+  permissions?: WarImageViewerPermissions | null;
+  shareInfo?: WarImageViewerShareInfo | null;
+  metadataFields?: string;
+  hidePrivate?: boolean;
+  tiles?: WarTileSource | null;
+  editor?: boolean;
+  cropRatio?: string;
+  straighten?: number;
+  diagnosticsPanel?: boolean;
   notes?: Record<string, WarImageViewerNote[]>;
   marks?: Record<string, WarImageViewerMark>;
   ready?: boolean;
@@ -309,6 +348,18 @@ export const WarImageViewer = forwardRef<HTMLElement, WarImageViewerProps>(
       annotating,
       adjust,
       protect,
+      respectOrientation,
+      inspector,
+      pixelGrid,
+      permissions,
+      shareInfo,
+      metadataFields,
+      hidePrivate,
+      tiles,
+      editor,
+      cropRatio,
+      straighten,
+      diagnosticsPanel,
       notes,
       marks,
       ready,
@@ -403,6 +454,20 @@ export const WarImageViewer = forwardRef<HTMLElement, WarImageViewerProps>(
       if (annotating !== undefined) node.annotating = annotating;
       if (adjust !== undefined) node.adjust = adjust;
       if (protect !== undefined) node.protect = protect;
+      if (respectOrientation !== undefined)
+        node.respectOrientation = respectOrientation;
+      if (inspector !== undefined) node.inspector = inspector;
+      if (pixelGrid !== undefined) node.pixelGrid = pixelGrid;
+      if (permissions !== undefined) node.permissions = permissions;
+      if (shareInfo !== undefined) node.shareInfo = shareInfo;
+      if (metadataFields !== undefined) node.metadataFields = metadataFields;
+      if (hidePrivate !== undefined) node.hidePrivate = hidePrivate;
+      if (tiles !== undefined) node.tiles = tiles;
+      if (editor !== undefined) node.editor = editor;
+      if (cropRatio !== undefined) node.cropRatio = cropRatio;
+      if (straighten !== undefined) node.straighten = straighten;
+      if (diagnosticsPanel !== undefined)
+        node.diagnosticsPanel = diagnosticsPanel;
       if (notes !== undefined) node.notes = notes;
       if (marks !== undefined) node.marks = marks;
       if (ready !== undefined) node.ready = ready;

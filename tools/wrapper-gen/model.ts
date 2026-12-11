@@ -60,6 +60,8 @@ export interface ElementModel {
 }
 
 const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
+  WarImageViewer: ['WarTile'],
+  WarImageComparer: ['WarTile'],
   WarMaskedInput: ['WarTextBox'],
   WarPieChart: ['WarChart'],
   WarScatterChart: ['WarChart', 'WarScatter'],
@@ -73,6 +75,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarSunburst: ['WarChart', 'WarHierarchy'],
   WarCandlestickChart: ['WarChart'],
   WarCurrencyInput: ['WarNumericTextBox'],
+  WarComboBox: ['WarAutocomplete'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
   WarAppBar: ['WarMenuBar'],
