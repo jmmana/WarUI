@@ -406,3 +406,4 @@ export * from './minimap.js';
 export * from './validation.js';
 export * from './contextual-ui.js';
 export * from './api.js';
+export * from './performance.js';
