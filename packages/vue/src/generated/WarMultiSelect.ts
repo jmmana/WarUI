@@ -82,6 +82,18 @@ type NativeElement = HTMLElement & {
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  groupKeyboard?: boolean;
+  filterable?: boolean;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  escapeClearsSelection?: boolean;
+  autoActivate?: boolean;
+  typeAheadDelay?: number;
+  tabCommit?: 'none' | 'select' | 'create';
+  keyBindings?: MultiSelectKeyBindings | undefined;
+  keyAnnouncements?:
+    Partial<Record<MultiSelectKeyMessageKey, string>> | undefined;
+  keyHelp?: boolean;
   createScope?: 'selection' | 'options' | 'emit';
   entryError?: string;
   pendingValues?: ReadonlySet<unknown>;
@@ -307,6 +319,25 @@ export const WarMultiSelect = defineComponent({
     },
     commitOnBlur: { type: Boolean, default: undefined },
     backspaceEdit: { type: Boolean, default: undefined },
+    groupKeyboard: { type: Boolean, default: undefined },
+    filterable: { type: Boolean, default: undefined },
+    pageSize: Number,
+    wrapNavigation: { type: Boolean, default: undefined },
+    escapeClearsSelection: { type: Boolean, default: undefined },
+    autoActivate: { type: Boolean, default: undefined },
+    typeAheadDelay: Number,
+    tabCommit: {
+      type: null as unknown as PropType<'none' | 'select' | 'create'>,
+    },
+    keyBindings: {
+      type: null as unknown as PropType<MultiSelectKeyBindings | undefined>,
+    },
+    keyAnnouncements: {
+      type: null as unknown as PropType<
+        Partial<Record<MultiSelectKeyMessageKey, string>> | undefined
+      >,
+    },
+    keyHelp: { type: Boolean, default: undefined },
     createScope: {
       type: null as unknown as PropType<'selection' | 'options' | 'emit'>,
     },
@@ -519,6 +550,9 @@ export const WarMultiSelect = defineComponent({
       event instanceof CustomEvent,
     limit: (event: CustomEvent<{ kind: string; limit: number }>) =>
       event instanceof CustomEvent,
+    'before-key-action': (
+      event: CustomEvent<{ action: string; key: string }>,
+    ) => event instanceof CustomEvent,
     open: (event: CustomEvent<void>) => event instanceof CustomEvent,
     close: (event: CustomEvent<void>) => event instanceof CustomEvent,
     'tag-remove': (event: CustomEvent<{ value: unknown; index: number }>) =>
@@ -651,6 +685,24 @@ export const WarMultiSelect = defineComponent({
           node.commitOnBlur = props.commitOnBlur;
         if (props.backspaceEdit !== undefined)
           node.backspaceEdit = props.backspaceEdit;
+        if (props.groupKeyboard !== undefined)
+          node.groupKeyboard = props.groupKeyboard;
+        if (props.filterable !== undefined) node.filterable = props.filterable;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.wrapNavigation !== undefined)
+          node.wrapNavigation = props.wrapNavigation;
+        if (props.escapeClearsSelection !== undefined)
+          node.escapeClearsSelection = props.escapeClearsSelection;
+        if (props.autoActivate !== undefined)
+          node.autoActivate = props.autoActivate;
+        if (props.typeAheadDelay !== undefined)
+          node.typeAheadDelay = props.typeAheadDelay;
+        if (props.tabCommit !== undefined) node.tabCommit = props.tabCommit;
+        if (props.keyBindings !== undefined)
+          node.keyBindings = props.keyBindings;
+        if (props.keyAnnouncements !== undefined)
+          node.keyAnnouncements = props.keyAnnouncements;
+        if (props.keyHelp !== undefined) node.keyHelp = props.keyHelp;
         if (props.createScope !== undefined)
           node.createScope = props.createScope;
         if (props.entryError !== undefined) node.entryError = props.entryError;
@@ -810,6 +862,11 @@ export const WarMultiSelect = defineComponent({
             event: CustomEvent<{ kind: string; limit: number }>,
           ) => {
             emit('limit', event);
+          },
+          'on:war-before-key-action': (
+            event: CustomEvent<{ action: string; key: string }>,
+          ) => {
+            emit('before-key-action', event);
           },
           'on:war-open': (event: CustomEvent<void>) => {
             emit('open', event);

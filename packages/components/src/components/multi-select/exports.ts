@@ -14,3 +14,4 @@ export * from './ms-commands.js';
 export * from './ms-option-view.js';
 export * from './ms-async.js';
 export * from './ms-scroll.js';
+export * from './ms-keys.js';

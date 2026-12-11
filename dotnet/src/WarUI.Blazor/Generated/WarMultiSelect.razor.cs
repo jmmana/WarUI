@@ -12,6 +12,7 @@ public sealed record WarMultiSelectCreateDetail([property: JsonPropertyName("val
 public sealed record WarMultiSelectVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
 public sealed record WarMultiSelectInputDetail([property: JsonPropertyName("text")] string Text);
 public sealed record WarMultiSelectLimitDetail([property: JsonPropertyName("kind")] string Kind, [property: JsonPropertyName("limit")] double Limit);
+public sealed record WarMultiSelectBeforeKeyActionDetail([property: JsonPropertyName("action")] string Action, [property: JsonPropertyName("key")] string Key);
 public sealed record WarMultiSelectReorderDetail([property: JsonPropertyName("from")] double From, [property: JsonPropertyName("to")] double To);
 
 public partial class WarMultiSelect : IAsyncDisposable
@@ -94,6 +95,17 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? BeforeCreate { get; set; }
     [Parameter] public bool? CommitOnBlur { get; set; }
     [Parameter] public bool? BackspaceEdit { get; set; }
+    [Parameter] public bool? GroupKeyboard { get; set; }
+    [Parameter] public bool? Filterable { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public bool? WrapNavigation { get; set; }
+    [Parameter] public bool? EscapeClearsSelection { get; set; }
+    [Parameter] public bool? AutoActivate { get; set; }
+    [Parameter] public double? TypeAheadDelay { get; set; }
+    [Parameter] public string? TabCommit { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public JsonElement? KeyAnnouncements { get; set; }
+    [Parameter] public bool? KeyHelp { get; set; }
     [Parameter] public string? CreateScope { get; set; }
     [Parameter] public string? EntryError { get; set; }
     [Parameter] public JsonElement? PendingValues { get; set; }
@@ -173,6 +185,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarMultiSelectInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarMultiSelectLimitDetail> OnLimit { get; set; }
+    [Parameter] public EventCallback<WarMultiSelectBeforeKeyActionDetail> OnBeforeKeyAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTagRemove { get; set; }
@@ -233,6 +246,15 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["paste-delimiters"] = PasteDelimiters,
         ["commit-on-blur"] = CommitOnBlur,
         ["backspace-edit"] = BackspaceEdit,
+        ["group-keyboard"] = GroupKeyboard,
+        ["filterable"] = Filterable,
+        ["page-size"] = PageSize,
+        ["wrap-navigation"] = WrapNavigation,
+        ["escape-clears-selection"] = EscapeClearsSelection,
+        ["auto-activate"] = AutoActivate,
+        ["type-ahead-delay"] = TypeAheadDelay,
+        ["tab-commit"] = TabCommit,
+        ["key-help"] = KeyHelp,
         ["create-scope"] = CreateScope,
         ["entryError"] = EntryError,
         ["created-badge"] = CreatedBadge,
@@ -282,6 +304,7 @@ public partial class WarMultiSelect : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-limit"] = nameof(ReceiveOnLimit),
+                ["war-before-key-action"] = nameof(ReceiveOnBeforeKeyAction),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-close"] = nameof(ReceiveOnClose),
                 ["war-tag-remove"] = nameof(ReceiveOnTagRemove),
@@ -366,6 +389,17 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["beforeCreate"] = BeforeCreate,
             ["commitOnBlur"] = CommitOnBlur,
             ["backspaceEdit"] = BackspaceEdit,
+            ["groupKeyboard"] = GroupKeyboard,
+            ["filterable"] = Filterable,
+            ["pageSize"] = PageSize,
+            ["wrapNavigation"] = WrapNavigation,
+            ["escapeClearsSelection"] = EscapeClearsSelection,
+            ["autoActivate"] = AutoActivate,
+            ["typeAheadDelay"] = TypeAheadDelay,
+            ["tabCommit"] = TabCommit,
+            ["keyBindings"] = KeyBindings,
+            ["keyAnnouncements"] = KeyAnnouncements,
+            ["keyHelp"] = KeyHelp,
             ["createScope"] = CreateScope,
             ["entryError"] = EntryError,
             ["pendingValues"] = PendingValues,
@@ -478,6 +512,12 @@ public partial class WarMultiSelect : IAsyncDisposable
     public async Task ReceiveOnLimit(WarMultiSelectLimitDetail detail)
     {
         await OnLimit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeKeyAction(WarMultiSelectBeforeKeyActionDetail detail)
+    {
+        await OnBeforeKeyAction.InvokeAsync(detail);
     }
 
     [JSInvokable]

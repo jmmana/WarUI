@@ -1032,3 +1032,294 @@ describe('navigation at scale', () => {
     expect(seen).toContain('filter');
   });
 });
+
+function key(
+  el: WarMultiSelect,
+  k: string,
+  init: KeyboardEventInit = {},
+  target?: Element | null,
+): KeyboardEvent {
+  const input = el.shadowRoot?.querySelector('input');
+  const event = new KeyboardEvent('keydown', {
+    key: k,
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...init,
+  });
+  (target ?? el.shadowRoot?.activeElement ?? input)?.dispatchEvent(event);
+  return event;
+}
+
+function activeText(el: WarMultiSelect): string | undefined {
+  const input = el.shadowRoot?.querySelector('input');
+  const id = input?.getAttribute('aria-activedescendant');
+  return id
+    ? el.shadowRoot?.getElementById(id)?.textContent?.trim()
+    : undefined;
+}
+
+async function keyed(
+  setup: (el: WarMultiSelect) => void = () => undefined,
+  options: unknown[] = Array.from({ length: 30 }, (_, i) => `Item ${i + 1}`),
+): Promise<WarMultiSelect> {
+  const el = await make((e) => {
+    e.options = options;
+    setup(e);
+  });
+  el.show();
+  await el.updateComplete;
+  return el;
+}
+
+describe('keyboard contract (A12)', () => {
+  it('F04 pages by pageSize and clamps at the ends', async () => {
+    const el = await keyed((e) => {
+      e.pageSize = 10;
+    });
+    key(el, 'PageDown');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('Item 10');
+    key(el, 'PageDown');
+    key(el, 'PageDown');
+    key(el, 'PageDown');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('Item 30');
+    key(el, 'PageUp');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('Item 20');
+  });
+  it('F07 wraps only with wrapNavigation', async () => {
+    const el = await keyed(undefined, ['A', 'B', 'C']);
+    key(el, 'End');
+    key(el, 'ArrowDown');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('C');
+    el.wrapNavigation = true;
+    key(el, 'ArrowDown');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('A');
+    key(el, 'ArrowUp');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('C');
+  });
+  it('F08 layers Escape: close, clear text, clear selection', async () => {
+    const el = await keyed((e) => {
+      e.escapeClearsSelection = true;
+      e.filterResetOn = ['never'];
+      e.value = ['Item 1'];
+    });
+    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
+    input.value = 'Item 2';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    await el.updateComplete;
+    key(el, 'Escape');
+    await el.updateComplete;
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.value).toBe('Item 2');
+    key(el, 'Escape');
+    await el.updateComplete;
+    expect(input.value).toBe('');
+    expect(el.value).toEqual(['Item 1']);
+    key(el, 'Escape');
+    expect(el.value).toEqual([]);
+  });
+  it('F10/F11 moves into the tags and removes with focus management', async () => {
+    const el = await keyed((e) => {
+      e.value = ['Item 1', 'Item 2', 'Item 3'];
+    });
+    key(el, 'ArrowLeft');
+    const chips = (): Element[] => [
+      ...(el.shadowRoot?.querySelectorAll('[part~=chip]') ?? []),
+    ];
+    expect(el.shadowRoot?.activeElement).toBe(chips()[2]);
+    key(el, 'ArrowLeft');
+    expect(el.shadowRoot?.activeElement).toBe(chips()[1]);
+    key(el, 'Delete');
+    expect(el.value).toEqual(['Item 1', 'Item 3']);
+    await el.updateComplete;
+    await Promise.resolve();
+    expect(el.shadowRoot?.activeElement).toBe(chips()[1]);
+    key(el, 'ArrowRight');
+    expect(el.shadowRoot?.activeElement).toBe(
+      el.shadowRoot?.querySelector('input'),
+    );
+  });
+  it('F10 leaves the caret alone when the input has text', async () => {
+    const el = await keyed((e) => {
+      e.value = ['Item 1'];
+    });
+    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
+    input.value = 'abc';
+    input.setSelectionRange(2, 2);
+    expect(key(el, 'ArrowLeft').defaultPrevented).toBe(false);
+  });
+  it('F22 mirrors Left and Right in RTL', async () => {
+    const el = await keyed((e) => {
+      e.dir = 'rtl';
+      e.value = ['Item 1', 'Item 2'];
+    });
+    expect(key(el, 'ArrowLeft').defaultPrevented).toBe(false);
+    key(el, 'ArrowRight');
+    const chips = [...(el.shadowRoot?.querySelectorAll('[part~=chip]') ?? [])];
+    expect(el.shadowRoot?.activeElement).toBe(chips[1]);
+  });
+  it('F12 Shift+Arrow extends a range with the anchor state', async () => {
+    const el = await keyed();
+    key(el, 'ArrowDown');
+    key(el, 'ArrowDown', { shiftKey: true });
+    key(el, 'ArrowDown', { shiftKey: true });
+    expect(el.value).toEqual(['Item 1', 'Item 2', 'Item 3']);
+  });
+  it('F13 Shift+Space and Mod+Shift+End select a range', async () => {
+    const el = await keyed();
+    key(el, 'ArrowDown');
+    key(el, 'ArrowDown');
+    key(el, 'ArrowDown');
+    key(el, ' ', { shiftKey: true });
+    expect(el.value).toEqual(['Item 3']);
+    key(el, 'End', { ctrlKey: true, shiftKey: true });
+    expect(el.value).toHaveLength(28);
+    expect(el.value).toContain('Item 30');
+  });
+  it('F14 Mod+A selects all then deselects all, only without text', async () => {
+    const el = await keyed(undefined, ['A', 'B', 'C']);
+    key(el, 'a', { ctrlKey: true });
+    expect(el.value).toEqual(['A', 'B', 'C']);
+    key(el, 'a', { ctrlKey: true });
+    expect(el.value).toEqual([]);
+    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
+    input.value = 'x';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect(key(el, 'a', { ctrlKey: true }).defaultPrevented).toBe(false);
+  });
+  it('F15 type-ahead jumps and cycles when not filterable', async () => {
+    const el = await keyed(
+      (e) => {
+        e.filterable = false;
+      },
+      ['Apple', 'Avocado', 'Banana'],
+    );
+    key(el, 'a');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('Apple');
+    el.typeAheadDelay = 1;
+    await new Promise((r) => setTimeout(r, 10));
+    key(el, 'a');
+    await el.updateComplete;
+    expect(activeText(el)).toBe('Avocado');
+  });
+  it('F16 activates the first match unless autoActivate is off', async () => {
+    const el = await keyed(undefined, ['Brazil', 'Bolivia', 'Canada']);
+    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
+    input.value = 'bo';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    await el.updateComplete;
+    expect(activeText(el)).toBe('Bolivia');
+    el.autoActivate = false;
+    input.value = 'br';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    await el.updateComplete;
+    expect(activeText(el)).toBeUndefined();
+  });
+  it('F18 Mod is Ctrl by default and the chord is canonical', async () => {
+    const el = await keyed(undefined, ['A', 'B']);
+    key(el, 'a', { metaKey: true });
+    expect(el.value).toEqual([]);
+    key(el, 'a', { ctrlKey: true });
+    expect(el.value).toEqual(['A', 'B']);
+  });
+  it('F25 announces keyboard actions with overridable templates', async () => {
+    const el = await keyed((e) => {
+      e.keyAnnouncements = { selected: 'Added {label}' };
+    });
+    key(el, 'ArrowDown');
+    key(el, 'Enter');
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('[part=status]')?.textContent,
+    ).toContain('Added Item 1');
+    key(el, 'Enter');
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('[part=status]')?.textContent,
+    ).toContain('Item 1 deselected');
+  });
+  it('F26 a cancelable war-before-key-action blocks the behaviour', async () => {
+    const el = await keyed();
+    const seen: string[] = [];
+    el.addEventListener('war-before-key-action', (e) => {
+      const action = (e as CustomEvent<{ action: string }>).detail.action;
+      seen.push(action);
+      if (action === 'toggle') e.preventDefault();
+    });
+    key(el, 'ArrowDown');
+    key(el, 'Enter');
+    expect(seen).toEqual(['next', 'toggle']);
+    expect(el.value).toEqual([]);
+  });
+  it('F27 keyBindings remap and unbind actions', async () => {
+    const el = await keyed((e) => {
+      e.keyBindings = { next: ['Ctrl+N'], selectAll: ['Mod+Shift+A'] };
+    });
+    key(el, 'ArrowDown');
+    await el.updateComplete;
+    expect(activeText(el)).toBeUndefined();
+    key(el, 'n', { ctrlKey: true });
+    await el.updateComplete;
+    expect(activeText(el)).toBe('Item 1');
+    key(el, 'A', { ctrlKey: true, shiftKey: true });
+    expect(el.value).toHaveLength(30);
+  });
+  it('F28 Shift+? toggles a help list of the active shortcuts', async () => {
+    const el = await keyed((e) => {
+      e.keyHelp = true;
+      e.keyBindings = { undo: null, selectAll: ['Mod+B'] };
+    });
+    key(el, '?', { shiftKey: true });
+    await el.updateComplete;
+    const help = el.shadowRoot?.querySelector('[part=key-help]');
+    expect(help?.textContent).toContain('Ctrl+B');
+    expect(help?.textContent).not.toContain('Undo');
+    key(el, 'Escape');
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('[part=key-help]')).toBeNull();
+  });
+});
+
+describe('group keyboard (A12-F20)', () => {
+  it('headers become stops and Enter toggles the whole group', async () => {
+    const el = await make((e) => {
+      e.valueField = 'value';
+      e.textField = 'label';
+      e.groupBy = 'g';
+      e.groupKeyboard = true;
+      e.options = [
+        { value: 'de', label: 'Germany', g: 'Europe' },
+        { value: 'fr', label: 'France', g: 'Europe' },
+        { value: 'jp', label: 'Japan', g: 'Asia' },
+      ];
+    });
+    el.show();
+    await el.updateComplete;
+    key(el, 'ArrowDown');
+    key(el, 'ArrowUp');
+    await el.updateComplete;
+    const input = el.shadowRoot?.querySelector('input');
+    const header = el.shadowRoot?.getElementById(
+      input?.getAttribute('aria-activedescendant') ?? '',
+    );
+    expect(header?.getAttribute('part')).toBe('group-label');
+    key(el, 'Enter');
+    await el.updateComplete;
+    expect(el.value).toHaveLength(2);
+    expect(header?.getAttribute('aria-checked')).toBe('true');
+    key(el, 'ArrowDown');
+    key(el, 'Enter');
+    await el.updateComplete;
+    expect(el.value).toHaveLength(1);
+    key(el, 'ArrowUp');
+    await el.updateComplete;
+    expect(header?.getAttribute('aria-checked')).toBe('mixed');
+  });
+});

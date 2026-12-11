@@ -31,6 +31,23 @@ import {
   type MultiSelectTimingEntry,
 } from './ms-scroll.js';
 import {
+  multiSelectEdge,
+  multiSelectEscapeStage,
+  multiSelectFocusAfterRemoval,
+  multiSelectIsApple,
+  multiSelectIsRtl,
+  multiSelectKeyMessage,
+  multiSelectPageStep,
+  multiSelectPageTarget,
+  multiSelectResolveKey,
+  multiSelectStep,
+  multiSelectTagMove,
+  multiSelectHelpRows,
+  type MultiSelectKeyBindings,
+  type MultiSelectKeyMessageKey,
+  type MultiSelectTagMove,
+} from './ms-keys.js';
+import {
   MultiSelectRequestLog,
   multiSelectMapResponse,
   multiSelectThrottledAnnouncer,
@@ -148,6 +165,7 @@ export interface MultiSelectOptionContext {
  * @fires {CustomEvent<{value: unknown[], added: unknown[], removed: unknown[], reason: string}>} war-change - The selection changed.
  * @fires {CustomEvent<{text: string}>} war-input - The search text changed.
  * @fires {CustomEvent<{kind: string, limit: number}>} war-limit - A limit blocked a change.
+ * @fires {CustomEvent<{action: string, key: string}>} war-before-key-action - A keyboard action is about to run; cancelable.
  * @fires {CustomEvent<void>} war-open - The list opened.
  * @fires {CustomEvent<void>} war-close - The list closed.
  * @attr {number} max-tag-count - Show at most this many chips; the rest collapse into a "+n more" button.
@@ -304,6 +322,25 @@ export class WarMultiSelect extends WarElement {
     beforeCreate: { attribute: false },
     commitOnBlur: { type: Boolean, attribute: 'commit-on-blur' },
     backspaceEdit: { type: Boolean, attribute: 'backspace-edit' },
+    groupKeyboard: { type: Boolean, attribute: 'group-keyboard' },
+    filterable: {
+      converter: {
+        fromAttribute: (v: string | null) => v !== 'false' && v !== null,
+      },
+    },
+    pageSize: { type: Number, attribute: 'page-size' },
+    wrapNavigation: { type: Boolean, attribute: 'wrap-navigation' },
+    escapeClearsSelection: {
+      type: Boolean,
+      attribute: 'escape-clears-selection',
+    },
+    autoActivate: { type: Boolean, attribute: 'auto-activate' },
+    typeAheadDelay: { type: Number, attribute: 'type-ahead-delay' },
+    tabCommit: { attribute: 'tab-commit' },
+    keyBindings: { attribute: false },
+    keyAnnouncements: { attribute: false },
+    keyHelp: { type: Boolean, attribute: 'key-help' },
+    helpOpen: { state: true },
     createScope: { attribute: 'create-scope' },
     entryError: { state: true },
     filterMatcher: { attribute: false },
@@ -352,6 +389,32 @@ export class WarMultiSelect extends WarElement {
       }
       :host([hidden]) {
         display: none;
+      }
+      [part='key-help'] {
+        inline-size: 100%;
+        padding: var(--war-space-sm);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='key-help'] dl {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: var(--war-space-xs);
+        margin: 0;
+      }
+      [part='key-help'] dd {
+        margin: 0;
+        font-family: monospace;
+      }
+      [part='group-label'][data-active] {
+        outline: 2px solid var(--war-color-focus-ring);
+        outline-offset: -2px;
+      }
+      [part~='chip']:focus-visible {
+        outline: 2px solid var(--war-color-focus-ring);
+        outline-offset: 1px;
       }
       [part='base'] {
         display: flex;
@@ -836,6 +899,30 @@ export class WarMultiSelect extends WarElement {
   declare commitOnBlur: boolean;
   /** Backspace on empty input moves the last chip back to text instead of removing it. */
   declare backspaceEdit: boolean;
+  /** Group headers become keyboard stops; Enter or Space toggles the whole group (A12-F20). */
+  declare groupKeyboard: boolean;
+  /** When false the input is read-only and typing jumps between options (A12-F15). */
+  declare filterable: boolean;
+  /** Options a PageUp or PageDown press moves; 0 uses the visible rows (A12-F04). */
+  declare pageSize: number;
+  /** Down on the last option goes to the first, Up on the first to the last (A12-F07). */
+  declare wrapNavigation: boolean;
+  /** A third Escape, after closing and clearing the text, clears the selection (A12-F08). */
+  declare escapeClearsSelection: boolean;
+  /** Typing in the filter moves the active option to the first match (A12-F16). */
+  declare autoActivate: boolean;
+  /** Milliseconds of silence after which the type-ahead buffer resets (A12-F15). */
+  declare typeAheadDelay: number;
+  /** Tab with an active option: none, select it, or create from the typed text (A12-F19). */
+  declare tabCommit: 'none' | 'select' | 'create';
+  /** Action name to key chords overriding the defaults, such as `Mod+Shift+A` (A12-F27). */
+  declare keyBindings: MultiSelectKeyBindings | undefined;
+  /** Templates for the live-region messages of keyboard actions (A12-F25). */
+  declare keyAnnouncements:
+    Partial<Record<MultiSelectKeyMessageKey, string>> | undefined;
+  /** Shift+? opens a list of the active shortcuts (A12-F28). */
+  declare keyHelp: boolean;
+  declare private helpOpen: boolean;
   /** selection (default), options (append for this session) or emit (host persists). */
   declare createScope: 'selection' | 'options' | 'emit';
   declare entryError: string;
@@ -946,6 +1033,8 @@ export class WarMultiSelect extends WarElement {
   declare onTiming: ((entry: MultiSelectTimingEntry) => void) | undefined;
   private savedScroll: { top: number; index: number } | undefined;
   private rangeAnchor = -1;
+  private rangeState = true;
+  private activeGroup: string | undefined;
   private readonly typeBuffer = new MultiSelectTypeBuffer();
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
@@ -1116,6 +1205,18 @@ export class WarMultiSelect extends WarElement {
     this.beforeCreate = undefined;
     this.commitOnBlur = false;
     this.backspaceEdit = false;
+    this.groupKeyboard = false;
+    this.filterable = true;
+    this.pageSize = 0;
+    this.wrapNavigation = false;
+    this.escapeClearsSelection = false;
+    this.autoActivate = true;
+    this.typeAheadDelay = 700;
+    this.tabCommit = 'none';
+    this.keyBindings = undefined;
+    this.keyAnnouncements = undefined;
+    this.keyHelp = false;
+    this.helpOpen = false;
     this.createScope = 'selection';
     this.entryError = '';
     this.filterMatcher = undefined;
@@ -2128,6 +2229,7 @@ export class WarMultiSelect extends WarElement {
     if (open && this.fetchOn === 'open') this.source?.input(this.query);
     if (!open) {
       this.tracker.setActiveIndex(-1);
+      this.activeGroup = undefined;
       if (this.filterResetOn.includes('close')) this.query = '';
     }
     this.emit(open ? 'open' : 'close', undefined);
@@ -2303,20 +2405,235 @@ export class WarMultiSelect extends WarElement {
     this.requestUpdate();
   }
 
-  private move(direction: 1 | -1): void {
-    const count = this.results.length;
-    if (count === 0) return;
-    let next = this.tracker.index + direction;
-    for (let i = 0; i < count; i++) {
-      if (next < 0) next = count - 1;
-      if (next >= count) next = 0;
-      if (!this.results[next]?.disabled) break;
-      next += direction;
+  private kbGroupOptions(key: string): OptionItem<unknown>[] {
+    const out: OptionItem<unknown>[] = [];
+    let inside = false;
+    for (const row of this.groupRows ?? []) {
+      if (row.type === 'header') inside = row.key === key;
+      else if (row.type === 'option' && inside) out.push(row.option);
     }
-    this.tracker.setActiveIndex(next);
+    return out;
+  }
+
+  private kbGroupKeys(): string[] {
+    return (this.groupRows ?? []).flatMap((r) =>
+      r.type === 'header' ? [r.key] : [],
+    );
+  }
+
+  /** Moves between group headers and their options; true when it handled the key (A12-F20). */
+  private moveAcrossGroups(direction: 1 | -1): boolean {
+    if (!this.groupKeyboard || !this.groupRows) return false;
+    const keys = this.kbGroupKeys();
+    const enabledAt = (opts: OptionItem<unknown>[], end: 'first' | 'last') => {
+      const list = opts.filter((o) => !o.disabled);
+      const o = end === 'first' ? list[0] : list.at(-1);
+      return o ? this.results.indexOf(o) : -1;
+    };
+    if (this.activeGroup !== undefined) {
+      const at = keys.indexOf(this.activeGroup);
+      if (direction === 1) {
+        const to = enabledAt(this.kbGroupOptions(this.activeGroup), 'first');
+        this.activeGroup = undefined;
+        if (to >= 0) this.activate(to);
+        else if (keys[at + 1] !== undefined) this.activeGroup = keys[at + 1];
+      } else if (at > 0) {
+        const to = enabledAt(this.kbGroupOptions(keys[at - 1] ?? ''), 'last');
+        this.activeGroup = undefined;
+        if (to >= 0) this.activate(to);
+        else this.activeGroup = keys[at - 1];
+      }
+      this.requestUpdate();
+      return true;
+    }
+    const current = this.results[this.tracker.index];
+    if (direction === -1 && current) {
+      const key = keys.find((k) => this.kbGroupOptions(k).includes(current));
+      const firstEnabled =
+        key === undefined ? -1 : enabledAt(this.kbGroupOptions(key), 'first');
+      if (key !== undefined && firstEnabled === this.tracker.index) {
+        this.activeGroup = key;
+        this.tracker.setActiveIndex(-1);
+        this.requestUpdate();
+        return true;
+      }
+    }
+    if (direction === 1 && current) {
+      const key = keys.find((k) => this.kbGroupOptions(k).includes(current));
+      const opts = key === undefined ? [] : this.kbGroupOptions(key);
+      const nextKey =
+        key === undefined ? undefined : keys[keys.indexOf(key) + 1];
+      if (
+        nextKey !== undefined &&
+        enabledAt(opts, 'last') === this.tracker.index
+      ) {
+        this.activeGroup = nextKey;
+        this.tracker.setActiveIndex(-1);
+        this.requestUpdate();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Toggles every enabled option of the group; mixed counts as not all selected (A12-F20). */
+  toggleGroupSelection(key: string): boolean {
+    const opts = this.kbGroupOptions(key).filter((o) => !o.disabled);
+    if (opts.length === 0) return false;
+    const all = opts.every((o) =>
+      this.model.has(this.optionModel.committedOf(o)),
+    );
+    for (const o of opts) {
+      const v = this.optionModel.committedOf(o);
+      this.labelCache.set(v, o.label);
+      if (all) this.model.deselect(v, 'deselect');
+      else this.model.select(v, 'select');
+    }
+    this.requestUpdate();
+    return true;
+  }
+
+  private kbGroupChecked(key: string): 'true' | 'false' | 'mixed' {
+    const opts = this.kbGroupOptions(key).filter((o) => !o.disabled);
+    const n = opts.filter((o) =>
+      this.model.has(this.optionModel.committedOf(o)),
+    ).length;
+    return n === 0 ? 'false' : n === opts.length ? 'true' : 'mixed';
+  }
+
+  private move(direction: 1 | -1): void {
+    if (this.moveAcrossGroups(direction)) return;
+    const next = multiSelectStep(
+      this.tracker.index,
+      this.results.length,
+      direction,
+      (i) => !!this.results[i]?.disabled,
+      this.wrapNavigation,
+    );
+    if (next < 0) return;
+    this.activate(next);
+  }
+
+  private activate(index: number): void {
+    this.tracker.setActiveIndex(index);
     this.revealActive();
     this.requestUpdate();
   }
+
+  private disabledAt = (i: number): boolean => !!this.results[i]?.disabled;
+
+  private get apple(): boolean {
+    return multiSelectIsApple(
+      typeof navigator === 'undefined' ? '' : navigator.platform,
+    );
+  }
+
+  /** Live-region text of a keyboard action (A12-F25). */
+  private keySay(
+    key: MultiSelectKeyMessageKey,
+    params: Record<string, string | number> = {},
+  ): void {
+    this.bulkMessage = multiSelectKeyMessage(
+      key,
+      params,
+      this.keyAnnouncements,
+      this.locale || 'en',
+    );
+    this.requestUpdate();
+  }
+
+  private chipElements(): HTMLElement[] {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>('[part~=chip]')];
+  }
+
+  private focusTag(move: MultiSelectTagMove): void {
+    if (move.to === 'input') this.input?.focus();
+    else if (move.to === 'tag') this.chipElements()[move.index]?.focus();
+  }
+
+  private isRtl(): boolean {
+    return this.dir === 'rtl' || multiSelectIsRtl(this);
+  }
+
+  /** Shift+Arrow: moves and sets each option reached to the anchor's state (A12-F12). */
+  private extendRange(direction: 1 | -1): void {
+    const target = multiSelectStep(
+      this.tracker.index,
+      this.results.length,
+      direction,
+      this.disabledAt,
+      false,
+    );
+    if (target < 0) return;
+    if (this.rangeAnchor < 0) {
+      this.rangeAnchor = Math.max(0, this.tracker.index);
+      const first = this.results[this.rangeAnchor];
+      this.rangeState = first
+        ? !this.model.has(this.optionModel.committedOf(first))
+        : true;
+    }
+    this.applyRange(this.rangeAnchor, target, this.rangeState);
+    this.activate(target);
+    this.keySay('range', { n: this.model.size });
+  }
+
+  private applyRange(from: number, to: number, state: boolean): void {
+    for (const i of multiSelectRange(from, to, this.results.length)) {
+      const o = this.results[i];
+      if (!o || o.disabled) continue;
+      const v = this.optionModel.committedOf(o);
+      this.labelCache.set(v, o.label);
+      if (state) this.model.select(v, 'select');
+      else this.model.deselect(v, 'deselect');
+    }
+  }
+
+  private keyAction(event: KeyboardEvent) {
+    return multiSelectResolveKey(event, this.keyBindings, this.apple);
+  }
+
+  private readonly onChipKeydown = (
+    event: KeyboardEvent,
+    value: unknown,
+    index: number,
+  ): void => {
+    if (this.locked || event.isComposing) return;
+    const count = this.model.size;
+    if (event.key === 'F2') {
+      this.editCreated(value);
+      return;
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (
+        !this.emit(
+          'before-key-action',
+          { action: 'tagsFocus', key: event.key },
+          { cancelable: true },
+        )
+      )
+        return;
+      event.preventDefault();
+      this.focusTag(multiSelectTagMove(event.key, index, count, this.isRtl()));
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      if (this.model.isLocked(value)) return;
+      if (
+        !this.emit(
+          'before-key-action',
+          { action: 'removeTag', key: event.key },
+          { cancelable: true },
+        )
+      )
+        return;
+      this.removeChip(value, index);
+      this.keySay('removed', { label: this.labelOf(value) });
+      const move = multiSelectFocusAfterRemoval(index, this.model.size);
+      void this.updateComplete.then(() => this.focusTag(move));
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.input?.focus();
+    }
+  };
 
   private readonly onInput = (event: Event): void => {
     const typed = (event.target as HTMLInputElement).value;
@@ -2333,61 +2650,80 @@ export class WarMultiSelect extends WarElement {
     this.results = this.computeResults();
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(-1);
+    this.activeGroup = undefined;
+    if (this.autoActivate && this.query !== '') {
+      const first = multiSelectEdge(
+        this.results.length,
+        'first',
+        this.disabledAt,
+      );
+      if (first >= 0) this.tracker.setActiveIndex(first);
+    }
     this.emit('input', { text: this.query });
   };
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
-    if (this.locked || event.isComposing) return;
-    switch (event.key) {
-      case 'ArrowDown':
+    if (this.locked || event.isComposing || event.keyCode === 229) return;
+    const input = event.target as HTMLInputElement;
+    const action = this.keyAction(event);
+    if (
+      action &&
+      !this.emit(
+        'before-key-action',
+        { action, key: event.key },
+        { cancelable: true },
+      )
+    )
+      return;
+    switch (action) {
+      case 'open':
         event.preventDefault();
-        if (!this.open) this.setOpen(true);
-        this.move(1);
-        break;
-      case 'ArrowUp':
-        event.preventDefault();
-        if (!this.open) this.setOpen(true);
-        this.move(-1);
-        break;
-      case 'Home':
-      case 'End':
-        if (this.open && this.tracker.index >= 0) {
+        this.setOpen(true);
+        return;
+      case 'close':
+        if (this.open) {
           event.preventDefault();
-          this.tracker.setActiveIndex(
-            event.key === 'Home' ? 0 : this.results.length - 1,
+          this.setOpen(false);
+        }
+        return;
+      case 'next':
+      case 'prev':
+        event.preventDefault();
+        if (!this.open) this.setOpen(true);
+        this.rangeAnchor = -1;
+        this.move(action === 'next' ? 1 : -1);
+        return;
+      case 'first':
+      case 'last':
+        if (this.open && (this.tracker.index >= 0 || this.query === '')) {
+          event.preventDefault();
+          const to = multiSelectEdge(
+            this.results.length,
+            action,
+            this.disabledAt,
           );
-          this.revealActive();
-          this.requestUpdate();
+          if (to >= 0) this.activate(to);
         }
-        break;
-      case 'a':
-      case 'A':
-        if (
-          (event.ctrlKey || event.metaKey) &&
-          this.query === '' &&
-          this.selectAll
-        ) {
-          event.preventDefault();
-          this.bulk().selectAll('visible');
-          this.requestUpdate();
-        }
-        break;
-      case 'z':
-      case 'Z':
-        if ((event.ctrlKey || event.metaKey) && this.query === '') {
-          event.preventDefault();
-          if (event.shiftKey) this.redo();
-          else this.undo();
-        }
-        break;
-      case ',':
-        if (this.allowCreate && this.query.trim() !== '') {
-          event.preventDefault();
-          this.create(this.query);
-        }
-        break;
-      case 'Enter':
-      case ' ': {
+        return;
+      case 'pageUp':
+      case 'pageDown': {
+        if (!this.open) return;
+        event.preventDefault();
+        const step = multiSelectPageStep(
+          this.pageSize,
+          Math.floor(this.listHeight / Math.max(1, this.itemHeight)),
+        );
+        const to = multiSelectPageTarget(
+          this.tracker.index,
+          this.results.length,
+          step,
+          action === 'pageDown' ? 1 : -1,
+          this.disabledAt,
+        );
+        if (to >= 0) this.activate(to);
+        return;
+      }
+      case 'toggle': {
         if (
           event.key === 'Enter' &&
           this.allowCreate &&
@@ -2396,24 +2732,147 @@ export class WarMultiSelect extends WarElement {
         ) {
           event.preventDefault();
           this.create(this.query);
-          break;
+          return;
         }
-        const active = this.tracker.active;
         if (
           this.open &&
-          active &&
-          (event.key === 'Enter' || this.query === '')
+          this.activeGroup !== undefined &&
+          (event.key !== ' ' || this.query === '')
         ) {
           event.preventDefault();
-          this.toggle(active);
+          if (this.toggleGroupSelection(this.activeGroup))
+            this.keySay('range', { n: this.model.size });
+          return;
         }
-        break;
+        const active = this.tracker.active;
+        if (this.open && active && (event.key !== ' ' || this.query === '')) {
+          event.preventDefault();
+          const had = this.model.has(this.optionModel.committedOf(active));
+          this.toggle(active);
+          const has = this.model.has(this.optionModel.committedOf(active));
+          if (had === has && !had && this.maxSelected !== undefined)
+            this.keySay('limit', { n: this.maxSelected });
+          else
+            this.keySay(has ? 'selected' : 'deselected', {
+              label: active.label,
+            });
+        }
+        return;
       }
-      case 'Backspace':
+      case 'escape': {
+        const stage = multiSelectEscapeStage({
+          open: this.open,
+          query: this.query,
+          selected: this.model.size,
+          clearsSelection: this.escapeClearsSelection,
+        });
+        if (this.helpOpen) {
+          event.preventDefault();
+          this.helpOpen = false;
+          return;
+        }
+        if (stage === 'none') return;
+        event.preventDefault();
+        if (stage === 'close') this.setOpen(false);
+        else if (stage === 'clear-filter') this.setFilter('');
+        else {
+          this.clear();
+          this.keySay('allCleared');
+        }
+        return;
+      }
+      case 'selectAll':
+        if (this.query === '' && (this.open || this.selectAll)) {
+          event.preventDefault();
+          const everyOn = this.results
+            .filter((o) => !o.disabled)
+            .every((o) => this.model.has(this.optionModel.committedOf(o)));
+          if (everyOn && this.results.length > 0) {
+            this.bulk().clearAll('visible');
+            this.keySay('allCleared');
+          } else {
+            this.bulk().selectAll('visible');
+            this.keySay('allSelected', { n: this.model.size });
+          }
+          this.requestUpdate();
+        }
+        return;
+      case 'undo':
+      case 'redo':
+        if (this.query === '') {
+          event.preventDefault();
+          if (action === 'redo') this.redo();
+          else this.undo();
+        }
+        return;
+      case 'rangeNext':
+      case 'rangePrev':
+        event.preventDefault();
+        if (!this.open) this.setOpen(true);
+        this.extendRange(action === 'rangeNext' ? 1 : -1);
+        return;
+      case 'rangeSelect':
+        if (this.open && this.query === '' && this.tracker.index >= 0) {
+          event.preventDefault();
+          if (this.rangeAnchor < 0) this.rangeAnchor = this.tracker.index;
+          this.applyRange(this.rangeAnchor, this.tracker.index, true);
+          this.keySay('range', { n: this.model.size });
+        }
+        return;
+      case 'rangeToFirst':
+      case 'rangeToLast':
+        if (this.open && this.query === '') {
+          event.preventDefault();
+          if (this.rangeAnchor < 0)
+            this.rangeAnchor = Math.max(0, this.tracker.index);
+          const to = multiSelectEdge(
+            this.results.length,
+            action === 'rangeToFirst' ? 'first' : 'last',
+            this.disabledAt,
+          );
+          if (to < 0) return;
+          this.applyRange(this.rangeAnchor, to, true);
+          this.activate(to);
+          this.keySay('range', { n: this.model.size });
+        }
+        return;
+      case 'tagsFocus':
         if (
-          (event.target as HTMLInputElement).value === '' &&
+          (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+          input.selectionStart === 0 &&
+          input.selectionEnd === 0 &&
           this.model.size > 0
         ) {
+          const move = multiSelectTagMove(
+            event.key,
+            -1,
+            this.model.size,
+            this.isRtl(),
+          );
+          if (move.to !== 'stay') {
+            event.preventDefault();
+            this.focusTag(move);
+          }
+        }
+        return;
+      case 'help':
+        if (this.keyHelp && this.query === '') {
+          event.preventDefault();
+          this.helpOpen = !this.helpOpen;
+        }
+        return;
+      default:
+        break;
+    }
+    switch (event.key) {
+      case ',':
+        if (this.allowCreate && this.query.trim() !== '') {
+          event.preventDefault();
+          this.create(this.query);
+        }
+        break;
+      case 'Backspace':
+        if (input.value === '' && this.model.size > 0) {
           const last = this.model.values[this.model.size - 1];
           if (this.model.deselect(last, 'backspace') && this.backspaceEdit) {
             event.preventDefault();
@@ -2421,15 +2880,33 @@ export class WarMultiSelect extends WarElement {
           }
         }
         break;
-      case 'Escape':
-        if (this.open) {
-          event.preventDefault();
-          this.setOpen(false);
-        }
-        break;
-      case 'Tab':
+      case 'Tab': {
+        const active = this.tracker.active;
+        if (this.open && this.tabCommit === 'select' && active) {
+          if (!this.model.has(this.optionModel.committedOf(active)))
+            this.toggle(active);
+        } else if (
+          this.tabCommit === 'create' &&
+          this.allowCreate &&
+          this.query.trim() !== ''
+        )
+          this.create(this.query);
         this.setOpen(false);
         break;
+      }
+      default:
+        if (
+          !this.filterable &&
+          event.key.length === 1 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey &&
+          event.key !== ' '
+        ) {
+          this.typeBuffer.ms = this.typeAheadDelay;
+          if (!this.open) this.setOpen(true);
+          this.typeAhead(event.key);
+        }
     }
   };
 
@@ -2727,8 +3204,12 @@ export class WarMultiSelect extends WarElement {
         >
           <div
             part="group-label"
-            role="presentation"
+            role=${this.groupKeyboard ? 'option' : 'presentation'}
             id="${this.uid}-group-${index}"
+            aria-checked=${ifDefined(
+              this.groupKeyboard ? this.kbGroupChecked(header.key) : undefined,
+            )}
+            ?data-active=${this.activeGroup === header.key}
           >
             ${
               this.collapsibleGroups
@@ -2784,6 +3265,22 @@ export class WarMultiSelect extends WarElement {
     this.setFilter(this.labelOf(value));
     this.input?.focus();
     return true;
+  }
+
+  private renderKeyHelp() {
+    return html`<div
+      part="key-help"
+      role="dialog"
+      aria-label="Keyboard shortcuts"
+    >
+      <dl>
+        ${multiSelectHelpRows(this.keyBindings, this.apple).map(
+          (row) =>
+            html`<dt>${row.label}</dt>
+              <dd>${row.keys.join(' / ')}</dd>`,
+        )}
+      </dl>
+    </div>`;
   }
 
   private renderFailed() {
@@ -2871,9 +3368,8 @@ export class WarMultiSelect extends WarElement {
         draggable=${ifDefined(drag ? 'true' : undefined)}
         @click=${() => this.emit('tag-click', { value, index })}
         @dblclick=${() => this.editCreated(value)}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === 'F2') this.editCreated(value);
-        }}
+        tabindex="-1"
+        @keydown=${(e: KeyboardEvent) => this.onChipKeydown(e, value, index)}
         @dragstart=${(e: DragEvent) => {
           this.dragFrom = index;
           (e.currentTarget as HTMLElement).setAttribute('data-dragging', '');
@@ -2999,13 +3495,13 @@ export class WarMultiSelect extends WarElement {
           aria-haspopup="listbox"
           aria-expanded=${String(this.open)}
           aria-controls=${listId}
-          aria-activedescendant=${ifDefined(this.open && active ? `${this.uid}-opt-${active.id}` : undefined)}
+          aria-activedescendant=${ifDefined(this.open ? (this.activeGroup !== undefined ? `${this.uid}-group-${this.kbGroupKeys().indexOf(this.activeGroup)}` : active ? `${this.uid}-opt-${active.id}` : undefined) : undefined)}
           aria-label=${ifDefined(this.label || undefined)}
           aria-required=${ifDefined(this.required ? 'true' : undefined)}
           .value=${this.query}
           placeholder=${values.length === 0 ? this.placeholder : ''}
           ?disabled=${this.disabled}
-          ?readonly=${this.readonly}
+          ?readonly=${this.readonly || !this.filterable}
           @input=${this.onInput}
           @paste=${this.onPaste}
           @keydown=${this.onKeydown}
@@ -3111,6 +3607,7 @@ export class WarMultiSelect extends WarElement {
               </div>`
             : nothing
         }
+        ${this.helpOpen ? this.renderKeyHelp() : nothing}
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
         >

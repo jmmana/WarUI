@@ -39,7 +39,7 @@ export class MultiSelectTypeBuffer {
   private text = '';
   private last = Number.NEGATIVE_INFINITY;
   constructor(
-    private readonly ms = 700,
+    public ms = 700,
     private readonly now: () => number = () => Date.now(),
   ) {}
   push(char: string): string {

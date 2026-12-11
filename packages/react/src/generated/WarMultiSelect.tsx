@@ -84,6 +84,18 @@ type NativeElement = HTMLElement & {
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  groupKeyboard?: boolean;
+  filterable?: boolean;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  escapeClearsSelection?: boolean;
+  autoActivate?: boolean;
+  typeAheadDelay?: number;
+  tabCommit?: 'none' | 'select' | 'create';
+  keyBindings?: MultiSelectKeyBindings | undefined;
+  keyAnnouncements?:
+    Partial<Record<MultiSelectKeyMessageKey, string>> | undefined;
+  keyHelp?: boolean;
   createScope?: 'selection' | 'options' | 'emit';
   entryError?: string;
   pendingValues?: ReadonlySet<unknown>;
@@ -241,6 +253,17 @@ export interface WarMultiSelectProps extends Omit<
   | 'beforeCreate'
   | 'commitOnBlur'
   | 'backspaceEdit'
+  | 'groupKeyboard'
+  | 'filterable'
+  | 'pageSize'
+  | 'wrapNavigation'
+  | 'escapeClearsSelection'
+  | 'autoActivate'
+  | 'typeAheadDelay'
+  | 'tabCommit'
+  | 'keyBindings'
+  | 'keyAnnouncements'
+  | 'keyHelp'
   | 'createScope'
   | 'entryError'
   | 'pendingValues'
@@ -320,6 +343,7 @@ export interface WarMultiSelectProps extends Omit<
   | 'onChange'
   | 'onInput'
   | 'onLimit'
+  | 'onBeforeKeyAction'
   | 'onOpen'
   | 'onClose'
   | 'onTagRemove'
@@ -401,6 +425,18 @@ export interface WarMultiSelectProps extends Omit<
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  groupKeyboard?: boolean;
+  filterable?: boolean;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  escapeClearsSelection?: boolean;
+  autoActivate?: boolean;
+  typeAheadDelay?: number;
+  tabCommit?: 'none' | 'select' | 'create';
+  keyBindings?: MultiSelectKeyBindings | undefined;
+  keyAnnouncements?:
+    Partial<Record<MultiSelectKeyMessageKey, string>> | undefined;
+  keyHelp?: boolean;
   createScope?: 'selection' | 'options' | 'emit';
   entryError?: string;
   pendingValues?: ReadonlySet<unknown>;
@@ -496,6 +532,9 @@ export interface WarMultiSelectProps extends Omit<
   ) => void;
   onInput?: (event: CustomEvent<{ text: string }>) => void;
   onLimit?: (event: CustomEvent<{ kind: string; limit: number }>) => void;
+  onBeforeKeyAction?: (
+    event: CustomEvent<{ action: string; key: string }>,
+  ) => void;
   onOpen?: (event: CustomEvent<void>) => void;
   onClose?: (event: CustomEvent<void>) => void;
   onTagRemove?: (event: CustomEvent<{ value: unknown; index: number }>) => void;
@@ -579,6 +618,17 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       beforeCreate,
       commitOnBlur,
       backspaceEdit,
+      groupKeyboard,
+      filterable,
+      pageSize,
+      wrapNavigation,
+      escapeClearsSelection,
+      autoActivate,
+      typeAheadDelay,
+      tabCommit,
+      keyBindings,
+      keyAnnouncements,
+      keyHelp,
       createScope,
       entryError,
       pendingValues,
@@ -658,6 +708,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       onChange,
       onInput,
       onLimit,
+      onBeforeKeyAction,
       onOpen,
       onClose,
       onTagRemove,
@@ -750,6 +801,19 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (beforeCreate !== undefined) node.beforeCreate = beforeCreate;
       if (commitOnBlur !== undefined) node.commitOnBlur = commitOnBlur;
       if (backspaceEdit !== undefined) node.backspaceEdit = backspaceEdit;
+      if (groupKeyboard !== undefined) node.groupKeyboard = groupKeyboard;
+      if (filterable !== undefined) node.filterable = filterable;
+      if (pageSize !== undefined) node.pageSize = pageSize;
+      if (wrapNavigation !== undefined) node.wrapNavigation = wrapNavigation;
+      if (escapeClearsSelection !== undefined)
+        node.escapeClearsSelection = escapeClearsSelection;
+      if (autoActivate !== undefined) node.autoActivate = autoActivate;
+      if (typeAheadDelay !== undefined) node.typeAheadDelay = typeAheadDelay;
+      if (tabCommit !== undefined) node.tabCommit = tabCommit;
+      if (keyBindings !== undefined) node.keyBindings = keyBindings;
+      if (keyAnnouncements !== undefined)
+        node.keyAnnouncements = keyAnnouncements;
+      if (keyHelp !== undefined) node.keyHelp = keyHelp;
       if (createScope !== undefined) node.createScope = createScope;
       if (entryError !== undefined) node.entryError = entryError;
       if (pendingValues !== undefined) node.pendingValues = pendingValues;
@@ -863,6 +927,12 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         onLimit?.(event as CustomEvent<{ kind: string; limit: number }>);
       };
       node.addEventListener('war-limit', handleonLimit);
+      const handleonBeforeKeyAction = (event: Event) => {
+        onBeforeKeyAction?.(
+          event as CustomEvent<{ action: string; key: string }>,
+        );
+      };
+      node.addEventListener('war-before-key-action', handleonBeforeKeyAction);
       const handleonOpen = (event: Event) => {
         onOpen?.(event as CustomEvent<void>);
       };
@@ -893,6 +963,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-input', handleonInput);
         node.removeEventListener('war-limit', handleonLimit);
+        node.removeEventListener(
+          'war-before-key-action',
+          handleonBeforeKeyAction,
+        );
         node.removeEventListener('war-open', handleonOpen);
         node.removeEventListener('war-close', handleonClose);
         node.removeEventListener('war-tag-remove', handleonTagRemove);

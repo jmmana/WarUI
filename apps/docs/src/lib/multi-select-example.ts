@@ -1,5 +1,5 @@
 import type { WarMultiSelect } from '@warlockcode/warui';
-import { defineListboxExample } from './listbox-example.js';
+import { defineListboxExample, innerInput } from './listbox-example.js';
 
 export { countries } from './listbox-example.js';
 
@@ -8,3 +8,69 @@ export const warMultiSelectExample = defineListboxExample<WarMultiSelect>({
   tag: 'war-multi-select',
   react: 'WarMultiSelect',
 });
+
+/** Sends a keydown to the inner input and resolves with the visible keyboard state once rendered. */
+export async function pressKey(
+  field: WarMultiSelect,
+  key: string,
+  init: KeyboardEventInit = {},
+  target?: Element | null,
+): Promise<ReturnType<typeof keyState>> {
+  const input = innerInput(field);
+  const node = target ?? field.shadowRoot?.activeElement ?? input;
+  if (!target && !field.shadowRoot?.activeElement) input?.focus();
+  node?.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      ...init,
+    }),
+  );
+  await field.updateComplete;
+  return keyState(field);
+}
+
+/** Open state, active option, selection size and live-region text of a field. */
+export function keyState(field: WarMultiSelect) {
+  const root = field.shadowRoot;
+  const input = root?.querySelector('[part=input]');
+  const id = input?.getAttribute('aria-activedescendant');
+  return {
+    open: input?.getAttribute('aria-expanded') === 'true',
+    active: id ? (root?.getElementById(id)?.textContent?.trim() ?? null) : null,
+    selected: field.value,
+    focus: root?.activeElement?.getAttribute('part')?.split(' ')[0] ?? null,
+    focusLabel: root?.activeElement?.getAttribute('part')?.includes('chip')
+      ? (root.activeElement.textContent?.replace(/\s+/g, ' ').trim() ?? null)
+      : null,
+    help: root?.querySelectorAll('[part=key-help] dt').length ?? 0,
+    said: root?.querySelector('[part=status]')?.textContent?.trim() ?? '',
+  };
+}
+
+/** Modifier init for the platform's Mod key: Cmd on Apple, Ctrl elsewhere. */
+export function modInit(extra: KeyboardEventInit = {}): KeyboardEventInit {
+  const apple = /mac|iphone|ipad/i.test(
+    typeof navigator === 'undefined' ? '' : navigator.platform,
+  );
+  return apple ? { metaKey: true, ...extra } : { ctrlKey: true, ...extra };
+}
+
+/** Types text into the inner input the way a user does, firing input events. */
+export async function typeText(
+  field: WarMultiSelect,
+  text: string,
+): Promise<ReturnType<typeof keyState>> {
+  const input = innerInput(field);
+  if (input) {
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(
+      new InputEvent('input', { bubbles: true, composed: true }),
+    );
+  }
+  await field.updateComplete;
+  return keyState(field);
+}

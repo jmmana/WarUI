@@ -87,6 +87,18 @@ type NativeElement = HTMLElement & {
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  groupKeyboard?: boolean;
+  filterable?: boolean;
+  pageSize?: number;
+  wrapNavigation?: boolean;
+  escapeClearsSelection?: boolean;
+  autoActivate?: boolean;
+  typeAheadDelay?: number;
+  tabCommit?: 'none' | 'select' | 'create';
+  keyBindings?: MultiSelectKeyBindings | undefined;
+  keyAnnouncements?:
+    Partial<Record<MultiSelectKeyMessageKey, string>> | undefined;
+  keyHelp?: boolean;
   createScope?: 'selection' | 'options' | 'emit';
   entryError?: string;
   pendingValues?: ReadonlySet<unknown>;
@@ -189,6 +201,7 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-input)="handleonInput($event)"
       (war-limit)="handleonLimit($event)"
+      (war-before-key-action)="handleonBeforeKeyAction($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
       (war-tag-remove)="handleonTagRemove($event)"
@@ -286,6 +299,19 @@ export class WarMultiSelect implements ControlValueAccessor {
   >();
   readonly commitOnBlur = input<boolean>();
   readonly backspaceEdit = input<boolean>();
+  readonly groupKeyboard = input<boolean>();
+  readonly filterable = input<boolean>();
+  readonly pageSize = input<number>();
+  readonly wrapNavigation = input<boolean>();
+  readonly escapeClearsSelection = input<boolean>();
+  readonly autoActivate = input<boolean>();
+  readonly typeAheadDelay = input<number>();
+  readonly tabCommit = input<'none' | 'select' | 'create'>();
+  readonly keyBindings = input<MultiSelectKeyBindings | undefined>();
+  readonly keyAnnouncements = input<
+    Partial<Record<MultiSelectKeyMessageKey, string>> | undefined
+  >();
+  readonly keyHelp = input<boolean>();
   readonly createScope = input<'selection' | 'options' | 'emit'>();
   readonly entryError = input<string>();
   readonly pendingValues = input<ReadonlySet<unknown>>();
@@ -411,6 +437,8 @@ export class WarMultiSelect implements ControlValueAccessor {
   >();
   readonly input = output<CustomEvent<{ text: string }>>();
   readonly limit = output<CustomEvent<{ kind: string; limit: number }>>();
+  readonly beforeKeyAction =
+    output<CustomEvent<{ action: string; key: string }>>();
   readonly open = output<CustomEvent<void>>();
   readonly close = output<CustomEvent<void>>();
   readonly tagRemove = output<CustomEvent<{ value: unknown; index: number }>>();
@@ -576,6 +604,30 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (commitOnBlur !== undefined) control.commitOnBlur = commitOnBlur;
       const backspaceEdit = this.backspaceEdit();
       if (backspaceEdit !== undefined) control.backspaceEdit = backspaceEdit;
+      const groupKeyboard = this.groupKeyboard();
+      if (groupKeyboard !== undefined) control.groupKeyboard = groupKeyboard;
+      const filterable = this.filterable();
+      if (filterable !== undefined) control.filterable = filterable;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const wrapNavigation = this.wrapNavigation();
+      if (wrapNavigation !== undefined) control.wrapNavigation = wrapNavigation;
+      const escapeClearsSelection = this.escapeClearsSelection();
+      if (escapeClearsSelection !== undefined)
+        control.escapeClearsSelection = escapeClearsSelection;
+      const autoActivate = this.autoActivate();
+      if (autoActivate !== undefined) control.autoActivate = autoActivate;
+      const typeAheadDelay = this.typeAheadDelay();
+      if (typeAheadDelay !== undefined) control.typeAheadDelay = typeAheadDelay;
+      const tabCommit = this.tabCommit();
+      if (tabCommit !== undefined) control.tabCommit = tabCommit;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const keyAnnouncements = this.keyAnnouncements();
+      if (keyAnnouncements !== undefined)
+        control.keyAnnouncements = keyAnnouncements;
+      const keyHelp = this.keyHelp();
+      if (keyHelp !== undefined) control.keyHelp = keyHelp;
       const createScope = this.createScope();
       if (createScope !== undefined) control.createScope = createScope;
       const entryError = this.entryError();
@@ -797,6 +849,12 @@ export class WarMultiSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ kind: string; limit: number }>;
 
     this.limit.emit(customEvent);
+  }
+
+  protected handleonBeforeKeyAction(event: Event): void {
+    const customEvent = event as CustomEvent<{ action: string; key: string }>;
+
+    this.beforeKeyAction.emit(customEvent);
   }
 
   protected handleonOpen(event: Event): void {
