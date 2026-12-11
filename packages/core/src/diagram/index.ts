@@ -398,3 +398,4 @@ export * from './snapping.js';
 export * from './regions.js';
 export * from './history.js';
 export * from './keymap.js';
+export * from './clipboard.js';
