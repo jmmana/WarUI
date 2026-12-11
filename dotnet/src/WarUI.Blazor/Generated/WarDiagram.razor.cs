@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarDiagramLayoutStartDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("count")] double Count);
+public sealed record WarDiagramLayoutCancelDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("count")] double Count);
 public sealed record WarDiagramConnectorClickDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDiagramConnectorRemoveDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDiagramReadOnlyChangeDetail([property: JsonPropertyName("readOnly")] bool ReadOnly);
@@ -138,6 +140,8 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public JsonElement? Connectors { get; set; }
     [Parameter] public JsonElement? Layers { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
+    [Parameter] public EventCallback<WarDiagramLayoutStartDetail> OnLayoutStart { get; set; }
+    [Parameter] public EventCallback<WarDiagramLayoutCancelDetail> OnLayoutCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<WarDiagramConnectorClickDetail> OnConnectorClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConnectorHover { get; set; }
@@ -251,6 +255,8 @@ public partial class WarDiagram : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
+                ["war-layout-start"] = nameof(ReceiveOnLayoutStart),
+                ["war-layout-cancel"] = nameof(ReceiveOnLayoutCancel),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
                 ["war-connector-click"] = nameof(ReceiveOnConnectorClick),
                 ["war-connector-hover"] = nameof(ReceiveOnConnectorHover),
@@ -394,6 +400,18 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnViewportChange(JsonElement detail)
     {
         await OnViewportChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutStart(WarDiagramLayoutStartDetail detail)
+    {
+        await OnLayoutStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutCancel(WarDiagramLayoutCancelDetail detail)
+    {
+        await OnLayoutCancel.InvokeAsync(detail);
     }
 
     [JSInvokable]

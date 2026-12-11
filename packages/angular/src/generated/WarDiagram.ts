@@ -172,6 +172,8 @@ type NativeElement = HTMLElement & {
     <war-diagram
       #control
       (war-viewport-change)="handleonViewportChange($event)"
+      (war-layout-start)="handleonLayoutStart($event)"
+      (war-layout-cancel)="handleonLayoutCancel($event)"
       (war-selection-change)="handleonSelectionChange($event)"
       (war-connector-click)="handleonConnectorClick($event)"
       (war-connector-hover)="handleonConnectorHover($event)"
@@ -341,6 +343,9 @@ export class WarDiagram {
       viewport: DiagramViewportState;
     }>
   >();
+  readonly layoutStart = output<CustomEvent<{ type: string; count: number }>>();
+  readonly layoutCancel =
+    output<CustomEvent<{ type: string; count: number }>>();
   readonly selectionChange = output<
     CustomEvent<{
       ids: string[];
@@ -691,6 +696,18 @@ export class WarDiagram {
     }>;
 
     this.viewportChange.emit(customEvent);
+  }
+
+  protected handleonLayoutStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string; count: number }>;
+
+    this.layoutStart.emit(customEvent);
+  }
+
+  protected handleonLayoutCancel(event: Event): void {
+    const customEvent = event as CustomEvent<{ type: string; count: number }>;
+
+    this.layoutCancel.emit(customEvent);
   }
 
   protected handleonSelectionChange(event: Event): void {
