@@ -24,7 +24,11 @@ describe('WarSelect safety helpers', () => {
   });
 
   it('SELE-A29 limits, policy, templates', async () => {
-    const tree = [{ label: 'abcdef', children: [{ label: 'deep' }] }];
+    interface Node {
+      label: string;
+      children?: Node[];
+    }
+    const tree: Node[] = [{ label: 'abcdef', children: [{ label: 'deep' }] }];
     expect(
       limitOptions(tree, { maxOptions: 5, maxDepth: 1, maxLabel: 3 }),
     ).toEqual([{ label: 'abc', children: [] }]);

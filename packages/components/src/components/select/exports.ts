@@ -117,7 +117,11 @@ export type {
   WarSelectSearchField,
   WarSelectTieBreaker,
 } from './select-rank.js';
-export { WarSelectError, type WarSelectResult } from './select-types.js';
+export {
+  WarSelectError,
+  type WarSelectResult,
+  type WarSelectSchema,
+} from './select-types.js';
 export type {
   WarSelectActionItem,
   WarSelectActionName,
