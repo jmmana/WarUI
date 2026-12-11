@@ -119,6 +119,21 @@ type NativeElement = HTMLElement & {
   panelVariant?: MsPanelVariant;
   fullscreenBreakpoint?: number;
   mobileVariant?: 'fullscreen' | 'sheet';
+  indicator?: 'checkbox' | 'check' | 'none';
+  optionIcon?: ((item: unknown) => string | undefined) | undefined;
+  optionAvatar?: ((item: unknown) => string | undefined) | undefined;
+  optionMeta?: ((item: unknown) => string | undefined) | undefined;
+  disabledReason?: ((item: unknown) => string | undefined) | undefined;
+  dividerAfter?:
+    | ((item: unknown, index: number) => boolean | string | undefined)
+    | undefined;
+  density?: 'compact' | 'comfortable';
+  textOverflow?: 'truncate' | 'wrap';
+  stableOrder?: boolean;
+  selectedSort?: MultiSelectSelectedSort<unknown>;
+  optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  optionClass?: ((item: unknown) => string | undefined) | undefined;
+  failedAvatars?: ReadonlySet<string>;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -294,6 +309,33 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly panelVariant = input<MsPanelVariant>();
   readonly fullscreenBreakpoint = input<number>();
   readonly mobileVariant = input<'fullscreen' | 'sheet'>();
+  readonly indicator = input<'checkbox' | 'check' | 'none'>();
+  readonly optionIcon = input<
+    ((item: unknown) => string | undefined) | undefined
+  >();
+  readonly optionAvatar = input<
+    ((item: unknown) => string | undefined) | undefined
+  >();
+  readonly optionMeta = input<
+    ((item: unknown) => string | undefined) | undefined
+  >();
+  readonly disabledReason = input<
+    ((item: unknown) => string | undefined) | undefined
+  >();
+  readonly dividerAfter = input<
+    ((item: unknown, index: number) => boolean | string | undefined) | undefined
+  >();
+  readonly density = input<'compact' | 'comfortable'>();
+  readonly textOverflow = input<'truncate' | 'wrap'>();
+  readonly stableOrder = input<boolean>();
+  readonly selectedSort = input<MultiSelectSelectedSort<unknown>>();
+  readonly optionTemplate = input<
+    ((ctx: MultiSelectOptionContext) => unknown) | undefined
+  >();
+  readonly optionClass = input<
+    ((item: unknown) => string | undefined) | undefined
+  >();
+  readonly failedAvatars = input<ReadonlySet<string>>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -580,6 +622,32 @@ export class WarMultiSelect implements ControlValueAccessor {
         control.fullscreenBreakpoint = fullscreenBreakpoint;
       const mobileVariant = this.mobileVariant();
       if (mobileVariant !== undefined) control.mobileVariant = mobileVariant;
+      const indicator = this.indicator();
+      if (indicator !== undefined) control.indicator = indicator;
+      const optionIcon = this.optionIcon();
+      if (optionIcon !== undefined) control.optionIcon = optionIcon;
+      const optionAvatar = this.optionAvatar();
+      if (optionAvatar !== undefined) control.optionAvatar = optionAvatar;
+      const optionMeta = this.optionMeta();
+      if (optionMeta !== undefined) control.optionMeta = optionMeta;
+      const disabledReason = this.disabledReason();
+      if (disabledReason !== undefined) control.disabledReason = disabledReason;
+      const dividerAfter = this.dividerAfter();
+      if (dividerAfter !== undefined) control.dividerAfter = dividerAfter;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const textOverflow = this.textOverflow();
+      if (textOverflow !== undefined) control.textOverflow = textOverflow;
+      const stableOrder = this.stableOrder();
+      if (stableOrder !== undefined) control.stableOrder = stableOrder;
+      const selectedSort = this.selectedSort();
+      if (selectedSort !== undefined) control.selectedSort = selectedSort;
+      const optionTemplate = this.optionTemplate();
+      if (optionTemplate !== undefined) control.optionTemplate = optionTemplate;
+      const optionClass = this.optionClass();
+      if (optionClass !== undefined) control.optionClass = optionClass;
+      const failedAvatars = this.failedAvatars();
+      if (failedAvatars !== undefined) control.failedAvatars = failedAvatars;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

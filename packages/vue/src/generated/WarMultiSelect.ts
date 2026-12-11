@@ -114,6 +114,21 @@ type NativeElement = HTMLElement & {
   panelVariant?: MsPanelVariant;
   fullscreenBreakpoint?: number;
   mobileVariant?: 'fullscreen' | 'sheet';
+  indicator?: 'checkbox' | 'check' | 'none';
+  optionIcon?: ((item: unknown) => string | undefined) | undefined;
+  optionAvatar?: ((item: unknown) => string | undefined) | undefined;
+  optionMeta?: ((item: unknown) => string | undefined) | undefined;
+  disabledReason?: ((item: unknown) => string | undefined) | undefined;
+  dividerAfter?:
+    | ((item: unknown, index: number) => boolean | string | undefined)
+    | undefined;
+  density?: 'compact' | 'comfortable';
+  textOverflow?: 'truncate' | 'wrap';
+  stableOrder?: boolean;
+  selectedSort?: MultiSelectSelectedSort<unknown>;
+  optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  optionClass?: ((item: unknown) => string | undefined) | undefined;
+  failedAvatars?: ReadonlySet<string>;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -339,6 +354,52 @@ export const WarMultiSelect = defineComponent({
     mobileVariant: {
       type: null as unknown as PropType<'fullscreen' | 'sheet'>,
     },
+    indicator: {
+      type: null as unknown as PropType<'checkbox' | 'check' | 'none'>,
+    },
+    optionIcon: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string | undefined) | undefined
+      >,
+    },
+    optionAvatar: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string | undefined) | undefined
+      >,
+    },
+    optionMeta: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string | undefined) | undefined
+      >,
+    },
+    disabledReason: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string | undefined) | undefined
+      >,
+    },
+    dividerAfter: {
+      type: null as unknown as PropType<
+        | ((item: unknown, index: number) => boolean | string | undefined)
+        | undefined
+      >,
+    },
+    density: { type: null as unknown as PropType<'compact' | 'comfortable'> },
+    textOverflow: { type: null as unknown as PropType<'truncate' | 'wrap'> },
+    stableOrder: { type: Boolean, default: undefined },
+    selectedSort: {
+      type: null as unknown as PropType<MultiSelectSelectedSort<unknown>>,
+    },
+    optionTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: MultiSelectOptionContext) => unknown) | undefined
+      >,
+    },
+    optionClass: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string | undefined) | undefined
+      >,
+    },
+    failedAvatars: { type: null as unknown as PropType<ReadonlySet<string>> },
     beforeChange: {
       type: null as unknown as PropType<
         | ((
@@ -607,6 +668,28 @@ export const WarMultiSelect = defineComponent({
           node.fullscreenBreakpoint = props.fullscreenBreakpoint;
         if (props.mobileVariant !== undefined)
           node.mobileVariant = props.mobileVariant;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
+        if (props.optionIcon !== undefined) node.optionIcon = props.optionIcon;
+        if (props.optionAvatar !== undefined)
+          node.optionAvatar = props.optionAvatar;
+        if (props.optionMeta !== undefined) node.optionMeta = props.optionMeta;
+        if (props.disabledReason !== undefined)
+          node.disabledReason = props.disabledReason;
+        if (props.dividerAfter !== undefined)
+          node.dividerAfter = props.dividerAfter;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.textOverflow !== undefined)
+          node.textOverflow = props.textOverflow;
+        if (props.stableOrder !== undefined)
+          node.stableOrder = props.stableOrder;
+        if (props.selectedSort !== undefined)
+          node.selectedSort = props.selectedSort;
+        if (props.optionTemplate !== undefined)
+          node.optionTemplate = props.optionTemplate;
+        if (props.optionClass !== undefined)
+          node.optionClass = props.optionClass;
+        if (props.failedAvatars !== undefined)
+          node.failedAvatars = props.failedAvatars;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

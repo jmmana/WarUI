@@ -126,6 +126,19 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? PanelVariant { get; set; }
     [Parameter] public double? FullscreenBreakpoint { get; set; }
     [Parameter] public string? MobileVariant { get; set; }
+    [Parameter] public string? Indicator { get; set; }
+    [Parameter] public JsonElement? OptionIcon { get; set; }
+    [Parameter] public JsonElement? OptionAvatar { get; set; }
+    [Parameter] public JsonElement? OptionMeta { get; set; }
+    [Parameter] public JsonElement? DisabledReason { get; set; }
+    [Parameter] public JsonElement? DividerAfter { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? TextOverflow { get; set; }
+    [Parameter] public bool? StableOrder { get; set; }
+    [Parameter] public JsonElement? SelectedSort { get; set; }
+    [Parameter] public JsonElement? OptionTemplate { get; set; }
+    [Parameter] public JsonElement? OptionClass { get; set; }
+    [Parameter] public JsonElement? FailedAvatars { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -226,6 +239,10 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["position-strategy"] = PositionStrategy,
         ["fullscreen-breakpoint"] = FullscreenBreakpoint,
         ["mobile-variant"] = MobileVariant,
+        ["indicator"] = Indicator,
+        ["density"] = Density,
+        ["text-overflow"] = TextOverflow,
+        ["stable-order"] = StableOrder,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -363,6 +380,19 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["panelVariant"] = PanelVariant,
             ["fullscreenBreakpoint"] = FullscreenBreakpoint,
             ["mobileVariant"] = MobileVariant,
+            ["indicator"] = Indicator,
+            ["optionIcon"] = OptionIcon,
+            ["optionAvatar"] = OptionAvatar,
+            ["optionMeta"] = OptionMeta,
+            ["disabledReason"] = DisabledReason,
+            ["dividerAfter"] = DividerAfter,
+            ["density"] = Density,
+            ["textOverflow"] = TextOverflow,
+            ["stableOrder"] = StableOrder,
+            ["selectedSort"] = SelectedSort,
+            ["optionTemplate"] = OptionTemplate,
+            ["optionClass"] = OptionClass,
+            ["failedAvatars"] = FailedAvatars,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

@@ -116,6 +116,21 @@ type NativeElement = HTMLElement & {
   panelVariant?: MsPanelVariant;
   fullscreenBreakpoint?: number;
   mobileVariant?: 'fullscreen' | 'sheet';
+  indicator?: 'checkbox' | 'check' | 'none';
+  optionIcon?: ((item: unknown) => string | undefined) | undefined;
+  optionAvatar?: ((item: unknown) => string | undefined) | undefined;
+  optionMeta?: ((item: unknown) => string | undefined) | undefined;
+  disabledReason?: ((item: unknown) => string | undefined) | undefined;
+  dividerAfter?:
+    | ((item: unknown, index: number) => boolean | string | undefined)
+    | undefined;
+  density?: 'compact' | 'comfortable';
+  textOverflow?: 'truncate' | 'wrap';
+  stableOrder?: boolean;
+  selectedSort?: MultiSelectSelectedSort<unknown>;
+  optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  optionClass?: ((item: unknown) => string | undefined) | undefined;
+  failedAvatars?: ReadonlySet<string>;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -247,6 +262,19 @@ export interface WarMultiSelectProps extends Omit<
   | 'panelVariant'
   | 'fullscreenBreakpoint'
   | 'mobileVariant'
+  | 'indicator'
+  | 'optionIcon'
+  | 'optionAvatar'
+  | 'optionMeta'
+  | 'disabledReason'
+  | 'dividerAfter'
+  | 'density'
+  | 'textOverflow'
+  | 'stableOrder'
+  | 'selectedSort'
+  | 'optionTemplate'
+  | 'optionClass'
+  | 'failedAvatars'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -383,6 +411,21 @@ export interface WarMultiSelectProps extends Omit<
   panelVariant?: MsPanelVariant;
   fullscreenBreakpoint?: number;
   mobileVariant?: 'fullscreen' | 'sheet';
+  indicator?: 'checkbox' | 'check' | 'none';
+  optionIcon?: ((item: unknown) => string | undefined) | undefined;
+  optionAvatar?: ((item: unknown) => string | undefined) | undefined;
+  optionMeta?: ((item: unknown) => string | undefined) | undefined;
+  disabledReason?: ((item: unknown) => string | undefined) | undefined;
+  dividerAfter?:
+    | ((item: unknown, index: number) => boolean | string | undefined)
+    | undefined;
+  density?: 'compact' | 'comfortable';
+  textOverflow?: 'truncate' | 'wrap';
+  stableOrder?: boolean;
+  selectedSort?: MultiSelectSelectedSort<unknown>;
+  optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  optionClass?: ((item: unknown) => string | undefined) | undefined;
+  failedAvatars?: ReadonlySet<string>;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -535,6 +578,19 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       panelVariant,
       fullscreenBreakpoint,
       mobileVariant,
+      indicator,
+      optionIcon,
+      optionAvatar,
+      optionMeta,
+      disabledReason,
+      dividerAfter,
+      density,
+      textOverflow,
+      stableOrder,
+      selectedSort,
+      optionTemplate,
+      optionClass,
+      failedAvatars,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -689,6 +745,19 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (fullscreenBreakpoint !== undefined)
         node.fullscreenBreakpoint = fullscreenBreakpoint;
       if (mobileVariant !== undefined) node.mobileVariant = mobileVariant;
+      if (indicator !== undefined) node.indicator = indicator;
+      if (optionIcon !== undefined) node.optionIcon = optionIcon;
+      if (optionAvatar !== undefined) node.optionAvatar = optionAvatar;
+      if (optionMeta !== undefined) node.optionMeta = optionMeta;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (dividerAfter !== undefined) node.dividerAfter = dividerAfter;
+      if (density !== undefined) node.density = density;
+      if (textOverflow !== undefined) node.textOverflow = textOverflow;
+      if (stableOrder !== undefined) node.stableOrder = stableOrder;
+      if (selectedSort !== undefined) node.selectedSort = selectedSort;
+      if (optionTemplate !== undefined) node.optionTemplate = optionTemplate;
+      if (optionClass !== undefined) node.optionClass = optionClass;
+      if (failedAvatars !== undefined) node.failedAvatars = failedAvatars;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

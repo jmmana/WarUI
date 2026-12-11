@@ -23,6 +23,12 @@ import {
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
 import {
+  multiSelectInitials,
+  multiSelectSelectedFirst,
+  multiSelectSortSelected,
+  type MultiSelectSelectedSort,
+} from './ms-option-view.js';
+import {
   msChooseVariant,
   type MsPanelVariant,
   type MsWidthMode,
@@ -75,6 +81,17 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
+
+/** State handed to an option template. */
+export interface MultiSelectOptionContext {
+  option: unknown;
+  label: string;
+  selected: boolean;
+  active: boolean;
+  disabled: boolean;
+  index: number;
+  query: string;
+}
 
 /**
  * Select that holds several values, shown as removable chips, with a searchable listbox.
@@ -208,6 +225,19 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    indicator: { reflect: true },
+    optionIcon: { attribute: false },
+    optionAvatar: { attribute: false },
+    optionMeta: { attribute: false },
+    disabledReason: { attribute: false },
+    dividerAfter: { attribute: false },
+    density: { reflect: true },
+    textOverflow: { reflect: true, attribute: 'text-overflow' },
+    stableOrder: { type: Boolean, attribute: 'stable-order' },
+    selectedSort: { attribute: false },
+    optionTemplate: { attribute: false },
+    optionClass: { attribute: false },
+    failedAvatars: { state: true },
     openOn: { attribute: false },
     applyMode: { reflect: true, attribute: 'apply-mode' },
     panelAnimation: {
@@ -433,6 +463,77 @@ export class WarMultiSelect extends WarElement {
         inset-inline: 0;
         inset-block-end: 0;
         max-block-size: 60dvh;
+      }
+      :host([density='compact']) [part~='option'] {
+        padding-block: var(--war-ms-option-padding-block, 0.125rem);
+      }
+      [part~='option'] {
+        display: flex;
+        align-items: center;
+        gap: var(--war-ms-option-gap, var(--war-space-xs));
+        padding-inline: var(
+          --war-ms-option-padding-inline,
+          var(--war-control-padding-inline)
+        );
+      }
+      [part~='option'][data-selected] {
+        font-weight: var(--war-ms-option-selected-weight, 600);
+      }
+      :host([text-overflow='truncate']) [part='option-label'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-inline-size: 0;
+      }
+      :host([text-overflow='wrap']) [part='option-label'] {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      [part='option-meta'] {
+        margin-inline-start: auto;
+        font-size: 0.8em;
+      }
+      [part='description'] {
+        color: var(--war-ms-description-color, inherit);
+        opacity: 0.8;
+      }
+      [part~='indicator-checkbox'] {
+        inline-size: 1em;
+        block-size: 1em;
+        border: 1px solid currentcolor;
+        flex: none;
+      }
+      [part~='option'][data-selected] [part~='indicator-checkbox'] {
+        background: currentcolor;
+      }
+      [part~='avatar'] {
+        inline-size: 1.5em;
+        block-size: 1.5em;
+        border-radius: 50%;
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        font-size: 0.7em;
+        border: 1px solid currentcolor;
+      }
+      [part='divider'] {
+        border-block-start: var(--war-ms-divider-width, 1px) solid currentcolor;
+        opacity: 0.3;
+        margin-block: var(--war-space-xs);
+      }
+      [part='divider-label'] {
+        font-size: 0.75em;
+      }
+      @media (forced-colors: active) {
+        [part~='option-active'] {
+          outline: 2px solid;
+        }
+        [part~='option'][data-selected] {
+          text-decoration: underline;
+        }
+        [part='divider'] {
+          opacity: 1;
+        }
       }
       [part='chip-spinner'] {
         inline-size: 0.8em;
@@ -767,6 +868,29 @@ export class WarMultiSelect extends WarElement {
   declare fullscreenBreakpoint: number;
   declare mobileVariant: 'fullscreen' | 'sheet';
   private draftBase: readonly unknown[] | undefined;
+  /** checkbox, check or none (selection shown by the row state). */
+  declare indicator: 'checkbox' | 'check' | 'none';
+  declare optionIcon: ((item: unknown) => string | undefined) | undefined;
+  /** Image URL per option; initials are drawn when it is missing or fails. */
+  declare optionAvatar: ((item: unknown) => string | undefined) | undefined;
+  declare optionMeta: ((item: unknown) => string | undefined) | undefined;
+  declare disabledReason: ((item: unknown) => string | undefined) | undefined;
+  /** Divider after an option: true for a plain rule, a string for a labeled one. */
+  declare dividerAfter:
+    | ((item: unknown, index: number) => boolean | string | undefined)
+    | undefined;
+  declare density: 'compact' | 'comfortable';
+  declare textOverflow: 'truncate' | 'wrap';
+  /** Keep option order frozen while the panel is open (selected-first snapshots at open). */
+  declare stableOrder: boolean;
+  /** Order of selected values: insertion, options, alpha or a comparator. */
+  declare selectedSort: MultiSelectSelectedSort<unknown>;
+  /** Replaces the row content; the element keeps role, state and indicator. */
+  declare optionTemplate:
+    ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  declare optionClass: ((item: unknown) => string | undefined) | undefined;
+  declare failedAvatars: ReadonlySet<string>;
+  private openSnapshot: ReadonlySet<unknown> | undefined;
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -876,6 +1000,19 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.indicator = 'none';
+    this.optionIcon = undefined;
+    this.optionAvatar = undefined;
+    this.optionMeta = undefined;
+    this.disabledReason = undefined;
+    this.dividerAfter = undefined;
+    this.density = 'comfortable';
+    this.textOverflow = 'truncate';
+    this.stableOrder = true;
+    this.selectedSort = 'insertion';
+    this.optionTemplate = undefined;
+    this.optionClass = undefined;
+    this.failedAvatars = new Set();
     this.openOn = ['click', 'type'];
     this.applyMode = 'immediate';
     this.panelAnimation = false;
@@ -1444,7 +1581,9 @@ export class WarMultiSelect extends WarElement {
       reorderable: this.reorderable,
       locked: (value: unknown) => this.isLockedValue(value),
       orphans: this.orphans,
-      ...(this.beforeChange || Object.keys(this.groupLimits).length > 0
+      ...(this.beforeChange ||
+      Object.keys(this.groupLimits).length > 0 ||
+      this.selectedSort !== 'insertion'
         ? {
             beforeChange: (change: {
               value: readonly unknown[];
@@ -1458,10 +1597,22 @@ export class WarMultiSelect extends WarElement {
                 this.groupLimits,
               );
               if (limited !== change.value) return false;
-              return this.beforeChange?.(change.value, {
+              const custom = this.beforeChange?.(change.value, {
                 previous: change.previousValue,
                 reason: change.reason,
               });
+              if (custom === false) return false;
+              const base = Array.isArray(custom) ? custom : change.value;
+              const sorted = multiSelectSortSelected(
+                base,
+                this.selectedSort,
+                (v) =>
+                  this.optionModel.options.findIndex(
+                    (o) => this.optionModel.committedOf(o) === v,
+                  ),
+                (v) => this.labelOf(v),
+              );
+              return sorted === change.value ? undefined : sorted;
             },
           }
         : {}),
@@ -1639,6 +1790,7 @@ export class WarMultiSelect extends WarElement {
     if (
       changed.has('lockedValues') ||
       changed.has('beforeChange') ||
+      changed.has('selectedSort') ||
       changed.has('groupLimits') ||
       changed.has('orphans') ||
       changed.has('isOptionEqual') ||
@@ -1762,6 +1914,13 @@ export class WarMultiSelect extends WarElement {
           this.matchRanges.set(hit.option.id, hit.ranges);
       found = hits.map((h) => h.option);
     }
+    if (this.selectedFirst) {
+      const live = this.stableOrder ? this.openSnapshot : undefined;
+      found = multiSelectSelectedFirst(found, (o) => {
+        const v = this.optionModel.committedOf(o);
+        return live ? live.has(v) : this.model.has(v);
+      });
+    }
     this.hiddenResultCount = 0;
     if (this.filterMaxResults > 0 && found.length > this.filterMaxResults) {
       this.hiddenResultCount = found.length - this.filterMaxResults;
@@ -1806,6 +1965,11 @@ export class WarMultiSelect extends WarElement {
   private setOpen(open: boolean): void {
     if (open === this.open) return;
     if (open && this.locked) return;
+    this.openSnapshot = open ? new Set(this.model.values) : undefined;
+    if (this.selectedFirst) {
+      this.results = this.computeResults();
+      this.tracker.update(this.results);
+    }
     if (open) {
       this.draftBase =
         this.applyMode === 'deferred' ? this.model.values : undefined;
@@ -2229,24 +2393,93 @@ export class WarMultiSelect extends WarElement {
     const active = this.tracker.active;
     const isActive = active?.id === option.id;
     const selected = this.model.has(this.optionModel.committedOf(option));
+    const meta = this.optionMeta?.(option.item);
+    const reason = option.disabled
+      ? this.disabledReason?.(option.item)
+      : undefined;
     return html`<div
-      style=${ifDefined(
-        position
-          ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
-          : undefined,
-      )}
-      aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
-      aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
-      part=${isActive ? 'option option-active' : 'option'}
-      role="option"
-      id="${this.uid}-opt-${option.id}"
-      aria-selected=${String(selected)}
-      aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
-      @mousedown=${(e: Event) => e.preventDefault()}
-      @click=${() => this.toggle(option)}
-    >
-      ${this.renderLabel(option)}
-      ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
+        style=${ifDefined(
+          position
+            ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
+            : undefined,
+        )}
+        aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
+        aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
+        part=${isActive ? 'option option-active' : 'option'}
+        class=${ifDefined(this.optionClass?.(option.item))}
+        data-selected=${ifDefined(selected ? '' : undefined)}
+        role="option"
+        id="${this.uid}-opt-${option.id}"
+        aria-selected=${String(selected)}
+        aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
+        title=${ifDefined(reason)}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${() => this.toggle(option)}
+      >
+        ${
+          this.indicator === 'none'
+            ? nothing
+            : html`<span
+                part="indicator indicator-${this.indicator}"
+                aria-hidden="true"
+                >${this.indicator === 'check' ? (selected ? '✓' : '') : ''}</span
+              >`
+        }
+        ${this.renderLeading(option)}
+        ${
+          this.optionTemplate
+            ? this.optionTemplate({
+                option: option.item,
+                label: option.label,
+                selected,
+                active: isActive,
+                disabled: option.disabled,
+                index: this.results.indexOf(option),
+                query: this.query,
+              })
+            : html`<span part="option-label">${this.renderLabel(option)}</span>`
+        }
+        ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
+        ${meta ? html`<span part="option-meta">${meta}</span>` : nothing}
+        ${reason ? html`<span part="disabled-reason">${reason}</span>` : nothing}
+      </div>
+      ${this.renderDivider(option)}`;
+  }
+
+  private renderLeading(option: OptionItem<unknown>) {
+    const icon = this.optionIcon?.(option.item);
+    const avatar = this.optionAvatar;
+    const parts = [];
+    if (icon)
+      parts.push(
+        html`<span part="option-icon" aria-hidden="true">${icon}</span>`,
+      );
+    if (avatar) {
+      const url = avatar(option.item);
+      parts.push(
+        url && !this.failedAvatars.has(url)
+          ? html`<img
+              part="avatar"
+              alt=""
+              src=${url}
+              @error=${() => {
+                this.failedAvatars = new Set([...this.failedAvatars, url]);
+              }}
+            />`
+          : html`<span part="avatar avatar-initials" aria-hidden="true"
+              >${multiSelectInitials(option.label)}</span
+            >`,
+      );
+    }
+    return parts;
+  }
+
+  private renderDivider(option: OptionItem<unknown>) {
+    if (!this.dividerAfter) return nothing;
+    const d = this.dividerAfter(option.item, this.results.indexOf(option));
+    if (!d) return nothing;
+    return html`<div part="divider" role="separator">
+      ${typeof d === 'string' ? html`<span part="divider-label">${d}</span>` : nothing}
     </div>`;
   }
 

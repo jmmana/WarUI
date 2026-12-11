@@ -720,3 +720,138 @@ describe('panel behaviour', () => {
     expect(el.panelVariant).toBe('sheet');
   });
 });
+
+describe('option anatomy', () => {
+  const rows = [
+    {
+      value: 'a',
+      label: 'Ada Lovelace',
+      icon: 'A',
+      n: '3',
+      why: 'No access',
+      off: true,
+      img: 'x.png',
+    },
+    {
+      value: 'b',
+      label: 'Bob',
+      icon: 'B',
+      n: '',
+      why: '',
+      off: false,
+      img: '',
+    },
+  ];
+  const mk = (cfg: (e: WarMultiSelect) => void = () => undefined) =>
+    make((e) => {
+      e.valueField = 'value';
+      e.textField = 'label';
+      e.disabledField = 'off';
+      e.options = rows;
+      cfg(e);
+    });
+  const open = async (el: WarMultiSelect) => {
+    el.show();
+    await el.updateComplete;
+  };
+  const q = (el: WarMultiSelect, sel: string) =>
+    el.shadowRoot?.querySelector(sel);
+  const qa = (el: WarMultiSelect, sel: string) => [
+    ...(el.shadowRoot?.querySelectorAll(sel) ?? []),
+  ];
+  it('renders checkbox and check indicators', async () => {
+    const el = await mk((e) => {
+      e.indicator = 'check';
+      e.value = ['b'];
+    });
+    await open(el);
+    expect(
+      qa(el, '[part~=indicator-check]').map((n) => n.textContent.trim()),
+    ).toEqual(['', '✓']);
+    el.indicator = 'checkbox';
+    await el.updateComplete;
+    expect(q(el, '[part~=indicator-checkbox]')).not.toBeNull();
+  });
+  it('icons, meta and disabled reason', async () => {
+    const el = await mk((e) => {
+      e.optionIcon = (i) => (i as (typeof rows)[0]).icon;
+      e.optionMeta = (i) => (i as (typeof rows)[0]).n || undefined;
+      e.disabledReason = (i) => (i as (typeof rows)[0]).why || undefined;
+    });
+    await open(el);
+    expect(qa(el, '[part=option-icon]').length).toBe(2);
+    expect(
+      qa(el, '[part=option-meta]').map((n) => n.textContent.trim()),
+    ).toEqual(['3']);
+    expect(q(el, '[part=disabled-reason]')?.textContent.trim()).toBe(
+      'No access',
+    );
+  });
+  it('avatars fall back to initials', async () => {
+    const el = await mk((e) => {
+      e.optionAvatar = (i) => (i as (typeof rows)[0]).img || undefined;
+    });
+    await open(el);
+    expect(qa(el, 'img[part~=avatar]').length).toBe(1);
+    expect(
+      qa(el, '[part~=avatar-initials]').map((n) => n.textContent.trim()),
+    ).toEqual(['B']);
+    q(el, 'img[part~=avatar]')?.dispatchEvent(new Event('error'));
+    await el.updateComplete;
+    expect(
+      qa(el, '[part~=avatar-initials]').map((n) => n.textContent.trim()),
+    ).toEqual(['AL', 'B']);
+  });
+  it('dividers plain and labeled', async () => {
+    const el = await mk((e) => {
+      e.dividerAfter = (_i, idx) => (idx === 0 ? 'Others' : undefined);
+    });
+    await open(el);
+    expect(qa(el, '[role=separator]').length).toBe(1);
+    expect(q(el, '[part=divider-label]')?.textContent.trim()).toBe('Others');
+  });
+  it('template receives state and optionClass applies', async () => {
+    const seen: unknown[] = [];
+    const el = await mk((e) => {
+      e.value = ['b'];
+      e.optionTemplate = (ctx) => {
+        seen.push(ctx);
+        return ctx.label.toUpperCase();
+      };
+      e.optionClass = (i) =>
+        (i as (typeof rows)[0]).off ? 'legacy' : undefined;
+    });
+    await open(el);
+    expect(JSON.stringify(seen)).toContain('"selected":true');
+    expect(qa(el, '[role=option]')[1]?.textContent).toContain('BOB');
+    expect(qa(el, '[role=option].legacy').length).toBe(1);
+  });
+  it('selected-first uses the open snapshot and stays stable', async () => {
+    const el = await make((e) => {
+      e.selectedFirst = true;
+      e.value = ['Canada'];
+    });
+    await open(el);
+    const labels = () =>
+      qa(el, '[role=option]').map((n) => n.textContent.trim());
+    expect(labels()[0]).toBe('Canada');
+    el.select('Brazil');
+    await el.updateComplete;
+    expect(labels()).toEqual(['Canada', 'Austria', 'Belgium', 'Brazil']);
+  });
+  it('selectedSort orders the value array', async () => {
+    const el = await make((e) => {
+      e.selectedSort = 'alpha';
+    });
+    el.select('Chile');
+    el.select('Austria');
+    expect(el.value).toEqual(['Austria', 'Chile']);
+    el.selectedSort = 'options';
+    await el.updateComplete;
+    el.clear();
+    el.select('Canada');
+    el.select('Belgium');
+    await el.updateComplete;
+    expect(el.value).toEqual(['Belgium', 'Canada']);
+  });
+});
