@@ -35,3 +35,7 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export {
+  createWordCloudDriver,
+  type WarWordCloudDriver,
+} from './word-cloud-testing.js';
