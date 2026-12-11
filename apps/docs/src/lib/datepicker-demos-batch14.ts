@@ -151,4 +151,32 @@ export const batch14Demos: Record<string, Feature> = {
       h.el.after(counter);
     },
   },
+  'DATE-A21-F22': {
+    title: 'Typed event map for TypeScript',
+    behaviour:
+      'WarDateTimePickerEventMap types addEventListener on the element, so event.detail.previousValue needs no cast. The sample below is the handler a TypeScript app writes.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      defaultValue: '2024-03-15',
+      viewDate: 1710460800000,
+      today: 1710460800000,
+    },
+    setup: (h) => {
+      const sample = document.createElement('pre');
+      sample.setAttribute('aria-label', 'Typed handler sample');
+      const show = (type: string) => {
+        sample.textContent = `el.addEventListener('${type}', (event) => {\n  event.detail; // typed by WarDateTimePickerEventMap['${type}']\n});`;
+      };
+      show('war-value-change');
+      h.el.after(sample);
+      h.el.addEventListener('war-value-change', (event) => {
+        h.log(`previous ${String(event.detail.previousValue)}`);
+      });
+      for (const t of ['war-value-change', 'war-invalid', 'war-dates-change'])
+        h.button(t, () => {
+          show(t);
+        });
+    },
+  },
 };

@@ -113,6 +113,9 @@ type NativeElement = HTMLElement & {
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
   mobileNavigation?: 'swipe' | 'vertical-scroll';
+  virtualization?: boolean;
+  overscanMonths?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant';
   scrollMode?: 'paged' | 'continuous';
   scrollHeight?: number;
   stickyMonthHeaders?: boolean;
@@ -630,6 +633,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly locale = input<string | undefined>();
   readonly hourCycle = input<'h12' | 'h23' | undefined>();
   readonly mobileNavigation = input<'swipe' | 'vertical-scroll'>();
+  readonly virtualization = input<boolean>();
+  readonly overscanMonths = input<number | undefined>();
+  readonly scrollBehavior = input<'smooth' | 'instant'>();
   readonly scrollMode = input<'paged' | 'continuous'>();
   readonly scrollHeight = input<number>();
   readonly stickyMonthHeaders = input<boolean>();
@@ -1280,6 +1286,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const mobileNavigation = this.mobileNavigation();
       if (mobileNavigation !== undefined)
         control.mobileNavigation = mobileNavigation;
+      const virtualization = this.virtualization();
+      if (virtualization !== undefined) control.virtualization = virtualization;
+      const overscanMonths = this.overscanMonths();
+      if (overscanMonths !== undefined) control.overscanMonths = overscanMonths;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
       const scrollMode = this.scrollMode();
       if (scrollMode !== undefined) control.scrollMode = scrollMode;
       const scrollHeight = this.scrollHeight();

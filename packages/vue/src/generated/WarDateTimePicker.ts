@@ -108,6 +108,9 @@ type NativeElement = HTMLElement & {
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
   mobileNavigation?: 'swipe' | 'vertical-scroll';
+  virtualization?: boolean;
+  overscanMonths?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant';
   scrollMode?: 'paged' | 'continuous';
   scrollHeight?: number;
   stickyMonthHeaders?: boolean;
@@ -645,6 +648,9 @@ export const WarDateTimePicker = defineComponent({
     mobileNavigation: {
       type: null as unknown as PropType<'swipe' | 'vertical-scroll'>,
     },
+    virtualization: { type: Boolean, default: undefined },
+    overscanMonths: { type: null as unknown as PropType<number | undefined> },
+    scrollBehavior: { type: null as unknown as PropType<'smooth' | 'instant'> },
     scrollMode: { type: null as unknown as PropType<'paged' | 'continuous'> },
     scrollHeight: Number,
     stickyMonthHeaders: { type: Boolean, default: undefined },
@@ -1648,6 +1654,12 @@ export const WarDateTimePicker = defineComponent({
         if (props.hourCycle !== undefined) node.hourCycle = props.hourCycle;
         if (props.mobileNavigation !== undefined)
           node.mobileNavigation = props.mobileNavigation;
+        if (props.virtualization !== undefined)
+          node.virtualization = props.virtualization;
+        if (props.overscanMonths !== undefined)
+          node.overscanMonths = props.overscanMonths;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
         if (props.scrollMode !== undefined) node.scrollMode = props.scrollMode;
         if (props.scrollHeight !== undefined)
           node.scrollHeight = props.scrollHeight;

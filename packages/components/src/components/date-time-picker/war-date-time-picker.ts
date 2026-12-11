@@ -107,6 +107,8 @@ import {
   polar,
 } from './clock-dial.js';
 
+import type { WarDateTimePickerEventMap } from './event-map.js';
+
 /** Months in the virtual continuous list (centred on the anchor month). */
 const SCROLL_TOTAL = 1200;
 import {
@@ -8544,3 +8546,26 @@ export class WarDateTimePicker extends WarElement {
 }
 
 defineWarElement('date-time-picker', WarDateTimePicker);
+
+/** Typed listeners: `el.addEventListener('war-value-change', (e) => e.detail.previousValue)`. */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
+export interface WarDateTimePicker {
+  addEventListener<K extends keyof WarDateTimePickerEventMap>(
+    type: K,
+    listener: (
+      this: WarDateTimePicker,
+      ev: WarDateTimePickerEventMap[K],
+    ) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: WarDateTimePicker, ev: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+}

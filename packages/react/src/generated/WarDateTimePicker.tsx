@@ -111,6 +111,9 @@ type NativeElement = HTMLElement & {
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
   mobileNavigation?: 'swipe' | 'vertical-scroll';
+  virtualization?: boolean;
+  overscanMonths?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant';
   scrollMode?: 'paged' | 'continuous';
   scrollHeight?: number;
   stickyMonthHeaders?: boolean;
@@ -566,6 +569,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'locale'
   | 'hourCycle'
   | 'mobileNavigation'
+  | 'virtualization'
+  | 'overscanMonths'
+  | 'scrollBehavior'
   | 'scrollMode'
   | 'scrollHeight'
   | 'stickyMonthHeaders'
@@ -995,6 +1001,9 @@ export interface WarDateTimePickerProps extends Omit<
   locale?: string | undefined;
   hourCycle?: 'h12' | 'h23' | undefined;
   mobileNavigation?: 'swipe' | 'vertical-scroll';
+  virtualization?: boolean;
+  overscanMonths?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant';
   scrollMode?: 'paged' | 'continuous';
   scrollHeight?: number;
   stickyMonthHeaders?: boolean;
@@ -1515,6 +1524,9 @@ export const WarDateTimePicker = forwardRef<
     locale,
     hourCycle,
     mobileNavigation,
+    virtualization,
+    overscanMonths,
+    scrollBehavior,
     scrollMode,
     scrollHeight,
     stickyMonthHeaders,
@@ -1943,6 +1955,9 @@ export const WarDateTimePicker = forwardRef<
     if (hourCycle !== undefined) node.hourCycle = hourCycle;
     if (mobileNavigation !== undefined)
       node.mobileNavigation = mobileNavigation;
+    if (virtualization !== undefined) node.virtualization = virtualization;
+    if (overscanMonths !== undefined) node.overscanMonths = overscanMonths;
+    if (scrollBehavior !== undefined) node.scrollBehavior = scrollBehavior;
     if (scrollMode !== undefined) node.scrollMode = scrollMode;
     if (scrollHeight !== undefined) node.scrollHeight = scrollHeight;
     if (stickyMonthHeaders !== undefined)

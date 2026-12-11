@@ -201,3 +201,16 @@ test('DATE-A04-F23 virtualization mounts few months, off mounts many', async () 
   await settle();
   expect(n()).toBe(240);
 });
+
+test('DATE-A21-F22 typed listener sees previousValue', async () => {
+  const { el, tap, root } = await open('DATE-A21-F22');
+  const seen: unknown[] = [];
+  el.addEventListener('war-value-change', (event) => {
+    seen.push(event.detail.previousValue);
+  });
+  await tap('[data-day="2024-03-20"]');
+  expect(seen.length).toBe(1);
+  expect(root.host.parentElement!.textContent).toContain(
+    'WarDateTimePickerEventMap',
+  );
+});
