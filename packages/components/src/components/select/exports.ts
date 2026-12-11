@@ -1,4 +1,17 @@
 export {
+  ColumnFilter as SelectColumnFilter,
+  GridCellEditor as SelectGridCellEditor,
+  announceEdit as announceSelectEdit,
+  cellChips as selectCellChips,
+  cellLabel as selectCellLabel,
+  filterCounts as selectFilterCounts,
+  keyOwner as selectGridKeyOwner,
+  nextEditable as nextSelectEditable,
+  rowOptions as selectRowOptions,
+  type EditTrigger as SelectEditTrigger,
+  type CommitMode as SelectCommitMode,
+} from './select-grid.js';
+export {
   AllExceptSelection,
   auditSelectAccessibility,
   remoteWindow as selectRemoteWindow,
