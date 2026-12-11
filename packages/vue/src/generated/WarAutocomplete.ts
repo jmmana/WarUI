@@ -81,6 +81,26 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  recentSearches?:
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  emptyQuery?:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  suggestionContext?: string | undefined;
+  suggestionProviders?: readonly SectionProvider[] | undefined;
   keyboardMode?: string | undefined;
   enterAction?: string | undefined;
   nativeAutocomplete?: string;
@@ -492,6 +512,36 @@ export const WarAutocomplete = defineComponent({
     showGroupCount: { type: Boolean, default: undefined },
     showMoreText: String,
     multiple: { type: Boolean, default: undefined },
+    recentSearches: {
+      type: null as unknown as PropType<
+        | (HistoryConfig & {
+            label?: string;
+            limit?: number;
+            showWhileTyping?: boolean;
+          })
+        | undefined
+      >,
+    },
+    emptyQuery: {
+      type: null as unknown as PropType<
+        | {
+            pinned?: readonly string[];
+            pinnedLabel?: string;
+            popular?: readonly string[] | (() => readonly string[]);
+            popularLabel?: string;
+            popularLimit?: number;
+            order?: readonly string[];
+            maxTotal?: number;
+          }
+        | undefined
+      >,
+    },
+    suggestionContext: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    suggestionProviders: {
+      type: null as unknown as PropType<readonly SectionProvider[] | undefined>,
+    },
     keyboardMode: { type: null as unknown as PropType<string | undefined> },
     enterAction: { type: null as unknown as PropType<string | undefined> },
     nativeAutocomplete: String,
@@ -1088,6 +1138,13 @@ export const WarAutocomplete = defineComponent({
         if (props.showMoreText !== undefined)
           node.showMoreText = props.showMoreText;
         if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.recentSearches !== undefined)
+          node.recentSearches = props.recentSearches;
+        if (props.emptyQuery !== undefined) node.emptyQuery = props.emptyQuery;
+        if (props.suggestionContext !== undefined)
+          node.suggestionContext = props.suggestionContext;
+        if (props.suggestionProviders !== undefined)
+          node.suggestionProviders = props.suggestionProviders;
         if (props.keyboardMode !== undefined)
           node.keyboardMode = props.keyboardMode;
         if (props.enterAction !== undefined)

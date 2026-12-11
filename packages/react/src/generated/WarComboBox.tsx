@@ -201,6 +201,26 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  recentSearches?:
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  emptyQuery?:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  suggestionContext?: string | undefined;
+  suggestionProviders?: readonly SectionProvider[] | undefined;
   keyboardMode?: string | undefined;
   enterAction?: string | undefined;
   nativeAutocomplete?: string;
@@ -600,6 +620,10 @@ export interface WarComboBoxProps extends Omit<
   | 'groupLimit'
   | 'showGroupCount'
   | 'showMoreText'
+  | 'recentSearches'
+  | 'emptyQuery'
+  | 'suggestionContext'
+  | 'suggestionProviders'
   | 'keyboardMode'
   | 'enterAction'
   | 'nativeAutocomplete'
@@ -991,6 +1015,26 @@ export interface WarComboBoxProps extends Omit<
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  recentSearches?:
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  emptyQuery?:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  suggestionContext?: string | undefined;
+  suggestionProviders?: readonly SectionProvider[] | undefined;
   keyboardMode?: string | undefined;
   enterAction?: string | undefined;
   nativeAutocomplete?: string;
@@ -1425,6 +1469,10 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupLimit,
       showGroupCount,
       showMoreText,
+      recentSearches,
+      emptyQuery,
+      suggestionContext,
+      suggestionProviders,
       keyboardMode,
       enterAction,
       nativeAutocomplete,
@@ -1827,6 +1875,12 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupLimit !== undefined) node.groupLimit = groupLimit;
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
+      if (recentSearches !== undefined) node.recentSearches = recentSearches;
+      if (emptyQuery !== undefined) node.emptyQuery = emptyQuery;
+      if (suggestionContext !== undefined)
+        node.suggestionContext = suggestionContext;
+      if (suggestionProviders !== undefined)
+        node.suggestionProviders = suggestionProviders;
       if (keyboardMode !== undefined) node.keyboardMode = keyboardMode;
       if (enterAction !== undefined) node.enterAction = enterAction;
       if (nativeAutocomplete !== undefined)

@@ -203,6 +203,26 @@ type NativeElement = HTMLElement & {
   groupLimit?: number | undefined;
   showGroupCount?: boolean;
   showMoreText?: string;
+  recentSearches?:
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  emptyQuery?:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  suggestionContext?: string | undefined;
+  suggestionProviders?: readonly SectionProvider[] | undefined;
   keyboardMode?: string | undefined;
   enterAction?: string | undefined;
   nativeAutocomplete?: string;
@@ -705,6 +725,30 @@ export class WarComboBox implements ControlValueAccessor {
   readonly groupLimit = input<number | undefined>();
   readonly showGroupCount = input<boolean>();
   readonly showMoreText = input<string>();
+  readonly recentSearches = input<
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined
+  >();
+  readonly emptyQuery = input<
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined
+  >();
+  readonly suggestionContext = input<string | undefined>();
+  readonly suggestionProviders = input<
+    readonly SectionProvider[] | undefined
+  >();
   readonly keyboardMode = input<string | undefined>();
   readonly enterAction = input<string | undefined>();
   readonly nativeAutocomplete = input<string>();
@@ -1352,6 +1396,16 @@ export class WarComboBox implements ControlValueAccessor {
       if (showGroupCount !== undefined) control.showGroupCount = showGroupCount;
       const showMoreText = this.showMoreText();
       if (showMoreText !== undefined) control.showMoreText = showMoreText;
+      const recentSearches = this.recentSearches();
+      if (recentSearches !== undefined) control.recentSearches = recentSearches;
+      const emptyQuery = this.emptyQuery();
+      if (emptyQuery !== undefined) control.emptyQuery = emptyQuery;
+      const suggestionContext = this.suggestionContext();
+      if (suggestionContext !== undefined)
+        control.suggestionContext = suggestionContext;
+      const suggestionProviders = this.suggestionProviders();
+      if (suggestionProviders !== undefined)
+        control.suggestionProviders = suggestionProviders;
       const keyboardMode = this.keyboardMode();
       if (keyboardMode !== undefined) control.keyboardMode = keyboardMode;
       const enterAction = this.enterAction();

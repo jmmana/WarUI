@@ -83,6 +83,26 @@ type NativeElement = HTMLElement & {
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  recentSearches?:
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  emptyQuery?:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  suggestionContext?: string | undefined;
+  suggestionProviders?: readonly SectionProvider[] | undefined;
   keyboardMode?: string | undefined;
   enterAction?: string | undefined;
   nativeAutocomplete?: string;
@@ -407,6 +427,10 @@ export interface WarAutocompleteProps extends Omit<
   | 'showGroupCount'
   | 'showMoreText'
   | 'multiple'
+  | 'recentSearches'
+  | 'emptyQuery'
+  | 'suggestionContext'
+  | 'suggestionProviders'
   | 'keyboardMode'
   | 'enterAction'
   | 'nativeAutocomplete'
@@ -686,6 +710,26 @@ export interface WarAutocompleteProps extends Omit<
   showGroupCount?: boolean;
   showMoreText?: string;
   multiple?: boolean;
+  recentSearches?:
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  emptyQuery?:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  suggestionContext?: string | undefined;
+  suggestionProviders?: readonly SectionProvider[] | undefined;
   keyboardMode?: string | undefined;
   enterAction?: string | undefined;
   nativeAutocomplete?: string;
@@ -1022,6 +1066,10 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       showGroupCount,
       showMoreText,
       multiple,
+      recentSearches,
+      emptyQuery,
+      suggestionContext,
+      suggestionProviders,
       keyboardMode,
       enterAction,
       nativeAutocomplete,
@@ -1316,6 +1364,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (showGroupCount !== undefined) node.showGroupCount = showGroupCount;
       if (showMoreText !== undefined) node.showMoreText = showMoreText;
       if (multiple !== undefined) node.multiple = multiple;
+      if (recentSearches !== undefined) node.recentSearches = recentSearches;
+      if (emptyQuery !== undefined) node.emptyQuery = emptyQuery;
+      if (suggestionContext !== undefined)
+        node.suggestionContext = suggestionContext;
+      if (suggestionProviders !== undefined)
+        node.suggestionProviders = suggestionProviders;
       if (keyboardMode !== undefined) node.keyboardMode = keyboardMode;
       if (enterAction !== undefined) node.enterAction = enterAction;
       if (nativeAutocomplete !== undefined)

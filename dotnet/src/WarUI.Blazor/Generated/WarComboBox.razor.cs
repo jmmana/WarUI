@@ -192,6 +192,10 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? GroupLimit { get; set; }
     [Parameter] public bool? ShowGroupCount { get; set; }
     [Parameter] public string? ShowMoreText { get; set; }
+    [Parameter] public JsonElement? RecentSearches { get; set; }
+    [Parameter] public JsonElement? EmptyQuery { get; set; }
+    [Parameter] public string? SuggestionContext { get; set; }
+    [Parameter] public JsonElement? SuggestionProviders { get; set; }
     [Parameter] public string? KeyboardMode { get; set; }
     [Parameter] public string? EnterAction { get; set; }
     [Parameter] public string? NativeAutocomplete { get; set; }
@@ -514,6 +518,7 @@ public partial class WarComboBox : IAsyncDisposable
         ["expand-on-match"] = ExpandOnMatch,
         ["show-group-count"] = ShowGroupCount,
         ["show-more-text"] = ShowMoreText,
+        ["suggestion-context"] = SuggestionContext,
         ["keyboard-mode"] = KeyboardMode,
         ["enter-action"] = EnterAction,
         ["native-autocomplete"] = NativeAutocomplete,
@@ -829,6 +834,10 @@ public partial class WarComboBox : IAsyncDisposable
             ["groupLimit"] = GroupLimit,
             ["showGroupCount"] = ShowGroupCount,
             ["showMoreText"] = ShowMoreText,
+            ["recentSearches"] = RecentSearches,
+            ["emptyQuery"] = EmptyQuery,
+            ["suggestionContext"] = SuggestionContext,
+            ["suggestionProviders"] = SuggestionProviders,
             ["keyboardMode"] = KeyboardMode,
             ["enterAction"] = EnterAction,
             ["nativeAutocomplete"] = NativeAutocomplete,

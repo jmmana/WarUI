@@ -15,6 +15,13 @@ import {
   type AdapterHooks,
   type DataAdapter,
   type LruCacheOptions,
+  HistoryStore,
+  SectionComposer,
+  recentsProvider,
+  type HistoryConfig,
+  type Section,
+  type SectionItem,
+  type SectionProvider,
   type AsyncMessages,
   type Page,
   OptionModel,
@@ -208,6 +215,10 @@ export class WarAutocomplete extends WarElement {
     blurBehavior: { attribute: 'blur-behavior' },
     adapter: { attribute: false },
     multiple: { type: Boolean },
+    recentSearches: { attribute: false },
+    emptyQuery: { attribute: false },
+    suggestionContext: { attribute: 'suggestion-context' },
+    suggestionProviders: { attribute: false },
     keyboardMode: { attribute: 'keyboard-mode' },
     enterAction: { attribute: 'enter-action' },
     nativeAutocomplete: { attribute: 'native-autocomplete' },
@@ -946,6 +957,32 @@ export class WarAutocomplete extends WarElement {
   declare showMoreText: string;
   /** Several values at once, shown as chips. Read them with `values`. */
   declare multiple: boolean;
+  /** Recent searches: `{ maxItems, ttlMs, namespace, storage, recordOn, isSensitive, private, label, limit, showWhileTyping }`. */
+  declare recentSearches:
+    | (HistoryConfig & {
+        label?: string;
+        limit?: number;
+        showWhileTyping?: boolean;
+      })
+    | undefined;
+  /** Static `pinned` / `popular` items shown on an empty query, and the section order. */
+  declare emptyQuery:
+    | {
+        pinned?: readonly string[];
+        pinnedLabel?: string;
+        popular?: readonly string[] | (() => readonly string[]);
+        popularLabel?: string;
+        popularLimit?: number;
+        order?: readonly string[];
+        maxTotal?: number;
+      }
+    | undefined;
+  /** Active context key; providers with `contexts` only run for it. */
+  declare suggestionContext: string | undefined;
+  declare suggestionProviders: readonly SectionProvider[] | undefined;
+  private history: HistoryStore | undefined;
+  private composer: SectionComposer | undefined;
+  private sectionRows: readonly Section[] = [];
   /** Native `inputmode` (virtual keyboard type): `text`, `numeric`, `email`, `search`... */
   declare keyboardMode: string | undefined;
   /** Native `enterkeyhint`; defaults to `search` for async sources. */
@@ -1954,6 +1991,15 @@ export class WarAutocomplete extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('preset')) this.applyPreset();
+    if (
+      changed.has('recentSearches') ||
+      changed.has('emptyQuery') ||
+      changed.has('suggestionProviders') ||
+      changed.has('suggestionContext')
+    ) {
+      this.ensureSections();
+      this.refreshSections();
+    }
     if (changed.has('locale') && this.locale) this.applyLocaleStrings();
     if (
       changed.has('dataSource') ||
@@ -3182,6 +3228,168 @@ export class WarAutocomplete extends WarElement {
     this.emit('theme-change', { theme: name });
   }
 
+  private ensureSections(): void {
+    const rc = this.recentSearches;
+    const eq = this.emptyQuery;
+    if (!rc && !eq && !this.suggestionProviders) {
+      this.composer = undefined;
+      return;
+    }
+    if (rc) {
+      const cfg: HistoryConfig = { ...rc };
+      delete (cfg as Record<string, unknown>).label;
+      delete (cfg as Record<string, unknown>).limit;
+      delete (cfg as Record<string, unknown>).showWhileTyping;
+      this.history = new HistoryStore({
+        ...cfg,
+        ...(this.suggestionContext ? { context: this.suggestionContext } : {}),
+      });
+    }
+    const composer = new SectionComposer(
+      eq?.maxTotal ? { totalLimit: eq.maxTotal } : {},
+    );
+    const providers: SectionProvider[] = [];
+    if (eq?.pinned?.length)
+      providers.push({
+        id: 'pinned',
+        label: eq.pinnedLabel ?? 'Pinned',
+        when: 'empty',
+        items: () =>
+          (eq.pinned ?? []).map((text) => ({ text, section: 'pinned' })),
+      });
+    if (this.history)
+      providers.push({
+        ...recentsProvider(this.history, rc?.label ?? 'Recent', rc?.limit ?? 5),
+        when: rc?.showWhileTyping ? 'always' : 'empty',
+      });
+    if (eq?.popular)
+      providers.push({
+        id: 'popular',
+        label: eq.popularLabel ?? 'Popular',
+        when: 'empty',
+        limit: eq.popularLimit ?? 5,
+        items: () =>
+          (typeof eq.popular === 'function'
+            ? eq.popular()
+            : (eq.popular ?? [])
+          ).map((text): SectionItem => ({ text, section: 'popular' })),
+      });
+    for (const p of this.suggestionProviders ?? []) providers.push(p);
+    const order = eq?.order;
+    if (order)
+      providers.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    for (const p of providers) composer.register(p);
+    this.composer = composer;
+  }
+
+  private refreshSections(): void {
+    if (!this.composer) return;
+    void this.composer
+      .compose(this.typed ? this.model.inputValue : '', this.suggestionContext)
+      .then((sections) => {
+        if (!sections) return;
+        this.sectionRows = sections;
+        this.requestUpdate();
+      });
+  }
+
+  /** The remembered recent searches, newest first. */
+  getRecent(): readonly string[] {
+    return this.history?.recents().map((e) => e.text) ?? [];
+  }
+
+  removeRecent(text: string): boolean {
+    const done = this.history?.remove(text) ?? false;
+    if (done) this.refreshSections();
+    return done;
+  }
+
+  clearRecent(): void {
+    this.history?.clear();
+    this.emit('history-clear', undefined);
+    this.refreshSections();
+  }
+
+  pinRecent(text: string, pinned = true): boolean {
+    return this.history?.pin(text, pinned) ?? false;
+  }
+
+  /** Records a search in the history (used on select / Enter / blur). */
+  recordRecent(
+    text: string,
+    trigger: 'select' | 'enter' | 'blur' | 'create' = 'select',
+  ): void {
+    if (this.history?.record(text, trigger)) this.refreshSections();
+  }
+
+  private renderSections(): unknown {
+    if (this.sectionRows.length === 0) return nothing;
+    return this.sectionRows.map(
+      (section) =>
+        html`<div part="section" role="group" aria-label=${section.label}>
+          <div part="section-label" role="presentation">
+            ${section.label}
+            ${
+              section.id === 'recent' && this.recentSearches
+                ? html`<button
+                    part="history-clear"
+                    type="button"
+                    tabindex="-1"
+                    @mousedown=${(e: Event) => e.preventDefault()}
+                    @click=${() => this.clearRecent()}
+                  >
+                    Clear
+                  </button>`
+                : nothing
+            }
+          </div>
+          ${section.items.map(
+            (item) =>
+              html`<div
+                part="option section-item"
+                role="option"
+                aria-selected="false"
+                data-section=${section.id}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => this.pickSectionItem(item)}
+              >
+                ${item.text}
+                ${
+                  section.id === 'recent'
+                    ? html`<button
+                        part="recent-remove"
+                        type="button"
+                        tabindex="-1"
+                        aria-label=${`Remove ${item.text}`}
+                        @mousedown=${(e: Event) => e.preventDefault()}
+                        @click=${(e: Event) => {
+                          e.stopPropagation();
+                          this.removeRecent(item.text);
+                        }}
+                      >
+                        ×
+                      </button>`
+                    : nothing
+                }
+              </div>`,
+          )}
+        </div>`,
+    );
+  }
+
+  private pickSectionItem(item: SectionItem): void {
+    const known = this.optionModel.options.find(
+      (o) => o.label.toLowerCase() === item.text.toLowerCase(),
+    );
+    if (known) this.choose(known);
+    else if (this.freeText) {
+      if (this.multiple) this.addTag(item.text);
+      else this.model.select(item.text);
+      this.setOpen(false);
+    } else this.setInput(item.text);
+    this.emit('section-pick', { section: item.section, text: item.text });
+  }
+
   /** Recomputes the list position (flip, shift, fit) from the current boxes. */
   reposition(): void {
     const list = this.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
@@ -3357,6 +3565,7 @@ export class WarAutocomplete extends WarElement {
     this.model.input(text);
     this.autoPages = 0;
     this.afterEdit();
+    if (this.composer) this.refreshSections();
     this.source?.input(text, this.model.isComposing);
     if (this.filterDelayMs > 0 && !this.source) {
       clearTimeout(this.filterTimer);
@@ -3382,6 +3591,7 @@ export class WarAutocomplete extends WarElement {
 
   protected choose(option: OptionItem<unknown>): void {
     if (option.disabled) return;
+    this.recordRecent(option.label, 'select');
     if (this.multiple) {
       this.multiChoose(option);
       return;
@@ -4055,6 +4265,7 @@ export class WarAutocomplete extends WarElement {
         >
           ${this.headerText ? html`<div part="header" role="presentation">${this.headerText}</div>` : nothing}
           ${this.source?.offlineFallback ? html`<div part="offline" role="presentation">${this.offlineText}</div>` : nothing}
+          ${this.renderSections()}
           ${this.createPosition === 'top' ? this.renderCreateRow() : nothing}
           ${this.renderSelectAll()} ${this.renderListStart()}
           ${
