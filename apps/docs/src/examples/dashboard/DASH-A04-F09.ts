@@ -8,9 +8,9 @@ export default dashboardExample({
   expectedBehavior: 'The helper returns the result the dashboard uses for this behaviour.',
   controls: [num('w', 'current width', 6, 1, 10)],
   api: [{ kind: 'Function', name: 'dashboardResizeCancel', type: '(...) => result', description: 'Pure helper exported from the core package.' }],
-  code: `dashboardResizeCancel({ x: 2, y: 2, w: 3, h: 2 }, { x: 2, y: 2, w: Number(v.w), h: 2 })`,
+  code: `dashboardResizeCancel({ x: 2, y: 2, w: 3, h: 2 })`,
   render(target, v, doc) {
-    const r = dashboardResizeCancel({ x: 2, y: 2, w: 3, h: 2 }, { x: 2, y: 2, w: Number(v.w), h: 2 });
+    const r = dashboardResizeCancel({ x: 2, y: 2, w: 3, h: 2 });
     target.append(statusLine(doc, `reverted to ${JSON.stringify(r)}`));
   },
 });

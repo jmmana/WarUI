@@ -103,7 +103,7 @@ export function dashboardCreateResizeEvents() {
 }
 
 /** F09: revert result after Escape. */
-export function dashboardResizeCancel(origin: Box, _current: Box): Box {
+export function dashboardResizeCancel(origin: Box): Box {
   return { ...origin };
 }
 
