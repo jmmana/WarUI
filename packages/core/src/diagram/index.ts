@@ -394,3 +394,4 @@ export {
 } from './layout-advanced.js';
 export * from './palette.js';
 export * from './group-tools.js';
+export * from './snapping.js';
