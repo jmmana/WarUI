@@ -23,8 +23,42 @@ export const barChartStyles = css`
   .grid-line {
     stroke: var(--war-color-border-subtle);
   }
+  @media print {
+    :host(:not([data-paginate])) {
+      break-inside: avoid;
+    }
+  }
+  :host([data-morphing]) .bar,
+  :host([data-morphing]) .overlays {
+    opacity: 0;
+  }
+  .bar[data-hit] {
+    stroke: var(--war-color-on-surface);
+    stroke-width: 2;
+  }
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :host([data-touch-scrub]) svg {
+    touch-action: none;
+  }
   .axis {
     stroke: var(--war-barchart-axis-line-color, var(--war-color-border));
+  }
+  .axis-break {
+    stroke: var(--war-color-on-surface);
+    stroke-width: 2;
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .axis-break {
+      stroke: CanvasText;
+    }
   }
   .value-tick,
   .category-tick {
@@ -260,7 +294,7 @@ export const barChartStyles = css`
     transition: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .bar {
+    :host(:not([data-motion-always])) .bar {
       animation: none;
       transition: none;
     }

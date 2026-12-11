@@ -1,4 +1,8 @@
-import { codeViewExample, samples } from '../../lib/code-view-example.js';
+import {
+  codeViewExample,
+  logEvents,
+  samples,
+} from '../../lib/code-view-example.js';
 
 export default codeViewExample({
   featureId: 'CODEV-A17-F21',
@@ -10,7 +14,15 @@ export default codeViewExample({
   controls: [],
   code: samples.broken,
   attributes: [],
-  configure(view) {
+  configure(view, target) {
+    logEvents(
+      view,
+      target,
+      ['war-code-view-diagnostics-change'],
+      (n, d) =>
+        `diagnostics-change: ${(d as { diagnostics?: unknown[] }).diagnostics?.length ?? 0} markers`,
+    );
+
     view.diagnostics = [
       {
         line: 1,

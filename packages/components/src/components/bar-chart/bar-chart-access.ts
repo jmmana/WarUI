@@ -20,6 +20,15 @@ export interface WarBarChartAccessibility {
   /** `?` opens the list of keys. */
   help?: boolean;
   announceUpdates?: boolean | { debounceMs?: number };
+  /** Same as `announceUpdates`; the name used by the animation docs. */
+  announceChanges?: boolean;
+  /** Milliseconds a burst of changes waits before one announcement. Default 500. */
+  announceDebounce?: number;
+  /** Same as `announcementFormatter`. */
+  announceFormatter?: (change: {
+    categories: number;
+    series: number;
+  }) => string;
   announcementFormatter?: (change: {
     categories: number;
     series: number;
@@ -250,8 +259,14 @@ export class AccessController {
 
   /** Announces data changes and checks contrast. Called after renders. */
   rendered(): void {
-    const { announceUpdates, announcementFormatter, contrastCheck } =
-      this.options;
+    const { contrastCheck } = this.options;
+    const announceUpdates =
+      this.options.announceUpdates ??
+      (this.options.announceChanges
+        ? { debounceMs: this.options.announceDebounce }
+        : undefined);
+    const announcementFormatter =
+      this.options.announcementFormatter ?? this.options.announceFormatter;
     const bars = this.host.barList();
     const data = JSON.stringify(
       bars.map((b) => [b.category, b.series, b.value]),
@@ -271,7 +286,9 @@ export class AccessController {
           this.host.say(text);
           this.host.emit('announce', { text });
         },
-        (announceUpdates === true ? undefined : announceUpdates.debounceMs) ??
+        (announceUpdates === true
+          ? this.options.announceDebounce
+          : (announceUpdates.debounceMs ?? this.options.announceDebounce)) ??
           500,
       );
     }

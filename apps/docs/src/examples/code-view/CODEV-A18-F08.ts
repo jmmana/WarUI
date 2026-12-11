@@ -1,4 +1,8 @@
-import { codeViewExample, samples } from '../../lib/code-view-example.js';
+import {
+  codeViewExample,
+  logEvents,
+  samples,
+} from '../../lib/code-view-example.js';
 
 export default codeViewExample({
   featureId: 'CODEV-A18-F08',
@@ -10,7 +14,15 @@ export default codeViewExample({
   controls: [],
   code: samples.reference,
   attributes: [],
-  async configure(view) {
+  async configure(view, target) {
+    logEvents(
+      view,
+      target,
+      ['war-code-view-stream-end', 'war-code-view-format-change'],
+      (n, d) =>
+        `${n.replace('war-code-view-', '')}: ${JSON.stringify(d).slice(0, 80)}`,
+    );
+
     view.code = '';
     for (const chunk of [
       'SELECT id, ',

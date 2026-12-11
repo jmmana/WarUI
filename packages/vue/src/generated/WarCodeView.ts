@@ -7,11 +7,17 @@ import type {
   TokenOverlay,
   WarCodeViewAction,
   WarCodeViewAnnotation,
+  WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewEmbeddedRule,
+  WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
+  WarCodeViewInlayHint,
   WarCodeViewLineMarks,
+  WarCodeViewLineWidget,
   WarCodeViewValidator,
+  WarCodeViewWorkerLike,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -68,10 +74,42 @@ type NativeElement = HTMLElement & {
   searchTerms?: readonly string[];
   highlightTerm?: string;
   annotations?: readonly WarCodeViewAnnotation[];
+  lineWidgets?: readonly WarCodeViewLineWidget[];
+  inlayHints?: readonly WarCodeViewInlayHint[];
+  showInlayHints?: boolean;
+  announceInlayHints?: boolean;
+  occurrenceHighlight?: boolean;
+  callouts?: readonly WarCodeViewCallout[];
+  embeddedLanguages?: readonly WarCodeViewEmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  worker?: 'off' | 'auto' | 'on';
+  workerUrl?: string;
+  workerThreshold?: number;
+  workerFactory?: ((url: string) => WarCodeViewWorkerLike) | undefined;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
+  reading?: string;
+  bracketColors?: boolean;
+  showWhitespace?: boolean;
+  streamingCaret?: boolean;
+  motion?: string;
+  lineSelect?: boolean;
+  inspect?: boolean;
   hoverProvider?: WarCodeViewHoverProvider | undefined;
   compareTo?: string | null | undefined;
   diffLayout?: 'inline' | 'split';
   diffIgnore?: string;
+  diffContext?: number;
+  formatDiff?: boolean;
   theme?: string;
   density?: string;
   variant?: string;
@@ -157,12 +195,65 @@ export const WarCodeView = defineComponent({
     annotations: {
       type: null as unknown as PropType<readonly WarCodeViewAnnotation[]>,
     },
+    lineWidgets: {
+      type: null as unknown as PropType<readonly WarCodeViewLineWidget[]>,
+    },
+    inlayHints: {
+      type: null as unknown as PropType<readonly WarCodeViewInlayHint[]>,
+    },
+    showInlayHints: { type: Boolean, default: undefined },
+    announceInlayHints: { type: Boolean, default: undefined },
+    occurrenceHighlight: { type: Boolean, default: undefined },
+    callouts: {
+      type: null as unknown as PropType<readonly WarCodeViewCallout[]>,
+    },
+    embeddedLanguages: {
+      type: null as unknown as PropType<readonly WarCodeViewEmbeddedRule[]>,
+    },
+    embeddedSql: { type: Boolean, default: undefined },
+    stripPrompts: { type: Boolean, default: undefined },
+    worker: { type: null as unknown as PropType<'off' | 'auto' | 'on'> },
+    workerUrl: String,
+    workerThreshold: Number,
+    workerFactory: {
+      type: null as unknown as PropType<
+        ((url: string) => WarCodeViewWorkerLike) | undefined
+      >,
+    },
+    elideAt: Number,
+    folding: {
+      type: null as unknown as PropType<'' | 'statement' | 'block' | 'indent'>,
+    },
+    jsonPath: { type: Boolean, default: undefined },
+    jsonPathSyntax: { type: null as unknown as PropType<'jsonpath' | 'js'> },
+    lineAnchorPrefix: String,
+    gutterMarkers: {
+      type: null as unknown as PropType<readonly WarCodeViewGutterMarker[]>,
+    },
+    expandable: { type: Boolean, default: undefined },
+    minSeverity: {
+      type: null as unknown as PropType<'' | 'error' | 'warning' | 'info'>,
+    },
+    diagnosticActions: {
+      type: null as unknown as PropType<
+        ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined
+      >,
+    },
+    reading: String,
+    bracketColors: { type: Boolean, default: undefined },
+    showWhitespace: { type: Boolean, default: undefined },
+    streamingCaret: { type: Boolean, default: undefined },
+    motion: String,
+    lineSelect: { type: Boolean, default: undefined },
+    inspect: { type: Boolean, default: undefined },
     hoverProvider: {
       type: null as unknown as PropType<WarCodeViewHoverProvider | undefined>,
     },
     compareTo: { type: null as unknown as PropType<string | null | undefined> },
     diffLayout: { type: null as unknown as PropType<'inline' | 'split'> },
     diffIgnore: String,
+    diffContext: Number,
+    formatDiff: { type: Boolean, default: undefined },
     theme: String,
     density: String,
     variant: String,
@@ -261,11 +352,60 @@ export const WarCodeView = defineComponent({
           node.highlightTerm = props.highlightTerm;
         if (props.annotations !== undefined)
           node.annotations = props.annotations;
+        if (props.lineWidgets !== undefined)
+          node.lineWidgets = props.lineWidgets;
+        if (props.inlayHints !== undefined) node.inlayHints = props.inlayHints;
+        if (props.showInlayHints !== undefined)
+          node.showInlayHints = props.showInlayHints;
+        if (props.announceInlayHints !== undefined)
+          node.announceInlayHints = props.announceInlayHints;
+        if (props.occurrenceHighlight !== undefined)
+          node.occurrenceHighlight = props.occurrenceHighlight;
+        if (props.callouts !== undefined) node.callouts = props.callouts;
+        if (props.embeddedLanguages !== undefined)
+          node.embeddedLanguages = props.embeddedLanguages;
+        if (props.embeddedSql !== undefined)
+          node.embeddedSql = props.embeddedSql;
+        if (props.stripPrompts !== undefined)
+          node.stripPrompts = props.stripPrompts;
+        if (props.worker !== undefined) node.worker = props.worker;
+        if (props.workerUrl !== undefined) node.workerUrl = props.workerUrl;
+        if (props.workerThreshold !== undefined)
+          node.workerThreshold = props.workerThreshold;
+        if (props.workerFactory !== undefined)
+          node.workerFactory = props.workerFactory;
+        if (props.elideAt !== undefined) node.elideAt = props.elideAt;
+        if (props.folding !== undefined) node.folding = props.folding;
+        if (props.jsonPath !== undefined) node.jsonPath = props.jsonPath;
+        if (props.jsonPathSyntax !== undefined)
+          node.jsonPathSyntax = props.jsonPathSyntax;
+        if (props.lineAnchorPrefix !== undefined)
+          node.lineAnchorPrefix = props.lineAnchorPrefix;
+        if (props.gutterMarkers !== undefined)
+          node.gutterMarkers = props.gutterMarkers;
+        if (props.expandable !== undefined) node.expandable = props.expandable;
+        if (props.minSeverity !== undefined)
+          node.minSeverity = props.minSeverity;
+        if (props.diagnosticActions !== undefined)
+          node.diagnosticActions = props.diagnosticActions;
+        if (props.reading !== undefined) node.reading = props.reading;
+        if (props.bracketColors !== undefined)
+          node.bracketColors = props.bracketColors;
+        if (props.showWhitespace !== undefined)
+          node.showWhitespace = props.showWhitespace;
+        if (props.streamingCaret !== undefined)
+          node.streamingCaret = props.streamingCaret;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.lineSelect !== undefined) node.lineSelect = props.lineSelect;
+        if (props.inspect !== undefined) node.inspect = props.inspect;
         if (props.hoverProvider !== undefined)
           node.hoverProvider = props.hoverProvider;
         if (props.compareTo !== undefined) node.compareTo = props.compareTo;
         if (props.diffLayout !== undefined) node.diffLayout = props.diffLayout;
         if (props.diffIgnore !== undefined) node.diffIgnore = props.diffIgnore;
+        if (props.diffContext !== undefined)
+          node.diffContext = props.diffContext;
+        if (props.formatDiff !== undefined) node.formatDiff = props.formatDiff;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.density !== undefined) node.density = props.density;
         if (props.variant !== undefined) node.variant = props.variant;
