@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
 import {
   css,
   html,
@@ -8548,7 +8549,6 @@ export class WarDateTimePicker extends WarElement {
 defineWarElement('date-time-picker', WarDateTimePicker);
 
 /** Typed listeners: `el.addEventListener('war-value-change', (e) => e.detail.previousValue)`. */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface WarDateTimePicker {
   addEventListener<K extends keyof WarDateTimePickerEventMap>(
     type: K,
