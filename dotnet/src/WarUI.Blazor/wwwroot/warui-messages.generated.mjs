@@ -81,13 +81,13 @@ var e = {
 	avatarIdentityCopied: "Identity copied.",
 	avatarIdentityCopyFailed: "Identity could not be copied.",
 	avatarLastSeen: "Last seen {time}"
-}, ee = {
+}, a = {
 	avatarLocaleChanged: "Idioma cambiado a {language}.",
 	avatarCopyIdentity: "Copiar identidad",
 	avatarIdentityCopied: "Identidad copiada.",
 	avatarIdentityCopyFailed: "No se pudo copiar la identidad.",
 	avatarLastSeen: "Última actividad: {time}"
-}, te = {
+}, ee = {
 	backToTopTooltip: "Back to top",
 	backToTopLoading: "Loading",
 	backToTopNewItems: "{count} new items",
@@ -102,7 +102,7 @@ var e = {
 	backToTopHidden: "Back to top button hidden.",
 	backToTopScrollSummary: "Scrolled to {position} pixels.",
 	backToTopSectionNavigation: "Section navigation"
-}, ne = {
+}, te = {
 	backToTopTooltip: "Volver arriba",
 	backToTopLoading: "Cargando",
 	backToTopNewItems: "{count} elementos nuevos",
@@ -117,7 +117,7 @@ var e = {
 	backToTopHidden: "Se ocultó el botón para volver arriba.",
 	backToTopScrollSummary: "Desplazamiento hasta {position} píxeles.",
 	backToTopSectionNavigation: "Navegación por secciones"
-}, re = {
+}, ne = {
 	backdropClose: "Close",
 	backdropCancel: "Cancel",
 	backdropRetry: "Retry",
@@ -141,7 +141,7 @@ var e = {
 	backdropTourBack: "Back",
 	backdropTourDone: "Done",
 	backdropTourStep: "Step {step} of {total}"
-}, ie = {
+}, o = {
 	backdropClose: "Cerrar",
 	backdropCancel: "Cancelar",
 	backdropRetry: "Reintentar",
@@ -165,7 +165,7 @@ var e = {
 	backdropTourBack: "Atrás",
 	backdropTourDone: "Hecho",
 	backdropTourStep: "Paso {step} de {total}"
-}, ae = {
+}, s = {
 	badgeNew: "New",
 	badgeDismiss: "Dismiss",
 	badgeDot: "dot indicator",
@@ -220,7 +220,7 @@ var e = {
 	badgeError: "Something went wrong. Retry to show the badge again.",
 	badgeFeatureLoading: "Loading {name}.",
 	badgeFeatureFailed: "{name} could not be loaded. The basic view is still available."
-}, oe = {
+}, c = {
 	badgeNew: "Nuevo",
 	badgeDismiss: "Descartar",
 	badgeDot: "indicador de punto",
@@ -275,7 +275,7 @@ var e = {
 	badgeError: "Algo salió mal. Reintenta para volver a mostrar la insignia.",
 	badgeFeatureLoading: "Cargando {name}.",
 	badgeFeatureFailed: "No se pudo cargar {name}. La vista básica sigue disponible."
-}, a = {
+}, l = {
 	bottomSheetLabel: "Bottom sheet",
 	bottomSheetClose: "Close sheet",
 	bottomSheetHandle: "Resize sheet",
@@ -285,7 +285,7 @@ var e = {
 	bottomSheetDiscard: "Discard your changes?",
 	bottomSheetDiscardConfirm: "Discard",
 	bottomSheetDiscardKeep: "Keep editing"
-}, o = {
+}, u = {
 	bottomSheetLabel: "Hoja inferior",
 	bottomSheetClose: "Cerrar hoja",
 	bottomSheetHandle: "Cambiar tamaño de la hoja",
@@ -295,7 +295,7 @@ var e = {
 	bottomSheetDiscard: "¿Descartar los cambios?",
 	bottomSheetDiscardConfirm: "Descartar",
 	bottomSheetDiscardKeep: "Seguir editando"
-}, s = {
+}, d = {
 	breadcrumbNavigation: "Breadcrumb",
 	breadcrumbHome: "Home",
 	breadcrumbMore: "Show hidden steps",
@@ -315,7 +315,7 @@ var e = {
 	breadcrumbMoreCount: "Show {n} hidden steps",
 	breadcrumbNavigated: "Navigated to {label}",
 	breadcrumbNavigatedDetail: "Navigated to {label}, level {n} of {total}"
-}, c = {
+}, f = {
 	breadcrumbNavigation: "Ruta de navegación",
 	breadcrumbHome: "Inicio",
 	breadcrumbMore: "Mostrar pasos ocultos",
@@ -335,7 +335,7 @@ var e = {
 	breadcrumbMoreCount: "Mostrar {n} pasos ocultos",
 	breadcrumbNavigated: "Se navegó a {label}",
 	breadcrumbNavigatedDetail: "Se navegó a {label}, nivel {n} de {total}"
-}, l = {
+}, p = {
 	buttonGroupBold: "Bold",
 	buttonGroupItalic: "Italic",
 	buttonGroupUnderline: "Underline",
@@ -426,7 +426,7 @@ var e = {
 			other: "You can select up to # options"
 		}
 	}
-}, u = {
+}, m = {
 	buttonGroupBold: "Negrita",
 	buttonGroupItalic: "Cursiva",
 	buttonGroupUnderline: "Subrayado",
@@ -517,7 +517,7 @@ var e = {
 			other: "Puedes seleccionar hasta # opciones"
 		}
 	}
-}, d = {
+}, h = {
 	cardToggle: "Toggle details",
 	cardToggleNamed: "Toggle {title}",
 	cardLoading: "Loading",
@@ -582,7 +582,7 @@ var e = {
 	cardContentError: "This content could not be shown.",
 	cardContentRetry: "Try again",
 	cardContentReady: "{title}: content loaded"
-}, f = {
+}, g = {
 	cardToggle: "Alternar detalles",
 	cardToggleNamed: "Alternar {title}",
 	cardLoading: "Cargando",
@@ -647,7 +647,7 @@ var e = {
 	cardContentError: "No se pudo mostrar este contenido.",
 	cardContentRetry: "Reintentar",
 	cardContentReady: "{title}: contenido cargado"
-}, p = {
+}, _ = {
 	carouselLabel: "Carousel",
 	carouselSlide: "slide",
 	carouselSlideOf: "{index} of {count}",
@@ -663,7 +663,7 @@ var e = {
 	carouselOpen: "Open full size",
 	carouselAnnounce: "Slide {index} of {count}",
 	carouselBrokenImage: "Picture not available"
-}, m = {
+}, v = {
 	carouselLabel: "Carrusel",
 	carouselSlide: "diapositiva",
 	carouselSlideOf: "{index} de {count}",
@@ -679,7 +679,7 @@ var e = {
 	carouselOpen: "Abrir a tamaño completo",
 	carouselAnnounce: "Diapositiva {index} de {count}",
 	carouselBrokenImage: "Imagen no disponible"
-}, h = {
+}, y = {
 	checkboxLabel: "Checkbox",
 	checkboxChecked: "Checked",
 	checkboxUnchecked: "Not checked",
@@ -709,7 +709,7 @@ var e = {
 			other: "# options selected"
 		}
 	}
-}, g = {
+}, b = {
 	checkboxLabel: "Casilla de verificación",
 	checkboxChecked: "Marcada",
 	checkboxUnchecked: "Sin marcar",
@@ -739,7 +739,7 @@ var e = {
 			other: "# opciones seleccionadas"
 		}
 	}
-}, _ = {
+}, x = {
 	checkboxGroupPrevious: "Previous",
 	checkboxGroupNext: "Next",
 	checkboxGroupRange: "Showing {start}–{end} of {total}",
@@ -771,7 +771,7 @@ var e = {
 	checkboxGroupMaximum: "Select no more than {count} options.",
 	checkboxGroupSummary: "{count} of {total} options selected.",
 	checkboxGroupClearHidden: "Clear {count} selected options hidden by the current filter"
-}, v = {
+}, S = {
 	checkboxGroupPrevious: "Anterior",
 	checkboxGroupNext: "Siguiente",
 	checkboxGroupRange: "Mostrando {start}–{end} de {total}",
@@ -803,7 +803,7 @@ var e = {
 	checkboxGroupMaximum: "Selecciona como máximo {count} opciones.",
 	checkboxGroupSummary: "{count} de {total} opciones seleccionadas.",
 	checkboxGroupClearHidden: "Quitar {count} opciones seleccionadas ocultas por el filtro actual"
-}, y = {
+}, C = {
 	collapseDetails: "Details",
 	collapseStateOpen: "expanded",
 	collapseStateClosed: "collapsed",
@@ -831,7 +831,7 @@ var e = {
 	collapseInvalid: "Some values are not valid. Correct them and try again.",
 	collapseError: "The content could not be loaded.",
 	collapseRetry: "Try again"
-}, b = {
+}, w = {
 	collapseDetails: "Detalles",
 	collapseStateOpen: "expandido",
 	collapseStateClosed: "contraído",
@@ -859,7 +859,7 @@ var e = {
 	collapseInvalid: "Algunos valores no son válidos. Corrígelos e inténtalo de nuevo.",
 	collapseError: "No se pudo cargar el contenido.",
 	collapseRetry: "Reintentar"
-}, x = {
+}, T = {
 	copyInsecureContext: "Clipboard requires a secure connection (HTTPS)",
 	copyConfirmPrompt: "Copy sensitive data to clipboard?",
 	copyClearingIn: "Clearing clipboard in {seconds}s",
@@ -926,7 +926,7 @@ var e = {
 	copyButtonChangeLoading: "copying started",
 	copyButtonChangeLoaded: "copying finished",
 	copyButtonChangeMore: "and {n} more"
-}, S = {
+}, E = {
 	copyInsecureContext: "El portapapeles requiere una conexión segura (HTTPS)",
 	copyConfirmPrompt: "¿Copiar datos sensibles al portapapeles?",
 	copyClearingIn: "Limpiando portapapeles en {seconds}s",
@@ -993,7 +993,7 @@ var e = {
 	copyButtonChangeLoading: "copia iniciada",
 	copyButtonChangeLoaded: "copia terminada",
 	copyButtonChangeMore: "y {n} más"
-}, C = {
+}, D = {
 	countdownStateIdle: "ready",
 	countdownStateRunning: "running",
 	countdownStatePaused: "paused",
@@ -1005,7 +1005,7 @@ var e = {
 	countdownCalendarTitle: "Countdown target",
 	countdownTextRemaining: "{time} remaining",
 	countdownTextElapsed: "{time} elapsed"
-}, w = {
+}, O = {
 	countdownStateIdle: "listo",
 	countdownStateRunning: "en marcha",
 	countdownStatePaused: "en pausa",
@@ -1017,7 +1017,7 @@ var e = {
 	countdownCalendarTitle: "Objetivo de la cuenta regresiva",
 	countdownTextRemaining: "faltan {time}",
 	countdownTextElapsed: "han pasado {time}"
-}, T = {
+}, k = {
 	pagerFirst: "First page",
 	pagerLast: "Last page",
 	pagerGoToPage: "Go to page {page}",
@@ -1046,7 +1046,7 @@ var e = {
 	pagerDescription: "{count} pages, {size} per page",
 	pagerChanged: "Page changed from {from} to {to}",
 	pagerInvalid: "The page data is not valid"
-}, E = {
+}, A = {
 	pagerFirst: "Primera página",
 	pagerLast: "Última página",
 	pagerGoToPage: "Ir a la página {page}",
@@ -1075,15 +1075,15 @@ var e = {
 	pagerDescription: "{count} páginas, {size} por página",
 	pagerChanged: "La página cambió de {from} a {to}",
 	pagerInvalid: "Los datos de página no son válidos"
-}, D = {
+}, j = {
 	dtpToday: "today",
 	dtpWeekShort: "Wk",
 	dtpWeek: "Week {value}"
-}, O = {
+}, M = {
 	dtpToday: "hoy",
 	dtpWeekShort: "Sem",
 	dtpWeek: "Semana {value}"
-}, k = {
+}, N = {
 	dividerAction: "Action",
 	dividerActionActivated: "{action} activated.",
 	dividerExpanded: "{name} expanded.",
@@ -1115,7 +1115,7 @@ var e = {
 	},
 	dividerSummary: "{shown} of {total} shown, {hidden} summarised.",
 	dividerAggregate: "Items {from} to {to}"
-}, A = {
+}, P = {
 	dividerAction: "Acción",
 	dividerActionActivated: "{action} activada.",
 	dividerExpanded: "{name} expandido.",
@@ -1147,71 +1147,17 @@ var e = {
 	},
 	dividerSummary: "{shown} de {total} mostrados, {hidden} resumidos.",
 	dividerAggregate: "Elementos {from} a {to}"
-}, j = {
-	dockManagerLabel: "Dock manager",
-	dockManagerTabs: "Tabs of {group}",
-	dockManagerClose: "Close {name}",
-	dockManagerMaximize: "Maximise {name}",
-	dockManagerRestore: "Restore {name}",
-	dockManagerOverflow: "More tabs",
-	dockManagerScrollBack: "Scroll tabs back",
-	dockManagerScrollOn: "Scroll tabs on",
-	dockManagerEmpty: "No panes in this group",
-	dockManagerDivider: "Resize panels",
-	dockManagerActivated: "{name} activated",
-	dockManagerClosed: "{name} closed",
-	dockManagerMoved: "{name} moved to {group}",
-	dockManagerFloat: "Float {name}",
-	dockManagerDock: "Dock {name}",
-	dockManagerDockLeft: "Dock left of {group}",
-	dockManagerDockRight: "Dock right of {group}",
-	dockManagerDockTop: "Dock above {group}",
-	dockManagerDockBottom: "Dock below {group}",
-	dockManagerDockCenter: "Add to {group}",
-	dockManagerDragCancelled: "Move cancelled",
-	dockManagerMoveHint: "Alt plus arrow keys move the tab",
-	dockManagerFloating: "Floating panel {name}",
-	dockManagerFloatClose: "Close floating panel {name}"
-}, M = {
-	dockManagerLabel: "Gestor de paneles",
-	dockManagerTabs: "Pestañas de {group}",
-	dockManagerClose: "Cerrar {name}",
-	dockManagerMaximize: "Maximizar {name}",
-	dockManagerRestore: "Restaurar {name}",
-	dockManagerOverflow: "Más pestañas",
-	dockManagerScrollBack: "Desplazar pestañas atrás",
-	dockManagerScrollOn: "Desplazar pestañas adelante",
-	dockManagerEmpty: "No hay paneles en este grupo",
-	dockManagerDivider: "Cambiar el tamaño de los paneles",
-	dockManagerActivated: "{name} activado",
-	dockManagerClosed: "{name} cerrado",
-	dockManagerMoved: "{name} movido a {group}",
-	dockManagerFloat: "Flotar {name}",
-	dockManagerDock: "Acoplar {name}",
-	dockManagerDockLeft: "Acoplar a la izquierda de {group}",
-	dockManagerDockRight: "Acoplar a la derecha de {group}",
-	dockManagerDockTop: "Acoplar encima de {group}",
-	dockManagerDockBottom: "Acoplar debajo de {group}",
-	dockManagerDockCenter: "Añadir a {group}",
-	dockManagerDragCancelled: "Movimiento cancelado",
-	dockManagerMoveHint: "Alt más las flechas mueve la pestaña",
-	dockManagerFloating: "Panel flotante {name}",
-	dockManagerFloatClose: "Cerrar panel flotante {name}"
-}, N = {
+}, F = {
 	drawerClose: "Close drawer",
 	drawerLabel: "Drawer",
 	drawerResize: "Resize drawer",
-	drawerLoading: "Loading",
-	drawerOpened: "opened",
-	drawerClosed: "closed"
-}, P = {
+	drawerLoading: "Loading"
+}, I = {
 	drawerClose: "Cerrar panel",
 	drawerLabel: "Panel lateral",
 	drawerResize: "Cambiar tamaño del panel",
-	drawerLoading: "Cargando",
-	drawerOpened: "abierto",
-	drawerClosed: "cerrado"
-}, F = {
+	drawerLoading: "Cargando"
+}, L = {
 	fileBrowse: "Choose files",
 	fileDrop: "or drop them here",
 	fileList: "Selected files",
@@ -1278,7 +1224,7 @@ var e = {
 	fileResume: "Resume {name}",
 	fileCancel: "Cancel {name}",
 	fileWarn: "{name}: large file, continue?"
-}, I = {
+}, R = {
 	fileBrowse: "Elegir archivos",
 	fileDrop: "o suéltalos aquí",
 	fileList: "Archivos seleccionados",
@@ -1345,22 +1291,6 @@ var e = {
 	fileResume: "Reanudar {name}",
 	fileCancel: "Cancelar {name}",
 	fileWarn: "{name}: archivo grande, ¿continuar?"
-}, L = {
-	gridSystemLabel: "Layout grid",
-	gridSystemMoved: "Moved to position {position}",
-	gridSystemResized: "Now {span} columns wide",
-	gridSystemKeyMove: "Move to the next cell",
-	gridSystemKeyEnds: "First or last cell",
-	gridSystemKeyReorder: "Move the cell",
-	gridSystemKeyResize: "Resize the cell"
-}, R = {
-	gridSystemLabel: "Cuadrícula de diseño",
-	gridSystemMoved: "Movida a la posición {position}",
-	gridSystemResized: "Ahora ocupa {span} columnas",
-	gridSystemKeyMove: "Ir a la celda siguiente",
-	gridSystemKeyEnds: "Primera o última celda",
-	gridSystemKeyReorder: "Mover la celda",
-	gridSystemKeyResize: "Cambiar el tamaño de la celda"
 }, z = {
 	iconButtonBadgeCount: {
 		type: "plural",
@@ -1399,167 +1329,7 @@ var e = {
 	iconButtonFailed: "Falló",
 	iconButtonChanges: "{label}: {changes}",
 	iconButtonNoChanges: "{label}: sin cambios"
-}, V = (e, t) => ({
-	type: "plural",
-	argument: "count",
-	variants: {
-		one: e,
-		other: t
-	}
-}), H = {
-	comparerLabel: "Image comparison",
-	comparerAligned: "Aligned, {confidence} percent confidence",
-	comparerDiffImage: "Difference image from the server",
-	comparerClose: "Close",
-	comparerBefore: "Before",
-	comparerAfter: "After",
-	comparerDivider: "Comparison position",
-	comparerValue: "{percent} percent {name}",
-	comparerRegions: V("# changed region", "# changed regions"),
-	comparerScore: "{score} percent similar",
-	comparerPass: "Pass",
-	comparerFail: "Fail",
-	comparerZoomIn: "Zoom in",
-	comparerZoomOut: "Zoom out",
-	comparerReset: "Reset",
-	comparerSwap: "Swap",
-	comparerFlip: "Flip",
-	comparerToggle: "Show other",
-	comparerPlay: "Play",
-	comparerPause: "Pause",
-	comparerFullscreen: "Full screen",
-	comparerBack: "Previous view",
-	comparerHint: "Drag the divider to compare",
-	comparerPrevious: "Previous pair",
-	comparerNext: "Next pair",
-	comparerApprove: "Approve",
-	comparerReject: "Reject",
-	comparerBroken: "This image could not be shown.",
-	comparerDistance: "{pixels} pixels",
-	comparerKeyMove: "Move the divider",
-	comparerKeyBig: "Move in bigger steps",
-	comparerKeyEnds: "Show only one image",
-	comparerKeyToggle: "Show the other image"
-}, U = {
-	comparerLabel: "Comparación de imágenes",
-	comparerAligned: "Alineadas, {confidence} por ciento de confianza",
-	comparerDiffImage: "Imagen de diferencias del servidor",
-	comparerClose: "Cerrar",
-	comparerBefore: "Antes",
-	comparerAfter: "Después",
-	comparerDivider: "Posición de la comparación",
-	comparerValue: "{percent} por ciento {name}",
-	comparerRegions: V("# zona distinta", "# zonas distintas"),
-	comparerScore: "{score} por ciento de similitud",
-	comparerPass: "Aprobada",
-	comparerFail: "Fallida",
-	comparerZoomIn: "Acercar",
-	comparerZoomOut: "Alejar",
-	comparerReset: "Restablecer",
-	comparerSwap: "Intercambiar",
-	comparerFlip: "Voltear",
-	comparerToggle: "Ver la otra",
-	comparerPlay: "Reproducir",
-	comparerPause: "Pausar",
-	comparerFullscreen: "Pantalla completa",
-	comparerBack: "Vista anterior",
-	comparerHint: "Arrastre el divisor para comparar",
-	comparerPrevious: "Pareja anterior",
-	comparerNext: "Pareja siguiente",
-	comparerApprove: "Aprobar",
-	comparerReject: "Rechazar",
-	comparerBroken: "No se pudo mostrar esta imagen.",
-	comparerDistance: "{pixels} píxeles",
-	comparerKeyMove: "Mover el divisor",
-	comparerKeyBig: "Mover en pasos grandes",
-	comparerKeyEnds: "Ver solo una imagen",
-	comparerKeyToggle: "Ver la otra imagen"
-}, W = (e, t) => ({
-	type: "plural",
-	argument: "count",
-	variants: {
-		one: e,
-		other: t
-	}
-}), G = {
-	viewerLabel: "Image viewer",
-	viewerProgress: "Checked {done} of {total} images",
-	viewerTileLevel: "Zoom {zoom}x, detail level {level}",
-	viewerImages: W("# image", "# images"),
-	viewerPosition: "{index} of {count}: {name}",
-	viewerPrevious: "Previous image",
-	viewerNext: "Next image",
-	viewerZoomIn: "Zoom in",
-	viewerZoomOut: "Zoom out",
-	viewerFit: "Fit",
-	viewerActual: "Actual size",
-	viewerRotate: "Rotate",
-	viewerFlip: "Flip",
-	viewerThumbs: "Thumbnails",
-	viewerGrid: "Grid",
-	viewerPlay: "Play slideshow",
-	viewerPause: "Pause slideshow",
-	viewerFullscreen: "Full screen",
-	viewerDownload: "Download",
-	viewerPrint: "Print",
-	viewerShare: "Share",
-	viewerInfo: "Information",
-	viewerKeys: "Shortcuts",
-	viewerFavorite: "Favourite",
-	viewerSelect: "Select",
-	viewerDelete: "Delete",
-	viewerRestore: "Restore",
-	viewerRate: "Rate {value} of 5",
-	viewerZoomed: "Zoom {percent} percent",
-	viewerBroken: "This image could not be shown.",
-	viewerMap: "Overview",
-	viewerClose: "Close",
-	viewerPin: "Note {index}: {text}",
-	viewerComment: "Add a comment",
-	viewerKeyMove: "Previous or next image, or pan when zoomed",
-	viewerKeyZoom: "Zoom in or out",
-	viewerKeyReset: "Fit the image",
-	viewerKeyRotate: "Rotate"
-}, K = {
-	viewerLabel: "Visor de imágenes",
-	viewerProgress: "Revisadas {done} de {total} imágenes",
-	viewerTileLevel: "Zoom {zoom}x, nivel de detalle {level}",
-	viewerImages: W("# imagen", "# imágenes"),
-	viewerPosition: "{index} de {count}: {name}",
-	viewerPrevious: "Imagen anterior",
-	viewerNext: "Imagen siguiente",
-	viewerZoomIn: "Acercar",
-	viewerZoomOut: "Alejar",
-	viewerFit: "Ajustar",
-	viewerActual: "Tamaño real",
-	viewerRotate: "Girar",
-	viewerFlip: "Voltear",
-	viewerThumbs: "Miniaturas",
-	viewerGrid: "Cuadrícula",
-	viewerPlay: "Iniciar presentación",
-	viewerPause: "Pausar presentación",
-	viewerFullscreen: "Pantalla completa",
-	viewerDownload: "Descargar",
-	viewerPrint: "Imprimir",
-	viewerShare: "Compartir",
-	viewerInfo: "Información",
-	viewerKeys: "Atajos",
-	viewerFavorite: "Favorita",
-	viewerSelect: "Seleccionar",
-	viewerDelete: "Eliminar",
-	viewerRestore: "Restaurar",
-	viewerRate: "Valorar con {value} de 5",
-	viewerZoomed: "Zoom {percent} por ciento",
-	viewerBroken: "No se pudo mostrar esta imagen.",
-	viewerMap: "Vista general",
-	viewerClose: "Cerrar",
-	viewerPin: "Nota {index}: {text}",
-	viewerComment: "Añadir un comentario",
-	viewerKeyMove: "Imagen anterior o siguiente, o desplazar al ampliar",
-	viewerKeyZoom: "Acercar o alejar",
-	viewerKeyReset: "Ajustar la imagen",
-	viewerKeyRotate: "Girar"
-}, q = {
+}, V = {
 	inputGroupLabel: "Field group",
 	inputGroupClear: "Clear",
 	inputGroupShow: "Show password",
@@ -1589,7 +1359,7 @@ var e = {
 	inputGroupStrength: "Strength {score} of {max}",
 	inputGroupChanged: "{name} changed from \"{from}\" to \"{to}\"",
 	inputGroupInvalid: "Invalid value"
-}, se = {
+}, H = {
 	inputGroupLabel: "Grupo de campos",
 	inputGroupClear: "Borrar",
 	inputGroupShow: "Mostrar contraseña",
@@ -1619,14 +1389,14 @@ var e = {
 	inputGroupStrength: "Fortaleza {score} de {max}",
 	inputGroupChanged: "{name} cambió de \"{from}\" a \"{to}\"",
 	inputGroupInvalid: "Valor no válido"
-}, J = (e, t) => ({
+}, U = (e, t) => ({
 	type: "plural",
 	argument: "count",
 	variants: {
 		one: e,
 		other: t
 	}
-}), ce = {
+}), W = {
 	kitLoading: "Loading…",
 	kitFailed: "Something went wrong.",
 	kitRetry: "Retry",
@@ -1635,10 +1405,10 @@ var e = {
 	kitAsText: "Text version",
 	kitKeys: "Keyboard shortcuts",
 	kitCounter: "{index} of {count}",
-	kitItems: J("# item", "# items"),
+	kitItems: U("# item", "# items"),
 	kitChanged: "Changed from {from} to {to}",
 	kitUnchanged: "Nothing has changed"
-}, le = {
+}, G = {
 	kitLoading: "Cargando…",
 	kitFailed: "Algo salió mal.",
 	kitRetry: "Reintentar",
@@ -1647,23 +1417,23 @@ var e = {
 	kitAsText: "Versión en texto",
 	kitKeys: "Atajos de teclado",
 	kitCounter: "{index} de {count}",
-	kitItems: J("# elemento", "# elementos"),
+	kitItems: U("# elemento", "# elementos"),
 	kitChanged: "Cambió de {from} a {to}",
 	kitUnchanged: "Nada ha cambiado"
-}, Y = (e, t) => ({
+}, K = (e, t) => ({
 	type: "plural",
 	argument: "count",
 	variants: {
 		one: e,
 		other: t
 	}
-}), ue = {
+}), q = {
 	lightboxLabel: "Media viewer",
 	lightboxClose: "Close",
 	lightboxPrevious: "Previous",
 	lightboxNext: "Next",
 	lightboxCounter: "{index} of {count}",
-	lightboxItems: Y("# item", "# items"),
+	lightboxItems: K("# item", "# items"),
 	lightboxZoomIn: "Zoom in",
 	lightboxZoomOut: "Zoom out",
 	lightboxZoomReset: "Fit",
@@ -1693,15 +1463,15 @@ var e = {
 	lightboxReveal: "Reveal before and after",
 	lightboxShown: "Showing {name}, {index} of {count}",
 	lightboxChanged: "Moved from {from} to {to}",
-	lightboxViewed: Y("# item viewed", "# items viewed"),
+	lightboxViewed: K("# item viewed", "# items viewed"),
 	lightboxKeys: "Left and Right: previous or next. Home and End: first or last. Plus and minus: zoom. 0: fit. R: rotate. I: information. F: full screen. ?: this list. Esc: close."
-}, de = {
+}, J = {
 	lightboxLabel: "Visor multimedia",
 	lightboxClose: "Cerrar",
 	lightboxPrevious: "Anterior",
 	lightboxNext: "Siguiente",
 	lightboxCounter: "{index} de {count}",
-	lightboxItems: Y("# elemento", "# elementos"),
+	lightboxItems: K("# elemento", "# elementos"),
 	lightboxZoomIn: "Acercar",
 	lightboxZoomOut: "Alejar",
 	lightboxZoomReset: "Ajustar",
@@ -1731,38 +1501,20 @@ var e = {
 	lightboxReveal: "Mostrar antes y después",
 	lightboxShown: "Mostrando {name}, {index} de {count}",
 	lightboxChanged: "Pasó de {from} a {to}",
-	lightboxViewed: Y("# elemento visto", "# elementos vistos"),
+	lightboxViewed: K("# elemento visto", "# elementos vistos"),
 	lightboxKeys: "Izquierda y derecha: anterior o siguiente. Inicio y Fin: primero o último. Más y menos: zoom. 0: ajustar. R: girar. I: información. F: pantalla completa. ?: esta lista. Esc: cerrar."
-}, fe = {
-	lineChartSeriesN: "Series {n}",
-	lineChartNoData: "No data",
-	lineChartNoName: "Line chart",
-	lineChartSummary: "{series} series, {points} points",
-	lineChartTable: "Chart data",
-	lineChartCategory: "Category",
-	lineChartLegend: "Legend",
-	lineChartPoint: "{category}: {values}"
-}, pe = {
-	lineChartSeriesN: "Serie {n}",
-	lineChartNoData: "Sin datos",
-	lineChartNoName: "Gráfico de líneas",
-	lineChartSummary: "{series} series, {points} puntos",
-	lineChartTable: "Datos del gráfico",
-	lineChartCategory: "Categoría",
-	lineChartLegend: "Leyenda",
-	lineChartPoint: "{category}: {values}"
-}, X = (e, t) => ({
+}, Y = (e, t) => ({
 	type: "plural",
 	argument: "count",
 	variants: {
 		one: e,
 		other: t
 	}
-}), me = {
+}), X = {
 	listBoxLabel: "Options",
-	listBoxCount: X("# option", "# options"),
-	listBoxResults: X("# result", "# results"),
-	listBoxSelectedCount: X("# selected", "# selected"),
+	listBoxCount: Y("# option", "# options"),
+	listBoxResults: Y("# result", "# results"),
+	listBoxSelectedCount: Y("# selected", "# selected"),
 	listBoxSelectedNames: "Selected: {names}",
 	listBoxNoneSelected: "Nothing selected",
 	listBoxAdded: "Added {names}.",
@@ -1802,11 +1554,11 @@ var e = {
 	listBoxDiffRemoved: "Removed",
 	listBoxDiffChanged: "Changed",
 	listBoxKeys: "Arrows, Home, End and Page keys: move. Space: select. Enter: activate. Shift+arrows: range. Ctrl+A: select all. Alt+arrows: reorder. Type to jump."
-}, he = {
+}, Z = {
 	listBoxLabel: "Opciones",
-	listBoxCount: X("# opción", "# opciones"),
-	listBoxResults: X("# resultado", "# resultados"),
-	listBoxSelectedCount: X("# seleccionada", "# seleccionadas"),
+	listBoxCount: Y("# opción", "# opciones"),
+	listBoxResults: Y("# resultado", "# resultados"),
+	listBoxSelectedCount: Y("# seleccionada", "# seleccionadas"),
 	listBoxSelectedNames: "Selección: {names}",
 	listBoxNoneSelected: "Nada seleccionado",
 	listBoxAdded: "Se agregó {names}.",
@@ -1846,163 +1598,43 @@ var e = {
 	listBoxDiffRemoved: "Quitado",
 	listBoxDiffChanged: "Cambiado",
 	listBoxKeys: "Flechas, Inicio, Fin y Re/Av Pág: mover. Espacio: seleccionar. Entrar: activar. Mayús+flechas: rango. Ctrl+A: todo. Alt+flechas: reordenar. Escriba para saltar."
-}, ge = {
+}, re = {
 	maskedInputComplete: "Complete",
 	maskedInputCopyBlocked: "Copying is not allowed for this field",
 	maskedInputSuggestion: "Did you mean {value}? Use it",
 	maskedInputLocked: "Locked. Try again in {seconds} seconds"
-}, _e = {
+}, ie = {
 	maskedInputComplete: "Completo",
 	maskedInputCopyBlocked: "No se permite copiar este campo",
 	maskedInputSuggestion: "¿Quiso decir {value}? Usar",
 	maskedInputLocked: "Bloqueado. Intente de nuevo en {seconds} segundos"
-}, ve = {
-	masonryLabel: "Masonry layout",
-	masonryCount: "{count} items",
-	masonrySortable: "sortable item",
-	masonryGrabbed: "Picked up, position {position}. Use the arrow keys to move.",
-	masonryDropped: "Dropped at position {position}.",
-	masonryMoved: "Moved to position {position}",
-	masonryInstructions: "Press space to pick up an item, the arrow keys to move it and space to drop it. Escape cancels.",
-	masonryKeyMove: "Move to the next item",
-	masonryKeyEnds: "First or last item",
-	masonryKeyGrab: "Pick up or drop the item",
-	masonryKeyShift: "Move the item"
-}, ye = {
-	masonryLabel: "Diseño en mampostería",
-	masonryCount: "{count} elementos",
-	masonrySortable: "elemento ordenable",
-	masonryGrabbed: "Elemento recogido, posición {position}. Usa las flechas para moverlo.",
-	masonryDropped: "Soltado en la posición {position}.",
-	masonryMoved: "Movido a la posición {position}",
-	masonryInstructions: "Pulsa espacio para recoger un elemento, las flechas para moverlo y espacio para soltarlo. Escape cancela.",
-	masonryKeyMove: "Ir al elemento siguiente",
-	masonryKeyEnds: "Primer o último elemento",
-	masonryKeyGrab: "Recoger o soltar el elemento",
-	masonryKeyShift: "Mover el elemento"
-}, be = {
-	megaLabel: "Main navigation",
-	megaMore: "More",
-	megaMenuButton: "Menu",
-	megaClose: "Close menu",
-	megaBack: "Back",
-	megaSearch: "Search the menu",
-	megaNoResults: "No matching links",
-	megaRecent: "Recently used",
-	megaTrail: "You are here",
-	megaSkip: "Skip to content",
-	megaExternal: "(opens in a new tab)",
-	megaOpened: "{name} menu opened, {count} links",
-	megaUpdated: "Menu updated",
-	megaBadge: "{name}: {badge} new",
-	megaKeyBar: "Move between items",
-	megaKeyOpen: "Open the panel",
-	megaKeyPanel: "Move between links",
-	megaKeyType: "Jump to a link by its first letters",
-	megaKeyClose: "Close the panel and return"
-}, xe = {
-	megaLabel: "Navegación principal",
-	megaMore: "Más",
-	megaMenuButton: "Menú",
-	megaClose: "Cerrar el menú",
-	megaBack: "Atrás",
-	megaSearch: "Buscar en el menú",
-	megaNoResults: "No hay enlaces que coincidan",
-	megaRecent: "Usados recientemente",
-	megaTrail: "Estás aquí",
-	megaSkip: "Saltar al contenido",
-	megaExternal: "(se abre en una pestaña nueva)",
-	megaOpened: "Menú {name} abierto, {count} enlaces",
-	megaUpdated: "Menú actualizado",
-	megaBadge: "{name}: {badge} nuevos",
-	megaKeyBar: "Moverse entre elementos",
-	megaKeyOpen: "Abrir el panel",
-	megaKeyPanel: "Moverse entre enlaces",
-	megaKeyType: "Ir a un enlace por sus primeras letras",
-	megaKeyClose: "Cerrar el panel y volver"
-}, Se = {
+}, ae = {
 	menuBarLabel: "Main menu",
 	menuBarMore: "More",
 	menuBarMenu: "Menu",
 	menuBarEmpty: "No menu items"
-}, Ce = {
+}, oe = {
 	menuBarLabel: "Menú principal",
 	menuBarMore: "Más",
 	menuBarMenu: "Menú",
 	menuBarEmpty: "No hay opciones"
-}, we = {
+}, se = {
 	paginationLabel: "Pagination",
 	paginationFirst: "Go to first page",
 	paginationPrevious: "Go to previous page",
 	paginationNext: "Go to next page",
 	paginationLast: "Go to last page",
 	paginationPage: "Page {page}",
-	paginationLastPage: "Page {page}, last page",
-	paginationRange: "{range} of {total}",
-	paginationRangeUnknown: "{range} of many",
-	paginationRangeLowerBound: "{range} of {total}+",
-	paginationRangeApproximate: "{range} of about {total}",
-	paginationRangeEmpty: "No {noun}",
-	paginationRangeSingle: "1 {noun}",
-	paginationPageOf: "Page {page} of {count}",
-	paginationTotal: "{total} {noun}",
-	paginationItems: "items",
-	paginationItem: "item",
-	paginationFiltered: "(filtered from {total})",
-	paginationSelected: "{selected} selected",
-	paginationLoading: "Loading…",
-	paginationPageSize: "Rows per page",
-	paginationAll: "All",
-	paginationJump: "Go to page",
-	paginationGo: "Go",
-	paginationJumpInvalid: "Enter a whole number",
-	paginationJumpRange: "Enter a page from {min} to {max}",
-	paginationLoadError: "Could not load this page",
-	paginationRetry: "Retry",
-	paginationLoadMore: "Load more",
-	paginationOmitted: "Pages {from} to {to}",
-	paginationDot: "Page {page} of {count}",
-	paginationFirstShort: "First",
-	paginationPreviousShort: "Previous",
-	paginationNextShort: "Next",
-	paginationLastShort: "Last"
-}, Z = {
+	paginationLastPage: "Page {page}, last page"
+}, Q = {
 	paginationLabel: "Paginación",
 	paginationFirst: "Ir a la primera página",
 	paginationPrevious: "Ir a la página anterior",
 	paginationNext: "Ir a la página siguiente",
 	paginationLast: "Ir a la última página",
 	paginationPage: "Página {page}",
-	paginationLastPage: "Página {page}, última página",
-	paginationRange: "{range} de {total}",
-	paginationRangeUnknown: "{range} de muchos",
-	paginationRangeLowerBound: "{range} de {total}+",
-	paginationRangeApproximate: "{range} de aproximadamente {total}",
-	paginationRangeEmpty: "Sin {noun}",
-	paginationRangeSingle: "1 {noun}",
-	paginationPageOf: "Página {page} de {count}",
-	paginationTotal: "{total} {noun}",
-	paginationItems: "elementos",
-	paginationItem: "elemento",
-	paginationFiltered: "(filtrados de {total})",
-	paginationSelected: "{selected} seleccionados",
-	paginationLoading: "Cargando…",
-	paginationPageSize: "Filas por página",
-	paginationAll: "Todas",
-	paginationJump: "Ir a la página",
-	paginationGo: "Ir",
-	paginationJumpInvalid: "Escribe un número entero",
-	paginationJumpRange: "Escribe una página de {min} a {max}",
-	paginationLoadError: "No se pudo cargar esta página",
-	paginationRetry: "Reintentar",
-	paginationLoadMore: "Cargar más",
-	paginationOmitted: "Páginas {from} a {to}",
-	paginationDot: "Página {page} de {count}",
-	paginationFirstShort: "Primera",
-	paginationPreviousShort: "Anterior",
-	paginationNextShort: "Siguiente",
-	paginationLastShort: "Última"
-}, Te = {
+	paginationLastPage: "Página {page}, última página"
+}, ce = {
 	passwordRequired: "Enter a password",
 	passwordTooShort: "The password is too short",
 	passwordTooLong: "The password is too long",
@@ -2089,7 +1721,7 @@ var e = {
 			other: "Try again in # seconds"
 		}
 	}
-}, Ee = {
+}, le = {
 	passwordRequired: "Escribe una contraseña",
 	passwordTooShort: "La contraseña es demasiado corta",
 	passwordTooLong: "La contraseña es demasiado larga",
@@ -2176,7 +1808,7 @@ var e = {
 			other: "Vuelve a intentarlo en # segundos"
 		}
 	}
-}, De = {
+}, ue = {
 	pinAttemptsLeft: "{n} attempts left",
 	pinLocked: "Too many attempts. Try again later.",
 	pinResend: "Resend code",
@@ -2186,7 +1818,7 @@ var e = {
 	pinVerifying: "Verifying…",
 	pinVerified: "Code verified.",
 	pinWrong: "That code is not right."
-}, Oe = {
+}, de = {
 	pinAttemptsLeft: "Te quedan {n} intentos",
 	pinLocked: "Demasiados intentos. Inténtalo más tarde.",
 	pinResend: "Reenviar código",
@@ -2196,7 +1828,7 @@ var e = {
 	pinVerifying: "Verificando…",
 	pinVerified: "Código verificado.",
 	pinWrong: "El código no es correcto."
-}, ke = {
+}, fe = {
 	popoverLabel: "Popover",
 	popoverClose: "Close",
 	popoverConfirm: "Confirm",
@@ -2212,9 +1844,8 @@ var e = {
 	popoverOpened: "{name} opened",
 	popoverClosed: "{name} closed",
 	popoverCopied: "Copied",
-	popoverValue: "Value",
-	popoverSummary: "Showing {shown} of {total}"
-}, Ae = {
+	popoverValue: "Value"
+}, pe = {
 	popoverLabel: "Ventana emergente",
 	popoverClose: "Cerrar",
 	popoverConfirm: "Confirmar",
@@ -2230,9 +1861,8 @@ var e = {
 	popoverOpened: "{name} abierto",
 	popoverClosed: "{name} cerrado",
 	popoverCopied: "Copiado",
-	popoverValue: "Valor",
-	popoverSummary: "Mostrando {shown} de {total}"
-}, je = {
+	popoverValue: "Valor"
+}, me = {
 	progressBarLabel: "Progress",
 	progressBarValue: "{percent}%",
 	progressBarUnknown: "Progress amount unknown",
@@ -2267,7 +1897,7 @@ var e = {
 			other: "# items left"
 		}
 	}
-}, Me = {
+}, he = {
 	progressBarLabel: "Progreso",
 	progressBarValue: "{percent}%",
 	progressBarUnknown: "Cantidad de progreso desconocida",
@@ -2302,7 +1932,7 @@ var e = {
 			other: "Quedan # elementos"
 		}
 	}
-}, Ne = {
+}, ge = {
 	rangeSliderLabel: "Range",
 	rangeSliderFrom: "{label} from",
 	rangeSliderTo: "{label} to",
@@ -2339,7 +1969,7 @@ var e = {
 	rangeSliderSummarised: "{total} points summarised into {bins} bars",
 	rangeSliderFilter: "Filter",
 	rangeSliderReadOnly: "Read only"
-}, Pe = {
+}, _e = {
 	rangeSliderLabel: "Rango",
 	rangeSliderFrom: "{label} desde",
 	rangeSliderTo: "{label} hasta",
@@ -2376,55 +2006,21 @@ var e = {
 	rangeSliderSummarised: "{total} puntos resumidos en {bins} barras",
 	rangeSliderFilter: "Filtrar",
 	rangeSliderReadOnly: "Solo lectura"
-}, Fe = {
+}, ve = {
 	ratingField: "Rating",
 	ratingValue: "{value} out of {max}",
 	ratingValueLabel: "{value} out of {max}, {label}",
 	ratingScore: "{value} / {max}",
 	ratingRequired: "Select a rating.",
 	ratingCleared: "Rating cleared"
-}, Ie = {
+}, ye = {
 	ratingField: "Valoración",
 	ratingValue: "{value} de {max}",
 	ratingValueLabel: "{value} de {max}, {label}",
 	ratingScore: "{value} / {max}",
 	ratingRequired: "Selecciona una valoración.",
 	ratingCleared: "Valoración borrada"
-}, Le = {
-	resiLabel: "Resizable box",
-	resiHandle: "Resize from the {edge}",
-	resiTop: "top edge",
-	resiBottom: "bottom edge",
-	resiRight: "right edge",
-	resiLeft: "left edge",
-	resiTopRight: "top right corner",
-	resiTopLeft: "top left corner",
-	resiBottomRight: "bottom right corner",
-	resiBottomLeft: "bottom left corner",
-	resiSize: "{width} by {height} pixels",
-	resiAnnounce: "Resized to {width} by {height} pixels",
-	resiKeyResize: "Resize by one step",
-	resiKeyLarge: "Resize by a large step",
-	resiKeyLimits: "Smallest or largest size",
-	resiKeyCancel: "Cancel the resize"
-}, Re = {
-	resiLabel: "Caja redimensionable",
-	resiHandle: "Cambiar el tamaño desde {edge}",
-	resiTop: "el borde superior",
-	resiBottom: "el borde inferior",
-	resiRight: "el borde derecho",
-	resiLeft: "el borde izquierdo",
-	resiTopRight: "la esquina superior derecha",
-	resiTopLeft: "la esquina superior izquierda",
-	resiBottomRight: "la esquina inferior derecha",
-	resiBottomLeft: "la esquina inferior izquierda",
-	resiSize: "{width} por {height} píxeles",
-	resiAnnounce: "Tamaño cambiado a {width} por {height} píxeles",
-	resiKeyResize: "Cambiar el tamaño un paso",
-	resiKeyLarge: "Cambiar el tamaño un paso grande",
-	resiKeyLimits: "Tamaño mínimo o máximo",
-	resiKeyCancel: "Cancelar el cambio"
-}, ze = {
+}, be = {
 	searchBoxLabel: "Search",
 	searchBoxClear: "Clear search",
 	searchBoxSubmit: "Search",
@@ -2502,7 +2098,7 @@ var e = {
 			other: "# new"
 		}
 	}
-}, Be = {
+}, xe = {
 	searchBoxLabel: "Buscar",
 	searchBoxClear: "Borrar búsqueda",
 	searchBoxSubmit: "Buscar",
@@ -2580,7 +2176,7 @@ var e = {
 			other: "# nuevos"
 		}
 	}
-}, Ve = {
+}, Se = {
 	sidebarLabel: "Sidebar",
 	sidebarCollapse: "Collapse sidebar",
 	sidebarExpand: "Expand sidebar",
@@ -2632,7 +2228,7 @@ var e = {
 			other: "# menu entries"
 		}
 	}
-}, He = {
+}, Ce = {
 	sidebarLabel: "Barra lateral",
 	sidebarCollapse: "Contraer la barra lateral",
 	sidebarExpand: "Expandir la barra lateral",
@@ -2684,140 +2280,7 @@ var e = {
 			other: "# entradas"
 		}
 	}
-}, Q = (e, t) => ({
-	type: "plural",
-	argument: "count",
-	variants: {
-		one: e,
-		other: t
-	}
-}), Ue = {
-	signatureLabel: "Signature",
-	signatureSignHere: "Sign here",
-	signatureStrokes: Q("# stroke", "# strokes"),
-	signatureStroke: "Stroke {index} of {count}: {points} points, {length} units",
-	signatureEmpty: "The pad is empty",
-	signaturePen: "Pen",
-	signatureEraser: "Eraser",
-	signatureLine: "Line",
-	signatureRect: "Rectangle",
-	signatureEllipse: "Ellipse",
-	signatureArrow: "Arrow",
-	signatureText: "Text",
-	signatureUndo: "Undo",
-	signatureRedo: "Redo",
-	signatureClear: "Clear",
-	signatureConfirmClear: "Press again to clear",
-	signatureExpand: "Large signing",
-	signatureDone: "Done",
-	signatureRotate: "Turn your device sideways for more room",
-	signatureRequired: "A signature is required.",
-	signatureTooShort: "The signature is too short.",
-	signatureTooFew: "Use at least {count} strokes.",
-	signatureConsentFirst: "Tick the box before signing.",
-	signatureTyped: "Type your name",
-	signatureUpload: "Upload an image",
-	signatureAccept: "Accept",
-	signatureRedoSign: "Sign again",
-	signatureSigned: "Signed by {name} on {date}",
-	signatureExpired: "This signature has expired. Please sign again.",
-	signatureSmall: "The signature is very small.",
-	signatureSimple: "The signature is very simple.",
-	signatureFaint: "The line is very thin.",
-	signatureHint: "Draw with a finger, pen or mouse.",
-	signatureGotIt: "Got it",
-	signatureAdded: "Stroke added",
-	signatureCleared: "Signature cleared",
-	signatureKeyMove: "Move the drawing cursor",
-	signatureKeyPen: "Put the pen down or lift it",
-	signatureKeyUndo: "Undo",
-	signatureActionErase: "erase",
-	signatureActionUndo: "undo",
-	signatureActionRedo: "redo",
-	signatureActionClear: "clear",
-	signatureActionNone: "nothing",
-	signatureStylusHint: "Pen: side button {barrel}, eraser end {eraser}, double tap {double}.",
-	signatureStylusOff: "Pen buttons draw like the tip.",
-	signatureAssistedStatement: "By typing or speaking my name I agree that it counts as my signature.",
-	signatureSpeak: "Speak your name",
-	signatureSpeakUnsupported: "This browser cannot recognise speech.",
-	signatureAuditNote: "Assisted signature ({method}) at {time}",
-	signatureMethodTyped: "typed",
-	signatureMethodVoice: "spoken",
-	signatureHandoffStart: "Sign on another device",
-	signatureHandoffWaiting: "Waiting for the signature from the other device. {code}",
-	signatureHandoffCancel: "Cancel",
-	signatureHandoffDone: "Signature received",
-	signatureHandoffTimeout: "The other device did not answer in time",
-	signatureHandoffCancelled: "Signing on the other device was cancelled",
-	signatureHandoffError: "The hand-off failed",
-	signatureHandoffIdle: "",
-	signatureDiagnostics: "Diagnostics",
-	signatureReplaySeed: "Replay seed"
-}, We = {
-	signatureLabel: "Firma",
-	signatureSignHere: "Firme aquí",
-	signatureStrokes: Q("# trazo", "# trazos"),
-	signatureStroke: "Trazo {index} de {count}: {points} puntos, {length} unidades",
-	signatureEmpty: "El recuadro está vacío",
-	signaturePen: "Lápiz",
-	signatureEraser: "Borrador",
-	signatureLine: "Línea",
-	signatureRect: "Rectángulo",
-	signatureEllipse: "Elipse",
-	signatureArrow: "Flecha",
-	signatureText: "Texto",
-	signatureUndo: "Deshacer",
-	signatureRedo: "Rehacer",
-	signatureClear: "Borrar",
-	signatureConfirmClear: "Pulse otra vez para borrar",
-	signatureExpand: "Firmar en grande",
-	signatureDone: "Listo",
-	signatureRotate: "Gire el dispositivo para tener más espacio",
-	signatureRequired: "La firma es obligatoria.",
-	signatureTooShort: "La firma es demasiado corta.",
-	signatureTooFew: "Use al menos {count} trazos.",
-	signatureConsentFirst: "Marque la casilla antes de firmar.",
-	signatureTyped: "Escriba su nombre",
-	signatureUpload: "Subir una imagen",
-	signatureAccept: "Aceptar",
-	signatureRedoSign: "Firmar de nuevo",
-	signatureSigned: "Firmado por {name} el {date}",
-	signatureExpired: "Esta firma ha caducado. Firme de nuevo.",
-	signatureSmall: "La firma es muy pequeña.",
-	signatureSimple: "La firma es muy simple.",
-	signatureFaint: "La línea es muy fina.",
-	signatureHint: "Dibuje con el dedo, un lápiz o el ratón.",
-	signatureGotIt: "Entendido",
-	signatureAdded: "Trazo añadido",
-	signatureCleared: "Firma borrada",
-	signatureKeyMove: "Mover el cursor de dibujo",
-	signatureKeyPen: "Apoyar o levantar el lápiz",
-	signatureKeyUndo: "Deshacer",
-	signatureActionErase: "erase",
-	signatureActionUndo: "undo",
-	signatureActionRedo: "redo",
-	signatureActionClear: "clear",
-	signatureActionNone: "nothing",
-	signatureStylusHint: "Lápiz: botón lateral {barrel}, extremo borrador {eraser}, doble toque {double}.",
-	signatureStylusOff: "Los botones del lápiz dibujan como la punta.",
-	signatureAssistedStatement: "Al escribir o decir mi nombre acepto que cuenta como mi firma.",
-	signatureSpeak: "Diga su nombre",
-	signatureSpeakUnsupported: "Este navegador no reconoce voz.",
-	signatureAuditNote: "Firma asistida ({method}) a las {time}",
-	signatureMethodTyped: "escrita",
-	signatureMethodVoice: "hablada",
-	signatureHandoffStart: "Firmar en otro dispositivo",
-	signatureHandoffWaiting: "Esperando la firma del otro dispositivo. {code}",
-	signatureHandoffCancel: "Cancelar",
-	signatureHandoffDone: "Firma recibida",
-	signatureHandoffTimeout: "El otro dispositivo no respondió a tiempo",
-	signatureHandoffCancelled: "Se canceló la firma en el otro dispositivo",
-	signatureHandoffError: "Falló el traspaso",
-	signatureHandoffIdle: "",
-	signatureDiagnostics: "Diagnóstico",
-	signatureReplaySeed: "Repetir semilla"
-}, Ge = { skeletonLoaded: "Content loaded" }, Ke = { skeletonLoaded: "Contenido cargado" }, qe = {
+}, we = { skeletonLoaded: "Content loaded" }, Te = { skeletonLoaded: "Contenido cargado" }, Ee = {
 	sliderField: "Slider",
 	sliderReset: "Reset to {value}",
 	sliderInvalidInput: "Enter a valid value.",
@@ -2948,7 +2411,7 @@ var e = {
 	sliderDiagnosticsOff: "Diagnostics panel is disabled in production.",
 	sliderPausedUpdates: "Updates paused",
 	sliderResumeUpdates: "Resume updates"
-}, Je = {
+}, De = {
 	sliderField: "Control deslizante",
 	sliderReset: "Restablecido a {value}",
 	sliderInvalidInput: "Introduce un valor válido.",
@@ -3079,7 +2542,7 @@ var e = {
 	sliderDiagnosticsOff: "El panel de diagnóstico está deshabilitado en producción.",
 	sliderPausedUpdates: "Actualizaciones en pausa",
 	sliderResumeUpdates: "Reanudar actualizaciones"
-}, Ye = {
+}, Oe = {
 	splitterLabel: "Resizable panes",
 	splitterPane: "Pane {index}",
 	splitterDivider: "Resize {before} and {after}",
@@ -3103,7 +2566,7 @@ var e = {
 	splitterKeyToggle: "Collapse or expand",
 	splitterKeyCancel: "Cancel dragging",
 	splitterKeyNext: "Next pane"
-}, Xe = {
+}, ke = {
 	splitterLabel: "Paneles redimensionables",
 	splitterPane: "Panel {index}",
 	splitterDivider: "Redimensionar {before} y {after}",
@@ -3127,72 +2590,14 @@ var e = {
 	splitterKeyToggle: "Contraer o expandir",
 	splitterKeyCancel: "Cancelar el arrastre",
 	splitterKeyNext: "Panel siguiente"
-}, Ze = {
+}, Ae = {
 	stackEmpty: "No items",
 	stackItemsOne: "{count} item",
 	stackItemsOther: "{count} items"
-}, Qe = {
+}, je = {
 	stackEmpty: "Sin elementos",
 	stackItemsOne: "{count} elemento",
 	stackItemsOther: "{count} elementos"
-}, $e = {
-	stepperLabel: "Progress",
-	stepperStep: "Step {index}",
-	stepperAnnounce: "Step {index} of {count}: {name}",
-	stepperNext: "Next",
-	stepperBack: "Back",
-	stepperSkip: "Skip",
-	stepperFinish: "Finish",
-	stepperDone: "All steps completed",
-	stepperOptional: "Optional",
-	stepperInvalid: "Check this step",
-	stepperAcknowledge: "Continue anyway",
-	stepperPending: "Not started",
-	stepperActive: "Current",
-	stepperCompleted: "Completed",
-	stepperError: "Has errors",
-	stepperWarning: "Has warnings",
-	stepperDisabled: "Locked",
-	stepperLoading: "Loading",
-	stepperSkipped: "Skipped",
-	stepperSummary: "{done} of {count} completed, {errors} with errors",
-	stepperResume: "You have an unfinished form.",
-	stepperResumeYes: "Resume",
-	stepperResumeNo: "Start over",
-	stepperKeyNext: "Next header",
-	stepperKeyPrev: "Previous header",
-	stepperKeyFirst: "First header",
-	stepperKeyLast: "Last header",
-	stepperKeyOpen: "Open the step"
-}, et = {
-	stepperLabel: "Progreso",
-	stepperStep: "Paso {index}",
-	stepperAnnounce: "Paso {index} de {count}: {name}",
-	stepperNext: "Siguiente",
-	stepperBack: "Atrás",
-	stepperSkip: "Omitir",
-	stepperFinish: "Finalizar",
-	stepperDone: "Todos los pasos completados",
-	stepperOptional: "Opcional",
-	stepperInvalid: "Revise este paso",
-	stepperAcknowledge: "Continuar de todos modos",
-	stepperPending: "Sin empezar",
-	stepperActive: "Actual",
-	stepperCompleted: "Completado",
-	stepperError: "Con errores",
-	stepperWarning: "Con advertencias",
-	stepperDisabled: "Bloqueado",
-	stepperLoading: "Cargando",
-	stepperSkipped: "Omitido",
-	stepperSummary: "{done} de {count} completados, {errors} con errores",
-	stepperResume: "Tiene un formulario sin terminar.",
-	stepperResumeYes: "Reanudar",
-	stepperResumeNo: "Empezar de nuevo",
-	stepperKeyNext: "Encabezado siguiente",
-	stepperKeyPrev: "Encabezado anterior",
-	stepperKeyFirst: "Primer encabezado",
-	stepperKeyLast: "Último encabezado",
-	stepperKeyOpen: "Abrir el paso"
 }, $ = (e, t, n) => ({
 	type: "plural",
 	argument: e,
@@ -3200,7 +2605,7 @@ var e = {
 		one: t,
 		other: n
 	}
-}), tt = {
+}), Me = {
 	tabsClose: "Close {label}",
 	tabsAdd: "Add tab",
 	tabsNew: "New tab {count}",
@@ -3248,7 +2653,7 @@ var e = {
 	tabsCloseAfter: "Close the following tabs",
 	tabsDetach: "Detach",
 	tabsHint: "Long press or press Shift F10 for tab actions"
-}, nt = {
+}, Ne = {
 	tabsClose: "Cerrar {label}",
 	tabsAdd: "Añadir pestaña",
 	tabsNew: "Nueva pestaña {count}",
@@ -3296,7 +2701,7 @@ var e = {
 	tabsCloseAfter: "Cerrar las siguientes",
 	tabsDetach: "Separar",
 	tabsHint: "Mantenga pulsado o pulse Mayús F10 para ver las acciones"
-}, rt = {
+}, Pe = {
 	textAreaField: "Text area",
 	textAreaResizeHandle: "Resize text area",
 	textAreaResizeInstructions: "Use arrow keys to resize, Home to reset",
@@ -3617,7 +3022,7 @@ var e = {
 	textAreaDiagnosticsLabel: "Local diagnostics",
 	textAreaDiagnosticsClear: "Clear log",
 	textAreaDiagnosticsReplay: "Replay seed"
-}, it = {
+}, Fe = {
 	textAreaField: "Área de texto",
 	textAreaResizeHandle: "Redimensionar área de texto",
 	textAreaResizeInstructions: "Usa las flechas para redimensionar, Inicio para restablecer",
@@ -3938,7 +3343,7 @@ var e = {
 	textAreaDiagnosticsLabel: "Diagnóstico local",
 	textAreaDiagnosticsClear: "Limpiar registro",
 	textAreaDiagnosticsReplay: "Repetir semilla"
-}, at = {
+}, Ie = {
 	textBoxValueMissing: "Fill in this field.",
 	textBoxTypeMismatch: "Enter a valid value.",
 	textBoxPatternMismatch: "Match the requested format.",
@@ -3957,7 +3362,7 @@ var e = {
 	textBoxRemainingOther: "{count} characters left.",
 	textBoxOverOne: "{count} character over the limit.",
 	textBoxOverOther: "{count} characters over the limit."
-}, ot = {
+}, Le = {
 	textBoxValueMissing: "Completa este campo.",
 	textBoxTypeMismatch: "Escribe un valor válido.",
 	textBoxPatternMismatch: "Respeta el formato solicitado.",
@@ -3976,7 +3381,7 @@ var e = {
 	textBoxRemainingOther: "Quedan {count} caracteres.",
 	textBoxOverOne: "Sobra {count} carácter.",
 	textBoxOverOther: "Sobran {count} caracteres."
-}, st = {
+}, Re = {
 	toastRegion: "Notifications",
 	toastClose: "Close notification",
 	toastConfirm: "Confirm",
@@ -3990,27 +3395,8 @@ var e = {
 	toastType_loading: "Loading",
 	toastActionFailed: "The action failed.",
 	toastRepeated: "{count} times",
-	toastQueued: "{count} more waiting",
-	toastGroupExpand: "Show",
-	toastShowMore: "Show more",
-	toastShowLess: "Show less",
-	toastProgress: "Progress",
-	toastJustNow: "just now",
-	toastCenterTitle: "Notifications",
-	toastCenterEmpty: "No notifications",
-	toastCenterClear: "Clear all",
-	toastCenterClearConfirm: "Clear all?",
-	toastCenterMarkAllRead: "Mark all read",
-	toastCenterMarkRead: "Mark read",
-	toastCenterMarkUnread: "Mark unread",
-	toastCenterRemove: "Remove",
-	toastCenterUnread: "{count} unread",
-	toastCenterFilter: "Filter",
-	toastCenterFilterAll: "All",
-	toastCenterOpen: "Open notifications",
-	toastCenterToday: "Today",
-	toastCenterEarlier: "Earlier"
-}, ct = {
+	toastQueued: "{count} more waiting"
+}, ze = {
 	toastRegion: "Notificaciones",
 	toastClose: "Cerrar notificación",
 	toastConfirm: "Confirmar",
@@ -4024,33 +3410,14 @@ var e = {
 	toastType_loading: "Cargando",
 	toastActionFailed: "La acción falló.",
 	toastRepeated: "{count} veces",
-	toastQueued: "{count} más en espera",
-	toastGroupExpand: "Mostrar",
-	toastShowMore: "Mostrar más",
-	toastShowLess: "Mostrar menos",
-	toastProgress: "Progreso",
-	toastJustNow: "justo ahora",
-	toastCenterTitle: "Notificaciones",
-	toastCenterEmpty: "Sin notificaciones",
-	toastCenterClear: "Borrar todo",
-	toastCenterClearConfirm: "¿Borrar todo?",
-	toastCenterMarkAllRead: "Marcar todo como leído",
-	toastCenterMarkRead: "Marcar como leída",
-	toastCenterMarkUnread: "Marcar como no leída",
-	toastCenterRemove: "Quitar",
-	toastCenterUnread: "{count} sin leer",
-	toastCenterFilter: "Filtro",
-	toastCenterFilterAll: "Todas",
-	toastCenterOpen: "Abrir notificaciones",
-	toastCenterToday: "Hoy",
-	toastCenterEarlier: "Antes"
-}, lt = {
+	toastQueued: "{count} más en espera"
+}, Be = {
 	toggleButtonPressed: "pressed",
 	toggleButtonNotPressed: "not pressed"
-}, ut = {
+}, Ve = {
 	toggleButtonPressed: "activado",
 	toggleButtonNotPressed: "desactivado"
-}, dt = {
+}, He = {
 	tooltipLoading: "Loading…",
 	tooltipLoadFailed: "Unable to load content.",
 	tooltipShowMore: "Show more",
@@ -4074,7 +3441,7 @@ var e = {
 	tooltipChangedContent: "Content changed from \"{previous}\" to \"{current}\".",
 	tooltipChangedTitle: "Title changed to \"{current}\".",
 	tooltipChangedType: "Type changed to {current}."
-}, ft = {
+}, Ue = {
 	tooltipLoading: "Cargando…",
 	tooltipLoadFailed: "No se pudo cargar el contenido.",
 	tooltipShowMore: "Mostrar más",
@@ -4098,7 +3465,7 @@ var e = {
 	tooltipChangedContent: "El contenido cambió de \"{previous}\" a \"{current}\".",
 	tooltipChangedTitle: "El título cambió a \"{current}\".",
 	tooltipChangedType: "El tipo cambió a {current}."
-}, pt = {
+}, We = {
 	tooltipGuideTitle: "Feature guide",
 	tooltipGuideBeacon: "Show feature help",
 	tooltipGuideDismiss: "Dismiss",
@@ -4115,7 +3482,7 @@ var e = {
 	tooltipGuideHelpful: "Helpful",
 	tooltipGuideNotHelpful: "Not helpful",
 	tooltipGuideFeedback: "Feedback recorded"
-}, mt = {
+}, Ge = {
 	tooltipGuideTitle: "Guía de funciones",
 	tooltipGuideBeacon: "Mostrar ayuda",
 	tooltipGuideDismiss: "Descartar",
@@ -4132,15 +3499,15 @@ var e = {
 	tooltipGuideHelpful: "Útil",
 	tooltipGuideNotHelpful: "No útil",
 	tooltipGuideFeedback: "Respuesta registrada"
-}, ht = {
+}, Ke = {
 	tooltipDebugInactive: "Tooltip is not positioned",
 	tooltipFeedbackCopied: "Copied",
 	tooltipFieldHelp: "Show field help"
-}, gt = {
+}, qe = {
 	tooltipDebugInactive: "Ayuda sin posicionar",
 	tooltipFeedbackCopied: "Copiado",
 	tooltipFieldHelp: "Mostrar ayuda del campo"
-}, _t = {
+}, Je = {
 	tooltipShortcut: "Shortcut {keys}",
 	tooltipLocaleChanged: "Language changed to {language}",
 	tooltipItems: {
@@ -4152,7 +3519,7 @@ var e = {
 			other: "{count} items"
 		}
 	}
-}, vt = {
+}, Ye = {
 	tooltipShortcut: "Atajo {keys}",
 	tooltipLocaleChanged: "Idioma cambiado a {language}",
 	tooltipItems: {
@@ -4165,7 +3532,7 @@ var e = {
 			other: "{count} elementos"
 		}
 	}
-}, yt = {
+}, Xe = {
 	tooltipFeatureLoading: "Loading extra detail…",
 	tooltipFeatureFailed: "Extra detail is unavailable. Showing the simple view; use retry to try again.",
 	tooltipRenderFailed: "The tooltip content could not be shown. Showing the last good view; use retry to try again.",
@@ -4176,7 +3543,7 @@ var e = {
 	tooltipDiagnostics: "Tooltip diagnostics",
 	tooltipDiagnosticsClear: "Clear log",
 	tooltipDiagnosticsNoWarnings: "No warnings"
-}, bt = {
+}, Ze = {
 	tooltipFeatureLoading: "Cargando más detalle…",
 	tooltipFeatureFailed: "El detalle adicional no está disponible. Se muestra la vista simple; usa reintentar.",
 	tooltipRenderFailed: "No se pudo mostrar el contenido. Se muestra la última vista correcta; usa reintentar.",
@@ -4187,7 +3554,7 @@ var e = {
 	tooltipDiagnostics: "Diagnóstico de la ayuda",
 	tooltipDiagnosticsClear: "Borrar registro",
 	tooltipDiagnosticsNoWarnings: "Sin advertencias"
-}, xt = {
+}, Qe = {
 	tourLabel: "Guided tour",
 	tourNext: "Next",
 	tourBack: "Back",
@@ -4219,7 +3586,7 @@ var e = {
 	tourTasks: "{done} of {count} tasks done",
 	tourChoosePath: "Choose your path",
 	tourTry: "Show me"
-}, St = {
+}, $e = {
 	tourLabel: "Recorrido guiado",
 	tourNext: "Siguiente",
 	tourBack: "Atrás",
@@ -4251,21 +3618,21 @@ var e = {
 	tourTasks: "{done} de {count} tareas hechas",
 	tourChoosePath: "Elija su camino",
 	tourTry: "Mostrar"
-}, Ct = {
+}, et = {
 	triStateCheckboxLabel: "Select option",
 	triStateUnchecked: "Not checked",
 	triStateIndeterminate: "Partially checked",
 	triStateChecked: "Checked",
 	triStateRequired: "This option is required.",
 	triStateGroupSummary: "{selected} of {total} selected"
-}, wt = {
+}, tt = {
 	triStateCheckboxLabel: "Seleccionar opción",
 	triStateUnchecked: "No marcada",
 	triStateIndeterminate: "Parcialmente marcada",
 	triStateChecked: "Marcada",
 	triStateRequired: "Esta opción es obligatoria.",
 	triStateGroupSummary: "{selected} de {total} seleccionadas"
-}, Tt = {
+}, nt = {
 	switchOnText: "On",
 	switchOffText: "Off",
 	switchMixedText: "Mixed",
@@ -4273,7 +3640,7 @@ var e = {
 	switchNoChange: "No change",
 	switchRetry: "Retry",
 	switchChanged: "{name} changed from {from} to {to}"
-}, Et = {
+}, rt = {
 	switchOnText: "Activado",
 	switchOffText: "Desactivado",
 	switchMixedText: "Mixto",
@@ -4281,7 +3648,7 @@ var e = {
 	switchNoChange: "Sin cambios",
 	switchRetry: "Reintentar",
 	switchChanged: "{name} cambió de {from} a {to}"
-}, Dt = {
+}, it = {
 	windowLabel: "Window",
 	windowClose: "Close",
 	windowMinimize: "Minimize",
@@ -4326,7 +3693,7 @@ var e = {
 	windowSize: "Size",
 	windowOpened: "Opened",
 	windowMoved: "Moved by"
-}, Ot = {
+}, at = {
 	windowLabel: "Ventana",
 	windowClose: "Cerrar",
 	windowMinimize: "Minimizar",
@@ -4371,14 +3738,12 @@ var e = {
 	windowSize: "Tamaño",
 	windowOpened: "Abierta",
 	windowMoved: "Movida"
-}, kt = {
+}, ot = {
 	...e,
 	...n,
 	...i,
-	...te,
-	...re,
-	...ae,
-	...a,
+	...ee,
+	...ne,
 	...s,
 	...l,
 	...d,
@@ -4396,9 +3761,13 @@ var e = {
 	...F,
 	...L,
 	...z,
-	...H,
-	...G,
+	...V,
+	...W,
 	...q,
+	...X,
+	...re,
+	...ae,
+	...se,
 	...ce,
 	...ue,
 	...fe,
@@ -4408,42 +3777,28 @@ var e = {
 	...be,
 	...Se,
 	...we,
-	...Te,
-	...De,
-	...ke,
-	...je,
-	...Ne,
-	...Fe,
-	...Le,
-	...ze,
-	...Ve,
-	...Ue,
-	...Ge,
-	...qe,
-	...Ye,
-	...Ze,
-	...$e,
-	...tt,
-	...rt,
-	...at,
-	...st,
-	...lt,
-	...dt,
-	...pt,
-	...ht,
-	..._t,
-	...yt,
-	...xt,
-	...Ct,
-	...Tt,
-	...Dt
-}, At = {
+	...Ee,
+	...Oe,
+	...Ae,
+	...Me,
+	...Pe,
+	...Ie,
+	...Re,
+	...Be,
+	...He,
+	...We,
+	...Ke,
+	...Je,
+	...Xe,
+	...Qe,
+	...et,
+	...nt,
+	...it
+}, st = {
 	...t,
 	...r,
-	...ee,
-	...ne,
-	...ie,
-	...oe,
+	...a,
+	...te,
 	...o,
 	...c,
 	...u,
@@ -4462,9 +3817,13 @@ var e = {
 	...I,
 	...R,
 	...B,
-	...U,
-	...K,
-	...se,
+	...H,
+	...G,
+	...J,
+	...Z,
+	...ie,
+	...oe,
+	...Q,
 	...le,
 	...de,
 	...pe,
@@ -4473,35 +3832,23 @@ var e = {
 	...ye,
 	...xe,
 	...Ce,
-	...Z,
-	...Ee,
-	...Oe,
-	...Ae,
-	...Me,
-	...Pe,
-	...Ie,
-	...Re,
-	...Be,
-	...He,
-	...We,
-	...Ke,
-	...Je,
-	...Xe,
-	...Qe,
-	...et,
-	...nt,
-	...it,
-	...ot,
-	...ct,
-	...ut,
-	...ft,
-	...mt,
-	...gt,
-	...vt,
-	...bt,
-	...St,
-	...wt,
-	...Et,
-	...Ot
+	...Te,
+	...De,
+	...ke,
+	...je,
+	...Ne,
+	...Fe,
+	...Le,
+	...ze,
+	...Ve,
+	...Ue,
+	...Ge,
+	...qe,
+	...Ye,
+	...Ze,
+	...$e,
+	...tt,
+	...rt,
+	...at
 };
-export { At as n, kt as t };
+export { st as n, ot as t };

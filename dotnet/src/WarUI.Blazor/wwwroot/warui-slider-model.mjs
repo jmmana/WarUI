@@ -1019,9 +1019,9 @@ async function ue(e, t) {
 	if (typeof t == "function") return await t(e);
 	switch (e) {
 		case "zoom":
-		case "export": return await import("./warui-dist.mjs").then((e) => e.Da);
+		case "export": return await import("./warui-dist.mjs").then((e) => e.Pr);
 		case "editor": return await import("./warui-slider-theme.mjs").then((e) => e.S);
-		case "diagnostics": return await import("./warui-dist.mjs").then((e) => e.La);
+		case "diagnostics": return await import("./warui-dist.mjs").then((e) => e.Wr);
 	}
 }
 // packages/components/dist/components/slider/slider-model.js

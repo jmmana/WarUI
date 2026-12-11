@@ -49,7 +49,4 @@ var r = new n(), i = class {
 		}
 	};
 };
-function a(e, t) {
-	return r.register(e, t);
-}
-export { a as n, i as t };
+export { i as t };

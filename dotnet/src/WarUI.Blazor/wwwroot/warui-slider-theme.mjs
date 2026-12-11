@@ -1,7 +1,6 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
-import { a as t, i as n, n as r, r as i, t as a } from "./warui-palettes.mjs";
-import { i as o, n as s, t as c } from "./warui-tokens.mjs";
-import { n as l, t as u } from "./warui-brand.mjs";
+import { a as t, i as n, n as r, o as i, r as a, s as o, t as s } from "./warui-palettes.mjs";
+import { i as c, n as l, t as u } from "./warui-tokens.mjs";
 import { d } from "./warui-lit.mjs";
 // packages/components/dist/components/slider/slider-theme.js
 var f = /* @__PURE__ */ e({
@@ -270,7 +269,7 @@ var f = /* @__PURE__ */ e({
 		default: "var(--war-elevation-md)",
 		description: "Elevation shadow on the floating popover dialog."
 	}
-], v = _, y = n, b = a, x = r, S = i, C = o;
+], v = _, y = n, b = s, x = r, S = a, C = c;
 function w(e) {
 	return /^--[a-zA-Z0-9_-]+$/.test(e.trim());
 }
@@ -278,42 +277,42 @@ function T(e) {
 	let t = e.trim();
 	return !(!t || /[;{}]/.test(t) || /javascript:|expression\s*\(/i.test(t));
 }
-function E(e, n = "light") {
-	let r = l[n]["on-surface"], i = l[n].surface;
-	return (t(e, r) ?? 0) >= (t(e, i) ?? 0) ? r : i;
+function E(e, t = "light") {
+	let n = i[t]["on-surface"], r = i[t].surface;
+	return (o(e, n) ?? 0) >= (o(e, r) ?? 0) ? n : r;
 }
 function D(e) {
-	let t = u(e), n = {
-		...t.tokens,
-		"--war-slider-fill-color": t.tokens["--war-color-primary"] ?? "",
-		"--war-slider-thumb-border": t.tokens["--war-color-primary"] ?? "",
-		"--war-slider-focus-ring": t.tokens["--war-color-focus-ring"] ?? ""
+	let n = t(e), r = {
+		...n.tokens,
+		"--war-slider-fill-color": n.tokens["--war-color-primary"] ?? "",
+		"--war-slider-thumb-border": n.tokens["--war-color-primary"] ?? "",
+		"--war-slider-focus-ring": n.tokens["--war-color-focus-ring"] ?? ""
 	};
-	return t.tokens["--war-radius-md"] && (n["--war-slider-track-radius"] = t.tokens["--war-radius-md"], n["--war-slider-bubble-radius"] = t.tokens["--war-radius-md"]), {
-		tokens: n,
-		contrast: t.contrast,
-		ok: t.ok,
+	return n.tokens["--war-radius-md"] && (r["--war-slider-track-radius"] = n.tokens["--war-radius-md"], r["--war-slider-bubble-radius"] = n.tokens["--war-radius-md"]), {
+		tokens: r,
+		contrast: n.contrast,
+		ok: n.ok,
 		css(e = ":root") {
 			if (!/^[\w\s.#:[\]="'>*-]+$/.test(e)) throw TypeError(`Invalid scope selector: ${e}`);
-			return `${e} {\n${Object.entries(n).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
+			return `${e} {\n${Object.entries(r).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
 		}
 	};
 }
 function O(e = "light", t = ":root", n = {}) {
-	let r = n.components !== !1, i = n.contrast !== !1, a = s(e, t, {
+	let r = n.components !== !1, i = n.contrast !== !1, a = l(e, t, {
 		components: !1,
 		contrast: !1
 	}), o = [];
 	if (r) for (let e of _) e.default && o.push(`  ${e.name}: ${e.default};`);
 	if (n.extraTokens) for (let [e, t] of Object.entries(n.extraTokens)) w(e) && T(t) && o.push(`  ${e}: ${t};`);
-	let l = a;
+	let s = a;
 	if (o.length > 0) {
-		let e = l.lastIndexOf("}");
-		e !== -1 && (l = `${l.slice(0, e)}${o.join("\n")}\n}\n`);
+		let e = s.lastIndexOf("}");
+		e !== -1 && (s = `${s.slice(0, e)}${o.join("\n")}\n}\n`);
 	}
-	if (!i) return l;
-	let u = c(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`), d = (n.extraContrast ?? []).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`);
-	return `/* Contrast of the ${e} theme\n${[...u, ...d].join("\n")}\n */\n${l}`;
+	if (!i) return s;
+	let c = u(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`), d = (n.extraContrast ?? []).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`);
+	return `/* Contrast of the ${e} theme\n${[...c, ...d].join("\n")}\n */\n${s}`;
 }
 function k(e) {
 	let t = e;
@@ -385,7 +384,7 @@ var P = class {
 	computeTargetState() {
 		let e = this.options.theme ?? "auto", t = {};
 		if (e !== "auto") {
-			let n = l[e], r = l.light;
+			let n = i[e], r = i.light;
 			for (let [i, a] of Object.entries(n)) (a !== r[i] || e !== "light") && (t[`--war-color-${i}`] = a);
 		}
 		if (this.options.brand) {
@@ -439,7 +438,7 @@ function I(e, t) {
 	}).join(" ");
 }
 function L() {
-	let e = I(l.light, !1), t = I(l.dark, !1), n = I(l["high-contrast"], !1), r = I(l.light, !0), i = I(l.dark, !0), a = I(l["high-contrast"], !0);
+	let e = I(i.light, !1), t = I(i.dark, !1), n = I(i["high-contrast"], !1), r = I(i.light, !0), a = I(i.dark, !0), o = I(i["high-contrast"], !0);
 	return d(`
     :host {
       ${e}
@@ -455,11 +454,11 @@ function L() {
     }
     :host([data-war-theme='dark']),
     :host([data-theme='dark']) {
-      ${i}
+      ${a}
     }
     :host([data-war-theme='high-contrast']),
     :host([data-theme='high-contrast']) {
-      ${a}
+      ${o}
     }
     .base[data-theme='light'] {
       ${e}

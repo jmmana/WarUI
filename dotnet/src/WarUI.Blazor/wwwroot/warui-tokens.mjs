@@ -1,5 +1,4 @@
-import { a as e } from "./warui-palettes.mjs";
-import { n as t } from "./warui-brand.mjs";
+import { o as e, s as t } from "./warui-palettes.mjs";
 // packages/themes/dist/tokens/badge.js
 var n = [
 	{
@@ -127,14 +126,14 @@ var i = {
 		"control-padding-inline": "1rem"
 	}
 };
-function o(e = "light", r = ":root", o = {}) {
-	let s = t[e];
-	if (!s) throw RangeError(`Unknown theme: ${String(e)}`);
+function o(t = "light", r = ":root", o = {}) {
+	let s = e[t];
+	if (!s) throw RangeError(`Unknown theme: ${String(t)}`);
 	if (!/^[\w\s.#:\[\]="'>*-]+$/.test(r)) throw TypeError(`Invalid scope selector: ${r}`);
 	let l = [...Object.entries(i), ...Object.entries(a.normal)].map(([e, t]) => `  --war-${e}: ${t};`);
 	l.push(...Object.entries(s).map(([e, t]) => `  --war-color-${e}: ${t};`)), o.components && l.push(...n.filter((e) => e.default !== "").map((e) => `  ${e.name}: ${e.default};`));
 	let u = `${r} {\n${l.join("\n")}\n}\n`;
-	return o.contrast ? `/* Contrast of the ${e} theme\n${c(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`).join("\n")}\n */\n${u}` : u;
+	return o.contrast ? `/* Contrast of the ${t} theme\n${c(t).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`).join("\n")}\n */\n${u}` : u;
 }
 var s = [
 	"primary",
@@ -146,7 +145,7 @@ var s = [
 	"info"
 ];
 function c(n = "light") {
-	let r = t[n];
+	let r = e[n];
 	if (!r) throw RangeError(`Unknown theme: ${String(n)}`);
 	let i = n === "high-contrast" ? 7 : 4.5;
 	return [
@@ -165,10 +164,10 @@ function c(n = "light") {
 			`on-${e}-container`,
 			`${e}-container`
 		])
-	].map(([t, n, a]) => {
-		let o = e(r[n] ?? "", r[a] ?? "") ?? 0;
+	].map(([e, n, a]) => {
+		let o = t(r[n] ?? "", r[a] ?? "") ?? 0;
 		return {
-			name: t,
+			name: e,
 			ratio: o,
 			required: i,
 			pass: o >= i
