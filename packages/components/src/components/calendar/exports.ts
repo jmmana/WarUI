@@ -74,3 +74,4 @@ export * from '../../calendar/resources.js';
 export * from '../../calendar/picker.js';
 export { calendarZoneWall, calendarDayHoursInZone } from '../../calendar/timezone-axis.js';
 export * from '../../calendar/view-config.js';
+export * from '../../calendar/toolbar.js';

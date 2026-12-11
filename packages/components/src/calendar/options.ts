@@ -36,6 +36,27 @@ export type RegionRenderer = (
 export interface WarCalendarOptions extends Partial<ExtraOptions> {
   label?: string;
   toolbarLabel?: string;
+  /** Built-in toolbar layout (tokens: prev, next, today, title, views, or a custom button id); `null` keeps the toolbar empty. */
+  toolbarLayout?: import('./toolbar.js').CalendarToolbarLayout | null;
+  /** Layouts by minimum container width; the largest match wins over `toolbarLayout`. */
+  toolbarLayouts?: readonly { minWidth: number; layout: import('./toolbar.js').CalendarToolbarLayout }[];
+  /** Custom toolbar buttons referenced by id from the layout. */
+  toolbarButtons?: readonly import('./toolbar.js').CalendarToolbarButton[];
+  /** Views offered by the view switcher. */
+  toolbarViews?: readonly ('month' | 'week' | 'day')[];
+  /** View switcher presentation. */
+  viewSwitcher?: 'buttons' | 'select';
+  /** Custom title: a function of the visible range, or Intl options for the title date. */
+  titleFormat?: ((range: { start: Date; end: Date; view: string }) => string) | null;
+  /** Days moved by previous/next; `null` moves by the view length. */
+  navigationStep?: number | null;
+  /** Guard called before navigating; return false (or a promise of false) to block. */
+  beforeNavigate?: ((nav: { source: string; from: Date; to: Date }) => boolean | Promise<boolean>) | null;
+  /** Keyboard shortcuts on the body: PageUp/PageDown, T for today. */
+  navShortcuts?: boolean;
+  /** Latest and earliest navigable dates (`YYYY-MM-DD`), a shorthand over `validRange`. */
+  minDate?: string | null;
+  maxDate?: string | null;
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
   showHeader?: boolean;
   showToolbar?: boolean;
@@ -276,6 +297,17 @@ export type ResolvedWarCalendarOptions = Readonly<Required<WarCalendarOptions>> 
 const defaults: ResolvedWarCalendarOptions = {
   label: 'Calendar',
   toolbarLabel: 'Calendar toolbar',
+  toolbarLayout: null,
+  toolbarLayouts: [],
+  toolbarButtons: [],
+  toolbarViews: ['month', 'week', 'day'],
+  viewSwitcher: 'buttons',
+  titleFormat: null,
+  navigationStep: null,
+  beforeNavigate: null,
+  navShortcuts: false,
+  minDate: null,
+  maxDate: null,
   headingLevel: 2,
   showHeader: true,
   showToolbar: true,
@@ -455,6 +487,17 @@ const weekdays =
 const CHECKS: Readonly<Record<string, Check>> = {
   label: (v) => ok(String(v)),
   toolbarLabel: (v) => ok(String(v)),
+  toolbarLayout: (v) => (v === null || (typeof v === 'object' && !Array.isArray(v)) ? ok(v) : 'must be null or { start, center, end }'),
+  toolbarLayouts: (v) => (Array.isArray(v) ? ok(v) : 'must be a list'),
+  toolbarButtons: (v) => (Array.isArray(v) && v.every((b) => b && typeof (b as { id?: unknown }).id === 'string') ? ok(v) : 'must be a list of buttons with an id'),
+  toolbarViews: (v) => (Array.isArray(v) && v.every((x) => x === 'month' || x === 'week' || x === 'day') ? ok(v) : 'must list month, week or day'),
+  viewSwitcher: oneOf('buttons', 'select'),
+  titleFormat: fnOrNull,
+  navigationStep: (v) => (v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1) ? ok(v) : 'must be null or a whole number of days'),
+  beforeNavigate: fnOrNull,
+  navShortcuts: bool,
+  minDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
+  maxDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
   headingLevel: (v) =>
     [1, 2, 3, 4, 5, 6].includes(v as number)
       ? ok(v)

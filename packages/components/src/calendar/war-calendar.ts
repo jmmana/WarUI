@@ -69,6 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
+import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
 import { calendarZoneWall } from './timezone-axis.js';
 import {
   calendarClampPaneWidth,
@@ -85,7 +86,7 @@ import {
   calendarRangeError,
   calendarToggleDate,
 } from './picker.js';
-import { buildPeriodView, calendarPeriodRange, calendarPeriodTitle, calendarShiftPeriod } from './period-views.js';
+import { calendarIsoDay, buildPeriodView, calendarPeriodRange, calendarPeriodTitle, calendarShiftPeriod } from './period-views.js';
 import { measureLaneLimit, refitMonthOverflow, type EventViewOptions } from './event-render.js';
 import {
   buildView,
@@ -151,6 +152,7 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   pickerchange: { mode: string; value: string[]; range: { start: string; end: string } | null; committed: boolean };
   resourceselect: { resourceId: string; start: Date; end: Date };
   agendaretry: Record<string, never>;
+  beforenavigate: { source: string; from: Date; to: Date };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
   /** Fires once per change of the visible range; `end` is exclusive. */
   datesset: { start: Date; end: Date; month: Date };
@@ -337,6 +339,8 @@ export class WarCalendar {
   private committed: ResolvedWarCalendarOptions;
   private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
   private agendaVersion = 0;
+  private toolbarVersion = 0;
+  private bypassGuard = false;
   private agendaDetails = new Map<string, string>();
   private fetchedResources: readonly import('./resources.js').CalendarResource[] = [];
   private resourceLoad = 0;
@@ -865,6 +869,7 @@ export class WarCalendar {
 
   goTo(date: Date): void {
     if (!this.alive()) return;
+    if (this.guarded('goto', date)) return;
     this.viewDate = this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
     this.flush();
   }
@@ -875,12 +880,95 @@ export class WarCalendar {
   }
 
   private stepDays(): number | undefined {
+    const step = this.resolved.navigationStep;
+    if (step !== null && this.resolved.view !== 'month') return step;
     return stepDays(this.resolved.view, this.dayLayout(), this.resolved.dateIncrement);
+  }
+
+  /** The date a step in `direction` lands on, honouring `navigationStep`. */
+  private stepFrom(direction: 1 | -1): Date {
+    const o = this.resolved;
+    if (o.periodView) return calendarShiftPeriod(o.periodView, this.viewDate, direction, o.agendaDays, this.monthsCount());
+    const days = this.stepDays();
+    return this.clampToValid(shiftDate(this.viewDate, o.view, direction, days));
+  }
+
+  /**
+   * Runs `beforeNavigate` and the cancellable `beforenavigate` event. Returns true when the
+   * navigation must not run now (cancelled, or waiting on an async guard that re-runs it).
+   */
+  private guarded(source: string, to: Date): boolean {
+    if (this.bypassGuard) return false;
+    const nav = { source, from: new Date(this.viewDate), to };
+    const { cancelled } = this.emitter.emit('beforenavigate', nav);
+    if (cancelled) return true;
+    const guard = this.resolved.beforeNavigate;
+    if (!guard) return false;
+    const result = guard(nav);
+    if (result === true) return false;
+    if (result === false) return true;
+    void result.then((ok) => {
+      if (!ok || !this.alive()) return;
+      this.bypassGuard = true;
+      try {
+        if (source === 'next') this.next();
+        else if (source === 'prev') this.prev();
+        else this.goTo(to);
+      } finally {
+        this.bypassGuard = false;
+      }
+    });
+    return true;
+  }
+
+  private rangeOfView(): { start: Date; end: Date } {
+    const r = this.visibleEventRange();
+    return { start: r.start, end: r.end };
+  }
+
+  private toolbarContent(doc: Document): DocumentFragment {
+    const o = this.resolved;
+    const width = this.el.clientWidth || o.initialWidth || 0;
+    const layout = calendarToolbarLayoutForWidth(width, o.toolbarLayouts, o.toolbarLayout ?? CALENDAR_DEFAULT_TOOLBAR);
+    const range = this.rangeOfView();
+    const now = resolveNow(o.now);
+    const next = this.stepFrom(1);
+    const prev = this.stepFrom(-1);
+    const sameDay = (a: Date, b: Date): boolean => a.getTime() === b.getTime();
+    const title = o.titleFormat ? o.titleFormat({ ...range, view: o.periodView ?? o.view }) : this.title();
+    return buildToolbarContent(doc, {
+      layout,
+      title,
+      views: o.toolbarViews,
+      activeView: o.view,
+      viewMode: o.viewSwitcher,
+      canPrev: !sameDay(prev, this.viewDate),
+      canNext: !sameDay(next, this.viewDate),
+      todayVisible: now >= range.start && now < range.end,
+      buttons: o.toolbarButtons,
+      labels: { prev: 'Previous', next: 'Next', today: 'Today', views: 'Views' },
+      titleAsButton: false,
+      onPrev: () => this.prev(),
+      onNext: () => this.next(),
+      onToday: () => this.today(),
+      onView: (v) => {
+        if (this.guarded('view', this.viewDate)) return;
+        this.setView(v as 'month' | 'week' | 'day');
+      },
+      onTitle: () => undefined,
+    });
+  }
+
+  /** Re-renders the toolbar (custom button state changed). */
+  refreshToolbar(): void {
+    this.toolbarVersion += 1;
+    this.flush();
   }
 
   /** Keeps navigation inside `validRange`. */
   private clampToValid(date: Date): Date {
-    const range = this.resolved.validRange;
+    const o = this.resolved;
+    const range = o.minDate || o.maxDate ? { ...(o.minDate ? { start: o.minDate } : {}), ...(o.maxDate ? { end: calendarIsoDay(new Date(Number(o.maxDate.slice(0, 4)), Number(o.maxDate.slice(5, 7)) - 1, Number(o.maxDate.slice(8, 10)) + 1)) } : {}) } : o.validRange;
     if (!range) return date;
     const parse = (value: string | Date | undefined): Date | null => {
       if (value === undefined) return null;
@@ -896,6 +984,7 @@ export class WarCalendar {
 
   next(): void {
     if (!this.alive()) return;
+    if (this.guarded('next', this.stepFrom(1))) return;
     if (this.resolved.periodView) {
       this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, 1, this.resolved.agendaDays, this.monthsCount());
       this.flush();
@@ -907,6 +996,7 @@ export class WarCalendar {
 
   prev(): void {
     if (!this.alive()) return;
+    if (this.guarded('prev', this.stepFrom(-1))) return;
     if (this.resolved.periodView) {
       this.viewDate = calendarShiftPeriod(this.resolved.periodView, this.viewDate, -1, this.resolved.agendaDays, this.monthsCount());
       this.flush();
@@ -1478,6 +1568,7 @@ export class WarCalendar {
     const inputs: unknown[] = [o.renderRegion, this.contentFor(region)];
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
+    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
     if (region === 'body') {
       inputs.push(
         period,
@@ -2029,6 +2120,7 @@ export class WarCalendar {
 
     if (replacement !== undefined) element.append(replacement);
     else if (region === 'header') element.append(this.defaultTitle(doc));
+    else if (region === 'toolbar' && this.resolved.toolbarLayout) element.append(this.toolbarContent(doc));
     else if (region === 'body') element.append(this.view(doc));
 
     const injected = this.contentFor(region);
@@ -2681,6 +2773,23 @@ export class WarCalendar {
 
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
+    if (this.resolved.navShortcuts && !/^(INPUT|SELECT|TEXTAREA)$/.test((event.target as HTMLElement).tagName) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.key === 'PageUp' && !event.shiftKey) {
+        event.preventDefault();
+        this.prev();
+        return;
+      }
+      if (event.key === 'PageDown' && !event.shiftKey) {
+        event.preventDefault();
+        this.next();
+        return;
+      }
+      if (event.key === 't' || event.key === 'T') {
+        event.preventDefault();
+        this.today();
+        return;
+      }
+    }
     if (this.pickerEnter(event)) return;
     if (this.agendaKey(event) || this.miniKey(event) || this.resourceKey(event)) return;
     if ((event.key === 'Enter' || event.key === ' ') && this.pickPeriodDay(event)) {
