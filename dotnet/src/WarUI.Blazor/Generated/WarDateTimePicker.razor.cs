@@ -324,6 +324,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? AnnotationPlacement { get; set; }
     [Parameter] public JsonElement? DayMetaLoader { get; set; }
     [Parameter] public string? MetaLoadingDisplay { get; set; }
+    [Parameter] public string? InitialFocus { get; set; }
+    [Parameter] public JsonElement? FocusOnOpen { get; set; }
+    [Parameter] public JsonElement? CrossOffset { get; set; }
+    [Parameter] public JsonElement? ShowArrow { get; set; }
+    [Parameter] public JsonElement? DisablePortal { get; set; }
+    [Parameter] public string? PositionStrategy { get; set; }
+    [Parameter] public JsonElement? RepositionOnResize { get; set; }
+    [Parameter] public JsonElement? LayerZIndex { get; set; }
+    [Parameter] public JsonElement? ConfirmDiscard { get; set; }
+    [Parameter] public string? MountStrategy { get; set; }
     [Parameter] public JsonElement? DayRenderKey { get; set; }
     [Parameter] public string? StartName { get; set; }
     [Parameter] public string? EndName { get; set; }
@@ -615,6 +625,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["legend-position"] = LegendPosition,
         ["annotation-placement"] = AnnotationPlacement,
         ["meta-loading-display"] = MetaLoadingDisplay,
+        ["initial-focus"] = InitialFocus,
+        ["position-strategy"] = PositionStrategy,
+        ["mount-strategy"] = MountStrategy,
         ["start-name"] = StartName,
         ["end-name"] = EndName,
         ["panel-orientation"] = PanelOrientation,
@@ -978,6 +991,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["annotationPlacement"] = AnnotationPlacement,
             ["dayMetaLoader"] = DayMetaLoader,
             ["metaLoadingDisplay"] = MetaLoadingDisplay,
+            ["initialFocus"] = InitialFocus,
+            ["focusOnOpen"] = FocusOnOpen,
+            ["crossOffset"] = CrossOffset,
+            ["showArrow"] = ShowArrow,
+            ["disablePortal"] = DisablePortal,
+            ["positionStrategy"] = PositionStrategy,
+            ["repositionOnResize"] = RepositionOnResize,
+            ["layerZIndex"] = LayerZIndex,
+            ["confirmDiscard"] = ConfirmDiscard,
+            ["mountStrategy"] = MountStrategy,
             ["dayRenderKey"] = DayRenderKey,
             ["startName"] = StartName,
             ["endName"] = EndName,

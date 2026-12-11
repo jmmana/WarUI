@@ -24,6 +24,16 @@ export interface OverlayOptions {
   anchor: () => HTMLElement | undefined;
   placement?: Placement;
   offset?: number;
+  /** Shift along the anchor edge, in px. */
+  crossOffset?: number;
+  /** CSS positioning used for the panel; fixed by default. */
+  strategy?: 'fixed' | 'absolute';
+  /** Skips the resize and scroll watcher when false. */
+  autoReposition?: boolean;
+  /** False keeps the panel in normal flow layering instead of the top layer. */
+  topLayer?: boolean;
+  /** Stacking order applied to the panel. */
+  zIndex?: number;
   /** `false` keeps the preferred side even when it overflows. */
   flip?: boolean | undefined;
   fallbackPlacements?: Placement[] | undefined;
@@ -117,7 +127,10 @@ export class OverlayController implements ReactiveController {
         this.active.unlock = lockScroll(panel.ownerDocument);
         panel.addEventListener('cancel', this.onNativeCancel);
         panel.addEventListener('close', this.onNativeClose);
-      } else if (typeof panel.showPopover === 'function') {
+      } else if (
+        this.options.topLayer !== false &&
+        typeof panel.showPopover === 'function'
+      ) {
         panel.setAttribute('popover', 'manual');
         panel.showPopover();
       }
@@ -135,7 +148,12 @@ export class OverlayController implements ReactiveController {
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('pointerdown', this.onPointer, true);
     document.addEventListener('focusin', this.onFocus, true);
-    this.active.cleanup = autoUpdate(anchor, panel, this.updatePosition);
+    if (this.options.zIndex !== undefined)
+      panel.style.zIndex = String(this.options.zIndex);
+    if (this.options.autoReposition === false) {
+      this.updatePosition();
+      this.active.cleanup = () => undefined;
+    } else this.active.cleanup = autoUpdate(anchor, panel, this.updatePosition);
     this.host.requestUpdate();
     this.emit('open', { anchor });
     return true;
@@ -294,9 +312,12 @@ export class OverlayController implements ReactiveController {
     };
     void computePosition(layer.anchor, layer.panel, {
       placement: this.placement,
-      strategy: 'fixed',
+      strategy: options.strategy ?? 'fixed',
       middleware: [
-        offset(this.options.offset ?? 4),
+        offset({
+          mainAxis: this.options.offset ?? 4,
+          crossAxis: this.options.crossOffset ?? 0,
+        }),
         ...(options.flip === false
           ? []
           : [

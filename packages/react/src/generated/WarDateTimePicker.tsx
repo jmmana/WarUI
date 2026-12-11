@@ -448,6 +448,18 @@ type NativeElement = HTMLElement & {
       ) => Promise<Record<string, WarDayMeta>>)
     | undefined;
   metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  initialFocus?:
+    'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
+  focusOnOpen?: boolean | undefined;
+  crossOffset?: number | undefined;
+  showArrow?: boolean | undefined;
+  disablePortal?: boolean | undefined;
+  positionStrategy?: 'fixed' | 'absolute' | undefined;
+  repositionOnResize?: boolean | undefined;
+  layerZIndex?: number | undefined;
+  confirmDiscard?: boolean | undefined;
+  mountStrategy?:
+    'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined;
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
@@ -885,6 +897,16 @@ export interface WarDateTimePickerProps extends Omit<
   | 'annotationPlacement'
   | 'dayMetaLoader'
   | 'metaLoadingDisplay'
+  | 'initialFocus'
+  | 'focusOnOpen'
+  | 'crossOffset'
+  | 'showArrow'
+  | 'disablePortal'
+  | 'positionStrategy'
+  | 'repositionOnResize'
+  | 'layerZIndex'
+  | 'confirmDiscard'
+  | 'mountStrategy'
   | 'dayRenderKey'
   | 'startName'
   | 'endName'
@@ -1417,6 +1439,18 @@ export interface WarDateTimePickerProps extends Omit<
       ) => Promise<Record<string, WarDayMeta>>)
     | undefined;
   metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  initialFocus?:
+    'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
+  focusOnOpen?: boolean | undefined;
+  crossOffset?: number | undefined;
+  showArrow?: boolean | undefined;
+  disablePortal?: boolean | undefined;
+  positionStrategy?: 'fixed' | 'absolute' | undefined;
+  repositionOnResize?: boolean | undefined;
+  layerZIndex?: number | undefined;
+  confirmDiscard?: boolean | undefined;
+  mountStrategy?:
+    'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined;
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
@@ -1919,6 +1953,16 @@ export const WarDateTimePicker = forwardRef<
     annotationPlacement,
     dayMetaLoader,
     metaLoadingDisplay,
+    initialFocus,
+    focusOnOpen,
+    crossOffset,
+    showArrow,
+    disablePortal,
+    positionStrategy,
+    repositionOnResize,
+    layerZIndex,
+    confirmDiscard,
+    mountStrategy,
     dayRenderKey,
     startName,
     endName,
@@ -2447,6 +2491,18 @@ export const WarDateTimePicker = forwardRef<
     if (dayMetaLoader !== undefined) node.dayMetaLoader = dayMetaLoader;
     if (metaLoadingDisplay !== undefined)
       node.metaLoadingDisplay = metaLoadingDisplay;
+    if (initialFocus !== undefined) node.initialFocus = initialFocus;
+    if (focusOnOpen !== undefined) node.focusOnOpen = focusOnOpen;
+    if (crossOffset !== undefined) node.crossOffset = crossOffset;
+    if (showArrow !== undefined) node.showArrow = showArrow;
+    if (disablePortal !== undefined) node.disablePortal = disablePortal;
+    if (positionStrategy !== undefined)
+      node.positionStrategy = positionStrategy;
+    if (repositionOnResize !== undefined)
+      node.repositionOnResize = repositionOnResize;
+    if (layerZIndex !== undefined) node.layerZIndex = layerZIndex;
+    if (confirmDiscard !== undefined) node.confirmDiscard = confirmDiscard;
+    if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
     if (dayRenderKey !== undefined) node.dayRenderKey = dayRenderKey;
     if (startName !== undefined) node.startName = startName;
     if (endName !== undefined) node.endName = endName;

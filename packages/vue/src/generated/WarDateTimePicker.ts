@@ -445,6 +445,18 @@ type NativeElement = HTMLElement & {
       ) => Promise<Record<string, WarDayMeta>>)
     | undefined;
   metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  initialFocus?:
+    'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
+  focusOnOpen?: boolean | undefined;
+  crossOffset?: number | undefined;
+  showArrow?: boolean | undefined;
+  disablePortal?: boolean | undefined;
+  positionStrategy?: 'fixed' | 'absolute' | undefined;
+  repositionOnResize?: boolean | undefined;
+  layerZIndex?: number | undefined;
+  confirmDiscard?: boolean | undefined;
+  mountStrategy?:
+    'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined;
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
@@ -1432,6 +1444,28 @@ export const WarDateTimePicker = defineComponent({
     metaLoadingDisplay: {
       type: null as unknown as PropType<'spinner' | 'dim' | 'none' | undefined>,
     },
+    initialFocus: {
+      type: null as unknown as PropType<
+        'selection-start' | 'today' | 'first-enabled' | 'none' | undefined
+      >,
+    },
+    focusOnOpen: { type: null as unknown as PropType<boolean | undefined> },
+    crossOffset: { type: null as unknown as PropType<number | undefined> },
+    showArrow: { type: null as unknown as PropType<boolean | undefined> },
+    disablePortal: { type: null as unknown as PropType<boolean | undefined> },
+    positionStrategy: {
+      type: null as unknown as PropType<'fixed' | 'absolute' | undefined>,
+    },
+    repositionOnResize: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    layerZIndex: { type: null as unknown as PropType<number | undefined> },
+    confirmDiscard: { type: null as unknown as PropType<boolean | undefined> },
+    mountStrategy: {
+      type: null as unknown as PropType<
+        'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined
+      >,
+    },
     dayRenderKey: {
       type: null as unknown as PropType<((day: string) => string) | undefined>,
     },
@@ -2316,6 +2350,25 @@ export const WarDateTimePicker = defineComponent({
           node.dayMetaLoader = props.dayMetaLoader;
         if (props.metaLoadingDisplay !== undefined)
           node.metaLoadingDisplay = props.metaLoadingDisplay;
+        if (props.initialFocus !== undefined)
+          node.initialFocus = props.initialFocus;
+        if (props.focusOnOpen !== undefined)
+          node.focusOnOpen = props.focusOnOpen;
+        if (props.crossOffset !== undefined)
+          node.crossOffset = props.crossOffset;
+        if (props.showArrow !== undefined) node.showArrow = props.showArrow;
+        if (props.disablePortal !== undefined)
+          node.disablePortal = props.disablePortal;
+        if (props.positionStrategy !== undefined)
+          node.positionStrategy = props.positionStrategy;
+        if (props.repositionOnResize !== undefined)
+          node.repositionOnResize = props.repositionOnResize;
+        if (props.layerZIndex !== undefined)
+          node.layerZIndex = props.layerZIndex;
+        if (props.confirmDiscard !== undefined)
+          node.confirmDiscard = props.confirmDiscard;
+        if (props.mountStrategy !== undefined)
+          node.mountStrategy = props.mountStrategy;
         if (props.dayRenderKey !== undefined)
           node.dayRenderKey = props.dayRenderKey;
         if (props.startName !== undefined) node.startName = props.startName;

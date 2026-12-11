@@ -450,6 +450,18 @@ type NativeElement = HTMLElement & {
       ) => Promise<Record<string, WarDayMeta>>)
     | undefined;
   metaLoadingDisplay?: 'spinner' | 'dim' | 'none' | undefined;
+  initialFocus?:
+    'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
+  focusOnOpen?: boolean | undefined;
+  crossOffset?: number | undefined;
+  showArrow?: boolean | undefined;
+  disablePortal?: boolean | undefined;
+  positionStrategy?: 'fixed' | 'absolute' | undefined;
+  repositionOnResize?: boolean | undefined;
+  layerZIndex?: number | undefined;
+  confirmDiscard?: boolean | undefined;
+  mountStrategy?:
+    'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined;
   dayRenderKey?: ((day: string) => string) | undefined;
   startName?: string | undefined;
   endName?: string | undefined;
@@ -1102,6 +1114,20 @@ export class WarDateTimePicker implements ControlValueAccessor {
     | undefined
   >();
   readonly metaLoadingDisplay = input<'spinner' | 'dim' | 'none' | undefined>();
+  readonly initialFocus = input<
+    'selection-start' | 'today' | 'first-enabled' | 'none' | undefined
+  >();
+  readonly focusOnOpen = input<boolean | undefined>();
+  readonly crossOffset = input<number | undefined>();
+  readonly showArrow = input<boolean | undefined>();
+  readonly disablePortal = input<boolean | undefined>();
+  readonly positionStrategy = input<'fixed' | 'absolute' | undefined>();
+  readonly repositionOnResize = input<boolean | undefined>();
+  readonly layerZIndex = input<number | undefined>();
+  readonly confirmDiscard = input<boolean | undefined>();
+  readonly mountStrategy = input<
+    'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined
+  >();
   readonly dayRenderKey = input<((day: string) => string) | undefined>();
   readonly startName = input<string | undefined>();
   readonly endName = input<string | undefined>();
@@ -2020,6 +2046,28 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const metaLoadingDisplay = this.metaLoadingDisplay();
       if (metaLoadingDisplay !== undefined)
         control.metaLoadingDisplay = metaLoadingDisplay;
+      const initialFocus = this.initialFocus();
+      if (initialFocus !== undefined) control.initialFocus = initialFocus;
+      const focusOnOpen = this.focusOnOpen();
+      if (focusOnOpen !== undefined) control.focusOnOpen = focusOnOpen;
+      const crossOffset = this.crossOffset();
+      if (crossOffset !== undefined) control.crossOffset = crossOffset;
+      const showArrow = this.showArrow();
+      if (showArrow !== undefined) control.showArrow = showArrow;
+      const disablePortal = this.disablePortal();
+      if (disablePortal !== undefined) control.disablePortal = disablePortal;
+      const positionStrategy = this.positionStrategy();
+      if (positionStrategy !== undefined)
+        control.positionStrategy = positionStrategy;
+      const repositionOnResize = this.repositionOnResize();
+      if (repositionOnResize !== undefined)
+        control.repositionOnResize = repositionOnResize;
+      const layerZIndex = this.layerZIndex();
+      if (layerZIndex !== undefined) control.layerZIndex = layerZIndex;
+      const confirmDiscard = this.confirmDiscard();
+      if (confirmDiscard !== undefined) control.confirmDiscard = confirmDiscard;
+      const mountStrategy = this.mountStrategy();
+      if (mountStrategy !== undefined) control.mountStrategy = mountStrategy;
       const dayRenderKey = this.dayRenderKey();
       if (dayRenderKey !== undefined) control.dayRenderKey = dayRenderKey;
       const startName = this.startName();

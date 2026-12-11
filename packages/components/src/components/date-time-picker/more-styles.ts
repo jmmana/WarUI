@@ -29,6 +29,24 @@ export const extraPickerStyles = css`
   .ends [aria-pressed='true'] {
     outline: 2px solid currentColor;
   }
+  [part='arrow'] {
+    position: absolute;
+    inline-size: 8px;
+    block-size: 8px;
+    background: inherit;
+    transform: rotate(45deg);
+  }
+  [part='popup'][data-placement^='bottom'] [part='arrow'] {
+    inset-block-start: -4px;
+  }
+  [part='popup'][data-placement^='top'] [part='arrow'] {
+    inset-block-end: -4px;
+  }
+  [part='discard'] {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+  }
   [part='popup'][data-modal] {
     box-shadow: 0 0 0 100vmax
       color-mix(in srgb, var(--war-color-on-surface) 40%, transparent);

@@ -873,6 +873,16 @@ export class WarDateTimePicker extends WarElement {
     dayMetaLoader: { attribute: false },
     metaLoadingDisplay: { attribute: 'meta-loading-display' },
     dayRenderKey: { attribute: false },
+    initialFocus: { attribute: 'initial-focus' },
+    focusOnOpen: { type: Boolean, attribute: 'focus-on-open' },
+    crossOffset: { type: Number, attribute: 'cross-offset' },
+    showArrow: { type: Boolean, attribute: 'show-arrow' },
+    disablePortal: { type: Boolean, attribute: 'disable-portal' },
+    positionStrategy: { attribute: 'position-strategy' },
+    repositionOnResize: { type: Boolean, attribute: 'reposition-on-resize' },
+    layerZIndex: { type: Number, attribute: 'layer-z-index' },
+    confirmDiscard: { type: Boolean, attribute: 'confirm-discard' },
+    mountStrategy: { attribute: 'mount-strategy' },
     startName: { attribute: 'start-name' },
     endName: { attribute: 'end-name' },
     keywordTokens: { attribute: false },
@@ -1720,6 +1730,19 @@ export class WarDateTimePicker extends WarElement {
       ) => Promise<Record<string, WarDayMeta>>)
     | undefined;
   declare metaLoadingDisplay: 'spinner' | 'dim' | 'none' | undefined;
+  declare initialFocus:
+    'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
+  declare focusOnOpen: boolean | undefined;
+  declare crossOffset: number | undefined;
+  declare showArrow: boolean | undefined;
+  declare disablePortal: boolean | undefined;
+  declare positionStrategy: 'fixed' | 'absolute' | undefined;
+  declare repositionOnResize: boolean | undefined;
+  declare layerZIndex: number | undefined;
+  /** Deferred mode asks before an accidental dismissal drops pending changes. */
+  declare confirmDiscard: boolean | undefined;
+  declare mountStrategy:
+    'lazy' | 'eager' | 'keep-mounted' | 'destroy-on-close' | undefined;
   /** Cache key for a day's resolved metadata; unchanged keys skip the resolver. */
   declare dayRenderKey: ((day: string) => string) | undefined;
   private loadedMeta = new Map<string, WarDayMeta>();
@@ -4895,11 +4918,41 @@ export class WarDateTimePicker extends WarElement {
     if (event.target !== this) return;
     const reason = (event as CustomEvent<{ reason?: string }>).detail?.reason;
     if (this.open && reason !== undefined) {
+      if (
+        this.confirmDiscard &&
+        this.commitMode === 'confirm' &&
+        this.draft !== undefined &&
+        (reason === 'outside-pointer' || reason === 'focus-leave')
+      ) {
+        this.discardAsk = true;
+        this.requestUpdate();
+        return;
+      }
       if (reason === 'escape' && !this.noReturnFocus) this.focusTrigger();
       this.open = false;
       this.draft = undefined;
     }
   };
+
+  private readonly discardConfirm = (): void => {
+    this.discardAsk = false;
+    this.draft = undefined;
+    this.emit('discard-confirm', {});
+    this.open = false;
+  };
+
+  private readonly discardCancel = (): void => {
+    this.discardAsk = false;
+    this.emit('discard-cancel', {});
+    this.requestUpdate();
+  };
+
+  /** Whether the popup content exists, per mountStrategy. */
+  private popupMounted(): boolean {
+    if (this.open) return true;
+    if (this.mountStrategy === 'eager') return true;
+    return this.mountStrategy === 'keep-mounted' && this.mountedOnce;
+  }
 
   private focusTrigger(): void {
     void this.updateComplete.then(() => {
@@ -5070,6 +5123,11 @@ export class WarDateTimePicker extends WarElement {
       mode: 'popover',
       placement: this.placement,
       offset: this.popupOffset ?? 4,
+      crossOffset: this.crossOffset ?? 0,
+      topLayer: !this.disablePortal,
+      strategy: this.positionStrategy ?? 'fixed',
+      autoReposition: this.repositionOnResize !== false,
+      ...(this.layerZIndex === undefined ? {} : { zIndex: this.layerZIndex }),
       flip: this.flip,
       fallbackPlacements: this.fallbackPlacements,
       flipStrategy: this.flipStrategy,
@@ -5077,6 +5135,8 @@ export class WarDateTimePicker extends WarElement {
       limitShift: this.limitShift,
       boundary: this.collisionBoundary,
       collisionPadding: this.collisionPadding,
+      arrow: () =>
+        this.renderRoot.querySelector<HTMLElement>('[part=arrow]') ?? undefined,
       onPlacement: (placement: string) => {
         this.emit('placement-change', { placement });
       },
@@ -5128,10 +5188,38 @@ export class WarDateTimePicker extends WarElement {
 
   private wasOpen = false;
 
+  private mountedOnce = false;
+  private discardAsk = false;
+
+  /** Moves focus to the day named by initialFocus once the panel shows. */
+  private focusOnOpenTarget(): void {
+    if (this.focusOnOpen === false || this.initialFocus === 'none') return;
+    const mode = this.initialFocus;
+    if (mode === undefined) return;
+    void this.updateComplete.then(() => {
+      const root = this.renderRoot;
+      const day =
+        mode === 'selection-start'
+          ? (this.rangeValue?.start ?? isoDay(this.todayWall()))
+          : mode === 'today'
+            ? isoDay(this.todayWall())
+            : undefined;
+      const target =
+        (day ? root.querySelector<HTMLElement>(`[data-day="${day}"]`) : null) ??
+        root.querySelector<HTMLElement>(
+          '[data-cell]:not([aria-disabled="true"])',
+        );
+      target?.focus();
+    });
+  }
+
   private reportOpen(): void {
     if (this.open === this.wasOpen) return;
     this.wasOpen = this.open;
     this.emit('open-change', { open: this.open });
+    if (this.open) this.mountedOnce = true;
+    if (this.open) this.focusOnOpenTarget();
+    else this.discardAsk = false;
     if (this.open && this.modalPopup)
       this.renderRoot
         .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
@@ -9006,7 +9094,35 @@ export class WarDateTimePicker extends WarElement {
         aria-label=${this.label || this.ui('choose', 'Choose date')}
         hidden
       >
-        ${this.open && desktop && !this.native ? this.renderPanel() : nothing}
+        ${
+          this.popupMounted() && desktop && !this.native
+            ? this.renderPanel()
+            : nothing
+        }
+        ${this.showArrow ? html`<span part="arrow"></span>` : nothing}
+        ${
+          this.discardAsk
+            ? html`<div part="discard" role="alertdialog">
+                <span
+                  >${this.ui('discardPrompt', 'Discard your changes?')}</span
+                >
+                <button
+                  type="button"
+                  part="discard-confirm"
+                  @click=${this.discardConfirm}
+                >
+                  ${this.ui('discard', 'Discard')}
+                </button>
+                <button
+                  type="button"
+                  part="discard-cancel"
+                  @click=${this.discardCancel}
+                >
+                  ${this.ui('keepEditing', 'Keep editing')}
+                </button>
+              </div>`
+            : nothing
+        }
       </div>
       <dialog
         part="sheet"
