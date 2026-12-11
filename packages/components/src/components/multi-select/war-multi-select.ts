@@ -700,7 +700,7 @@ export class WarMultiSelect extends WarElement {
   /** Merges a page into the options by optionKey / valueField / identity (F22). */
   appendOptions(page: readonly unknown[]): void {
     const current = multiSelectNormalizeOptions(
-      this.options as MultiSelectOptionsInput,
+      this.options,
       this.optionsContext,
     );
     const key = this.optionKey;
@@ -951,7 +951,7 @@ export class WarMultiSelect extends WarElement {
       const raw = this.source
         ? (asyncItems ?? [])
         : multiSelectNormalizeOptions(
-            this.options as MultiSelectOptionsInput,
+            this.options,
             this.optionsContext,
           );
       const keyFn = this.optionKey;
