@@ -45,3 +45,21 @@ export {
   calendarHeatmapThresholds,
   type CalendarHeatmapLegendItem,
 } from '../../calendar/heatmap.js';
+export {
+  calendarAgendaCompare,
+  calendarAgendaGroupStart,
+  calendarAgendaGroups,
+  calendarAgendaSummary,
+  calendarAgendaTextFilter,
+  type CalendarAgendaEvent,
+  type CalendarAgendaGroup,
+  type CalendarAgendaGroupBy,
+  type CalendarAgendaOptions,
+  type CalendarAgendaSummary,
+} from '../../calendar/agenda.js';
+export {
+  calendarSecondaryAxisLabels,
+  calendarSwapPrimaryZone,
+  type CalendarSecondaryAxisLabel,
+  type CalendarSecondaryZone,
+} from '../../calendar/timezone-axis.js';
