@@ -92,3 +92,4 @@ export * from './binding-recipes.js';
 export * from './overlay-layers.js';
 export * from './headless.js';
 export * from './date-adapters.js';
+export * from './performance.js';
