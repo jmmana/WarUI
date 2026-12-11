@@ -874,6 +874,8 @@ export class WarDateTimePicker extends WarElement {
     metaLoadingDisplay: { attribute: 'meta-loading-display' },
     dayRenderKey: { attribute: false },
     initialFocus: { attribute: 'initial-focus' },
+    showKeyboardPreview: { type: Boolean, attribute: 'show-keyboard-preview' },
+    escapeBehavior: { attribute: 'escape-behavior' },
     focusOnOpen: { type: Boolean, attribute: 'focus-on-open' },
     crossOffset: { type: Number, attribute: 'cross-offset' },
     showArrow: { type: Boolean, attribute: 'show-arrow' },
@@ -1733,6 +1735,9 @@ export class WarDateTimePicker extends WarElement {
   declare initialFocus:
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   declare focusOnOpen: boolean | undefined;
+  declare showKeyboardPreview: boolean | undefined;
+  /** 'layered' lets Escape first cancel a half-picked range, then close. */
+  declare escapeBehavior: 'layered' | 'close' | undefined;
   declare crossOffset: number | undefined;
   declare showArrow: boolean | undefined;
   declare disablePortal: boolean | undefined;
@@ -6450,6 +6455,46 @@ export class WarDateTimePicker extends WarElement {
   }
 
   /** Focuses a segment by kind. */
+  /** Moves the grid cursor and focus to a day (ISO string or Date). */
+  focusDate(date: Date | number | string): boolean {
+    const ms =
+      typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? new Date(`${date}T00:00:00`).getTime()
+        : date instanceof Date
+          ? date.getTime()
+          : new Date(date).getTime();
+    if (!Number.isFinite(ms) || !this.model) return false;
+    this.cursor = this.clampWall(startOfDay(this.model.toWall(ms)));
+    this.pendingFocus = true;
+    this.requestUpdate();
+    return true;
+  }
+
+  /** The ISO day the grid cursor is on. */
+  getFocusedDate(): string {
+    return isoDay(this.cursor);
+  }
+
+  /** Runs a keyboard action by key name on the grid, as if the key were pressed. */
+  executeKeyAction(
+    key: string,
+    modifiers: { shift?: boolean; ctrl?: boolean; alt?: boolean } = {},
+  ): boolean {
+    const cell = this.renderRoot.querySelector<HTMLElement>('[data-cell]');
+    if (!cell) return false;
+    const event = new KeyboardEvent('keydown', {
+      key,
+      shiftKey: !!modifiers.shift,
+      ctrlKey: !!modifiers.ctrl,
+      altKey: !!modifiers.alt,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    cell.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
   focusSegment(kind: SegmentKind): boolean {
     const e = this.ensureEditor();
     if (!e || !e.focusKind(kind)) return false;
@@ -6938,11 +6983,27 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private readonly onGridKey = (event: KeyboardEvent): void => {
+    if (
+      event.key === 'Escape' &&
+      this.escapeBehavior === 'layered' &&
+      this.selection === 'range' &&
+      this.rangeValue?.start &&
+      !this.rangeValue.end
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.clearRange();
+      this.emit('range-cancel', {});
+      return;
+    }
     const view = this.view;
     const move = (n: number, unit: 'day' | 'month' | 'year'): void => {
       event.preventDefault();
       this.cursor = this.clampWall(addUnits(this.cursor, n, unit));
       this.pendingFocus = true;
+      if (this.showKeyboardPreview !== false)
+        this.previewRange(this.view, this.cursor);
+      this.emit('focused-date-change', { date: isoDay(this.cursor) });
     };
     const step: Record<
       ViewName,

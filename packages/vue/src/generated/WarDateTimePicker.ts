@@ -448,6 +448,8 @@ type NativeElement = HTMLElement & {
   initialFocus?:
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
+  showKeyboardPreview?: boolean | undefined;
+  escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   showArrow?: boolean | undefined;
   disablePortal?: boolean | undefined;
@@ -1450,6 +1452,12 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     focusOnOpen: { type: null as unknown as PropType<boolean | undefined> },
+    showKeyboardPreview: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    escapeBehavior: {
+      type: null as unknown as PropType<'layered' | 'close' | undefined>,
+    },
     crossOffset: { type: null as unknown as PropType<number | undefined> },
     showArrow: { type: null as unknown as PropType<boolean | undefined> },
     disablePortal: { type: null as unknown as PropType<boolean | undefined> },
@@ -2354,6 +2362,10 @@ export const WarDateTimePicker = defineComponent({
           node.initialFocus = props.initialFocus;
         if (props.focusOnOpen !== undefined)
           node.focusOnOpen = props.focusOnOpen;
+        if (props.showKeyboardPreview !== undefined)
+          node.showKeyboardPreview = props.showKeyboardPreview;
+        if (props.escapeBehavior !== undefined)
+          node.escapeBehavior = props.escapeBehavior;
         if (props.crossOffset !== undefined)
           node.crossOffset = props.crossOffset;
         if (props.showArrow !== undefined) node.showArrow = props.showArrow;

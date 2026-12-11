@@ -451,6 +451,8 @@ type NativeElement = HTMLElement & {
   initialFocus?:
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
+  showKeyboardPreview?: boolean | undefined;
+  escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   showArrow?: boolean | undefined;
   disablePortal?: boolean | undefined;
@@ -899,6 +901,8 @@ export interface WarDateTimePickerProps extends Omit<
   | 'metaLoadingDisplay'
   | 'initialFocus'
   | 'focusOnOpen'
+  | 'showKeyboardPreview'
+  | 'escapeBehavior'
   | 'crossOffset'
   | 'showArrow'
   | 'disablePortal'
@@ -1442,6 +1446,8 @@ export interface WarDateTimePickerProps extends Omit<
   initialFocus?:
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
+  showKeyboardPreview?: boolean | undefined;
+  escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   showArrow?: boolean | undefined;
   disablePortal?: boolean | undefined;
@@ -1955,6 +1961,8 @@ export const WarDateTimePicker = forwardRef<
     metaLoadingDisplay,
     initialFocus,
     focusOnOpen,
+    showKeyboardPreview,
+    escapeBehavior,
     crossOffset,
     showArrow,
     disablePortal,
@@ -2493,6 +2501,9 @@ export const WarDateTimePicker = forwardRef<
       node.metaLoadingDisplay = metaLoadingDisplay;
     if (initialFocus !== undefined) node.initialFocus = initialFocus;
     if (focusOnOpen !== undefined) node.focusOnOpen = focusOnOpen;
+    if (showKeyboardPreview !== undefined)
+      node.showKeyboardPreview = showKeyboardPreview;
+    if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
     if (crossOffset !== undefined) node.crossOffset = crossOffset;
     if (showArrow !== undefined) node.showArrow = showArrow;
     if (disablePortal !== undefined) node.disablePortal = disablePortal;

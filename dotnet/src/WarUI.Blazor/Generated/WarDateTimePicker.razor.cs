@@ -326,6 +326,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? MetaLoadingDisplay { get; set; }
     [Parameter] public string? InitialFocus { get; set; }
     [Parameter] public JsonElement? FocusOnOpen { get; set; }
+    [Parameter] public JsonElement? ShowKeyboardPreview { get; set; }
+    [Parameter] public string? EscapeBehavior { get; set; }
     [Parameter] public JsonElement? CrossOffset { get; set; }
     [Parameter] public JsonElement? ShowArrow { get; set; }
     [Parameter] public JsonElement? DisablePortal { get; set; }
@@ -626,6 +628,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["annotation-placement"] = AnnotationPlacement,
         ["meta-loading-display"] = MetaLoadingDisplay,
         ["initial-focus"] = InitialFocus,
+        ["escape-behavior"] = EscapeBehavior,
         ["position-strategy"] = PositionStrategy,
         ["mount-strategy"] = MountStrategy,
         ["start-name"] = StartName,
@@ -993,6 +996,8 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["metaLoadingDisplay"] = MetaLoadingDisplay,
             ["initialFocus"] = InitialFocus,
             ["focusOnOpen"] = FocusOnOpen,
+            ["showKeyboardPreview"] = ShowKeyboardPreview,
+            ["escapeBehavior"] = EscapeBehavior,
             ["crossOffset"] = CrossOffset,
             ["showArrow"] = ShowArrow,
             ["disablePortal"] = DisablePortal,

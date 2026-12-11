@@ -453,6 +453,8 @@ type NativeElement = HTMLElement & {
   initialFocus?:
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined;
   focusOnOpen?: boolean | undefined;
+  showKeyboardPreview?: boolean | undefined;
+  escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
   showArrow?: boolean | undefined;
   disablePortal?: boolean | undefined;
@@ -1118,6 +1120,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
     'selection-start' | 'today' | 'first-enabled' | 'none' | undefined
   >();
   readonly focusOnOpen = input<boolean | undefined>();
+  readonly showKeyboardPreview = input<boolean | undefined>();
+  readonly escapeBehavior = input<'layered' | 'close' | undefined>();
   readonly crossOffset = input<number | undefined>();
   readonly showArrow = input<boolean | undefined>();
   readonly disablePortal = input<boolean | undefined>();
@@ -2050,6 +2054,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (initialFocus !== undefined) control.initialFocus = initialFocus;
       const focusOnOpen = this.focusOnOpen();
       if (focusOnOpen !== undefined) control.focusOnOpen = focusOnOpen;
+      const showKeyboardPreview = this.showKeyboardPreview();
+      if (showKeyboardPreview !== undefined)
+        control.showKeyboardPreview = showKeyboardPreview;
+      const escapeBehavior = this.escapeBehavior();
+      if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
       const crossOffset = this.crossOffset();
       if (crossOffset !== undefined) control.crossOffset = crossOffset;
       const showArrow = this.showArrow();
