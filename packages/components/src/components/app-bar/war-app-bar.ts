@@ -465,7 +465,8 @@ export class WarAppBar extends WarElement {
     this.applyProvider();
     this.disposables.add(subscribeAppBarConfig(this.applyProvider));
     const doc = this.ownerDocument;
-    const view = doc.defaultView!;
+    const view = doc.defaultView;
+    if (!view) return;
     const resize = () => {
       const width = this.getBoundingClientRect().width;
       this.narrow = width > 0 && width < this.collapseBelow;
@@ -539,6 +540,7 @@ export class WarAppBar extends WarElement {
     };
     target.addEventListener('scroll', listener, { passive: true });
     this.scrollCleanup = () => target.removeEventListener('scroll', listener);
+    this.onScroll();
   }
 
   /** Recomputes the scroll dependent state. */
@@ -1325,7 +1327,7 @@ export class WarAppBar extends WarElement {
             >`
           : nothing
       }
-      <div
+      <header
         part="base"
         role=${landmark === 'none' ? nothing : landmark}
         aria-label=${this.label || nothing}
@@ -1435,7 +1437,7 @@ export class WarAppBar extends WarElement {
               ></span>`
             : nothing
         }
-      </div>
+      </header>
       ${
         this.drawer
           ? html`<dialog
