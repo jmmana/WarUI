@@ -60,6 +60,12 @@ type NativeElement = HTMLElement & {
         details: { previous: readonly unknown[]; reason: string },
       ) => boolean | readonly unknown[] | void)
     | undefined;
+  getOptionLabel?: ((item: unknown) => unknown) | undefined;
+  getOptionValue?: ((item: unknown) => unknown) | undefined;
+  optionKey?: string | ((item: unknown) => unknown) | undefined;
+  valueEquals?: ((a: unknown, b: unknown) => boolean) | undefined;
+  duplicatePolicy?: MultiSelectDuplicatePolicy;
+  duplicateKeys?: readonly unknown[];
   isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
   serialize?: ((value: readonly unknown[]) => string) | undefined;
   parse?: ((text: string) => readonly unknown[]) | undefined;
@@ -155,6 +161,30 @@ export const WarMultiSelect = defineComponent({
         | undefined
       >,
     },
+    getOptionLabel: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
+    getOptionValue: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
+    optionKey: {
+      type: null as unknown as PropType<
+        string | ((item: unknown) => unknown) | undefined
+      >,
+    },
+    valueEquals: {
+      type: null as unknown as PropType<
+        ((a: unknown, b: unknown) => boolean) | undefined
+      >,
+    },
+    duplicatePolicy: {
+      type: null as unknown as PropType<MultiSelectDuplicatePolicy>,
+    },
+    duplicateKeys: { type: null as unknown as PropType<readonly unknown[]> },
     isOptionEqual: {
       type: null as unknown as PropType<
         ((a: unknown, b: unknown) => boolean) | undefined
@@ -290,6 +320,17 @@ export const WarMultiSelect = defineComponent({
           node.lockedValues = props.lockedValues;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
+        if (props.getOptionLabel !== undefined)
+          node.getOptionLabel = props.getOptionLabel;
+        if (props.getOptionValue !== undefined)
+          node.getOptionValue = props.getOptionValue;
+        if (props.optionKey !== undefined) node.optionKey = props.optionKey;
+        if (props.valueEquals !== undefined)
+          node.valueEquals = props.valueEquals;
+        if (props.duplicatePolicy !== undefined)
+          node.duplicatePolicy = props.duplicatePolicy;
+        if (props.duplicateKeys !== undefined)
+          node.duplicateKeys = props.duplicateKeys;
         if (props.isOptionEqual !== undefined)
           node.isOptionEqual = props.isOptionEqual;
         if (props.serialize !== undefined) node.serialize = props.serialize;

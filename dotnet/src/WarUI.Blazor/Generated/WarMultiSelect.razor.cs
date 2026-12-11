@@ -68,6 +68,12 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? CountText { get; set; }
     [Parameter] public JsonElement? LockedValues { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
+    [Parameter] public JsonElement? GetOptionLabel { get; set; }
+    [Parameter] public JsonElement? GetOptionValue { get; set; }
+    [Parameter] public JsonElement? OptionKey { get; set; }
+    [Parameter] public JsonElement? ValueEquals { get; set; }
+    [Parameter] public JsonElement? DuplicatePolicy { get; set; }
+    [Parameter] public JsonElement? DuplicateKeys { get; set; }
     [Parameter] public JsonElement? IsOptionEqual { get; set; }
     [Parameter] public JsonElement? Serialize { get; set; }
     [Parameter] public JsonElement? Parse { get; set; }
@@ -211,6 +217,12 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["countText"] = CountText,
             ["lockedValues"] = LockedValues,
             ["beforeChange"] = BeforeChange,
+            ["getOptionLabel"] = GetOptionLabel,
+            ["getOptionValue"] = GetOptionValue,
+            ["optionKey"] = OptionKey,
+            ["valueEquals"] = ValueEquals,
+            ["duplicatePolicy"] = DuplicatePolicy,
+            ["duplicateKeys"] = DuplicateKeys,
             ["isOptionEqual"] = IsOptionEqual,
             ["serialize"] = Serialize,
             ["parse"] = Parse,

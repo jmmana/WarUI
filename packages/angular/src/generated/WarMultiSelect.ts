@@ -65,6 +65,12 @@ type NativeElement = HTMLElement & {
         details: { previous: readonly unknown[]; reason: string },
       ) => boolean | readonly unknown[] | void)
     | undefined;
+  getOptionLabel?: ((item: unknown) => unknown) | undefined;
+  getOptionValue?: ((item: unknown) => unknown) | undefined;
+  optionKey?: string | ((item: unknown) => unknown) | undefined;
+  valueEquals?: ((a: unknown, b: unknown) => boolean) | undefined;
+  duplicatePolicy?: MultiSelectDuplicatePolicy;
+  duplicateKeys?: readonly unknown[];
   isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
   serialize?: ((value: readonly unknown[]) => string) | undefined;
   parse?: ((text: string) => readonly unknown[]) | undefined;
@@ -166,6 +172,16 @@ export class WarMultiSelect implements ControlValueAccessor {
       ) => boolean | readonly unknown[] | void)
     | undefined
   >();
+  readonly getOptionLabel = input<((item: unknown) => unknown) | undefined>();
+  readonly getOptionValue = input<((item: unknown) => unknown) | undefined>();
+  readonly optionKey = input<
+    string | ((item: unknown) => unknown) | undefined
+  >();
+  readonly valueEquals = input<
+    ((a: unknown, b: unknown) => boolean) | undefined
+  >();
+  readonly duplicatePolicy = input<MultiSelectDuplicatePolicy>();
+  readonly duplicateKeys = input<readonly unknown[]>();
   readonly isOptionEqual = input<
     ((a: unknown, b: unknown) => boolean) | undefined
   >();
@@ -305,6 +321,19 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (lockedValues !== undefined) control.lockedValues = lockedValues;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
+      const getOptionLabel = this.getOptionLabel();
+      if (getOptionLabel !== undefined) control.getOptionLabel = getOptionLabel;
+      const getOptionValue = this.getOptionValue();
+      if (getOptionValue !== undefined) control.getOptionValue = getOptionValue;
+      const optionKey = this.optionKey();
+      if (optionKey !== undefined) control.optionKey = optionKey;
+      const valueEquals = this.valueEquals();
+      if (valueEquals !== undefined) control.valueEquals = valueEquals;
+      const duplicatePolicy = this.duplicatePolicy();
+      if (duplicatePolicy !== undefined)
+        control.duplicatePolicy = duplicatePolicy;
+      const duplicateKeys = this.duplicateKeys();
+      if (duplicateKeys !== undefined) control.duplicateKeys = duplicateKeys;
       const isOptionEqual = this.isOptionEqual();
       if (isOptionEqual !== undefined) control.isOptionEqual = isOptionEqual;
       const serialize = this.serialize();

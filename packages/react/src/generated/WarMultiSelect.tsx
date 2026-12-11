@@ -62,6 +62,12 @@ type NativeElement = HTMLElement & {
         details: { previous: readonly unknown[]; reason: string },
       ) => boolean | readonly unknown[] | void)
     | undefined;
+  getOptionLabel?: ((item: unknown) => unknown) | undefined;
+  getOptionValue?: ((item: unknown) => unknown) | undefined;
+  optionKey?: string | ((item: unknown) => unknown) | undefined;
+  valueEquals?: ((a: unknown, b: unknown) => boolean) | undefined;
+  duplicatePolicy?: MultiSelectDuplicatePolicy;
+  duplicateKeys?: readonly unknown[];
   isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
   serialize?: ((value: readonly unknown[]) => string) | undefined;
   parse?: ((text: string) => readonly unknown[]) | undefined;
@@ -123,6 +129,12 @@ export interface WarMultiSelectProps extends Omit<
   | 'countText'
   | 'lockedValues'
   | 'beforeChange'
+  | 'getOptionLabel'
+  | 'getOptionValue'
+  | 'optionKey'
+  | 'valueEquals'
+  | 'duplicatePolicy'
+  | 'duplicateKeys'
   | 'isOptionEqual'
   | 'serialize'
   | 'parse'
@@ -198,6 +210,12 @@ export interface WarMultiSelectProps extends Omit<
         details: { previous: readonly unknown[]; reason: string },
       ) => boolean | readonly unknown[] | void)
     | undefined;
+  getOptionLabel?: ((item: unknown) => unknown) | undefined;
+  getOptionValue?: ((item: unknown) => unknown) | undefined;
+  optionKey?: string | ((item: unknown) => unknown) | undefined;
+  valueEquals?: ((a: unknown, b: unknown) => boolean) | undefined;
+  duplicatePolicy?: MultiSelectDuplicatePolicy;
+  duplicateKeys?: readonly unknown[];
   isOptionEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
   serialize?: ((value: readonly unknown[]) => string) | undefined;
   parse?: ((text: string) => readonly unknown[]) | undefined;
@@ -280,6 +298,12 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       countText,
       lockedValues,
       beforeChange,
+      getOptionLabel,
+      getOptionValue,
+      optionKey,
+      valueEquals,
+      duplicatePolicy,
+      duplicateKeys,
       isOptionEqual,
       serialize,
       parse,
@@ -360,6 +384,12 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (countText !== undefined) node.countText = countText;
       if (lockedValues !== undefined) node.lockedValues = lockedValues;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
+      if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
+      if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;
+      if (optionKey !== undefined) node.optionKey = optionKey;
+      if (valueEquals !== undefined) node.valueEquals = valueEquals;
+      if (duplicatePolicy !== undefined) node.duplicatePolicy = duplicatePolicy;
+      if (duplicateKeys !== undefined) node.duplicateKeys = duplicateKeys;
       if (isOptionEqual !== undefined) node.isOptionEqual = isOptionEqual;
       if (serialize !== undefined) node.serialize = serialize;
       if (parse !== undefined) node.parse = parse;

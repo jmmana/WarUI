@@ -70,3 +70,51 @@ describe('element value contract', () => {
     expect(el.value).toEqual(['Canada', 'Belgium']);
   });
 });
+
+describe('option accessors', () => {
+  const rows = [
+    { first: 'Ada', last: 'Lovelace', id: 1 },
+    { first: 'Alan', last: 'Turing', id: 2 },
+  ];
+  it('getOptionLabel and getOptionValue compute label and value', async () => {
+    const el = await make((e) => {
+      e.options = rows;
+      e.getOptionLabel = (o) =>
+        `${(o as (typeof rows)[0]).first} ${(o as (typeof rows)[0]).last}`;
+      e.getOptionValue = (o) => (o as (typeof rows)[0]).id;
+    });
+    el.select(2);
+    expect(el.value).toEqual([2]);
+    expect(el.shadowRoot?.textContent).toContain('Alan Turing');
+  });
+  it('valueEquals acts like isOptionEqual', async () => {
+    const el = await make((e) => {
+      e.valueEquals = (a, b) =>
+        String(a).toLowerCase() === String(b).toLowerCase();
+    });
+    el.select('Brazil');
+    el.select('BRAZIL');
+    expect(el.value).toHaveLength(1);
+  });
+  it('duplicatePolicy first-wins drops repeats and reports keys', async () => {
+    const el = await make((e) => {
+      e.options = ['a', 'b', 'a'];
+      e.duplicatePolicy = 'first-wins';
+    });
+    expect(el.duplicateKeys).toEqual(['a']);
+    expect(
+      el.shadowRoot?.querySelectorAll('[role=option]').length ?? 0,
+    ).toBeLessThanOrEqual(2);
+  });
+  it('optionKey keeps identity across refreshed objects', async () => {
+    const el = await make((e) => {
+      e.options = rows;
+      e.valueField = 'id';
+      e.optionKey = 'id';
+      e.value = [1];
+    });
+    el.options = rows.map((r) => ({ ...r }));
+    await el.updateComplete;
+    expect(el.value).toEqual([1]);
+  });
+});

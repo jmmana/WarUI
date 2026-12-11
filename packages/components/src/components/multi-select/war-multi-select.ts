@@ -22,6 +22,10 @@ import {
   type OptionItem,
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
+import {
+  multiSelectApplyDuplicatePolicy,
+  type MultiSelectDuplicatePolicy,
+} from './ms-options.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -159,6 +163,11 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    getOptionLabel: { attribute: false },
+    getOptionValue: { attribute: false },
+    optionKey: { attribute: false },
+    valueEquals: { attribute: false },
+    duplicatePolicy: { attribute: 'duplicate-policy' },
     isOptionEqual: { attribute: false },
     serialize: { attribute: false },
     parse: { attribute: false },
@@ -455,6 +464,16 @@ export class WarMultiSelect extends WarElement {
         details: { previous: readonly unknown[]; reason: string },
       ) => boolean | readonly unknown[] | void)
     | undefined;
+  /** Computed label / value / identity for cases a field path cannot express. */
+  declare getOptionLabel: ((item: unknown) => unknown) | undefined;
+  declare getOptionValue: ((item: unknown) => unknown) | undefined;
+  declare optionKey: string | ((item: unknown) => unknown) | undefined;
+  /** Alias of isOptionEqual (A02-F09). */
+  declare valueEquals: ((a: unknown, b: unknown) => boolean) | undefined;
+  /** What to do with options that share a key. */
+  declare duplicatePolicy: MultiSelectDuplicatePolicy;
+  /** Keys that were duplicated in the last options update. */
+  duplicateKeys: readonly unknown[] = [];
   /** Overrides how two values are compared (composite keys, case-insensitive). */
   declare isOptionEqual: ((a: unknown, b: unknown) => boolean) | undefined;
   /** Custom encoder used by toSerialized(); must round-trip with parse. */
@@ -547,6 +566,11 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.getOptionLabel = undefined;
+    this.getOptionValue = undefined;
+    this.optionKey = undefined;
+    this.valueEquals = undefined;
+    this.duplicatePolicy = 'keep-all-warn';
     this.isOptionEqual = undefined;
     this.serialize = undefined;
     this.parse = undefined;
@@ -636,13 +660,30 @@ export class WarMultiSelect extends WarElement {
 
   /** First earlier value equal to v under isOptionEqual, so equal values share one key. */
   private canonicalValue(v: unknown): unknown {
-    const eq = this.isOptionEqual;
+    const eq = this.isOptionEqual ?? this.valueEquals;
     if (!eq) return v;
     const hit = this.seenValues.find((x) => eq(x, v));
     if (hit !== undefined || this.seenValues.some((x) => Object.is(x, v)))
       return hit ?? v;
     this.seenValues.push(v);
     return v;
+  }
+
+  private prepareOptions(raw: readonly unknown[]): readonly unknown[] {
+    const key = this.optionKey;
+    const keyOf = (o: unknown): unknown =>
+      typeof key === 'function'
+        ? key(o)
+        : typeof key === 'string' && o !== null && typeof o === 'object'
+          ? (o as Record<string, unknown>)[key]
+          : this.getOptionValue
+            ? this.getOptionValue(o)
+            : o !== null && typeof o === 'object' && this.valueField
+              ? (o as Record<string, unknown>)[this.valueField]
+              : o;
+    const r = multiSelectApplyDuplicatePolicy(raw, keyOf, this.duplicatePolicy);
+    this.duplicateKeys = r.duplicates;
+    return r.options;
   }
 
   /** Current selection as text through the serialize prop (JSON by default). */
@@ -767,7 +808,7 @@ export class WarMultiSelect extends WarElement {
               }),
           }
         : {}),
-      ...(this.isOptionEqual
+      ...((this.isOptionEqual ?? this.valueEquals)
         ? { valueKey: (v: unknown) => this.canonicalValue(v) }
         : {}),
       onChange: (change) => this.handleChange(change),
@@ -873,19 +914,26 @@ export class WarMultiSelect extends WarElement {
       changed.has('textField') ||
       changed.has('valueField') ||
       changed.has('descriptionField') ||
-      changed.has('disabledField');
+      changed.has('disabledField') ||
+      changed.has('getOptionLabel') ||
+      changed.has('getOptionValue') ||
+      changed.has('optionKey') ||
+      changed.has('duplicatePolicy');
     if (rebuild) {
-      this.optionModel = new OptionModel<unknown>(
-        this.source ? (asyncItems ?? []) : this.options,
-        {
-          ...(this.textField ? { textField: this.textField } : {}),
-          ...(this.valueField ? { valueField: this.valueField } : {}),
-          ...(this.descriptionField
-            ? { descriptionField: this.descriptionField }
-            : {}),
-          ...(this.disabledField ? { disabledField: this.disabledField } : {}),
-        },
-      );
+      const raw = this.source ? (asyncItems ?? []) : this.options;
+      const keyFn = this.optionKey;
+      const prepared = this.prepareOptions(raw);
+      this.optionModel = new OptionModel<unknown>(prepared, {
+        ...(this.getOptionLabel ? { textAccessor: this.getOptionLabel } : {}),
+        ...(this.getOptionValue ? { valueAccessor: this.getOptionValue } : {}),
+        ...(keyFn ? { trackBy: keyFn } : {}),
+        ...(this.textField ? { textField: this.textField } : {}),
+        ...(this.valueField ? { valueField: this.valueField } : {}),
+        ...(this.descriptionField
+          ? { descriptionField: this.descriptionField }
+          : {}),
+        ...(this.disabledField ? { disabledField: this.disabledField } : {}),
+      });
       this.engine = new SearchEngine<unknown>(this.optionModel);
     }
     if (rebuild || changed.has('match') || changed.has('ignoreDiacritics')) {
@@ -898,6 +946,7 @@ export class WarMultiSelect extends WarElement {
       changed.has('lockedValues') ||
       changed.has('beforeChange') ||
       changed.has('isOptionEqual') ||
+      changed.has('valueEquals') ||
       changed.has('lockedField') ||
       changed.has('reorderable') ||
       changed.has('maxSelected') ||
