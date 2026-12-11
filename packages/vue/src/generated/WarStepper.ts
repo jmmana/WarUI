@@ -19,6 +19,21 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  initialIndex?: number;
+  initialActiveStep?: number | null;
+  idPrefix?: string;
+  animateOnMount?: boolean;
+  lazy?: boolean;
+  hydration?: 'eager' | 'progressive';
+  hydrateOn?: 'idle' | 'interaction' | 'visible';
+  onHydrated?: ((detail: { region: string }) => void) | null;
+  persistence?: {
+    restoreTiming?: 'afterHydration';
+    restorePlaceholder?: 'none' | 'skeleton' | 'prompt';
+  } | null;
+  noJsFallback?: boolean;
+  devWarnings?: boolean;
+  templateErrorBoundary?: boolean;
   steps?: WarStepperStep[];
   activeStep?: number;
   defaultStep?: string;
@@ -61,7 +76,7 @@ type NativeElement = HTMLElement & {
   actionsTemplate?: WarStepperTemplate | null;
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
-  urlSync?: '' | 'query' | 'hash' | 'path';
+  urlSync?: '' | 'none' | 'query' | 'hash' | 'path';
   serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
@@ -125,6 +140,29 @@ export const WarStepper = defineComponent({
   name: 'WarStepper',
   inheritAttrs: false,
   props: {
+    initialIndex: Number,
+    initialActiveStep: { type: null as unknown as PropType<number | null> },
+    idPrefix: String,
+    animateOnMount: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    hydration: { type: null as unknown as PropType<'eager' | 'progressive'> },
+    hydrateOn: {
+      type: null as unknown as PropType<'idle' | 'interaction' | 'visible'>,
+    },
+    onHydrated: {
+      type: null as unknown as PropType<
+        ((detail: { region: string }) => void) | null
+      >,
+    },
+    persistence: {
+      type: null as unknown as PropType<{
+        restoreTiming?: 'afterHydration';
+        restorePlaceholder?: 'none' | 'skeleton' | 'prompt';
+      } | null>,
+    },
+    noJsFallback: { type: Boolean, default: undefined },
+    devWarnings: { type: Boolean, default: undefined },
+    templateErrorBoundary: { type: Boolean, default: undefined },
     steps: { type: null as unknown as PropType<WarStepperStep[]> },
     activeStep: Number,
     defaultStep: String,
@@ -223,7 +261,9 @@ export const WarStepper = defineComponent({
     },
     summary: { type: Boolean, default: undefined },
     urlSync: {
-      type: null as unknown as PropType<'' | 'query' | 'hash' | 'path'>,
+      type: null as unknown as PropType<
+        '' | 'none' | 'query' | 'hash' | 'path'
+      >,
     },
     serverUrl: String,
     urlParam: String,
@@ -343,6 +383,25 @@ export const WarStepper = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.initialIndex !== undefined)
+          node.initialIndex = props.initialIndex;
+        if (props.initialActiveStep !== undefined)
+          node.initialActiveStep = props.initialActiveStep;
+        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
+        if (props.animateOnMount !== undefined)
+          node.animateOnMount = props.animateOnMount;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.hydration !== undefined) node.hydration = props.hydration;
+        if (props.hydrateOn !== undefined) node.hydrateOn = props.hydrateOn;
+        if (props.onHydrated !== undefined) node.onHydrated = props.onHydrated;
+        if (props.persistence !== undefined)
+          node.persistence = props.persistence;
+        if (props.noJsFallback !== undefined)
+          node.noJsFallback = props.noJsFallback;
+        if (props.devWarnings !== undefined)
+          node.devWarnings = props.devWarnings;
+        if (props.templateErrorBoundary !== undefined)
+          node.templateErrorBoundary = props.templateErrorBoundary;
         if (props.steps !== undefined) node.steps = props.steps;
         if (props.activeStep !== undefined) node.activeStep = props.activeStep;
         if (props.defaultStep !== undefined)

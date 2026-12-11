@@ -1,12 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import './war-stepper.js';
 import { warStepperAdapterBridge, type WarStepperAdapterProps } from './stepper-adapter.js';
-import type { WarStepper } from './war-stepper.js';
 
 afterEach(() => document.body.replaceChildren());
 
 it('STEP-A13-F05 forwards typed changes and applies binding updates without feedback', async () => {
-  const element = document.createElement('war-stepper') as unknown as WarStepper;
+  const element = document.createElement('war-stepper');
   const callback = vi.fn();
   const props: WarStepperAdapterProps = {
     activeStep: 0, steps: [{ id: 'one' }, { id: 'two' }],
@@ -29,8 +28,8 @@ it('STEP-A13-F05 forwards typed changes and applies binding updates without feed
   bridge.dispose();
 });
 
-it('STEP-A13-F06 reads live getters, supports uncontrolled mode and disposes pending callbacks', async () => {
-  const element = document.createElement('war-stepper') as unknown as WarStepper;
+it('STEP-A13-F06 reads live getters, supports uncontrolled mode and disposes pending callbacks', () => {
+  const element = document.createElement('war-stepper');
   let active: number | undefined = 0;
   const change = vi.fn();
   const bridge = warStepperAdapterBridge(element, () => ({ get activeStep() { return active; }, onActiveStepChange: change }));

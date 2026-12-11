@@ -29,8 +29,8 @@ it('STEP-A14-F16 omits default values and supports large readable configurations
 });
 it('STEP-A14-F16 copy announces success and denied/unavailable fallback', async () => {
   const copied: string[] = [];
-  expect(await warStepperCopySource('source', { writeText: async (text) => { copied.push(text); } })).toBe('Source copied.');
+  expect(await warStepperCopySource('source', { writeText: (text) => { copied.push(text); return Promise.resolve(); } })).toBe('Source copied.');
   expect(copied).toEqual(['source']);
   expect(await warStepperCopySource('source')).toContain('copy manually');
-  expect(await warStepperCopySource('source', { writeText: async () => { throw new Error('Denied'); } })).toContain('copy manually');
+  expect(await warStepperCopySource('source', { writeText: () => Promise.reject(new Error("Denied")) })).toContain('copy manually');
 });

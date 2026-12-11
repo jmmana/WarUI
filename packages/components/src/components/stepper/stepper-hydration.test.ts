@@ -14,7 +14,9 @@ async function mount(config: Partial<WarStepper> = {}) {
   await s.updateComplete;
   return s;
 }
-afterEach(() => { document.body.replaceChildren(); localStorage.clear(); vi.restoreAllMocks(); });
+afterEach(async () => {
+  await new Promise((r) => setTimeout(r, 0));
+  document.body.replaceChildren(); localStorage.clear(); vi.restoreAllMocks(); });
 
 describe('STEP-A06-F21 and STEP-A13-F19 deterministic first render', () => {
   it('renders initial panel content and complete stable ARIA linkage with inactive shells', async () => {
@@ -43,7 +45,7 @@ describe('STEP-A06-F21 and STEP-A13-F19 deterministic first render', () => {
     s.reconcileHydration(2);
     await s.updateComplete;
     expect(s.activeStep).toBe(2);
-    expect((error.mock.calls[0]![0] as unknown as CustomEvent).detail.code).toBe('HYDRATION_MISMATCH');
+    expect((error.mock.calls[0]![0] as unknown as CustomEvent<{ code: string }>).detail.code).toBe('HYDRATION_MISMATCH');
   });
 });
 
@@ -61,7 +63,8 @@ describe('STEP-A12-F20 progressive behaviour', () => {
     expect(render).toHaveBeenCalledTimes(1);
     s.hydrateRegion('pay');
     s.hydrateRegion('ship');
-    expect(onHydrated.mock.calls.map(([d]) => d.region)).toEqual(['cart', 'pay', 'ship', 'stepper']);
+    await s.updateComplete;
+    expect(onHydrated.mock.calls.map(([d]) => (d as { region: string }).region)).toEqual(['cart', 'pay', 'ship', 'stepper']);
   });
   it('keeps keyboard navigation available before inactive regions attach', async () => {
     const s = await mount({ hydration: 'progressive', hydrateOn: 'interaction' });
@@ -110,6 +113,6 @@ describe('STEP-A13-F20 static fallback and URL reconciliation', () => {
     const error = vi.fn(); s.addEventListener('war-error', error);
     s.fromUrl();
     expect(write).toHaveBeenCalledWith('cart', 'replace');
-    expect((error.mock.calls[0]![0] as unknown as CustomEvent).detail.code).toBe('RANGE');
+    expect((error.mock.calls[0]![0] as unknown as CustomEvent<{ code: string }>).detail.code).toBe('RANGE');
   });
 });

@@ -22,6 +22,21 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  initialIndex?: number;
+  initialActiveStep?: number | null;
+  idPrefix?: string;
+  animateOnMount?: boolean;
+  lazy?: boolean;
+  hydration?: 'eager' | 'progressive';
+  hydrateOn?: 'idle' | 'interaction' | 'visible';
+  onHydrated?: ((detail: { region: string }) => void) | null;
+  persistence?: {
+    restoreTiming?: 'afterHydration';
+    restorePlaceholder?: 'none' | 'skeleton' | 'prompt';
+  } | null;
+  noJsFallback?: boolean;
+  devWarnings?: boolean;
+  templateErrorBoundary?: boolean;
   steps?: WarStepperStep[];
   activeStep?: number;
   defaultStep?: string;
@@ -64,7 +79,7 @@ type NativeElement = HTMLElement & {
   actionsTemplate?: WarStepperTemplate | null;
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
-  urlSync?: '' | 'query' | 'hash' | 'path';
+  urlSync?: '' | 'none' | 'query' | 'hash' | 'path';
   serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
@@ -126,6 +141,18 @@ type NativeElement = HTMLElement & {
 
 export interface WarStepperProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'initialIndex'
+  | 'initialActiveStep'
+  | 'idPrefix'
+  | 'animateOnMount'
+  | 'lazy'
+  | 'hydration'
+  | 'hydrateOn'
+  | 'onHydrated'
+  | 'persistence'
+  | 'noJsFallback'
+  | 'devWarnings'
+  | 'templateErrorBoundary'
   | 'steps'
   | 'activeStep'
   | 'defaultStep'
@@ -239,6 +266,21 @@ export interface WarStepperProps extends Omit<
   | 'completedContent'
   | 'summaryContent'
 > {
+  initialIndex?: number;
+  initialActiveStep?: number | null;
+  idPrefix?: string;
+  animateOnMount?: boolean;
+  lazy?: boolean;
+  hydration?: 'eager' | 'progressive';
+  hydrateOn?: 'idle' | 'interaction' | 'visible';
+  onHydrated?: ((detail: { region: string }) => void) | null;
+  persistence?: {
+    restoreTiming?: 'afterHydration';
+    restorePlaceholder?: 'none' | 'skeleton' | 'prompt';
+  } | null;
+  noJsFallback?: boolean;
+  devWarnings?: boolean;
+  templateErrorBoundary?: boolean;
   steps?: WarStepperStep[];
   activeStep?: number;
   defaultStep?: string;
@@ -281,7 +323,7 @@ export interface WarStepperProps extends Omit<
   actionsTemplate?: WarStepperTemplate | null;
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
-  urlSync?: '' | 'query' | 'hash' | 'path';
+  urlSync?: '' | 'none' | 'query' | 'hash' | 'path';
   serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
@@ -356,6 +398,18 @@ export interface WarStepperProps extends Omit<
 export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
   function WarStepper(
     {
+      initialIndex,
+      initialActiveStep,
+      idPrefix,
+      animateOnMount,
+      lazy,
+      hydration,
+      hydrateOn,
+      onHydrated,
+      persistence,
+      noJsFallback,
+      devWarnings,
+      templateErrorBoundary,
       steps,
       activeStep,
       defaultStep,
@@ -479,6 +533,20 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (initialIndex !== undefined) node.initialIndex = initialIndex;
+      if (initialActiveStep !== undefined)
+        node.initialActiveStep = initialActiveStep;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
+      if (animateOnMount !== undefined) node.animateOnMount = animateOnMount;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (hydration !== undefined) node.hydration = hydration;
+      if (hydrateOn !== undefined) node.hydrateOn = hydrateOn;
+      if (onHydrated !== undefined) node.onHydrated = onHydrated;
+      if (persistence !== undefined) node.persistence = persistence;
+      if (noJsFallback !== undefined) node.noJsFallback = noJsFallback;
+      if (devWarnings !== undefined) node.devWarnings = devWarnings;
+      if (templateErrorBoundary !== undefined)
+        node.templateErrorBoundary = templateErrorBoundary;
       if (steps !== undefined) node.steps = steps;
       if (activeStep !== undefined) node.activeStep = activeStep;
       if (defaultStep !== undefined) node.defaultStep = defaultStep;

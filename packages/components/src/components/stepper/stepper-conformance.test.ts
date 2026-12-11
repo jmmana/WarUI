@@ -20,9 +20,9 @@ it('STEP-A13-F21 records only contract events and detaches listeners', () => {
 it('STEP-A13-F21 compares asynchronous runner traces, without inventing missing adapters', async () => {
   for (const scenario of warStepperConformanceScenarios) {
     const result = await warStepperCompareAdapters(scenario, [
-      { adapter: 'fixture reference', run: async () => [{ type: 'war-step-change', detail: { to: 1, timestamp: 1 } }] },
-      { adapter: 'fixture delayed', run: async () => { await Promise.resolve(); return [{ type: 'war-step-change', detail: { timestamp: 5, to: 1 } }]; } },
-      { adapter: 'fixture divergence', run: async () => [{ type: 'war-step-change', detail: { to: 2 } }] },
+      { adapter: 'fixture reference', run: () => Promise.resolve([{ type: 'war-step-change', detail: { to: 1, timestamp: 1 } }]) },
+      { adapter: 'fixture delayed', run: () => Promise.resolve([{ type: 'war-step-change', detail: { timestamp: 5, to: 1 } }]) },
+      { adapter: 'fixture divergence', run: () => Promise.resolve([{ type: 'war-step-change', detail: { to: 2 } }]) },
     ]);
     expect(result.map((entry) => entry.status)).toEqual(['reference', 'pass', 'fail']);
     expect(result[2]?.difference).toBe('$.0.detail.to');
@@ -33,7 +33,7 @@ it('STEP-A13-F21 compares asynchronous runner traces, without inventing missing 
 it('STEP-A13-F21 executes all four reference scenarios on the real component', async () => {
   await import('./war-stepper.js');
   const { warStepperRunCoreScenario } = await import('./stepper-conformance.js');
-  const element = document.createElement('war-stepper') as unknown as import('./war-stepper.js').WarStepper;
+  const element = document.createElement('war-stepper');
   document.body.append(element);
   try {
     for (const scenario of warStepperConformanceScenarios) {

@@ -40,7 +40,7 @@ describe('STEP-A08-F21 audit evidence', () => {
     expect(run).toHaveBeenCalledWith(
       root,
       expect.objectContaining({
-        runOnly: expect.objectContaining({ type: 'tag' }),
+        runOnly: expect.objectContaining({ type: 'tag' }) as unknown,
       }),
     );
   });
@@ -48,9 +48,7 @@ describe('STEP-A08-F21 audit evidence', () => {
     await expect(
       warStepperRunAudit(document.createElement('div'), {
         version: 'test',
-        run: async () => {
-          throw new Error('checker unavailable');
-        },
+        run: () => Promise.reject(new Error('checker unavailable')),
       }),
     ).rejects.toThrow('checker unavailable');
   });
