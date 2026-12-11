@@ -64,9 +64,9 @@ export abstract class SelectQuery extends SelectSource {
       .then(async (page) => {
         const rows: unknown[] = [];
         if (Symbol.asyncIterator in page)
-          for await (const chunk of page as AsyncIterable<readonly unknown[]>)
+          for await (const chunk of page)
             rows.push(...chunk);
-        else rows.push(...(page as readonly unknown[]));
+        else rows.push(...(page));
         if (query !== this.appliedQuery) return;
         if (!rows.length) this.pageDone = true;
         else this.loaded = [...(this.loaded ?? []), ...rows];
