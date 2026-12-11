@@ -88,3 +88,9 @@ export { WarAnchorLink } from './generated/WarAnchorLink.js';
 export { WarAlertDialog } from './generated/WarAlertDialog.js';
 export { WarStepper } from './generated/WarStepper.js';
 export { WarDockManager } from './generated/WarDockManager.js';
+export {
+  WAR_TOAST_CONFIG,
+  WarToastService,
+  provideWarToast,
+  type WarToastConfig,
+} from './war-toast-service.js';

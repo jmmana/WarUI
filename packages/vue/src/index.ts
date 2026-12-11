@@ -64,3 +64,10 @@ export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
 export { WarStepper } from './generated/WarStepper.js';
 export { WarDockManager } from './generated/WarDockManager.js';
+export {
+  WAR_TOASTER,
+  WarToastPlugin,
+  useToast,
+  useToasterState,
+  type WarToastApi,
+} from './war-toast.js';
