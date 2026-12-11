@@ -51,7 +51,7 @@ export { AUDIT_STATES, auditCombo, type Violation } from './combo-audit.js';
 export {
   ADAPTERS,
   SCENARIOS,
-  runConformance,
+  runConformance as runComboConformance,
   runScenario,
   type AdapterDriver,
   type ConformanceResult,
