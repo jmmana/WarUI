@@ -330,6 +330,29 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  weekStrip?: boolean | undefined;
+  focusRingWidth?: number | undefined;
+  focusRingOffset?: number | undefined;
+  highContrast?: boolean | undefined;
+  directionSource?: 'dom' | 'locale' | undefined;
+  observeDirection?: boolean | undefined;
+  bidiIsolation?: boolean | undefined;
+  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
+  comparison?: boolean | undefined;
+  comparisonMode?: 'previousPeriod' | 'previousYear' | 'custom' | undefined;
+  comparisonAlign?: 'date' | 'weekday' | undefined;
+  comparisonValue?: { start: string; end: string } | undefined;
+  comparisonLabel?: string | undefined;
+  comparisonInputLayout?: 'inline' | 'stacked' | 'hidden' | undefined;
+  comparisonSeparator?: string | undefined;
+  backdrop?: boolean | undefined;
+  closeOnBackdropClick?: boolean | undefined;
+  zIndex?: number | undefined;
+  showArrow?: boolean | undefined;
+  arrowSize?: number | undefined;
+  maxPopupHeight?: number | undefined;
+  positionTarget?: string | undefined;
+  resizeBehavior?: 'reposition' | 'close' | undefined;
   reversePolicy?: WarDateTimePickerReversePolicy | undefined;
   valueShape?: WarDateTimePickerValueShape | undefined;
   endBoundary?: WarDateTimePickerEndBoundary | undefined;
@@ -456,7 +479,6 @@ type NativeElement = HTMLElement & {
   showKeyboardPreview?: boolean | undefined;
   escapeBehavior?: 'layered' | 'close' | undefined;
   crossOffset?: number | undefined;
-  showArrow?: boolean | undefined;
   disablePortal?: boolean | undefined;
   positionStrategy?: 'fixed' | 'absolute' | undefined;
   repositionOnResize?: boolean | undefined;
@@ -474,7 +496,6 @@ type NativeElement = HTMLElement & {
   shiftExtend?: boolean | undefined;
   sanitizeInput?: boolean | undefined;
   ambiguityMode?: 'accept' | 'reject' | undefined;
-  inputDir?: 'ltr' | 'rtl' | 'auto' | undefined;
   iconMirror?:
     | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
     | undefined;
@@ -990,6 +1011,35 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly scrollPolicy = input<'reposition' | 'close' | 'block' | undefined>();
   readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
   readonly modalPopup = input<boolean | undefined>();
+  readonly weekStrip = input<boolean | undefined>();
+  readonly focusRingWidth = input<number | undefined>();
+  readonly focusRingOffset = input<number | undefined>();
+  readonly highContrast = input<boolean | undefined>();
+  readonly directionSource = input<'dom' | 'locale' | undefined>();
+  readonly observeDirection = input<boolean | undefined>();
+  readonly bidiIsolation = input<boolean | undefined>();
+  readonly inputDir = input<'ltr' | 'rtl' | 'auto' | undefined>();
+  readonly comparison = input<boolean | undefined>();
+  readonly comparisonMode = input<
+    'previousPeriod' | 'previousYear' | 'custom' | undefined
+  >();
+  readonly comparisonAlign = input<'date' | 'weekday' | undefined>();
+  readonly comparisonValue = input<
+    { start: string; end: string } | undefined
+  >();
+  readonly comparisonLabel = input<string | undefined>();
+  readonly comparisonInputLayout = input<
+    'inline' | 'stacked' | 'hidden' | undefined
+  >();
+  readonly comparisonSeparator = input<string | undefined>();
+  readonly backdrop = input<boolean | undefined>();
+  readonly closeOnBackdropClick = input<boolean | undefined>();
+  readonly zIndex = input<number | undefined>();
+  readonly showArrow = input<boolean | undefined>();
+  readonly arrowSize = input<number | undefined>();
+  readonly maxPopupHeight = input<number | undefined>();
+  readonly positionTarget = input<string | undefined>();
+  readonly resizeBehavior = input<'reposition' | 'close' | undefined>();
   readonly reversePolicy = input<WarDateTimePickerReversePolicy | undefined>();
   readonly valueShape = input<WarDateTimePickerValueShape | undefined>();
   readonly endBoundary = input<WarDateTimePickerEndBoundary | undefined>();
@@ -1151,7 +1201,6 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showKeyboardPreview = input<boolean | undefined>();
   readonly escapeBehavior = input<'layered' | 'close' | undefined>();
   readonly crossOffset = input<number | undefined>();
-  readonly showArrow = input<boolean | undefined>();
   readonly disablePortal = input<boolean | undefined>();
   readonly positionStrategy = input<'fixed' | 'absolute' | undefined>();
   readonly repositionOnResize = input<boolean | undefined>();
@@ -1171,7 +1220,6 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly shiftExtend = input<boolean | undefined>();
   readonly sanitizeInput = input<boolean | undefined>();
   readonly ambiguityMode = input<'accept' | 'reject' | undefined>();
-  readonly inputDir = input<'ltr' | 'rtl' | 'auto' | undefined>();
   readonly iconMirror = input<
     | Partial<Record<'previous' | 'next', 'auto' | 'always' | 'never'>>
     | undefined
@@ -1907,6 +1955,61 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (popupAnimation !== undefined) control.popupAnimation = popupAnimation;
       const modalPopup = this.modalPopup();
       if (modalPopup !== undefined) control.modalPopup = modalPopup;
+      const weekStrip = this.weekStrip();
+      if (weekStrip !== undefined) control.weekStrip = weekStrip;
+      const focusRingWidth = this.focusRingWidth();
+      if (focusRingWidth !== undefined) control.focusRingWidth = focusRingWidth;
+      const focusRingOffset = this.focusRingOffset();
+      if (focusRingOffset !== undefined)
+        control.focusRingOffset = focusRingOffset;
+      const highContrast = this.highContrast();
+      if (highContrast !== undefined) control.highContrast = highContrast;
+      const directionSource = this.directionSource();
+      if (directionSource !== undefined)
+        control.directionSource = directionSource;
+      const observeDirection = this.observeDirection();
+      if (observeDirection !== undefined)
+        control.observeDirection = observeDirection;
+      const bidiIsolation = this.bidiIsolation();
+      if (bidiIsolation !== undefined) control.bidiIsolation = bidiIsolation;
+      const inputDir = this.inputDir();
+      if (inputDir !== undefined) control.inputDir = inputDir;
+      const comparison = this.comparison();
+      if (comparison !== undefined) control.comparison = comparison;
+      const comparisonMode = this.comparisonMode();
+      if (comparisonMode !== undefined) control.comparisonMode = comparisonMode;
+      const comparisonAlign = this.comparisonAlign();
+      if (comparisonAlign !== undefined)
+        control.comparisonAlign = comparisonAlign;
+      const comparisonValue = this.comparisonValue();
+      if (comparisonValue !== undefined)
+        control.comparisonValue = comparisonValue;
+      const comparisonLabel = this.comparisonLabel();
+      if (comparisonLabel !== undefined)
+        control.comparisonLabel = comparisonLabel;
+      const comparisonInputLayout = this.comparisonInputLayout();
+      if (comparisonInputLayout !== undefined)
+        control.comparisonInputLayout = comparisonInputLayout;
+      const comparisonSeparator = this.comparisonSeparator();
+      if (comparisonSeparator !== undefined)
+        control.comparisonSeparator = comparisonSeparator;
+      const backdrop = this.backdrop();
+      if (backdrop !== undefined) control.backdrop = backdrop;
+      const closeOnBackdropClick = this.closeOnBackdropClick();
+      if (closeOnBackdropClick !== undefined)
+        control.closeOnBackdropClick = closeOnBackdropClick;
+      const zIndex = this.zIndex();
+      if (zIndex !== undefined) control.zIndex = zIndex;
+      const showArrow = this.showArrow();
+      if (showArrow !== undefined) control.showArrow = showArrow;
+      const arrowSize = this.arrowSize();
+      if (arrowSize !== undefined) control.arrowSize = arrowSize;
+      const maxPopupHeight = this.maxPopupHeight();
+      if (maxPopupHeight !== undefined) control.maxPopupHeight = maxPopupHeight;
+      const positionTarget = this.positionTarget();
+      if (positionTarget !== undefined) control.positionTarget = positionTarget;
+      const resizeBehavior = this.resizeBehavior();
+      if (resizeBehavior !== undefined) control.resizeBehavior = resizeBehavior;
       const reversePolicy = this.reversePolicy();
       if (reversePolicy !== undefined) control.reversePolicy = reversePolicy;
       const valueShape = this.valueShape();
@@ -2129,8 +2232,6 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
       const crossOffset = this.crossOffset();
       if (crossOffset !== undefined) control.crossOffset = crossOffset;
-      const showArrow = this.showArrow();
-      if (showArrow !== undefined) control.showArrow = showArrow;
       const disablePortal = this.disablePortal();
       if (disablePortal !== undefined) control.disablePortal = disablePortal;
       const positionStrategy = this.positionStrategy();
@@ -2161,8 +2262,6 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (sanitizeInput !== undefined) control.sanitizeInput = sanitizeInput;
       const ambiguityMode = this.ambiguityMode();
       if (ambiguityMode !== undefined) control.ambiguityMode = ambiguityMode;
-      const inputDir = this.inputDir();
-      if (inputDir !== undefined) control.inputDir = inputDir;
       const iconMirror = this.iconMirror();
       if (iconMirror !== undefined) control.iconMirror = iconMirror;
       const todayTimeZone = this.todayTimeZone();

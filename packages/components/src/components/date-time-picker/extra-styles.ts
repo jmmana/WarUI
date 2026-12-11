@@ -272,6 +272,37 @@ export const extraStyles = css`
     border-radius: 0;
   }
 
+  :host([data-bidi-isolation]) input[part='input'] {
+    unicode-bidi: isolate;
+  }
+
+  :host([high-contrast]) .cell[data-selected] {
+    outline: 2px solid currentcolor;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+
+  :host([high-contrast]) .cell[data-today] {
+    border: 2px dashed currentcolor;
+  }
+
+  :host([high-contrast]) .cell[aria-disabled='true'] {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+
+  .cell[data-comparison] {
+    background: var(
+      --war-comparison-bg,
+      color-mix(in srgb, var(--war-color-primary) 18%, transparent)
+    );
+    text-decoration: underline dotted;
+  }
+
+  .cell[data-comparison][data-range] {
+    outline: 1px dashed currentcolor;
+  }
+
   .cell[data-range='start'] {
     border-start-end-radius: 0;
     border-end-end-radius: 0;

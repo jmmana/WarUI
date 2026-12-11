@@ -22,6 +22,7 @@ import type {
   WarHeatmapRule,
   WarHeatmapScale,
   WarHeatmapShape,
+  WarHeatmapTileLoader,
   WarHeatmapVariant,
 } from '@warlockcode/warui';
 import {
@@ -35,6 +36,22 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  calendarSystem?: string;
+  tileLoader?: WarHeatmapTileLoader | undefined;
+  tileSize?: number;
+  renderer?: 'auto' | 'svg' | 'canvas';
+  autoThreshold?: number;
+  tooltipTemplate?:
+    | ((context: {
+        row: string;
+        column: string;
+        value: number | null;
+        text: string;
+      }) => unknown)
+    | undefined;
+  refinementSteps?: number;
+  refineDelay?: number;
+  worker?: boolean;
   variant?: WarHeatmapVariant;
   rows?: string[] | undefined;
   columns?: string[] | undefined;
@@ -173,6 +190,15 @@ type NativeElement = HTMLElement & {
 
 export interface WarHeatmapProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'calendarSystem'
+  | 'tileLoader'
+  | 'tileSize'
+  | 'renderer'
+  | 'autoThreshold'
+  | 'tooltipTemplate'
+  | 'refinementSteps'
+  | 'refineDelay'
+  | 'worker'
   | 'variant'
   | 'rows'
   | 'columns'
@@ -321,6 +347,22 @@ export interface WarHeatmapProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
+  calendarSystem?: string;
+  tileLoader?: WarHeatmapTileLoader | undefined;
+  tileSize?: number;
+  renderer?: 'auto' | 'svg' | 'canvas';
+  autoThreshold?: number;
+  tooltipTemplate?:
+    | ((context: {
+        row: string;
+        column: string;
+        value: number | null;
+        text: string;
+      }) => unknown)
+    | undefined;
+  refinementSteps?: number;
+  refineDelay?: number;
+  worker?: boolean;
   variant?: WarHeatmapVariant;
   rows?: string[] | undefined;
   columns?: string[] | undefined;
@@ -474,6 +516,15 @@ export interface WarHeatmapProps extends Omit<
 export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
   function WarHeatmap(
     {
+      calendarSystem,
+      tileLoader,
+      tileSize,
+      renderer,
+      autoThreshold,
+      tooltipTemplate,
+      refinementSteps,
+      refineDelay,
+      worker,
       variant,
       rows,
       columns,
@@ -632,6 +683,15 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (calendarSystem !== undefined) node.calendarSystem = calendarSystem;
+      if (tileLoader !== undefined) node.tileLoader = tileLoader;
+      if (tileSize !== undefined) node.tileSize = tileSize;
+      if (renderer !== undefined) node.renderer = renderer;
+      if (autoThreshold !== undefined) node.autoThreshold = autoThreshold;
+      if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
+      if (refinementSteps !== undefined) node.refinementSteps = refinementSteps;
+      if (refineDelay !== undefined) node.refineDelay = refineDelay;
+      if (worker !== undefined) node.worker = worker;
       if (variant !== undefined) node.variant = variant;
       if (rows !== undefined) node.rows = rows;
       if (columns !== undefined) node.columns = columns;

@@ -38,6 +38,14 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Input group')).toContainText('warui.dev');
     });
 
+    test('raises the image comparer change in C#', async ({ page }) => {
+      await expect(model(page, 'Image comparer')).toHaveText('0');
+      const divider = section(page, 'Image comparer').getByRole('slider');
+      await divider.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(model(page, 'Image comparer')).toHaveText('1');
+    });
+
     test('raises the image viewer change in C#', async ({ page }) => {
       await expect(model(page, 'Image viewer')).toHaveText('0');
       await section(page, 'Image viewer')
@@ -104,6 +112,17 @@ for (const [host, url] of Object.entries(hosts)) {
         .getByRole('button', { name: 'Create' })
         .press('Escape');
       await expect(model(page, 'Speed dial')).toHaveText('closed');
+    });
+
+    test('binds the currency amount as an exact decimal', async ({ page }) => {
+      const field = section(page, 'Currency input').getByRole('spinbutton');
+      await field.fill('1234.56');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('1234.56 0');
+      await field.click();
+      await field.fill('0.10');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('0.1 0');
     });
 
     test('binds the active slide of the carousel and moves it from C#', async ({
