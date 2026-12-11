@@ -171,6 +171,7 @@ type NativeElement = HTMLElement & {
   weekNumberHeaderLabel?: string | undefined;
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
+  weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -746,6 +747,9 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     selectWeekOnWeekNumberClick: { type: Boolean, default: undefined },
+    weekSelectionPolicy: {
+      type: null as unknown as PropType<'clamp' | 'reject' | 'include'>,
+    },
     weekStartsOn: { type: null as unknown as PropType<number | undefined> },
     minimalDaysInFirstWeek: {
       type: null as unknown as PropType<number | undefined>,
@@ -1661,6 +1665,8 @@ export const WarDateTimePicker = defineComponent({
           node.weekNumberFn = props.weekNumberFn;
         if (props.selectWeekOnWeekNumberClick !== undefined)
           node.selectWeekOnWeekNumberClick = props.selectWeekOnWeekNumberClick;
+        if (props.weekSelectionPolicy !== undefined)
+          node.weekSelectionPolicy = props.weekSelectionPolicy;
         if (props.weekStartsOn !== undefined)
           node.weekStartsOn = props.weekStartsOn;
         if (props.minimalDaysInFirstWeek !== undefined)

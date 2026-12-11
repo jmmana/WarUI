@@ -450,6 +450,7 @@ export class WarDateTimePicker extends WarElement {
     weekNumberMode: { attribute: 'week-number-mode' },
     weekNumberHeaderLabel: { attribute: 'week-number-header-label' },
     weekNumberFn: { attribute: false },
+    weekSelectionPolicy: { attribute: 'week-selection-policy' },
     selectWeekOnWeekNumberClick: {
       type: Boolean,
       attribute: 'select-week-on-week-number-click',
@@ -1207,6 +1208,7 @@ export class WarDateTimePicker extends WarElement {
   declare weekNumberHeaderLabel: string | undefined;
   declare weekNumberFn: ((dates: Date[]) => number | string) | undefined;
   declare selectWeekOnWeekNumberClick: boolean;
+  declare weekSelectionPolicy: 'clamp' | 'reject' | 'include';
   declare weekStartsOn: number | undefined;
   declare minimalDaysInFirstWeek: number | undefined;
   declare fiscalYearStartMonth: number;
@@ -1694,6 +1696,7 @@ export class WarDateTimePicker extends WarElement {
     this.showWeekdayHeader = true;
     this.fixedWeeks = true;
     this.selectWeekOnWeekNumberClick = false;
+    this.weekSelectionPolicy = 'include';
     this.fiscalYearStartMonth = 1;
     this.yearsPerPage = 12;
     this.secondStep = 1;
@@ -5763,6 +5766,26 @@ export class WarDateTimePicker extends WarElement {
 
   private readonly onGridKey = (event: KeyboardEvent): void => {
     const view = this.view;
+    if (
+      view === 'day' &&
+      this.selectWeekOnWeekNumberClick &&
+      this.showWeekNumbers &&
+      event.key === (this.rtlSign() < 0 ? 'ArrowRight' : 'ArrowLeft') &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey
+    ) {
+      const row = (event.target as HTMLElement | null)?.closest?.('[role=row]');
+      const cells = row?.querySelectorAll('[data-cell]');
+      const weekCell = row?.querySelector<HTMLElement>(
+        'button[data-week-number]',
+      );
+      if (weekCell && cells?.[0] === event.target) {
+        event.preventDefault();
+        weekCell.focus();
+        return;
+      }
+    }
     const move = (n: number, unit: 'day' | 'month' | 'year'): void => {
       event.preventDefault();
       this.cursor = this.clampWall(addUnits(this.cursor, n, unit));
@@ -5988,6 +6011,8 @@ export class WarDateTimePicker extends WarElement {
     if (this.locked) return;
     if (view === 'day' && dayProblem(wall, this.rules())) return;
     if (view === 'day' && this.pickGesture(wall, event)) return;
+    if (view === 'day' && this.mode === 'week' && !this.weekPolicyAllows(wall))
+      return;
     const source = event && event.detail > 0 ? 'pointer' : 'keyboard';
     if (this.multiplePeriods) {
       const key = this.periodKey(wall);
@@ -6513,6 +6538,92 @@ export class WarDateTimePicker extends WarElement {
     return { text: String(custom ?? n.week), ...n };
   }
 
+  /** Arrow keys between week cells and back into the row; Home and End jump to the row ends. */
+  private onWeekNumberKey(
+    event: KeyboardEvent,
+    week: { wall: number }[],
+  ): void {
+    const rtl = this.rtlSign() < 0;
+    const toDay = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const key = event.key;
+    const focusDay = (wall: number | undefined): void => {
+      if (wall === undefined) return;
+      event.preventDefault();
+      this.cursor = this.clampWall(wall);
+      this.pendingFocus = true;
+      this.requestUpdate();
+    };
+    if (key === toDay) return focusDay(week[0]?.wall);
+    if (key === 'Home') return focusDay(week[0]?.wall);
+    if (key === 'End') return focusDay(week[week.length - 1]?.wall);
+    if (key !== 'ArrowUp' && key !== 'ArrowDown') return;
+    event.preventDefault();
+    const buttons = [
+      ...this.renderRoot.querySelectorAll<HTMLElement>(
+        'button[data-week-number]',
+      ),
+    ];
+    const at = buttons.indexOf(event.currentTarget as HTMLElement);
+    const next = buttons[at + (key === 'ArrowDown' ? 1 : -1)];
+    if (next) {
+      next.focus();
+      return;
+    }
+    this.cursor = this.clampWall(
+      addUnits(this.cursor, key === 'ArrowDown' ? 1 : -1, 'month'),
+    );
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      const all = this.renderRoot.querySelectorAll<HTMLElement>(
+        'button[data-week-number]',
+      );
+      (key === 'ArrowDown' ? all[0] : all[all.length - 1])?.focus();
+    });
+  }
+
+  /** Applies `weekSelectionPolicy`; false means the week must not be selected. */
+  private weekPolicyAllows(wall: number): boolean {
+    const bounds = periodBounds('week', wall, this.periodOptions);
+    const dates: Date[] = [];
+    const disabledDates: Date[] = [];
+    for (let t = bounds.start; t < bounds.end; t += 86400000) {
+      const bad = this.blocked(t, t + 86400000) || dayProblem(t, this.rules());
+      (bad ? disabledDates : dates).push(new Date(t));
+    }
+    const policy = this.weekSelectionPolicy;
+    const week = weekNumber(wall, this.system());
+    const none = dates.length === 0;
+    const refuse =
+      policy !== 'include' &&
+      (none || (policy === 'reject' && disabledDates.length > 0));
+    const effective =
+      policy === 'include'
+        ? [...dates, ...disabledDates].sort((a, b) => +a - +b)
+        : dates;
+    const ok = this.emit(
+      'week-select',
+      {
+        weekNumber: week.week,
+        weekYear: week.weekYear,
+        policy,
+        dates: effective,
+        disabledDates,
+        rejected: refuse,
+        reason: refuse
+          ? none
+            ? 'all-disabled'
+            : 'has-disabled-days'
+          : undefined,
+      },
+      { cancelable: true },
+    );
+    if (refuse) {
+      this.live = `Week ${week.week} cannot be selected: it has disabled days`;
+      return false;
+    }
+    return ok;
+  }
+
   private onWeekNumber(
     week: { wall: number }[],
     n: { week: number; weekYear: number },
@@ -6721,6 +6832,9 @@ export class WarDateTimePicker extends WarElement {
                     aria-label=${this.i18n.message('dtpWeek', { value: n.text })}
                     @click=${() => {
                       this.onWeekNumber(week, n);
+                    }}
+                    @keydown=${(e: KeyboardEvent) => {
+                      this.onWeekNumberKey(e, week);
                     }}
                   >
                     ${n.text}${this.weekYearHint(n, month)}

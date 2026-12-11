@@ -174,6 +174,7 @@ type NativeElement = HTMLElement & {
   weekNumberHeaderLabel?: string | undefined;
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
+  weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -590,6 +591,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'weekNumberHeaderLabel'
   | 'weekNumberFn'
   | 'selectWeekOnWeekNumberClick'
+  | 'weekSelectionPolicy'
   | 'weekStartsOn'
   | 'minimalDaysInFirstWeek'
   | 'fiscalYearStartMonth'
@@ -1012,6 +1014,7 @@ export interface WarDateTimePickerProps extends Omit<
   weekNumberHeaderLabel?: string | undefined;
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
+  weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -1493,6 +1496,7 @@ export const WarDateTimePicker = forwardRef<
     weekNumberHeaderLabel,
     weekNumberFn,
     selectWeekOnWeekNumberClick,
+    weekSelectionPolicy,
     weekStartsOn,
     minimalDaysInFirstWeek,
     fiscalYearStartMonth,
@@ -1913,6 +1917,8 @@ export const WarDateTimePicker = forwardRef<
     if (weekNumberFn !== undefined) node.weekNumberFn = weekNumberFn;
     if (selectWeekOnWeekNumberClick !== undefined)
       node.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
+    if (weekSelectionPolicy !== undefined)
+      node.weekSelectionPolicy = weekSelectionPolicy;
     if (weekStartsOn !== undefined) node.weekStartsOn = weekStartsOn;
     if (minimalDaysInFirstWeek !== undefined)
       node.minimalDaysInFirstWeek = minimalDaysInFirstWeek;

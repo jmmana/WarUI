@@ -176,6 +176,7 @@ type NativeElement = HTMLElement & {
   weekNumberHeaderLabel?: string | undefined;
   weekNumberFn?: ((dates: Date[]) => number | string) | undefined;
   selectWeekOnWeekNumberClick?: boolean;
+  weekSelectionPolicy?: 'clamp' | 'reject' | 'include';
   weekStartsOn?: number | undefined;
   minimalDaysInFirstWeek?: number | undefined;
   fiscalYearStartMonth?: number;
@@ -687,6 +688,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
     ((dates: Date[]) => number | string) | undefined
   >();
   readonly selectWeekOnWeekNumberClick = input<boolean>();
+  readonly weekSelectionPolicy = input<'clamp' | 'reject' | 'include'>();
   readonly weekStartsOn = input<number | undefined>();
   readonly minimalDaysInFirstWeek = input<number | undefined>();
   readonly fiscalYearStartMonth = input<number>();
@@ -1345,6 +1347,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const selectWeekOnWeekNumberClick = this.selectWeekOnWeekNumberClick();
       if (selectWeekOnWeekNumberClick !== undefined)
         control.selectWeekOnWeekNumberClick = selectWeekOnWeekNumberClick;
+      const weekSelectionPolicy = this.weekSelectionPolicy();
+      if (weekSelectionPolicy !== undefined)
+        control.weekSelectionPolicy = weekSelectionPolicy;
       const weekStartsOn = this.weekStartsOn();
       if (weekStartsOn !== undefined) control.weekStartsOn = weekStartsOn;
       const minimalDaysInFirstWeek = this.minimalDaysInFirstWeek();
