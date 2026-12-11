@@ -38,6 +38,14 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Input group')).toContainText('warui.dev');
     });
 
+    test('raises the image viewer change in C#', async ({ page }) => {
+      await expect(model(page, 'Image viewer')).toHaveText('0');
+      await section(page, 'Image viewer')
+        .getByRole('button', { name: 'Next image' })
+        .click();
+      await expect(model(page, 'Image viewer')).toHaveText('1');
+    });
+
     test('raises the scatter chart point click in C#', async ({ page }) => {
       await expect(model(page, 'Scatter chart')).toHaveText('none');
       await section(page, 'Scatter chart')

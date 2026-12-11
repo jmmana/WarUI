@@ -5,6 +5,8 @@ import type {
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionTrigger,
+  WarAccordionTriggerZone,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -34,6 +36,13 @@ type NativeElement = HTMLElement & {
   iconDecorative?: 'true' | 'false';
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
+  trigger?: WarAccordionTrigger;
+  triggerZone?: WarAccordionTriggerZone;
+  hoverDelay?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  accent?: string;
+  ready?: boolean;
   mount?: WarAccordionItemMount;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
@@ -63,6 +72,13 @@ export interface WarAccordionItemProps extends Omit<
   | 'iconDecorative'
   | 'footerAlign'
   | 'showFooterDivider'
+  | 'trigger'
+  | 'triggerZone'
+  | 'hoverDelay'
+  | 'duration'
+  | 'easing'
+  | 'accent'
+  | 'ready'
   | 'mount'
   | 'contentHtml'
   | 'loader'
@@ -97,6 +113,13 @@ export interface WarAccordionItemProps extends Omit<
   iconDecorative?: 'true' | 'false';
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
+  trigger?: WarAccordionTrigger;
+  triggerZone?: WarAccordionTriggerZone;
+  hoverDelay?: number;
+  duration?: number | undefined;
+  easing?: string | undefined;
+  accent?: string;
+  ready?: boolean;
   mount?: WarAccordionItemMount;
   contentHtml?: string;
   loader?: WarAccordionLoader | undefined;
@@ -135,6 +158,13 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       iconDecorative,
       footerAlign,
       showFooterDivider,
+      trigger,
+      triggerZone,
+      hoverDelay,
+      duration,
+      easing,
+      accent,
+      ready,
       mount,
       contentHtml,
       loader,
@@ -182,6 +212,13 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (footerAlign !== undefined) node.footerAlign = footerAlign;
       if (showFooterDivider !== undefined)
         node.showFooterDivider = showFooterDivider;
+      if (trigger !== undefined) node.trigger = trigger;
+      if (triggerZone !== undefined) node.triggerZone = triggerZone;
+      if (hoverDelay !== undefined) node.hoverDelay = hoverDelay;
+      if (duration !== undefined) node.duration = duration;
+      if (easing !== undefined) node.easing = easing;
+      if (accent !== undefined) node.accent = accent;
+      if (ready !== undefined) node.ready = ready;
       if (mount !== undefined) node.mount = mount;
       if (contentHtml !== undefined) node.contentHtml = contentHtml;
       if (loader !== undefined) node.loader = loader;

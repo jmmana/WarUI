@@ -9,11 +9,13 @@ import type {
   WarToasterDensity,
   WarToasterDurationByType,
   WarToasterMotion,
+  WarToasterObscureStrategy,
   WarToasterPauseScope,
   WarToasterPoliteness,
   WarToasterPosition,
   WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterResponsiveRule,
   WarToasterSize,
   WarToasterStackOrder,
   WarToasterTimerStart,
@@ -36,6 +38,8 @@ type NativeElement = HTMLElement & {
   durationByType?: WarToasterDurationByType | undefined;
   queueOverflow?: WarToasterQueueOverflow | undefined;
   dedupeWindow?: number | undefined;
+  groupThreshold?: number | undefined;
+  groupSummary?: string | undefined;
   hookTimeout?: number | undefined;
   noPauseOnHover?: boolean;
   noPauseOnFocus?: boolean;
@@ -49,7 +53,13 @@ type NativeElement = HTMLElement & {
   progress?: WarToasterProgress;
   pauseOnBlur?: boolean;
   pauseScope?: WarToasterPauseScope;
-  hotkey?: string | undefined;
+  hotkey?: string | null | undefined;
+  regionLabel?: string | undefined;
+  portalTarget?: Element | string | (() => Element | null) | undefined;
+  disablePortal?: boolean;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
+  breakpoints?: Record<string, number> | undefined;
+  fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
   collapsed?: boolean;
   contained?: boolean;
@@ -78,12 +88,23 @@ type NativeElement = HTMLElement & {
       >
     | undefined;
   pseudo?: boolean;
-  transition?: WarToasterTransition;
+  transition?: WarToasterTransition | (string & {});
+  reorderTransition?: boolean;
+  reorderDuration?: number | undefined;
+  avoidFocusObscuring?: boolean;
+  styleStrategy?: 'adopted' | 'link' | 'none';
+  nonce?: string;
+  styleHref?: string | undefined;
+  obscureStrategy?: WarToasterObscureStrategy;
+  reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
   motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
+  swipeDismissAlternative?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
   swipeVelocity?: number;
@@ -91,6 +112,19 @@ type NativeElement = HTMLElement & {
   density?: WarToasterDensity;
   unstyled?: boolean;
   severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
   politenessMap?: WarToasterPoliteness | undefined;
   classNames?: WarToasterClassNames | undefined;
 };
@@ -104,6 +138,8 @@ export interface WarToasterProps extends Omit<
   | 'durationByType'
   | 'queueOverflow'
   | 'dedupeWindow'
+  | 'groupThreshold'
+  | 'groupSummary'
   | 'hookTimeout'
   | 'noPauseOnHover'
   | 'noPauseOnFocus'
@@ -118,6 +154,12 @@ export interface WarToasterProps extends Omit<
   | 'pauseOnBlur'
   | 'pauseScope'
   | 'hotkey'
+  | 'regionLabel'
+  | 'portalTarget'
+  | 'disablePortal'
+  | 'responsive'
+  | 'breakpoints'
+  | 'fullWidthBelow'
   | 'stackOrder'
   | 'collapsed'
   | 'contained'
@@ -135,11 +177,22 @@ export interface WarToasterProps extends Omit<
   | 'messages'
   | 'pseudo'
   | 'transition'
+  | 'reorderTransition'
+  | 'reorderDuration'
+  | 'avoidFocusObscuring'
+  | 'styleStrategy'
+  | 'nonce'
+  | 'styleHref'
+  | 'obscureStrategy'
+  | 'reorderEasing'
   | 'exitTransition'
   | 'enterDuration'
   | 'exitDuration'
   | 'motion'
+  | 'reducedMotion'
+  | 'reducedMotionDurationMultiplier'
   | 'swipe'
+  | 'swipeDismissAlternative'
   | 'swipeDirections'
   | 'swipeThreshold'
   | 'swipeVelocity'
@@ -147,11 +200,34 @@ export interface WarToasterProps extends Omit<
   | 'density'
   | 'unstyled'
   | 'severityLabel'
+  | 'liveRegions'
+  | 'announceSeverity'
+  | 'minAnnounceGap'
+  | 'batchThreshold'
+  | 'batchTemplate'
+  | 'liveUsed'
+  | 'theme'
+  | 'progressDirection'
+  | 'progressAxis'
+  | 'writingMode'
+  | 'textOrientation'
+  | 'relativeTimeRefresh'
+  | 'themeTransition'
   | 'politenessMap'
   | 'classNames'
+  | 'onToasterGroupChange'
+  | 'onToasterPortalMounted'
+  | 'onToasterObscureAvoided'
+  | 'onToasterRegionFocus'
   | 'onToastRemoved'
   | 'onToastAction'
   | 'onToastSwipe'
+  | 'onToastThemeResolved'
+  | 'onToastAnnounce'
+  | 'onToastSanitized'
+  | 'onToastSanitizeError'
+  | 'onToastSanitizeMissing'
+  | 'onToastBlockedUrl'
 > {
   toasterId?: string;
   position?: WarToasterPosition;
@@ -160,6 +236,8 @@ export interface WarToasterProps extends Omit<
   durationByType?: WarToasterDurationByType | undefined;
   queueOverflow?: WarToasterQueueOverflow | undefined;
   dedupeWindow?: number | undefined;
+  groupThreshold?: number | undefined;
+  groupSummary?: string | undefined;
   hookTimeout?: number | undefined;
   noPauseOnHover?: boolean;
   noPauseOnFocus?: boolean;
@@ -173,7 +251,13 @@ export interface WarToasterProps extends Omit<
   progress?: WarToasterProgress;
   pauseOnBlur?: boolean;
   pauseScope?: WarToasterPauseScope;
-  hotkey?: string | undefined;
+  hotkey?: string | null | undefined;
+  regionLabel?: string | undefined;
+  portalTarget?: Element | string | (() => Element | null) | undefined;
+  disablePortal?: boolean;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
+  breakpoints?: Record<string, number> | undefined;
+  fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
   collapsed?: boolean;
   contained?: boolean;
@@ -202,12 +286,23 @@ export interface WarToasterProps extends Omit<
       >
     | undefined;
   pseudo?: boolean;
-  transition?: WarToasterTransition;
+  transition?: WarToasterTransition | (string & {});
+  reorderTransition?: boolean;
+  reorderDuration?: number | undefined;
+  avoidFocusObscuring?: boolean;
+  styleStrategy?: 'adopted' | 'link' | 'none';
+  nonce?: string;
+  styleHref?: string | undefined;
+  obscureStrategy?: WarToasterObscureStrategy;
+  reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
   enterDuration?: number | undefined;
   exitDuration?: number | undefined;
   motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
   swipe?: boolean;
+  swipeDismissAlternative?: boolean;
   swipeDirections?: string | undefined;
   swipeThreshold?: number;
   swipeVelocity?: number;
@@ -215,8 +310,25 @@ export interface WarToasterProps extends Omit<
   density?: WarToasterDensity;
   unstyled?: boolean;
   severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
   politenessMap?: WarToasterPoliteness | undefined;
   classNames?: WarToasterClassNames | undefined;
+  onToasterGroupChange?: (event: CustomEvent) => void;
+  onToasterPortalMounted?: (event: CustomEvent) => void;
+  onToasterObscureAvoided?: (event: CustomEvent) => void;
+  onToasterRegionFocus?: (event: CustomEvent) => void;
   onToastRemoved?: (event: CustomEvent<{ id: string; reason: string }>) => void;
   onToastAction?: (
     event: CustomEvent<{ id: string; action: string; data: unknown }>,
@@ -228,6 +340,27 @@ export interface WarToasterProps extends Omit<
       direction: string;
       distance: number;
     }>,
+  ) => void;
+  onToastThemeResolved?: (event: CustomEvent<{ theme: string }>) => void;
+  onToastAnnounce?: (
+    event: CustomEvent<{
+      text: string;
+      politeness: string;
+      at: number;
+      toastId?: string;
+    }>,
+  ) => void;
+  onToastSanitized?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
+  ) => void;
+  onToastSanitizeError?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
+  ) => void;
+  onToastSanitizeMissing?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
+  ) => void;
+  onToastBlockedUrl?: (
+    event: CustomEvent<{ id?: string; detail: unknown }>,
   ) => void;
 }
 
@@ -241,6 +374,8 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       durationByType,
       queueOverflow,
       dedupeWindow,
+      groupThreshold,
+      groupSummary,
       hookTimeout,
       noPauseOnHover,
       noPauseOnFocus,
@@ -255,6 +390,12 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       pauseOnBlur,
       pauseScope,
       hotkey,
+      regionLabel,
+      portalTarget,
+      disablePortal,
+      responsive,
+      breakpoints,
+      fullWidthBelow,
       stackOrder,
       collapsed,
       contained,
@@ -272,11 +413,22 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       messages,
       pseudo,
       transition,
+      reorderTransition,
+      reorderDuration,
+      avoidFocusObscuring,
+      styleStrategy,
+      nonce,
+      styleHref,
+      obscureStrategy,
+      reorderEasing,
       exitTransition,
       enterDuration,
       exitDuration,
       motion,
+      reducedMotion,
+      reducedMotionDurationMultiplier,
       swipe,
+      swipeDismissAlternative,
       swipeDirections,
       swipeThreshold,
       swipeVelocity,
@@ -284,11 +436,34 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       density,
       unstyled,
       severityLabel,
+      liveRegions,
+      announceSeverity,
+      minAnnounceGap,
+      batchThreshold,
+      batchTemplate,
+      liveUsed,
+      theme,
+      progressDirection,
+      progressAxis,
+      writingMode,
+      textOrientation,
+      relativeTimeRefresh,
+      themeTransition,
       politenessMap,
       classNames,
+      onToasterGroupChange,
+      onToasterPortalMounted,
+      onToasterObscureAvoided,
+      onToasterRegionFocus,
       onToastRemoved,
       onToastAction,
       onToastSwipe,
+      onToastThemeResolved,
+      onToastAnnounce,
+      onToastSanitized,
+      onToastSanitizeError,
+      onToastSanitizeMissing,
+      onToastBlockedUrl,
       ...attributes
     },
     ref,
@@ -306,6 +481,8 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (durationByType !== undefined) node.durationByType = durationByType;
       if (queueOverflow !== undefined) node.queueOverflow = queueOverflow;
       if (dedupeWindow !== undefined) node.dedupeWindow = dedupeWindow;
+      if (groupThreshold !== undefined) node.groupThreshold = groupThreshold;
+      if (groupSummary !== undefined) node.groupSummary = groupSummary;
       if (hookTimeout !== undefined) node.hookTimeout = hookTimeout;
       if (noPauseOnHover !== undefined) node.noPauseOnHover = noPauseOnHover;
       if (noPauseOnFocus !== undefined) node.noPauseOnFocus = noPauseOnFocus;
@@ -321,6 +498,12 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (pauseOnBlur !== undefined) node.pauseOnBlur = pauseOnBlur;
       if (pauseScope !== undefined) node.pauseScope = pauseScope;
       if (hotkey !== undefined) node.hotkey = hotkey;
+      if (regionLabel !== undefined) node.regionLabel = regionLabel;
+      if (portalTarget !== undefined) node.portalTarget = portalTarget;
+      if (disablePortal !== undefined) node.disablePortal = disablePortal;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (breakpoints !== undefined) node.breakpoints = breakpoints;
+      if (fullWidthBelow !== undefined) node.fullWidthBelow = fullWidthBelow;
       if (stackOrder !== undefined) node.stackOrder = stackOrder;
       if (collapsed !== undefined) node.collapsed = collapsed;
       if (contained !== undefined) node.contained = contained;
@@ -339,11 +522,26 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (messages !== undefined) node.messages = messages;
       if (pseudo !== undefined) node.pseudo = pseudo;
       if (transition !== undefined) node.transition = transition;
+      if (reorderTransition !== undefined)
+        node.reorderTransition = reorderTransition;
+      if (reorderDuration !== undefined) node.reorderDuration = reorderDuration;
+      if (avoidFocusObscuring !== undefined)
+        node.avoidFocusObscuring = avoidFocusObscuring;
+      if (styleStrategy !== undefined) node.styleStrategy = styleStrategy;
+      if (nonce !== undefined) node.nonce = nonce;
+      if (styleHref !== undefined) node.styleHref = styleHref;
+      if (obscureStrategy !== undefined) node.obscureStrategy = obscureStrategy;
+      if (reorderEasing !== undefined) node.reorderEasing = reorderEasing;
       if (exitTransition !== undefined) node.exitTransition = exitTransition;
       if (enterDuration !== undefined) node.enterDuration = enterDuration;
       if (exitDuration !== undefined) node.exitDuration = exitDuration;
       if (motion !== undefined) node.motion = motion;
+      if (reducedMotion !== undefined) node.reducedMotion = reducedMotion;
+      if (reducedMotionDurationMultiplier !== undefined)
+        node.reducedMotionDurationMultiplier = reducedMotionDurationMultiplier;
       if (swipe !== undefined) node.swipe = swipe;
+      if (swipeDismissAlternative !== undefined)
+        node.swipeDismissAlternative = swipeDismissAlternative;
       if (swipeDirections !== undefined) node.swipeDirections = swipeDirections;
       if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
       if (swipeVelocity !== undefined) node.swipeVelocity = swipeVelocity;
@@ -351,8 +549,52 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       if (density !== undefined) node.density = density;
       if (unstyled !== undefined) node.unstyled = unstyled;
       if (severityLabel !== undefined) node.severityLabel = severityLabel;
+      if (liveRegions !== undefined) node.liveRegions = liveRegions;
+      if (announceSeverity !== undefined)
+        node.announceSeverity = announceSeverity;
+      if (minAnnounceGap !== undefined) node.minAnnounceGap = minAnnounceGap;
+      if (batchThreshold !== undefined) node.batchThreshold = batchThreshold;
+      if (batchTemplate !== undefined) node.batchTemplate = batchTemplate;
+      if (liveUsed !== undefined) node.liveUsed = liveUsed;
+      if (theme !== undefined) node.theme = theme;
+      if (progressDirection !== undefined)
+        node.progressDirection = progressDirection;
+      if (progressAxis !== undefined) node.progressAxis = progressAxis;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (textOrientation !== undefined) node.textOrientation = textOrientation;
+      if (relativeTimeRefresh !== undefined)
+        node.relativeTimeRefresh = relativeTimeRefresh;
+      if (themeTransition !== undefined) node.themeTransition = themeTransition;
       if (politenessMap !== undefined) node.politenessMap = politenessMap;
       if (classNames !== undefined) node.classNames = classNames;
+      const handleonToasterGroupChange = (event: Event) => {
+        onToasterGroupChange?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-group-change',
+        handleonToasterGroupChange,
+      );
+      const handleonToasterPortalMounted = (event: Event) => {
+        onToasterPortalMounted?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-portal-mounted',
+        handleonToasterPortalMounted,
+      );
+      const handleonToasterObscureAvoided = (event: Event) => {
+        onToasterObscureAvoided?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-obscure-avoided',
+        handleonToasterObscureAvoided,
+      );
+      const handleonToasterRegionFocus = (event: Event) => {
+        onToasterRegionFocus?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-toaster-region-focus',
+        handleonToasterRegionFocus,
+      );
       const handleonToastRemoved = (event: Event) => {
         onToastRemoved?.(event as CustomEvent<{ id: string; reason: string }>);
       };
@@ -374,10 +616,92 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
         );
       };
       node.addEventListener('war-toast-swipe', handleonToastSwipe);
+      const handleonToastThemeResolved = (event: Event) => {
+        onToastThemeResolved?.(event as CustomEvent<{ theme: string }>);
+      };
+      node.addEventListener(
+        'war-toast-theme-resolved',
+        handleonToastThemeResolved,
+      );
+      const handleonToastAnnounce = (event: Event) => {
+        onToastAnnounce?.(
+          event as CustomEvent<{
+            text: string;
+            politeness: string;
+            at: number;
+            toastId?: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-toast-announce', handleonToastAnnounce);
+      const handleonToastSanitized = (event: Event) => {
+        onToastSanitized?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener('war-toast-sanitized', handleonToastSanitized);
+      const handleonToastSanitizeError = (event: Event) => {
+        onToastSanitizeError?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener(
+        'war-toast-sanitize-error',
+        handleonToastSanitizeError,
+      );
+      const handleonToastSanitizeMissing = (event: Event) => {
+        onToastSanitizeMissing?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener(
+        'war-toast-sanitize-missing',
+        handleonToastSanitizeMissing,
+      );
+      const handleonToastBlockedUrl = (event: Event) => {
+        onToastBlockedUrl?.(
+          event as CustomEvent<{ id?: string; detail: unknown }>,
+        );
+      };
+      node.addEventListener('war-toast-blocked-url', handleonToastBlockedUrl);
       return () => {
+        node.removeEventListener(
+          'war-toaster-group-change',
+          handleonToasterGroupChange,
+        );
+        node.removeEventListener(
+          'war-toaster-portal-mounted',
+          handleonToasterPortalMounted,
+        );
+        node.removeEventListener(
+          'war-toaster-obscure-avoided',
+          handleonToasterObscureAvoided,
+        );
+        node.removeEventListener(
+          'war-toaster-region-focus',
+          handleonToasterRegionFocus,
+        );
         node.removeEventListener('war-toast-removed', handleonToastRemoved);
         node.removeEventListener('war-toast-action', handleonToastAction);
         node.removeEventListener('war-toast-swipe', handleonToastSwipe);
+        node.removeEventListener(
+          'war-toast-theme-resolved',
+          handleonToastThemeResolved,
+        );
+        node.removeEventListener('war-toast-announce', handleonToastAnnounce);
+        node.removeEventListener('war-toast-sanitized', handleonToastSanitized);
+        node.removeEventListener(
+          'war-toast-sanitize-error',
+          handleonToastSanitizeError,
+        );
+        node.removeEventListener(
+          'war-toast-sanitize-missing',
+          handleonToastSanitizeMissing,
+        );
+        node.removeEventListener(
+          'war-toast-blocked-url',
+          handleonToastBlockedUrl,
+        );
       };
     });
 

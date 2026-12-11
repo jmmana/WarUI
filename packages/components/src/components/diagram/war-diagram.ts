@@ -3,6 +3,17 @@ import { guard } from 'lit/directives/guard.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { themes } from '@warlockcode/warui-themes';
 import {
+  DiagramExportError,
+  escapeDiagramXml,
+  namespaceDiagramSvgIds,
+  resolveDiagramRasterSize,
+  setDiagramPngDpi,
+  DIAGRAM_GROUP_HEADER,
+  getDiagramChildren,
+  getDiagramParent,
+  layoutDiagramGroups,
+  validateDiagramParent,
+  type DiagramGroupLayout,
   diagramLabelAccessibility,
   diagramNodeLabels,
   estimateDiagramLabelWidth,
@@ -151,6 +162,28 @@ const PALETTE_TOKENS = [
 const palette = (name: 'light' | 'dark') =>
   PALETTE_TOKENS.map((n) => `--war-color-${n}:${themes[name][n]};`).join('');
 
+let exportCounter = 0;
+
+export interface DiagramSvgOptions {
+  /** Space around the content in model units. Defaults to 24. */
+  padding?: number;
+  /** `surface` (default, the current canvas colour), `transparent` or any CSS colour. */
+  background?: string;
+  /** Resolve theme colours into each element (default true). */
+  inlineStyles?: boolean;
+  title?: string;
+  description?: string;
+}
+
+export interface DiagramPngOptions {
+  scale?: number;
+  dpi?: number;
+  padding?: number;
+  background?: string;
+  /** Largest output in pixels; defaults to 16 777 216. */
+  maxPixels?: number;
+}
+
 const CHANGE_EVENTS = new Set([
   'node-add',
   'node-move',
@@ -162,6 +195,9 @@ const CHANGE_EVENTS = new Set([
   'relationship-create',
   'relationship-change',
   'relationship-remove',
+  'group-collapse',
+  'group-expand',
+  'group-parent-change',
 ]);
 
 const LAYOUT_PRESETS = new Set<DiagramLayoutType>(['hierarchical', 'tree', 'radial', 'force', 'circular', 'grid', 'orgchart', 'mindmap', 'flowchart']);
@@ -342,6 +378,9 @@ export class WarDiagram extends WarElement {
     layout: { attribute: 'layout', noAccessor: true, converter: { fromAttribute: (v: string | null) => v } },
     showTypes: { converter: { fromAttribute: (v: string | null) => v !== 'false' && v !== 'off' }, attribute: 'show-types' },
     preserveLayoutOnUpdate: { type: Boolean, attribute: 'preserve-layout' },
+    groupPadding: { type: Number, attribute: 'group-padding' },
+    showGroupBorder: { converter: { fromAttribute: (v: string | null) => v !== 'false' && v !== 'off' }, attribute: 'show-group-border' },
+    collapsedSize: { attribute: false },
   };
 
   static override styles = [
@@ -862,6 +901,42 @@ export class WarDiagram extends WarElement {
       .er-preview.invalid {
         stroke: var(--war-diagram-color-danger);
       }
+      .group-node .node {
+        fill: var(--war-diagram-color-primary-container);
+        fill-opacity: 0.35;
+        stroke-dasharray: 6 4;
+      }
+      .group-node.collapsed .node {
+        fill-opacity: 0.7;
+        stroke-dasharray: none;
+      }
+      .group-node.no-border .node {
+        stroke: none;
+      }
+      .group-title {
+        text-anchor: start;
+        font-weight: 600;
+      }
+      .group-toggle {
+        cursor: pointer;
+      }
+      .group-toggle-hit {
+        fill: transparent;
+      }
+      .group-chevron {
+        fill: none;
+        stroke: var(--war-diagram-color-on-surface);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .group-count {
+        fill: var(--war-diagram-color-on-surface);
+        font: 12px var(--war-diagram-font-family);
+        text-anchor: end;
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
       .node-label {
         fill: var(--war-diagram-color-on-surface);
         font: 14px var(--war-diagram-font-family);
@@ -1148,6 +1223,12 @@ export class WarDiagram extends WarElement {
   }
   /** Show column data types in ER tables. */
   declare showTypes: boolean;
+  /** Space between a group frame and its children. */
+  declare groupPadding: number;
+  /** Draws the border of group frames. */
+  declare showGroupBorder: boolean;
+  /** Size of a collapsed group. */
+  declare collapsedSize: { width: number; height: number };
   private boundWith: [DiagramNodeFields, DiagramEdgeFields] | undefined;
   private boundNodes: readonly Record<string, unknown>[] | undefined;
   private boundEdges: readonly Record<string, unknown>[] | undefined;
@@ -1296,6 +1377,9 @@ export class WarDiagram extends WarElement {
     this.reconcile = 'byKey';
     this.layout = {};
     this.showTypes = true;
+    this.groupPadding = 16;
+    this.showGroupBorder = true;
+    this.collapsedSize = { width: 160, height: 40 };
     this.preserveLayoutOnUpdate = true;
   }
 
@@ -1497,7 +1581,79 @@ export class WarDiagram extends WarElement {
   }
 
   getContentBounds(): DiagramRect | null {
-    return getDiagramContentBounds(this.model.nodes);
+    const { nodes, hidden } = this.groupLayout();
+    return getDiagramContentBounds(nodes.filter((n) => !hidden.has(n.id)));
+  }
+
+  /** Group frames fitted around their children, and what collapsed groups hide. */
+  private groupLayout(): DiagramGroupLayout {
+    return layoutDiagramGroups(this.model.nodes, {
+      padding: this.groupPadding,
+      collapsedSize: this.collapsedSize,
+    });
+  }
+
+  /** Ids of the nodes whose `parentId` is `groupId`. */
+  getChildren(groupId: string): string[] {
+    return getDiagramChildren(this.model.nodes, groupId).map((n) => n.id);
+  }
+
+  /** Id of the group `id` belongs to, or undefined for a top-level node. */
+  getParent(id: string): string | undefined {
+    return getDiagramParent(this.model.nodes, id)?.id;
+  }
+
+  /**
+   * Moves a node into a group, or to the top level with null. Throws when the
+   * parent does not exist, is not a group, or sits inside the node.
+   */
+  setParent(id: string, parentId: string | null): void {
+    if (!this.model.getNode(id)) throw new Error(`Unknown node ${id}.`);
+    const reason = validateDiagramParent(this.model.nodes, id, parentId);
+    if (reason) throw new Error(reason);
+    this.record();
+    this.model.updateNode(id, { parentId: parentId ?? '' });
+    this.requestUpdate();
+    this.emit('group-parent-change', { id, parentId });
+  }
+
+  /** Collapses a group; selected descendants hand the selection to the group. */
+  collapseGroup(id: string): void {
+    const node = this.model.getNode(id);
+    if (!node?.isGroup || node.collapsed) return;
+    this.model.updateNode(id, { collapsed: true });
+    const { hidden } = this.groupLayout();
+    if (this.selectedIds.some((s) => hidden.has(s)))
+      this.commitSelection(
+        [...this.selectedIds.filter((s) => !hidden.has(s)), id],
+        this.selectedConnectorIds,
+        'api',
+      );
+    if (this.focusedId && hidden.has(this.focusedId)) this.focusedId = id;
+    this.requestUpdate();
+    this.emit('group-collapse', { id });
+  }
+
+  /** Expands a group; the children return exactly where they were. */
+  expandGroup(id: string): void {
+    const node = this.model.getNode(id);
+    if (!node?.isGroup || !node.collapsed) return;
+    this.model.updateNode(id, { collapsed: false });
+    this.requestUpdate();
+    this.emit('group-expand', { id });
+  }
+
+  toggleGroup(id: string): void {
+    if (this.model.getNode(id)?.collapsed) this.expandGroup(id);
+    else this.collapseGroup(id);
+  }
+
+  collapseAllGroups(): void {
+    for (const n of this.model.nodes) if (n.isGroup) this.collapseGroup(n.id);
+  }
+
+  expandAllGroups(): void {
+    for (const n of this.model.nodes) if (n.isGroup) this.expandGroup(n.id);
   }
 
   clientToModel(point: DiagramPoint): DiagramPoint | null {
@@ -4478,59 +4634,103 @@ export class WarDiagram extends WarElement {
     return exportErSql(this.model.nodes, this.model.connectors);
   }
 
-  /** Standalone SVG of the content, with theme colours resolved so it renders anywhere. */
-  exportSvg(padding = 24): string {
+  /**
+   * Standalone SVG of the content, with theme colours resolved so it renders
+   * anywhere. Selection, find and group-toggle adornments are left out, ids
+   * are unique per export, and the document carries `title` and `desc`.
+   * A number is taken as the padding.
+   */
+  exportSvg(options: number | DiagramSvgOptions = {}): string {
+    const opts = typeof options === 'number' ? { padding: options } : options;
+    const padding = Number.isFinite(opts.padding) ? Math.max(0, opts.padding!) : 24;
     const surface = this.shadowRoot?.querySelector('svg');
     const group = surface?.querySelector('.viewport-group');
     const bounds = this.getContentBounds();
-    if (!surface || !group || !bounds) return '';
     const view = this.ownerDocument.defaultView;
-    const clone = group.cloneNode(true) as SVGGElement;
-    clone.removeAttribute('style');
-    const props = [
-      'fill',
-      'stroke',
-      'stroke-width',
-      'stroke-dasharray',
-      'opacity',
-      'font-family',
-      'font-size',
-      'font-weight',
-      'text-anchor',
-      'dominant-baseline',
-      'paint-order',
-    ];
-    const live = [...group.querySelectorAll('*')];
-    const copies = [...clone.querySelectorAll('*')];
-    live.forEach((el, i) => {
-      const target = copies[i];
-      if (!target || !view) return;
-      const cs = view.getComputedStyle(el);
-      target.setAttribute(
-        'style',
-        props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';'),
-      );
-    });
-    const helpers =
-      '.er-port, .er-handle, .er-resize, .er-effect, .er-preview, .connector-hit, .er-row-hit, .er-title-hit, .page';
-    clone.querySelectorAll(helpers).forEach((e) => e.remove());
-    const x = bounds.x - padding;
-    const y = bounds.y - padding;
-    const w = bounds.width + padding * 2;
-    const h = bounds.height + padding * 2;
+    const x = (bounds?.x ?? 0) - padding;
+    const y = (bounds?.y ?? 0) - padding;
+    const w = (bounds?.width ?? 0) + padding * 2;
+    const h = (bounds?.height ?? 0) + padding * 2;
+    const title = escapeDiagramXml(opts.title ?? this.label ?? 'Diagram');
+    const desc = escapeDiagramXml(
+      opts.description ??
+        `${this.model.nodes.length} nodes and ${this.model.connectors.length} connectors.`,
+    );
+    let body = '';
+    if (surface && group && bounds) {
+      // Adornments that must not leave the app: the live elements lose their
+      // state classes while the styles are read, and come back afterwards.
+      const state = [...group.querySelectorAll('.selected')];
+      state.forEach((el) => el.classList.remove('selected'));
+      const clone = group.cloneNode(true) as SVGGElement;
+      clone.removeAttribute('style');
+      if (opts.inlineStyles !== false) {
+        const props = [
+          'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity',
+          'fill-opacity', 'font-family', 'font-size', 'font-weight',
+          'text-anchor', 'dominant-baseline', 'paint-order',
+        ];
+        const live = [...group.querySelectorAll('*')];
+        const copies = [...clone.querySelectorAll('*')];
+        live.forEach((el, i) => {
+          const target = copies[i];
+          if (!target || !view) return;
+          const cs = view.getComputedStyle(el);
+          target.setAttribute(
+            'style',
+            props.map((prop) => `${prop}:${cs.getPropertyValue(prop)}`).join(';'),
+          );
+        });
+      }
+      state.forEach((el) => el.classList.add('selected'));
+      const helpers =
+        '.er-port, .er-handle, .er-resize, .er-effect, .er-preview, .connector-hit, .er-row-hit, .er-title-hit, .page, .find-ring, .anchor, .group-toggle, .tooltip';
+      clone.querySelectorAll(helpers).forEach((e) => e.remove());
+      clone
+        .querySelectorAll('[tabindex], [role], [aria-selected], [aria-label], [aria-description]')
+        .forEach((e) => {
+          for (const name of ['tabindex', 'aria-selected', 'aria-description'])
+            e.removeAttribute(name);
+        });
+      body = new XMLSerializer().serializeToString(clone);
+    }
+    const choice = opts.background ?? 'surface';
     const bg =
-      view?.getComputedStyle(surface).getPropertyValue('background-color') ||
-      'none';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bg}"/>${new XMLSerializer().serializeToString(clone)}</svg>`;
+      choice === 'transparent'
+        ? ''
+        : choice === 'surface'
+          ? view?.getComputedStyle(surface ?? this).getPropertyValue('background-color') || ''
+          : (sanitizeDiagramPaint(choice) ?? '');
+    const fill = bg && bg !== 'transparent' && !/[,/]\s*0\s*\)$/.test(bg)
+      ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${escapeDiagramXml(bg)}"/>`
+      : '';
+    exportCounter += 1;
+    return namespaceDiagramSvgIds(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}" role="img"><title>${title}</title><desc>${desc}</desc>${fill}${body}</svg>`,
+      `war-export-${exportCounter}-`,
+    );
   }
 
-  /** PNG of the content at the given pixel ratio. */
-  async exportPng(scale = 2): Promise<Blob> {
-    const svgText = this.exportSvg();
-    const match = /viewBox="[^"]*" width="([\d.]+)" height="([\d.]+)"/.exec(
-      svgText,
+  /**
+   * PNG of the content. `scale` is pixels per model unit, `dpi` sets the
+   * resolution recorded in the file (and the scale when none is given).
+   * Throws a DiagramExportError when the output would exceed `maxPixels`
+   * or when the browser refuses to read the canvas. A number is the scale.
+   */
+  async exportPng(options: number | DiagramPngOptions = {}): Promise<Blob> {
+    const opts = typeof options === 'number' ? { scale: options } : options;
+    const bounds = this.getContentBounds();
+    if (!bounds) throw new DiagramExportError('Nothing to export.');
+    const padding = Number.isFinite(opts.padding) ? Math.max(0, opts.padding!) : 24;
+    const size = resolveDiagramRasterSize(
+      bounds.width + padding * 2,
+      bounds.height + padding * 2,
+      opts,
     );
-    if (!match) throw new Error('Nothing to export.');
+    const svgText = this.exportSvg({
+      padding,
+      background: opts.background ?? 'surface',
+    });
     const image = new Image();
     const url = URL.createObjectURL(
       new Blob([svgText], { type: 'image/svg+xml' }),
@@ -4539,21 +4739,28 @@ export class WarDiagram extends WarElement {
       await new Promise<void>((resolve, reject) => {
         image.onload = () => resolve();
         image.onerror = () =>
-          reject(new Error('Could not render the diagram.'));
+          reject(new DiagramExportError('Could not render the diagram.'));
         image.src = url;
       });
       const canvas = this.ownerDocument.createElement('canvas');
-      canvas.width = Math.ceil(Number(match[1]) * scale);
-      canvas.height = Math.ceil(Number(match[2]) * scale);
-      canvas
-        .getContext('2d')
-        ?.drawImage(image, 0, 0, canvas.width, canvas.height);
-      return await new Promise<Blob>((resolve, reject) =>
-        canvas.toBlob(
-          (b) => (b ? resolve(b) : reject(new Error('PNG failed.'))),
-          'image/png',
-        ),
-      );
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const context = canvas.getContext('2d');
+      if (!context)
+        throw new DiagramExportError('The browser cannot create a canvas this large. Use a lower scale.');
+      context.drawImage(image, 0, 0, size.width, size.height);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        try {
+          canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new DiagramExportError('PNG failed. The canvas may be too large; use a lower scale.'))),
+            'image/png',
+          );
+        } catch {
+          reject(new DiagramExportError('The canvas is tainted by a cross-origin image and cannot be exported.'));
+        }
+      });
+      const bytes = setDiagramPngDpi(new Uint8Array(await blob.arrayBuffer()), size.dpi);
+      return new Blob([bytes as BlobPart], { type: 'image/png' });
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -4696,6 +4903,8 @@ export class WarDiagram extends WarElement {
     </g>`);
   }
 
+  private groupCounts = new Map<string, number>();
+
   private onNodeClick(id: string, event: MouseEvent): void {
     if (Math.abs(event.timeStamp - this.pointerSelectedAt) < 500) return;
     this.selectNode(id, event);
@@ -4716,10 +4925,23 @@ export class WarDiagram extends WarElement {
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
+    const node = this.model.getNode(id);
+    if (node?.isGroup) {
+      const toggles =
+        event.key === ' ' ||
+        (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'));
+      if (toggles) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'ArrowLeft') this.collapseGroup(id);
+        else if (event.key === 'ArrowRight') this.expandGroup(id);
+        else this.toggleGroup(id);
+        return;
+      }
+    }
     if (this.onItemArrow(id, event)) return;
     this.keyboardPointerEvents(event);
     if (this.isLocked(id) && event.key !== 'Enter' && event.key !== ' ') return;
-    const node = this.model.getNode(id);
     if (node?.type === ER_NODE_TYPE) {
       const step = event.shiftKey ? 40 : 10;
       const move: Record<string, [number, number]> = {
@@ -4931,9 +5153,12 @@ export class WarDiagram extends WarElement {
     const paint = this.paintNode(node, geometry.path, index, defs);
     const split = paint.alignment !== 'center';
     const classes = `${selected ? ' selected' : ''}${paint.patterned ? ' patterned' : ''}`;
+    const isGroup = node.isGroup === true;
+    const collapsed = isGroup && node.collapsed === true;
+    const hiddenCount = this.groupCounts.get(node.id) ?? 0;
     return svg`
       <g
-        class=${`diagram-node${this.findClass(node.id)}`}
+        class=${`diagram-node${isGroup ? ` group-node${collapsed ? ' collapsed' : ''}${this.showGroupBorder ? '' : ' no-border'}` : ''}${this.findClass(node.id)}`}
         data-node-id=${node.id}
         data-shape=${geometry.shape}
         transform=${`translate(${node.x} ${node.y})`}
@@ -4942,7 +5167,8 @@ export class WarDiagram extends WarElement {
         tabindex=${this.tabStop(node.id)}
         aria-label=${this.a11yEnabled ? this.itemName('node', node.id, node).name : (node.labels?.length ? diagramLabelAccessibility(node).name : undefined) ?? (nodeLabel(node) || node.id)}
         aria-description=${this.a11yEnabled ? (() => { const n = this.itemName('node', node.id, node); return this.itemDescription('node', node.id, n.full, n.name) ?? nothing; })() : diagramLabelAccessibility(node).description ?? nothing}
-        aria-roledescription=${this.a11yNodeRoleDescription || `${geometry.shape} node`}
+        aria-roledescription=${this.a11yNodeRoleDescription || (isGroup ? 'group' : `${geometry.shape} node`)}
+        aria-expanded=${isGroup ? (collapsed ? 'false' : 'true') : nothing}
         aria-describedby=${this.tooltip?.nodeId === node.id && !this.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
         aria-selected=${selected ? 'true' : 'false'}
         aria-disabled=${node.disabled ? 'true' : nothing}
@@ -4956,7 +5182,18 @@ export class WarDiagram extends WarElement {
         <path part="node" class=${`node${classes}`} d=${geometry.path} style=${styleMap(split ? { ...paint.shape, stroke: 'none' } : { ...paint.shape, ...paint.stroke })}></path>
         ${split ? svg`<path class=${`node-stroke${classes}`} d=${geometry.path} style=${styleMap(paint.stroke)}></path>` : nothing}
         ${geometry.decoration ? svg`<path class="node-decoration" d=${geometry.decoration} style=${styleMap(Object.fromEntries(Object.entries(paint.stroke).filter(([name]) => name !== 'clip-path' && name !== 'mask' && name !== 'stroke-width')))}></path>` : nothing}
-        <text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2} style=${styleMap(paint.label ? { fill: paint.label } : {})}>${nodeLabel(node)}</text>
+        ${
+          isGroup
+            ? svg`<text class="node-label group-title" x="12" y=${collapsed ? node.height / 2 : DIAGRAM_GROUP_HEADER / 2}>${nodeLabel(node)}</text>
+              <g class="group-toggle" data-group-toggle aria-hidden="true" transform=${`translate(${node.width - 22} ${(collapsed ? node.height : DIAGRAM_GROUP_HEADER) / 2})`}
+                @click=${(event: MouseEvent) => { event.stopPropagation(); this.toggleGroup(node.id); }}
+                @pointerdown=${(event: Event) => event.stopPropagation()}>
+                <rect class="group-toggle-hit" x="-10" y="-10" width="20" height="20"></rect>
+                <path class="group-chevron" d=${collapsed ? 'M-3 -5L3 0L-3 5' : 'M-5 -3L0 3L5 -3'}></path>
+              </g>
+              ${collapsed ? svg`<text class="group-count" x=${node.width - 36} y=${node.height / 2}>${hiddenCount}</text>` : nothing}`
+            : svg`<text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2} style=${styleMap(paint.label ? { fill: paint.label } : {})}>${nodeLabel(node)}</text>`
+        }
         ${this.renderNodeLabels(node, true)}
         ${
           this.showAnchors
@@ -4971,8 +5208,10 @@ export class WarDiagram extends WarElement {
   }
 
   protected override render() {
-    const nodes = this.model.nodes;
+    const groups = this.groupLayout();
+    const nodes = groups.nodes.filter((n) => !groups.hidden.has(n.id));
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
+    this.groupCounts = groups.descendantCount;
     this.entryNow = this.a11yEnabled ? this.entryItem() : undefined;
     if (this.a11yEnabled && this.a11yConnectionCounts) {
       this.connectionCounts = new Map();
@@ -5005,7 +5244,9 @@ export class WarDiagram extends WarElement {
       100,
       Math.max(1, Math.ceil(canvas.height / pageHeight)),
     );
-    const allConnectors = this.model.connectors;
+    const allConnectors = this.model.connectors.filter(
+      (c) => !groups.hidden.has(c.source.nodeId) && !groups.hidden.has(c.target.nodeId),
+    );
     let renderedNodes = nodes;
     let connectors = allConnectors;
     if (this.virtualizationEnabled) {
