@@ -2055,6 +2055,26 @@ export class WarDateTimePicker extends WarElement {
     return this.internals?.validity;
   }
 
+  /** Snapshot of the picker for code that cannot subscribe to events. */
+  getState(): {
+    value: WarDateTimePickerRange | null;
+    isOpen: boolean;
+    visibleMonth: string;
+    activeView: string;
+  } {
+    return {
+      value: this.rangeValue ? { ...this.rangeValue } : null,
+      isOpen: !!this.open,
+      visibleMonth: isoDay(this.cursor).slice(0, 7),
+      activeView: this.view,
+    };
+  }
+
+  /** The current range, or null while nothing is selected. */
+  getRange(): WarDateTimePickerRange | null {
+    return this.getState().value;
+  }
+
   override focus(options?: FocusOptions): void {
     if (this.segmented) {
       this.renderRoot
