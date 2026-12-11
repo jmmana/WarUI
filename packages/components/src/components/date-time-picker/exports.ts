@@ -79,3 +79,6 @@ export * from './range-headless.js';
 export type { IsoRange } from './range-tools-core.js';
 export * from './range-platform.js';
 export * from './range-perf.js';
+export * from './range-testing.js';
+export * from './range-devtools.js';
+export * from './range-hardening.js';
