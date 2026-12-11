@@ -1,6 +1,7 @@
 import { dialects, type SqlDialectId } from './dialect-data.js';
 import { tokenizeSqlLine, type LineResult } from './sql-lexer.js';
 import type { CodeToken } from './tokens.js';
+import { eagerLanguages, lazyLanguages } from './languages-extra.js';
 
 export type { LineResult } from './sql-lexer.js';
 
@@ -65,6 +66,9 @@ const builtins: LanguageDefinition[] = [
     'pl/pgsql',
   ]),
   sqlLanguage('mysql', 'MySQL', 'mysql', ['mariadb', 'maria']),
+  sqlLanguage('mysql-ansi', 'MySQL (ANSI quotes)', 'mysql-ansi', [
+    'mysql-ansi-quotes',
+  ]),
   sqlLanguage('sqlite', 'SQLite', 'sqlite', ['sqlite3']),
   sqlLanguage('plsql', 'PL/SQL', 'plsql', [
     'oracle',
@@ -170,6 +174,8 @@ export function resolveLanguage(
 }
 
 for (const def of builtins) registerLanguage(def);
+for (const def of eagerLanguages) registerLanguage(def);
+for (const l of lazyLanguages) registerLazyLanguage(l.id, l.aliases, l.load);
 
 /** Splits text into lines, accepting LF, CRLF and CR (CODEV-A01-F04). */
 export function splitLines(text: string): string[] {

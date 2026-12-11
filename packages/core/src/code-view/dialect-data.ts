@@ -60,7 +60,7 @@ NUMBER PLS_INTEGER BINARY_INTEGER BINARY_FLOAT BINARY_DOUBLE ROWID UROWID BFILE 
 INET CIDR MACADDR TSVECTOR TSQUERY INT4 INT8 INT2 FLOAT4 FLOAT8 ENUM`);
 
 export type SqlDialectId =
-  'ansi' | 'tsql' | 'plpgsql' | 'mysql' | 'sqlite' | 'plsql';
+  'ansi' | 'tsql' | 'plpgsql' | 'mysql' | 'mysql-ansi' | 'sqlite' | 'plsql';
 
 export interface SqlDialectConfig {
   id: SqlDialectId;
@@ -86,6 +86,12 @@ export interface SqlDialectConfig {
   hashTemp?: boolean;
   prefixedStrings?: boolean;
   qQuotes?: boolean;
+  /** `_utf8mb4'..'` charset introducers belong to the string (MySQL). */
+  charsetIntroducers?: boolean;
+  /** `%TYPE`, `%FOUND` and similar attributes, `(+)` outer join (Oracle). */
+  oracleSyntax?: boolean;
+  /** psql backslash meta-commands at the start of a line. */
+  metaCommands?: boolean;
   castOperator?: boolean;
   /** Lines that act as batch separators (`GO`, `/`, `DELIMITER`). */
   batchLine?: RegExp;
@@ -118,6 +124,7 @@ export const dialects: Record<SqlDialectId, SqlDialectConfig> = {
     general: set(
       'STRICT FOUND NOTICE WARNING SECURITY DEFINER INVOKER IMMUTABLE STABLE VOLATILE',
     ),
+    metaCommands: true,
     nestedComments: true,
     dollarQuotes: true,
     positionalParams: true,
@@ -128,9 +135,30 @@ export const dialects: Record<SqlDialectId, SqlDialectConfig> = {
     id: 'mysql',
     ddl: set('AUTO_INCREMENT ENGINE CHARSET UNSIGNED ZEROFILL'),
     dml: set('LIMIT STRAIGHT_JOIN DUPLICATE REPLACE'),
+    general: set('COLUMNS PATH NESTED ORDINALITY'),
+    functions: set(
+      'JSON_TABLE JSON_ARRAYAGG JSON_OBJECTAGG JSON_OBJECT JSON_ARRAY JSON_VALUE JSON_UNQUOTE JSON_SET JSON_INSERT JSON_REPLACE JSON_REMOVE JSON_CONTAINS JSON_LENGTH JSON_KEYS JSON_SEARCH JSON_MERGE_PATCH JSON_QUOTE JSON_VALID JSON_TYPE',
+    ),
+    charsetIntroducers: true,
     control: set('DELIMITER ITERATE LEAVE REPEAT UNTIL SIGNAL RESIGNAL'),
     backticks: true,
     doubleQuoteIsString: true,
+    backslashEscapes: true,
+    hashComment: true,
+    atVariables: true,
+    batchLine: /^\s*DELIMITER\s+\S+\s*$/i,
+  },
+  'mysql-ansi': {
+    id: 'mysql-ansi',
+    ddl: set('AUTO_INCREMENT ENGINE CHARSET UNSIGNED ZEROFILL'),
+    dml: set('LIMIT STRAIGHT_JOIN DUPLICATE REPLACE'),
+    control: set('DELIMITER ITERATE LEAVE REPEAT UNTIL SIGNAL RESIGNAL'),
+    general: set('COLUMNS PATH NESTED ORDINALITY'),
+    functions: set(
+      'JSON_TABLE JSON_ARRAYAGG JSON_OBJECTAGG JSON_OBJECT JSON_ARRAY JSON_VALUE JSON_UNQUOTE JSON_SET JSON_INSERT JSON_REPLACE JSON_REMOVE JSON_CONTAINS JSON_LENGTH JSON_KEYS JSON_SEARCH JSON_MERGE_PATCH JSON_QUOTE JSON_VALID JSON_TYPE',
+    ),
+    charsetIntroducers: true,
+    backticks: true,
     backslashEscapes: true,
     hashComment: true,
     atVariables: true,
@@ -148,9 +176,11 @@ export const dialects: Record<SqlDialectId, SqlDialectConfig> = {
   },
   plsql: {
     id: 'plsql',
-    dml: set('MINUS CONNECT PRIOR START LEVEL'),
+    dml: set('MINUS CONNECT PRIOR START LEVEL NOCYCLE SIBLINGS'),
+    general: set('NEXTVAL CURRVAL NOTFOUND ISOPEN'),
+    oracleSyntax: true,
     control: set(
-      'DECLARE BEGIN END IF THEN ELSIF ELSE LOOP WHILE RETURN EXCEPTION RAISE EXIT CONTINUE CURSOR OPEN CLOSE FETCH PRAGMA',
+      'DECLARE BEGIN END IF THEN ELSIF ELSE LOOP WHILE RETURN EXCEPTION RAISE EXIT CONTINUE CURSOR OPEN CLOSE FETCH PRAGMA BULK COLLECT FORALL',
     ),
     colonParams: true,
     qQuotes: true,
