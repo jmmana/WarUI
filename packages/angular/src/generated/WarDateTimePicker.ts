@@ -329,6 +329,7 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  debugRender?: boolean | undefined;
   copyWithBidiMarks?: boolean | undefined;
   transition?: 'none' | 'slide' | undefined;
   showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
@@ -869,6 +870,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly fieldPrefix = input<string | undefined>();
   readonly fieldSuffix = input<string | undefined>();
   readonly clearConfirm = input<boolean | undefined>();
+  readonly debugRender = input<boolean | undefined>();
   readonly copyWithBidiMarks = input<boolean | undefined>();
   readonly transition = input<'none' | 'slide' | undefined>();
   readonly showWeekYearHint = input<
@@ -1636,6 +1638,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (fieldSuffix !== undefined) control.fieldSuffix = fieldSuffix;
       const clearConfirm = this.clearConfirm();
       if (clearConfirm !== undefined) control.clearConfirm = clearConfirm;
+      const debugRender = this.debugRender();
+      if (debugRender !== undefined) control.debugRender = debugRender;
       const copyWithBidiMarks = this.copyWithBidiMarks();
       if (copyWithBidiMarks !== undefined)
         control.copyWithBidiMarks = copyWithBidiMarks;

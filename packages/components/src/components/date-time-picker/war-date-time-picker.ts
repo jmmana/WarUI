@@ -716,6 +716,7 @@ export class WarDateTimePicker extends WarElement {
     fieldPrefix: { attribute: 'field-prefix' },
     fieldSuffix: { attribute: 'field-suffix' },
     clearConfirm: { type: Boolean, attribute: 'clear-confirm' },
+    debugRender: { type: Boolean, attribute: 'debug-render' },
     copyWithBidiMarks: { type: Boolean, attribute: 'copy-with-bidi-marks' },
     transition: { attribute: 'transition' },
     showWeekYearHint: { attribute: 'show-week-year-hint' },
@@ -1430,6 +1431,9 @@ export class WarDateTimePicker extends WarElement {
   /** Asks before the clear button empties the value. */
   declare clearConfirm: boolean | undefined;
   private confirmingClear = false;
+  /** Counts day cells drawn, to see how much work a render does. */
+  declare debugRender: boolean | undefined;
+  readonly renderStats = { renders: 0, cells: 0 };
   /** Wraps copied input text in left-to-right isolate marks so it keeps its order when pasted elsewhere. */
   declare copyWithBidiMarks: boolean | undefined;
   /** Month change animation: none, or slide that follows the reading direction. */
@@ -2803,10 +2807,18 @@ export class WarDateTimePicker extends WarElement {
     this.toggleAttribute('data-dirty', true);
   }
 
+  private readonly onFocusIn = (event: FocusEvent): void => {
+    const from = event.relatedTarget as Node | null;
+    if (from && (this.shadowRoot?.contains(from) || this.contains(from)))
+      return;
+    this.emit('focus', { relatedTarget: from });
+  };
+
   private readonly onFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null;
     if (next && (this.shadowRoot?.contains(next) || this.contains(next)))
       return;
+    this.emit('blur', { relatedTarget: next });
     if (this.isTouched) return;
     this.isTouched = true;
     this.toggleAttribute('data-touched', true);
@@ -3817,6 +3829,7 @@ export class WarDateTimePicker extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener('focusin', this.onFocusIn);
     this.addEventListener('focusout', this.onFocusOut);
     this.addEventListener('invalid', this.onHostInvalid);
     this.syncMedia();
@@ -4194,6 +4207,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.debugRender) this.renderStats.renders += 1;
     if (
       changed.has('displayTimeZone') &&
       changed.get('displayTimeZone') !== undefined
@@ -6201,6 +6215,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private cell(view: ViewName, wall: number, label: string, outside = false) {
+    if (this.debugRender) this.renderStats.cells += 1;
     const popts = this.periodOptions;
     const unit =
       this.mode === 'week' && view === 'day' ? 'week' : this.unitMode(view);

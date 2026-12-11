@@ -327,6 +327,7 @@ type NativeElement = HTMLElement & {
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  debugRender?: boolean | undefined;
   copyWithBidiMarks?: boolean | undefined;
   transition?: 'none' | 'slide' | undefined;
   showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
@@ -715,6 +716,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'fieldPrefix'
   | 'fieldSuffix'
   | 'clearConfirm'
+  | 'debugRender'
   | 'copyWithBidiMarks'
   | 'transition'
   | 'showWeekYearHint'
@@ -1163,6 +1165,7 @@ export interface WarDateTimePickerProps extends Omit<
   fieldPrefix?: string | undefined;
   fieldSuffix?: string | undefined;
   clearConfirm?: boolean | undefined;
+  debugRender?: boolean | undefined;
   copyWithBidiMarks?: boolean | undefined;
   transition?: 'none' | 'slide' | undefined;
   showWeekYearHint?: 'never' | 'boundary' | 'always' | undefined;
@@ -1616,6 +1619,7 @@ export const WarDateTimePicker = forwardRef<
     fieldPrefix,
     fieldSuffix,
     clearConfirm,
+    debugRender,
     copyWithBidiMarks,
     transition,
     showWeekYearHint,
@@ -2069,6 +2073,7 @@ export const WarDateTimePicker = forwardRef<
     if (fieldPrefix !== undefined) node.fieldPrefix = fieldPrefix;
     if (fieldSuffix !== undefined) node.fieldSuffix = fieldSuffix;
     if (clearConfirm !== undefined) node.clearConfirm = clearConfirm;
+    if (debugRender !== undefined) node.debugRender = debugRender;
     if (copyWithBidiMarks !== undefined)
       node.copyWithBidiMarks = copyWithBidiMarks;
     if (transition !== undefined) node.transition = transition;

@@ -248,6 +248,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? FieldPrefix { get; set; }
     [Parameter] public string? FieldSuffix { get; set; }
     [Parameter] public JsonElement? ClearConfirm { get; set; }
+    [Parameter] public JsonElement? DebugRender { get; set; }
     [Parameter] public JsonElement? CopyWithBidiMarks { get; set; }
     [Parameter] public string? Transition { get; set; }
     [Parameter] public string? ShowWeekYearHint { get; set; }
@@ -849,6 +850,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["fieldPrefix"] = FieldPrefix,
             ["fieldSuffix"] = FieldSuffix,
             ["clearConfirm"] = ClearConfirm,
+            ["debugRender"] = DebugRender,
             ["copyWithBidiMarks"] = CopyWithBidiMarks,
             ["transition"] = Transition,
             ["showWeekYearHint"] = ShowWeekYearHint,
