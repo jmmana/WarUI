@@ -71,3 +71,4 @@ export {
   type CalendarPeriodView,
 } from '../../calendar/period-views.js';
 export * from '../../calendar/resources.js';
+export * from '../../calendar/picker.js';
