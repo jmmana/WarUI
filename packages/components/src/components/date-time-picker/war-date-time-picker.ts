@@ -409,6 +409,9 @@ export class WarDateTimePicker extends WarElement {
     locale: {},
     hourCycle: { attribute: 'hour-cycle' },
     mobileNavigation: { attribute: 'mobile-navigation' },
+    virtualization: { type: Boolean },
+    overscanMonths: { type: Number, attribute: 'overscan-months' },
+    scrollBehavior: { attribute: 'scroll-behavior' },
     scrollMode: { attribute: 'scroll-mode' },
     scrollHeight: { type: Number, attribute: 'scroll-height' },
     stickyMonthHeaders: { type: Boolean, attribute: 'sticky-month-headers' },
@@ -1193,6 +1196,11 @@ export class WarDateTimePicker extends WarElement {
   /** 'continuous' stacks months in a virtualised vertical scroll list. */
   /** 'vertical-scroll' is the mobile alias of scrollMode 'continuous'. */
   declare mobileNavigation: 'swipe' | 'vertical-scroll';
+  /** Render only months near the viewport (default); off mounts +-10 years. */
+  declare virtualization: boolean;
+  /** Months mounted beyond the viewport; overrides scrollMonthsBuffer. */
+  declare overscanMonths: number | undefined;
+  declare scrollBehavior: 'smooth' | 'instant';
   declare scrollMode: 'paged' | 'continuous';
   declare scrollHeight: number;
   declare stickyMonthHeaders: boolean;
@@ -1753,6 +1761,8 @@ export class WarDateTimePicker extends WarElement {
     this.strictFormat = false;
     this.showSeconds = false;
     this.scrollMode = 'paged';
+    this.virtualization = true;
+    this.scrollBehavior = 'smooth';
     this.mobileNavigation = 'swipe';
     this.scrollHeight = 400;
     this.stickyMonthHeaders = true;
@@ -7043,8 +7053,17 @@ export class WarDateTimePicker extends WarElement {
     const el = event.currentTarget as HTMLElement;
     const slot = this.scrollSlot;
     const first = Math.max(0, Math.floor(el.scrollTop / slot));
+    if (!this.virtualization) {
+      this.emit('visible-range-change', {
+        start: this.monthIso(this.scrollMonth(first)),
+        end: this.monthIso(
+          this.scrollMonth(first + Math.ceil(el.clientHeight / slot) - 1),
+        ),
+      });
+      return;
+    }
     const visible = Math.max(1, Math.ceil(el.clientHeight / slot));
-    const buffer = Math.max(0, this.scrollMonthsBuffer);
+    const buffer = Math.max(0, this.overscanMonths ?? this.scrollMonthsBuffer);
     const start = Math.max(0, first - buffer);
     if (start !== this.scrollFirst) this.scrollFirst = start;
     this.emit('visible-range-change', {
@@ -7076,16 +7095,25 @@ export class WarDateTimePicker extends WarElement {
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     const top = index * this.scrollSlot;
     if (typeof list.scrollTo === 'function')
-      list.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+      list.scrollTo({
+        top,
+        behavior:
+          reduce || this.scrollBehavior === 'instant' ? 'auto' : 'smooth',
+      });
     else list.scrollTop = top;
   }
 
   private renderScrollMonths() {
     if (!this.scrollAnchor) this.scrollAnchor = this.firstMonth();
-    const buffer = Math.max(0, this.scrollMonthsBuffer);
+    const buffer = Math.max(0, this.overscanMonths ?? this.scrollMonthsBuffer);
     const visible = Math.ceil(this.scrollHeight / this.scrollSlot) + 1;
-    const first = Math.min(Math.max(0, this.scrollFirst), SCROLL_TOTAL - 1);
-    const count = Math.min(visible + buffer * 2, SCROLL_TOTAL - first);
+    const all = !this.virtualization;
+    const first = all
+      ? SCROLL_TOTAL / 2 - 120
+      : Math.min(Math.max(0, this.scrollFirst), SCROLL_TOTAL - 1);
+    const count = all
+      ? 240
+      : Math.min(visible + buffer * 2, SCROLL_TOTAL - first);
     return html`<div
       class="scroll-list"
       part="scroll-list"

@@ -113,4 +113,42 @@ export const batch14Demos: Record<string, Feature> = {
       });
     },
   },
+  'DATE-A04-F23': {
+    title: 'Virtualized continuous scroll with scroll-to-date',
+    behaviour:
+      'Only the months near the viewport are mounted (overscanMonths extra on each side); the counter shows how many. scrollToDate jumps to a month smoothly or instantly. With virtualization off, 240 months are mounted.',
+    props: {
+      mode: 'date',
+      display: 'inline',
+      scrollMode: 'continuous',
+      virtualization: true,
+      overscanMonths: 2,
+      viewDate: 1710460800000,
+      today: 1710460800000,
+    },
+    setup: (h) => {
+      const counter = document.createElement('output');
+      counter.setAttribute('aria-label', 'Rendered months');
+      const count = () => {
+        counter.textContent = `mounted: ${h.el.shadowRoot?.querySelectorAll('.scroll-month').length ?? 0}`;
+      };
+      h.el.addEventListener('war-visible-range-change', count);
+      void h.el.updateComplete.then(count);
+      h.log('');
+      h.button('virtualization on/off', () => {
+        h.el.virtualization = !h.el.virtualization;
+        void h.el.updateComplete.then(count);
+      });
+      for (const b of ['smooth', 'instant'])
+        h.button(b, () => {
+          h.el.scrollBehavior = b;
+        });
+      h.button('Go 2030-06', () => {
+        (h.el as unknown as { scrollToDate(d: string): void }).scrollToDate(
+          '2030-06-15',
+        );
+      });
+      h.el.after(counter);
+    },
+  },
 };

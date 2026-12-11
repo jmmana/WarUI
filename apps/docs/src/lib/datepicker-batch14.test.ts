@@ -192,3 +192,12 @@ test('DATE-A04-F22 / A17-F07 render a virtual month window', async () => {
     expect(root.querySelector('.scroll-title')).not.toBeNull();
   }
 });
+
+test('DATE-A04-F23 virtualization mounts few months, off mounts many', async () => {
+  const { el, root, settle } = await open('DATE-A04-F23');
+  const n = () => root.querySelectorAll('.scroll-month').length;
+  expect(n()).toBeLessThan(20);
+  el.virtualization = false;
+  await settle();
+  expect(n()).toBe(240);
+});
