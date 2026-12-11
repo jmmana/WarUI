@@ -69,6 +69,10 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   agendaExpandable?: 'none' | 'single' | 'multiple';
   /** Agenda: dim past events, mark today and the now divider. */
   agendaMarkToday?: boolean;
+  /** Agenda: keep each group header pinned while its events scroll. */
+  agendaStickyHeaders?: boolean;
+  /** Agenda: force 12-hour (`true`) or 24-hour (`false`) times; `null` follows the locale. */
+  agendaHour12?: boolean | null;
   /** Month (1-12) the fiscal year starts in; drives quarter titles. */
   fiscalYearStartMonth?: number;
   /** Agenda view: how events are grouped. */
@@ -234,6 +238,8 @@ const defaults: ResolvedWarCalendarOptions = {
   agendaGroupContent: null,
   agendaExpandable: 'none',
   agendaMarkToday: false,
+  agendaStickyHeaders: true,
+  agendaHour12: null,
   fiscalYearStartMonth: 1,
   agendaGroupBy: 'day',
   agendaDays: 30,
@@ -386,6 +392,8 @@ const CHECKS: Readonly<Record<string, Check>> = {
   agendaGroupContent: fnOrNull,
   agendaExpandable: oneOf('none', 'single', 'multiple'),
   agendaMarkToday: bool,
+  agendaStickyHeaders: bool,
+  agendaHour12: (v) => (v === null || typeof v === 'boolean' ? ok(v) : 'must be a boolean or null'),
   fiscalYearStartMonth: (v) =>
     typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12 ? ok(v) : 'must be a whole month from 1 to 12',
   agendaGroupBy: oneOf('day', 'week', 'month'),

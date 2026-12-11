@@ -1498,6 +1498,8 @@ export class WarCalendar {
         o.agendaGroupContent,
         o.agendaExpandable,
         o.agendaMarkToday,
+        o.agendaStickyHeaders,
+        o.agendaHour12,
         this.agendaVersion,
         ...extraInputs(o),
         o.compact === 'auto' ? this.activeBreakpoint : null,
@@ -2077,6 +2079,8 @@ export class WarCalendar {
         expanded: this.agendaExpanded,
         selected: this.agendaSelected,
         markToday: o.agendaMarkToday,
+        stickyHeaders: o.agendaStickyHeaders,
+        hour12: o.agendaHour12,
       });
     }
     return buildView(doc, {
@@ -2208,6 +2212,33 @@ export class WarCalendar {
     return true;
   }
 
+  /** Arrow keys flow across the mini months as one continuous grid. */
+  private miniKey(event: KeyboardEvent): boolean {
+    const cell = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__mini-day[data-date]');
+    const iso = cell?.dataset.date;
+    if (!cell || !iso) return false;
+    const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+    const step: Record<string, [number, number, number]> = {
+      ArrowLeft: [0, 0, -1],
+      ArrowRight: [0, 0, 1],
+      ArrowUp: [0, 0, -7],
+      ArrowDown: [0, 0, 7],
+      PageUp: [0, -1, 0],
+      PageDown: [0, 1, 0],
+    };
+    const delta = step[event.key];
+    if (!delta) return false;
+    event.preventDefault();
+    const next = new Date(y + delta[0], m - 1 + delta[1], d + delta[2]);
+    const key = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+    const target = this.el.querySelector<HTMLElement>(`.war-calendar__mini-day[data-date="${key}"]`);
+    if (!target) return true;
+    this.el.querySelectorAll<HTMLElement>('.war-calendar__mini-day').forEach((c) => (c.tabIndex = -1));
+    target.tabIndex = 0;
+    target.focus();
+    return true;
+  }
+
   /** Roving focus across agenda rows. */
   private agendaKey(event: KeyboardEvent): boolean {
     const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__agenda-event');
@@ -2280,7 +2311,7 @@ export class WarCalendar {
 
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
-    if (this.agendaKey(event)) return;
+    if (this.agendaKey(event) || this.miniKey(event)) return;
     if ((event.key === 'Enter' || event.key === ' ') && this.pickPeriodDay(event)) {
       event.preventDefault();
       return;

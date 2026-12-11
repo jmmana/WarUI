@@ -32,6 +32,8 @@ export interface PeriodViewContext {
   expanded?: ReadonlySet<string>;
   selected?: ReadonlySet<string>;
   markToday?: boolean;
+  stickyHeaders?: boolean;
+  hour12?: boolean | null;
 }
 
 /** ISO 8601 week number of a date. */
@@ -194,7 +196,7 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
   wrap.className = 'war-calendar__period war-calendar__period--agenda';
   wrap.setAttribute('role', 'list');
   const heading = new Intl.DateTimeFormat(ctx.locale, ctx.agendaGroupBy === 'month' ? { month: 'long', year: 'numeric' } : { dateStyle: 'full' });
-  const time = new Intl.DateTimeFormat(ctx.locale, { timeStyle: 'short' });
+  const time = new Intl.DateTimeFormat(ctx.locale, { timeStyle: 'short', ...(ctx.hour12 === null || ctx.hour12 === undefined ? {} : { hour12: ctx.hour12 }) });
   if (groups.length === 0) {
     const empty = doc.createElement('p');
     empty.className = 'war-calendar__agenda-empty';
@@ -209,6 +211,13 @@ function buildAgenda(doc: Document, ctx: PeriodViewContext): HTMLElement {
     section.dataset.date = calendarIsoDay(g.start);
     const h = doc.createElement('h3');
     h.className = 'war-calendar__agenda-heading';
+    if (ctx.stickyHeaders) {
+      h.dataset.sticky = '';
+      h.style.setProperty('position', 'sticky');
+      h.style.setProperty('inset-block-start', '0');
+      h.style.setProperty('background', 'var(--war-cal-body-bg, Canvas)');
+      h.style.setProperty('z-index', '1');
+    }
     if (ctx.groupContent) setContent(h, ctx.groupContent({ start: g.start, count: g.events.length }));
     else {
       h.textContent = heading.format(g.start);

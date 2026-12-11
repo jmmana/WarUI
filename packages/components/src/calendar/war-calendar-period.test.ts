@@ -181,3 +181,53 @@ describe('agenda templates and expansion (CALE-A05-F05, F07, F11, F12, F14, F15,
     expect(host.querySelector('.war-calendar__agenda-empty')?.textContent).toBe('Nothing here');
   });
 });
+
+describe('agenda headers, locale, recurrence (CALE-A05-F06, F16, F18) and mini keyboard (CALE-A04-F26)', () => {
+  it('pins group headers by default and can release them', () => {
+    const c = mount({ periodView: 'agenda' });
+    const head = () => host.querySelector<HTMLElement>('.war-calendar__agenda-heading');
+    expect(head()?.style.getPropertyValue('position')).toBe('sticky');
+    c.setOptions({ agendaStickyHeaders: false });
+    c.flush();
+    expect(head()?.style.getPropertyValue('position')).toBe('');
+  });
+  it('formats times with the locale and the 12/24h preference', () => {
+    const c = mount({ periodView: 'agenda', locale: 'en-US', agendaHour12: false });
+    expect(host.querySelector('.war-calendar__agenda-row')?.textContent).toMatch(/^09:00/);
+    c.setOptions({ agendaHour12: true });
+    c.flush();
+    expect(host.querySelector('.war-calendar__agenda-row')?.textContent).toMatch(/^9:00\s?AM/);
+  });
+  it('lists each occurrence of a recurring event', () => {
+    mount({
+      periodView: 'agenda',
+      events: [{ id: 'r', title: 'Weekly', start: '2026-03-12T09:00', end: '2026-03-12T10:00', recurrence: { freq: 'weekly', count: 3 } }],
+    });
+    expect(host.querySelectorAll('.war-calendar__agenda-event')).toHaveLength(3);
+  });
+  it('moves focus across month boundaries with the arrow keys', () => {
+    mount({ periodView: 'year' });
+    const last = host.querySelector<HTMLElement>('td[data-date="2026-01-31"]') as HTMLElement;
+    last.focus();
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement?.getAttribute('data-date')).toBe('2026-02-01');
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));
+    expect(document.activeElement?.getAttribute('data-date')).toBe('2026-03-01');
+  });
+});
+
+describe('localised period views (CALE-A04-F27)', () => {
+  it('uses locale month names and first weekday', () => {
+    mount({ periodView: 'quarter', locale: 'de', firstDay: 1 });
+    expect(host.querySelector('.war-calendar__mini-title')?.textContent).toBe('Januar');
+    const first = host.querySelector('.war-calendar__mini th[scope="col"]');
+    expect(first?.textContent).toBe('M');
+  });
+});
+
+describe('custom N-day view (CALE-A04-F10)', () => {
+  it('shows exactly dayCount columns', () => {
+    mount({ view: 'week', dayCount: 4 });
+    expect(host.querySelectorAll('[data-colhead]')).toHaveLength(4);
+  });
+});
