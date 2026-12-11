@@ -1,10 +1,15 @@
 export {
+  createPackerWorker,
   pack,
+  packerWorkerSource,
   resolveTracks,
   seeded,
   type WarMasonryPackItem,
+  type WarMasonryPackJob,
   type WarMasonryPackOptions,
+  type WarMasonryPackReply,
   type WarMasonryPlacement,
+  type WarMasonryWorkerLike,
 } from './masonry-model.js';
 export {
   WarMasonry,
