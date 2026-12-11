@@ -3,8 +3,10 @@ import type {
   WarSelectAccessor,
   WarSelectActionItem,
   WarSelectActionName,
+  WarSelectAsyncValidator,
   WarSelectBoost,
   WarSelectChangeDetail,
+  WarSelectClassNames,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
@@ -21,11 +23,14 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPartStyles,
   WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectReactivityAdapter,
   WarSelectRecentStorage,
+  WarSelectRequestCache,
   WarSelectRule,
+  WarSelectSchema,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
@@ -77,6 +82,7 @@ type NativeElement = HTMLElement & {
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
+  editLastOnBackspace?: boolean;
   keepTagsOnBackspace?: boolean;
   confirmBackspace?: boolean;
   tagNavigation?: 'tab' | 'arrows';
@@ -135,7 +141,10 @@ type NativeElement = HTMLElement & {
   pendingDismiss?: 'discard' | 'apply' | 'keep';
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
+  keyBindings?: Partial<Record<string, string>>;
+  platform?: 'auto' | 'mac' | 'windows' | 'linux';
   actionItems?: readonly WarSelectActionItem[];
+  scanned?: number;
   source?: WarSelectSource | undefined;
   mapOrder?: WarSelectMapOrder | undefined;
   mapValueMode?: 'key' | 'entry' | undefined;
@@ -252,6 +261,31 @@ type NativeElement = HTMLElement & {
   loader?: WarSelectLoader | undefined;
   loading?: boolean;
   cacheResults?: boolean;
+  paged?: boolean;
+  restoreScroll?: boolean;
+  instrument?: boolean;
+  unstyled?: boolean;
+  partStyles?: WarSelectPartStyles | undefined;
+  classNames?: WarSelectClassNames | undefined;
+  restoreState?: boolean;
+  asyncPolicy?: 'block' | 'allow';
+  asyncDebounce?: number;
+  asyncValidators?: readonly WarSelectAsyncValidator[];
+  lazyTemplates?: boolean;
+  preserveScrollOnUpdate?: boolean;
+  memoizeOptions?: boolean;
+  measureItems?: boolean;
+  estimatedItemHeight?: number;
+  stickyGroupHeaders?: boolean;
+  filterIsMonotonic?: boolean;
+  incrementalFilter?: boolean;
+  normalizeSearch?: ((text: string) => string) | undefined;
+  indexSearch?: boolean;
+  loadMoreThreshold?: number;
+  requestCache?: WarSelectRequestCache | undefined;
+  staleAfter?: number;
+  preload?: 'none' | 'hover' | 'focus' | 'intent';
+  preloadDelay?: number;
   loadRetries?: number;
   retryDelay?: number;
   loadTimeout?: number;
@@ -265,6 +299,9 @@ type NativeElement = HTMLElement & {
   typeaheadTimeout?: number;
   filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
+  schema?: WarSelectSchema | undefined;
+  dependsOn?: readonly string[];
+  createValidator?: ((text: string) => string | null | undefined) | undefined;
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
@@ -295,6 +332,8 @@ type NativeElement = HTMLElement & {
   creatable?: boolean;
   freeText?: boolean;
   createOnBlur?: boolean;
+  createdBadge?: string;
+  createdGroup?: string;
   tokenSeparators?: string;
   canCreate?: ((text: string) => boolean) | undefined;
   createOption?: ((text: string) => unknown) | undefined;
@@ -324,9 +363,18 @@ type NativeElement = HTMLElement & {
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
+  selectOn?: 'click' | 'pointerup';
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  outsideIgnore?: readonly (string | Element)[];
+  returnFocus?:
+    | boolean
+    | HTMLElement
+    | ((reason: string) => HTMLElement | null | undefined);
+  loadOnOpen?: 'always' | 'once';
+  scrollBehavior?: 'reposition' | 'close' | 'block';
+  hideWhenClipped?: boolean;
   pendingTimeout?: number;
 };
 
@@ -400,6 +448,7 @@ export const WarSelect = defineComponent({
       type: null as unknown as PropType<'toggle' | 'toggle-close' | 'close'>,
     },
     closeOnSelect: { type: Boolean, default: undefined },
+    editLastOnBackspace: { type: Boolean, default: undefined },
     keepTagsOnBackspace: { type: Boolean, default: undefined },
     confirmBackspace: { type: Boolean, default: undefined },
     tagNavigation: { type: null as unknown as PropType<'tab' | 'arrows'> },
@@ -525,9 +574,16 @@ export const WarSelect = defineComponent({
       >,
     },
     disableShortcuts: { type: Boolean, default: undefined },
+    keyBindings: {
+      type: null as unknown as PropType<Partial<Record<string, string>>>,
+    },
+    platform: {
+      type: null as unknown as PropType<'auto' | 'mac' | 'windows' | 'linux'>,
+    },
     actionItems: {
       type: null as unknown as PropType<readonly WarSelectActionItem[]>,
     },
+    scanned: Number,
     source: { type: null as unknown as PropType<WarSelectSource | undefined> },
     mapOrder: {
       type: null as unknown as PropType<WarSelectMapOrder | undefined>,
@@ -776,6 +832,43 @@ export const WarSelect = defineComponent({
     loader: { type: null as unknown as PropType<WarSelectLoader | undefined> },
     loading: { type: Boolean, default: undefined },
     cacheResults: { type: Boolean, default: undefined },
+    paged: { type: Boolean, default: undefined },
+    restoreScroll: { type: Boolean, default: undefined },
+    instrument: { type: Boolean, default: undefined },
+    unstyled: { type: Boolean, default: undefined },
+    partStyles: {
+      type: null as unknown as PropType<WarSelectPartStyles | undefined>,
+    },
+    classNames: {
+      type: null as unknown as PropType<WarSelectClassNames | undefined>,
+    },
+    restoreState: { type: Boolean, default: undefined },
+    asyncPolicy: { type: null as unknown as PropType<'block' | 'allow'> },
+    asyncDebounce: Number,
+    asyncValidators: {
+      type: null as unknown as PropType<readonly WarSelectAsyncValidator[]>,
+    },
+    lazyTemplates: { type: Boolean, default: undefined },
+    preserveScrollOnUpdate: { type: Boolean, default: undefined },
+    memoizeOptions: { type: Boolean, default: undefined },
+    measureItems: { type: Boolean, default: undefined },
+    estimatedItemHeight: Number,
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    filterIsMonotonic: { type: Boolean, default: undefined },
+    incrementalFilter: { type: Boolean, default: undefined },
+    normalizeSearch: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
+    },
+    indexSearch: { type: Boolean, default: undefined },
+    loadMoreThreshold: Number,
+    requestCache: {
+      type: null as unknown as PropType<WarSelectRequestCache | undefined>,
+    },
+    staleAfter: Number,
+    preload: {
+      type: null as unknown as PropType<'none' | 'hover' | 'focus' | 'intent'>,
+    },
+    preloadDelay: Number,
     loadRetries: Number,
     retryDelay: Number,
     loadTimeout: Number,
@@ -798,6 +891,13 @@ export const WarSelect = defineComponent({
     filterDuringComposition: { type: Boolean, default: undefined },
     validators: {
       type: null as unknown as PropType<readonly WarSelectValidator[]>,
+    },
+    schema: { type: null as unknown as PropType<WarSelectSchema | undefined> },
+    dependsOn: { type: null as unknown as PropType<readonly string[]> },
+    createValidator: {
+      type: null as unknown as PropType<
+        ((text: string) => string | null | undefined) | undefined
+      >,
     },
     validateOn: {
       type: null as unknown as PropType<
@@ -853,6 +953,8 @@ export const WarSelect = defineComponent({
     creatable: { type: Boolean, default: undefined },
     freeText: { type: Boolean, default: undefined },
     createOnBlur: { type: Boolean, default: undefined },
+    createdBadge: String,
+    createdGroup: String,
     tokenSeparators: String,
     canCreate: {
       type: null as unknown as PropType<
@@ -917,6 +1019,7 @@ export const WarSelect = defineComponent({
     collation: {
       type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
     },
+    selectOn: { type: null as unknown as PropType<'click' | 'pointerup'> },
     density: {
       type: null as unknown as PropType<'default' | 'compact' | 'comfortable'>,
     },
@@ -924,6 +1027,21 @@ export const WarSelect = defineComponent({
       type: null as unknown as PropType<'dropdown' | 'sheet' | 'fullscreen'>,
     },
     mobileBreakpoint: Number,
+    outsideIgnore: {
+      type: null as unknown as PropType<readonly (string | Element)[]>,
+    },
+    returnFocus: {
+      type: null as unknown as PropType<
+        | boolean
+        | HTMLElement
+        | ((reason: string) => HTMLElement | null | undefined)
+      >,
+    },
+    loadOnOpen: { type: null as unknown as PropType<'always' | 'once'> },
+    scrollBehavior: {
+      type: null as unknown as PropType<'reposition' | 'close' | 'block'>,
+    },
+    hideWhenClipped: { type: Boolean, default: undefined },
     pendingTimeout: Number,
   },
   emits: {
@@ -935,6 +1053,16 @@ export const WarSelect = defineComponent({
     'selection-orphaned': (
       event: CustomEvent<{ values: unknown[]; policy: string }>,
     ) => event instanceof CustomEvent,
+    'item-measured': (
+      event: CustomEvent<{ value: unknown; index: number; height: number }>,
+    ) => event instanceof CustomEvent,
+    'viewport-resize': (
+      event: CustomEvent<{ height: number; width: number }>,
+    ) => event instanceof CustomEvent,
+    'index-built': (event: CustomEvent<{ count: number; duration: number }>) =>
+      event instanceof CustomEvent,
+    'option-render': (event: CustomEvent<{ key: unknown; count: number }>) =>
+      event instanceof CustomEvent,
     'options-change': (
       event: CustomEvent<{
         added: unknown;
@@ -993,8 +1121,33 @@ export const WarSelect = defineComponent({
       event instanceof CustomEvent,
     filter: (event: CustomEvent<{ query: string; count: number }>) =>
       event instanceof CustomEvent,
+    'placement-change': (event: CustomEvent<{ placement: 'top' | 'bottom' }>) =>
+      event instanceof CustomEvent,
+    'key-action': (
+      event: CustomEvent<{
+        action: string;
+        key: string;
+        ctrlKey: boolean;
+        shiftKey: boolean;
+        altKey: boolean;
+        metaKey: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    perf: (
+      event: CustomEvent<{ phase: string; duration: number; count: number }>,
+    ) => event instanceof CustomEvent,
     'load-start': (event: CustomEvent<{ query: string }>) =>
       event instanceof CustomEvent,
+    request: (
+      event: CustomEvent<{
+        stage: string;
+        query: string;
+        duration: number;
+        attempt: number;
+        count?: number;
+        error?: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
     'load-more': (event: CustomEvent<{ page: number; count: number }>) =>
       event instanceof CustomEvent,
     'group-toggle': (
@@ -1124,6 +1277,8 @@ export const WarSelect = defineComponent({
           node.enterBehavior = props.enterBehavior;
         if (props.closeOnSelect !== undefined)
           node.closeOnSelect = props.closeOnSelect;
+        if (props.editLastOnBackspace !== undefined)
+          node.editLastOnBackspace = props.editLastOnBackspace;
         if (props.keepTagsOnBackspace !== undefined)
           node.keepTagsOnBackspace = props.keepTagsOnBackspace;
         if (props.confirmBackspace !== undefined)
@@ -1229,8 +1384,12 @@ export const WarSelect = defineComponent({
           node.actionShortcuts = props.actionShortcuts;
         if (props.disableShortcuts !== undefined)
           node.disableShortcuts = props.disableShortcuts;
+        if (props.keyBindings !== undefined)
+          node.keyBindings = props.keyBindings;
+        if (props.platform !== undefined) node.platform = props.platform;
         if (props.actionItems !== undefined)
           node.actionItems = props.actionItems;
+        if (props.scanned !== undefined) node.scanned = props.scanned;
         if (props.source !== undefined) node.source = props.source;
         if (props.mapOrder !== undefined) node.mapOrder = props.mapOrder;
         if (props.mapValueMode !== undefined)
@@ -1407,6 +1566,49 @@ export const WarSelect = defineComponent({
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.cacheResults !== undefined)
           node.cacheResults = props.cacheResults;
+        if (props.paged !== undefined) node.paged = props.paged;
+        if (props.restoreScroll !== undefined)
+          node.restoreScroll = props.restoreScroll;
+        if (props.instrument !== undefined) node.instrument = props.instrument;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.partStyles !== undefined) node.partStyles = props.partStyles;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
+        if (props.restoreState !== undefined)
+          node.restoreState = props.restoreState;
+        if (props.asyncPolicy !== undefined)
+          node.asyncPolicy = props.asyncPolicy;
+        if (props.asyncDebounce !== undefined)
+          node.asyncDebounce = props.asyncDebounce;
+        if (props.asyncValidators !== undefined)
+          node.asyncValidators = props.asyncValidators;
+        if (props.lazyTemplates !== undefined)
+          node.lazyTemplates = props.lazyTemplates;
+        if (props.preserveScrollOnUpdate !== undefined)
+          node.preserveScrollOnUpdate = props.preserveScrollOnUpdate;
+        if (props.memoizeOptions !== undefined)
+          node.memoizeOptions = props.memoizeOptions;
+        if (props.measureItems !== undefined)
+          node.measureItems = props.measureItems;
+        if (props.estimatedItemHeight !== undefined)
+          node.estimatedItemHeight = props.estimatedItemHeight;
+        if (props.stickyGroupHeaders !== undefined)
+          node.stickyGroupHeaders = props.stickyGroupHeaders;
+        if (props.filterIsMonotonic !== undefined)
+          node.filterIsMonotonic = props.filterIsMonotonic;
+        if (props.incrementalFilter !== undefined)
+          node.incrementalFilter = props.incrementalFilter;
+        if (props.normalizeSearch !== undefined)
+          node.normalizeSearch = props.normalizeSearch;
+        if (props.indexSearch !== undefined)
+          node.indexSearch = props.indexSearch;
+        if (props.loadMoreThreshold !== undefined)
+          node.loadMoreThreshold = props.loadMoreThreshold;
+        if (props.requestCache !== undefined)
+          node.requestCache = props.requestCache;
+        if (props.staleAfter !== undefined) node.staleAfter = props.staleAfter;
+        if (props.preload !== undefined) node.preload = props.preload;
+        if (props.preloadDelay !== undefined)
+          node.preloadDelay = props.preloadDelay;
         if (props.loadRetries !== undefined)
           node.loadRetries = props.loadRetries;
         if (props.retryDelay !== undefined) node.retryDelay = props.retryDelay;
@@ -1426,6 +1628,10 @@ export const WarSelect = defineComponent({
         if (props.filterDuringComposition !== undefined)
           node.filterDuringComposition = props.filterDuringComposition;
         if (props.validators !== undefined) node.validators = props.validators;
+        if (props.schema !== undefined) node.schema = props.schema;
+        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
+        if (props.createValidator !== undefined)
+          node.createValidator = props.createValidator;
         if (props.validateOn !== undefined) node.validateOn = props.validateOn;
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.variant !== undefined) node.variant = props.variant;
@@ -1466,6 +1672,10 @@ export const WarSelect = defineComponent({
         if (props.freeText !== undefined) node.freeText = props.freeText;
         if (props.createOnBlur !== undefined)
           node.createOnBlur = props.createOnBlur;
+        if (props.createdBadge !== undefined)
+          node.createdBadge = props.createdBadge;
+        if (props.createdGroup !== undefined)
+          node.createdGroup = props.createdGroup;
         if (props.tokenSeparators !== undefined)
           node.tokenSeparators = props.tokenSeparators;
         if (props.canCreate !== undefined) node.canCreate = props.canCreate;
@@ -1497,10 +1707,20 @@ export const WarSelect = defineComponent({
           node.renderEmpty = props.renderEmpty;
         if (props.sort !== undefined) node.sort = props.sort;
         if (props.collation !== undefined) node.collation = props.collation;
+        if (props.selectOn !== undefined) node.selectOn = props.selectOn;
         if (props.density !== undefined) node.density = props.density;
         if (props.mobileMode !== undefined) node.mobileMode = props.mobileMode;
         if (props.mobileBreakpoint !== undefined)
           node.mobileBreakpoint = props.mobileBreakpoint;
+        if (props.outsideIgnore !== undefined)
+          node.outsideIgnore = props.outsideIgnore;
+        if (props.returnFocus !== undefined)
+          node.returnFocus = props.returnFocus;
+        if (props.loadOnOpen !== undefined) node.loadOnOpen = props.loadOnOpen;
+        if (props.scrollBehavior !== undefined)
+          node.scrollBehavior = props.scrollBehavior;
+        if (props.hideWhenClipped !== undefined)
+          node.hideWhenClipped = props.hideWhenClipped;
         if (props.pendingTimeout !== undefined)
           node.pendingTimeout = props.pendingTimeout;
       },
@@ -1527,6 +1747,30 @@ export const WarSelect = defineComponent({
             event: CustomEvent<{ values: unknown[]; policy: string }>,
           ) => {
             emit('selection-orphaned', event);
+          },
+          'on:war-item-measured': (
+            event: CustomEvent<{
+              value: unknown;
+              index: number;
+              height: number;
+            }>,
+          ) => {
+            emit('item-measured', event);
+          },
+          'on:war-viewport-resize': (
+            event: CustomEvent<{ height: number; width: number }>,
+          ) => {
+            emit('viewport-resize', event);
+          },
+          'on:war-index-built': (
+            event: CustomEvent<{ count: number; duration: number }>,
+          ) => {
+            emit('index-built', event);
+          },
+          'on:war-option-render': (
+            event: CustomEvent<{ key: unknown; count: number }>,
+          ) => {
+            emit('option-render', event);
           },
           'on:war-options-change': (
             event: CustomEvent<{
@@ -1640,8 +1884,46 @@ export const WarSelect = defineComponent({
           ) => {
             emit('filter', event);
           },
+          'on:war-placement-change': (
+            event: CustomEvent<{ placement: 'top' | 'bottom' }>,
+          ) => {
+            emit('placement-change', event);
+          },
+          'on:war-key-action': (
+            event: CustomEvent<{
+              action: string;
+              key: string;
+              ctrlKey: boolean;
+              shiftKey: boolean;
+              altKey: boolean;
+              metaKey: boolean;
+            }>,
+          ) => {
+            emit('key-action', event);
+          },
+          'on:war-perf': (
+            event: CustomEvent<{
+              phase: string;
+              duration: number;
+              count: number;
+            }>,
+          ) => {
+            emit('perf', event);
+          },
           'on:war-load-start': (event: CustomEvent<{ query: string }>) => {
             emit('load-start', event);
+          },
+          'on:war-request': (
+            event: CustomEvent<{
+              stage: string;
+              query: string;
+              duration: number;
+              attempt: number;
+              count?: number;
+              error?: unknown;
+            }>,
+          ) => {
+            emit('request', event);
           },
           'on:war-load-more': (
             event: CustomEvent<{ page: number; count: number }>,
