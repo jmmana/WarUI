@@ -50,7 +50,7 @@ export function dashboardForcedBreakpointWidth(
   mode: 'constrain' | 'scale' = 'constrain',
 ): { width: number; scale: number } {
   if (!forced || mins[forced] === undefined) return { width: containerWidth, scale: 1 };
-  const w = Math.max(mins[forced]!, 1);
+  const w = Math.max(mins[forced], 1);
   return mode === 'constrain'
     ? { width: Math.min(w, containerWidth), scale: 1 }
     : { width: w, scale: Math.min(1, containerWidth / w) };
