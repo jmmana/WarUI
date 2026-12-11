@@ -149,3 +149,4 @@ export type {
   WarSelectStateKey,
 } from './select-storage.js';
 export * from './select-policy.js';
+export * from './select-platform.js';
