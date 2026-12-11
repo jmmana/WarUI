@@ -770,3 +770,70 @@ export function announceAdjustment(
   }
   return text;
 }
+
+export interface StartOfDay {
+  /** First instant that belongs to the calendar day, or null when the day never happened. */
+  instant: number | null;
+  /** Wall time of that instant (00:00, or later when midnight is skipped). */
+  wall: number | null;
+  /** The whole day was skipped by a calendar change (Pacific/Apia, 2011-12-30). */
+  skipped: boolean;
+  /** Midnight itself does not exist, so the day starts later. */
+  midnightShifted: boolean;
+}
+
+/** First valid instant of the calendar day holding `wall` in `zone`. */
+export function startOfDay(wall: number, zone: string): StartOfDay {
+  const z = resolveZone(zone);
+  const day = Math.floor(wall / DAY) * DAY;
+  const instant = wallToInstant(day, z);
+  const landed = instantToWall(instant, z);
+  if (Math.floor(landed / DAY) * DAY !== day)
+    return { instant: null, wall: null, skipped: true, midnightShifted: false };
+  return {
+    instant,
+    wall: landed,
+    skipped: false,
+    midnightShifted: landed !== day,
+  };
+}
+
+/** True for a calendar day that did not occur in `zone`. */
+export function isDaySkipped(wall: number, zone: string): boolean {
+  return startOfDay(wall, zone).skipped;
+}
+
+export interface RangeLength {
+  /** Calendar days between the two dates (nights for a booking). */
+  days: number;
+  /** Exact elapsed hours between the two start-of-day instants. */
+  hours: number;
+}
+
+/** Counts calendar days, not 24-hour blocks, plus the true elapsed hours. */
+export function getRangeLength(
+  startWall: number,
+  endWall: number,
+  zone: string,
+): RangeLength {
+  const a = Math.floor(startWall / DAY) * DAY;
+  const b = Math.floor(endWall / DAY) * DAY;
+  const from = startOfDay(a, zone).instant;
+  const to = startOfDay(b, zone).instant;
+  const hours =
+    from === null || to === null ? (b - a) / HOUR : (to - from) / HOUR;
+  return { days: Math.round((b - a) / DAY), hours };
+}
+
+/** Text a server and a client both produce for the same instant, zone and locale. */
+export function deterministicRender(
+  instant: number,
+  zone: string,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: resolveZone(zone),
+    dateStyle: 'full',
+    timeStyle: 'long',
+  }).format(instant);
+}

@@ -260,3 +260,44 @@ describe('typed input, lists, provider, log', () => {
     ).toBe('Nein 02:30');
   });
 });
+
+import {
+  deterministicRender,
+  getRangeLength,
+  isDaySkipped,
+  startOfDay,
+} from './zones.js';
+
+describe('start of day, DST ranges and deterministic render', () => {
+  const wall = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d);
+  test('a skipped day has no start instant', () => {
+    expect(isDaySkipped(wall(2011, 12, 30), 'Pacific/Apia')).toBe(true);
+    expect(isDaySkipped(wall(2011, 12, 29), 'Pacific/Apia')).toBe(false);
+    expect(startOfDay(wall(2011, 12, 30), 'Pacific/Apia').instant).toBeNull();
+  });
+  test('midnight inside a DST gap starts the day at 01:00', () => {
+    const s = startOfDay(wall(2024, 9, 8), 'America/Santiago');
+    expect(s.midnightShifted).toBe(true);
+    expect(s.wall).toBe(Date.UTC(2024, 8, 8, 1));
+    expect(startOfDay(wall(2024, 3, 15), 'UTC').midnightShifted).toBe(false);
+  });
+  test('range across DST counts days and reports elapsed hours', () => {
+    const r = getRangeLength(
+      wall(2025, 3, 8),
+      wall(2025, 3, 10),
+      'America/New_York',
+    );
+    expect(r).toEqual({ days: 2, hours: 47 });
+    expect(
+      getRangeLength(wall(2025, 11, 1), wall(2025, 11, 3), 'America/New_York')
+        .hours,
+    ).toBe(49);
+  });
+  test('rendering depends only on instant, zone and locale', () => {
+    const t = Date.UTC(2024, 2, 15, 23, 30);
+    const a = deterministicRender(t, 'Pacific/Auckland', 'en-US');
+    expect(a).toContain('March 16, 2024');
+    expect(deterministicRender(t, 'Pacific/Auckland', 'en-US')).toBe(a);
+    expect(deterministicRender(t, 'UTC', 'en-US')).toContain('March 15, 2024');
+  });
+});

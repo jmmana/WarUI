@@ -26,7 +26,9 @@ describe('calendar engine', () => {
     expect(parseCalendarDate('1404/07/31', 'persian')).toEqual({
       reason: 'impossible-date',
     });
-    expect(parseCalendarDate('x', 'persian')).toEqual({ reason: 'unparseable' });
+    expect(parseCalendarDate('x', 'persian')).toEqual({
+      reason: 'unparseable',
+    });
   });
 
   test('islamic months have 29 or 30 days', () => {
@@ -45,9 +47,7 @@ describe('calendar engine', () => {
   });
 
   test('japanese era year labels', () => {
-    expect(calendarYearLabel(utc(2025, 3, 15), 'japanese', 'en')).toMatch(
-      /7/,
-    );
+    expect(calendarYearLabel(utc(2025, 3, 15), 'japanese', 'en')).toMatch(/7/);
     expect(calendarTitle(utc(2025, 3, 15), 'buddhist', 'en')).toContain('2568');
   });
 
@@ -57,5 +57,52 @@ describe('calendar engine', () => {
     const inside = grid.flat().filter((c) => !c.outside);
     expect(inside.length).toBe(31);
     expect(inside[0]!.day).toBe(1);
+  });
+});
+
+import {
+  calendarYearMonths,
+  calendarYearStart,
+  shiftCalendarYear,
+} from './calendar-engine.js';
+
+describe('calendar year helpers', () => {
+  const wall = Date.UTC(2025, 2, 21);
+  test('lists 12 Persian months starting at Farvardin', () => {
+    const months = calendarYearMonths(wall, 'persian', 'en');
+    expect(months).toHaveLength(12);
+    expect(months[0]!.label).toBe('Farvardin');
+    expect(new Date(months[0]!.wall).getUTCDate()).toBe(21);
+  });
+  test('lists 12 or 13 Hebrew months', () => {
+    const n = calendarYearMonths(Date.UTC(2024, 3, 1), 'hebrew', 'en').length;
+    expect([12, 13]).toContain(n);
+    expect(
+      calendarYearMonths(Date.UTC(2024, 3, 1), 'hebrew', 'en'),
+    ).toHaveLength(13);
+  });
+  test('shifts by years keeping the month position', () => {
+    const next = shiftCalendarYear(wall, 1, 'persian');
+    expect(next - wall).toBeGreaterThan(364 * 86_400_000);
+    expect(next - wall).toBeLessThan(367 * 86_400_000);
+    expect(shiftCalendarYear(next, -1, 'persian')).toBe(wall);
+    expect(calendarYearStart(wall, 'persian')).toBe(wall);
+  });
+});
+
+describe('named-month parsing', () => {
+  test('parses a Hebrew date typed with the month name', () => {
+    const r = parseCalendarDate('15 Nisan 5784', 'hebrew');
+    expect('wall' in r && new Date(r.wall).toISOString().slice(0, 10)).toBe(
+      '2024-04-23',
+    );
+  });
+  test('rejects a day the month lacks and unknown names', () => {
+    expect(parseCalendarDate('31 Nisan 5784', 'hebrew')).toEqual({
+      reason: 'impossible-date',
+    });
+    expect(parseCalendarDate('5 Nope 5784', 'hebrew')).toEqual({
+      reason: 'unparseable',
+    });
   });
 });

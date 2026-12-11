@@ -113,6 +113,10 @@ import {
   calendarTitle,
   parseCalendarDate,
   shiftCalendarMonth,
+  shiftCalendarYear,
+  calendarFields,
+  calendarYearMonths,
+  calendarYearStart,
 } from './calendar-engine.js';
 import type { WarDateTimePickerEventMap } from './event-map.js';
 
@@ -142,7 +146,7 @@ import type {
   WarDateTimePickerZoneProvider,
   ZoneMessageKey,
 } from './zones.js';
-import { expressInstant } from './zones.js';
+import { expressInstant, isDaySkipped } from './zones.js';
 import {
   durationLabel,
   minutesOf,
@@ -2787,15 +2791,24 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private rules(): DayRuleSet {
+    const base = dayPredicate(
+      this.constraints(),
+      this.todayWall(),
+      this.isDateDisabled,
+    );
+    const zone = this.timeZone;
+    const predicate =
+      this.valueMode === 'zoned' && zone
+        ? (date: Date): boolean | string =>
+            isDaySkipped(date.getTime(), zone)
+              ? 'This day did not exist in the time zone'
+              : (base?.(date) ?? false)
+        : base;
     return {
       weekdays: this.disabledWeekdayList(),
       dates: this.disabledDates,
       ranges: this.disabledRanges,
-      predicate: dayPredicate(
-        this.constraints(),
-        this.todayWall(),
-        this.isDateDisabled,
-      ),
+      predicate,
       unavailable: this.availability.days,
     };
   }
@@ -5985,6 +5998,23 @@ export class WarDateTimePicker extends WarElement {
       this.cursor = shiftCalendarMonth(this.cursor, amount, this.calendar);
       return;
     }
+    if (this.calendar !== 'gregory') {
+      const page = this.yearPage(
+        calendarFields(this.cursor, this.calendar).year,
+      );
+      const span =
+        this.view === 'year'
+          ? page.last - page.first + 1
+          : this.view === 'decade'
+            ? 100
+            : 1;
+      this.cursor = shiftCalendarYear(
+        this.cursor,
+        amount * span,
+        this.calendar,
+      );
+      return;
+    }
     const unit = this.view === 'day' ? 'month' : 'year';
     const years =
       this.view === 'year'
@@ -6401,7 +6431,7 @@ export class WarDateTimePicker extends WarElement {
 
   private periodTitle(): string {
     const f = this.formatOptions;
-    const p = wallParts(this.cursor);
+    const p = this.viewParts();
     switch (this.view) {
       case 'day':
         return this.calendar !== 'gregory'
@@ -6427,10 +6457,32 @@ export class WarDateTimePicker extends WarElement {
     }
   }
 
+  /** Year and month of the cursor in the active calendar. */
+  private viewParts(): { year: number; month: number } {
+    if (this.calendar === 'gregory') return wallParts(this.cursor);
+    const f = calendarFields(this.cursor, this.calendar);
+    return { year: f.year, month: f.month };
+  }
+
   private cells(): { wall: number; label: string; outside?: boolean }[] {
-    const p = wallParts(this.cursor);
-    const make = (year: number, month: number) =>
-      partsToWall({ year, month, day: 1 }) ?? 0;
+    const p = this.viewParts();
+    const cal = this.calendar;
+    const make =
+      cal === 'gregory'
+        ? (year: number, month: number) =>
+            partsToWall({ year, month, day: 1 }) ?? 0
+        : (year: number) =>
+            calendarYearStart(
+              shiftCalendarYear(this.cursor, year - p.year, cal),
+              cal,
+            );
+    if (cal !== 'gregory' && this.view === 'month')
+      return calendarYearMonths(
+        this.cursor,
+        cal,
+        this.formatLocale ?? 'en',
+        this.monthFormat,
+      );
     switch (this.view) {
       case 'month':
         return monthNames(this.formatLocale, this.monthFormat).map(
