@@ -87,6 +87,22 @@ type NativeElement = HTMLElement & {
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  outsideIgnore?: readonly (string | Element)[] | undefined;
+  outsidePassThrough?: boolean;
+  lockScroll?: boolean;
+  dragSelect?: boolean;
+  touchSlop?: number;
+  longPressSelect?: boolean;
+  longPressMs?: number;
+  beforePointerSelect?:
+    ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
+  pinnedValues?: readonly unknown[];
+  canReorder?:
+    | ((from: number, to: number, values: readonly unknown[]) => boolean)
+    | undefined;
+  tagMenu?: boolean;
+  touchTargets?: boolean;
+  chevron?: boolean;
   groupKeyboard?: boolean;
   filterable?: boolean;
   pageSize?: number;
@@ -299,6 +315,24 @@ export class WarMultiSelect implements ControlValueAccessor {
   >();
   readonly commitOnBlur = input<boolean>();
   readonly backspaceEdit = input<boolean>();
+  readonly outsideIgnore = input<readonly (string | Element)[] | undefined>();
+  readonly outsidePassThrough = input<boolean>();
+  readonly lockScroll = input<boolean>();
+  readonly dragSelect = input<boolean>();
+  readonly touchSlop = input<number>();
+  readonly longPressSelect = input<boolean>();
+  readonly longPressMs = input<number>();
+  readonly beforePointerSelect = input<
+    ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
+  >();
+  readonly pinnedValues = input<readonly unknown[]>();
+  readonly canReorder = input<
+    | ((from: number, to: number, values: readonly unknown[]) => boolean)
+    | undefined
+  >();
+  readonly tagMenu = input<boolean>();
+  readonly touchTargets = input<boolean>();
+  readonly chevron = input<boolean>();
   readonly groupKeyboard = input<boolean>();
   readonly filterable = input<boolean>();
   readonly pageSize = input<number>();
@@ -604,6 +638,35 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (commitOnBlur !== undefined) control.commitOnBlur = commitOnBlur;
       const backspaceEdit = this.backspaceEdit();
       if (backspaceEdit !== undefined) control.backspaceEdit = backspaceEdit;
+      const outsideIgnore = this.outsideIgnore();
+      if (outsideIgnore !== undefined) control.outsideIgnore = outsideIgnore;
+      const outsidePassThrough = this.outsidePassThrough();
+      if (outsidePassThrough !== undefined)
+        control.outsidePassThrough = outsidePassThrough;
+      const lockScroll = this.lockScroll();
+      if (lockScroll !== undefined) control.lockScroll = lockScroll;
+      const dragSelect = this.dragSelect();
+      if (dragSelect !== undefined) control.dragSelect = dragSelect;
+      const touchSlop = this.touchSlop();
+      if (touchSlop !== undefined) control.touchSlop = touchSlop;
+      const longPressSelect = this.longPressSelect();
+      if (longPressSelect !== undefined)
+        control.longPressSelect = longPressSelect;
+      const longPressMs = this.longPressMs();
+      if (longPressMs !== undefined) control.longPressMs = longPressMs;
+      const beforePointerSelect = this.beforePointerSelect();
+      if (beforePointerSelect !== undefined)
+        control.beforePointerSelect = beforePointerSelect;
+      const pinnedValues = this.pinnedValues();
+      if (pinnedValues !== undefined) control.pinnedValues = pinnedValues;
+      const canReorder = this.canReorder();
+      if (canReorder !== undefined) control.canReorder = canReorder;
+      const tagMenu = this.tagMenu();
+      if (tagMenu !== undefined) control.tagMenu = tagMenu;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const chevron = this.chevron();
+      if (chevron !== undefined) control.chevron = chevron;
       const groupKeyboard = this.groupKeyboard();
       if (groupKeyboard !== undefined) control.groupKeyboard = groupKeyboard;
       const filterable = this.filterable();

@@ -84,6 +84,22 @@ type NativeElement = HTMLElement & {
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  outsideIgnore?: readonly (string | Element)[] | undefined;
+  outsidePassThrough?: boolean;
+  lockScroll?: boolean;
+  dragSelect?: boolean;
+  touchSlop?: number;
+  longPressSelect?: boolean;
+  longPressMs?: number;
+  beforePointerSelect?:
+    ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
+  pinnedValues?: readonly unknown[];
+  canReorder?:
+    | ((from: number, to: number, values: readonly unknown[]) => boolean)
+    | undefined;
+  tagMenu?: boolean;
+  touchTargets?: boolean;
+  chevron?: boolean;
   groupKeyboard?: boolean;
   filterable?: boolean;
   pageSize?: number;
@@ -253,6 +269,19 @@ export interface WarMultiSelectProps extends Omit<
   | 'beforeCreate'
   | 'commitOnBlur'
   | 'backspaceEdit'
+  | 'outsideIgnore'
+  | 'outsidePassThrough'
+  | 'lockScroll'
+  | 'dragSelect'
+  | 'touchSlop'
+  | 'longPressSelect'
+  | 'longPressMs'
+  | 'beforePointerSelect'
+  | 'pinnedValues'
+  | 'canReorder'
+  | 'tagMenu'
+  | 'touchTargets'
+  | 'chevron'
   | 'groupKeyboard'
   | 'filterable'
   | 'pageSize'
@@ -425,6 +454,22 @@ export interface WarMultiSelectProps extends Omit<
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  outsideIgnore?: readonly (string | Element)[] | undefined;
+  outsidePassThrough?: boolean;
+  lockScroll?: boolean;
+  dragSelect?: boolean;
+  touchSlop?: number;
+  longPressSelect?: boolean;
+  longPressMs?: number;
+  beforePointerSelect?:
+    ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
+  pinnedValues?: readonly unknown[];
+  canReorder?:
+    | ((from: number, to: number, values: readonly unknown[]) => boolean)
+    | undefined;
+  tagMenu?: boolean;
+  touchTargets?: boolean;
+  chevron?: boolean;
   groupKeyboard?: boolean;
   filterable?: boolean;
   pageSize?: number;
@@ -618,6 +663,19 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       beforeCreate,
       commitOnBlur,
       backspaceEdit,
+      outsideIgnore,
+      outsidePassThrough,
+      lockScroll,
+      dragSelect,
+      touchSlop,
+      longPressSelect,
+      longPressMs,
+      beforePointerSelect,
+      pinnedValues,
+      canReorder,
+      tagMenu,
+      touchTargets,
+      chevron,
       groupKeyboard,
       filterable,
       pageSize,
@@ -801,6 +859,21 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (beforeCreate !== undefined) node.beforeCreate = beforeCreate;
       if (commitOnBlur !== undefined) node.commitOnBlur = commitOnBlur;
       if (backspaceEdit !== undefined) node.backspaceEdit = backspaceEdit;
+      if (outsideIgnore !== undefined) node.outsideIgnore = outsideIgnore;
+      if (outsidePassThrough !== undefined)
+        node.outsidePassThrough = outsidePassThrough;
+      if (lockScroll !== undefined) node.lockScroll = lockScroll;
+      if (dragSelect !== undefined) node.dragSelect = dragSelect;
+      if (touchSlop !== undefined) node.touchSlop = touchSlop;
+      if (longPressSelect !== undefined) node.longPressSelect = longPressSelect;
+      if (longPressMs !== undefined) node.longPressMs = longPressMs;
+      if (beforePointerSelect !== undefined)
+        node.beforePointerSelect = beforePointerSelect;
+      if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;
+      if (canReorder !== undefined) node.canReorder = canReorder;
+      if (tagMenu !== undefined) node.tagMenu = tagMenu;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (chevron !== undefined) node.chevron = chevron;
       if (groupKeyboard !== undefined) node.groupKeyboard = groupKeyboard;
       if (filterable !== undefined) node.filterable = filterable;
       if (pageSize !== undefined) node.pageSize = pageSize;

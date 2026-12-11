@@ -48,6 +48,22 @@ import {
   type MultiSelectTagMove,
 } from './ms-keys.js';
 import {
+  multiSelectAutoScrollSpeed,
+  multiSelectCanReorder,
+  multiSelectExceededSlop,
+  multiSelectFocusInIframe,
+  multiSelectIsInsidePress,
+  multiSelectLockScroll,
+  multiSelectPointerType,
+  multiSelectSupportsHover,
+  multiSelectTagActions,
+  MultiSelectLongPress,
+  type MultiSelectGesture,
+  type MultiSelectPointerContext,
+  type MultiSelectPointerType,
+  type MultiSelectTagAction,
+} from './ms-pointer.js';
+import {
   MultiSelectRequestLog,
   multiSelectMapResponse,
   multiSelectThrottledAnnouncer,
@@ -322,6 +338,23 @@ export class WarMultiSelect extends WarElement {
     beforeCreate: { attribute: false },
     commitOnBlur: { type: Boolean, attribute: 'commit-on-blur' },
     backspaceEdit: { type: Boolean, attribute: 'backspace-edit' },
+    outsideIgnore: { attribute: false },
+    outsidePassThrough: {
+      converter: { fromAttribute: (v: string | null) => v !== 'false' },
+    },
+    lockScroll: { type: Boolean, attribute: 'lock-scroll' },
+    dragSelect: { type: Boolean, attribute: 'drag-select' },
+    touchSlop: { type: Number, attribute: 'touch-slop' },
+    longPressSelect: { type: Boolean, attribute: 'long-press-select' },
+    longPressMs: { type: Number, attribute: 'long-press-ms' },
+    beforePointerSelect: { attribute: false },
+    pinnedValues: { attribute: false },
+    canReorder: { attribute: false },
+    tagMenu: { type: Boolean, attribute: 'tag-menu' },
+    touchTargets: { type: Boolean, reflect: true, attribute: 'touch-targets' },
+    chevron: { type: Boolean },
+    menuIndex: { state: true },
+    selectionMode: { state: true },
     groupKeyboard: { type: Boolean, attribute: 'group-keyboard' },
     filterable: {
       converter: {
@@ -407,6 +440,46 @@ export class WarMultiSelect extends WarElement {
       [part='key-help'] dd {
         margin: 0;
         font-family: monospace;
+      }
+      [part='listbox'] {
+        overscroll-behavior: contain;
+      }
+      [part~='chip'][data-invalid] {
+        outline: 2px solid var(--war-color-danger, currentColor);
+      }
+      [part='tag-menu'] {
+        display: flex;
+        flex-direction: column;
+        inline-size: 100%;
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+      }
+      [part='tag-menu-item'] {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        padding: var(--war-space-xs) var(--war-space-sm);
+        text-align: start;
+        cursor: pointer;
+      }
+      :host([touch-targets]) [part='option'],
+      :host([touch-targets]) [part='chevron'],
+      :host([touch-targets]) [part='group-toggle'] {
+        min-block-size: var(--war-touch-target, 2.75rem);
+        min-inline-size: var(--war-touch-target, 2.75rem);
+      }
+      :host([touch-targets]) [part='chip-remove'],
+      :host([touch-targets]) [part='clear'] {
+        position: relative;
+      }
+      :host([touch-targets]) [part='chip-remove']::after,
+      :host([touch-targets]) [part='clear']::after {
+        content: '';
+        position: absolute;
+        inset-block: calc(var(--war-touch-target, 2.75rem) / -2);
+        inset-inline: calc(var(--war-touch-target, 2.75rem) / -2);
       }
       [part='group-label'][data-active] {
         outline: 2px solid var(--war-color-focus-ring);
@@ -899,6 +972,37 @@ export class WarMultiSelect extends WarElement {
   declare commitOnBlur: boolean;
   /** Backspace on empty input moves the last chip back to text instead of removing it. */
   declare backspaceEdit: boolean;
+  /** Elements or selectors whose presses do not dismiss the panel (A13-F16). */
+  declare outsideIgnore: readonly (string | Element)[] | undefined;
+  /** When false the press that dismisses the panel does not reach the element below (A13-F15). */
+  declare outsidePassThrough: boolean;
+  /** Prevents page scroll while the panel is open, compensating for the scrollbar (A13-F19). */
+  declare lockScroll: boolean;
+  /** Pressing an option and dragging over others paints the first toggle result (A13-F06). */
+  declare dragSelect: boolean;
+  /** Pixels a finger may move before a tap becomes a scroll (A13-F09). */
+  declare touchSlop: number;
+  /** Touch: tap picks one option and closes; a long-press starts multi-selection (A13-F10). */
+  declare longPressSelect: boolean;
+  /** Milliseconds of a long-press (A13-F10, F11). */
+  declare longPressMs: number;
+  /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
+  declare beforePointerSelect:
+    ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
+  /** Tags that stay where they are and cannot be dragged (A13-F14). */
+  declare pinnedValues: readonly unknown[];
+  /** Application validator for a reorder drop (A13-F14). */
+  declare canReorder:
+    | ((from: number, to: number, values: readonly unknown[]) => boolean)
+    | undefined;
+  /** Right-click or long-press on a tag opens Remove, Move to start, Move to end and Pin (A13-F11). */
+  declare tagMenu: boolean;
+  /** Minimum touch target sizes for options and tag controls (A13-F08). */
+  declare touchTargets: boolean;
+  /** Shows a chevron that opens and closes the panel (A13-F02). */
+  declare chevron: boolean;
+  declare private menuIndex: number;
+  declare private selectionMode: boolean;
   /** Group headers become keyboard stops; Enter or Space toggles the whole group (A12-F20). */
   declare groupKeyboard: boolean;
   /** When false the input is read-only and typing jumps between options (A12-F15). */
@@ -1035,6 +1139,29 @@ export class WarMultiSelect extends WarElement {
   private rangeAnchor = -1;
   private rangeState = true;
   private activeGroup: string | undefined;
+  private lastPointerType: MultiSelectPointerType = 'mouse';
+  private downAt = { x: 0, y: 0 };
+  private hoverAt = { x: -1, y: -1 };
+  private suppressClick = false;
+  private keepOpen = false;
+  private unlockScroll: (() => void) | undefined;
+  private autoSpeed = 0;
+  private autoFrame = 0;
+  private readonly longPress = new MultiSelectLongPress();
+  private drag:
+    | {
+        start: number;
+        state: boolean;
+        snapshot: readonly unknown[];
+        painted: Map<number, boolean>;
+        moved: boolean;
+      }
+    | undefined;
+
+  /** Pointer type of the latest press: mouse, pen or touch (A13-F22). */
+  get pointerType(): MultiSelectPointerType {
+    return this.lastPointerType;
+  }
   private readonly typeBuffer = new MultiSelectTypeBuffer();
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
@@ -1205,6 +1332,21 @@ export class WarMultiSelect extends WarElement {
     this.beforeCreate = undefined;
     this.commitOnBlur = false;
     this.backspaceEdit = false;
+    this.outsideIgnore = undefined;
+    this.outsidePassThrough = true;
+    this.lockScroll = false;
+    this.dragSelect = false;
+    this.touchSlop = 10;
+    this.longPressSelect = false;
+    this.longPressMs = 500;
+    this.beforePointerSelect = undefined;
+    this.pinnedValues = [];
+    this.canReorder = undefined;
+    this.tagMenu = false;
+    this.touchTargets = false;
+    this.chevron = false;
+    this.menuIndex = -1;
+    this.selectionMode = false;
     this.groupKeyboard = false;
     this.filterable = true;
     this.pageSize = 0;
@@ -1671,6 +1813,18 @@ export class WarMultiSelect extends WarElement {
 
   /** Moves a chip from one position to another. */
   moveValue(from: number, to: number): boolean {
+    if (
+      !multiSelectCanReorder(
+        this.model.values,
+        from,
+        to,
+        new Set(this.pinnedValues),
+        this.canReorder,
+      )
+    ) {
+      this.emit('reorder-rejected', { from, to });
+      return false;
+    }
     const ok = this.model.reorder(from, to);
     if (ok) this.emit('reorder', { from, to });
     return ok;
@@ -1857,6 +2011,11 @@ export class WarMultiSelect extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    document.addEventListener('pointerdown', this.onDocPointerDown, true);
+    document.addEventListener('pointermove', this.onDocPointerMove);
+    document.addEventListener('pointerup', this.onDocPointerEnd);
+    document.addEventListener('pointercancel', this.onDocPointerCancel);
+    globalThis.addEventListener?.('blur', this.onWindowBlur);
     globalThis.addEventListener?.('online', this.onOnline);
     globalThis.addEventListener?.('offline', this.onOffline);
     if (this.dataSource && !this.source) this.setupSource();
@@ -1864,6 +2023,14 @@ export class WarMultiSelect extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    document.removeEventListener('pointerdown', this.onDocPointerDown, true);
+    document.removeEventListener('pointermove', this.onDocPointerMove);
+    document.removeEventListener('pointerup', this.onDocPointerEnd);
+    document.removeEventListener('pointercancel', this.onDocPointerCancel);
+    globalThis.removeEventListener?.('blur', this.onWindowBlur);
+    this.endGesture(false);
+    this.unlockScroll?.();
+    this.unlockScroll = undefined;
     globalThis.removeEventListener?.('online', this.onOnline);
     globalThis.removeEventListener?.('offline', this.onOffline);
     this.sourceOff?.();
@@ -2224,6 +2391,13 @@ export class WarMultiSelect extends WarElement {
     if (!open && this.restoreScroll)
       this.savedScroll = { top: this.listScroll, index: this.tracker.index };
     this.open = open;
+    if (open && this.lockScroll && !this.unlockScroll)
+      this.unlockScroll = multiSelectLockScroll(document);
+    if (!open) {
+      this.unlockScroll?.();
+      this.unlockScroll = undefined;
+      this.selectionMode = false;
+    }
     if (open) this.afterOpenScroll();
     if (open) this.ensureLoaded('open');
     if (open && this.fetchOn === 'open') this.source?.input(this.query);
@@ -2910,6 +3084,333 @@ export class WarMultiSelect extends WarElement {
     }
   };
 
+  private readonly onDocPointerDown = (event: PointerEvent): void => {
+    if (!this.open) return;
+    const inside = multiSelectIsInsidePress(
+      event.composedPath(),
+      this,
+      this.outsideIgnore,
+    );
+    const own = event.composedPath().includes(this);
+    if (inside) {
+      this.keepOpen = !own;
+      return;
+    }
+    this.setOpen(false);
+    if (!this.outsidePassThrough) {
+      event.preventDefault();
+      event.stopPropagation();
+      const swallow = (e: Event): void => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      document.addEventListener('click', swallow, {
+        capture: true,
+        once: true,
+      });
+      // a press that never produces a click must not swallow a later one
+      setTimeout(
+        () => document.removeEventListener('click', swallow, true),
+        400,
+      );
+    }
+  };
+
+  private readonly onWindowBlur = (): void => {
+    if (!this.open || !multiSelectFocusInIframe(document)) return;
+    const frame = document.activeElement;
+    if (frame && multiSelectIsInsidePress([frame], this, this.outsideIgnore))
+      return;
+    this.setOpen(false);
+  };
+
+  private readonly onDocPointerMove = (event: PointerEvent): void => {
+    if (!this.drag) return;
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!list) return;
+    const box = list.getBoundingClientRect();
+    this.autoSpeed = multiSelectAutoScrollSpeed(
+      event.clientY,
+      box.top,
+      box.bottom,
+    );
+    if (this.autoSpeed !== 0 && !this.autoFrame) this.autoScrollLoop();
+  };
+
+  private autoScrollLoop(): void {
+    this.autoFrame = requestAnimationFrame(() => {
+      this.autoFrame = 0;
+      this.autoScrollStep();
+      if (this.drag && this.autoSpeed !== 0) this.autoScrollLoop();
+    });
+  }
+
+  /** One frame of the drag auto-scroll (A13-F07). */
+  private autoScrollStep(): void {
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!list || this.autoSpeed === 0) return;
+    list.scrollTop += this.autoSpeed;
+    if (this.virtualActive) this.listScroll = list.scrollTop;
+  }
+
+  private readonly onDocPointerEnd = (): void => this.endGesture(false);
+  private readonly onDocPointerCancel = (): void => this.endGesture(true);
+
+  /** Ends every pointer gesture; a cancel restores the selection a drag started from (A13-F23). */
+  private endGesture(cancelled: boolean): void {
+    this.longPress.cancel();
+    this.autoSpeed = 0;
+    if (this.autoFrame) cancelAnimationFrame(this.autoFrame);
+    this.autoFrame = 0;
+    const drag = this.drag;
+    this.drag = undefined;
+    if (!drag) return;
+    if (drag.moved) this.suppressClick = true;
+    if (cancelled && drag.moved) {
+      this.model.setValue(drag.snapshot, { force: true, reason: 'api' });
+      this.requestUpdate();
+    }
+  }
+
+  private pointerAllowed(
+    option: OptionItem<unknown>,
+    gesture: MultiSelectGesture,
+    selecting: boolean,
+    range?: readonly number[],
+  ): boolean {
+    if (!this.beforePointerSelect) return true;
+    return (
+      this.beforePointerSelect({
+        value: this.optionModel.committedOf(option),
+        gesture,
+        pointerType: this.lastPointerType,
+        selecting,
+        ...(range ? { range } : {}),
+      }) !== false
+    );
+  }
+
+  private onOptionPointerDown(
+    event: PointerEvent,
+    option: OptionItem<unknown>,
+  ): void {
+    this.lastPointerType = multiSelectPointerType(event.pointerType);
+    this.suppressClick = false;
+    this.downAt = { x: event.clientX, y: event.clientY };
+    if (this.locked || option.disabled) return;
+    if (this.lastPointerType === 'touch') {
+      if (this.longPressSelect && !this.selectionMode) {
+        this.longPress.ms = this.longPressMs;
+        this.longPress.start(() => {
+          this.selectionMode = true;
+          this.suppressClick = true;
+          this.toggle(option);
+        });
+      }
+      return;
+    }
+    if (
+      this.dragSelect &&
+      event.button === 0 &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      const selected = this.model.has(this.optionModel.committedOf(option));
+      this.drag = {
+        start: this.results.indexOf(option),
+        state: !selected,
+        snapshot: [...this.model.values],
+        painted: new Map(),
+        moved: false,
+      };
+    }
+  }
+
+  private onOptionPointerMove(
+    event: PointerEvent,
+    option: OptionItem<unknown>,
+  ): void {
+    const type = multiSelectPointerType(event.pointerType);
+    this.lastPointerType = type;
+    const index = this.results.indexOf(option);
+    if (type === 'touch') {
+      if (
+        multiSelectExceededSlop(
+          this.downAt,
+          { x: event.clientX, y: event.clientY },
+          this.touchSlop,
+        )
+      )
+        this.longPress.cancel();
+      return;
+    }
+    if (this.drag && (event.buttons & 1) === 1) {
+      if (index !== this.drag.start) this.drag.moved = true;
+      if (this.drag.moved) this.paintTo(index);
+      return;
+    }
+    if (!multiSelectSupportsHover(type) || option.disabled) return;
+    // a scroll moves options under a still pointer; only real movement changes the active option
+    if (event.clientX === this.hoverAt.x && event.clientY === this.hoverAt.y)
+      return;
+    this.hoverAt = { x: event.clientX, y: event.clientY };
+    if (index !== this.tracker.index) {
+      this.tracker.setActiveIndex(index);
+      this.requestUpdate();
+    }
+  }
+
+  /** Applies the drag state to the options between the start and `to`, undoing those left behind (A13-F06). */
+  private paintTo(to: number): void {
+    const drag = this.drag;
+    if (!drag) return;
+    const wanted = new Set(
+      multiSelectRange(drag.start, to, this.results.length).filter(
+        (i) => !this.results[i]?.disabled,
+      ),
+    );
+    for (const [i, was] of [...drag.painted]) {
+      if (wanted.has(i)) continue;
+      const o = this.results[i];
+      if (o) {
+        const v = this.optionModel.committedOf(o);
+        if (was) this.model.select(v, 'select');
+        else this.model.deselect(v, 'deselect');
+      }
+      drag.painted.delete(i);
+    }
+    const fresh = [...wanted].filter((i) => !drag.painted.has(i));
+    const first = this.results[drag.start];
+    if (first && !this.pointerAllowed(first, 'drag', drag.state, [...wanted]))
+      return;
+    for (const i of fresh) {
+      const o = this.results[i];
+      if (!o) continue;
+      const v = this.optionModel.committedOf(o);
+      drag.painted.set(i, this.model.has(v));
+      this.labelCache.set(v, o.label);
+      if (drag.state) this.model.select(v, 'select');
+      else this.model.deselect(v, 'deselect');
+    }
+    this.requestUpdate();
+  }
+
+  private onOptionClick(event: MouseEvent, option: OptionItem<unknown>): void {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    if (
+      this.lastPointerType === 'touch' &&
+      multiSelectExceededSlop(
+        this.downAt,
+        { x: event.clientX, y: event.clientY },
+        this.touchSlop,
+      )
+    )
+      return;
+    if (this.locked || option.disabled) return;
+    const index = this.results.indexOf(option);
+    const committed = this.optionModel.committedOf(option);
+    const selected = this.model.has(committed);
+    if (event.altKey) {
+      if (!this.pointerAllowed(option, 'modifier', true)) return;
+      this.labelCache.set(committed, option.label);
+      this.model.setValue([committed], { reason: 'select' });
+      this.rangeAnchor = index;
+      this.requestUpdate();
+      return;
+    }
+    if (event.shiftKey && this.rangeAnchor >= 0) {
+      const range = multiSelectRange(
+        this.rangeAnchor,
+        index,
+        this.results.length,
+      );
+      if (!this.pointerAllowed(option, 'range', true, range)) return;
+      this.selectRange(this.rangeAnchor, index);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      if (!this.pointerAllowed(option, 'modifier', !selected)) return;
+      this.rangeAnchor = index;
+      this.toggle(option);
+      return;
+    }
+    if (
+      this.lastPointerType === 'touch' &&
+      this.longPressSelect &&
+      !this.selectionMode
+    ) {
+      if (!this.pointerAllowed(option, 'tap', true)) return;
+      this.labelCache.set(committed, option.label);
+      this.model.setValue([committed], { reason: 'select' });
+      this.setOpen(false);
+      return;
+    }
+    if (!this.pointerAllowed(option, 'click', !selected)) return;
+    this.rangeAnchor = index;
+    this.toggle(option);
+  }
+
+  /** Runs a tag menu action on the tag at `index` (A13-F11). */
+  tagAction(action: MultiSelectTagAction, index: number): boolean {
+    const values = this.model.values;
+    const value = values[index];
+    this.menuIndex = -1;
+    if (index < 0 || index >= values.length) return false;
+    if (action === 'remove') {
+      this.removeChip(value, index);
+      return true;
+    }
+    if (action === 'pin') {
+      this.pinnedValues = this.pinnedValues.includes(value)
+        ? this.pinnedValues.filter((v) => v !== value)
+        : [...this.pinnedValues, value];
+      this.emit('pin-change', { pinned: this.pinnedValues });
+      return true;
+    }
+    return this.moveValue(index, action === 'start' ? 0 : values.length - 1);
+  }
+
+  private onTagContextMenu(event: Event, index: number): void {
+    if (!this.tagMenu || this.locked) return;
+    event.preventDefault();
+    this.menuIndex = index;
+  }
+
+  private renderTagMenu() {
+    if (this.menuIndex < 0) return nothing;
+    const index = this.menuIndex;
+    const value = this.model.values[index];
+    const labels: Record<MultiSelectTagAction, string> = {
+      remove: 'Remove',
+      start: 'Move to start',
+      end: 'Move to end',
+      pin: this.pinnedValues.includes(value) ? 'Unpin' : 'Pin',
+    };
+    return html`<div part="tag-menu" role="menu">
+      ${multiSelectTagActions(
+        index,
+        this.model.size,
+        this.pinnedValues.includes(value),
+      ).map(
+        (a) =>
+          html`<button
+            part="tag-menu-item"
+            role="menuitem"
+            type="button"
+            @mousedown=${(e: Event) => e.preventDefault()}
+            @click=${() => this.tagAction(a, index)}
+          >
+            ${labels[a]}
+          </button>`,
+      )}
+    </div>`;
+  }
+
   private readonly onPaste = (event: ClipboardEvent): void => {
     if (!this.allowCreate || this.locked) return;
     const text = event.clipboardData?.getData('text') ?? '';
@@ -2920,6 +3421,10 @@ export class WarMultiSelect extends WarElement {
 
   private readonly onFocusout = (event: FocusEvent): void => {
     if (this.renderRoot.contains(event.relatedTarget as Node | null)) return;
+    if (this.keepOpen) {
+      this.keepOpen = false;
+      return;
+    }
     this.focused = false;
     if (this.commitOnBlur && this.allowCreate && this.query.trim() !== '')
       this.create(this.query);
@@ -3111,15 +3616,9 @@ export class WarMultiSelect extends WarElement {
         aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
         title=${ifDefined(reason)}
         @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${(e: MouseEvent) => {
-          const index = this.results.indexOf(option);
-          if (e.shiftKey && this.rangeAnchor >= 0)
-            this.selectRange(this.rangeAnchor, index);
-          else {
-            this.rangeAnchor = index;
-            this.toggle(option);
-          }
-        }}
+        @pointerdown=${(e: PointerEvent) => this.onOptionPointerDown(e, option)}
+        @pointermove=${(e: PointerEvent) => this.onOptionPointerMove(e, option)}
+        @click=${(e: MouseEvent) => this.onOptionClick(e, option)}
       >
         ${
           this.indicator === 'none'
@@ -3361,9 +3860,21 @@ export class WarMultiSelect extends WarElement {
     return html`${shown.map((value, index) => {
       const fixed = locked || this.model.isLocked(value);
       const color = this.tagColorOf?.(value);
-      const drag = this.reorderable && !locked;
+      const pinned = this.pinnedValues.includes(value);
+      const drag = this.reorderable && !locked && !pinned;
       return html`<span
         part=${fixed && !locked ? 'chip chip-locked' : 'chip'}
+        data-pinned=${ifDefined(pinned ? '' : undefined)}
+        @contextmenu=${(e: Event) => this.onTagContextMenu(e, index)}
+        @pointerdown=${(e: PointerEvent) => {
+          if (
+            !this.tagMenu ||
+            multiSelectPointerType(e.pointerType) !== 'touch'
+          )
+            return;
+          this.longPress.ms = this.longPressMs;
+          this.longPress.start(() => (this.menuIndex = index));
+        }}
         data-color=${ifDefined(color)}
         draggable=${ifDefined(drag ? 'true' : undefined)}
         @click=${() => this.emit('tag-click', { value, index })}
@@ -3377,11 +3888,25 @@ export class WarMultiSelect extends WarElement {
         }}
         @dragover=${(e: DragEvent) => {
           if (this.dragFrom < 0) return;
+          const ok = multiSelectCanReorder(
+            this.model.values,
+            this.dragFrom,
+            index,
+            new Set(this.pinnedValues),
+            this.canReorder,
+          );
+          const el = e.currentTarget as HTMLElement;
+          if (!ok) {
+            el.setAttribute('data-invalid', '');
+            return;
+          }
           e.preventDefault();
-          (e.currentTarget as HTMLElement).setAttribute('data-drop', '');
+          el.setAttribute('data-drop', '');
         }}
-        @dragleave=${(e: DragEvent) =>
-          (e.currentTarget as HTMLElement).removeAttribute('data-drop')}
+        @dragleave=${(e: DragEvent) => {
+          (e.currentTarget as HTMLElement).removeAttribute('data-drop');
+          (e.currentTarget as HTMLElement).removeAttribute('data-invalid');
+        }}
         @drop=${(e: DragEvent) => {
           e.preventDefault();
           const from = this.dragFrom;
@@ -3484,8 +4009,13 @@ export class WarMultiSelect extends WarElement {
           if (this.openOn.includes('focus')) this.setOpen(true);
         }}
         @focusout=${this.onFocusout}
+        @click=${(e: Event) => {
+          if (e.target !== e.currentTarget || this.locked) return;
+          this.input?.focus();
+          if (this.openOn.includes('click')) this.setOpen(true);
+        }}
       >
-        ${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
+        ${this.renderTagMenu()}${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
         <input
           part="input"
           type="text"
@@ -3509,6 +4039,24 @@ export class WarMultiSelect extends WarElement {
             if (this.openOn.includes('click')) this.setOpen(true);
           }}
         />
+        ${
+          this.chevron
+            ? html`<button
+                part="chevron"
+                type="button"
+                tabindex="-1"
+                aria-hidden="true"
+                ?disabled=${this.locked}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => {
+                  this.input?.focus();
+                  this.setOpen(!this.open);
+                }}
+              >
+                ▾
+              </button>`
+            : nothing
+        }
         ${
           this.selectAll && !this.locked && this.results.length > 0
             ? html`<button

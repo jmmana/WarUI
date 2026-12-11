@@ -95,6 +95,19 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? BeforeCreate { get; set; }
     [Parameter] public bool? CommitOnBlur { get; set; }
     [Parameter] public bool? BackspaceEdit { get; set; }
+    [Parameter] public JsonElement? OutsideIgnore { get; set; }
+    [Parameter] public bool? OutsidePassThrough { get; set; }
+    [Parameter] public bool? LockScroll { get; set; }
+    [Parameter] public bool? DragSelect { get; set; }
+    [Parameter] public double? TouchSlop { get; set; }
+    [Parameter] public bool? LongPressSelect { get; set; }
+    [Parameter] public double? LongPressMs { get; set; }
+    [Parameter] public JsonElement? BeforePointerSelect { get; set; }
+    [Parameter] public JsonElement? PinnedValues { get; set; }
+    [Parameter] public JsonElement? CanReorder { get; set; }
+    [Parameter] public bool? TagMenu { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? Chevron { get; set; }
     [Parameter] public bool? GroupKeyboard { get; set; }
     [Parameter] public bool? Filterable { get; set; }
     [Parameter] public double? PageSize { get; set; }
@@ -246,6 +259,15 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["paste-delimiters"] = PasteDelimiters,
         ["commit-on-blur"] = CommitOnBlur,
         ["backspace-edit"] = BackspaceEdit,
+        ["outsidePassThrough"] = OutsidePassThrough,
+        ["lock-scroll"] = LockScroll,
+        ["drag-select"] = DragSelect,
+        ["touch-slop"] = TouchSlop,
+        ["long-press-select"] = LongPressSelect,
+        ["long-press-ms"] = LongPressMs,
+        ["tag-menu"] = TagMenu,
+        ["touch-targets"] = TouchTargets,
+        ["chevron"] = Chevron,
         ["group-keyboard"] = GroupKeyboard,
         ["filterable"] = Filterable,
         ["page-size"] = PageSize,
@@ -389,6 +411,19 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["beforeCreate"] = BeforeCreate,
             ["commitOnBlur"] = CommitOnBlur,
             ["backspaceEdit"] = BackspaceEdit,
+            ["outsideIgnore"] = OutsideIgnore,
+            ["outsidePassThrough"] = OutsidePassThrough,
+            ["lockScroll"] = LockScroll,
+            ["dragSelect"] = DragSelect,
+            ["touchSlop"] = TouchSlop,
+            ["longPressSelect"] = LongPressSelect,
+            ["longPressMs"] = LongPressMs,
+            ["beforePointerSelect"] = BeforePointerSelect,
+            ["pinnedValues"] = PinnedValues,
+            ["canReorder"] = CanReorder,
+            ["tagMenu"] = TagMenu,
+            ["touchTargets"] = TouchTargets,
+            ["chevron"] = Chevron,
             ["groupKeyboard"] = GroupKeyboard,
             ["filterable"] = Filterable,
             ["pageSize"] = PageSize,

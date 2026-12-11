@@ -82,6 +82,22 @@ type NativeElement = HTMLElement & {
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
+  outsideIgnore?: readonly (string | Element)[] | undefined;
+  outsidePassThrough?: boolean;
+  lockScroll?: boolean;
+  dragSelect?: boolean;
+  touchSlop?: number;
+  longPressSelect?: boolean;
+  longPressMs?: number;
+  beforePointerSelect?:
+    ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
+  pinnedValues?: readonly unknown[];
+  canReorder?:
+    | ((from: number, to: number, values: readonly unknown[]) => boolean)
+    | undefined;
+  tagMenu?: boolean;
+  touchTargets?: boolean;
+  chevron?: boolean;
   groupKeyboard?: boolean;
   filterable?: boolean;
   pageSize?: number;
@@ -319,6 +335,32 @@ export const WarMultiSelect = defineComponent({
     },
     commitOnBlur: { type: Boolean, default: undefined },
     backspaceEdit: { type: Boolean, default: undefined },
+    outsideIgnore: {
+      type: null as unknown as PropType<
+        readonly (string | Element)[] | undefined
+      >,
+    },
+    outsidePassThrough: { type: Boolean, default: undefined },
+    lockScroll: { type: Boolean, default: undefined },
+    dragSelect: { type: Boolean, default: undefined },
+    touchSlop: Number,
+    longPressSelect: { type: Boolean, default: undefined },
+    longPressMs: Number,
+    beforePointerSelect: {
+      type: null as unknown as PropType<
+        ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
+      >,
+    },
+    pinnedValues: { type: null as unknown as PropType<readonly unknown[]> },
+    canReorder: {
+      type: null as unknown as PropType<
+        | ((from: number, to: number, values: readonly unknown[]) => boolean)
+        | undefined
+      >,
+    },
+    tagMenu: { type: Boolean, default: undefined },
+    touchTargets: { type: Boolean, default: undefined },
+    chevron: { type: Boolean, default: undefined },
     groupKeyboard: { type: Boolean, default: undefined },
     filterable: { type: Boolean, default: undefined },
     pageSize: Number,
@@ -685,6 +727,26 @@ export const WarMultiSelect = defineComponent({
           node.commitOnBlur = props.commitOnBlur;
         if (props.backspaceEdit !== undefined)
           node.backspaceEdit = props.backspaceEdit;
+        if (props.outsideIgnore !== undefined)
+          node.outsideIgnore = props.outsideIgnore;
+        if (props.outsidePassThrough !== undefined)
+          node.outsidePassThrough = props.outsidePassThrough;
+        if (props.lockScroll !== undefined) node.lockScroll = props.lockScroll;
+        if (props.dragSelect !== undefined) node.dragSelect = props.dragSelect;
+        if (props.touchSlop !== undefined) node.touchSlop = props.touchSlop;
+        if (props.longPressSelect !== undefined)
+          node.longPressSelect = props.longPressSelect;
+        if (props.longPressMs !== undefined)
+          node.longPressMs = props.longPressMs;
+        if (props.beforePointerSelect !== undefined)
+          node.beforePointerSelect = props.beforePointerSelect;
+        if (props.pinnedValues !== undefined)
+          node.pinnedValues = props.pinnedValues;
+        if (props.canReorder !== undefined) node.canReorder = props.canReorder;
+        if (props.tagMenu !== undefined) node.tagMenu = props.tagMenu;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.chevron !== undefined) node.chevron = props.chevron;
         if (props.groupKeyboard !== undefined)
           node.groupKeyboard = props.groupKeyboard;
         if (props.filterable !== undefined) node.filterable = props.filterable;

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarMultiSelect } from './war-multi-select.js';
 
 async function make(
@@ -1321,5 +1321,325 @@ describe('group keyboard (A12-F20)', () => {
     key(el, 'ArrowUp');
     await el.updateComplete;
     expect(header?.getAttribute('aria-checked')).toBe('mixed');
+  });
+});
+
+function ptr(
+  type: string,
+  init: MouseEventInit & { pointerType?: string } = {},
+): MouseEvent {
+  const { pointerType = 'mouse', ...rest } = init;
+  const e = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...rest,
+  });
+  Object.defineProperty(e, 'pointerType', { value: pointerType });
+  return e;
+}
+
+function optionEl(el: WarMultiSelect, label: string): HTMLElement {
+  const all = [
+    ...(el.shadowRoot?.querySelectorAll<HTMLElement>('[role=option]') ?? []),
+  ];
+  const found = all.find((o) => o.textContent?.trim() === label);
+  if (!found) throw new Error(label);
+  return found;
+}
+
+async function pointerEl(
+  setup: (e: WarMultiSelect) => void = () => undefined,
+): Promise<WarMultiSelect> {
+  const el = await make((e) => {
+    e.options = ['A', 'B', 'C', 'D', 'E'];
+    setup(e);
+  });
+  el.show();
+  await el.updateComplete;
+  return el;
+}
+
+describe('pointer contract (A13)', () => {
+  it('F04/F05 shift-click ranges, ctrl-click toggles, alt-click is exclusive', async () => {
+    const el = await pointerEl();
+    optionEl(el, 'B').click();
+    optionEl(el, 'D').dispatchEvent(ptr('click', { shiftKey: true }));
+    expect(el.value).toEqual(['B', 'C', 'D']);
+    optionEl(el, 'A').dispatchEvent(ptr('click', { ctrlKey: true }));
+    expect(el.value).toContain('A');
+    optionEl(el, 'E').dispatchEvent(ptr('click', { altKey: true }));
+    expect(el.value).toEqual(['E']);
+  });
+  it('F06/F23 drag paints and a cancel restores the selection', async () => {
+    const el = await pointerEl((e) => {
+      e.dragSelect = true;
+      e.value = ['E'];
+    });
+    optionEl(el, 'A').dispatchEvent(ptr('pointerdown', { buttons: 1 }));
+    optionEl(el, 'C').dispatchEvent(ptr('pointermove', { buttons: 1 }));
+    expect(el.value).toEqual(['E', 'A', 'B', 'C']);
+    optionEl(el, 'B').dispatchEvent(ptr('pointermove', { buttons: 1 }));
+    expect(el.value).toEqual(['E', 'A', 'B']);
+    document.dispatchEvent(ptr('pointercancel'));
+    expect(el.value).toEqual(['E']);
+  });
+  it('F06 a finished drag swallows the click', async () => {
+    const el = await pointerEl((e) => {
+      e.dragSelect = true;
+    });
+    optionEl(el, 'A').dispatchEvent(ptr('pointerdown', { buttons: 1 }));
+    optionEl(el, 'B').dispatchEvent(ptr('pointermove', { buttons: 1 }));
+    document.dispatchEvent(ptr('pointerup'));
+    optionEl(el, 'A').click();
+    expect(el.value).toEqual(['A', 'B']);
+  });
+  it('F09 a touch that moved beyond the slop does not select', async () => {
+    const el = await pointerEl();
+    const o = optionEl(el, 'A');
+    o.dispatchEvent(ptr('pointerdown', { pointerType: 'touch', clientY: 10 }));
+    o.dispatchEvent(ptr('click', { clientY: 80 }));
+    expect(el.value).toEqual([]);
+    o.dispatchEvent(ptr('pointerdown', { pointerType: 'touch', clientY: 10 }));
+    o.dispatchEvent(ptr('click', { clientY: 12 }));
+    expect(el.value).toEqual(['A']);
+  });
+  it('F10 long-press enters selection mode, a plain tap picks one and closes', async () => {
+    const el = await pointerEl((e) => {
+      e.longPressSelect = true;
+      e.longPressMs = 10;
+    });
+    const a = optionEl(el, 'A');
+    a.dispatchEvent(ptr('pointerdown', { pointerType: 'touch' }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(el.value).toEqual(['A']);
+    document.dispatchEvent(ptr('pointerup'));
+    a.dispatchEvent(ptr('click'));
+    expect(el.value).toEqual(['A']);
+    optionEl(el, 'C').dispatchEvent(
+      ptr('pointerdown', { pointerType: 'touch' }),
+    );
+    document.dispatchEvent(ptr('pointerup'));
+    optionEl(el, 'C').dispatchEvent(ptr('click'));
+    expect(el.value).toEqual(['A', 'C']);
+  });
+  it('F10 browse mode taps select one option and close', async () => {
+    const el = await pointerEl((e) => {
+      e.longPressSelect = true;
+    });
+    const b = optionEl(el, 'B');
+    b.dispatchEvent(ptr('pointerdown', { pointerType: 'touch' }));
+    b.dispatchEvent(ptr('click'));
+    expect(el.value).toEqual(['B']);
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('input')?.getAttribute('aria-expanded'),
+    ).toBe('false');
+  });
+  it('F11/F14 tag menu actions, pins and reorder validation', async () => {
+    const el = await pointerEl((e) => {
+      e.tagMenu = true;
+      e.reorderable = true;
+      e.value = ['A', 'B', 'C'];
+    });
+    const chip = el.shadowRoot?.querySelectorAll('[part~=chip]')[2];
+    chip?.dispatchEvent(ptr('contextmenu'));
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('[part=tag-menu]')).not.toBeNull();
+    expect(el.tagAction('start', 2)).toBe(true);
+    expect(el.value).toEqual(['C', 'A', 'B']);
+    el.tagAction('pin', 0);
+    expect(el.pinnedValues).toEqual(['C']);
+    expect(el.moveValue(1, 0)).toBe(false);
+    expect(el.moveValue(0, 2)).toBe(false);
+    el.canReorder = () => false;
+    expect(el.moveValue(1, 2)).toBe(false);
+    el.canReorder = undefined;
+    expect(el.moveValue(1, 2)).toBe(true);
+    el.tagAction('remove', 1);
+    expect(el.value).toEqual(['C', 'A']);
+  });
+  it('F15/F16/F17 outside press closes; ignored elements and own shadow stay', async () => {
+    const el = await pointerEl();
+    const ignored = document.createElement('div');
+    ignored.className = 'toolbar';
+    const other = document.createElement('div');
+    document.body.append(ignored, other);
+    const expanded = (): string | null | undefined =>
+      el.shadowRoot?.querySelector('input')?.getAttribute('aria-expanded');
+    el.outsideIgnore = ['.toolbar'];
+    ignored.dispatchEvent(ptr('pointerdown'));
+    await el.updateComplete;
+    expect(expanded()).toBe('true');
+    optionEl(el, 'A').dispatchEvent(ptr('pointerdown'));
+    await el.updateComplete;
+    expect(expanded()).toBe('true');
+    other.dispatchEvent(ptr('pointerdown'));
+    await el.updateComplete;
+    expect(expanded()).toBe('false');
+  });
+  it('F15 outsidePassThrough=false stops the press from reaching the target', async () => {
+    const el = await pointerEl((e) => {
+      e.outsidePassThrough = false;
+    });
+    const other = document.createElement('button');
+    document.body.append(other);
+    let reached = false;
+    other.addEventListener('pointerdown', () => (reached = true));
+    other.dispatchEvent(ptr('pointerdown'));
+    expect(reached).toBe(false);
+    other.click();
+    void el;
+  });
+  it('F17 a press inside another shadow root host still counts as outside', async () => {
+    const el = await pointerEl();
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    const inner = document.createElement('button');
+    root.append(inner);
+    document.body.append(host);
+    inner.dispatchEvent(ptr('pointerdown'));
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('input')?.getAttribute('aria-expanded'),
+    ).toBe('false');
+  });
+  it('F17 a multi-select inside a shadow root keeps its own presses inside', async () => {
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    const el = new WarMultiSelect();
+    el.options = ['A', 'B'];
+    root.append(el);
+    document.body.append(host);
+    await el.updateComplete;
+    el.show();
+    await el.updateComplete;
+    optionEl(el, 'A').dispatchEvent(ptr('pointerdown'));
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('input')?.getAttribute('aria-expanded'),
+    ).toBe('true');
+  });
+  it('F18 focus moving into an iframe closes the panel', async () => {
+    const el = await pointerEl();
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    frame.focus();
+    window.dispatchEvent(new Event('blur'));
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('input')?.getAttribute('aria-expanded'),
+    ).toBe('false');
+  });
+  it('F19 lockScroll locks the page while open and restores it', async () => {
+    const el = await make((e) => {
+      e.options = ['A'];
+      e.lockScroll = true;
+    });
+    el.show();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.hide();
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+  it('F20/F08 contain scroll and touch target styles ship', () => {
+    const sheets = (
+      WarMultiSelect as unknown as { elementStyles: { cssText: string }[] }
+    ).elementStyles;
+    const css = sheets.map((sheet) => sheet.cssText).join('');
+    expect(css).toContain('overscroll-behavior: contain');
+    expect(css).toContain(':host([touch-targets])');
+  });
+  it('F21/F22 hover activates only on real mouse movement', async () => {
+    const el = await pointerEl();
+    const b = optionEl(el, 'B');
+    b.dispatchEvent(ptr('pointermove', { clientX: 5, clientY: 5 }));
+    await el.updateComplete;
+    expect(activeText(el)).toBe('B');
+    optionEl(el, 'C').dispatchEvent(
+      ptr('pointermove', { clientX: 5, clientY: 5 }),
+    );
+    await el.updateComplete;
+    expect(activeText(el)).toBe('B');
+    optionEl(el, 'D').dispatchEvent(
+      ptr('pointermove', { clientX: 5, clientY: 9, pointerType: 'touch' }),
+    );
+    await el.updateComplete;
+    expect(activeText(el)).toBe('B');
+    expect(el.pointerType).toBe('touch');
+  });
+  it('F24 beforePointerSelect receives the context and can veto', async () => {
+    const seen: string[] = [];
+    const el = await pointerEl((e) => {
+      e.beforePointerSelect = (ctx) => {
+        seen.push(`${ctx.gesture}:${ctx.pointerType}:${String(ctx.value)}`);
+        return ctx.value !== 'B';
+      };
+    });
+    optionEl(el, 'A').click();
+    optionEl(el, 'B').click();
+    expect(seen).toEqual(['click:mouse:A', 'click:mouse:B']);
+    expect(el.value).toEqual(['A']);
+  });
+  it('F25 disabled and readonly controls ignore pointer gestures', async () => {
+    const el = await pointerEl((e) => {
+      e.valueField = 'value';
+      e.textField = 'label';
+      e.disabledField = 'disabled';
+      e.options = [
+        { label: 'A', value: 'A', disabled: true },
+        { label: 'B', value: 'B' },
+      ];
+    });
+    optionEl(el, 'A').click();
+    expect(el.value).toEqual([]);
+    el.readonly = true;
+    optionEl(el, 'B').click();
+    expect(el.value).toEqual([]);
+  });
+  it('F02 chevron and base clicks open and toggle the panel', async () => {
+    const el = await make((e) => {
+      e.options = ['A'];
+      e.chevron = true;
+    });
+    const chevron = el.shadowRoot?.querySelector<HTMLElement>('[part=chevron]');
+    chevron?.click();
+    await el.updateComplete;
+    const input = el.shadowRoot?.querySelector('input');
+    expect(input?.getAttribute('aria-expanded')).toBe('true');
+    chevron?.click();
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('false');
+    el.shadowRoot?.querySelector<HTMLElement>('[part=base]')?.click();
+    await el.updateComplete;
+    expect(input?.getAttribute('aria-expanded')).toBe('true');
+  });
+  it('F07 drag near the bottom edge scrolls the list', async () => {
+    const el = await pointerEl((e) => {
+      e.dragSelect = true;
+    });
+    const list = el.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
+    if (!list) throw new Error('list');
+    list.getBoundingClientRect = () =>
+      ({
+        top: 0,
+        bottom: 100,
+        left: 0,
+        right: 100,
+        width: 100,
+        height: 100,
+      }) as DOMRect;
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi
+      .spyOn(globalThis, 'requestAnimationFrame')
+      .mockImplementation((cb) => {
+        frames.push(cb);
+        return frames.length;
+      });
+    optionEl(el, 'A').dispatchEvent(ptr('pointerdown', { buttons: 1 }));
+    document.dispatchEvent(ptr('pointermove', { clientY: 99, buttons: 1 }));
+    frames.shift()?.(0);
+    expect(list.scrollTop).toBeGreaterThan(0);
+    document.dispatchEvent(ptr('pointerup'));
+    raf.mockRestore();
   });
 });

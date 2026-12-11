@@ -74,3 +74,67 @@ export async function typeText(
   await field.updateComplete;
   return keyState(field);
 }
+
+/** Dispatches a pointer-style event on the option with this label and resolves the field state. */
+export async function pointerOption(
+  field: WarMultiSelect,
+  label: string,
+  type: string,
+  init: MouseEventInit & { pointerType?: string } = {},
+): Promise<ReturnType<typeof keyState>> {
+  const { pointerType = 'mouse', ...rest } = init;
+  const option = [
+    ...(field.shadowRoot?.querySelectorAll('[role=option]') ?? []),
+  ].find((o) => o.textContent?.trim() === label);
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...rest,
+  });
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  if (
+    type.startsWith('pointer') &&
+    type !== 'pointerdown' &&
+    type !== 'pointermove'
+  )
+    document.dispatchEvent(event);
+  else option?.dispatchEvent(event);
+  await field.updateComplete;
+  return keyState(field);
+}
+
+/** Dispatches a pointer event on the document, as the browser does for cancels and releases. */
+export async function pointerDocument(
+  field: WarMultiSelect,
+  type: string,
+  init: MouseEventInit = {},
+): Promise<ReturnType<typeof keyState>> {
+  document.dispatchEvent(
+    new MouseEvent(type, { bubbles: true, composed: true, ...init }),
+  );
+  await field.updateComplete;
+  return keyState(field);
+}
+
+/** Clicks the option with this label. */
+export function clickOption(
+  field: WarMultiSelect,
+  label: string,
+  init: MouseEventInit = {},
+) {
+  return pointerOption(field, label, 'click', init);
+}
+
+/** Presses the first element matching the selector, as a pointer would, then resolves the state. */
+export async function press(
+  field: WarMultiSelect,
+  selector: string,
+): Promise<ReturnType<typeof keyState>> {
+  const target = field.ownerDocument.querySelector(selector);
+  target?.dispatchEvent(
+    new MouseEvent('pointerdown', { bubbles: true, composed: true }),
+  );
+  await field.updateComplete;
+  return keyState(field);
+}
