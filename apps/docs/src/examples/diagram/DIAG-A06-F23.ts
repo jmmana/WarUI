@@ -20,7 +20,7 @@ export default createDiagramFeatureExample({
     'war-layout-start is cancelable; war-layout-end reports the count.',
   expectedBehavior: 'Check Cancel to see war-layout-cancel and no movement.',
   controls: [
-    { name: 'cancel', label: 'cancel', type: 'checkbox', default: False },
+    { name: 'cancel', label: 'cancel', type: 'checkbox', default: false },
   ],
   setup(element, values) {
     const { nodes, edges } = graph();
