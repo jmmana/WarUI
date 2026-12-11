@@ -9,6 +9,7 @@ import {
   calendarSortResources,
   calendarStackLanes,
   calendarUtilisation,
+  calendarVisibleWindow,
   type CalendarResource,
 } from './resources.js';
 import type { EventApi } from './events.js';
@@ -46,6 +47,8 @@ export interface PeriodViewContext {
   resources?: readonly CalendarResource[];
   resourceFilter?: string;
   resourceGroupBy?: boolean;
+  virtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
+  layout?: 'timeline' | 'columns';
   collapsed?: ReadonlySet<string>;
   hour12?: boolean | null;
 }
@@ -305,6 +308,7 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
   );
   const day = { start: new Date(ctx.date.getFullYear(), ctx.date.getMonth(), ctx.date.getDate()), end: new Date(ctx.date.getFullYear(), ctx.date.getMonth(), ctx.date.getDate() + 1) };
   const time = new Intl.DateTimeFormat(ctx.locale, { timeStyle: 'short' });
+  if (ctx.layout === 'columns') wrap.dataset.layout = 'columns';
   const groups = ctx.resourceGroupBy ? calendarGroupResources(filtered) : [{ key: '', resources: filtered }];
   for (const g of groups) {
     if (g.key) {
@@ -314,7 +318,15 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
       gh.textContent = g.key;
       wrap.append(gh);
     }
-    for (const row of calendarResourceRows(g.resources, ctx.collapsed)) {
+    let rowList = calendarResourceRows(g.resources, ctx.collapsed);
+    if (ctx.virtual) {
+      const w = calendarVisibleWindow(ctx.virtual.scrollTop, ctx.virtual.height, ctx.virtual.rowHeight, rowList.length, ctx.virtual.overscan ?? 3);
+      wrap.dataset.total = String(rowList.length);
+      wrap.dataset.offset = String(w.offset);
+      rowList = rowList.slice(w.start, w.end);
+    }
+    let first = true;
+    for (const row of rowList) {
       const r = row.resource;
       const el = doc.createElement('div');
       el.className = 'war-calendar__resource-row';
@@ -322,6 +334,8 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
       el.setAttribute('aria-level', String(row.depth + 1));
       if (row.hasChildren) el.setAttribute('aria-expanded', String(row.expanded));
       el.dataset.resourceId = r.id;
+      el.tabIndex = first ? 0 : -1;
+      first = false;
       el.dataset.depth = String(row.depth);
       const label = doc.createElement('div');
       label.className = 'war-calendar__resource-label';

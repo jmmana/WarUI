@@ -55,6 +55,10 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   resourceFilter?: string;
   /** Resource view: group rows by the `group` field. */
   resourceGroupBy?: boolean;
+  /** Resource view: render only the rows near the viewport (`rowHeight` px each). */
+  resourceVirtual?: { scrollTop: number; height: number; rowHeight: number; overscan?: number } | null;
+  /** Resource view: layout, rows (`timeline`) or one column per resource (`columns`). */
+  resourceLayout?: 'timeline' | 'columns';
   /** Mini-month columns of year, quarter and multi-month views; `null` fits to the width. */
   yearColumns?: number | null;
   /** Months shown by the multi-month view. */
@@ -237,6 +241,8 @@ const defaults: ResolvedWarCalendarOptions = {
   resources: [],
   resourceFilter: '',
   resourceGroupBy: false,
+  resourceVirtual: null,
+  resourceLayout: 'timeline',
   yearColumns: null,
   multiMonthCount: 3,
   miniWeekNumbers: false,
@@ -393,6 +399,12 @@ const CHECKS: Readonly<Record<string, Check>> = {
     Array.isArray(v) && v.every((r) => r && typeof (r as { id?: unknown }).id === 'string') ? ok(v) : 'must be a list of { id, title } objects',
   resourceFilter: (v) => (typeof v === 'string' ? ok(v) : 'must be a string'),
   resourceGroupBy: bool,
+  resourceVirtual: (v) =>
+    v === null ||
+    (typeof v === 'object' && v !== null && [(v as { rowHeight?: unknown }).rowHeight, (v as { height?: unknown }).height].every((n) => typeof n === 'number' && n > 0))
+      ? ok(v)
+      : 'must be null or { scrollTop, height, rowHeight }',
+  resourceLayout: oneOf('timeline', 'columns'),
   yearColumns: (v) =>
     v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12) ? ok(v) : 'must be null or a whole number from 1 to 12',
   multiMonthCount: (v) =>

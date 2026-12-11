@@ -69,6 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
+import { calendarMoveEventResource } from './resources.js';
 import { buildPeriodView, calendarPeriodRange, calendarPeriodTitle, calendarShiftPeriod } from './period-views.js';
 import { measureLaneLimit, refitMonthOverflow, type EventViewOptions } from './event-render.js';
 import {
@@ -1504,6 +1505,8 @@ export class WarCalendar {
         o.resources,
         o.resourceFilter,
         o.resourceGroupBy,
+        o.resourceVirtual,
+        o.resourceLayout,
         this.agendaVersion,
         ...extraInputs(o),
         o.compact === 'auto' ? this.activeBreakpoint : null,
@@ -2087,6 +2090,8 @@ export class WarCalendar {
         resources: o.resources,
         resourceFilter: o.resourceFilter,
         resourceGroupBy: o.resourceGroupBy,
+        virtual: o.resourceVirtual,
+        layout: o.resourceLayout,
         collapsed: this.resourcesCollapsed,
         hour12: o.agendaHour12,
       });
@@ -2182,6 +2187,49 @@ export class WarCalendar {
     else this.resourcesCollapsed.delete(id);
     this.agendaVersion += 1;
     this.flush();
+  }
+
+  /** Moves an event from one resource to another (what a drop between rows does). */
+  moveEventToResource(id: string, from: string, to: string): boolean {
+    if (!this.alive()) return false;
+    const event = this.store.getEventById(id);
+    if (!event) return false;
+    const next = calendarMoveEventResource(event.resourceIds, from, to);
+    const updated = this.store.updateEvent(id, { resourceIds: next });
+    if (updated) this.agendaVersion += 1;
+    this.flush();
+    return updated !== null;
+  }
+
+  /** Up/Down/Home/End move focus between resource rows. */
+  private resourceKey(event: KeyboardEvent): boolean {
+    const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('.war-calendar__resource-row');
+    if (!row) return false;
+    const rows = [...this.el.querySelectorAll<HTMLElement>('.war-calendar__resource-row')];
+    const at = rows.indexOf(row);
+    const id = row.dataset.resourceId ?? '';
+    if (event.key === 'ArrowLeft' && row.getAttribute('aria-expanded') === 'true') {
+      event.preventDefault();
+      this.toggleResource(id, true);
+      return true;
+    }
+    if (event.key === 'ArrowRight' && row.getAttribute('aria-expanded') === 'false') {
+      event.preventDefault();
+      this.toggleResource(id, false);
+      return true;
+    }
+    const target =
+      event.key === 'ArrowDown' ? rows[at + 1]
+      : event.key === 'ArrowUp' ? rows[at - 1]
+      : event.key === 'Home' ? rows[0]
+      : event.key === 'End' ? rows[rows.length - 1]
+      : undefined;
+    if (!target) return false;
+    event.preventDefault();
+    rows.forEach((r) => (r.tabIndex = -1));
+    target.tabIndex = 0;
+    target.focus();
+    return true;
   }
 
   /** Ids of the agenda rows that are expanded. */
@@ -2329,7 +2377,7 @@ export class WarCalendar {
 
   private readonly onBodyKeydown = (event: KeyboardEvent): void => {
     if (!this.resolved.keyboardNavigation) return;
-    if (this.agendaKey(event) || this.miniKey(event)) return;
+    if (this.agendaKey(event) || this.miniKey(event) || this.resourceKey(event)) return;
     if ((event.key === 'Enter' || event.key === ' ') && this.pickPeriodDay(event)) {
       event.preventDefault();
       return;

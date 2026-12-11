@@ -268,3 +268,39 @@ describe('resource view (CALE-A06-F01, F05, F06, F09, F10, F13, F19, F22, F23)',
     expect(rows()).toHaveLength(3);
   });
 });
+
+describe('resource view extras (CALE-A06-F16, F20, F24, F04)', () => {
+  const resources = [
+    { id: 'a', title: 'A' },
+    { id: 'b', title: 'B' },
+    { id: 'c', title: 'C' },
+    { id: 'd', title: 'D' },
+    { id: 'e', title: 'E' },
+  ];
+  const evs = [{ id: 'x', title: 'One', start: '2026-03-11T09:00', end: '2026-03-11T10:00', resourceIds: ['a'] }];
+  const ids = () => [...host.querySelectorAll<HTMLElement>('.war-calendar__resource-row')].map((r) => r.dataset.resourceId);
+  it('renders only the rows in the viewport window', () => {
+    mount({ periodView: 'resources', resources, events: evs, resourceVirtual: { scrollTop: 100, height: 100, rowHeight: 50, overscan: 0 } });
+    expect(ids()).toEqual(['c', 'd']);
+    expect(host.querySelector<HTMLElement>('.war-calendar__period')?.dataset.total).toBe('5');
+  });
+  it('moves an event to another resource', () => {
+    const c = mount({ periodView: 'resources', resources, events: evs });
+    expect(c.moveEventToResource('x', 'a', 'b')).toBe(true);
+    expect(host.querySelector('[data-resource-id="b"] [data-event-id="x"]')).not.toBeNull();
+    expect(host.querySelector('[data-resource-id="a"] [data-event-id="x"]')).toBeNull();
+  });
+  it('moves focus with the arrow keys and collapses with Left', () => {
+    mount({ periodView: 'resources', resources: [{ id: 'p', title: 'P' }, { id: 'q', title: 'Q', parentId: 'p' }, { id: 'r', title: 'R' }], events: [] });
+    const first = host.querySelector<HTMLElement>('[data-resource-id="p"]') as HTMLElement;
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect((document.activeElement as HTMLElement).dataset.resourceId).toBe('q');
+    (host.querySelector('[data-resource-id="p"]') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(ids()).toEqual(['p', 'r']);
+  });
+  it('marks the column layout', () => {
+    mount({ periodView: 'resources', resources, events: evs, resourceLayout: 'columns' });
+    expect(host.querySelector<HTMLElement>('.war-calendar__period')?.dataset.layout).toBe('columns');
+  });
+});
