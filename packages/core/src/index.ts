@@ -301,3 +301,15 @@ export {
   dashboardSnapToEdges,
   type DashboardResizeHandle,
 } from './dashboard/resize-policy.js';
+export {
+  dashboardCreateBreakpointScope,
+  dashboardCreateSyncGuard,
+  dashboardEditTargets,
+  dashboardExportResponsive,
+  dashboardFocusAfterBreakpoint,
+  dashboardForcedBreakpointWidth,
+  dashboardImportResponsive,
+  dashboardInitialBreakpoint,
+  dashboardSizeClass,
+  type DashboardResponsiveState,
+} from './dashboard/responsive-policy.js';
