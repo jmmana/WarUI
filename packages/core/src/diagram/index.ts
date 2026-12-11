@@ -410,3 +410,4 @@ export * from './performance.js';
 export * from './motion-effects.js';
 export * from './keyboard-a11y.js';
 export * from './locale-theme.js';
+export * from './collab.js';
