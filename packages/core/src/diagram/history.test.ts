@@ -195,7 +195,7 @@ test('keymap: conflicts, contexts, sequences, palette, persistence', () => {
     { id: 'paste', label: 'Paste', enabled: false, key: 'Mod+v' },
   ]);
   const json = k.export();
-  expect(JSON.parse(json).length).toBeLessThan(k.all.length);
+  expect((JSON.parse(json) as unknown[]).length).toBeLessThan(k.all.length);
   const k2 = new DiagramKeymap();
   const store = new Map<string, string>();
   k.save({ setItem: (a, b) => void store.set(a, b) });
