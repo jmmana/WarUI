@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs';
+/// <reference types="vite/client" />
+ 
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-masonry.js';
 import type { WarMasonry } from './war-masonry.js';
@@ -11,7 +12,7 @@ import {
 afterEach(() => document.body.replaceChildren());
 
 async function mount(count = 4, setup?: (m: WarMasonry) => void) {
-  const m = document.createElement('war-masonry') as WarMasonry;
+  const m = document.createElement('war-masonry');
   m.setAttribute('label', 'Cards');
   setup?.(m);
   for (let i = 0; i < count; i++) {
@@ -103,16 +104,18 @@ describe('MSNRY-A05-F15 assistive-technology compatibility', () => {
   });
 
   it('never branches on the browser or the screen reader', () => {
-    const dir = `${process.cwd()}/packages/components/src/components/masonry/`;
-    const sources = readdirSync(dir).filter(
-      (name) =>
-        name.endsWith('.ts') &&
-        !name.endsWith('.test.ts') &&
-        name !== 'masonry-at.ts',
-    );
+    const raw = import.meta.glob<string>('./*.ts', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    const sources = Object.entries(raw)
+      .map(([path, text]) => [path.slice(2), text] as const)
+      .filter(
+        ([name]) => !name.endsWith('.test.ts') && name !== 'masonry-at.ts',
+      );
     expect(sources.length).toBeGreaterThan(3);
-    for (const name of sources) {
-      const text = readFileSync(dir + name, 'utf8');
+    for (const [name, text] of sources) {
       expect(text, name).not.toMatch(
         /navigator\.(userAgent|userAgentData|platform|vendor)/,
       );

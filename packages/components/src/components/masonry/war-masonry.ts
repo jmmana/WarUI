@@ -950,11 +950,11 @@ export class WarMasonry extends WarKitElement {
       this.workerFailed(event.message ?? 'worker error');
     };
     const cleanup = () => {
-      worker.removeEventListener('message', onMessage as never);
-      worker.removeEventListener('error', onError as never);
+      worker.removeEventListener('message', onMessage);
+      worker.removeEventListener('error', onError);
     };
-    worker.addEventListener('message', onMessage as never);
-    worker.addEventListener('error', onError as never);
+    worker.addEventListener('message', onMessage);
+    worker.addEventListener('error', onError);
     try {
       worker.postMessage({ id, items, options });
     } catch (error) {

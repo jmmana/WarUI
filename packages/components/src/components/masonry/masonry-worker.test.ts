@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-masonry.js';
-import type { WarMasonry } from './war-masonry.js';
 import {
   pack,
   packerWorkerSource,
@@ -50,7 +49,7 @@ class FakeWorker implements WarMasonryWorkerLike {
 }
 
 async function mount(worker: FakeWorker | null, useWorker = true) {
-  const m = document.createElement('war-masonry') as WarMasonry;
+  const m = document.createElement('war-masonry');
   m.columns = 2;
   m.gap = 10;
   m.useWorker = useWorker;
@@ -142,6 +141,7 @@ describe('MSNRY-A08-F14 worker-assisted packing', () => {
       onmessage: null as null | ((e: { data: WarMasonryPackJob }) => void),
       postMessage: (r: WarMasonryPackReply) => replies.push(r),
     };
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- test only: runs the generated worker source in place of a real Worker
     new Function('self', packerWorkerSource())(self);
     const items = [100, 50, 50, 20].map((size) => ({ size, span: 1 }));
     const options = {
