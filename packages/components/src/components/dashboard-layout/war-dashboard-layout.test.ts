@@ -149,4 +149,23 @@ describe('war-dashboard-layout panel chrome', () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('header')).toBeNull();
   });
+
+  it('ignores pointer types not allowed to drag', async () => {
+    const el = await make();
+    el.editable = true;
+    el.dragOptions = { pointerTypes: ['mouse'] };
+    await el.updateComplete;
+    const grip = el.shadowRoot!.querySelector('.grip') as HTMLElement;
+    const ev = new Event('pointerdown', { bubbles: true }) as unknown as PointerEvent;
+    Object.defineProperties(ev, {
+      button: { value: 0 },
+      pointerType: { value: 'touch' },
+      clientX: { value: 0 },
+      clientY: { value: 0 },
+    });
+    let started = false;
+    el.addEventListener('war-drag-start', () => (started = true));
+    grip.dispatchEvent(ev);
+    expect(started).toBe(false);
+  });
 });

@@ -39,6 +39,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public bool? HiddenPanelAccess { get; set; }
     [Parameter] public bool? Editable { get; set; }
     [Parameter] public bool? Locked { get; set; }
+    [Parameter] public JsonElement? DragOptions { get; set; }
     [Parameter] public string? CollisionMode { get; set; }
     [Parameter] public string? Compact { get; set; }
     [Parameter] public string? HandleVisibility { get; set; }
@@ -229,6 +230,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
             ["hiddenPanelAccess"] = HiddenPanelAccess,
             ["editable"] = Editable,
             ["locked"] = Locked,
+            ["dragOptions"] = DragOptions,
             ["collisionMode"] = CollisionMode,
             ["compact"] = Compact,
             ["handleVisibility"] = HandleVisibility,

@@ -7,6 +7,11 @@ import {
 } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import {
+  dashboardCanStartDrag,
+  dashboardDragThresholdPassed,
+  dashboardLockAxis,
+  dashboardPointerTypeAllowed,
+  dashboardValidateDrop,
   computeGeometry,
   constrainSize,
   createBreakpointTracker,
@@ -83,6 +88,15 @@ interface View {
   items: DashboardItem[];
   hidden: DashboardItem[];
   geometry: GridGeometry;
+}
+
+export interface DashboardDragOptions {
+  handle?: string;
+  cancel?: string;
+  pointerTypes?: string[];
+  threshold?: number;
+  axis?: 'x' | 'y' | 'none';
+  canDrop?: (ctx: { id: string; x: number; y: number }) => boolean;
 }
 
 interface Drag {
@@ -303,6 +317,8 @@ export class WarDashboardLayout extends WarKitElement {
   declare hiddenPanelAccess: boolean;
   declare editable: boolean;
   declare locked: boolean;
+  /** Pointer drag policy: handle, cancel, pointerTypes, threshold, axis, canDrop. */
+  dragOptions: DashboardDragOptions = {};
   declare collisionMode: 'push' | 'block';
   declare compact: 'vertical' | 'none';
   declare handleVisibility: 'always' | 'hover' | 'focus' | 'never';
@@ -1082,17 +1098,52 @@ export class WarDashboardLayout extends WarKitElement {
   ): void {
     if (event.button !== 0) return;
     this.modality = 'pointer';
-    if (!this.begin(item, mode, false, event.clientX, event.clientY)) return;
+    const opts = this.dragOptions;
+    if (mode === 'move') {
+      if (!dashboardPointerTypeAllowed(event.pointerType || 'mouse', opts.pointerTypes))
+        return;
+      const panel = event.currentTarget as HTMLElement;
+      const hit = event.target as Element;
+      if (
+        !dashboardCanStartDrag(hit, panel, {
+          handle: opts.handle,
+          cancel: opts.cancel,
+        })
+      )
+        return;
+    }
+    const threshold = mode === 'move' ? (opts.threshold ?? 0) : 0;
+    let started = false;
+    const sx = event.clientX;
+    const sy = event.clientY;
     const target = event.currentTarget as HTMLElement;
+    if (threshold <= 0) {
+      if (!this.begin(item, mode, false, sx, sy)) return;
+      started = true;
+    }
     target.setPointerCapture?.(event.pointerId);
     const grid = this.renderRoot.querySelector<HTMLElement>(
       '.grid',
     ) as HTMLElement;
     const move = (e: PointerEvent) => {
+      if (!started) {
+        if (!dashboardDragThresholdPassed(e.clientX - sx, e.clientY - sy, threshold))
+          return;
+        if (!this.begin(item, mode, false, sx, sy)) {
+          detach();
+          return;
+        }
+        started = true;
+      }
       const drag = this.drag;
       if (!drag) return;
-      const dx = e.clientX - drag.startX;
-      const dy = e.clientY - drag.startY;
+      const locked = dashboardLockAxis(
+        e.clientX - drag.startX,
+        e.clientY - drag.startY,
+        mode === 'move' ? (opts.axis ?? 'none') : 'none',
+      );
+      const dx = locked.dx;
+      const dy = locked.dy;
       const geometry = this.view.geometry;
       const rect = itemPixelRect(geometry, drag.origin);
       const tile = this.tileFor(drag.id);
@@ -1118,21 +1169,35 @@ export class WarDashboardLayout extends WarKitElement {
           this.preview(drag.origin.x, drag.origin.y, w, h);
       }
     };
-    const up = (e: PointerEvent) => {
+    const detach = () => {
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', cancel);
+      target.removeEventListener('keydown', esc);
+    };
+    const up = (e: PointerEvent) => {
+      detach();
       target.releasePointerCapture?.(e.pointerId);
-      this.finish(true);
+      if (!started) return;
+      const at = this.drag?.target;
+      const ok =
+        !opts.canDrop || !at || mode !== 'move'
+          ? true
+          : dashboardValidateDrop(opts.canDrop, { id: item.id, x: at.x, y: at.y }).valid;
+      this.finish(ok);
     };
     const cancel = (e: PointerEvent) => {
-      target.removeEventListener('pointermove', move);
-      target.removeEventListener('pointerup', up);
-      target.removeEventListener('pointercancel', cancel);
+      detach();
       target.releasePointerCapture?.(e.pointerId);
+      if (started) this.finish(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !started) return;
+      detach();
       this.finish(false);
     };
     void grid;
+    target.addEventListener('keydown', esc);
     target.addEventListener('pointermove', move);
     target.addEventListener('pointerup', up);
     target.addEventListener('pointercancel', cancel);

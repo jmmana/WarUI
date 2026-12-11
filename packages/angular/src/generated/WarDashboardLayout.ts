@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  DashboardDragOptions,
   DashboardItem,
   WarDashboardBreakpoint,
   WarDashboardReflowStrategy,
@@ -38,6 +39,7 @@ type NativeElement = HTMLElement & {
   hiddenPanelAccess?: boolean;
   editable?: boolean;
   locked?: boolean;
+  dragOptions?: DashboardDragOptions;
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
@@ -153,6 +155,7 @@ export class WarDashboardLayout {
   readonly hiddenPanelAccess = input<boolean>();
   readonly editable = input<boolean>();
   readonly locked = input<boolean>();
+  readonly dragOptions = input<DashboardDragOptions>();
   readonly collisionMode = input<'push' | 'block'>();
   readonly compact = input<'vertical' | 'none'>();
   readonly handleVisibility = input<'always' | 'hover' | 'focus' | 'never'>();
@@ -286,6 +289,8 @@ export class WarDashboardLayout {
       if (editable !== undefined) control.editable = editable;
       const locked = this.locked();
       if (locked !== undefined) control.locked = locked;
+      const dragOptions = this.dragOptions();
+      if (dragOptions !== undefined) control.dragOptions = dragOptions;
       const collisionMode = this.collisionMode();
       if (collisionMode !== undefined) control.collisionMode = collisionMode;
       const compact = this.compact();
