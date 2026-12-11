@@ -9,6 +9,7 @@ import type {
   WarCodeViewAnnotation,
   WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
   WarCodeViewInlayHint,
@@ -78,6 +79,18 @@ type NativeElement = HTMLElement & {
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
   reading?: string;
   bracketColors?: boolean;
   showWhitespace?: boolean;
@@ -190,6 +203,27 @@ export const WarCodeView = defineComponent({
     },
     embeddedLanguages: {
       type: null as unknown as PropType<readonly codeView.EmbeddedRule[]>,
+    },
+    embeddedSql: { type: Boolean, default: undefined },
+    stripPrompts: { type: Boolean, default: undefined },
+    elideAt: Number,
+    folding: {
+      type: null as unknown as PropType<'' | 'statement' | 'block' | 'indent'>,
+    },
+    jsonPath: { type: Boolean, default: undefined },
+    jsonPathSyntax: { type: null as unknown as PropType<'jsonpath' | 'js'> },
+    lineAnchorPrefix: String,
+    gutterMarkers: {
+      type: null as unknown as PropType<readonly WarCodeViewGutterMarker[]>,
+    },
+    expandable: { type: Boolean, default: undefined },
+    minSeverity: {
+      type: null as unknown as PropType<'' | 'error' | 'warning' | 'info'>,
+    },
+    diagnosticActions: {
+      type: null as unknown as PropType<
+        ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined
+      >,
     },
     reading: String,
     bracketColors: { type: Boolean, default: undefined },
@@ -316,6 +350,24 @@ export const WarCodeView = defineComponent({
         if (props.callouts !== undefined) node.callouts = props.callouts;
         if (props.embeddedLanguages !== undefined)
           node.embeddedLanguages = props.embeddedLanguages;
+        if (props.embeddedSql !== undefined)
+          node.embeddedSql = props.embeddedSql;
+        if (props.stripPrompts !== undefined)
+          node.stripPrompts = props.stripPrompts;
+        if (props.elideAt !== undefined) node.elideAt = props.elideAt;
+        if (props.folding !== undefined) node.folding = props.folding;
+        if (props.jsonPath !== undefined) node.jsonPath = props.jsonPath;
+        if (props.jsonPathSyntax !== undefined)
+          node.jsonPathSyntax = props.jsonPathSyntax;
+        if (props.lineAnchorPrefix !== undefined)
+          node.lineAnchorPrefix = props.lineAnchorPrefix;
+        if (props.gutterMarkers !== undefined)
+          node.gutterMarkers = props.gutterMarkers;
+        if (props.expandable !== undefined) node.expandable = props.expandable;
+        if (props.minSeverity !== undefined)
+          node.minSeverity = props.minSeverity;
+        if (props.diagnosticActions !== undefined)
+          node.diagnosticActions = props.diagnosticActions;
         if (props.reading !== undefined) node.reading = props.reading;
         if (props.bracketColors !== undefined)
           node.bracketColors = props.bracketColors;

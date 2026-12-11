@@ -45,3 +45,5 @@ export { parseLineRanges, type LineRange } from './lines.js';
 export * from './extras.js';
 export * from './embedded.js';
 export * from './adapters.js';
+export { stripReplPrompts } from './lang-py.js';
+export * from './lang-tools.js';

@@ -82,6 +82,13 @@ export interface WarCodeViewTokenInfo {
 export type WarCodeViewHoverProvider = (
   info: WarCodeViewTokenInfo,
 ) => string | null | undefined;
+export interface WarCodeViewGutterMarker {
+  line: number;
+  /** Short text or glyph drawn in the gutter. */
+  icon: string;
+  /** Text alternative announced by assistive technology. */
+  label: string;
+}
 export interface WarCodeViewAction {
   id: string;
   label: string;
@@ -287,6 +294,21 @@ export class WarCodeView extends WarElement {
     occurrenceHighlight: { type: Boolean, attribute: 'occurrence-highlight' },
     callouts: { attribute: false },
     embeddedLanguages: { attribute: false },
+    embeddedSql: { type: Boolean, attribute: 'embedded-sql', reflect: true },
+    stripPrompts: { type: Boolean, attribute: 'strip-prompts' },
+    elideAt: { type: Number, attribute: 'elide-at' },
+    folding: { type: String, reflect: true },
+    jsonPath: { type: Boolean, attribute: 'json-path' },
+    jsonPathSyntax: { type: String, attribute: 'json-path-syntax' },
+    lineAnchorPrefix: { type: String, attribute: 'line-anchor-prefix' },
+    gutterMarkers: { attribute: false },
+    expandable: { type: Boolean, reflect: true },
+    minSeverity: { type: String, attribute: 'min-severity', reflect: true },
+    diagnosticActions: { attribute: false },
+    _folded: { state: true },
+    _elideOpen: { state: true },
+    _path: { state: true },
+    _full: { state: true },
     reading: { type: String, reflect: true },
     _cur: { state: true },
     _goto: { state: true },
@@ -395,6 +417,23 @@ export class WarCodeView extends WarElement {
   declare occurrenceHighlight: boolean;
   declare callouts: readonly WarCodeViewCallout[];
   declare embeddedLanguages: readonly codeView.EmbeddedRule[];
+  declare embeddedSql: boolean;
+  declare stripPrompts: boolean;
+  declare elideAt: number;
+  declare folding: '' | 'statement' | 'block' | 'indent';
+  declare jsonPath: boolean;
+  declare jsonPathSyntax: 'jsonpath' | 'js';
+  declare lineAnchorPrefix: string;
+  declare gutterMarkers: readonly WarCodeViewGutterMarker[];
+  declare expandable: boolean;
+  declare minSeverity: '' | 'error' | 'warning' | 'info';
+  declare diagnosticActions:
+    | ((d: CodeDiagnostic) => readonly WarCodeViewAction[])
+    | undefined;
+  declare _folded: ReadonlySet<number>;
+  declare _elideOpen: ReadonlySet<number>;
+  declare _path: string;
+  declare _full: boolean;
   declare reading: string;
   declare _cur: number;
   declare _goto: boolean;
@@ -517,6 +556,20 @@ export class WarCodeView extends WarElement {
     this.occurrenceHighlight = false;
     this.callouts = [];
     this.embeddedLanguages = [];
+    this.embeddedSql = false;
+    this.stripPrompts = false;
+    this.elideAt = 0;
+    this.folding = '';
+    this.jsonPath = false;
+    this.jsonPathSyntax = 'jsonpath';
+    this.lineAnchorPrefix = 'L';
+    this.gutterMarkers = [];
+    this.expandable = false;
+    this.minSeverity = '';
+    this._folded = new Set();
+    this._elideOpen = new Set();
+    this._path = '';
+    this._full = false;
     this.reading = 'continuous';
     this._cur = 1;
     this._goto = false;
@@ -795,19 +848,31 @@ export class WarCodeView extends WarElement {
   }
 
   private onGutterClick(e: MouseEvent): void {
-    if (!this.lineSelect) return;
     const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(
       '.gutter',
     );
     const line = Number(el?.closest<HTMLElement>('.line')?.dataset['line']);
     if (!el || !Number.isFinite(line)) return;
+    if (!this.lineSelect) {
+      this.emit('code-view-line-click', {
+        line,
+        anchor: this.lineAnchor(line),
+        shift: e.shiftKey,
+      });
+      return;
+    }
     const anchor = this._sel ? this._sel[0] : line;
     const range: readonly [number, number] =
       e.shiftKey && this._sel
         ? [Math.min(anchor, line), Math.max(anchor, line)]
         : [line, line];
     this._sel = range;
-    this.emit('code-view-line-click', { line, range, shift: e.shiftKey });
+    this.emit('code-view-line-click', {
+      line,
+      range,
+      anchor: this.lineAnchor(line),
+      shift: e.shiftKey,
+    });
   }
 
   /** Text that `copy()` would write for a source; hidden and bidirectional characters are never copied. */
@@ -826,7 +891,9 @@ export class WarCodeView extends WarElement {
       const r = tryFormatSql(this.code, this.sqlOptions());
       return r.ok ? r.text : this.code;
     }
-    return this.visible;
+    return this.stripPrompts && this.langDef.id === 'python'
+      ? codeView.stripReplPrompts(this.visible)
+      : this.visible;
   }
 
   /** Offers the visible text as a file; returns the file name used (CODEV-A15-F09). */
@@ -1155,6 +1222,7 @@ export class WarCodeView extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     const modelKeys = [
+      'minSeverity',
       'code',
       'language',
       'dialect',
@@ -1171,6 +1239,7 @@ export class WarCodeView extends WarElement {
       'maxLines',
       'overlays',
       'embeddedLanguages',
+      'embeddedSql',
       'schema',
       '_child',
     ];
@@ -1182,6 +1251,7 @@ export class WarCodeView extends WarElement {
           ? this.autoDef
           : resolveLanguage(this.language, this.dialect);
     }
+    if (changed.has('language') || changed.has('dialect')) this.loadLazyLanguage();
     if (modelChanged)
       this.rebuildModel(changed.has('streaming') && !this.streaming);
     if (changed.has('highlightLines') || modelChanged)
@@ -1206,6 +1276,205 @@ export class WarCodeView extends WarElement {
     if (modelChanged || changed.has('annotations')) this.rebuildAnnotations();
     if (changed.has('lineMarks') || modelChanged)
       this.parsedMarks = this.parseMarks();
+  }
+
+  // ---------------------------------------------------------------- folding (A16-F09, A09-F08)
+  private foldKey = '';
+  private foldCache: codeView.FoldRange[] = [];
+  /** Foldable ranges for the current text and `folding` mode. */
+  foldRanges(): readonly codeView.FoldRange[] {
+    if (!this.folding) return [];
+    const key = `${this._rev}|${this.langDef.id}|${this.folding}|${this.visible.length}`;
+    if (key !== this.foldKey) {
+      this.foldKey = key;
+      try {
+        this.foldCache = codeView.computeFolds(
+          this.visible,
+          this.langDef.id,
+          this.folding,
+        );
+      } catch {
+        this.foldCache = [];
+      }
+    }
+    return this.foldCache;
+  }
+
+  private hiddenByFold(): ReadonlySet<number> {
+    const hidden = new Set<number>();
+    if (!this._folded.size) return hidden;
+    for (const r of this.foldRanges())
+      if (this._folded.has(r.start))
+        for (let n = r.start + 1; n <= r.end; n++) hidden.add(n);
+    return hidden;
+  }
+
+  /** Folds the range that starts at a 1-based line, or a `{start, end}` range. Returns false when there is none. */
+  fold(range: number | { start: number }): boolean {
+    const start = typeof range === 'number' ? range : range.start;
+    if (!this.foldRanges().some((r) => r.start === start)) return false;
+    this._folded = new Set([...this._folded, start]);
+    this.emit('code-view-expand-change', { kind: 'fold', line: start, expanded: false });
+    return true;
+  }
+
+  unfold(start: number): boolean {
+    if (!this._folded.has(start)) return false;
+    const next = new Set(this._folded);
+    next.delete(start);
+    this._folded = next;
+    this.emit('code-view-expand-change', { kind: 'fold', line: start, expanded: true });
+    return true;
+  }
+
+  /** Folds every range, or only those nested at most `level` deep (1 = outermost). */
+  foldAll(level = Infinity): void {
+    const ranges = this.foldRanges();
+    const out = new Set<number>();
+    ranges.forEach((r) => {
+      const depth = ranges.filter(
+        (o) => o !== r && o.start <= r.start && o.end >= r.end,
+      ).length;
+      if (depth + 1 <= level) out.add(r.start);
+    });
+    this._folded = out;
+    this.emit('code-view-expand-change', { kind: 'fold', all: true, expanded: false });
+  }
+
+  unfoldAll(): void {
+    this._folded = new Set();
+    this.emit('code-view-expand-change', { kind: 'fold', all: true, expanded: true });
+  }
+
+  // ---------------------------------------------------------------- long JSON strings (A09-F07)
+  private elideHidden(i: number): number {
+    if (!(this.elideAt > 0) || !this.langDef.id.startsWith('json')) return 0;
+    if (this._elideOpen.has(i)) return 0;
+    let hidden = 0;
+    const line = this.rawLines[i] ?? '';
+    for (const t of this.tokenCache.lines[i] ?? [])
+      if (t.category === 'string' && t.end - t.start > this.elideAt)
+        hidden += t.end - t.start - this.elideAt;
+    void line;
+    return hidden;
+  }
+
+  private toggleElide(i: number): void {
+    const next = new Set(this._elideOpen);
+    const open = !next.has(i);
+    if (open) next.add(i);
+    else next.delete(i);
+    this._elideOpen = next;
+    this.emit('code-view-expand-change', { kind: 'string', line: i + 1, expanded: open });
+  }
+
+  // ---------------------------------------------------------------- JSON path (A09-F09)
+  /** Path of the JSON value at a 1-based line and column, or `null`. */
+  pathAt(line: number, column: number): string | null {
+    if (!this.langDef.id.startsWith('json')) return null;
+    const start = this.lineStarts[line - 1];
+    if (start === undefined) return null;
+    return codeView.jsonPathAt(
+      this.visible,
+      start + column - 1,
+      this.jsonPathSyntax === 'js' ? 'js' : 'jsonpath',
+    );
+  }
+
+  private trackPath(e: Event): void {
+    if (!this.jsonPath) return;
+    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-s]');
+    const line = Number(el?.closest<HTMLElement>('.line')?.dataset['line']);
+    if (!el || !Number.isFinite(line)) return;
+    this._path = this.pathAt(line, Number(el.dataset['s']) + 1) ?? '';
+  }
+
+  // ---------------------------------------------------------------- line anchors (A16-F12)
+  /** Anchor text for a line, for example `L12`. The component never changes the page URL. */
+  lineAnchor(line: number): string {
+    return `${this.lineAnchorPrefix || 'L'}${Math.floor(line)}`;
+  }
+
+  /** Parses `#L12`, `L12` or `#L12-L14` into a line range, or `null`. */
+  parseLineAnchor(hash: string): readonly [number, number] | null {
+    const p = (this.lineAnchorPrefix || 'L').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const m = new RegExp(`^#?${p}(\\d+)(?:-${p}?(\\d+))?$`).exec(hash.trim());
+    if (!m) return null;
+    const a = Number(m[1]);
+    const b = m[2] ? Number(m[2]) : a;
+    if (a < 1 || a > this.rawLines.length) return null;
+    return [Math.min(a, b), Math.min(Math.max(a, b), this.rawLines.length)];
+  }
+
+  // ---------------------------------------------------------------- full screen (A16-F14)
+  /** Opens the code at full size in a modal dialog; focus returns to the trigger on close. */
+  expand(): void {
+    if (this._full) return;
+    this.expandTrigger = this.shadowRoot?.activeElement as HTMLElement | null;
+    this._full = true;
+    this.emit('code-view-expand-change', { kind: 'view', expanded: true });
+    void this.updateComplete.then(() => {
+      const d = this.renderRoot.querySelector<HTMLDialogElement>('dialog.full');
+      if (d && !d.open) {
+        try {
+          d.showModal();
+        } catch {
+          d.setAttribute('open', '');
+        }
+      }
+    });
+  }
+
+  collapse(): void {
+    if (!this._full) return;
+    this._full = false;
+    this.emit('code-view-expand-change', { kind: 'view', expanded: false });
+    const back = this.expandTrigger ?? this.renderRoot.querySelector<HTMLElement>('.expand-button');
+    void this.updateComplete.then(() =>
+      (this.renderRoot.querySelector<HTMLElement>('.expand-button') ?? back)?.focus(),
+    );
+  }
+
+  private expandTrigger: HTMLElement | null = null;
+
+  private renderFull(): TemplateResult | typeof nothing {
+    if (!this._full) return nothing;
+    const view = this.ownerDocument.createElement(this.localName) as WarCodeView;
+    view.code = this.visible;
+    view.language = this.langDef.id;
+    if (this.dialect) view.dialect = this.dialect;
+    view.lineNumbers = true;
+    view.wrap = this.wrap;
+    view.theme = this.theme;
+    view.diagnostics = this.diagnostics;
+    view.folding = this.folding;
+    view.noShortcuts = this.noShortcuts;
+    view.setAttribute('exportparts', 'base,scroller');
+    return html`<dialog
+      class="full"
+      part="full"
+      aria-label=${this.label || formatCodeView(this.msg.region, { language: this.langDef.label })}
+      @close=${() => this.collapse()}
+      @cancel=${() => this.collapse()}
+    >
+      <button type="button" part="button close-button" @click=${() => this.collapse()}>
+        ${this.msg.closeView}
+      </button>
+      ${view}
+    </dialog>`;
+  }
+
+  /** Loads a language module registered as lazy (JavaScript, YAML, ...) the first time it is used (CODEV-A25). */
+  private loadLazyLanguage(): void {
+    const name = this.language;
+    if (!name || name === 'auto' || codeView.getLanguage(name)) return;
+    if (!codeView.isLanguageKnown(name)) return;
+    void codeView.loadLanguage(name).then((def) => {
+      if (!def || this.language !== name || !this.isConnected) return;
+      this.langDef = resolveLanguage(this.language, this.dialect);
+      this.rebuildModel(false);
+      this.requestUpdate();
+    });
   }
 
   private autoDef: LanguageDefinition = resolveLanguage('text');
@@ -1576,10 +1845,16 @@ export class WarCodeView extends WarElement {
   // ---- diagnostics -------------------------------------------------------------------------
 
   private rebuildDiagnostics(): void {
-    const merged = normalizeDiagnostics(
+    const all = normalizeDiagnostics(
       [...(this.diagnostics ?? []), ...this.auto],
       this.rawLines,
     );
+    const limit = { error: 0, warning: 1, info: 2 }[this.minSeverity as string];
+    const merged =
+      limit === undefined
+        ? all
+        : all.filter((d) => ({ error: 0, warning: 1, info: 2 })[d.severity] <= limit);
+    this.hiddenProblems = all.length - merged.length;
     this.merged = merged;
     this.byLine = new Map();
     for (const d of merged) {
@@ -1587,7 +1862,7 @@ export class WarCodeView extends WarElement {
       list.push(d);
       this.byLine.set(d.line, list);
     }
-    const checkable = this.langDef.family === 'sql' && !this.noBuiltinChecks;
+    const checkable = this.hasBuiltinChecks() && !this.noBuiltinChecks;
     if (this.validateRunning) this.status = 'checking';
     else if (merged.some((d) => d.severity !== 'info')) this.status = 'issues';
     else if (merged.length && !checkable && !this.validator)
@@ -1618,6 +1893,24 @@ export class WarCodeView extends WarElement {
     }
   }
 
+  private hiddenProblems = 0;
+
+  private problemActions(d: CodeDiagnostic): readonly WarCodeViewAction[] {
+    if (!this.diagnosticActions) return [];
+    try {
+      const list: unknown = this.diagnosticActions(d);
+      return Array.isArray(list)
+        ? (list as WarCodeViewAction[])
+            .filter(
+              (a) =>
+                !!a && typeof a.id === 'string' && typeof a.label === 'string',
+            )
+            .slice(0, 5)
+        : [];
+    } catch {
+      return [];
+    }
+  }
   private checkedOnce = false;
   private validateRunning = false;
 
@@ -1631,6 +1924,24 @@ export class WarCodeView extends WarElement {
     );
   }
 
+  private hasBuiltinChecks(): boolean {
+    const id = this.langDef.id;
+    return (
+      this.langDef.family === 'sql' ||
+      id === 'json' ||
+      id === 'jsonc' ||
+      id === 'jsonl' ||
+      id === 'python' ||
+      id === 'csharp'
+    );
+  }
+
+  /** Runs the built-in checks and the validator hook now instead of after the delay. */
+  validateNow(): Promise<void> {
+    clearTimeout(this.validateTimer);
+    return this.runValidation();
+  }
+
   private async runValidation(): Promise<void> {
     const text = this.visible;
     const run = ++this.validateRun;
@@ -1638,7 +1949,7 @@ export class WarCodeView extends WarElement {
     this.abort = new AbortController();
     this.lastValidated = text;
     let auto: CodeDiagnostic[] = [];
-    if (!this.noBuiltinChecks && this.langDef.family === 'sql')
+    if (!this.noBuiltinChecks && this.hasBuiltinChecks())
       auto = validate(text, {
         language: this.langDef.id,
         streaming: this.streaming,
@@ -1674,7 +1985,7 @@ export class WarCodeView extends WarElement {
     const base = this.tokenCache.lines[i] ?? [];
     const extra: TokenOverlay[] = [...(this.overlays ?? [])];
     if (this.schema && !this.diffRows) extra.push(...this.schemaOverlays());
-    if (this.embeddedLanguages?.length && !this.diffRows)
+    if ((this.embeddedLanguages?.length || this.embeddedSql) && !this.diffRows)
       extra.push(...this.embeddedFor());
     if (!extra.length || this.diffRows) return base;
     const a = this.lineStarts[i] ?? 0;
@@ -1737,15 +2048,23 @@ export class WarCodeView extends WarElement {
   private embKey = '';
   private embCache: TokenOverlay[] = [];
   private embeddedFor(): TokenOverlay[] {
-    const key = `${this._rev}|${this.langDef.id}|${this.visible.length}`;
+    const key = `${this._rev}|${this.langDef.id}|${this.visible.length}|${this.embeddedSql}|${this.dialect}`;
     if (key !== this.embKey) {
       this.embKey = key;
       try {
-        this.embCache = codeView.embeddedOverlays(
-          this.visible,
-          { language: this.langDef.id, dialect: this.dialect },
-          this.embeddedLanguages,
-        );
+        const host = this.langDef.id;
+        this.embCache = [
+          ...(this.embeddedLanguages?.length
+            ? codeView.embeddedOverlays(
+                this.visible,
+                { language: host, dialect: this.dialect },
+                this.embeddedLanguages,
+              )
+            : []),
+          ...(this.embeddedSql && (host === 'csharp' || host === 'python')
+            ? codeView.embeddedSqlOverlays(this.visible, host, this.dialect ? { dialect: this.dialect } : {})
+            : []),
+        ];
       } catch (error) {
         this.embCache = [];
         this.emit('code-view-render-error', { source: 'embedded', error });
@@ -1876,6 +2195,8 @@ export class WarCodeView extends WarElement {
     if (s.errors) parts.push(formatCodeView(m.errors, { n: s.errors }));
     if (s.warnings) parts.push(formatCodeView(m.warnings, { n: s.warnings }));
     if (s.infos) parts.push(formatCodeView(m.infos, { n: s.infos }));
+    if (this.hiddenProblems)
+      parts.push(formatCodeView(m.hiddenCount, { n: this.hiddenProblems }));
     return parts.join(', ');
   }
 
@@ -1884,7 +2205,13 @@ export class WarCodeView extends WarElement {
     const s = summarizeDiagnostics(this.merged);
     switch (this.status) {
       case 'valid':
-        return { text: m.statusValid, glyph: '✓', severity: '' };
+        return {
+          text: this.hiddenProblems
+            ? this.summaryText()
+            : m.statusValid,
+          glyph: '✓',
+          severity: '',
+        };
       case 'checking':
         return { text: m.statusChecking, glyph: '…', severity: '' };
       case 'issues':
@@ -2013,6 +2340,14 @@ export class WarCodeView extends WarElement {
             })()
           : {}),
       });
+    }
+    if (this.elideHidden(i) > 0) {
+      const max = this.elideAt;
+      return segs.map((x) =>
+        x.cat === 'string' && x.text.length > max
+          ? { ...x, text: `${x.text.slice(0, max)}…` }
+          : x,
+      );
     }
     return segs;
   }
@@ -2158,9 +2493,42 @@ export class WarCodeView extends WarElement {
     const cap = this.maxLineLength > 0 ? this.maxLineLength : Infinity;
     const cut = full.length > cap && !this._expanded.has(i);
     const m = this.msg;
+    const elided = this.elideHidden(i);
+    const elideOpen = this.elideAt > 0 && this._elideOpen.has(i);
+    const foldStart = this.folding
+      ? this.foldRanges().find((r) => r.start === n)
+      : undefined;
+    const folded = !!foldStart && this._folded.has(n);
+    const marker = (this.gutterMarkers ?? []).find(
+      (g) => g && Math.floor(Number(g.line)) === n,
+    );
     const side = this.diffRows && this.diffLayout === 'split' ? row : undefined;
     const text = html`<span class="text" part="text"
       >${this.segmentsWithHints(i)}${
+        elided || elideOpen
+          ? html`<button
+              type="button"
+              class="elide-toggle"
+              part="more"
+              aria-expanded=${elideOpen ? 'true' : 'false'}
+              @click=${() => this.toggleElide(i)}
+            >
+              ${elideOpen ? m.showLess : formatCodeView(m.showMoreChars, { n: elided })}
+            </button>`
+          : nothing
+      }${
+        folded
+          ? html`<button
+              type="button"
+              class="fold-placeholder"
+              part="fold-placeholder"
+              aria-expanded="false"
+              @click=${() => this.unfold(n)}
+            >
+              ${formatCodeView(m.foldedLines, { n: foldStart.end - foldStart.start })}
+            </button>`
+          : nothing
+      }${
         cut
           ? html`<button
               type="button"
@@ -2206,7 +2574,31 @@ export class WarCodeView extends WarElement {
       ?data-current=${current}
       tabindex=${this.reading === 'lines' && n === this._cur ? '0' : '-1'}
     >
-      <span class="gutter" part="gutter" aria-hidden="true"
+      ${
+        foldStart
+          ? html`<button
+              type="button"
+              class="fold-toggle"
+              part="fold-toggle"
+              aria-expanded=${folded ? 'false' : 'true'}
+              aria-label=${folded ? m.unfoldLines : m.foldLines}
+              @click=${() => (folded ? this.unfold(n) : this.fold(n))}
+            ></button>`
+          : this.folding
+            ? html`<span class="fold-space" aria-hidden="true"></span>`
+            : nothing
+      }${
+        marker
+          ? html`<span
+              class="gutter-marker"
+              part="gutter-marker"
+              role="img"
+              aria-label=${String(marker.label ?? '')}
+              title=${String(marker.label ?? '')}
+              >${String(marker.icon ?? '')}<slot name=${`gutter-marker-${n}`}></slot
+            ></span>`
+          : nothing
+      }<span class="gutter" part="gutter" aria-hidden="true"
         >${this.lineNumbers ? html`<span class="ln" part="line-number">${this.lineLabel(i)}</span>` : nothing}<span
           class="mark"
           part="marker"
@@ -2628,7 +3020,7 @@ export class WarCodeView extends WarElement {
     const langLabel = this.languageLabel || this.langDef.label;
     const status = this.statusView();
     const checks =
-      this.langDef.family === 'sql' ||
+      this.hasBuiltinChecks() ||
       !!this.validator ||
       this.merged.length > 0;
     const region =
@@ -2650,10 +3042,12 @@ export class WarCodeView extends WarElement {
       (_, k) => from + k,
     );
     const gaps = virtual ? [] : this.diffGaps();
+    const hiddenFold = virtual ? new Set<number>() : this.hiddenByFold();
     const items: Array<
       { line: number } | { gap: { start: number; end: number } }
     > = [];
     for (const i of indexes) {
+      if (hiddenFold.has(i + 1)) continue;
       const g = gaps.find((x) => i >= x.start && i < x.end);
       if (!g) items.push({ line: i });
       else if (i === g.start) items.push({ gap: g });
@@ -2726,6 +3120,7 @@ export class WarCodeView extends WarElement {
                     </button>`
                   : nothing
               }
+              ${this.expandable ? html`<button type="button" class="expand-button" part="button expand-button" aria-haspopup="dialog" aria-expanded=${String(this._full)} @click=${() => this.expand()}>${m.expandView}</button>` : nothing}
               ${this.downloadable ? html`<button type="button" part="button download-button" @click=${() => void this.download()}>${m.download}</button>` : nothing}
               ${
                 this.noCopy
@@ -2742,6 +3137,24 @@ export class WarCodeView extends WarElement {
       }
       ${this.renderFind()}
       ${
+        this.jsonPath && this._path
+          ? html`<div class="path-readout" part="path" role="status">
+              <code>${this._path}</code>
+              <button
+                type="button"
+                part="button path-button"
+                @click=${() => {
+                  void navigator.clipboard?.writeText(this._path).catch(() => undefined);
+                  this.emit('code-view-action', { id: 'copy-path', path: this._path });
+                }}
+              >
+                ${m.copyPath}
+              </button>
+            </div>`
+          : nothing
+      }
+      ${this.renderFull()}
+      ${
         this._problemsOpen && this.merged.length
           ? html`<ul class="problems" part="problems" aria-label=${m.problems}>
               ${this.merged.map(
@@ -2757,6 +3170,23 @@ export class WarCodeView extends WarElement {
                       >
                       ${d.line}:${d.column} ${d.message}
                     </button>
+                    ${this.problemActions(d).map(
+                      (a) =>
+                        html`<button
+                          type="button"
+                          part="button problem-action"
+                          class="problem-action"
+                          ?disabled=${a.disabled === true}
+                          @click=${() =>
+                            this.emit('code-view-action', {
+                              id: a.id,
+                              diagnostic: d,
+                              text: this.visible,
+                            })}
+                        >
+                          ${a.label}
+                        </button>`,
+                    )}
                   </li>`,
               )}
             </ul>`
@@ -2785,8 +3215,14 @@ export class WarCodeView extends WarElement {
             this.onGutterClick(e as MouseEvent);
             this.onCodeClick(e);
           }}
-          @mouseover=${(e: Event) => this.onCodeOver(e)}
-          @focusin=${(e: Event) => this.onCodeOver(e)}
+          @mouseover=${(e: Event) => {
+            this.onCodeOver(e);
+            this.trackPath(e);
+          }}
+          @focusin=${(e: Event) => {
+            this.onCodeOver(e);
+            this.trackPath(e);
+          }}
           @mouseleave=${() => this.occurrenceHighlight && this.highlightOccurrences(null)}
         >
           ${

@@ -50,6 +50,14 @@ export interface WarCodeViewMessages {
   collapsedLines: string;
   expandedLines: string;
   showMoreChars: string;
+  foldedLines: string;
+  foldLines: string;
+  unfoldLines: string;
+  showLess: string;
+  copyPath: string;
+  expandView: string;
+  closeView: string;
+  hiddenCount: string;
   explain: string;
   moreActions: string;
   emptyCode: string;
@@ -118,6 +126,14 @@ const en: WarCodeViewMessages = {
   collapsedLines: 'Show {n} more lines',
   expandedLines: 'Show fewer lines',
   showMoreChars: 'Show {n} more characters',
+  foldedLines: '{n} lines hidden',
+  foldLines: 'Fold lines',
+  unfoldLines: 'Unfold lines',
+  showLess: 'Show less',
+  copyPath: 'Copy path',
+  expandView: 'Expand',
+  closeView: 'Close',
+  hiddenCount: '{n} hidden',
   explain: 'Explain',
   moreActions: 'More actions',
   emptyCode: 'No code to show.',
@@ -187,6 +203,14 @@ const es: WarCodeViewMessages = {
   collapsedLines: 'Mostrar {n} lineas mas',
   expandedLines: 'Mostrar menos lineas',
   showMoreChars: 'Mostrar {n} caracteres mas',
+  foldedLines: '{n} lineas ocultas',
+  foldLines: 'Plegar lineas',
+  unfoldLines: 'Desplegar lineas',
+  showLess: 'Mostrar menos',
+  copyPath: 'Copiar ruta',
+  expandView: 'Ampliar',
+  closeView: 'Cerrar',
+  hiddenCount: '{n} ocultos',
   explain: 'Explicar',
   moreActions: 'Mas acciones',
   emptyCode: 'No hay codigo que mostrar.',

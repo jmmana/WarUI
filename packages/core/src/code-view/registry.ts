@@ -1,6 +1,7 @@
 import { dialects, type SqlDialectId } from './dialect-data.js';
 import { tokenizeSqlLine, type LineResult } from './sql-lexer.js';
 import type { CodeToken } from './tokens.js';
+import { eagerLanguages, lazyLanguages } from './languages-extra.js';
 
 export type { LineResult } from './sql-lexer.js';
 
@@ -173,6 +174,8 @@ export function resolveLanguage(
 }
 
 for (const def of builtins) registerLanguage(def);
+for (const def of eagerLanguages) registerLanguage(def);
+for (const l of lazyLanguages) registerLazyLanguage(l.id, l.aliases, l.load);
 
 /** Splits text into lines, accepting LF, CRLF and CR (CODEV-A01-F04). */
 export function splitLines(text: string): string[] {

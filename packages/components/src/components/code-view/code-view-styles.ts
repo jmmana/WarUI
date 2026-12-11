@@ -513,7 +513,72 @@ export const codeViewStyles = css`
     background: var(--war-color-primary-container);
   }
   .base[data-focus] .line:not([data-mark='focus']) {
-    opacity: 0.55;
+    opacity: var(--war-code-view-dim-opacity, 0.55);
+  }
+  .base[data-focus]:hover .line,
+  .base[data-focus]:focus-within .line {
+    opacity: 1;
+  }
+  .fold-toggle,
+  .fold-space {
+    flex: none;
+    inline-size: 1rem;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+  }
+  .fold-toggle {
+    cursor: pointer;
+    color: inherit;
+    background: transparent;
+  }
+  .fold-toggle::before {
+    content: '\\25BE';
+  }
+  .fold-toggle[aria-expanded='false']::before {
+    content: '\\25B8';
+  }
+  .fold-placeholder,
+  .elide-toggle {
+    margin-inline-start: var(--war-space-sm, 0.5rem);
+    min-block-size: 0;
+    font-size: inherit;
+    border-style: dashed;
+  }
+  .gutter-marker {
+    flex: none;
+    min-inline-size: 1rem;
+    text-align: center;
+  }
+  .path-readout {
+    display: flex;
+    gap: var(--war-space-sm, 0.5rem);
+    align-items: center;
+    padding: var(--war-space-xs, 0.25rem) var(--war-space-sm, 0.5rem);
+    border-block-end: 1px solid
+      var(--war-code-view-border-color, var(--war-color-border-subtle));
+    font-size: var(--war-font-size-sm, 0.875rem);
+  }
+  dialog.full {
+    inline-size: min(96vw, 100rem);
+    block-size: min(92vh, 100rem);
+    padding: var(--war-space-sm, 0.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--war-space-sm, 0.5rem);
+    color: inherit;
+    background: var(--war-code-view-background, var(--war-color-surface));
+  }
+  dialog.full:not([open]) {
+    display: none;
+  }
+  dialog.full > war-code-view {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+  .problem-action {
+    margin-inline-start: var(--war-space-xs, 0.25rem);
   }
   .line[data-mark='added'] .mark::before,
   .line[data-diff='added'] .mark::before {

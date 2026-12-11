@@ -18,6 +18,7 @@ import type {
   WarCodeViewAnnotation,
   WarCodeViewCallout,
   WarCodeViewCopySource,
+  WarCodeViewGutterMarker,
   WarCodeViewHighlighter,
   WarCodeViewHoverProvider,
   WarCodeViewInlayHint,
@@ -80,6 +81,18 @@ type NativeElement = HTMLElement & {
   occurrenceHighlight?: boolean;
   callouts?: readonly WarCodeViewCallout[];
   embeddedLanguages?: readonly codeView.EmbeddedRule[];
+  embeddedSql?: boolean;
+  stripPrompts?: boolean;
+  elideAt?: number;
+  folding?: '' | 'statement' | 'block' | 'indent';
+  jsonPath?: boolean;
+  jsonPathSyntax?: 'jsonpath' | 'js';
+  lineAnchorPrefix?: string;
+  gutterMarkers?: readonly WarCodeViewGutterMarker[];
+  expandable?: boolean;
+  minSeverity?: '' | 'error' | 'warning' | 'info';
+  diagnosticActions?:
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined;
   reading?: string;
   bracketColors?: boolean;
   showWhitespace?: boolean;
@@ -188,6 +201,19 @@ export class WarCodeView {
   readonly occurrenceHighlight = input<boolean>();
   readonly callouts = input<readonly WarCodeViewCallout[]>();
   readonly embeddedLanguages = input<readonly codeView.EmbeddedRule[]>();
+  readonly embeddedSql = input<boolean>();
+  readonly stripPrompts = input<boolean>();
+  readonly elideAt = input<number>();
+  readonly folding = input<'' | 'statement' | 'block' | 'indent'>();
+  readonly jsonPath = input<boolean>();
+  readonly jsonPathSyntax = input<'jsonpath' | 'js'>();
+  readonly lineAnchorPrefix = input<string>();
+  readonly gutterMarkers = input<readonly WarCodeViewGutterMarker[]>();
+  readonly expandable = input<boolean>();
+  readonly minSeverity = input<'' | 'error' | 'warning' | 'info'>();
+  readonly diagnosticActions = input<
+    ((d: CodeDiagnostic) => readonly WarCodeViewAction[]) | undefined
+  >();
   readonly reading = input<string>();
   readonly bracketColors = input<boolean>();
   readonly showWhitespace = input<boolean>();
@@ -335,6 +361,30 @@ export class WarCodeView {
       const embeddedLanguages = this.embeddedLanguages();
       if (embeddedLanguages !== undefined)
         control.embeddedLanguages = embeddedLanguages;
+      const embeddedSql = this.embeddedSql();
+      if (embeddedSql !== undefined) control.embeddedSql = embeddedSql;
+      const stripPrompts = this.stripPrompts();
+      if (stripPrompts !== undefined) control.stripPrompts = stripPrompts;
+      const elideAt = this.elideAt();
+      if (elideAt !== undefined) control.elideAt = elideAt;
+      const folding = this.folding();
+      if (folding !== undefined) control.folding = folding;
+      const jsonPath = this.jsonPath();
+      if (jsonPath !== undefined) control.jsonPath = jsonPath;
+      const jsonPathSyntax = this.jsonPathSyntax();
+      if (jsonPathSyntax !== undefined) control.jsonPathSyntax = jsonPathSyntax;
+      const lineAnchorPrefix = this.lineAnchorPrefix();
+      if (lineAnchorPrefix !== undefined)
+        control.lineAnchorPrefix = lineAnchorPrefix;
+      const gutterMarkers = this.gutterMarkers();
+      if (gutterMarkers !== undefined) control.gutterMarkers = gutterMarkers;
+      const expandable = this.expandable();
+      if (expandable !== undefined) control.expandable = expandable;
+      const minSeverity = this.minSeverity();
+      if (minSeverity !== undefined) control.minSeverity = minSeverity;
+      const diagnosticActions = this.diagnosticActions();
+      if (diagnosticActions !== undefined)
+        control.diagnosticActions = diagnosticActions;
       const reading = this.reading();
       if (reading !== undefined) control.reading = reading;
       const bracketColors = this.bracketColors();

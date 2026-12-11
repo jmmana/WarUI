@@ -2,6 +2,7 @@ import { sortDiagnostics, type CodeDiagnostic } from './diagnostics.js';
 import { resolveLanguage, tokenize } from './registry.js';
 import { splitStatements } from './split.js';
 import type { CodeToken } from './tokens.js';
+import { validateOther } from './lang-tools.js';
 
 export interface ValidateOptions {
   language?: string;
@@ -112,6 +113,15 @@ export function validate(
 ): ValidateResult {
   try {
     const def = resolveLanguage(options.language, options.dialect);
+    if (def.family === 'other' && typeof text === 'string' && text.length <= MAX_LENGTH) {
+      const found = validateOther(text, def.id, options.maxDiagnostics ?? 200);
+      if (found)
+        return {
+          valid: !found.some((d) => d.severity === 'error'),
+          checked: true,
+          diagnostics: found,
+        };
+    }
     if (
       def.family !== 'sql' ||
       typeof text !== 'string' ||

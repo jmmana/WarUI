@@ -69,6 +69,17 @@ public partial class WarCodeView : IAsyncDisposable
     [Parameter] public bool? OccurrenceHighlight { get; set; }
     [Parameter] public JsonElement? Callouts { get; set; }
     [Parameter] public JsonElement? EmbeddedLanguages { get; set; }
+    [Parameter] public bool? EmbeddedSql { get; set; }
+    [Parameter] public bool? StripPrompts { get; set; }
+    [Parameter] public double? ElideAt { get; set; }
+    [Parameter] public JsonElement? Folding { get; set; }
+    [Parameter] public bool? JsonPath { get; set; }
+    [Parameter] public string? JsonPathSyntax { get; set; }
+    [Parameter] public string? LineAnchorPrefix { get; set; }
+    [Parameter] public JsonElement? GutterMarkers { get; set; }
+    [Parameter] public bool? Expandable { get; set; }
+    [Parameter] public JsonElement? MinSeverity { get; set; }
+    [Parameter] public JsonElement? DiagnosticActions { get; set; }
     [Parameter] public string? Reading { get; set; }
     [Parameter] public bool? BracketColors { get; set; }
     [Parameter] public bool? ShowWhitespace { get; set; }
@@ -144,6 +155,13 @@ public partial class WarCodeView : IAsyncDisposable
         ["show-inlay-hints"] = ShowInlayHints,
         ["announce-inlay-hints"] = AnnounceInlayHints,
         ["occurrence-highlight"] = OccurrenceHighlight,
+        ["embedded-sql"] = EmbeddedSql,
+        ["strip-prompts"] = StripPrompts,
+        ["elide-at"] = ElideAt,
+        ["json-path"] = JsonPath,
+        ["json-path-syntax"] = JsonPathSyntax,
+        ["line-anchor-prefix"] = LineAnchorPrefix,
+        ["expandable"] = Expandable,
         ["reading"] = Reading,
         ["bracket-colors"] = BracketColors,
         ["show-whitespace"] = ShowWhitespace,
@@ -239,6 +257,17 @@ public partial class WarCodeView : IAsyncDisposable
             ["occurrenceHighlight"] = OccurrenceHighlight,
             ["callouts"] = Callouts,
             ["embeddedLanguages"] = EmbeddedLanguages,
+            ["embeddedSql"] = EmbeddedSql,
+            ["stripPrompts"] = StripPrompts,
+            ["elideAt"] = ElideAt,
+            ["folding"] = Folding,
+            ["jsonPath"] = JsonPath,
+            ["jsonPathSyntax"] = JsonPathSyntax,
+            ["lineAnchorPrefix"] = LineAnchorPrefix,
+            ["gutterMarkers"] = GutterMarkers,
+            ["expandable"] = Expandable,
+            ["minSeverity"] = MinSeverity,
+            ["diagnosticActions"] = DiagnosticActions,
             ["reading"] = Reading,
             ["bracketColors"] = BracketColors,
             ["showWhitespace"] = ShowWhitespace,
