@@ -105,6 +105,9 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  commands?: readonly MultiSelectCommand[];
+  toolbar?: boolean;
+  bulkTemplates?: MultiSelectBulkTemplates;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -225,6 +228,9 @@ export interface WarMultiSelectProps extends Omit<
   | 'treeData'
   | 'cascade'
   | 'treeStrategy'
+  | 'commands'
+  | 'toolbar'
+  | 'bulkTemplates'
   | 'beforeChange'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -350,6 +356,9 @@ export interface WarMultiSelectProps extends Omit<
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  commands?: readonly MultiSelectCommand[];
+  toolbar?: boolean;
+  bulkTemplates?: MultiSelectBulkTemplates;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -491,6 +500,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       treeData,
       cascade,
       treeStrategy,
+      commands,
+      toolbar,
+      bulkTemplates,
       beforeChange,
       getOptionLabel,
       getOptionValue,
@@ -632,6 +644,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (treeData !== undefined) node.treeData = treeData;
       if (cascade !== undefined) node.cascade = cascade;
       if (treeStrategy !== undefined) node.treeStrategy = treeStrategy;
+      if (commands !== undefined) node.commands = commands;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (bulkTemplates !== undefined) node.bulkTemplates = bulkTemplates;
       if (beforeChange !== undefined) node.beforeChange = beforeChange;
       if (getOptionLabel !== undefined) node.getOptionLabel = getOptionLabel;
       if (getOptionValue !== undefined) node.getOptionValue = getOptionValue;

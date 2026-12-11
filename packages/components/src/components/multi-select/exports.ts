@@ -10,3 +10,4 @@ export * from './ms-options.js';
 export * from './ms-filter.js';
 export * from './ms-create.js';
 export * from './ms-tree.js';
+export * from './ms-commands.js';

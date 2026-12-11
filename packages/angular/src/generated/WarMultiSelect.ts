@@ -108,6 +108,9 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  commands?: readonly MultiSelectCommand[];
+  toolbar?: boolean;
+  bulkTemplates?: MultiSelectBulkTemplates;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -272,6 +275,9 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly treeData = input<readonly MultiSelectNode[]>();
   readonly cascade = input<boolean>();
   readonly treeStrategy = input<MultiSelectTreeStrategy>();
+  readonly commands = input<readonly MultiSelectCommand[]>();
+  readonly toolbar = input<boolean>();
+  readonly bulkTemplates = input<MultiSelectBulkTemplates>();
   readonly beforeChange = input<
     | ((
         next: readonly unknown[],
@@ -534,6 +540,12 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (cascade !== undefined) control.cascade = cascade;
       const treeStrategy = this.treeStrategy();
       if (treeStrategy !== undefined) control.treeStrategy = treeStrategy;
+      const commands = this.commands();
+      if (commands !== undefined) control.commands = commands;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const bulkTemplates = this.bulkTemplates();
+      if (bulkTemplates !== undefined) control.bulkTemplates = bulkTemplates;
       const beforeChange = this.beforeChange();
       if (beforeChange !== undefined) control.beforeChange = beforeChange;
       const getOptionLabel = this.getOptionLabel();

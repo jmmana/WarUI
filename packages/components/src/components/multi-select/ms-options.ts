@@ -59,7 +59,7 @@ export function multiSelectNormalizeOptions(
       value,
       label: String(label),
     }));
-  return [...(src as Iterable<unknown>)];
+  return [...(src)];
 }
 
 /** Merges a page into existing options by key: known keys are updated in place, new ones appended. */

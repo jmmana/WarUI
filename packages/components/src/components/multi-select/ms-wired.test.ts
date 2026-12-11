@@ -594,3 +594,73 @@ describe('groups and trees', () => {
     expect(el.value).toEqual(['fr']);
   });
 });
+
+describe('bulk toolbar and persistence', () => {
+  it('clearMatching removes only matching selected options', async () => {
+    const el = await make((e) => {
+      e.value = ['Austria', 'Brazil'];
+    });
+    el.setFilter('bra');
+    expect(el.clearMatching()).toBe(true);
+    expect(el.value).toEqual(['Austria']);
+  });
+  it('toolbar shows count and commands with predicates', async () => {
+    const ran: unknown[] = [];
+    const el = await make((e) => {
+      e.toolbar = true;
+      e.bulkTemplates = { one: '{n} chosen', other: '{n} chosen' };
+      e.value = ['Austria'];
+      e.commands = [
+        { id: 'go', label: 'Go', run: (s) => void ran.push(s) },
+        {
+          id: 'two',
+          label: 'Two',
+          run: () => undefined,
+          enabled: (s) => s.length > 1,
+          reason: 'Need two',
+        },
+        { id: 'hid', label: 'Hid', run: () => undefined, visible: () => false },
+      ];
+    });
+    const root = el.shadowRoot;
+    expect(
+      root?.querySelector('[part=toolbar-count]')?.textContent.trim(),
+    ).toBe('1 chosen');
+    const buttons = [
+      ...(root?.querySelectorAll<HTMLButtonElement>('[part=toolbar-command]') ??
+        []),
+    ];
+    expect(buttons.map((b) => b.textContent.trim())).toEqual(['Go', 'Two']);
+    expect(buttons[1]?.disabled).toBe(true);
+    expect(buttons[1]?.title).toBe('Need two');
+    buttons[0]?.click();
+    await Promise.resolve();
+    expect(ran).toEqual([['Austria']]);
+    expect(await el.runCommand('two')).toBe(false);
+  });
+  it('exports and restores a selection', async () => {
+    const el = await make((e) => {
+      e.value = ['Brazil', 'Chile'];
+    });
+    const text = el.exportSelection({ query: 'b' });
+    el.clear();
+    expect(el.restoreSelection(text)).toEqual({ query: 'b' });
+    expect(el.value).toEqual(['Brazil', 'Chile']);
+    expect(el.restoreSelection('bad')).toBe(false);
+  });
+  it('handles 100k options in one batched change', async () => {
+    const big = Array.from({ length: 100_000 }, (_, i) => `n${i}`);
+    const el = await make((e) => {
+      e.virtualScroll = true;
+      e.displayMode = 'count';
+      e.options = big;
+    });
+    let changes = 0;
+    el.addEventListener('war-change', () => changes++);
+    const t0 = performance.now();
+    el.bulkSelectAll();
+    expect(performance.now() - t0).toBeLessThan(2000);
+    expect(el.value.length).toBe(100_000);
+    expect(changes).toBe(1);
+  });
+});

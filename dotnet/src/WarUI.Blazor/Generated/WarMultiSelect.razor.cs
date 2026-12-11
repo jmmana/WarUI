@@ -115,6 +115,9 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? TreeData { get; set; }
     [Parameter] public bool? Cascade { get; set; }
     [Parameter] public JsonElement? TreeStrategy { get; set; }
+    [Parameter] public JsonElement? Commands { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public JsonElement? BulkTemplates { get; set; }
     [Parameter] public JsonElement? BeforeChange { get; set; }
     [Parameter] public JsonElement? GetOptionLabel { get; set; }
     [Parameter] public JsonElement? GetOptionValue { get; set; }
@@ -209,6 +212,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["filter-placement"] = FilterPlacement,
         ["selected-first"] = SelectedFirst,
         ["cascade"] = Cascade,
+        ["toolbar"] = Toolbar,
         ["locked-field"] = LockedField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
@@ -335,6 +339,9 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["treeData"] = TreeData,
             ["cascade"] = Cascade,
             ["treeStrategy"] = TreeStrategy,
+            ["commands"] = Commands,
+            ["toolbar"] = Toolbar,
+            ["bulkTemplates"] = BulkTemplates,
             ["beforeChange"] = BeforeChange,
             ["getOptionLabel"] = GetOptionLabel,
             ["getOptionValue"] = GetOptionValue,

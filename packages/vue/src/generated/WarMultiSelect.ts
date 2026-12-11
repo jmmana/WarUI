@@ -103,6 +103,9 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  commands?: readonly MultiSelectCommand[];
+  toolbar?: boolean;
+  bulkTemplates?: MultiSelectBulkTemplates;
   beforeChange?:
     | ((
         next: readonly unknown[],
@@ -304,6 +307,13 @@ export const WarMultiSelect = defineComponent({
     cascade: { type: Boolean, default: undefined },
     treeStrategy: {
       type: null as unknown as PropType<MultiSelectTreeStrategy>,
+    },
+    commands: {
+      type: null as unknown as PropType<readonly MultiSelectCommand[]>,
+    },
+    toolbar: { type: Boolean, default: undefined },
+    bulkTemplates: {
+      type: null as unknown as PropType<MultiSelectBulkTemplates>,
     },
     beforeChange: {
       type: null as unknown as PropType<
@@ -556,6 +566,10 @@ export const WarMultiSelect = defineComponent({
         if (props.cascade !== undefined) node.cascade = props.cascade;
         if (props.treeStrategy !== undefined)
           node.treeStrategy = props.treeStrategy;
+        if (props.commands !== undefined) node.commands = props.commands;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.bulkTemplates !== undefined)
+          node.bulkTemplates = props.bulkTemplates;
         if (props.beforeChange !== undefined)
           node.beforeChange = props.beforeChange;
         if (props.getOptionLabel !== undefined)

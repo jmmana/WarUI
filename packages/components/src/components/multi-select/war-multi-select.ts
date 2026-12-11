@@ -23,6 +23,14 @@ import {
 } from '@warlockcode/warui-core';
 import { MsI18n } from './ms-i18n.js';
 import {
+  multiSelectBulkMessage,
+  multiSelectCommandStates,
+  multiSelectRestore,
+  multiSelectSnapshot,
+  type MultiSelectBulkTemplates,
+  type MultiSelectCommand,
+} from './ms-commands.js';
+import {
   multiSelectEnforceGroupLimits,
   multiSelectFindNode,
   multiSelectGroupSummary,
@@ -195,6 +203,9 @@ export class WarMultiSelect extends WarElement {
     countText: { attribute: 'count-text' },
     lockedValues: { attribute: false },
     beforeChange: { attribute: false },
+    commands: { attribute: false },
+    toolbar: { type: Boolean },
+    bulkTemplates: { attribute: false },
     groupOrder: { attribute: false },
     optionSort: { attribute: false },
     selectedFirst: { type: Boolean, attribute: 'selected-first' },
@@ -352,6 +363,19 @@ export class WarMultiSelect extends WarElement {
       }
       :host([tag-shape='square']) [part~='chip'] {
         border-radius: 0;
+      }
+      [part='toolbar'] {
+        display: flex;
+        gap: var(--war-space-xs);
+        inline-size: 100%;
+        align-items: center;
+      }
+      [part='toolbar-command'] {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
       }
       [part='chip-spinner'] {
         inline-size: 0.8em;
@@ -667,6 +691,12 @@ export class WarMultiSelect extends WarElement {
   /** Checking a parent checks its descendants. */
   declare cascade: boolean;
   declare treeStrategy: MultiSelectTreeStrategy;
+  /** Custom bulk commands shown in the toolbar. */
+  declare commands: readonly MultiSelectCommand[];
+  /** Show a toolbar with the selection count and commands when anything is selected. */
+  declare toolbar: boolean;
+  /** Plural templates for the toolbar count ({n}). */
+  declare bulkTemplates: MultiSelectBulkTemplates;
   /** Veto (return false) or rewrite (return an array) a change before it commits. */
   declare beforeChange:
     | ((
@@ -776,6 +806,9 @@ export class WarMultiSelect extends WarElement {
     this.countText = '{n} selected';
     this.lockedValues = [];
     this.beforeChange = undefined;
+    this.commands = [];
+    this.toolbar = false;
+    this.bulkTemplates = { one: '{n} selected', other: '{n} selected' };
     this.groupOrder = 'source';
     this.optionSort = undefined;
     this.selectedFirst = false;
@@ -1097,6 +1130,81 @@ export class WarMultiSelect extends WarElement {
       ),
       ranges: this.matchRanges.get(option.id) ?? [],
     };
+  }
+
+  /** Clears only the selected options that match the active filter (F07). */
+  clearMatching(): boolean {
+    const result = this.bulk().clearAll('visible');
+    this.requestUpdate();
+    return result.applied;
+  }
+
+  /** Selects every enabled option in one batched change (F25). */
+  bulkSelectAll(scope: 'all' | 'visible' = 'all'): boolean {
+    const result = this.bulk().selectAll(scope);
+    this.requestUpdate();
+    return result.applied;
+  }
+
+  /** Runs a custom command by id with the current selection (F13). */
+  async runCommand(id: string): Promise<boolean> {
+    const cmd = this.commands.find((c) => c.id === id);
+    const state = multiSelectCommandStates(
+      this.commands,
+      this.model.values,
+    ).find((c) => c.id === id);
+    if (!cmd || !state?.enabled || !state.visible) return false;
+    await cmd.run(this.model.values);
+    this.emit('command', { id });
+    return true;
+  }
+
+  /** Toolbar count text, plural and number aware (F24). */
+  get selectionSummary(): string {
+    return multiSelectBulkMessage(
+      this.model.size,
+      this.bulkTemplates,
+      this.locale || undefined,
+    );
+  }
+
+  /** Saves the selection (and an optional descriptor) as text (F26). */
+  exportSelection(descriptor?: Record<string, unknown>): string {
+    return multiSelectSnapshot(this.model.values, descriptor);
+  }
+
+  /** Restores a saved selection; returns its descriptor or undefined on bad input. */
+  restoreSelection(text: string): Record<string, unknown> | undefined | false {
+    const r = multiSelectRestore(text);
+    if (!r) return false;
+    this.model.setValue(r.values, { reason: 'api' });
+    return r.descriptor;
+  }
+
+  private renderToolbar() {
+    if (!this.toolbar || this.model.size === 0) return nothing;
+    const states = multiSelectCommandStates(this.commands, this.model.values);
+    return html`<div
+      part="toolbar"
+      role="toolbar"
+      aria-label="Selection actions"
+    >
+      <span part="toolbar-count">${this.selectionSummary}</span>
+      ${states
+        .filter((c) => c.visible)
+        .map(
+          (c) =>
+            html`<button
+              part="toolbar-command"
+              type="button"
+              ?disabled=${!c.enabled}
+              title=${ifDefined(c.reason || undefined)}
+              @click=${() => void this.runCommand(c.id)}
+            >
+              ${c.label}
+            </button>`,
+        )}
+    </div>`;
   }
 
   /** Re-derives options after an in-place mutation of the array (F14). */
@@ -2305,7 +2413,7 @@ export class WarMultiSelect extends WarElement {
         @focusin=${() => (this.focused = true)}
         @focusout=${this.onFocusout}
       >
-        ${this.renderChips(values)}${this.renderFailed()}
+        ${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
         <input
           part="input"
           type="text"
