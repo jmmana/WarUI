@@ -1,4 +1,4 @@
-import { createReferenceFields, referenceStates } from '@warlockcode/warui';
+import { createReferenceFields, currencyReferenceStates } from '@warlockcode/warui';
 import { currencyDemo } from '../../lib/currency-input-demo.js';
 
 export default currencyDemo(
@@ -29,7 +29,7 @@ export default currencyDemo(
       box.style.gridTemplateColumns = 'repeat(auto-fill, minmax(14rem, 1fr))';
       box.style.maxWidth = '60rem';
       box.append(...createReferenceFields(box.ownerDocument));
-      report(`${referenceStates.length} reference states`);
+      report(`${currencyReferenceStates.length} reference states`);
     },
     check: { expect: '13 reference states' },
   },
