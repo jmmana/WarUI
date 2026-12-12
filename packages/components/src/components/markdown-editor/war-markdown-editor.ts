@@ -33,7 +33,10 @@ import {
   type MdSanitizeReport,
 } from './md-sanitize.js';
 import {
+  mdOutline,
   mdRenderDoc,
+  type MdHeading,
+  type MdOutlineEntry,
   type MdRendered,
   type MdHtmlPolicy,
   type MdRenderOptions,
@@ -73,6 +76,8 @@ export interface WarMarkdownEditorResolvedDialect {
   options: MdExtOptionMap;
 }
 export type WarMarkdownEditorExtensions = MdExtensionConfig;
+export type WarMarkdownEditorHeadingNode = MdHeading;
+export type WarMarkdownEditorOutlineEntry = MdOutlineEntry;
 export type WarMarkdownEditorFootnote = MdRendered['footnotes'][number];
 export type WarMarkdownEditorExtensionOptions = MdExtOptionMap;
 
@@ -177,6 +182,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-tasktoggle - A task checkbox was toggled (detail: line, checked, text).
  * @fires {CustomEvent} war-linkcreate - A bare URL, www host or email address became a link (detail: href, text, kind).
  * @fires {CustomEvent} war-htmlsanitized - The preview removed unsafe HTML (detail: removed, each with kind, name, line and column).
+ * @fires {CustomEvent} war-outlinechange - The heading outline changed after a parse (detail: outline).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -230,6 +236,9 @@ export class WarMarkdownEditor extends WarElement {
     htmlAllowlist: { attribute: false },
     sanitize: { type: Boolean },
     linkBase: { attribute: 'link-base' },
+    headingIds: { type: Boolean, attribute: 'heading-ids' },
+    headingIdPrefix: { attribute: 'heading-id-prefix' },
+    slugify: { attribute: false },
     linkTarget: { attribute: 'link-target' },
     linkRel: { attribute: 'link-rel' },
     previewPosition: { attribute: 'preview-position' },
@@ -294,6 +303,13 @@ export class WarMarkdownEditor extends WarElement {
   declare sanitize: boolean;
   declare linkBase: string;
   /** The target attribute of external links, for example _blank. */
+  /** Whether headings get ids. */
+  declare headingIds: boolean;
+  /** Prepended to every heading id. */
+  declare headingIdPrefix: string;
+  /** Builds a heading slug from its plain text and AST node. */
+  declare slugify:
+    ((text: string, node: WarMarkdownEditorHeadingNode) => string) | undefined;
   declare linkTarget: string;
   /** The rel attribute of links; defaults to noopener noreferrer when linkTarget is set. */
   declare linkRel: string | undefined;
@@ -388,6 +404,9 @@ export class WarMarkdownEditor extends WarElement {
     this.sanitize = true;
     this.linkBase = '';
     this.linkTarget = '';
+    this.headingIds = true;
+    this.headingIdPrefix = '';
+    this.slugify = undefined;
     this.linkRel = undefined;
     this.previewPosition = 'end';
     this.splitRatio = undefined;
@@ -501,12 +520,20 @@ export class WarMarkdownEditor extends WarElement {
         dialect: this.dialect,
       });
       for (const link of doc.autolinks) this.emit('linkcreate', { ...link });
+      const outline = this.getOutline();
+      const outlineKey = JSON.stringify(outline);
+      if (this.#outlineKey !== undefined && outlineKey !== this.#outlineKey)
+        this.emit('outlinechange', { outline });
+      this.#outlineKey = outlineKey;
     };
     const wait =
       this.previewUpdate === 'debounce' || this.previewUpdate === 'idle'
         ? Math.max(0, this.previewDebounceMs)
         : 0;
-    if (wait === 0 && !this.#ready) return;
+    if (wait === 0 && !this.#ready) {
+      this.#outlineKey = JSON.stringify(this.getOutline());
+      return;
+    }
     if (wait === 0) run();
     else this.#parseTimer = setTimeout(run, wait);
   }
@@ -1723,6 +1750,9 @@ export class WarMarkdownEditor extends WarElement {
       lines,
       baseUrl: this.linkBase || undefined,
       linkTarget: this.linkTarget || undefined,
+      headingIds: this.headingIds,
+      headingIdPrefix: this.headingIdPrefix || undefined,
+      slugify: this.slugify,
       linkRel: this.linkRel,
       allowlist: this.htmlAllowlist,
       report,
@@ -1736,7 +1766,7 @@ export class WarMarkdownEditor extends WarElement {
       this.#previewTextRendered = undefined;
       return;
     }
-    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
+    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#slugKey()}|${this.dir}`;
     const text = this.text;
     const dirty =
       this.#previewTextRendered !== text ||
@@ -1789,7 +1819,7 @@ export class WarMarkdownEditor extends WarElement {
     if (this.dir === 'auto')
       for (const c of host.children) c.setAttribute('dir', 'auto');
     this.#previewTextRendered = text;
-    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.dir}`;
+    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#slugKey()}|${this.dir}`;
     this.#setStale(false);
     const durationMs =
       typeof performance !== 'undefined' ? performance.now() - t0 : 0;
@@ -1910,6 +1940,21 @@ export class WarMarkdownEditor extends WarElement {
       (f) => ({ ...f }),
     );
   }
+
+  /** The headings as a nested outline of { level, text, id, line, children }; line is 1-based. */
+  getOutline(): WarMarkdownEditorOutlineEntry[] {
+    return mdOutline(this.parsed, this.#renderOptions(false));
+  }
+
+  #slugIds = new WeakMap<object, number>();
+  #slugSeq = 0;
+  #slugKey(): number {
+    if (!this.slugify) return 0;
+    let id = this.#slugIds.get(this.slugify);
+    if (!id) this.#slugIds.set(this.slugify, (id = ++this.#slugSeq));
+    return id;
+  }
+  #outlineKey: string | undefined;
 
   /** Alias of getHTML(). */
   getHtml(): string {

@@ -23,6 +23,16 @@ import {
 export type MdHtmlPolicy =
   'escape' | 'strip' | 'sanitize' | 'allowlist' | 'allow';
 
+export type MdHeading = Extract<MdBlock, { t: 'heading' }>;
+
+export interface MdOutlineEntry {
+  level: number;
+  text: string;
+  id: string;
+  line: number;
+  children: MdOutlineEntry[];
+}
+
 export interface MdRenderOptions {
   html?: MdHtmlPolicy;
   protocols?: readonly string[];
@@ -33,6 +43,10 @@ export interface MdRenderOptions {
   baseUrl?: string;
   resolveUrl?: (url: string, kind: 'link' | 'image') => string;
   headingIdPrefix?: string;
+  /** Overrides the dialect's headingIds switch. */
+  headingIds?: boolean;
+  /** Builds the slug of a heading from its plain text and AST node. */
+  slugify?: (text: string, node: MdHeading) => string;
   /** Prefix of the ids generated for task labels and footnotes. */
   idPrefix?: string;
   allowDataImages?: boolean;
@@ -57,7 +71,13 @@ export interface MdRenderOptions {
 export interface MdRendered {
   html: string;
   doc: MdDocument;
-  headings: { level: number; text: string; id: string; line: number }[];
+  headings: {
+    level: number;
+    text: string;
+    id: string;
+    line: number;
+    node: MdHeading;
+  }[];
   footnotes: {
     label: string;
     number: number;
@@ -69,7 +89,7 @@ export interface MdRendered {
 interface Ctx {
   doc: MdDocument;
   opts: MdRenderOptions;
-  ids: Map<string, number>;
+  headingIds: MdHeadingIds;
   headings: MdRendered['headings'];
   footOrder: string[];
   footRefs: Map<string, number>;
@@ -132,6 +152,85 @@ export function mdUrl(
   return safe;
 }
 
+/** Hands out unique heading ids: -1, -2 suffixes in document order, skipping ids the document already uses. */
+export class MdHeadingIds {
+  readonly enabled: boolean;
+  readonly #used = new Set<string>();
+  readonly #opts: MdRenderOptions;
+  constructor(doc: MdDocument, opts: MdRenderOptions) {
+    this.#opts = opts;
+    this.enabled = opts.headingIds ?? doc.dialect.headingIds;
+    const walk = (list: MdBlock[]): void => {
+      for (const b of list) {
+        const raw =
+          b.t === 'html'
+            ? b.v
+            : b.t === 'paragraph' || b.t === 'heading'
+              ? b.raw
+              : '';
+        for (const m of raw.matchAll(
+          /<[a-zA-Z][^>]*?\sid\s*=\s*["']?([^\s"'>]+)/g,
+        ))
+          this.#used.add(m[1]!);
+        if (b.t === 'quote' || b.t === 'container' || b.t === 'footdef')
+          walk(b.children);
+        else if (b.t === 'list') for (const i of b.items) walk(i.children);
+        if (b.t === 'footdef') {
+          const pre = doc.dialect.options.footnotes.idPrefix;
+          this.#used.add(`${pre}fn-${b.id}`).add(`${pre}fnref-${b.id}`);
+        }
+      }
+    };
+    walk(doc.blocks);
+  }
+  next(text: string, node: MdHeading): string {
+    const custom = this.#opts.slugify?.(text, node);
+    const base =
+      (typeof custom === 'string'
+        ? custom.trim().replace(/\s+/g, '-')
+        : mdSlug(text)) || 'section';
+    const prefix = this.#opts.headingIdPrefix ?? '';
+    let id = `${prefix}${base}`;
+    for (let n = 1; this.#used.has(id); n++) id = `${prefix}${base}-${n}`;
+    this.#used.add(id);
+    return id;
+  }
+}
+
+/** The headings of a document as a nested outline, using the same ids the render produces. */
+export function mdOutline(
+  doc: MdDocument,
+  opts: MdRenderOptions = {},
+): MdOutlineEntry[] {
+  const ids = new MdHeadingIds(doc, opts);
+  const flat: MdOutlineEntry[] = [];
+  const walk = (list: MdBlock[]): void => {
+    for (const b of list) {
+      if (b.t === 'heading') {
+        const text = plainOf(b.c);
+        flat.push({
+          level: b.level,
+          text,
+          id: ids.enabled ? ids.next(text, b) : '',
+          line: b.line + 1,
+          children: [],
+        });
+      } else if (b.t === 'quote' || b.t === 'container') walk(b.children);
+      else if (b.t === 'list') for (const i of b.items) walk(i.children);
+    }
+  };
+  walk(doc.blocks);
+  const root: MdOutlineEntry[] = [];
+  const stack: MdOutlineEntry[] = [];
+  for (const e of flat) {
+    while (stack.length && stack[stack.length - 1]!.level >= e.level)
+      stack.pop();
+    (stack.length ? stack[stack.length - 1]!.children : root).push(e);
+    stack.push(e);
+  }
+  return root;
+}
+
 export function mdRender(
   source: string,
   dialect: MdDialect,
@@ -148,7 +247,7 @@ export function mdRenderDoc(
   const ctx: Ctx = {
     doc,
     opts,
-    ids: new Map(),
+    headingIds: new MdHeadingIds(doc, opts),
     headings: [],
     footOrder: [],
     footRefs: new Map(),
@@ -226,14 +325,8 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
   switch (b.t) {
     case 'heading': {
       const text = plainOf(b.c);
-      let id = '';
-      if (ctx.doc.dialect.headingIds) {
-        const slug = mdSlug(text);
-        const seen = ctx.ids.get(slug) ?? 0;
-        ctx.ids.set(slug, seen + 1);
-        id = `${ctx.opts.headingIdPrefix ?? ''}${seen ? `${slug}-${seen}` : slug}`;
-      }
-      ctx.headings.push({ level: b.level, text, id, line: b.line });
+      const id = ctx.headingIds.enabled ? ctx.headingIds.next(text, b) : '';
+      ctx.headings.push({ level: b.level, text, id, line: b.line, node: b });
       return `<h${b.level}${id ? ` id="${mdEscape(id)}"` : ''}${at}>${inlines(b.c, ctx)}</h${b.level}>`;
     }
     case 'paragraph':

@@ -240,4 +240,34 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-htmlsanitized'],
     },
   ],
+  'MARK-A02-F10': [
+    'Heading IDs and Slug Generation',
+    'Each heading gets a unique id, with numeric suffixes added for duplicates. The outline panel updates as the user types, and clicking an outline entry scrolls the preview to that heading.',
+    {
+      value:
+        '# Guide\n\n## Setup\n\n## Usage\n\n### Usage\n\nSetext heading\n---\n\n## Usage\n',
+      props: { mode: 'split' },
+      actions: {
+        'Prefix doc-': (e) => {
+          e.headingIdPrefix = 'doc-';
+        },
+        'Uppercase slugify': (e) => {
+          e.slugify = (text: string) => text.toUpperCase();
+        },
+        'Default slugify': (e) => {
+          e.slugify = undefined;
+          e.headingIdPrefix = '';
+        },
+        'Ids off': (e) => {
+          e.headingIds = false;
+        },
+        'Show outline': (e) => {
+          e.dataset['outline'] = JSON.stringify(
+            (e.getOutline() as { id: string }[]).map((o) => o.id),
+          );
+        },
+      },
+      events: ['war-outlinechange'],
+    },
+  ],
 };

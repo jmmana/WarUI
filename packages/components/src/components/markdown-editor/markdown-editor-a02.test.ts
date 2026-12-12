@@ -471,3 +471,66 @@ test('MARK-A02-F09 the html policy escapes by default and sanitize removes unsaf
   await el.updateComplete;
   expect(el.getHtml()).not.toContain('<script');
 });
+
+test('MARK-A02-F10 heading ids are unique and stable, slugify gets text and node, getOutline nests headings', async () => {
+  const src =
+    '# Intro\n\nSetext\n======\n\n## Intro\n\n## Intro\n\n### \n\n## !!!\n\n## ¿Qué tal?\n\n<h2 id="user">x</h2>\n\n## User\n\n[^x]: n\n\n## fn-x\n\nText[^x]\n';
+  const el = await mdMake({ dialect: 'gfm', defaultValue: src });
+  let html = el.getHtml();
+  expect(html).toContain('<h1 id="intro">Intro</h1>');
+  expect(html).toContain('<h1 id="setext">Setext</h1>');
+  expect(html).toContain('<h2 id="intro-1">Intro</h2>');
+  expect(html).toContain('<h2 id="intro-2">Intro</h2>');
+  expect(html).toContain('<h2 id="user-1">User</h2>');
+  expect(html).toContain('<h2 id="fn-x-1">fn-x</h2>');
+  expect(html).toContain('<h2 id="que-tal">¿Qué tal?</h2>');
+  expect(html).toContain('<h3 id="section"></h3>');
+  expect(html).toContain('<h2 id="section-1">!!!</h2>');
+  const outline = el.getOutline();
+  expect(outline).toHaveLength(2);
+  expect(outline[0]).toMatchObject({
+    level: 1,
+    text: 'Intro',
+    id: 'intro',
+    line: 1,
+  });
+  expect(outline[1]!.children.map((c) => c.id)).toContain('intro-1');
+  const intro2 = outline[1]!.children.find((c) => c.id === 'intro-2')!;
+  expect(intro2.line).toBe(8);
+  expect(intro2.children.map((c) => c.level)).toEqual([3]);
+  const ids = [...html.matchAll(/<h[1-6] id="([^"]+)"/g)].map((m) => m[1]);
+  expect(new Set(ids).size).toBe(ids.length);
+  el.setValue(`${src}\nappended paragraph\n`);
+  await el.updateComplete;
+  expect(el.getOutline().map((o) => o.id)).toEqual(outline.map((o) => o.id));
+  const seen: [string, string][] = [];
+  el.slugify = (text, node) => {
+    seen.push([text, (node as { t: string }).t]);
+    return text.toUpperCase();
+  };
+  el.headingIdPrefix = 'doc-';
+  await el.updateComplete;
+  html = el.getHtml();
+  expect(html).toContain('<h1 id="doc-INTRO">Intro</h1>');
+  expect(seen[0]).toEqual(['Intro', 'heading']);
+  el.headingIds = false;
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<h1>Intro</h1>');
+  expect(el.getOutline()[0]!.id).toBe('');
+  el.headingIds = true;
+  el.slugify = undefined;
+  el.headingIdPrefix = '';
+  el.setValue('# One\n');
+  await el.updateComplete;
+  const changes = mdRecord(el, 'war-outlinechange');
+  el.setValue('# One\n\n## Two\n');
+  await el.updateComplete;
+  expect(changes).toHaveLength(1);
+  expect(changes[0]!.detail['outline'] as unknown[]).toHaveLength(1);
+  el.setValue('# One\n\n## Two\n\nmore text\n');
+  await el.updateComplete;
+  expect(changes).toHaveLength(1);
+  el.setValue('');
+  await el.updateComplete;
+  expect(el.getOutline()).toEqual([]);
+});
