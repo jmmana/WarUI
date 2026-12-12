@@ -23,4 +23,30 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-parse'],
     },
   ],
+  'MARK-A02-F02': [
+    'Dialect Presets',
+    'Switching the preset re-renders the preview immediately. Syntax supported by the selected preset becomes formatted, and unsupported syntax falls back to literal text. The extensions list updates to show exactly what the preset enables.',
+    {
+      value:
+        '~~struck~~ and https://example.com\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n[^1]: note\n\n::: note\nhello\n:::\n',
+      props: { dialect: 'commonmark', mode: 'split' },
+      actions: {
+        commonmark: (e) => {
+          e.dialect = 'commonmark';
+        },
+        gfm: (e) => {
+          e.dialect = 'gfm';
+        },
+        extended: (e) => {
+          e.dialect = 'extended';
+        },
+        'Show extensions': (e) => {
+          e.dataset['ext'] = (
+            e.getDialect() as { enabled: string[] }
+          ).enabled.join(', ');
+        },
+      },
+      events: ['war-dialectchange'],
+    },
+  ],
 };

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { mdMake, mdPart, mdRecord, mdType } from './md-test-kit.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -51,4 +51,63 @@ test('MARK-A02-F01 the commonmark core renders standard markdown, keeps GFM synt
   expect(
     mdPart(el, '[role="region"]')?.getAttribute('aria-label') ?? 'Preview',
   ).toBe('Preview');
+});
+
+test('MARK-A02-F02 presets bundle exact extension sets, resolve case-insensitively and fall back with a warning', async () => {
+  const el = await mdMake({
+    defaultValue: '~~x~~\n\n| a |\n| - |\n| 1 |\n\n::: note\nhi\n:::\n',
+    dialect: 'commonmark',
+  });
+  expect(el.getDialect().preset).toBe('commonmark');
+  expect(el.getDialect().enabled).toEqual([]);
+  expect(el.getHtml()).not.toContain('<del>');
+  const changes = mdRecord(el, 'war-dialectchange');
+  el.dialect = 'gfm';
+  await el.updateComplete;
+  expect(el.getDialect().enabled).toEqual([
+    'tables',
+    'taskLists',
+    'strikethrough',
+    'autolinks',
+    'footnotes',
+  ]);
+  expect(el.getHtml()).toContain('<del>x</del>');
+  expect(mdPart(el, '[data-role="dialect-live"]')?.textContent?.trim()).toBe(
+    'Dialect changed to GFM',
+  );
+  el.dialect = 'extended';
+  await el.updateComplete;
+  expect(el.getDialect().enabled).toEqual([
+    'tables',
+    'taskLists',
+    'strikethrough',
+    'autolinks',
+    'footnotes',
+    'definitionLists',
+    'admonitions',
+    'frontMatter',
+    'abbreviations',
+    'containers',
+  ]);
+  expect(el.getHtml()).toContain('data-container="note"');
+  expect(changes.map((c) => c.detail['preset'])).toEqual(['gfm', 'extended']);
+  expect(changes[1]!.detail['previous']).toBe('gfm');
+  expect(el.dialectPresets.gfm).toHaveLength(5);
+  expect(el.getDialect().extensions.tables).toBe(true);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  el.dialect = 'GFM' as never;
+  await el.updateComplete;
+  expect(el.getDialect().preset).toBe('gfm');
+  expect(warn).not.toHaveBeenCalled();
+  el.dialect = 'bogus' as never;
+  await el.updateComplete;
+  expect(el.getDialect().preset).toBe('commonmark');
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(String(warn.mock.calls[0]![0])).toContain('bogus');
+  warn.mockRestore();
+  el.dialect = 'gfm';
+  el.dialectOptions = { tables: false };
+  await el.updateComplete;
+  expect(el.getDialect().extensions.tables).toBe(false);
+  expect(el.getDialect().preset).toBe('gfm');
 });

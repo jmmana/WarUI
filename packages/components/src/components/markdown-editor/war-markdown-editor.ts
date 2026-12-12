@@ -18,7 +18,10 @@ import {
   type MdBlock,
   type MdDialect,
   type MdDocument,
+  type MdExtensionName,
   type MdPreset,
+  mdExtensionNames,
+  mdPresetName,
 } from './md-parse.js';
 import { mdEscape } from './md-sanitize.js';
 import {
@@ -47,6 +50,12 @@ export type WarMarkdownEditorLayout = 'side' | 'stacked' | 'tabs';
 export type WarMarkdownEditorHtmlPolicy = MdHtmlPolicy;
 export type WarMarkdownEditorDialectPreset = MdPreset;
 export type WarMarkdownEditorDialect = MdDialect;
+export type WarMarkdownEditorExtensionName = MdExtensionName;
+export interface WarMarkdownEditorResolvedDialect {
+  preset: WarMarkdownEditorDialectPreset;
+  extensions: Record<WarMarkdownEditorExtensionName, boolean>;
+  enabled: WarMarkdownEditorExtensionName[];
+}
 
 export interface WarMarkdownEditorChangeDetail {
   value: string;
@@ -145,6 +154,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-beforemodechange - Cancelable; a mode switch is about to happen.
  * @fires {CustomEvent} war-modechange - The mode changed or a controlled mode change was requested.
  * @fires {CustomEvent} war-parse - The document was parsed after a settled change (detail: durationMs, blocks, length, dialect).
+ * @fires {CustomEvent} war-dialectchange - The dialect preset or extension overrides changed (detail: preset, extensions, enabled, previous).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -248,7 +258,7 @@ export class WarMarkdownEditor extends WarElement {
   declare tabSize: number;
   declare insertSpaces: boolean;
   declare unsupportedSyntaxStrategy: 'raw-block' | 'read-only-island';
-  declare dialect: WarMarkdownEditorDialectPreset;
+  declare dialect: WarMarkdownEditorDialectPreset | (string & {});
   declare dialectOptions: Partial<WarMarkdownEditorDialect> | undefined;
   declare htmlPolicy: WarMarkdownEditorHtmlPolicy;
   declare sanitize: boolean;
@@ -462,11 +472,78 @@ export class WarMarkdownEditor extends WarElement {
   }
 
   #dialect(): MdDialect {
-    return mdResolveDialect(this.dialect, this.dialectOptions);
+    return mdResolveDialect(this.presetName, this.dialectOptions);
+  }
+
+  #warnedPreset: unknown;
+  /** The preset the dialect property resolves to; unknown names warn once and fall back to commonmark. */
+  get presetName(): WarMarkdownEditorDialectPreset {
+    const name = mdPresetName(this.dialect);
+    if (name) return name;
+    if (this.#warnedPreset !== this.dialect) {
+      this.#warnedPreset = this.dialect;
+      console.warn(
+        `[war-markdown-editor] Unknown dialect "${String(this.dialect)}"; falling back to "commonmark".`,
+      );
+    }
+    return 'commonmark';
   }
 
   #dialectKey(): string {
-    return `${this.dialect}|${JSON.stringify(this.dialectOptions ?? {})}`;
+    return `${this.presetName}|${JSON.stringify(this.dialectOptions ?? {})}`;
+  }
+
+  /** The named presets and the extensions each one enables. */
+  static readonly dialectPresets: Readonly<
+    Record<WarMarkdownEditorDialectPreset, readonly MdExtensionName[]>
+  > = Object.freeze({
+    commonmark: [],
+    gfm: ['tables', 'taskLists', 'strikethrough', 'autolinks', 'footnotes'],
+    extended: [
+      'tables',
+      'taskLists',
+      'strikethrough',
+      'autolinks',
+      'footnotes',
+      'definitionLists',
+      'admonitions',
+      'frontMatter',
+      'abbreviations',
+      'containers',
+    ],
+  });
+  get dialectPresets(): typeof WarMarkdownEditor.dialectPresets {
+    return WarMarkdownEditor.dialectPresets;
+  }
+
+  /** The active preset and the resolved extension map. */
+  getDialect(): WarMarkdownEditorResolvedDialect {
+    const resolved = this.#dialect();
+    const extensions = Object.fromEntries(
+      mdExtensionNames.map((n) => [n, resolved[n]]),
+    ) as Record<MdExtensionName, boolean>;
+    return {
+      preset: this.presetName,
+      extensions,
+      enabled: mdExtensionNames.filter((n) => extensions[n]),
+    };
+  }
+
+  #announcedDialect: string | undefined;
+  #dialectAnnouncement = '';
+
+  #syncDialect(): void {
+    const key = this.#dialectKey();
+    if (this.#announcedDialect === undefined) {
+      this.#announcedDialect = key;
+      return;
+    }
+    if (key === this.#announcedDialect) return;
+    const previous = this.#announcedDialect.split('|')[0]!;
+    this.#announcedDialect = key;
+    const detail = this.getDialect();
+    this.#dialectAnnouncement = `Dialect changed to ${detail.preset === 'gfm' ? 'GFM' : detail.preset}`;
+    this.emit('dialectchange', { ...detail, previous });
   }
 
   #allowed(): readonly WarMarkdownEditorMode[] {
@@ -533,6 +610,7 @@ export class WarMarkdownEditor extends WarElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
+    this.#syncDialect();
     if (
       changed.has('defaultValue') &&
       !this.#ready &&
@@ -878,6 +956,13 @@ export class WarMarkdownEditor extends WarElement {
             </div>`
           : nothing
       }
+      <span
+        class="sr-only"
+        data-role="dialect-live"
+        role="status"
+        aria-live="polite"
+        >${this.#dialectAnnouncement}</span
+      >
       ${this.helpOpen ? this.#renderHelp() : nothing}
     </div>`;
   }

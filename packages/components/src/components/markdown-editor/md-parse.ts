@@ -76,6 +76,7 @@ export interface MdDialect {
   definitionLists: boolean;
   abbreviations: boolean;
   containers: boolean;
+  admonitions: boolean;
   frontMatter: boolean;
   math: boolean;
   emoji: boolean;
@@ -93,6 +94,7 @@ const OFF: MdDialect = {
   definitionLists: false,
   abbreviations: false,
   containers: false,
+  admonitions: false,
   frontMatter: false,
   math: false,
   emoji: false,
@@ -107,6 +109,7 @@ export const mdPresets: Record<MdPreset, MdDialect> = {
     strikethrough: true,
     taskLists: true,
     autolinks: true,
+    footnotes: true,
   },
   extended: {
     tables: true,
@@ -117,9 +120,10 @@ export const mdPresets: Record<MdPreset, MdDialect> = {
     definitionLists: true,
     abbreviations: true,
     containers: true,
+    admonitions: true,
     frontMatter: true,
-    math: true,
-    emoji: true,
+    math: false,
+    emoji: false,
     headingIds: true,
   },
 };
@@ -140,11 +144,34 @@ export interface MdDiagnostic {
   message: string;
 }
 
+/** Resolves a preset name case-insensitively; unknown names are undefined. */
+export function mdPresetName(name: unknown): MdPreset | undefined {
+  const key = typeof name === 'string' ? name.trim().toLowerCase() : '';
+  return Object.hasOwn(mdPresets, key) ? (key as MdPreset) : undefined;
+}
+
+/** The extension flags a dialect resolves to, in the order they are documented. */
+export const mdExtensionNames = [
+  'tables',
+  'taskLists',
+  'strikethrough',
+  'autolinks',
+  'footnotes',
+  'definitionLists',
+  'admonitions',
+  'frontMatter',
+  'abbreviations',
+  'containers',
+  'math',
+  'emoji',
+] as const;
+export type MdExtensionName = (typeof mdExtensionNames)[number];
+
 export function mdResolveDialect(
-  preset: MdPreset | undefined,
+  preset: MdPreset | string | undefined,
   overrides: Partial<MdDialect> | undefined,
 ): MdDialect {
-  const base = mdPresets[preset ?? 'gfm'] ?? mdPresets.gfm;
+  const base = mdPresets[mdPresetName(preset) ?? 'commonmark'];
   return { ...base, ...overrides };
 }
 
