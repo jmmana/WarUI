@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   cluster,
   correlation,
@@ -242,5 +242,92 @@ describe('framework test kit', () => {
     expect(kit.pointKeys(element)).toEqual(['a', 'b', 'c']);
     expect((await kit.clickPoint(element, 'b'))?.key).toBe('b');
     await expect(kit.clickPoint(element, 'zzz')).rejects.toThrow('No point');
+  });
+});
+
+describe('SCAT-A11-F06 lazy features', () => {
+  type Importer = {
+    importFeature: () => Promise<
+      import('../chart-kit/chart-features.js').ChartExportFeature
+    >;
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps the basic view unloaded and caches the real dynamic import', async () => {
+    const chart = await mount();
+    const importer = vi.spyOn(chart as unknown as Importer, 'importFeature');
+    expect(chart.lazy).toBe(true);
+    expect(chart.loadedFeatures).toEqual([]);
+    expect(importer).not.toHaveBeenCalled();
+    const first = await chart.loadFeature();
+    expect(typeof first.toPng).toBe('function');
+    expect(await chart.loadFeature()).toBe(first);
+    expect(importer).toHaveBeenCalledTimes(1);
+    expect(chart.loadedFeatures).toEqual(['export']);
+  });
+
+  it('announces a slow load politely and shares concurrent requests', async () => {
+    const chart = await mount();
+    const feature = await import('../bar-chart/bar-chart-export.js');
+    let resolve!: (value: typeof feature) => void;
+    const importer = vi
+      .spyOn(chart as unknown as Importer, 'importFeature')
+      .mockReturnValue(
+        new Promise((done) => {
+          resolve = done;
+        }),
+      );
+    const first = chart.loadFeature();
+    const second = chart.loadFeature();
+    await chart.updateComplete;
+    const placeholder = chart.shadowRoot!.querySelector('[part="feature"]');
+    expect(placeholder?.getAttribute('role')).toBe('status');
+    expect(placeholder?.textContent).toMatch(/load/i);
+    expect(chart.shadowRoot!.querySelectorAll('.mark')).toHaveLength(3);
+    resolve(feature);
+    expect(await first).toBe(await second);
+    await chart.updateComplete;
+    expect(importer).toHaveBeenCalledTimes(1);
+    expect(chart.shadowRoot!.querySelector('[part="feature"]')).toBeNull();
+  });
+
+  it.each(['rejection', 'throw'])(
+    'falls back after an offline %s and allows retry',
+    async (failure) => {
+      const chart = await mount();
+      const feature = await import('../bar-chart/bar-chart-export.js');
+      const error = new Error('Offline');
+      const importer = vi.spyOn(chart as unknown as Importer, 'importFeature');
+      if (failure === 'throw')
+        importer.mockImplementationOnce(() => {
+          throw error;
+        });
+      else importer.mockRejectedValueOnce(error);
+      importer.mockResolvedValue(feature);
+      const notified = vi.fn();
+      chart.addEventListener('war-feature-error', notified);
+      await expect(chart.loadFeature()).rejects.toThrow('Offline');
+      await chart.updateComplete;
+      expect(chart.loadedFeatures).toEqual([]);
+      expect(
+        chart.shadowRoot!.querySelector('[part="feature"]')?.textContent,
+      ).toMatch(/fail|unavailable|could not/i);
+      expect(chart.shadowRoot!.querySelectorAll('.mark')).toHaveLength(3);
+      expect(notified).toHaveBeenCalledTimes(1);
+      await chart.loadFeature();
+      await chart.updateComplete;
+      expect(chart.loadedFeatures).toEqual(['export']);
+      expect(chart.shadowRoot!.querySelector('[part="feature"]')).toBeNull();
+    },
+  );
+
+  it('preloads when lazy is disabled initially or later', async () => {
+    const eager = await mount({ lazy: false });
+    await vi.waitFor(() => expect(eager.loadedFeatures).toEqual(['export']));
+    const chart = await mount();
+    chart.lazy = false;
+    await chart.updateComplete;
+    await vi.waitFor(() => expect(chart.loadedFeatures).toEqual(['export']));
   });
 });
