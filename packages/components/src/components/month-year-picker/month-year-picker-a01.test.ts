@@ -37,19 +37,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// Keep imports used across incremental A01 tests
-void [
-  pickerClearButton,
-  pickerDrillButton,
-  pickerModeButtons,
-  pickerNavButton,
-  pickerPopup,
-  pressGridKey,
-  typeAndCommit,
-  parseValue,
-  serializeValue,
-];
-
 describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
   it('MONT-A01-F01 Single month selection (month-only mode)', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -911,5 +898,57 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
       storageAdapter: adapter,
     });
     expect(controlled.getMode()).toBe('half-year');
+  });
+
+  it('MONT-A01-F24 Mode-specific selectable constraints', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = await make({
+      mode: 'quarter',
+      viewYear: 2023,
+      minPeriod: '2023-02',
+      maxPeriod: '2025-08',
+      partialPeriodPolicy: 'allow',
+      editable: true,
+      open: true,
+    });
+
+    // Q1 2023 partially overlaps min 2023-02 -> allowed under 'allow'
+    expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('false');
+
+    // Under 'disable', Q1 2023 is disabled
+    el.partialPeriodPolicy = 'disable';
+    await el.updateComplete;
+    expect(pickerCells(el)[0]?.getAttribute('aria-disabled')).toBe('true');
+
+    // Disabled cell cannot be selected by click, keyboard, typing, or API
+    pickerCells(el)[0]?.click();
+    await el.updateComplete;
+    expect(el.getValue()).toBeNull();
+    expect(el.selectPeriod({ mode: 'quarter', year: 2023, quarter: 1 })).toBe(false);
+    await typeAndCommit(el, 'Q1 2023');
+    expect(el.getValue()).toBeNull();
+
+    // isPeriodDisabled callback receives canonical value object
+    const seenModes = new Set<string>();
+    el.isPeriodDisabled = (v) => {
+      seenModes.add(v.mode);
+      return v.quarter === 3;
+    };
+    await el.updateComplete;
+    expect(seenModes.has('quarter')).toBe(true);
+    expect(pickerCells(el)[2]?.getAttribute('aria-disabled')).toBe('true');
+
+    // min > max disables everything and logs an error
+    const bad = await make({
+      mode: 'month-year',
+      viewYear: 2025,
+      minPeriod: '2025-10',
+      maxPeriod: '2025-02',
+      open: true,
+    });
+    expect(
+      pickerCells(bad).every((c) => c.getAttribute('aria-disabled') === 'true'),
+    ).toBe(true);
+    expect(errSpy).toHaveBeenCalled();
   });
 });
