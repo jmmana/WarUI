@@ -217,3 +217,14 @@ export type {
   WarPivotGridInteractionState,
   WarPivotGridMember,
 } from './war-pivot-grid.js';
+export type {
+  WarPivotGridBenchmarkResult,
+  WarPivotGridBudget,
+  WarPivotGridColumnarData,
+  WarPivotGridSizeEstimate,
+  WarPivotGridWindow,
+} from './pivot-perf.js';
+export type {
+  WarPivotGridBranch,
+  WarPivotGridLoadChildren,
+} from './war-pivot-grid.js';
