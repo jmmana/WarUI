@@ -1,5 +1,30 @@
-import { css } from 'lit';
+import { css, unsafeCSS } from 'lit';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
+
+/** Forced-colors rules: selector lists and their declarations. */
+const forcedRules: readonly (readonly [readonly string[], string])[] = [
+  [['.row:nth-child(even)'], 'background: Canvas;'],
+  [
+    [".row[aria-selected='true']"],
+    'outline: 2px solid Highlight; outline-offset: -2px; border-inline-start: 4px solid Highlight;',
+  ],
+  [[".row[aria-disabled='true']"], 'color: GrayText;'],
+  [[".row[aria-disabled='true'] .chev"], 'border-color: GrayText;'],
+  [['.toggle'], 'color: CanvasText;'],
+  [['.chev'], 'border-color: CanvasText;'],
+  [
+    ['.conn::before', '.conn::after', '.guide::before'],
+    'border-color: CanvasText;',
+  ],
+  [['.row:focus-visible', '.cell:focus-visible'], 'outline: 3px solid Highlight;'],
+];
+const forcedCss = (prefix: string): string =>
+  forcedRules
+    .map(
+      ([sels, body]) =>
+        `${sels.map((x) => `${prefix}${x.replaceAll('`', '')}`).join(',')} { ${body} }`,
+    )
+    .join('\n');
 
 export const treeGridStyles = [
   css`
@@ -908,17 +933,12 @@ export const treeGridStyles = [
         min-block-size: 44px;
       }
     }
+  `,
+  css`
     @media (forced-colors: active) {
-      .row:nth-child(even) {
-        background: Canvas;
-      }
-      .row[aria-disabled='true'] {
-        color: GrayText;
-      }
-      .row[aria-selected='true'] {
-        outline: 2px solid Highlight;
-      }
+      ${unsafeCSS(forcedCss(''))}
     }
+    ${unsafeCSS(forcedCss(':host([data-forced-preview]) '))}
   `,
   reducedMotion,
   forcedColors,

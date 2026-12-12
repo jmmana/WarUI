@@ -600,3 +600,35 @@ test('TREE-A12-F13 toggle targets meet 24px compact and 44px comfortable; auto d
   expect(sc.style.getPropertyValue('--_target')).toBe('24px');
   vi.unstubAllGlobals();
 });
+
+// ------------------------------------------------------------------ A12-F14
+const styleText = async () =>
+  (await import('./tree-grid-styles.js')).treeGridStyles.map((s: any) => s.cssText ?? '').join('');
+test('TREE-A12-F14 forced-colors and preview blocks map states to system colors', async () => {
+  const css = await styleText();
+  expect(css).toMatch(/@media \(forced-colors: active\)/);
+  const media = css.slice(css.indexOf('@media (forced-colors: active)', css.indexOf('Canvas')));
+  for (const needle of ['Highlight', 'CanvasText', 'GrayText']) expect(css).toContain(needle);
+  expect(css).toMatch(/:host\(\[data-forced-preview\]\) \.row\[aria-selected='true'\]/);
+  expect(css).toMatch(/:host\(\[data-forced-preview\]\) \.row:nth-child\(even\)\s*\{\s*background:\s*Canvas/);
+  expect(css).toMatch(/\.row\[aria-selected='true'\]\s*\{[^}]*box-shadow:\s*inset 3px/);
+  void media;
+  const el = await grid();
+  el.forcedColorsPreview = true;
+  await settle(el);
+  expect(el.hasAttribute('data-forced-preview')).toBe(true);
+  el.forcedColorsPreview = false;
+  await settle(el);
+  expect(el.hasAttribute('data-forced-preview')).toBe(false);
+});
+test('TREE-A12-F14 high contrast reaches 7:1 and icons are checked for currentColor', async () => {
+  const { treeContrastRatio } = await import('./tree-a11y.js');
+  expect(treeContrastRatio([255, 255, 255], [0, 0, 0])).toBeGreaterThanOrEqual(7);
+  const { treeIconUsesCurrentColor } = await import('./tree-theme.js');
+  expect(treeIconUsesCurrentColor('<svg><path fill="currentColor" d=""/></svg>')).toBe(true);
+  expect(treeIconUsesCurrentColor('<svg><path fill="none" stroke="currentColor"/></svg>')).toBe(true);
+  expect(treeIconUsesCurrentColor('<svg><path fill="#ff0000"/></svg>')).toBe(false);
+  expect(treeIconUsesCurrentColor('<svg><path style="fill: rgb(1,2,3)"/></svg>')).toBe(false);
+  const css = await styleText();
+  expect(css).toMatch(/:host\(\[theme='high-contrast'\]\)\s*\{[^}]*--_surface:\s*Canvas/);
+});

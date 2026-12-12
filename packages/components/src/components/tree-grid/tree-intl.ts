@@ -58,6 +58,7 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  forcedColorsPreview?: boolean;
   autoDensity?: boolean;
   onDensityChange?: (detail: { previous: string | undefined; next: string | undefined }) => void;
   colorScheme?: 'light' | 'dark' | 'system';
@@ -81,6 +82,7 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    forcedColorsPreview: { attribute: 'forced-colors-preview', type: Boolean },
     autoDensity: { attribute: 'auto-density', type: Boolean },
     onDensityChange: { attribute: false },
     colorScheme: { attribute: 'color-scheme' },
@@ -113,6 +115,8 @@ export class TreeIntl {
   /** Reports a locale change once, with the previous and next locale. */
   sync(changed: PropertyValues): void {
     if (changed.has('themeTokens')) this.applyTokens();
+    if (changed.has('forcedColorsPreview'))
+      this.grid.toggleAttribute('data-forced-preview', !!this.g.forcedColorsPreview);
     if (changed.has('density') || changed.has('autoDensity'))
       this.beginDensity(changed.get('density') as string | undefined);
     if (changed.has('theme') || changed.has('colorScheme'))

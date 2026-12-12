@@ -42,3 +42,13 @@ export function treeTokenName(name: string): string | undefined {
   const full = name.startsWith('--') ? name : `--war-tg-${name}`;
   return TOKEN_NAME.test(full) ? full : undefined;
 }
+
+/** True when an SVG paints only with currentColor, none or paint servers. */
+export function treeIconUsesCurrentColor(svg: string): boolean {
+  const paint = /\b(?:fill|stroke|stop-color|color)\s*[=:]\s*["']?\s*([^"';\s>]+)/gi;
+  for (const m of svg.matchAll(paint)) {
+    const v = m[1]!.toLowerCase();
+    if (!/^(currentcolor|none|inherit|transparent|url\(.*)$/.test(v) && !v.startsWith('var(')) return false;
+  }
+  return true;
+}

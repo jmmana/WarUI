@@ -559,6 +559,40 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F14': [
     'High contrast and forced-colors support',
     'Selection is shown by both outline and system Highlight color. Toggles render as visible glyphs using CanvasText. Disabled rows use GrayText.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        theme: 'high-contrast',
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Default theme': (el) => {
+          el.theme = 'default';
+        },
+        Dark: (el) => {
+          el.theme = 'dark';
+        },
+        'High contrast': (el) => {
+          el.theme = 'high-contrast';
+        },
+        'Simulate forced colors': (el) => {
+          el.forcedColorsPreview = !el.forcedColorsPreview;
+        },
+        'Select first two': (el) => {
+          el.selectRows(
+            el
+              .getRows()
+              .slice(0, 2)
+              .map((r) => r.key),
+          );
+        },
+      },
+      events: [],
+      state: (el) =>
+        JSON.stringify({ theme: el.theme, preview: el.forcedColorsPreview }),
+    },
   ],
   'TREE-A12-F15': [
     'Icon replacement registry',
