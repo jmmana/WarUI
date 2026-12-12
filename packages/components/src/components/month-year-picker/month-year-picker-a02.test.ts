@@ -454,4 +454,45 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     ).map((n) => n.textContent);
     expect(linkedTitles).toEqual(['2024', '2025']);
   });
+
+  it('MONT-A02-F13 Ranges bounded by min/max dates', async () => {
+    const el = await makeRange({
+      minPeriod: '2024-03',
+      maxPeriod: '2024-10',
+      viewYear: 2024,
+    });
+    expect(rangeCell(el, '2024-02')?.getAttribute('aria-disabled')).toBe('true');
+    expect(rangeCell(el, '2024-11')?.getAttribute('aria-disabled')).toBe('true');
+
+    // Navigation arrows disable at bounds
+    expect(
+      el.shadowRoot
+        ?.querySelector<HTMLButtonElement>(".myp-nav-btn[data-nav='prev']")
+        ?.disabled,
+    ).toBe(true);
+    expect(
+      el.shadowRoot
+        ?.querySelector<HTMLButtonElement>(".myp-nav-btn[data-nav='next']")
+        ?.disabled,
+    ).toBe(true);
+
+    // Out-of-bounds setRange rejected
+    expect(
+      el.setRange({
+        start: { year: 2024, month: 1 },
+        end: { year: 2024, month: 5 },
+      }),
+    ).toBe(false);
+
+    // Invalid controlled value sets invalid state and keeps value unchanged
+    el.rangeValue = {
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 5 },
+    };
+    await el.updateComplete;
+    expect(
+      el.shadowRoot?.querySelector('.myp-popup')?.getAttribute('data-range-invalid'),
+    ).toBe('true');
+    expect(el.getRangeValue()?.start?.month).toBe(1);
+  });
 });
