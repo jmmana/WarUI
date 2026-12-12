@@ -450,4 +450,28 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
       '2026-03',
     ]);
   });
+
+  it('MONT-A03-F16 Shift-click to add a contiguous run', async () => {
+    const el = await makeMulti({
+      shiftRangeSelect: true,
+      maxSelections: 4,
+      isItemDisabled: (i: { year: number; month?: number }) => i.month === 3,
+      valueFormat: 'iso-string',
+    });
+    // Anchor at Feb 2025
+    multiCell(el, '2025-02')?.click();
+    await el.updateComplete;
+
+    // Shift-click Jul 2025 -> skips disabled Mar, truncates at maxSelections=4 (Feb, Apr, May, Jun)
+    multiCell(el, '2025-07')?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey: true }),
+    );
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual([
+      '2025-02',
+      '2025-04',
+      '2025-05',
+      '2025-06',
+    ]);
+  });
 });
