@@ -474,7 +474,7 @@ test('PIVO-A07-F13 tooltips on hover and focus, Escape, and a cancelable showing
   expect(q(el, '.tip')).not.toBeNull();
   await keydown(el, 'Escape');
   el.addEventListener('war-tooltip-showing', (e) => {
-    (e.detail as { text: string }).text = 'replaced';
+    ((e as CustomEvent).detail as { text: string }).text = 'replaced';
   });
   tdAt(el, 2, 0).dispatchEvent(
     new Event('focusin', { bubbles: true, composed: true }),

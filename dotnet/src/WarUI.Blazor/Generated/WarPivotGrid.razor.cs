@@ -62,6 +62,15 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public JsonElement? Formatting { get; set; }
     [Parameter] public JsonElement? FormatPersistence { get; set; }
     [Parameter] public JsonElement? Clipboard { get; set; }
+    [Parameter] public JsonElement? DrillDown { get; set; }
+    [Parameter] public JsonElement? DrillThroughOptions { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public JsonElement? ContextMenu { get; set; }
+    [Parameter] public JsonElement? Tooltip { get; set; }
+    [Parameter] public JsonElement? Pinning { get; set; }
+    [Parameter] public JsonElement? Breadcrumb { get; set; }
+    [Parameter] public JsonElement? StateSync { get; set; }
+    [Parameter] public double? HoverThrottleMs { get; set; }
     [Parameter] public JsonElement? ExportOptions { get; set; }
     [Parameter] public JsonElement? DefaultFormat { get; set; }
     [Parameter] public JsonElement? EmptyCellDisplay { get; set; }
@@ -166,6 +175,7 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["show-value-header"] = ShowValueHeader,
         ["empty-cell-text"] = EmptyCellText,
         ["locale"] = Locale,
+        ["hover-throttle-ms"] = HoverThrottleMs,
         ["total-cell-class"] = TotalCellClass,
         ["grand-total-cell-class"] = GrandTotalCellClass,
         ["error-cell-text"] = ErrorCellText,
@@ -281,6 +291,15 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["formatting"] = Formatting,
             ["formatPersistence"] = FormatPersistence,
             ["clipboard"] = Clipboard,
+            ["drillDown"] = DrillDown,
+            ["drillThroughOptions"] = DrillThroughOptions,
+            ["selection"] = Selection,
+            ["contextMenu"] = ContextMenu,
+            ["tooltip"] = Tooltip,
+            ["pinning"] = Pinning,
+            ["breadcrumb"] = Breadcrumb,
+            ["stateSync"] = StateSync,
+            ["hoverThrottleMs"] = HoverThrottleMs,
             ["exportOptions"] = ExportOptions,
             ["defaultFormat"] = DefaultFormat,
             ["emptyCellDisplay"] = EmptyCellDisplay,

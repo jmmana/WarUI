@@ -16,10 +16,14 @@ import type {
   WarPivotGridCalculatedItem,
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
+  WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
+  WarPivotGridContextMenuOptions,
   WarPivotGridCornerContext,
   WarPivotGridDataSource,
+  WarPivotGridDrillDownOptions,
+  WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
   WarPivotGridEvaluationStage,
   WarPivotGridExportOptions,
@@ -48,8 +52,10 @@ import type {
   WarPivotGridReportFilter,
   WarPivotGridResult,
   WarPivotGridRuleEditorOptions,
+  WarPivotGridSelectionOptions,
   WarPivotGridStateStorage,
   WarPivotGridTemplateResult,
+  WarPivotGridTooltipOptions,
   WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
@@ -107,7 +113,28 @@ type NativeElement = HTMLElement & {
   conditionalA11y?: WarPivotGridConditionalA11y | undefined;
   formatting?: WarPivotGridFormattingOptions | undefined;
   formatPersistence?: WarPivotGridFormatPersistence | undefined;
-  clipboard?: { valueMode?: 'formatted' | 'raw' } | undefined;
+  clipboard?: WarPivotGridClipboardOptions | undefined;
+  drillDown?: WarPivotGridDrillDownOptions | undefined;
+  drillThroughOptions?: WarPivotGridDrillThroughOptions | undefined;
+  selection?: WarPivotGridSelectionOptions | undefined;
+  contextMenu?: WarPivotGridContextMenuOptions | undefined;
+  tooltip?: WarPivotGridTooltipOptions | undefined;
+  pinning?:
+    | {
+        enabled?: boolean;
+        pinnedMembers?: readonly (readonly string[])[];
+        filterCanHidePinned?: boolean;
+      }
+    | undefined;
+  breadcrumb?: { visible?: boolean } | undefined;
+  stateSync?:
+    | {
+        mode?: 'none' | 'storage';
+        key?: string;
+        adapter?: WarPivotGridFormatPersistence['adapter'];
+      }
+    | undefined;
+  hoverThrottleMs?: number;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -279,7 +306,32 @@ export class WarPivotGrid {
   readonly formatPersistence = input<
     WarPivotGridFormatPersistence | undefined
   >();
-  readonly clipboard = input<{ valueMode?: 'formatted' | 'raw' } | undefined>();
+  readonly clipboard = input<WarPivotGridClipboardOptions | undefined>();
+  readonly drillDown = input<WarPivotGridDrillDownOptions | undefined>();
+  readonly drillThroughOptions = input<
+    WarPivotGridDrillThroughOptions | undefined
+  >();
+  readonly selection = input<WarPivotGridSelectionOptions | undefined>();
+  readonly contextMenu = input<WarPivotGridContextMenuOptions | undefined>();
+  readonly tooltip = input<WarPivotGridTooltipOptions | undefined>();
+  readonly pinning = input<
+    | {
+        enabled?: boolean;
+        pinnedMembers?: readonly (readonly string[])[];
+        filterCanHidePinned?: boolean;
+      }
+    | undefined
+  >();
+  readonly breadcrumb = input<{ visible?: boolean } | undefined>();
+  readonly stateSync = input<
+    | {
+        mode?: 'none' | 'storage';
+        key?: string;
+        adapter?: WarPivotGridFormatPersistence['adapter'];
+      }
+    | undefined
+  >();
+  readonly hoverThrottleMs = input<number>();
   readonly exportOptions = input<WarPivotGridExportOptions | undefined>();
   readonly defaultFormat = input<WarPivotGridNumberFormat | undefined>();
   readonly emptyCellDisplay = input<WarPivotGridEmptyDisplay | undefined>();
@@ -503,6 +555,26 @@ export class WarPivotGrid {
         control.formatPersistence = formatPersistence;
       const clipboard = this.clipboard();
       if (clipboard !== undefined) control.clipboard = clipboard;
+      const drillDown = this.drillDown();
+      if (drillDown !== undefined) control.drillDown = drillDown;
+      const drillThroughOptions = this.drillThroughOptions();
+      if (drillThroughOptions !== undefined)
+        control.drillThroughOptions = drillThroughOptions;
+      const selection = this.selection();
+      if (selection !== undefined) control.selection = selection;
+      const contextMenu = this.contextMenu();
+      if (contextMenu !== undefined) control.contextMenu = contextMenu;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const pinning = this.pinning();
+      if (pinning !== undefined) control.pinning = pinning;
+      const breadcrumb = this.breadcrumb();
+      if (breadcrumb !== undefined) control.breadcrumb = breadcrumb;
+      const stateSync = this.stateSync();
+      if (stateSync !== undefined) control.stateSync = stateSync;
+      const hoverThrottleMs = this.hoverThrottleMs();
+      if (hoverThrottleMs !== undefined)
+        control.hoverThrottleMs = hoverThrottleMs;
       const exportOptions = this.exportOptions();
       if (exportOptions !== undefined) control.exportOptions = exportOptions;
       const defaultFormat = this.defaultFormat();

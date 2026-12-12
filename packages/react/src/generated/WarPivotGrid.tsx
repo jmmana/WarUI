@@ -8,10 +8,14 @@ import type {
   WarPivotGridCalculatedItem,
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
+  WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
+  WarPivotGridContextMenuOptions,
   WarPivotGridCornerContext,
   WarPivotGridDataSource,
+  WarPivotGridDrillDownOptions,
+  WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
   WarPivotGridEvaluationStage,
   WarPivotGridExportOptions,
@@ -40,8 +44,10 @@ import type {
   WarPivotGridReportFilter,
   WarPivotGridResult,
   WarPivotGridRuleEditorOptions,
+  WarPivotGridSelectionOptions,
   WarPivotGridStateStorage,
   WarPivotGridTemplateResult,
+  WarPivotGridTooltipOptions,
   WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
@@ -107,7 +113,28 @@ type NativeElement = HTMLElement & {
   conditionalA11y?: WarPivotGridConditionalA11y | undefined;
   formatting?: WarPivotGridFormattingOptions | undefined;
   formatPersistence?: WarPivotGridFormatPersistence | undefined;
-  clipboard?: { valueMode?: 'formatted' | 'raw' } | undefined;
+  clipboard?: WarPivotGridClipboardOptions | undefined;
+  drillDown?: WarPivotGridDrillDownOptions | undefined;
+  drillThroughOptions?: WarPivotGridDrillThroughOptions | undefined;
+  selection?: WarPivotGridSelectionOptions | undefined;
+  contextMenu?: WarPivotGridContextMenuOptions | undefined;
+  tooltip?: WarPivotGridTooltipOptions | undefined;
+  pinning?:
+    | {
+        enabled?: boolean;
+        pinnedMembers?: readonly (readonly string[])[];
+        filterCanHidePinned?: boolean;
+      }
+    | undefined;
+  breadcrumb?: { visible?: boolean } | undefined;
+  stateSync?:
+    | {
+        mode?: 'none' | 'storage';
+        key?: string;
+        adapter?: WarPivotGridFormatPersistence['adapter'];
+      }
+    | undefined;
+  hoverThrottleMs?: number;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -233,6 +260,15 @@ export interface WarPivotGridProps extends Omit<
   | 'formatting'
   | 'formatPersistence'
   | 'clipboard'
+  | 'drillDown'
+  | 'drillThroughOptions'
+  | 'selection'
+  | 'contextMenu'
+  | 'tooltip'
+  | 'pinning'
+  | 'breadcrumb'
+  | 'stateSync'
+  | 'hoverThrottleMs'
   | 'exportOptions'
   | 'defaultFormat'
   | 'emptyCellDisplay'
@@ -374,7 +410,28 @@ export interface WarPivotGridProps extends Omit<
   conditionalA11y?: WarPivotGridConditionalA11y | undefined;
   formatting?: WarPivotGridFormattingOptions | undefined;
   formatPersistence?: WarPivotGridFormatPersistence | undefined;
-  clipboard?: { valueMode?: 'formatted' | 'raw' } | undefined;
+  clipboard?: WarPivotGridClipboardOptions | undefined;
+  drillDown?: WarPivotGridDrillDownOptions | undefined;
+  drillThroughOptions?: WarPivotGridDrillThroughOptions | undefined;
+  selection?: WarPivotGridSelectionOptions | undefined;
+  contextMenu?: WarPivotGridContextMenuOptions | undefined;
+  tooltip?: WarPivotGridTooltipOptions | undefined;
+  pinning?:
+    | {
+        enabled?: boolean;
+        pinnedMembers?: readonly (readonly string[])[];
+        filterCanHidePinned?: boolean;
+      }
+    | undefined;
+  breadcrumb?: { visible?: boolean } | undefined;
+  stateSync?:
+    | {
+        mode?: 'none' | 'storage';
+        key?: string;
+        adapter?: WarPivotGridFormatPersistence['adapter'];
+      }
+    | undefined;
+  hoverThrottleMs?: number;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -516,6 +573,15 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       formatting,
       formatPersistence,
       clipboard,
+      drillDown,
+      drillThroughOptions,
+      selection,
+      contextMenu,
+      tooltip,
+      pinning,
+      breadcrumb,
+      stateSync,
+      hoverThrottleMs,
       exportOptions,
       defaultFormat,
       emptyCellDisplay,
@@ -671,6 +737,16 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (formatPersistence !== undefined)
         node.formatPersistence = formatPersistence;
       if (clipboard !== undefined) node.clipboard = clipboard;
+      if (drillDown !== undefined) node.drillDown = drillDown;
+      if (drillThroughOptions !== undefined)
+        node.drillThroughOptions = drillThroughOptions;
+      if (selection !== undefined) node.selection = selection;
+      if (contextMenu !== undefined) node.contextMenu = contextMenu;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (pinning !== undefined) node.pinning = pinning;
+      if (breadcrumb !== undefined) node.breadcrumb = breadcrumb;
+      if (stateSync !== undefined) node.stateSync = stateSync;
+      if (hoverThrottleMs !== undefined) node.hoverThrottleMs = hoverThrottleMs;
       if (exportOptions !== undefined) node.exportOptions = exportOptions;
       if (defaultFormat !== undefined) node.defaultFormat = defaultFormat;
       if (emptyCellDisplay !== undefined)

@@ -7,10 +7,14 @@ import type {
   WarPivotGridCalculatedItem,
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
+  WarPivotGridClipboardOptions,
   WarPivotGridConditionalA11y,
   WarPivotGridConditionalRule,
+  WarPivotGridContextMenuOptions,
   WarPivotGridCornerContext,
   WarPivotGridDataSource,
+  WarPivotGridDrillDownOptions,
+  WarPivotGridDrillThroughOptions,
   WarPivotGridEmptyDisplay,
   WarPivotGridEvaluationStage,
   WarPivotGridExportOptions,
@@ -39,8 +43,10 @@ import type {
   WarPivotGridReportFilter,
   WarPivotGridResult,
   WarPivotGridRuleEditorOptions,
+  WarPivotGridSelectionOptions,
   WarPivotGridStateStorage,
   WarPivotGridTemplateResult,
+  WarPivotGridTooltipOptions,
   WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
@@ -105,7 +111,28 @@ type NativeElement = HTMLElement & {
   conditionalA11y?: WarPivotGridConditionalA11y | undefined;
   formatting?: WarPivotGridFormattingOptions | undefined;
   formatPersistence?: WarPivotGridFormatPersistence | undefined;
-  clipboard?: { valueMode?: 'formatted' | 'raw' } | undefined;
+  clipboard?: WarPivotGridClipboardOptions | undefined;
+  drillDown?: WarPivotGridDrillDownOptions | undefined;
+  drillThroughOptions?: WarPivotGridDrillThroughOptions | undefined;
+  selection?: WarPivotGridSelectionOptions | undefined;
+  contextMenu?: WarPivotGridContextMenuOptions | undefined;
+  tooltip?: WarPivotGridTooltipOptions | undefined;
+  pinning?:
+    | {
+        enabled?: boolean;
+        pinnedMembers?: readonly (readonly string[])[];
+        filterCanHidePinned?: boolean;
+      }
+    | undefined;
+  breadcrumb?: { visible?: boolean } | undefined;
+  stateSync?:
+    | {
+        mode?: 'none' | 'storage';
+        key?: string;
+        adapter?: WarPivotGridFormatPersistence['adapter'];
+      }
+    | undefined;
+  hoverThrottleMs?: number;
   exportOptions?: WarPivotGridExportOptions | undefined;
   defaultFormat?: WarPivotGridNumberFormat | undefined;
   emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
@@ -337,9 +364,56 @@ export const WarPivotGrid = defineComponent({
     },
     clipboard: {
       type: null as unknown as PropType<
-        { valueMode?: 'formatted' | 'raw' } | undefined
+        WarPivotGridClipboardOptions | undefined
       >,
     },
+    drillDown: {
+      type: null as unknown as PropType<
+        WarPivotGridDrillDownOptions | undefined
+      >,
+    },
+    drillThroughOptions: {
+      type: null as unknown as PropType<
+        WarPivotGridDrillThroughOptions | undefined
+      >,
+    },
+    selection: {
+      type: null as unknown as PropType<
+        WarPivotGridSelectionOptions | undefined
+      >,
+    },
+    contextMenu: {
+      type: null as unknown as PropType<
+        WarPivotGridContextMenuOptions | undefined
+      >,
+    },
+    tooltip: {
+      type: null as unknown as PropType<WarPivotGridTooltipOptions | undefined>,
+    },
+    pinning: {
+      type: null as unknown as PropType<
+        | {
+            enabled?: boolean;
+            pinnedMembers?: readonly (readonly string[])[];
+            filterCanHidePinned?: boolean;
+          }
+        | undefined
+      >,
+    },
+    breadcrumb: {
+      type: null as unknown as PropType<{ visible?: boolean } | undefined>,
+    },
+    stateSync: {
+      type: null as unknown as PropType<
+        | {
+            mode?: 'none' | 'storage';
+            key?: string;
+            adapter?: WarPivotGridFormatPersistence['adapter'];
+          }
+        | undefined
+      >,
+    },
+    hoverThrottleMs: Number,
     exportOptions: {
       type: null as unknown as PropType<WarPivotGridExportOptions | undefined>,
     },
@@ -600,6 +674,18 @@ export const WarPivotGrid = defineComponent({
         if (props.formatPersistence !== undefined)
           node.formatPersistence = props.formatPersistence;
         if (props.clipboard !== undefined) node.clipboard = props.clipboard;
+        if (props.drillDown !== undefined) node.drillDown = props.drillDown;
+        if (props.drillThroughOptions !== undefined)
+          node.drillThroughOptions = props.drillThroughOptions;
+        if (props.selection !== undefined) node.selection = props.selection;
+        if (props.contextMenu !== undefined)
+          node.contextMenu = props.contextMenu;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.pinning !== undefined) node.pinning = props.pinning;
+        if (props.breadcrumb !== undefined) node.breadcrumb = props.breadcrumb;
+        if (props.stateSync !== undefined) node.stateSync = props.stateSync;
+        if (props.hoverThrottleMs !== undefined)
+          node.hoverThrottleMs = props.hoverThrottleMs;
         if (props.exportOptions !== undefined)
           node.exportOptions = props.exportOptions;
         if (props.defaultFormat !== undefined)
