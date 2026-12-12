@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import type {
   WarVirtualScrollerCache,
+  WarVirtualScrollerEasing,
   WarVirtualScrollerSizes,
+  WarVirtualScrollerStore,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -69,6 +71,42 @@ type NativeElement = HTMLElement & {
   maxCacheEntries?: number;
   deferCorrections?: boolean;
   scrolling?: boolean;
+  defaultAlign?: 'start' | 'center' | 'end' | 'auto';
+  defaultBehavior?: 'instant' | 'smooth';
+  smoothScrollMaxDistance?: number;
+  scrollPaddingStart?: number;
+  scrollPaddingEnd?: number;
+  scrollMarginStart?: number;
+  scrollPaddingInline?: number | null;
+  respectReducedMotion?: boolean;
+  reducedMotion?: boolean | null;
+  scrollDuration?: number;
+  scrollEasing?: WarVirtualScrollerEasing;
+  interruptOnUserInput?: boolean;
+  maxCorrectionPasses?: number;
+  requestPolicy?: 'last-wins' | 'queue';
+  initialScrollIndex?: number | null;
+  initialScrollOffset?: number | null;
+  initialScrollKey?: unknown;
+  initialAlign?: 'start' | 'center' | 'end' | 'auto';
+  jumpTop?: boolean;
+  jumpBottom?: boolean;
+  jumpThreshold?: number;
+  jumpBehavior?: 'instant' | 'smooth';
+  renderJumpControl?:
+    | ((control: {
+        direction: 'top' | 'bottom';
+        visible: boolean;
+        activate: () => void;
+      }) => TemplateResult | string)
+    | null;
+  keyboardNavigation?: boolean;
+  pageStep?: 'viewport' | number;
+  focusOnArrive?: boolean;
+  followOutput?: 'off' | 'instant' | 'smooth';
+  unreadFilter?: ((item: unknown) => boolean) | null;
+  restoreKey?: string;
+  scrollStore?: WarVirtualScrollerStore | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -190,6 +228,43 @@ export class WarVirtualScroller {
   readonly maxCacheEntries = input<number>();
   readonly deferCorrections = input<boolean>();
   readonly scrolling = input<boolean>();
+  readonly defaultAlign = input<'start' | 'center' | 'end' | 'auto'>();
+  readonly defaultBehavior = input<'instant' | 'smooth'>();
+  readonly smoothScrollMaxDistance = input<number>();
+  readonly scrollPaddingStart = input<number>();
+  readonly scrollPaddingEnd = input<number>();
+  readonly scrollMarginStart = input<number>();
+  readonly scrollPaddingInline = input<number | null>();
+  readonly respectReducedMotion = input<boolean>();
+  readonly reducedMotion = input<boolean | null>();
+  readonly scrollDuration = input<number>();
+  readonly scrollEasing = input<WarVirtualScrollerEasing>();
+  readonly interruptOnUserInput = input<boolean>();
+  readonly maxCorrectionPasses = input<number>();
+  readonly requestPolicy = input<'last-wins' | 'queue'>();
+  readonly initialScrollIndex = input<number | null>();
+  readonly initialScrollOffset = input<number | null>();
+  readonly initialScrollKey = input<unknown>();
+  readonly initialAlign = input<'start' | 'center' | 'end' | 'auto'>();
+  readonly jumpTop = input<boolean>();
+  readonly jumpBottom = input<boolean>();
+  readonly jumpThreshold = input<number>();
+  readonly jumpBehavior = input<'instant' | 'smooth'>();
+  readonly renderJumpControl = input<
+    | ((control: {
+        direction: 'top' | 'bottom';
+        visible: boolean;
+        activate: () => void;
+      }) => TemplateResult | string)
+    | null
+  >();
+  readonly keyboardNavigation = input<boolean>();
+  readonly pageStep = input<'viewport' | number>();
+  readonly focusOnArrive = input<boolean>();
+  readonly followOutput = input<'off' | 'instant' | 'smooth'>();
+  readonly unreadFilter = input<((item: unknown) => boolean) | null>();
+  readonly restoreKey = input<string>();
+  readonly scrollStore = input<WarVirtualScrollerStore | null>();
   readonly activeCell = input<[number, number]>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -358,6 +433,80 @@ export class WarVirtualScroller {
         control.deferCorrections = deferCorrections;
       const scrolling = this.scrolling();
       if (scrolling !== undefined) control.scrolling = scrolling;
+      const defaultAlign = this.defaultAlign();
+      if (defaultAlign !== undefined) control.defaultAlign = defaultAlign;
+      const defaultBehavior = this.defaultBehavior();
+      if (defaultBehavior !== undefined)
+        control.defaultBehavior = defaultBehavior;
+      const smoothScrollMaxDistance = this.smoothScrollMaxDistance();
+      if (smoothScrollMaxDistance !== undefined)
+        control.smoothScrollMaxDistance = smoothScrollMaxDistance;
+      const scrollPaddingStart = this.scrollPaddingStart();
+      if (scrollPaddingStart !== undefined)
+        control.scrollPaddingStart = scrollPaddingStart;
+      const scrollPaddingEnd = this.scrollPaddingEnd();
+      if (scrollPaddingEnd !== undefined)
+        control.scrollPaddingEnd = scrollPaddingEnd;
+      const scrollMarginStart = this.scrollMarginStart();
+      if (scrollMarginStart !== undefined)
+        control.scrollMarginStart = scrollMarginStart;
+      const scrollPaddingInline = this.scrollPaddingInline();
+      if (scrollPaddingInline !== undefined)
+        control.scrollPaddingInline = scrollPaddingInline;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
+      const reducedMotion = this.reducedMotion();
+      if (reducedMotion !== undefined) control.reducedMotion = reducedMotion;
+      const scrollDuration = this.scrollDuration();
+      if (scrollDuration !== undefined) control.scrollDuration = scrollDuration;
+      const scrollEasing = this.scrollEasing();
+      if (scrollEasing !== undefined) control.scrollEasing = scrollEasing;
+      const interruptOnUserInput = this.interruptOnUserInput();
+      if (interruptOnUserInput !== undefined)
+        control.interruptOnUserInput = interruptOnUserInput;
+      const maxCorrectionPasses = this.maxCorrectionPasses();
+      if (maxCorrectionPasses !== undefined)
+        control.maxCorrectionPasses = maxCorrectionPasses;
+      const requestPolicy = this.requestPolicy();
+      if (requestPolicy !== undefined) control.requestPolicy = requestPolicy;
+      const initialScrollIndex = this.initialScrollIndex();
+      if (initialScrollIndex !== undefined)
+        control.initialScrollIndex = initialScrollIndex;
+      const initialScrollOffset = this.initialScrollOffset();
+      if (initialScrollOffset !== undefined)
+        control.initialScrollOffset = initialScrollOffset;
+      const initialScrollKey = this.initialScrollKey();
+      if (initialScrollKey !== undefined)
+        control.initialScrollKey = initialScrollKey;
+      const initialAlign = this.initialAlign();
+      if (initialAlign !== undefined) control.initialAlign = initialAlign;
+      const jumpTop = this.jumpTop();
+      if (jumpTop !== undefined) control.jumpTop = jumpTop;
+      const jumpBottom = this.jumpBottom();
+      if (jumpBottom !== undefined) control.jumpBottom = jumpBottom;
+      const jumpThreshold = this.jumpThreshold();
+      if (jumpThreshold !== undefined) control.jumpThreshold = jumpThreshold;
+      const jumpBehavior = this.jumpBehavior();
+      if (jumpBehavior !== undefined) control.jumpBehavior = jumpBehavior;
+      const renderJumpControl = this.renderJumpControl();
+      if (renderJumpControl !== undefined)
+        control.renderJumpControl = renderJumpControl;
+      const keyboardNavigation = this.keyboardNavigation();
+      if (keyboardNavigation !== undefined)
+        control.keyboardNavigation = keyboardNavigation;
+      const pageStep = this.pageStep();
+      if (pageStep !== undefined) control.pageStep = pageStep;
+      const focusOnArrive = this.focusOnArrive();
+      if (focusOnArrive !== undefined) control.focusOnArrive = focusOnArrive;
+      const followOutput = this.followOutput();
+      if (followOutput !== undefined) control.followOutput = followOutput;
+      const unreadFilter = this.unreadFilter();
+      if (unreadFilter !== undefined) control.unreadFilter = unreadFilter;
+      const restoreKey = this.restoreKey();
+      if (restoreKey !== undefined) control.restoreKey = restoreKey;
+      const scrollStore = this.scrollStore();
+      if (scrollStore !== undefined) control.scrollStore = scrollStore;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
       const label = this.label();

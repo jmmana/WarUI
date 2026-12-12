@@ -70,6 +70,36 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? MaxCacheEntries { get; set; }
     [Parameter] public bool? DeferCorrections { get; set; }
     [Parameter] public bool? Scrolling { get; set; }
+    [Parameter] public string? DefaultAlign { get; set; }
+    [Parameter] public string? DefaultBehavior { get; set; }
+    [Parameter] public double? SmoothScrollMaxDistance { get; set; }
+    [Parameter] public double? ScrollPaddingStart { get; set; }
+    [Parameter] public double? ScrollPaddingEnd { get; set; }
+    [Parameter] public double? ScrollMarginStart { get; set; }
+    [Parameter] public JsonElement? ScrollPaddingInline { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public JsonElement? ReducedMotion { get; set; }
+    [Parameter] public double? ScrollDuration { get; set; }
+    [Parameter] public JsonElement? ScrollEasing { get; set; }
+    [Parameter] public bool? InterruptOnUserInput { get; set; }
+    [Parameter] public double? MaxCorrectionPasses { get; set; }
+    [Parameter] public string? RequestPolicy { get; set; }
+    [Parameter] public JsonElement? InitialScrollIndex { get; set; }
+    [Parameter] public JsonElement? InitialScrollOffset { get; set; }
+    [Parameter] public JsonElement? InitialScrollKey { get; set; }
+    [Parameter] public string? InitialAlign { get; set; }
+    [Parameter] public bool? JumpTop { get; set; }
+    [Parameter] public bool? JumpBottom { get; set; }
+    [Parameter] public double? JumpThreshold { get; set; }
+    [Parameter] public string? JumpBehavior { get; set; }
+    [Parameter] public JsonElement? RenderJumpControl { get; set; }
+    [Parameter] public bool? KeyboardNavigation { get; set; }
+    [Parameter] public JsonElement? PageStep { get; set; }
+    [Parameter] public bool? FocusOnArrive { get; set; }
+    [Parameter] public string? FollowOutput { get; set; }
+    [Parameter] public JsonElement? UnreadFilter { get; set; }
+    [Parameter] public string? RestoreKey { get; set; }
+    [Parameter] public JsonElement? ScrollStore { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -156,6 +186,26 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["max-cache-entries"] = MaxCacheEntries,
         ["defer-corrections"] = DeferCorrections,
         ["scrolling"] = Scrolling,
+        ["default-align"] = DefaultAlign,
+        ["default-behavior"] = DefaultBehavior,
+        ["smooth-scroll-max-distance"] = SmoothScrollMaxDistance,
+        ["scroll-padding-start"] = ScrollPaddingStart,
+        ["scroll-padding-end"] = ScrollPaddingEnd,
+        ["scroll-margin-start"] = ScrollMarginStart,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["scroll-duration"] = ScrollDuration,
+        ["interrupt-on-user-input"] = InterruptOnUserInput,
+        ["max-correction-passes"] = MaxCorrectionPasses,
+        ["request-policy"] = RequestPolicy,
+        ["initial-align"] = InitialAlign,
+        ["jump-top"] = JumpTop,
+        ["jump-bottom"] = JumpBottom,
+        ["jump-threshold"] = JumpThreshold,
+        ["jump-behavior"] = JumpBehavior,
+        ["keyboard-navigation"] = KeyboardNavigation,
+        ["focus-on-arrive"] = FocusOnArrive,
+        ["follow-output"] = FollowOutput,
+        ["restore-key"] = RestoreKey,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -258,6 +308,36 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["maxCacheEntries"] = MaxCacheEntries,
             ["deferCorrections"] = DeferCorrections,
             ["scrolling"] = Scrolling,
+            ["defaultAlign"] = DefaultAlign,
+            ["defaultBehavior"] = DefaultBehavior,
+            ["smoothScrollMaxDistance"] = SmoothScrollMaxDistance,
+            ["scrollPaddingStart"] = ScrollPaddingStart,
+            ["scrollPaddingEnd"] = ScrollPaddingEnd,
+            ["scrollMarginStart"] = ScrollMarginStart,
+            ["scrollPaddingInline"] = ScrollPaddingInline,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["reducedMotion"] = ReducedMotion,
+            ["scrollDuration"] = ScrollDuration,
+            ["scrollEasing"] = ScrollEasing,
+            ["interruptOnUserInput"] = InterruptOnUserInput,
+            ["maxCorrectionPasses"] = MaxCorrectionPasses,
+            ["requestPolicy"] = RequestPolicy,
+            ["initialScrollIndex"] = InitialScrollIndex,
+            ["initialScrollOffset"] = InitialScrollOffset,
+            ["initialScrollKey"] = InitialScrollKey,
+            ["initialAlign"] = InitialAlign,
+            ["jumpTop"] = JumpTop,
+            ["jumpBottom"] = JumpBottom,
+            ["jumpThreshold"] = JumpThreshold,
+            ["jumpBehavior"] = JumpBehavior,
+            ["renderJumpControl"] = RenderJumpControl,
+            ["keyboardNavigation"] = KeyboardNavigation,
+            ["pageStep"] = PageStep,
+            ["focusOnArrive"] = FocusOnArrive,
+            ["followOutput"] = FollowOutput,
+            ["unreadFilter"] = UnreadFilter,
+            ["restoreKey"] = RestoreKey,
+            ["scrollStore"] = ScrollStore,
             ["activeCell"] = ActiveCell,
             ["label"] = Label,
             ["locale"] = Locale,

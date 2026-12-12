@@ -21,7 +21,7 @@ export const virtualScrollerSpecsA02: VirtualScrollerSpec[] = [
         'node count is bounded',
       );
       h.check(h.s.getTotalSize() === 150000, 'total is count x size');
-      h.s.scrollToIndex(40);
+      h.s.scrollToIndex(40, 'start');
       await h.settle();
       h.check(
         h.s.getVisibleRange().visibleStart === 40,
@@ -61,7 +61,7 @@ export const virtualScrollerSpecsA02: VirtualScrollerSpec[] = [
         wheel.defaultPrevented && h.s.scrollPosition === 160,
         'vertical wheel moves it sideways',
       );
-      h.s.scrollToIndex(20);
+      h.s.scrollToIndex(20, 'start');
       h.check(
         h.s.scrollPosition === 1600,
         'scrollToIndex aligns to the start edge',
@@ -98,7 +98,7 @@ export const virtualScrollerSpecsA02: VirtualScrollerSpec[] = [
         first.style.right === '0px',
         'item 0 is at the inline start (right)',
       );
-      h.s.scrollToIndex(5);
+      h.s.scrollToIndex(5, 'start');
       h.check(h.s.scrollPosition === 500, 'logical offsets match LTR');
       await h.key('ArrowLeft');
       h.check(
@@ -120,7 +120,7 @@ export const virtualScrollerSpecsA02: VirtualScrollerSpec[] = [
     'Switching layout keeps the anchor item and reports the change once.',
     { itemCount: 1000, itemSize: 50, height: 300, width: 300 },
     async (h) => {
-      h.s.scrollToIndex(60);
+      h.s.scrollToIndex(60, 'start');
       await h.settle();
       h.s.orientation = 'horizontal';
       await h.settle();
@@ -212,7 +212,7 @@ export const virtualScrollerSpecsA02: VirtualScrollerSpec[] = [
         h.s.getTotalSize() === 26 * 50 - 10,
         'rows x (size + gap) minus the last gap',
       );
-      h.s.scrollToIndex(102);
+      h.s.scrollToIndex(102, 'start');
       await h.settle();
       const last = at(h.nodes(), 102);
       h.check(

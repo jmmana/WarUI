@@ -6,7 +6,6 @@ import { VirtualAxis } from '@warlockcode/warui-core';
 import { virtualScrollerStyles } from './virtual-scroller-styles.js';
 import {
   virtualScrollerAxis,
-  virtualScrollerTarget,
   VirtualScrollerPrefixAxis,
   VirtualScrollerMasonryAxis,
   VirtualScrollerFlowAxis,
@@ -18,6 +17,19 @@ import {
   type WarVirtualScrollerAlign,
   type WarVirtualScrollerCache,
 } from './virtual-scroller-model.js';
+import {
+  virtualScrollerEase,
+  virtualScrollerDuration,
+  virtualScrollerMemoryStore,
+  virtualScrollerStorageStore,
+  virtualScrollerHistoryStore,
+  virtualScrollerPaddedTarget,
+  type WarVirtualScrollerEasing,
+  type WarVirtualScrollerResult,
+  type WarVirtualScrollerScrollOptions,
+  type WarVirtualScrollerStatus,
+  type WarVirtualScrollerStore,
+} from './virtual-scroller-scroll.js';
 
 /** The mounted and visible index ranges, end exclusive. */
 export interface WarVirtualScrollerRange {
@@ -37,6 +49,24 @@ export interface WarVirtualScrollerState {
 
 export type WarVirtualScrollerSizes = number[] | ((index: number) => number);
 
+/** A saved position; plain data that survives JSON. */
+export interface WarVirtualScrollerSnapshot {
+  version: 1;
+  anchorKey: unknown;
+  anchorOffset: number;
+  offset: number;
+  sizes?: [unknown, number][];
+}
+
+/** A scroll target: where to go, and for a grid the cross offset too. */
+interface ScrollTarget {
+  index: number;
+  offset: number;
+  cross?: number;
+  physical?: boolean;
+}
+
+const defaultStore = virtualScrollerMemoryStore(50);
 let nextId = 0;
 
 /**
@@ -54,6 +84,13 @@ let nextId = 0;
  */
 export class WarVirtualScroller extends WarKitElement {
   static readonly suffix = 'virtual-scroller';
+
+  /** Places a saved position can go: memory, a Storage or the history entry. */
+  static readonly stores = {
+    memory: virtualScrollerMemoryStore,
+    storage: virtualScrollerStorageStore,
+    history: virtualScrollerHistoryStore,
+  };
 
   static override styles = [
     WarKitElement.styles as never,
@@ -115,6 +152,45 @@ export class WarVirtualScroller extends WarKitElement {
     maxCacheEntries: { type: Number, attribute: 'max-cache-entries' },
     deferCorrections: { type: Boolean, attribute: 'defer-corrections' },
     scrolling: { type: Boolean, reflect: true },
+    defaultAlign: { attribute: 'default-align' },
+    defaultBehavior: { attribute: 'default-behavior' },
+    smoothScrollMaxDistance: {
+      type: Number,
+      attribute: 'smooth-scroll-max-distance',
+    },
+    scrollPaddingStart: { type: Number, attribute: 'scroll-padding-start' },
+    scrollPaddingEnd: { type: Number, attribute: 'scroll-padding-end' },
+    scrollMarginStart: { type: Number, attribute: 'scroll-margin-start' },
+    scrollPaddingInline: { type: Number, attribute: 'scroll-padding-inline' },
+    respectReducedMotion: {
+      type: Boolean,
+      attribute: 'respect-reduced-motion',
+    },
+    reducedMotion: { attribute: false },
+    scrollDuration: { type: Number, attribute: 'scroll-duration' },
+    scrollEasing: { attribute: false },
+    interruptOnUserInput: {
+      type: Boolean,
+      attribute: 'interrupt-on-user-input',
+    },
+    maxCorrectionPasses: { type: Number, attribute: 'max-correction-passes' },
+    requestPolicy: { attribute: 'request-policy' },
+    initialScrollIndex: { type: Number, attribute: 'initial-scroll-index' },
+    initialScrollOffset: { type: Number, attribute: 'initial-scroll-offset' },
+    initialScrollKey: { attribute: 'initial-scroll-key' },
+    initialAlign: { attribute: 'initial-align' },
+    jumpTop: { type: Boolean, attribute: 'jump-top' },
+    jumpBottom: { type: Boolean, attribute: 'jump-bottom' },
+    jumpThreshold: { type: Number, attribute: 'jump-threshold' },
+    jumpBehavior: { attribute: 'jump-behavior' },
+    renderJumpControl: { attribute: false },
+    keyboardNavigation: { type: Boolean, attribute: 'keyboard-navigation' },
+    pageStep: { attribute: false },
+    focusOnArrive: { type: Boolean, attribute: 'focus-on-arrive' },
+    followOutput: { attribute: 'follow-output' },
+    unreadFilter: { attribute: false },
+    restoreKey: { attribute: 'restore-key' },
+    scrollStore: { attribute: false },
   };
 
   declare items: unknown[] | null;
@@ -173,6 +249,42 @@ export class WarVirtualScroller extends WarKitElement {
   declare maxCacheEntries: number;
   declare deferCorrections: boolean;
   declare scrolling: boolean;
+  declare defaultAlign: 'start' | 'center' | 'end' | 'auto';
+  declare defaultBehavior: 'instant' | 'smooth';
+  declare smoothScrollMaxDistance: number;
+  declare scrollPaddingStart: number;
+  declare scrollPaddingEnd: number;
+  declare scrollMarginStart: number;
+  declare scrollPaddingInline: number | null;
+  declare respectReducedMotion: boolean;
+  declare reducedMotion: boolean | null;
+  declare scrollDuration: number;
+  declare scrollEasing: WarVirtualScrollerEasing;
+  declare interruptOnUserInput: boolean;
+  declare maxCorrectionPasses: number;
+  declare requestPolicy: 'last-wins' | 'queue';
+  declare initialScrollIndex: number | null;
+  declare initialScrollOffset: number | null;
+  declare initialScrollKey: unknown;
+  declare initialAlign: 'start' | 'center' | 'end' | 'auto';
+  declare jumpTop: boolean;
+  declare jumpBottom: boolean;
+  declare jumpThreshold: number;
+  declare jumpBehavior: 'instant' | 'smooth';
+  declare renderJumpControl:
+    | ((control: {
+        direction: 'top' | 'bottom';
+        visible: boolean;
+        activate: () => void;
+      }) => TemplateResult | string)
+    | null;
+  declare keyboardNavigation: boolean;
+  declare pageStep: 'viewport' | number;
+  declare focusOnArrive: boolean;
+  declare followOutput: 'off' | 'instant' | 'smooth';
+  declare unreadFilter: ((item: unknown) => boolean) | null;
+  declare restoreKey: string;
+  declare scrollStore: WarVirtualScrollerStore | null;
 
   private readonly uid = `war-vs-${nextId++}`;
   private axis: VirtualScrollerAxis | null = null;
@@ -266,6 +378,36 @@ export class WarVirtualScroller extends WarKitElement {
     this.maxCacheEntries = 0;
     this.deferCorrections = false;
     this.scrolling = false;
+    this.defaultAlign = 'auto';
+    this.defaultBehavior = 'instant';
+    this.smoothScrollMaxDistance = 4000;
+    this.scrollPaddingStart = 0;
+    this.scrollPaddingEnd = 0;
+    this.scrollMarginStart = 0;
+    this.scrollPaddingInline = null;
+    this.respectReducedMotion = true;
+    this.reducedMotion = null;
+    this.scrollDuration = 0;
+    this.scrollEasing = 'ease-out';
+    this.interruptOnUserInput = true;
+    this.maxCorrectionPasses = 3;
+    this.requestPolicy = 'last-wins';
+    this.initialScrollIndex = null;
+    this.initialScrollOffset = null;
+    this.initialScrollKey = undefined;
+    this.initialAlign = 'start';
+    this.jumpTop = false;
+    this.jumpBottom = false;
+    this.jumpThreshold = 2;
+    this.jumpBehavior = 'instant';
+    this.renderJumpControl = null;
+    this.keyboardNavigation = true;
+    this.pageStep = 'viewport';
+    this.focusOnArrive = false;
+    this.followOutput = 'off';
+    this.unreadFilter = null;
+    this.restoreKey = '';
+    this.scrollStore = null;
   }
 
   /** The number of items in the list. */
@@ -366,7 +508,7 @@ export class WarVirtualScroller extends WarKitElement {
       return;
     const old = this.axis;
     const stuck =
-      this.inverted &&
+      (this.inverted || this.followOutput !== 'off') &&
       old !== null &&
       itemsChanged &&
       old.scrollSize(this.viewportSize) +
@@ -451,7 +593,74 @@ export class WarVirtualScroller extends WarKitElement {
           this.padStart + axis.offset(index) + this.anchor.within;
       this.anchor = null;
     }
-    if (stuck) this.pendingScroll = Number.MAX_SAFE_INTEGER;
+    if (itemsChanged) this.countUnread();
+    if (stuck && this.followOutput === 'smooth' && !this.inverted)
+      this.followSmooth = true;
+    else if (stuck) {
+      this.pendingScroll = Number.MAX_SAFE_INTEGER;
+      this.followAdjusts++;
+    }
+  }
+
+  private countUnread(): void {
+    const length = this.items?.length ?? 0;
+    const added =
+      length > this.lastLength ? (this.items ?? []).slice(this.lastLength) : [];
+    this.lastLength = length;
+    if (this.followOutput === 'off' || !this.detached || !added.length) return;
+    const fresh = added.filter((item) => this.unreadFilter?.(item) ?? true);
+    if (!fresh.length) return;
+    this.firstUnread ??= this.keyOf(this.items!.indexOf(fresh[0]));
+    this.unread += fresh.length;
+    this.send('unreadchange', { count: this.unread });
+  }
+
+  private attach(): void {
+    if (!this.detached) return;
+    this.detached = false;
+    this.unread = 0;
+    this.firstUnread = undefined;
+    this.send('followchange', { following: true });
+    this.send('unreadchange', { count: 0 });
+    this.requestUpdate();
+  }
+
+  private detach(): void {
+    if (this.detached) return;
+    this.detached = true;
+    this.send('followchange', { following: false });
+  }
+
+  /** Whether the view follows new items, or was scrolled away. */
+  get following(): boolean {
+    return this.followOutput !== 'off' && !this.detached;
+  }
+
+  /** How many wanted items arrived since the view was scrolled away. */
+  get unreadCount(): number {
+    return this.unread;
+  }
+
+  /** Goes back to the end and follows the output again. */
+  async resumeFollow(
+    options: WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    const result = await this.scrollToEnd(options);
+    if (result.status === 'completed' || result.status === 'noop')
+      this.attach();
+    return result;
+  }
+
+  /** Scrolls to the first wanted item that arrived while scrolled away. */
+  jumpToFirstUnread(
+    options: WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    return this.scrollToKey(this.firstUnread, options);
+  }
+
+  /** How many times following moved the view; appends in a burst count once. */
+  getFollowStats(): { adjustments: number } {
+    return { adjustments: this.followAdjusts };
   }
 
   private sizesRef: WarVirtualScrollerSizes | null = null;
@@ -553,7 +762,8 @@ export class WarVirtualScroller extends WarKitElement {
       this.focusIndex < range.visibleEnd;
     const first = focused ? this.focusIndex : range.visibleStart;
     const before = axis.offset(first);
-    const stuck = this.inverted && this.atBottom;
+    const stuck =
+      (this.inverted || this.followOutput !== 'off') && this.atBottom;
     this.measured.delete(key);
     this.measured.set(key, slot);
     const limit = this.maxCacheEntries;
@@ -566,7 +776,10 @@ export class WarVirtualScroller extends WarKitElement {
       const delta = axis.offset(first) - before;
       if (delta) this.correct(delta, 'size-change', key);
     }
-    if (stuck) this.setScroll(Number.MAX_SAFE_INTEGER);
+    if (stuck) {
+      this.setScroll(Number.MAX_SAFE_INTEGER);
+      this.followAdjusts++;
+    }
     this.send('measure', { index, size });
     this.requestUpdate();
   }
@@ -729,12 +942,6 @@ export class WarVirtualScroller extends WarKitElement {
     return this.inverted && this.atBottom;
   }
 
-  /** Scrolls to the end and follows it again. */
-  scrollToEnd(): void {
-    this.setScroll(Number.MAX_SAFE_INTEGER);
-    this.edges();
-  }
-
   /** Forgets measured sizes so items are measured again. */
   invalidate(index?: number): void {
     if (index === undefined) this.measured.clear();
@@ -819,32 +1026,501 @@ export class WarVirtualScroller extends WarKitElement {
     return this.padStart + (axis ? axis.toPhysical(at, this.viewportSize) : at);
   }
 
-  /** Scrolls so that an item is in view. */
-  scrollToIndex(index: number, align: WarVirtualScrollerAlign = 'start'): void {
-    this.rebuild();
-    if (!this.totalItems) return;
-    const i = Math.max(0, Math.min(this.totalItems - 1, Math.trunc(index)));
-    if (i !== Math.trunc(index))
-      this.warn(
-        'index-range',
-        `index ${index} is out of range and was clamped`,
-      );
-    const start = this.offsetOf(i);
-    const target = virtualScrollerTarget(
-      start,
-      this.sizeOf(i),
-      this.viewportSize,
-      this.logicalOffset(),
-      align,
-    );
-    this.setScroll(this.toPhysicalOffset(target));
-    this.send('scrollcomplete', { index: i, cancelled: false });
+  private active: {
+    id: number;
+    finish: (status: WarVirtualScrollerStatus) => void;
+    interrupt: boolean;
+  } | null = null;
+  private chain: Promise<unknown> = Promise.resolve();
+  private requestId = 0;
+  private keyMap = new Map<unknown, number>();
+  private keyMapFor: unknown[] | null = null;
+  private didReady = false;
+  private followSmooth = false;
+  private followAdjusts = 0;
+  private detached = false;
+  private unread = 0;
+  private firstUnread: unknown = undefined;
+  private lastLength = 0;
+  private jump = { top: false, bottom: false };
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private now(): number {
+    return this.clock ? this.clock() : performance.now();
   }
 
-  /** Scrolls to an offset in pixels. */
-  scrollToOffset(offset: number): void {
+  private frame(step: () => void): void {
+    if (typeof requestAnimationFrame === 'function')
+      requestAnimationFrame(step);
+    else setTimeout(step, 16);
+  }
+
+  private reduced(): boolean {
+    if (!this.respectReducedMotion) return false;
+    return (
+      this.reducedMotion ??
+      (typeof matchMedia === 'function' &&
+        matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  /** True between the start and the end of a programmatic scroll. */
+  isProgrammaticScrolling(): boolean {
+    return this.active !== null;
+  }
+
+  /** Stops a running programmatic scroll where it is. */
+  cancelScroll(): void {
+    this.active?.finish('cancelled');
+  }
+
+  private interrupt(): void {
+    if (this.active?.interrupt) this.active.finish('cancelled');
+  }
+
+  private applyScroll(offset: number, cross?: number): void {
+    if (cross === undefined) this.setScroll(offset);
+    else {
+      const el = this.viewportEl;
+      this.scrollOffset = offset;
+      this.scrollCross = cross;
+      if (el) {
+        el.scrollTop = offset;
+        el.scrollLeft = this.rtl ? -cross : cross;
+      }
+      this.requestUpdate();
+    }
+    this.edges();
+  }
+
+  private physical(target: ScrollTarget): number {
+    if (target.cross !== undefined) return target.offset;
+    const max = Math.max(0, this.getTotalSize() - this.viewportSize);
+    const value = target.physical
+      ? target.offset
+      : this.toPhysicalOffset(target.offset);
+    return Math.max(0, Math.min(max, value));
+  }
+
+  private request(
+    resolve: () => ScrollTarget | null,
+    options: WarVirtualScrollerScrollOptions,
+  ): Promise<WarVirtualScrollerResult> {
+    if (this.requestPolicy === 'queue') {
+      const next = this.chain.then(() => this.run(resolve, options));
+      this.chain = next.catch(() => undefined);
+      return next;
+    }
+    this.active?.finish('superseded');
+    const next = this.run(resolve, options);
+    this.chain = next;
+    return next;
+  }
+
+  private run(
+    resolve: () => ScrollTarget | null,
+    options: WarVirtualScrollerScrollOptions,
+  ): Promise<WarVirtualScrollerResult> {
+    return new Promise((done) => {
+      const id = ++this.requestId;
+      const wanted = options.behavior ?? this.defaultBehavior;
+      const behavior =
+        wanted === 'smooth' && this.reduced() ? 'instant' : wanted;
+      let index = 0;
+      let corrections = 0;
+      let ended = false;
+      const abort = () => end('cancelled');
+      const end = (status: WarVirtualScrollerStatus) => {
+        if (ended) return;
+        ended = true;
+        options.signal?.removeEventListener('abort', abort);
+        if (this.active?.id === id) this.active = null;
+        const result = {
+          status,
+          index,
+          offset: this.scrollOffset,
+          effectiveBehavior: behavior,
+          corrections,
+        };
+        this.send('scrollrequestend', result);
+        done(result);
+      };
+      if (options.signal?.aborted) return end('cancelled');
+      const first = resolve();
+      if (!first) return end('not-found');
+      index = first.index;
+      const dest = this.physical(first);
+      const crossGap = (first.cross ?? this.scrollCross) - this.scrollCross;
+      if (Math.abs(dest - this.scrollOffset) < 1 && Math.abs(crossGap) < 1) {
+        this.send('scrollcomplete', { index, cancelled: false });
+        return end('noop');
+      }
+      this.active = {
+        id,
+        finish: end,
+        interrupt: options.interruptOnUserInput ?? this.interruptOnUserInput,
+      };
+      options.signal?.addEventListener('abort', abort);
+      this.send('scrollrequeststart', { index, behavior });
+      const arrive = async () => {
+        this.send('scrollcomplete', { index, cancelled: false });
+        const passes = Math.max(0, this.maxCorrectionPasses);
+        for (let pass = 1; pass <= passes; pass++) {
+          await this.updateComplete;
+          await new Promise((wait) => setTimeout(wait, 0));
+          if (ended) return;
+          const again = resolve();
+          if (!again) return end('not-found');
+          index = again.index;
+          const delta = this.physical(again) - this.scrollOffset;
+          if (Math.abs(delta) <= 1) break;
+          this.applyScroll(this.physical(again), again.cross);
+          corrections++;
+          this.send('scrollcorrection', { pass, delta });
+        }
+        end('completed');
+      };
+      if (behavior === 'instant') {
+        this.applyScroll(dest, first.cross);
+        void arrive();
+        return;
+      }
+      let begin = this.scrollOffset;
+      const beginCross = this.scrollCross;
+      const limit = Math.max(1, this.smoothScrollMaxDistance);
+      if (first.cross === undefined && Math.abs(dest - begin) > limit) {
+        begin = dest - Math.sign(dest - begin) * limit;
+        this.setScroll(begin);
+      }
+      const length =
+        options.duration ??
+        (this.scrollDuration > 0
+          ? this.scrollDuration
+          : virtualScrollerDuration(dest - begin));
+      const ease = virtualScrollerEase(options.easing ?? this.scrollEasing);
+      const started = this.now();
+      const step = () => {
+        if (ended) return;
+        const target = resolve();
+        if (!target) return end('not-found');
+        index = target.index;
+        const to = this.physical(target);
+        const progress =
+          length <= 0 ? 1 : Math.min(1, (this.now() - started) / length);
+        if (progress >= 1) {
+          this.applyScroll(to, target.cross);
+          void arrive();
+          return;
+        }
+        const eased = ease(progress);
+        this.applyScroll(
+          begin + (to - begin) * eased,
+          target.cross === undefined
+            ? undefined
+            : beginCross + (target.cross - beginCross) * eased,
+        );
+        this.frame(step);
+      };
+      this.frame(step);
+    });
+  }
+
+  private indexTarget(
+    raw: number,
+    options: WarVirtualScrollerScrollOptions,
+  ): ScrollTarget {
     this.rebuild();
-    this.setScroll(this.toPhysicalOffset(offset));
+    const last = this.totalItems - 1;
+    const wanted = Number.isNaN(raw) ? 0 : Math.floor(raw);
+    const index = Math.max(0, Math.min(last, wanted));
+    const start = this.offsetOf(index) + this.scrollMarginStart;
+    return {
+      index,
+      offset:
+        virtualScrollerPaddedTarget(
+          start,
+          this.sizeOf(index),
+          this.viewportSize,
+          this.logicalOffset(),
+          options.align ?? this.defaultAlign,
+          this.scrollPaddingStart,
+          this.scrollPaddingEnd,
+        ) + (options.offset ?? 0),
+    };
+  }
+
+  private settled(
+    status: WarVirtualScrollerStatus,
+    index = 0,
+  ): Promise<WarVirtualScrollerResult> {
+    return Promise.resolve({
+      status,
+      index,
+      offset: this.scrollOffset,
+      effectiveBehavior: this.defaultBehavior,
+      corrections: 0,
+    });
+  }
+
+  /** Scrolls so that an item is in view; the promise says how it ended. */
+  scrollToIndex(
+    index: number,
+    options: WarVirtualScrollerAlign | WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    const o = typeof options === 'string' ? { align: options } : options;
+    this.rebuild();
+    if (!this.totalItems) return this.settled('noop');
+    if (!Number.isInteger(index) || index < 0 || index >= this.totalItems)
+      this.warn('index-range', `index ${index} is out of range or not whole`);
+    const wanted = index === Infinity ? this.totalItems - 1 : index;
+    return this.request(() => this.indexTarget(wanted, o), o);
+  }
+
+  /** Scrolls so that the item with this key is in view. */
+  scrollToKey(
+    key: unknown,
+    options: WarVirtualScrollerAlign | WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    const o = typeof options === 'string' ? { align: options } : options;
+    if (this.getIndexForKey(key) < 0) {
+      this.send('keynotfound', { key });
+      return this.settled('not-found');
+    }
+    return this.request(() => {
+      const found = this.getIndexForKey(key);
+      if (found < 0) {
+        this.send('keynotfound', { key });
+        return null;
+      }
+      return this.indexTarget(found, o);
+    }, o);
+  }
+
+  /** The index of a key, or -1; the key index is built once per data. */
+  getIndexForKey(key: unknown): number {
+    this.rebuild();
+    if (!this.items) {
+      const at = Number(key) - this.firstItemIndex;
+      return Number.isInteger(at) && at >= 0 && at < this.totalItems ? at : -1;
+    }
+    if (this.keyMapFor !== this.keysByIndex) {
+      this.keyMapFor = this.keysByIndex;
+      this.keyMap = new Map(this.keysByIndex.map((k, i) => [k, i]));
+    }
+    return this.keyMap.get(key) ?? -1;
+  }
+
+  /** Scrolls to an offset in pixels; it is kept within the list. */
+  scrollToOffset(
+    offset: number,
+    options: WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    this.rebuild();
+    const wanted = Number.isFinite(offset) ? offset : 0;
+    return this.request(
+      () => ({ index: this.findIndexAtOffset(wanted), offset: wanted }),
+      options,
+    );
+  }
+
+  /** Scrolls by pixels, items or pages, forwards or backwards. */
+  scrollDelta(
+    delta: number,
+    options: WarVirtualScrollerScrollOptions & {
+      unit?: 'px' | 'item' | 'page';
+    } = {},
+  ): Promise<WarVirtualScrollerResult> {
+    this.rebuild();
+    const here = this.logicalOffset();
+    const first = this.rangeOf().visibleStart;
+    let target = here + delta;
+    if (options.unit === 'item') {
+      const into = here - this.offsetOf(first) > 0.5 ? 1 : 0;
+      const at = delta < 0 ? first + delta + into : first + delta;
+      target = this.offsetOf(Math.max(0, Math.min(this.totalItems - 1, at)));
+    } else if (options.unit === 'page')
+      target =
+        here + delta * Math.max(1, this.viewportSize - this.sizeOf(first));
+    return this.scrollToOffset(target, options);
+  }
+
+  /** The current scroll offset in pixels. */
+  getScrollOffset(): number {
+    this.rebuild();
+    return this.logicalOffset();
+  }
+
+  /** Scrolls to the start of the list. */
+  scrollToStart(
+    options: WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    return this.request(
+      () => ({ index: 0, offset: 0, physical: true }),
+      options,
+    );
+  }
+
+  /** Scrolls to the end and follows it again. */
+  scrollToEnd(
+    options: WarVirtualScrollerScrollOptions = {},
+  ): Promise<WarVirtualScrollerResult> {
+    return this.request(
+      () => ({
+        index: Math.max(0, this.totalItems - 1),
+        offset: Math.max(0, this.getTotalSize() - this.viewportSize),
+        physical: true,
+      }),
+      options,
+    );
+  }
+
+  private applyInitial(): void {
+    if (this.initialScrollIndex !== null && this.initialScrollOffset !== null)
+      this.warn(
+        'initial-both',
+        'initialScrollIndex and initialScrollOffset are both set; the index wins',
+      );
+    this.rebuild();
+    const key = this.initialScrollKey;
+    const wanted = key === undefined ? -1 : this.getIndexForKey(key);
+    const saved = this.restoreKey
+      ? (this.scrollStore ?? defaultStore).get(this.restoreKey)
+      : undefined;
+    if (wanted >= 0) this.jumpTo(wanted);
+    else if (saved) {
+      const result = this.restoreScroll(saved as WarVirtualScrollerSnapshot);
+      if (result.strategy !== 'failed') return;
+    }
+    if (wanted >= 0) return;
+    if (this.initialScrollIndex !== null && this.totalItems)
+      this.setScroll(
+        this.toPhysicalOffset(
+          this.indexTarget(this.initialScrollIndex, {
+            align: this.initialAlign,
+          }).offset,
+        ),
+      );
+    else if (this.initialScrollOffset !== null)
+      this.setScroll(this.toPhysicalOffset(this.initialScrollOffset));
+  }
+
+  private jumpTo(index: number): void {
+    this.setScroll(
+      this.toPhysicalOffset(
+        this.indexTarget(index, { align: this.initialAlign }).offset,
+      ),
+    );
+  }
+
+  private jumpEdges(): void {
+    const limit = Math.max(0, this.jumpThreshold) * this.viewportSize;
+    const toEnd = this.getTotalSize() - this.viewportSize - this.scrollOffset;
+    const show = (now: boolean, distance: number, wanted: boolean) =>
+      wanted && distance > (now ? limit - 8 : limit);
+    const next = {
+      top: show(this.jump.top, this.scrollOffset, this.jumpTop),
+      bottom: show(this.jump.bottom, toEnd, this.jumpBottom),
+    };
+    for (const direction of ['top', 'bottom'] as const)
+      if (next[direction] !== this.jump[direction]) {
+        this.jump[direction] = next[direction];
+        this.send('jumpcontrolchange', { direction, visible: next[direction] });
+        this.requestUpdate();
+      }
+  }
+
+  private activateJump(direction: 'top' | 'bottom'): void {
+    const options = { behavior: this.jumpBehavior };
+    if (direction === 'top') void this.scrollToStart(options);
+    else void this.scrollToEnd(options);
+  }
+
+  private renderJump(
+    direction: 'top' | 'bottom',
+  ): TemplateResult | typeof nothing {
+    const visible = this.jump[direction];
+    const activate = () => this.activateJump(direction);
+    if (this.renderJumpControl)
+      return (direction === 'top' ? this.jumpTop : this.jumpBottom)
+        ? html`<div
+            class="jump"
+            part=${`jump-${direction}`}
+            data-direction=${direction}
+            ?hidden=${!visible}
+          >
+            ${this.renderJumpControl({ direction, visible, activate })}
+          </div>`
+        : nothing;
+    return visible
+      ? html`<button
+          type="button"
+          class="jump"
+          part=${`jump-${direction}`}
+          data-direction=${direction}
+          aria-label=${
+            this.messages?.[`jump-${direction}`] ??
+            (direction === 'top' ? 'Jump to top' : 'Jump to bottom')
+          }
+          @click=${activate}
+        >
+          ${direction === 'top' ? '↑' : '↓'}
+        </button>`
+      : nothing;
+  }
+
+  /** A position that can be saved as JSON; keys must be plain values. */
+  captureScroll(
+    options: { includeMeasurements?: boolean } = {},
+  ): WarVirtualScrollerSnapshot {
+    const anchor = this.getAnchor();
+    return {
+      version: 1,
+      anchorKey: anchor.key,
+      anchorOffset: anchor.offset,
+      offset: this.scrollOffset,
+      ...(options.includeMeasurements ? { sizes: [...this.measured] } : {}),
+    };
+  }
+
+  /** Goes back to a captured position; the anchor wins over the offset. */
+  restoreScroll(snapshot: WarVirtualScrollerSnapshot): {
+    strategy: 'anchor' | 'offset' | 'failed';
+  } {
+    let strategy: 'anchor' | 'offset' | 'failed' = 'failed';
+    if (snapshot && snapshot.version === 1) {
+      this.rebuild();
+      if (Array.isArray(snapshot.sizes)) {
+        for (const [key, size] of snapshot.sizes)
+          if (this.getIndexForKey(key) >= 0) this.measured.set(key, size);
+        this.axisKey = '';
+        this.rebuild();
+      }
+      const at = this.getIndexForKey(snapshot.anchorKey);
+      if (at >= 0) {
+        this.setScroll(this.offsetOf(at) - snapshot.anchorOffset);
+        strategy = 'anchor';
+      } else if (typeof snapshot.offset === 'number' && this.totalItems) {
+        this.setScroll(snapshot.offset);
+        strategy = 'offset';
+      }
+    }
+    this.send('restore', { strategy, restored: strategy !== 'failed' });
+    return { strategy };
+  }
+
+  /** Saves the position under `restoreKey` now. */
+  saveScroll(): void {
+    if (!this.restoreKey || !this.totalItems) return;
+    (this.scrollStore ?? defaultStore).set(
+      this.restoreKey,
+      this.captureScroll(),
+    );
+  }
+
+  /** Forgets the saved position of this list. */
+  clearSavedScroll(): void {
+    if (this.restoreKey)
+      (this.scrollStore ?? defaultStore).delete(this.restoreKey);
   }
 
   /** The current scroll offset in pixels. */
@@ -934,6 +1610,9 @@ export class WarVirtualScroller extends WarKitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('scroll', this.onWindowScroll);
+    this.active?.finish('cancelled');
+    if (this.restoreKey && this.didReady) this.saveScroll();
+    clearTimeout(this.saveTimer);
     clearTimeout(this.settleTimer);
     this.observer?.disconnect();
     this.observer = null;
@@ -967,6 +1646,11 @@ export class WarVirtualScroller extends WarKitElement {
 
   private edges(): void {
     const bottom = this.atBottom;
+    if (this.followOutput !== 'off') {
+      if (bottom) this.attach();
+      else if (!this.active) this.detach();
+    }
+    this.jumpEdges();
     if (bottom !== this.bottomState) {
       this.bottomState = bottom;
       this.send('bottomchange', { atBottom: bottom });
@@ -1009,10 +1693,17 @@ export class WarVirtualScroller extends WarKitElement {
     }
     this.send('scroll', { offset });
     this.edges();
+    if (this.restoreKey) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = setTimeout(() => this.saveScroll(), 150);
+    }
     this.requestUpdate();
   }
 
+  private readonly onInput = (): void => this.interrupt();
+
   private readonly onWheel = (event: WheelEvent): void => {
+    this.interrupt();
     if (
       !this.wheelToHorizontal ||
       this.vertical ||
@@ -1034,10 +1725,14 @@ export class WarVirtualScroller extends WarKitElement {
   };
 
   private readonly onKey = (event: KeyboardEvent): void => {
+    this.interrupt();
     const last = this.totalItems - 1;
-    if (last < 0) return;
+    if (last < 0 || !this.keyboardNavigation) return;
     const vertical = this.vertical;
-    const page = Math.max(1, Math.floor(this.viewportSize / this.itemSize) - 1);
+    const page =
+      this.pageStep === 'viewport'
+        ? Math.max(1, Math.floor(this.viewportSize / this.itemSize) - 1)
+        : Math.max(1, this.pageStep);
     const here =
       this.activeIndex < 0 ? this.rangeOf().visibleStart : this.activeIndex;
     const lanes = this.laneCount;
@@ -1065,7 +1760,18 @@ export class WarVirtualScroller extends WarKitElement {
     if (next === undefined) return;
     event.preventDefault();
     this.activeIndex = Math.max(0, Math.min(last, next));
-    this.scrollToIndex(this.activeIndex, 'auto');
+    const arrived = this.scrollToIndex(this.activeIndex, 'auto');
+    if (this.focusOnArrive) {
+      this.focusIndex = this.activeIndex;
+      this.requestUpdate();
+      void arrived
+        .then(() => this.updateComplete)
+        .then(() =>
+          this.renderRoot
+            .querySelector<HTMLElement>(`[data-index="${this.activeIndex}"]`)
+            ?.focus({ preventScroll: true }),
+        );
+    }
     this.speak(
       this.messages?.position
         ? this.messages.position
@@ -1104,6 +1810,17 @@ export class WarVirtualScroller extends WarKitElement {
       const target = this.pendingScroll;
       this.pendingScroll = null;
       this.setScroll(target);
+    }
+    if (el && !this.didReady) {
+      this.didReady = true;
+      this.applyInitial();
+      this.send('ready', { offset: this.scrollOffset });
+    }
+    this.jumpEdges();
+    if (this.followSmooth) {
+      this.followSmooth = false;
+      this.followAdjusts++;
+      void this.scrollToEnd({ behavior: 'smooth' });
     }
     if (this.inverted && !this.didInitial && this.totalItems && el) {
       this.didInitial = true;
@@ -1329,14 +2046,20 @@ export class WarVirtualScroller extends WarKitElement {
   scrollToCell(
     row: number,
     column: number,
-    align: WarVirtualScrollerAlign = 'auto',
-  ): void {
-    const { rows, cols } = this.grid();
+    options:
+      | WarVirtualScrollerAlign
+      | (WarVirtualScrollerScrollOptions & {
+          rowAlign?: WarVirtualScrollerAlign;
+          columnAlign?: WarVirtualScrollerAlign;
+        }) = 'auto',
+  ): Promise<WarVirtualScrollerResult> {
+    const o = typeof options === 'string' ? { align: options } : options;
     const body = (
       axis: VirtualAxis,
       index: number,
       view: number,
       now: number,
+      align: WarVirtualScrollerAlign,
     ) =>
       axis.scrollToIndex(
         index,
@@ -1344,26 +2067,35 @@ export class WarVirtualScroller extends WarKitElement {
         now,
         view,
       );
-    const top = body(
-      rows,
-      Math.max(0, Math.min(this.totalItems - 1, row)),
-      this.height,
-      this.scrollOffset,
-    );
-    const left = body(
-      cols,
-      Math.max(0, Math.min(this.columnCount - 1, column)),
-      this.width || 400,
-      this.scrollCross,
-    );
-    const el = this.viewportEl;
-    this.scrollOffset = top;
-    this.scrollCross = left;
-    if (el) {
-      el.scrollTop = top;
-      el.scrollLeft = this.rtl ? -left : left;
-    }
-    this.requestUpdate();
+    return this.request(() => {
+      const { rows, cols } = this.grid();
+      const r = Math.max(0, Math.min(this.totalItems - 1, Math.floor(row)));
+      const c = Math.max(0, Math.min(this.columnCount - 1, Math.floor(column)));
+      const inline =
+        this.scrollPaddingInline ??
+        cols.offset(Math.min(this.pinnedStartColumns, this.columnCount));
+      const left = body(
+        cols,
+        c,
+        this.width || 400,
+        this.scrollCross,
+        o.columnAlign ?? o.align ?? 'auto',
+      );
+      return {
+        index: r,
+        offset: body(
+          rows,
+          r,
+          this.height,
+          this.scrollOffset,
+          o.rowAlign ?? o.align ?? 'auto',
+        ),
+        cross:
+          left === this.scrollCross || c < this.pinnedStartColumns
+            ? left
+            : Math.max(0, left - inline),
+      };
+    }, o);
   }
 
   private renderGrid(): TemplateResult {
@@ -1476,7 +2208,7 @@ export class WarVirtualScroller extends WarKitElement {
       Math.max(0, Math.min(rowLast, next[0])),
       Math.max(0, Math.min(colLast, next[1])),
     ];
-    this.scrollToCell(this.activeCell[0], this.activeCell[1], 'auto');
+    void this.scrollToCell(this.activeCell[0], this.activeCell[1], 'auto');
   };
 
   /** The cell that has keyboard focus in a grid. */
@@ -1493,55 +2225,71 @@ export class WarVirtualScroller extends WarKitElement {
     if (!this.recycle) this.created = Math.max(this.created, indices.length);
     const stats = `${indices.length} mounted · ${range.visibleStart}-${range.visibleEnd} visible · ${total} total`;
     return html`<div
-      class="viewport"
-      part="viewport"
-      tabindex="0"
-      role=${this.role}
-      aria-label=${this.label || nothing}
-      aria-rowcount=${this.role === 'grid' ? total : nothing}
-      aria-activedescendant=${
-        this.activeIndex >= 0 &&
-        this.activeIndex >= range.start &&
-        this.activeIndex < range.end
-          ? `${this.uid}-${this.activeIndex}`
-          : nothing
-      }
-      @scroll=${this.onScroll}
-      @keydown=${this.onKey}
-      @wheel=${this.onWheel}
-      @focusin=${this.onFocusIn}
-      @focusout=${this.onFocusOut}
-    >
-      ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
-      <div class="sizer" part="sizer">
-        ${repeat(
-          indices,
-          (i) => this.slotFor(i, range),
-          (i) => {
-            const fast = this.placeholders && this.scrolling;
-            return html`<div
-              class="item"
-              part="item"
-              id=${`${this.uid}-${i}`}
-              role=${this.itemRole}
-              data-index=${i}
-              aria-setsize=${total}
-              aria-posinset=${i + 1}
-              ?data-active=${i === this.activeIndex}
-              ?data-placeholder=${fast}
-            >
-              ${
-                fast
-                  ? (this.renderPlaceholder?.(i) ?? '')
-                  : this.renderItem
-                    ? this.renderItem(this.items?.[i], i)
-                    : this.defaultText(i)
-              }
-            </div>`;
-          },
-        )}
+        class="viewport"
+        part="viewport"
+        tabindex="0"
+        role=${this.role}
+        aria-label=${this.label || nothing}
+        aria-rowcount=${this.role === 'grid' ? total : nothing}
+        aria-activedescendant=${
+          this.activeIndex >= 0 &&
+          this.activeIndex >= range.start &&
+          this.activeIndex < range.end
+            ? `${this.uid}-${this.activeIndex}`
+            : nothing
+        }
+        @scroll=${this.onScroll}
+        @keydown=${this.onKey}
+        @wheel=${this.onWheel}
+        @pointerdown=${this.onInput}
+        @touchstart=${this.onInput}
+        @focusin=${this.onFocusIn}
+        @focusout=${this.onFocusOut}
+      >
+        ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
+        <div class="sizer" part="sizer">
+          ${repeat(
+            indices,
+            (i) => this.slotFor(i, range),
+            (i) => {
+              const fast = this.placeholders && this.scrolling;
+              return html`<div
+                class="item"
+                part="item"
+                id=${`${this.uid}-${i}`}
+                role=${this.itemRole}
+                data-index=${i}
+                aria-setsize=${total}
+                aria-posinset=${i + 1}
+                tabindex="-1"
+                ?data-active=${i === this.activeIndex}
+                ?data-placeholder=${fast}
+              >
+                ${
+                  fast
+                    ? (this.renderPlaceholder?.(i) ?? '')
+                    : this.renderItem
+                      ? this.renderItem(this.items?.[i], i)
+                      : this.defaultText(i)
+                }
+              </div>`;
+            },
+          )}
+        </div>
       </div>
-    </div>`;
+      ${this.renderJump('top')} ${this.renderJump('bottom')}
+      ${
+        this.followOutput !== 'off' && this.unread > 0
+          ? html`<button
+              type="button"
+              class="jump unread"
+              part="unread"
+              @click=${() => void this.resumeFollow()}
+            >
+              ${this.unread} ${this.messages?.new ?? 'new'}
+            </button>`
+          : nothing
+      }`;
   }
 }
 

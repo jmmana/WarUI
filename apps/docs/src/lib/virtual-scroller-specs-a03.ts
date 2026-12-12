@@ -163,7 +163,7 @@ export const virtualScrollerSpecsA03: VirtualScrollerSpec[] = [
         h.nodes().find((n) => n.dataset.index === '0')?.style.right === '0px',
         'the first item is at the inline start',
       );
-      h.s.scrollToIndex(20);
+      h.s.scrollToIndex(20, 'start');
       const anchor = h.s.getVisibleRange().visibleStart;
       const before = screen(h, anchor);
       h.s.measure(2, 200);

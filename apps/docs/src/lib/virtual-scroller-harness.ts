@@ -74,6 +74,14 @@ export function createVirtualScrollerHarness(
     'war-anchorchange',
     'war-restore',
     'war-totalsizechange',
+    'war-scrollrequeststart',
+    'war-scrollrequestend',
+    'war-scrollcorrection',
+    'war-keynotfound',
+    'war-ready',
+    'war-jumpcontrolchange',
+    'war-unreadchange',
+    'war-followchange',
   ])
     s.addEventListener(type, (event) => seen.push(event as CustomEvent));
   const settle = async () => {

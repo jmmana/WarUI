@@ -3,6 +3,7 @@ import { css } from 'lit';
 export const virtualScrollerStyles = css`
   :host {
     display: block;
+    position: relative;
     --war-virtual-scroller-radius: var(--_radius);
     --war-virtual-scroller-border: var(--_border);
     --war-virtual-scroller-focus: var(--_accent);
@@ -45,6 +46,26 @@ export const virtualScrollerStyles = css`
   }
   .item[data-placeholder] {
     opacity: 0.5;
+  }
+  .jump {
+    position: absolute;
+    inset-inline-end: 12px;
+    inset-block-end: 12px;
+    z-index: 2;
+    padding: 4px 10px;
+    border: 1px solid var(--war-virtual-scroller-border);
+    border-radius: 999px;
+    background: var(--_surface);
+    color: var(--_text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .jump[data-direction='top'] {
+    inset-block-end: auto;
+    inset-block-start: 12px;
+  }
+  .jump:focus-visible {
+    outline: 2px solid var(--war-virtual-scroller-focus);
   }
   .debug {
     position: sticky;

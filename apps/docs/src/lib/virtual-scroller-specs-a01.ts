@@ -154,7 +154,7 @@ export const virtualScrollerSpecsA01: VirtualScrollerSpec[] = [
         h.s.getStats().measured === 2,
         'an unchanged size is not measured again',
       );
-      h.s.scrollToIndex(500);
+      h.s.scrollToIndex(500, 'start');
       await h.settle();
       h.check(
         h.indices().includes(500),
@@ -286,7 +286,7 @@ export const virtualScrollerSpecsA01: VirtualScrollerSpec[] = [
       const keep = h.s.scrollPosition;
       h.s.scrollToIndex(100, 'auto');
       h.check(h.s.scrollPosition === keep, 'auto does not move a visible item');
-      h.s.scrollToIndex(5000);
+      h.s.scrollToIndex(5000, 'start');
       h.check(
         h.s.scrollPosition === 999 * 40 - 0 ||
           h.s.getVisibleRange().visibleEnd === 1000,

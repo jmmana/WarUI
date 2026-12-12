@@ -2,7 +2,9 @@
 import '@warlockcode/warui/components/virtual-scroller/war-virtual-scroller';
 import type {
   WarVirtualScrollerCache,
+  WarVirtualScrollerEasing,
   WarVirtualScrollerSizes,
+  WarVirtualScrollerStore,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -69,6 +71,42 @@ type NativeElement = HTMLElement & {
   maxCacheEntries?: number;
   deferCorrections?: boolean;
   scrolling?: boolean;
+  defaultAlign?: 'start' | 'center' | 'end' | 'auto';
+  defaultBehavior?: 'instant' | 'smooth';
+  smoothScrollMaxDistance?: number;
+  scrollPaddingStart?: number;
+  scrollPaddingEnd?: number;
+  scrollMarginStart?: number;
+  scrollPaddingInline?: number | null;
+  respectReducedMotion?: boolean;
+  reducedMotion?: boolean | null;
+  scrollDuration?: number;
+  scrollEasing?: WarVirtualScrollerEasing;
+  interruptOnUserInput?: boolean;
+  maxCorrectionPasses?: number;
+  requestPolicy?: 'last-wins' | 'queue';
+  initialScrollIndex?: number | null;
+  initialScrollOffset?: number | null;
+  initialScrollKey?: unknown;
+  initialAlign?: 'start' | 'center' | 'end' | 'auto';
+  jumpTop?: boolean;
+  jumpBottom?: boolean;
+  jumpThreshold?: number;
+  jumpBehavior?: 'instant' | 'smooth';
+  renderJumpControl?:
+    | ((control: {
+        direction: 'top' | 'bottom';
+        visible: boolean;
+        activate: () => void;
+      }) => TemplateResult | string)
+    | null;
+  keyboardNavigation?: boolean;
+  pageStep?: 'viewport' | number;
+  focusOnArrive?: boolean;
+  followOutput?: 'off' | 'instant' | 'smooth';
+  unreadFilter?: ((item: unknown) => boolean) | null;
+  restoreKey?: string;
+  scrollStore?: WarVirtualScrollerStore | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -167,6 +205,36 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'maxCacheEntries'
   | 'deferCorrections'
   | 'scrolling'
+  | 'defaultAlign'
+  | 'defaultBehavior'
+  | 'smoothScrollMaxDistance'
+  | 'scrollPaddingStart'
+  | 'scrollPaddingEnd'
+  | 'scrollMarginStart'
+  | 'scrollPaddingInline'
+  | 'respectReducedMotion'
+  | 'reducedMotion'
+  | 'scrollDuration'
+  | 'scrollEasing'
+  | 'interruptOnUserInput'
+  | 'maxCorrectionPasses'
+  | 'requestPolicy'
+  | 'initialScrollIndex'
+  | 'initialScrollOffset'
+  | 'initialScrollKey'
+  | 'initialAlign'
+  | 'jumpTop'
+  | 'jumpBottom'
+  | 'jumpThreshold'
+  | 'jumpBehavior'
+  | 'renderJumpControl'
+  | 'keyboardNavigation'
+  | 'pageStep'
+  | 'focusOnArrive'
+  | 'followOutput'
+  | 'unreadFilter'
+  | 'restoreKey'
+  | 'scrollStore'
   | 'activeCell'
   | 'label'
   | 'locale'
@@ -267,6 +335,42 @@ export interface WarVirtualScrollerProps extends Omit<
   maxCacheEntries?: number;
   deferCorrections?: boolean;
   scrolling?: boolean;
+  defaultAlign?: 'start' | 'center' | 'end' | 'auto';
+  defaultBehavior?: 'instant' | 'smooth';
+  smoothScrollMaxDistance?: number;
+  scrollPaddingStart?: number;
+  scrollPaddingEnd?: number;
+  scrollMarginStart?: number;
+  scrollPaddingInline?: number | null;
+  respectReducedMotion?: boolean;
+  reducedMotion?: boolean | null;
+  scrollDuration?: number;
+  scrollEasing?: WarVirtualScrollerEasing;
+  interruptOnUserInput?: boolean;
+  maxCorrectionPasses?: number;
+  requestPolicy?: 'last-wins' | 'queue';
+  initialScrollIndex?: number | null;
+  initialScrollOffset?: number | null;
+  initialScrollKey?: unknown;
+  initialAlign?: 'start' | 'center' | 'end' | 'auto';
+  jumpTop?: boolean;
+  jumpBottom?: boolean;
+  jumpThreshold?: number;
+  jumpBehavior?: 'instant' | 'smooth';
+  renderJumpControl?:
+    | ((control: {
+        direction: 'top' | 'bottom';
+        visible: boolean;
+        activate: () => void;
+      }) => TemplateResult | string)
+    | null;
+  keyboardNavigation?: boolean;
+  pageStep?: 'viewport' | number;
+  focusOnArrive?: boolean;
+  followOutput?: 'off' | 'instant' | 'smooth';
+  unreadFilter?: ((item: unknown) => boolean) | null;
+  restoreKey?: string;
+  scrollStore?: WarVirtualScrollerStore | null;
   activeCell?: [number, number];
   label?: string;
   locale?: string;
@@ -371,6 +475,36 @@ export const WarVirtualScroller = forwardRef<
     maxCacheEntries,
     deferCorrections,
     scrolling,
+    defaultAlign,
+    defaultBehavior,
+    smoothScrollMaxDistance,
+    scrollPaddingStart,
+    scrollPaddingEnd,
+    scrollMarginStart,
+    scrollPaddingInline,
+    respectReducedMotion,
+    reducedMotion,
+    scrollDuration,
+    scrollEasing,
+    interruptOnUserInput,
+    maxCorrectionPasses,
+    requestPolicy,
+    initialScrollIndex,
+    initialScrollOffset,
+    initialScrollKey,
+    initialAlign,
+    jumpTop,
+    jumpBottom,
+    jumpThreshold,
+    jumpBehavior,
+    renderJumpControl,
+    keyboardNavigation,
+    pageStep,
+    focusOnArrive,
+    followOutput,
+    unreadFilter,
+    restoreKey,
+    scrollStore,
     activeCell,
     label,
     locale,
@@ -486,6 +620,49 @@ export const WarVirtualScroller = forwardRef<
     if (deferCorrections !== undefined)
       node.deferCorrections = deferCorrections;
     if (scrolling !== undefined) node.scrolling = scrolling;
+    if (defaultAlign !== undefined) node.defaultAlign = defaultAlign;
+    if (defaultBehavior !== undefined) node.defaultBehavior = defaultBehavior;
+    if (smoothScrollMaxDistance !== undefined)
+      node.smoothScrollMaxDistance = smoothScrollMaxDistance;
+    if (scrollPaddingStart !== undefined)
+      node.scrollPaddingStart = scrollPaddingStart;
+    if (scrollPaddingEnd !== undefined)
+      node.scrollPaddingEnd = scrollPaddingEnd;
+    if (scrollMarginStart !== undefined)
+      node.scrollMarginStart = scrollMarginStart;
+    if (scrollPaddingInline !== undefined)
+      node.scrollPaddingInline = scrollPaddingInline;
+    if (respectReducedMotion !== undefined)
+      node.respectReducedMotion = respectReducedMotion;
+    if (reducedMotion !== undefined) node.reducedMotion = reducedMotion;
+    if (scrollDuration !== undefined) node.scrollDuration = scrollDuration;
+    if (scrollEasing !== undefined) node.scrollEasing = scrollEasing;
+    if (interruptOnUserInput !== undefined)
+      node.interruptOnUserInput = interruptOnUserInput;
+    if (maxCorrectionPasses !== undefined)
+      node.maxCorrectionPasses = maxCorrectionPasses;
+    if (requestPolicy !== undefined) node.requestPolicy = requestPolicy;
+    if (initialScrollIndex !== undefined)
+      node.initialScrollIndex = initialScrollIndex;
+    if (initialScrollOffset !== undefined)
+      node.initialScrollOffset = initialScrollOffset;
+    if (initialScrollKey !== undefined)
+      node.initialScrollKey = initialScrollKey;
+    if (initialAlign !== undefined) node.initialAlign = initialAlign;
+    if (jumpTop !== undefined) node.jumpTop = jumpTop;
+    if (jumpBottom !== undefined) node.jumpBottom = jumpBottom;
+    if (jumpThreshold !== undefined) node.jumpThreshold = jumpThreshold;
+    if (jumpBehavior !== undefined) node.jumpBehavior = jumpBehavior;
+    if (renderJumpControl !== undefined)
+      node.renderJumpControl = renderJumpControl;
+    if (keyboardNavigation !== undefined)
+      node.keyboardNavigation = keyboardNavigation;
+    if (pageStep !== undefined) node.pageStep = pageStep;
+    if (focusOnArrive !== undefined) node.focusOnArrive = focusOnArrive;
+    if (followOutput !== undefined) node.followOutput = followOutput;
+    if (unreadFilter !== undefined) node.unreadFilter = unreadFilter;
+    if (restoreKey !== undefined) node.restoreKey = restoreKey;
+    if (scrollStore !== undefined) node.scrollStore = scrollStore;
     if (activeCell !== undefined) node.activeCell = activeCell;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
