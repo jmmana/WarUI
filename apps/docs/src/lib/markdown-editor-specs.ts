@@ -1,0 +1,23 @@
+import {
+  markdownEditorDemo,
+  type MarkdownEditorScenario,
+} from './markdown-editor-kit.js';
+import type { Example } from './examples.js';
+import { markdownSpecsA01 } from './markdown-editor-specs-a01.js';
+
+export type MarkdownSpec = readonly [
+  title: string,
+  description: string,
+  scenario?: MarkdownEditorScenario,
+];
+
+const specs: Record<string, MarkdownSpec> = {
+  ...markdownSpecsA01,
+};
+
+/** The live example of one MARK feature ID. */
+export function markdownEditorExample(id: string): Example {
+  const spec = specs[id];
+  if (!spec) throw new Error(`No MarkdownEditor spec for ${id}`);
+  return markdownEditorDemo(id, spec[0], spec[1], spec[2]);
+}
