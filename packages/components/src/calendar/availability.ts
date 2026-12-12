@@ -349,3 +349,15 @@ export function calendarIsShadedDay(isoDate: string, windows: readonly CalendarM
   if (shadeWeekends && weekend.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay())) return true;
   return windows.length === 0;
 }
+
+/** Weekdays shown as columns: working days only when `hideNonWorking`, in order from `firstDay`. */
+export function calendarVisibleWeekdays(workingDays: readonly number[], hideNonWorking: boolean, firstDay: number): number[] {
+  const order = calendarWeekdayOrder(firstDay);
+  return hideNonWorking ? order.filter((d) => workingDays.includes(d)) : order;
+}
+
+/** Whether a date is a working day. */
+export function calendarIsWorkingDay(isoDate: string, workingDays: readonly number[]): boolean {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  return workingDays.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
+}

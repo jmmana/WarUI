@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -152,5 +152,17 @@ describe('non-working shading (CALE-A14-F10)', () => {
     expect(calendarIsShadedDay('2024-06-01', [[540, 1020]], true)).toBe(true);
     expect(calendarIsShadedDay('2024-06-01', [[540, 1020]], false)).toBe(false);
     expect(calendarIsShadedDay('2024-06-03', [], false)).toBe(true);
+  });
+});
+
+describe('working days (CALE-A14-F11)', () => {
+  it('hides non-working days and honours the first day', () => {
+    expect(calendarVisibleWeekdays([1, 2, 3, 4, 5], true, 1)).toEqual([1, 2, 3, 4, 5]);
+    expect(calendarVisibleWeekdays([0, 1, 2, 3, 4], true, 0)).toEqual([0, 1, 2, 3, 4]);
+    expect(calendarVisibleWeekdays([1, 2], false, 6)).toEqual([6, 0, 1, 2, 3, 4, 5]);
+  });
+  it('classifies dates', () => {
+    expect(calendarIsWorkingDay('2024-06-03', [1, 2, 3, 4, 5])).toBe(true);
+    expect(calendarIsWorkingDay('2024-06-02', [1, 2, 3, 4, 5])).toBe(false);
   });
 });

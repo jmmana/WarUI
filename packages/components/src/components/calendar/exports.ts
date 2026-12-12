@@ -225,6 +225,8 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarIsWorkingDay,
+  calendarVisibleWeekdays,
   calendarIsShadedDay,
   calendarNonWorkingSegments,
   calendarBusinessWindows,
