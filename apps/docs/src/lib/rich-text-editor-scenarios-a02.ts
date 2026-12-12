@@ -157,4 +157,28 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F07': {
+    bare: true,
+    props: {
+      toolbar: ['highlight'],
+      markOptions: {
+        highlight: {
+          palette: [
+            { name: 'Lemon', color: '#fff3a3' },
+            { name: 'Mint', color: '#b9f6ca' },
+            { name: 'Sky', color: '#b3e5fc' },
+            { name: 'Rose', color: '#f8bbd0' },
+          ],
+        },
+      },
+      defaultValue: paragraphs(
+        'The release notes explain every change made during the quarter.',
+      ),
+    },
+    actions: {
+      'Multicolor on': options('highlight', { multicolor: true }),
+      'Multicolor off': options('highlight', { multicolor: false }),
+    },
+    state: html,
+  },
 };

@@ -25,4 +25,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Subscript and Superscript',
     'Applying superscript to a subscripted character converts it to superscript. Only one of the two buttons can be pressed at a time.',
   ],
+  'RICH-A02-F07': [
+    'Highlight Mark with Palette',
+    'The main button applies the last-used color. The dropdown offers the palette. Applying a different color to highlighted text replaces the color rather than nesting a second highlight.',
+  ],
 };

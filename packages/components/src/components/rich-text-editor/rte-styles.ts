@@ -98,6 +98,10 @@ export const richTextStyles = [
       border-radius: 4px;
       overflow: auto;
     }
+    .surface mark {
+      background: var(--war-rich-text-mark, var(--war-color-warning, Mark));
+      color: inherit;
+    }
     .surface sub,
     .surface sup {
       line-height: 0;

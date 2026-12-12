@@ -740,6 +740,8 @@ export type RichTextCommandMap = Record<
 >;
 export const richTextCommands: RichTextCommandMap = {
   toggleMark,
+  setMark: addMark,
+  unsetMark: removeMark,
   addMark,
   removeMark,
   setBlockType,

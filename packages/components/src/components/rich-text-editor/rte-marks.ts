@@ -1,5 +1,28 @@
 /** Inline mark configuration: keymap resolution, shortcut labels and HTML tag choices. */
 
+/** True for a CSS value that cannot smuggle other declarations, URLs or script. */
+export function isSafeCssValue(value: unknown): boolean {
+  if (value === '' || value === undefined) return true;
+  if (typeof value !== 'string' || value.length > 200) return false;
+  return !/[;{}<>\\]|url\s*\(|expression\s*\(|javascript:|@import|\/\*/i.test(
+    value,
+  );
+}
+
+export interface RichTextPaletteEntry {
+  /** Accessible name of the entry. */
+  name: string;
+  /** CSS color value. */
+  color: string;
+}
+export const richTextDefaultHighlightPalette: readonly RichTextPaletteEntry[] =
+  [
+    { name: 'Marker', color: 'Mark' },
+    { name: 'Selection', color: 'Highlight' },
+    { name: 'Accent', color: 'AccentColor' },
+    { name: 'Link', color: 'LinkText' },
+  ];
+
 export type RichTextPlatform = 'mac' | 'windows' | 'linux';
 
 /** Default shortcut per command. `Mod` is Cmd on macOS and Ctrl elsewhere. */
@@ -100,6 +123,10 @@ export interface RichTextMarkOption {
   shortcut?: boolean;
   /** For `code`: whether it removes and blocks the other marks (default true). */
   excludes?: boolean;
+  /** For `highlight`: the choices of the color menu. */
+  palette?: readonly RichTextPaletteEntry[];
+  /** For `highlight`: store and serialize a color (default true). */
+  multicolor?: boolean;
 }
 export type RichTextMarkOptions = Record<string, RichTextMarkOption>;
 
@@ -128,6 +155,7 @@ export const richTextToolbarLabels: Readonly<Record<string, string>> = {
   underline: 'Underline',
   strike: 'Strikethrough',
   code: 'Code',
+  highlight: 'Highlight',
   subscript: 'Subscript',
   superscript: 'Superscript',
   clearFormatting: 'Clear formatting',

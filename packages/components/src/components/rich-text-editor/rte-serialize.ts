@@ -1,5 +1,6 @@
 /** JSON, HTML and Markdown serialization, sanitized HTML parsing and versioned migration. */
 import { normalizeDoc, stableStringify } from './rte-doc.js';
+import { isSafeCssValue } from './rte-marks.js';
 import {
   attrStr,
   isSafeUrl,
@@ -151,6 +152,8 @@ export interface RichTextHtmlOptions {
   dataAttributes?: boolean;
   /** Element name per mark, for example `{ bold: 'b' }`. */
   tags?: Record<string, string>;
+  /** Emit the highlight color as `data-color` (default true). */
+  multicolor?: boolean;
 }
 const MARK_TAGS: Record<string, string> = {
   bold: 'strong',
@@ -164,13 +167,20 @@ const MARK_TAGS: Record<string, string> = {
 function renderMarks(
   marks: readonly RichTextMark[] | undefined,
   inner: string,
-  tags?: Record<string, string>,
+  options: RichTextHtmlOptions = {},
 ): string {
+  const tags = options.tags;
   let out = inner;
   for (const m of [...(marks ?? [])].reverse()) {
     if (m.type === 'link')
       out = `<a href="${escAttr(attrStr(m.attrs?.['href']))}"${m.attrs?.['title'] ? ` title="${escAttr(attrStr(m.attrs['title']))}"` : ''}>${out}</a>`;
-    else if (MARK_TAGS[m.type]) {
+    else if (m.type === 'highlight') {
+      const color = attrStr(m.attrs?.['color']);
+      out =
+        options.multicolor !== false && color
+          ? `<mark data-color="${escAttr(color)}">${out}</mark>`
+          : `<mark>${out}</mark>`;
+    } else if (MARK_TAGS[m.type]) {
       const tag = tags?.[m.type] ?? MARK_TAGS[m.type];
       out =
         tag === 'span' && m.type === 'underline'
@@ -195,7 +205,7 @@ export function renderNodeHTML(
       : '';
   switch (node.type) {
     case 'text':
-      return renderMarks(node.marks, esc(node.text ?? ''), options.tags);
+      return renderMarks(node.marks, esc(node.text ?? ''), options);
     case 'doc':
       return kids;
     case 'paragraph':
@@ -222,6 +232,7 @@ export function renderNodeHTML(
       return renderMarks(
         node.marks,
         `<img src="${escAttr(attrStr(a['src']))}" alt="${escAttr(attrStr(a['alt']))}"${a['title'] ? ` title="${escAttr(attrStr(a['title']))}"` : ''}>`,
+        options,
       );
     case 'mention':
       return `<span data-mention="${escAttr(attrStr(a['id']))}" data-label="${escAttr(attrStr(a['label']))}">${esc(attrStr(a['label']))}</span>`;
@@ -311,6 +322,13 @@ export function parseHTML(
       }
       const title = el.getAttribute('title');
       return { type: 'link', attrs: { href, ...(title ? { title } : {}) } };
+    }
+    if (tag === 'MARK') {
+      const color = el.getAttribute('data-color');
+      return {
+        type: 'highlight',
+        ...(color && isSafeCssValue(color) ? { attrs: { color } } : {}),
+      };
     }
     const dm = el.getAttribute('data-mark');
     if (dm) {

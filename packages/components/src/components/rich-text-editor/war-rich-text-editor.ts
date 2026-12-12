@@ -38,6 +38,7 @@ import {
   toMarkdown,
 } from './rte-serialize.js';
 import {
+  attrStr,
   createSchema,
   richTextFullSpec,
   richTextHeadlineSpec,
@@ -58,6 +59,8 @@ import {
   resolveKeymap,
   resolveTags,
   richTextToolbarLabels,
+  richTextDefaultHighlightPalette,
+  type RichTextPaletteEntry,
 } from './rte-marks.js';
 import { richTextStyles } from './rte-styles.js';
 import {
@@ -375,14 +378,91 @@ export class WarRichTextEditor extends WarElement {
     if (!this.toolbar?.length || !this.#core) return;
     const sig = this.toolbar
       .map((n) =>
-        MARK_COMMANDS.has(n)
-          ? `${this.isMarkActive(n)}${blockingMark(this.core.state, n) ?? ''}`
-          : n,
+        n === 'highlight'
+          ? `${this.isMarkActive(n)}${this.#highlightColor()}`
+          : MARK_COMMANDS.has(n)
+            ? `${this.isMarkActive(n)}${blockingMark(this.core.state, n) ?? ''}`
+            : n,
       )
       .join(',');
     if (sig === this.#toolbarSig) return;
     this.#toolbarSig = sig;
     this.requestUpdate();
+  }
+  #lastHighlight = '';
+  #highlightColor(): string {
+    const m = activeMarks(this.core.state).find((x) => x.type === 'highlight');
+    return attrStr(m?.attrs?.['color']);
+  }
+  #highlightConfig(): {
+    palette: readonly RichTextPaletteEntry[];
+    multicolor: boolean;
+  } {
+    const o = this.markOptions?.['highlight'];
+    return {
+      palette: o?.palette?.length ? o.palette : richTextDefaultHighlightPalette,
+      multicolor: o?.multicolor !== false,
+    };
+  }
+  /** Applies a highlight color, or removes the highlight when `color` is null. */
+  #setHighlight(color: string | null): void {
+    const { multicolor } = this.#highlightConfig();
+    if (color === null) this.core.runAsUser('unsetMark', 'highlight');
+    else if (multicolor) {
+      this.#lastHighlight = color;
+      this.core.runAsUser('setMark', 'highlight', { color });
+    } else this.core.runAsUser('setMark', 'highlight');
+    this.#surface?.focus();
+  }
+  #renderHighlight(editable: boolean): WarRichTextEditorTemplateResult {
+    const { palette, multicolor } = this.#highlightConfig();
+    const state = this.isMarkActive('highlight');
+    const current = this.#highlightColor();
+    const last = this.#lastHighlight || palette[0]?.color || '';
+    return html`<span class="split" part="toolbar-split">
+      <button
+        type="button"
+        part="toolbar-button"
+        data-command="highlight"
+        aria-label="Highlight"
+        aria-pressed=${state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'}
+        ?disabled=${!editable}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${() =>
+          this.#setHighlight(
+            this.isMarkActive('highlight') === 'all' ? null : last,
+          )}
+      >
+        Highlight
+      </button>
+      ${
+        multicolor
+          ? html`<select
+              part="toolbar-select"
+              data-command="highlight-color"
+              aria-label="Highlight color"
+              ?disabled=${!editable}
+              @change=${(e: Event) => {
+                const v = (e.target as HTMLSelectElement).value;
+                this.#setHighlight(v === '' ? null : v);
+              }}
+            >
+              <option value="" ?selected=${state === 'none'}>
+                No highlight
+              </option>
+              ${palette.map(
+                (p) =>
+                  html`<option
+                    value=${p.color}
+                    ?selected=${state !== 'none' && p.color === current}
+                  >
+                    ${p.name}
+                  </option>`,
+              )}
+            </select>`
+          : nothing
+      }
+    </span>`;
   }
   #renderToolbar(): WarRichTextEditorTemplateResult | typeof nothing {
     const items = this.toolbar;
@@ -397,6 +477,7 @@ export class WarRichTextEditor extends WarElement {
       aria-label="Formatting"
     >
       ${items.map((name) => {
+        if (name === 'highlight') return this.#renderHighlight(editable);
         const isMark = MARK_COMMANDS.has(name);
         const state = isMark ? this.isMarkActive(name) : 'none';
         const binding = keymap[name];
@@ -797,8 +878,13 @@ export class WarRichTextEditor extends WarElement {
     if (!surface || !core || this.#syncing === undefined) return;
     const doc = this.ownerDocument;
     const rootNode = this.renderRoot as ShadowRoot;
-    const focused = (rootNode.activeElement ?? doc.activeElement) === surface;
-    if (!focused) return;
+    let active: Element | null = null;
+    try {
+      active = rootNode.activeElement ?? doc.activeElement;
+    } catch {
+      // some DOM implementations throw while another shadow tree owns the focus
+    }
+    if (active !== surface) return;
     const sel =
       (
         rootNode as unknown as { getSelection?: () => Selection | null }
@@ -1366,6 +1452,7 @@ export class WarRichTextEditor extends WarElement {
     return toHTML(this.core.getValue(), {
       ...options,
       tags: resolveTags(this.markOptions),
+      multicolor: this.markOptions?.['highlight']?.multicolor !== false,
     });
   }
   fromHTML(html: string): boolean {

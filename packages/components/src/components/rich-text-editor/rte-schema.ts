@@ -1,4 +1,5 @@
 /** Document model types and the schema (node and mark specs, content expressions). */
+import { isSafeCssValue } from './rte-marks.js';
 export interface RichTextMark {
   type: string;
   attrs?: Record<string, unknown>;
@@ -515,6 +516,11 @@ export const richTextFullSpec: RichTextSchemaSpec = {
     italic: { group: 'format' },
     underline: { group: 'format' },
     strike: { group: 'format' },
+    highlight: {
+      attrs: {
+        color: { default: '', validate: (v) => isSafeCssValue(v) },
+      },
+    },
     subscript: { excludes: 'superscript' },
     superscript: { excludes: 'subscript' },
     code: { excludes: '_' },

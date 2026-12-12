@@ -392,3 +392,99 @@ test('RICH-A02-F06 the rendered marks keep the paragraph line height stable', as
     .join('');
   expect(text).toMatch(/sub,\s*\.surface sup\s*\{\s*line-height:\s*0/);
 });
+
+const article = doc(para('The release notes explain every change.'));
+const palette = [
+  { name: 'Lemon', color: 'var(--mark-a)' },
+  { name: 'Mint', color: 'var(--mark-b)' },
+];
+const select = (el: WarRichTextEditor): HTMLSelectElement =>
+  el.shadowRoot!.querySelector<HTMLSelectElement>(
+    'select[data-command="highlight-color"]',
+  )!;
+const pick = (el: WarRichTextEditor, value: string): void => {
+  const s = select(el);
+  s.value = value;
+  s.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+test('RICH-A02-F07 highlight applies the last color, replaces it and removes it with No highlight', async () => {
+  const el = await make({
+    defaultValue: article,
+    toolbar: ['highlight'],
+    markOptions: { highlight: { palette } },
+  });
+  // palette entries have accessible names and the menu starts with "No highlight"
+  const options = [...select(el).options].map((o) => o.textContent.trim());
+  expect(options).toEqual(['No highlight', 'Lemon', 'Mint']);
+  el.setSelection(5, 12);
+  button(el, 'highlight').click();
+  await el.updateComplete;
+  expect(runs(el)).toEqual([
+    'The :',
+    'release:highlight',
+    ' notes explain every change.:',
+  ]);
+  expect(el.getValue().content![0]!.content![1]!.marks![0]!.attrs).toEqual({
+    color: 'var(--mark-a)',
+  });
+  // a different color replaces the first, never nesting a second highlight
+  pick(el, 'var(--mark-b)');
+  await el.updateComplete;
+  const marks = el.getValue().content![0]!.content![1]!.marks!;
+  expect(marks).toEqual([
+    { type: 'highlight', attrs: { color: 'var(--mark-b)' } },
+  ]);
+  expect(select(el).value).toBe('var(--mark-b)');
+  // the main button now reuses the last-used color elsewhere
+  el.setSelection(13, 18);
+  button(el, 'highlight').click();
+  expect(
+    el.getValue().content![0]!.content![3]!.marks![0]!.attrs!['color'],
+  ).toBe('var(--mark-b)');
+  // No highlight removes the mark
+  pick(el, '');
+  await el.updateComplete;
+  expect(runs(el)).toEqual([
+    'The :',
+    'release:highlight',
+    ' notes explain every change.:',
+  ]);
+  expect(button(el, 'highlight').getAttribute('aria-pressed')).toBe('false');
+});
+
+test('RICH-A02-F07 multicolor controls serialization, and a plain highlight needs no menu', async () => {
+  const el = await make({
+    defaultValue: article,
+    toolbar: ['highlight'],
+    markOptions: { highlight: { palette } },
+  });
+  el.setSelection(5, 12);
+  pick(el, 'var(--mark-a)');
+  expect(el.toHTML()).toContain(
+    '<mark data-color="var(--mark-a)">release</mark>',
+  );
+  // multicolor off: serialized without the color, the model keeps it
+  el.markOptions = { highlight: { palette, multicolor: false } };
+  await el.updateComplete;
+  expect(el.toHTML()).toContain('<mark>release</mark>');
+  expect(select(el)).toBeNull();
+  expect(
+    el.getValue().content![0]!.content![1]!.marks![0]!.attrs!['color'],
+  ).toBe('var(--mark-a)');
+  // the tag round-trips and unsafe color values are rejected
+  const back = await make();
+  back.fromHTML(
+    '<p><mark data-color="var(--mark-b)">a</mark><mark data-color="var(--x);y:url(z)">b</mark></p>',
+  );
+  const kids = back.getValue().content![0]!.content!;
+  expect(kids[0]!.marks).toEqual([
+    { type: 'highlight', attrs: { color: 'var(--mark-b)' } },
+  ]);
+  expect(kids[1]!.marks![0]!.type).toBe('highlight');
+  expect(kids[1]!.marks![0]!.attrs?.['color'] ?? '').toBe('');
+  // an empty palette entry list falls back to the default palette
+  el.markOptions = { highlight: { palette: [] } };
+  await el.updateComplete;
+  expect(select(el).options.length).toBeGreaterThan(1);
+});
