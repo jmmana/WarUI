@@ -71,6 +71,21 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   pickerGranularity?: 'day' | 'month' | 'year';
   /** Closes the jump popover after a pick. */
   closeOnSelect?: boolean;
+  /** Swipe left/right (reversed in RTL) on touch to move to the next or previous period. */
+  swipeNavigation?: boolean;
+  /** Pixels, or a percentage such as `'25%'` of the calendar width. */
+  swipeThreshold?: number | string;
+  /** Mouse wheel / trackpad navigation. */
+  wheelNavigation?: boolean;
+  wheelModifier?: 'none' | 'ctrl' | 'shift' | 'alt';
+  /** Accumulated delta that triggers a navigation. */
+  wheelThreshold?: number;
+  /** Milliseconds during which further wheel navigation is ignored. */
+  wheelCooldown?: number;
+  navigationTransition?: 'none' | 'slide' | 'fade';
+  /** Milliseconds. */
+  transitionDuration?: number;
+  respectReducedMotion?: boolean;
   /** Month dropdown labels. */
   monthSelectFormat?: 'long' | 'short' | 'numeric';
   /** Years offered: values under 1000 are offsets from today, larger ones absolute. */
@@ -340,6 +355,15 @@ const defaults: ResolvedWarCalendarOptions = {
   titleAction: 'none',
   pickerGranularity: 'day',
   closeOnSelect: true,
+  swipeNavigation: false,
+  swipeThreshold: 50,
+  wheelNavigation: false,
+  wheelModifier: 'alt',
+  wheelThreshold: 60,
+  wheelCooldown: 400,
+  navigationTransition: 'none',
+  transitionDuration: 250,
+  respectReducedMotion: true,
   monthSelectFormat: 'long',
   yearRange: null,
   yearPickerMode: 'select',
@@ -544,6 +568,15 @@ const CHECKS: Readonly<Record<string, Check>> = {
   titleAction: oneOf('none', 'datePicker'),
   pickerGranularity: oneOf('day', 'month', 'year'),
   closeOnSelect: bool,
+  swipeNavigation: bool,
+  swipeThreshold: (v) => ((typeof v === 'number' && v >= 0) || (typeof v === 'string' && /^\d+(\.\d+)?%$/.test(v)) ? ok(v) : 'must be pixels or a percentage string'),
+  wheelNavigation: bool,
+  wheelModifier: oneOf('none', 'ctrl', 'shift', 'alt'),
+  wheelThreshold: (v) => (typeof v === 'number' && v > 0 ? ok(v) : 'must be a positive number'),
+  wheelCooldown: (v) => (typeof v === 'number' && v >= 0 ? ok(v) : 'must be a number of milliseconds'),
+  navigationTransition: oneOf('none', 'slide', 'fade'),
+  transitionDuration: (v) => (typeof v === 'number' && v >= 0 ? ok(v) : 'must be a number of milliseconds'),
+  respectReducedMotion: bool,
   monthSelectFormat: oneOf('long', 'short', 'numeric'),
   yearRange: (v) => (v === null || (typeof v === 'object' && Number.isFinite((v as { from?: number }).from) && Number.isFinite((v as { to?: number }).to)) ? ok(v) : 'must be null or { from, to }'),
   yearPickerMode: oneOf('select', 'decadeGrid'),

@@ -69,6 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
+import { calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
 import { buildCalendarJumpPicker, calendarYearOptions } from './jump-picker.js';
 import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
 import { calendarZoneWall } from './timezone-axis.js';
@@ -1297,6 +1298,48 @@ export class WarCalendar {
   private readonly onBeforePrint = (): void => this.enterPrintLayout();
   private readonly onAfterPrint = (): void => this.exitPrintLayout();
 
+  /** Swipe navigation on touch pointers; ignored while an event is dragged or on multi-touch. */
+  private bindGestures(root: HTMLElement): void {
+    const touches = new Map<number, { x: number; y: number }>();
+    let multi = false;
+    let onEvent = false;
+    const down = (e: PointerEvent): void => {
+      if (e.pointerType !== 'touch') return;
+      onEvent = e.target instanceof Element && e.target.closest('.war-calendar__event') !== null;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size > 1) multi = true;
+    };
+    const up = (e: PointerEvent): void => {
+      const start = touches.get(e.pointerId);
+      if (!start) return;
+      touches.delete(e.pointerId);
+      if (touches.size === 0) {
+        const wasMulti = multi;
+        multi = false;
+        const o = this.resolved;
+        if (wasMulti || !o.swipeNavigation || onEvent) return;
+        const threshold = calendarSwipeThreshold(o.swipeThreshold, root.clientWidth);
+        const dir = calendarSwipeDirection(e.clientX - start.x, e.clientY - start.y, threshold, this.direction() === 'rtl');
+        if (dir === 'next') this.next();
+        else if (dir === 'prev') this.prev();
+      }
+    };
+    const cancel = (e: PointerEvent): void => {
+      touches.delete(e.pointerId);
+      if (touches.size === 0) multi = false;
+    };
+    root.addEventListener('pointerdown', down);
+    root.addEventListener('pointerup', up);
+    root.addEventListener('pointercancel', cancel);
+    this.observeHandles.push(
+      this.disposer.add('listener', () => {
+        root.removeEventListener('pointerdown', down);
+        root.removeEventListener('pointerup', up);
+        root.removeEventListener('pointercancel', cancel);
+      }),
+    );
+  }
+
   /** (Re)creates the resize observer and window listeners the options call for. */
   private observe(): void {
     for (const handle of this.observeHandles) handle.dispose();
@@ -1312,6 +1355,7 @@ export class WarCalendar {
       if (watchHost) observer.observe(this.el);
       this.observeHandles.push(this.disposer.add('observer', () => observer.disconnect()));
     }
+    this.bindGestures(root);
     const win = this.el.ownerDocument.defaultView;
     if (!win) return;
     const listen = (type: string, handler: () => void) => {

@@ -252,3 +252,44 @@ describe('CALE-A03-F22 slot selection and keyboard navigation', () => {
     expect(host.querySelectorAll('.war-calendar__slot[tabindex="0"]')).toHaveLength(1);
   });
 });
+
+describe('swipe navigation (CALE-A08-F16)', () => {
+  const swipe = (root: HTMLElement, dx: number, dy = 0, target: Element = root) => {
+    const init = (x: number, y: number, id = 1) => ({ pointerId: id, pointerType: 'touch', clientX: x, clientY: y });
+    const ev = (type: string, i: ReturnType<typeof init>) => Object.assign(new Event(type, { bubbles: true }), i);
+    target.dispatchEvent(ev('pointerdown', init(200, 100)));
+    root.dispatchEvent(ev('pointerup', init(200 + dx, 100 + dy)));
+  };
+  const make = (o: Record<string, unknown> = {}) => {
+    const h = document.createElement('div');
+    document.body.append(h);
+    const c = new WarCalendar(h, { initialWidth: 800, initialHeight: 600, swipeNavigation: true, swipeThreshold: 60, ...o });
+    c.mount();
+    return { c, h, root: h.querySelector<HTMLElement>('.war-calendar') as HTMLElement };
+  };
+  it('navigates on a long horizontal swipe only', () => {
+    const { c, h, root } = make();
+    swipe(root, -30);
+    expect(c.getDate().getMonth()).toBe(1);
+    swipe(root, -100, 120);
+    expect(c.getDate().getMonth()).toBe(1);
+    swipe(root, -100);
+    expect(c.getDate().getMonth()).toBe(2);
+    swipe(root, 100);
+    expect(c.getDate().getMonth()).toBe(1);
+    c.destroy();
+    h.remove();
+  });
+  it('reverses in RTL and stays off by default', () => {
+    const a = make({ direction: 'rtl' });
+    swipe(a.root, -100);
+    expect(a.c.getDate().getMonth()).toBe(0);
+    a.c.destroy();
+    a.h.remove();
+    const b = make({ swipeNavigation: false });
+    swipe(b.root, -100);
+    expect(b.c.getDate().getMonth()).toBe(1);
+    b.c.destroy();
+    b.h.remove();
+  });
+});
