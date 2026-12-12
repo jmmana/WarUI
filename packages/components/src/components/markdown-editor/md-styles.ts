@@ -240,6 +240,23 @@ export const mdThemeStyles = css`
   .rich table {
     border-collapse: collapse;
   }
+  .table-scroll {
+    overflow-x: auto;
+    max-inline-size: 100%;
+  }
+  .table-scroll:focus-visible {
+    outline: 2px solid var(--_accent, currentColor);
+    outline-offset: 2px;
+  }
+  .align-left {
+    text-align: left;
+  }
+  .align-center {
+    text-align: center;
+  }
+  .align-right {
+    text-align: right;
+  }
   .preview th,
   .preview td,
   .rich th,

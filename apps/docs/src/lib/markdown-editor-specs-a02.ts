@@ -53,7 +53,7 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
     'GFM Strikethrough',
     'Double-tilde spans render as <del>. Single-tilde spans render as <del> only when the single-tilde option is on. Escaped tildes always stay literal.',
     {
-      value: '~~double~~, ~single~ and \\\\~~escaped\\\\~~ tildes.\n',
+      value: '~~double~~, ~single~ and \\~~escaped\\~~ tildes.\n',
       props: { mode: 'split' },
       actions: {
         'Single tilde on': (e) => {
@@ -66,6 +66,33 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
           e.extensions = { strikethrough: false };
         },
       },
+    },
+  ],
+  'MARK-A02-F04': [
+    'GFM Tables',
+    'The table renders with <thead> and <tbody>. The alignment output follows the selected mode. Short rows are padded with empty cells and extra cells are dropped. When the extension is off, the source shows as a paragraph.',
+    {
+      value:
+        '| Name | Default | Note |\n| :--- | ---: | :---: |\n| `a` | 1 \\| 2 |\n| b | 3 | x | dropped |\n',
+      props: { mode: 'split' },
+      actions: {
+        'Tables off': (e) => {
+          e.extensions = { tables: false };
+        },
+        'Class alignment': (e) => {
+          e.extensions = { tables: { alignmentMode: 'class' } };
+        },
+        'Attribute alignment': (e) => {
+          e.extensions = { tables: { alignmentMode: 'attribute' } };
+        },
+        'Style alignment': (e) => {
+          e.extensions = { tables: { alignmentMode: 'style' } };
+        },
+        'Add a row': (e) => {
+          e.setValue(`${e.getValue()}| new | 0 | y |\n`);
+        },
+      },
+      events: ['war-parse'],
     },
   ],
 };

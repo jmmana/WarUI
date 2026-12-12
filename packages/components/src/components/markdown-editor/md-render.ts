@@ -215,15 +215,26 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
       return `<${tag}${start}${tasks}${at}>\n${items}\n</${tag}>`;
     }
     case 'table': {
+      const tbl = ctx.doc.dialect.options.tables;
       const cell = (tag: string, c: MdInline[], i: number): string => {
         const al = b.align[i];
-        return `<${tag}${al ? ` align="${al}"` : ''}>${inlines(c, ctx)}</${tag}>`;
+        const attrs = tag === 'th' ? ' scope="col"' : '';
+        const mark = !al
+          ? ''
+          : tbl.alignmentMode === 'attribute'
+            ? ` align="${al}"`
+            : tbl.alignmentMode === 'style'
+              ? ` style="text-align: ${al}"`
+              : ` class="align-${al}"`;
+        return `<${tag}${attrs}${mark}>${inlines(c, ctx)}</${tag}>`;
       };
       const head = `<thead><tr>${b.head.map((c, i) => cell('th', c, i)).join('')}</tr></thead>`;
       const body = b.rows.length
         ? `<tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => cell('td', c, i)).join('')}</tr>`).join('')}</tbody>`
         : '';
-      return `<table${at}>${head}${body}</table>`;
+      return tbl.scrollable && !ctx.opts.keepAll
+        ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${mdEscape(tbl.label)}"${at}><table>${head}${body}</table></div>`
+        : `<table${at}>${head}${body}</table>`;
     }
     case 'hr':
       return `<hr${at}>`;

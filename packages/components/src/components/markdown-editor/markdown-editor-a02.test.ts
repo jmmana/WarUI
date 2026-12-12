@@ -148,3 +148,53 @@ test('MARK-A02-F03 double tildes strike through, single tildes only when enabled
   await el.updateComplete;
   expect(el.getHtml()).toContain('~~b~~');
 });
+
+test('MARK-A02-F04 pipe tables render semantic tables with alignment modes, a scroll wrapper and strict recognition', async () => {
+  const src =
+    '| Name | Default | Note |\n| :--- | ---: | :---: |\n| `a` | 1 \\| 2 |\n| b | 3 | x | extra |\n';
+  const el = await mdMake({ dialect: 'gfm', defaultValue: src });
+  let html = el.getHtml();
+  expect(html).toContain(
+    '<thead><tr><th scope="col" class="align-left">Name</th>',
+  );
+  expect(html).toContain('<th scope="col" class="align-right">Default</th>');
+  expect(html).toContain('<th scope="col" class="align-center">Note</th>');
+  expect(html).toContain(
+    '<td class="align-right">1 | 2</td><td class="align-center"></td>',
+  );
+  expect(html).not.toContain('extra');
+  expect(html.match(/<tr>/g)).toHaveLength(3);
+  expect(html).toContain(
+    '<div class="table-scroll" tabindex="0" role="region" aria-label="Table">',
+  );
+  el.extensions = { tables: { alignmentMode: 'attribute' } };
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<th scope="col" align="right">Default</th>');
+  el.extensions = { tables: { alignmentMode: 'style' } };
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('style="text-align: center"');
+  el.extensions = { tables: { scrollable: false } };
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('table-scroll');
+  el.extensions = undefined;
+  el.setValue('| a | b |\n| - |\n| 1 | 2 |\n');
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('<table');
+  el.setValue('| only | header |\n| --- | --- |\n');
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<thead>');
+  expect(el.getHtml()).not.toContain('<tbody>');
+  el.setValue('| 名前 | x |\n| - | - |\n| 日本語 | `a\\|b` |\n');
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<td>日本語</td>');
+  el.dialect = 'commonmark';
+  await el.updateComplete;
+  expect(el.getHtml()).not.toContain('<table');
+  const parses = mdRecord(el, 'war-parse');
+  el.dialect = 'gfm';
+  await el.updateComplete;
+  expect(parses).toHaveLength(1);
+  const rich = await mdMake({ mode: 'wysiwyg', defaultValue: src });
+  expect(rich.richElement?.querySelector('.table-scroll')).toBeNull();
+  expect(rich.richElement?.querySelector('table')).not.toBeNull();
+});

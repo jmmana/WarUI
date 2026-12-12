@@ -174,7 +174,11 @@ function tableOf(el: Element, o: MdHtmlOptions): string {
     );
   const head = cells(rows[0]!);
   const align = [...rows[0]!.children].map((c) => {
-    const a = (c.getAttribute('align') ?? '').toLowerCase();
+    const a = (
+      c.getAttribute('align') ??
+      /align-(left|center|right)/.exec(c.className)?.[1] ??
+      ''
+    ).toLowerCase();
     return a === 'center'
       ? ':---:'
       : a === 'right'

@@ -70,6 +70,11 @@ export type MdBlock = { line: number; end: number } & (
 /** Per-extension options; an extension is enabled by giving options unless `enabled` is false. */
 export interface MdExtOptionMap {
   strikethrough: { singleTilde: boolean };
+  tables: {
+    alignmentMode: 'class' | 'attribute' | 'style';
+    scrollable: boolean;
+    label: string;
+  };
 }
 
 export type MdExtensionConfig = {
@@ -79,6 +84,7 @@ export type MdExtensionConfig = {
 
 export const mdDefaultOptions: MdExtOptionMap = {
   strikethrough: { singleTilde: false },
+  tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 
 export interface MdDialect {
