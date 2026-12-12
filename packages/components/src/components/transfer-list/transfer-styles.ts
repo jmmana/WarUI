@@ -133,6 +133,39 @@ export const transferListStyles = [
     .empty {
       padding: var(--war-space-md);
     }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--war-space-xs);
+      padding: var(--war-space-xs) var(--war-space-sm);
+      border-block-end: 1px solid var(--_border);
+    }
+    .search {
+      display: flex;
+      flex: 1 1 100%;
+      gap: var(--war-space-xs);
+    }
+    .search-input {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: var(--_target);
+    }
+    .chip {
+      min-block-size: var(--_target);
+      border: 1px solid var(--_border);
+      border-radius: var(--_radius);
+      background: var(--_surface);
+      color: var(--_text);
+    }
+    .chip[aria-pressed='true'] {
+      background: var(--_accent);
+      color: var(--_on-accent);
+    }
+    .highlight,
+    mark {
+      background: var(--_accent);
+      color: var(--_on-accent);
+    }
     .live {
       position: absolute;
       inline-size: 1px;

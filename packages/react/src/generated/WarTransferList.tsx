@@ -45,6 +45,61 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  sourceSearch?: TransferSearchOptions | undefined;
+  targetSearch?: TransferSearchOptions | undefined;
+  searchOptions?: TransferSearchOptions | undefined;
+  searchable?: boolean;
+  searchDebounce?: number;
+  clearOnEscape?: boolean;
+  showCounts?: boolean;
+  countFormat?:
+    | string
+    | ((counts: Record<string, number | boolean | string>) => string)
+    | undefined;
+  sortable?: boolean;
+  sortFields?: readonly TransferSortField[] | undefined;
+  sortBy?: string | undefined;
+  sortDirection?: 'asc' | 'desc';
+  sortKeys?: readonly TransferSortKey[] | undefined;
+  sortComparator?: ((a: TransferEntry, b: TransferEntry) => number) | undefined;
+  nullsPosition?: 'first' | 'last';
+  sortLocale?: string | undefined;
+  sortCollation?: Intl.CollatorOptions | undefined;
+  keepSourceOrder?: boolean;
+  orderKey?: string | ((item: unknown) => unknown) | undefined;
+  filterPredicate?:
+    | ((item: unknown, query: string, ctx: TransferFilterContext) => boolean)
+    | undefined;
+  filterPredicateMode?: 'replace' | 'and' | 'or';
+  filterChips?: readonly TransferChip[] | undefined;
+  highlightMatches?: boolean;
+  highlightClass?: string;
+  renderHighlight?:
+    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | undefined;
+  preserveHiddenSelection?: boolean | undefined;
+  transferScope?: 'visibleSelected' | 'allSelected' | undefined;
+  hiddenSelectionNotice?: boolean | undefined;
+  onTransferIntoFiltered?: 'hide' | 'pinVisible' | 'clearFilter';
+  pinnedDuration?: number;
+  filterState?: TransferFilterState | undefined;
+  defaultFilterState?: TransferFilterState | undefined;
+  filterMode?: 'client' | 'server';
+  dataProvider?: TransferProvider | undefined;
+  pageSize?: number;
+  noResultsTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  emptyTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  noResultsActions?: readonly string[] | undefined;
+  onSearchChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchInput?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchClear?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCountChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSortChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onChipFilterChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onFilterStateChange?: ((state: TransferFilterState) => void) | undefined;
+  onTransferFeedback?: ((detail: Record<string, unknown>) => void) | undefined;
   transferOnDoubleClick?: boolean;
   doubleClickScope?: 'item' | 'selection';
   keyboardShortcuts?: boolean;
@@ -130,6 +185,52 @@ export interface WarTransferListProps extends Omit<
   | 'showMoveAll'
   | 'showMoveFiltered'
   | 'filterText'
+  | 'sourceSearch'
+  | 'targetSearch'
+  | 'searchOptions'
+  | 'searchable'
+  | 'searchDebounce'
+  | 'clearOnEscape'
+  | 'showCounts'
+  | 'countFormat'
+  | 'sortable'
+  | 'sortFields'
+  | 'sortBy'
+  | 'sortDirection'
+  | 'sortKeys'
+  | 'sortComparator'
+  | 'nullsPosition'
+  | 'sortLocale'
+  | 'sortCollation'
+  | 'keepSourceOrder'
+  | 'orderKey'
+  | 'filterPredicate'
+  | 'filterPredicateMode'
+  | 'filterChips'
+  | 'highlightMatches'
+  | 'highlightClass'
+  | 'renderHighlight'
+  | 'preserveHiddenSelection'
+  | 'transferScope'
+  | 'hiddenSelectionNotice'
+  | 'onTransferIntoFiltered'
+  | 'pinnedDuration'
+  | 'filterState'
+  | 'defaultFilterState'
+  | 'filterMode'
+  | 'dataProvider'
+  | 'pageSize'
+  | 'noResultsTemplate'
+  | 'emptyTemplate'
+  | 'noResultsActions'
+  | 'onSearchChange'
+  | 'onSearchInput'
+  | 'onSearchClear'
+  | 'onCountChange'
+  | 'onSortChange'
+  | 'onChipFilterChange'
+  | 'onFilterStateChange'
+  | 'onTransferFeedback'
   | 'transferOnDoubleClick'
   | 'doubleClickScope'
   | 'keyboardShortcuts'
@@ -214,6 +315,61 @@ export interface WarTransferListProps extends Omit<
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  sourceSearch?: TransferSearchOptions | undefined;
+  targetSearch?: TransferSearchOptions | undefined;
+  searchOptions?: TransferSearchOptions | undefined;
+  searchable?: boolean;
+  searchDebounce?: number;
+  clearOnEscape?: boolean;
+  showCounts?: boolean;
+  countFormat?:
+    | string
+    | ((counts: Record<string, number | boolean | string>) => string)
+    | undefined;
+  sortable?: boolean;
+  sortFields?: readonly TransferSortField[] | undefined;
+  sortBy?: string | undefined;
+  sortDirection?: 'asc' | 'desc';
+  sortKeys?: readonly TransferSortKey[] | undefined;
+  sortComparator?: ((a: TransferEntry, b: TransferEntry) => number) | undefined;
+  nullsPosition?: 'first' | 'last';
+  sortLocale?: string | undefined;
+  sortCollation?: Intl.CollatorOptions | undefined;
+  keepSourceOrder?: boolean;
+  orderKey?: string | ((item: unknown) => unknown) | undefined;
+  filterPredicate?:
+    | ((item: unknown, query: string, ctx: TransferFilterContext) => boolean)
+    | undefined;
+  filterPredicateMode?: 'replace' | 'and' | 'or';
+  filterChips?: readonly TransferChip[] | undefined;
+  highlightMatches?: boolean;
+  highlightClass?: string;
+  renderHighlight?:
+    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | undefined;
+  preserveHiddenSelection?: boolean | undefined;
+  transferScope?: 'visibleSelected' | 'allSelected' | undefined;
+  hiddenSelectionNotice?: boolean | undefined;
+  onTransferIntoFiltered?: 'hide' | 'pinVisible' | 'clearFilter';
+  pinnedDuration?: number;
+  filterState?: TransferFilterState | undefined;
+  defaultFilterState?: TransferFilterState | undefined;
+  filterMode?: 'client' | 'server';
+  dataProvider?: TransferProvider | undefined;
+  pageSize?: number;
+  noResultsTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  emptyTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  noResultsActions?: readonly string[] | undefined;
+  onSearchChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchInput?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchClear?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCountChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSortChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onChipFilterChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onFilterStateChange?: ((state: TransferFilterState) => void) | undefined;
+  onTransferFeedback?: ((detail: Record<string, unknown>) => void) | undefined;
   transferOnDoubleClick?: boolean;
   doubleClickScope?: 'item' | 'selection';
   keyboardShortcuts?: boolean;
@@ -306,6 +462,52 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       showMoveAll,
       showMoveFiltered,
       filterText,
+      sourceSearch,
+      targetSearch,
+      searchOptions,
+      searchable,
+      searchDebounce,
+      clearOnEscape,
+      showCounts,
+      countFormat,
+      sortable,
+      sortFields,
+      sortBy,
+      sortDirection,
+      sortKeys,
+      sortComparator,
+      nullsPosition,
+      sortLocale,
+      sortCollation,
+      keepSourceOrder,
+      orderKey,
+      filterPredicate,
+      filterPredicateMode,
+      filterChips,
+      highlightMatches,
+      highlightClass,
+      renderHighlight,
+      preserveHiddenSelection,
+      transferScope,
+      hiddenSelectionNotice,
+      onTransferIntoFiltered,
+      pinnedDuration,
+      filterState,
+      defaultFilterState,
+      filterMode,
+      dataProvider,
+      pageSize,
+      noResultsTemplate,
+      emptyTemplate,
+      noResultsActions,
+      onSearchChange,
+      onSearchInput,
+      onSearchClear,
+      onCountChange,
+      onSortChange,
+      onChipFilterChange,
+      onFilterStateChange,
+      onTransferFeedback,
       transferOnDoubleClick,
       doubleClickScope,
       keyboardShortcuts,
@@ -408,6 +610,63 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (showMoveFiltered !== undefined)
         node.showMoveFiltered = showMoveFiltered;
       if (filterText !== undefined) node.filterText = filterText;
+      if (sourceSearch !== undefined) node.sourceSearch = sourceSearch;
+      if (targetSearch !== undefined) node.targetSearch = targetSearch;
+      if (searchOptions !== undefined) node.searchOptions = searchOptions;
+      if (searchable !== undefined) node.searchable = searchable;
+      if (searchDebounce !== undefined) node.searchDebounce = searchDebounce;
+      if (clearOnEscape !== undefined) node.clearOnEscape = clearOnEscape;
+      if (showCounts !== undefined) node.showCounts = showCounts;
+      if (countFormat !== undefined) node.countFormat = countFormat;
+      if (sortable !== undefined) node.sortable = sortable;
+      if (sortFields !== undefined) node.sortFields = sortFields;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (sortDirection !== undefined) node.sortDirection = sortDirection;
+      if (sortKeys !== undefined) node.sortKeys = sortKeys;
+      if (sortComparator !== undefined) node.sortComparator = sortComparator;
+      if (nullsPosition !== undefined) node.nullsPosition = nullsPosition;
+      if (sortLocale !== undefined) node.sortLocale = sortLocale;
+      if (sortCollation !== undefined) node.sortCollation = sortCollation;
+      if (keepSourceOrder !== undefined) node.keepSourceOrder = keepSourceOrder;
+      if (orderKey !== undefined) node.orderKey = orderKey;
+      if (filterPredicate !== undefined) node.filterPredicate = filterPredicate;
+      if (filterPredicateMode !== undefined)
+        node.filterPredicateMode = filterPredicateMode;
+      if (filterChips !== undefined) node.filterChips = filterChips;
+      if (highlightMatches !== undefined)
+        node.highlightMatches = highlightMatches;
+      if (highlightClass !== undefined) node.highlightClass = highlightClass;
+      if (renderHighlight !== undefined) node.renderHighlight = renderHighlight;
+      if (preserveHiddenSelection !== undefined)
+        node.preserveHiddenSelection = preserveHiddenSelection;
+      if (transferScope !== undefined) node.transferScope = transferScope;
+      if (hiddenSelectionNotice !== undefined)
+        node.hiddenSelectionNotice = hiddenSelectionNotice;
+      if (onTransferIntoFiltered !== undefined)
+        node.onTransferIntoFiltered = onTransferIntoFiltered;
+      if (pinnedDuration !== undefined) node.pinnedDuration = pinnedDuration;
+      if (filterState !== undefined) node.filterState = filterState;
+      if (defaultFilterState !== undefined)
+        node.defaultFilterState = defaultFilterState;
+      if (filterMode !== undefined) node.filterMode = filterMode;
+      if (dataProvider !== undefined) node.dataProvider = dataProvider;
+      if (pageSize !== undefined) node.pageSize = pageSize;
+      if (noResultsTemplate !== undefined)
+        node.noResultsTemplate = noResultsTemplate;
+      if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
+      if (noResultsActions !== undefined)
+        node.noResultsActions = noResultsActions;
+      if (onSearchChange !== undefined) node.onSearchChange = onSearchChange;
+      if (onSearchInput !== undefined) node.onSearchInput = onSearchInput;
+      if (onSearchClear !== undefined) node.onSearchClear = onSearchClear;
+      if (onCountChange !== undefined) node.onCountChange = onCountChange;
+      if (onSortChange !== undefined) node.onSortChange = onSortChange;
+      if (onChipFilterChange !== undefined)
+        node.onChipFilterChange = onChipFilterChange;
+      if (onFilterStateChange !== undefined)
+        node.onFilterStateChange = onFilterStateChange;
+      if (onTransferFeedback !== undefined)
+        node.onTransferFeedback = onTransferFeedback;
       if (transferOnDoubleClick !== undefined)
         node.transferOnDoubleClick = transferOnDoubleClick;
       if (doubleClickScope !== undefined)

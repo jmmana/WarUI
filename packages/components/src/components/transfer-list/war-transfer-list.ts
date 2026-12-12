@@ -28,6 +28,14 @@ import {
   type TransferMessages,
 } from './transfer-messages.js';
 import { transferListStyles } from './transfer-styles.js';
+import {
+  transferMatchEntry,
+  transferMatchRanges,
+  transferSortEntries,
+  type TransferRange,
+  type TransferSearchOptions,
+  type TransferSortKey,
+} from './transfer-search.js';
 
 export type TransferSide = string;
 export type TransferTrigger =
@@ -67,6 +75,46 @@ export interface TransferCustomButton {
   isDisabled?: (api: WarTransferList) => boolean;
 }
 export type TransferSelection = Record<string, TransferKey[]>;
+export interface TransferViewState {
+  query: string;
+  options: Partial<TransferSearchOptions>;
+  chips: Record<string, unknown[]>;
+  sort?: { field?: string; direction: 'asc' | 'desc' };
+}
+export interface TransferFilterState {
+  version: 1;
+  [side: string]: TransferViewState | 1;
+}
+export interface TransferChip {
+  field: string;
+  label?: string;
+  values: ReadonlyArray<unknown>;
+  multiple?: boolean;
+}
+export interface TransferSortField {
+  field: string;
+  label?: string;
+  type?: 'string' | 'number' | 'date' | 'natural';
+}
+export interface TransferProviderQuery {
+  query: string;
+  chips: Record<string, unknown[]>;
+  sort: TransferViewState['sort'];
+  offset: number;
+  limit: number;
+  signal: AbortSignal;
+}
+export type TransferProvider = (
+  list: string,
+  query: TransferProviderQuery,
+) => Promise<{ items: readonly unknown[]; total?: number }>;
+export interface TransferFilterContext {
+  list: string;
+  normalizedQuery: string;
+  terms: string[];
+  locale: string | undefined;
+  fields: unknown;
+}
 type Buckets = Record<string, TransferKey[]>;
 type Move = TransferDirection | { from: string; to: string };
 
@@ -144,6 +192,58 @@ export class WarTransferList extends WarElement {
     showMoveAll: { type: Boolean, attribute: 'show-move-all' },
     showMoveFiltered: { type: Boolean, attribute: 'show-move-filtered' },
     filterText: { attribute: false },
+    sourceSearch: { attribute: false },
+    targetSearch: { attribute: false },
+    searchOptions: { attribute: false },
+    searchable: { type: Boolean },
+    searchDebounce: { type: Number, attribute: 'search-debounce' },
+    clearOnEscape: { type: Boolean, attribute: 'clear-on-escape' },
+    showCounts: { type: Boolean, attribute: 'show-counts' },
+    countFormat: { attribute: false },
+    sortable: { type: Boolean },
+    sortFields: { attribute: false },
+    sortBy: { attribute: 'sort-by' },
+    sortDirection: { attribute: 'sort-direction' },
+    sortKeys: { attribute: false },
+    sortComparator: { attribute: false },
+    nullsPosition: { attribute: 'nulls-position' },
+    sortLocale: { attribute: 'sort-locale' },
+    sortCollation: { attribute: false },
+    keepSourceOrder: { type: Boolean, attribute: 'keep-source-order' },
+    orderKey: { attribute: false },
+    filterPredicate: { attribute: false },
+    filterPredicateMode: { attribute: 'filter-predicate-mode' },
+    filterChips: { attribute: false },
+    highlightMatches: { type: Boolean, attribute: 'highlight-matches' },
+    highlightClass: { attribute: 'highlight-class' },
+    renderHighlight: { attribute: false },
+    preserveHiddenSelection: {
+      type: Boolean,
+      attribute: 'preserve-hidden-selection',
+    },
+    transferScope: { attribute: 'transfer-scope' },
+    hiddenSelectionNotice: {
+      type: Boolean,
+      attribute: 'hidden-selection-notice',
+    },
+    onTransferIntoFiltered: { attribute: 'on-transfer-into-filtered' },
+    pinnedDuration: { type: Number, attribute: 'pinned-duration' },
+    filterState: { attribute: false },
+    defaultFilterState: { attribute: false },
+    filterMode: { attribute: 'filter-mode' },
+    dataProvider: { attribute: false },
+    pageSize: { type: Number, attribute: 'page-size' },
+    noResultsTemplate: { attribute: false },
+    emptyTemplate: { attribute: false },
+    noResultsActions: { attribute: false },
+    onSearchChange: { attribute: false },
+    onSearchInput: { attribute: false },
+    onSearchClear: { attribute: false },
+    onCountChange: { attribute: false },
+    onSortChange: { attribute: false },
+    onChipFilterChange: { attribute: false },
+    onFilterStateChange: { attribute: false },
+    onTransferFeedback: { attribute: false },
     transferOnDoubleClick: {
       type: Boolean,
       attribute: 'transfer-on-double-click',
@@ -236,6 +336,69 @@ export class WarTransferList extends WarElement {
   declare showMoveAll: boolean;
   declare showMoveFiltered: boolean;
   declare filterText: string | Record<string, string> | undefined;
+  declare sourceSearch: TransferSearchOptions | undefined;
+  declare targetSearch: TransferSearchOptions | undefined;
+  declare searchOptions: TransferSearchOptions | undefined;
+  declare searchable: boolean;
+  declare searchDebounce: number;
+  declare clearOnEscape: boolean;
+  declare showCounts: boolean;
+  declare countFormat:
+    | string
+    | ((counts: Record<string, number | boolean | string>) => string)
+    | undefined;
+  declare sortable: boolean;
+  declare sortFields: readonly TransferSortField[] | undefined;
+  declare sortBy: string | undefined;
+  declare sortDirection: 'asc' | 'desc';
+  declare sortKeys: readonly TransferSortKey[] | undefined;
+  declare sortComparator:
+    ((a: TransferEntry, b: TransferEntry) => number) | undefined;
+  declare nullsPosition: 'first' | 'last';
+  declare sortLocale: string | undefined;
+  declare sortCollation: Intl.CollatorOptions | undefined;
+  declare keepSourceOrder: boolean;
+  declare orderKey: string | ((item: unknown) => unknown) | undefined;
+  declare filterPredicate:
+    | ((item: unknown, query: string, ctx: TransferFilterContext) => boolean)
+    | undefined;
+  declare filterPredicateMode: 'replace' | 'and' | 'or';
+  declare filterChips: readonly TransferChip[] | undefined;
+  declare highlightMatches: boolean;
+  declare highlightClass: string;
+  declare renderHighlight:
+    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | undefined;
+  declare preserveHiddenSelection: boolean | undefined;
+  declare transferScope: 'visibleSelected' | 'allSelected' | undefined;
+  declare hiddenSelectionNotice: boolean | undefined;
+  declare onTransferIntoFiltered: 'hide' | 'pinVisible' | 'clearFilter';
+  declare pinnedDuration: number;
+  declare filterState: TransferFilterState | undefined;
+  declare defaultFilterState: TransferFilterState | undefined;
+  declare filterMode: 'client' | 'server';
+  declare dataProvider: TransferProvider | undefined;
+  declare pageSize: number;
+  declare noResultsTemplate:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  declare emptyTemplate:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  declare noResultsActions: readonly string[] | undefined;
+  declare onSearchChange:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onSearchInput:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onSearchClear:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onCountChange:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onSortChange: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onChipFilterChange:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onFilterStateChange:
+    ((state: TransferFilterState) => void) | undefined;
+  declare onTransferFeedback:
+    ((detail: Record<string, unknown>) => void) | undefined;
   declare transferOnDoubleClick: boolean;
   declare doubleClickScope: 'item' | 'selection';
   declare keyboardShortcuts: boolean;
@@ -344,6 +507,15 @@ export class WarTransferList extends WarElement {
     this.required = false;
     this.loading = false;
     this.transferPending = false;
+    this.searchDebounce = 0;
+    this.sortDirection = 'asc';
+    this.nullsPosition = 'last';
+    this.filterPredicateMode = 'replace';
+    this.highlightClass = 'highlight';
+    this.onTransferIntoFiltered = 'hide';
+    this.pinnedDuration = 0;
+    this.filterMode = 'client';
+    this.pageSize = 50;
   }
 
   // ---- model -------------------------------------------------------------
@@ -445,11 +617,15 @@ export class WarTransferList extends WarElement {
     this.#ensure();
     const buckets = this.#buckets();
     if (side === 'source') {
-      if (this.#shared || this.sourceRetainsItems) return this.#entries;
+      const base =
+        this.filterMode === 'server' && this.#remote.has('source')
+          ? (this.#remote.get('source') ?? [])
+          : this.#entries;
+      if (this.#shared || this.sourceRetainsItems) return base;
       const taken = new Set<unknown>();
       for (const id of this.#ids)
         for (const k of buckets[id] ?? []) taken.add(this.#c(k));
-      return this.#entries.filter((e) => !taken.has(e.canon));
+      return base.filter((e) => !taken.has(e.canon));
     }
     const out: TransferEntry[] = [];
     for (const key of buckets[side] ?? []) {
@@ -472,16 +648,329 @@ export class WarTransferList extends WarElement {
     }
     return out;
   }
+  // ---- view state: search, chips, sort ---------------------------------------
+
+  #view: Record<string, TransferViewState> = {};
+  #raw = new Map<string, string>();
+  #timers = new Map<string, ReturnType<typeof setTimeout>>();
+  #pinned = new Map<string, Set<unknown>>();
+  #lastCounts = new Map<string, string>();
+  #remote = new Map<string, TransferEntry[]>();
+  #remoteTotal = new Map<string, number>();
+  #aborts = new Map<string, AbortController>();
+
+  #viewOf(side: string): TransferViewState {
+    const src = this.filterState ?? undefined;
+    const fromState = src?.[side];
+    const v =
+      (fromState && typeof fromState === 'object' ? fromState : undefined) ??
+      this.#view[side];
+    return {
+      query: v?.query ?? '',
+      options: v?.options ?? {},
+      chips: v?.chips ?? {},
+      sort: v?.sort,
+    };
+  }
   #filterOf(side: string): string {
+    const q = this.#viewOf(side).query;
+    if (q) return q;
     const f = this.filterText;
+    if (this.#viewTouched.has(side)) return q;
     if (typeof f === 'string') return f;
     return f?.[side] ?? (side !== 'source' ? f?.['target'] : undefined) ?? '';
   }
-  #visible(side: string): TransferEntry[] {
-    const q = this.#filterOf(side).trim().toLowerCase();
-    const all = this.#entriesFor(side);
-    return q ? all.filter((e) => e.label.toLowerCase().includes(q)) : all;
+  #viewTouched = new Set<string>();
+  /** The state of every list's search, chips and sort; versioned. */
+  getFilterState(): TransferFilterState {
+    const out: TransferFilterState = { version: 1 };
+    for (const side of ['source', ...this.#ids]) {
+      const v = this.#viewOf(side);
+      out[side] = { ...v, query: this.#filterOf(side) };
+    }
+    return out;
   }
+  /** Replaces the filter state (emits only when the state is controlled). */
+  setFilterState(state: TransferFilterState): void {
+    if (this.filterState === undefined) {
+      for (const side of Object.keys(state)) {
+        const v = state[side];
+        if (v && typeof v === 'object') {
+          this.#view[side] = { ...v };
+          this.#viewTouched.add(side);
+          this.#raw.delete(side);
+        }
+      }
+      this.#afterView();
+    }
+    this.#fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
+  }
+  #setView(side: string, patch: Partial<TransferViewState>): void {
+    const cur = { ...this.#viewOf(side), query: this.#filterOf(side) };
+    const next = { ...cur, ...patch };
+    const state = { ...this.getFilterState(), [side]: next };
+    if (this.filterState === undefined) {
+      this.#view[side] = next;
+      this.#viewTouched.add(side);
+      this.#pinned.delete(side);
+      this.#afterView();
+    }
+    this.#fire('filterstatechange', 'onFilterStateChange', { state }, [state]);
+    this.#queryRemote(side);
+  }
+  #afterView(): void {
+    if (!this.preserveSelectionOnFilter) this.#pruneToVisible();
+    this.requestUpdate();
+  }
+  #searchOpts(side: string): TransferSearchOptions {
+    const own = side === 'source' ? this.sourceSearch : this.targetSearch;
+    return {
+      locale: this.sortLocale,
+      ...this.searchOptions,
+      ...own,
+      ...this.#viewOf(side).options,
+    };
+  }
+  #passes(side: string, e: TransferEntry): boolean {
+    const q = this.#filterOf(side).trim();
+    const opts = this.#searchOpts(side);
+    if (q) {
+      const base = transferMatchEntry(e, q, opts);
+      const pred = this.filterPredicate;
+      if (pred) {
+        const terms = q.split(/\s+/).filter(Boolean);
+        const ok = pred(e.item, q, {
+          list: side,
+          normalizedQuery: q.toLowerCase(),
+          terms,
+          locale: opts.locale,
+          fields: opts.fields ?? ['label'],
+        });
+        const mode = this.filterPredicateMode;
+        if (
+          !(mode === 'replace' ? ok : mode === 'and' ? base && ok : base || ok)
+        )
+          return false;
+      } else if (!base) return false;
+    }
+    for (const [field, values] of Object.entries(this.#viewOf(side).chips)) {
+      if (!values.length) continue;
+      const v = transferPath(e.item, field);
+      if (!values.some((x) => this.#c(x) === this.#c(v))) return false;
+    }
+    return true;
+  }
+  #hasFilter(side: string): boolean {
+    const v = this.#viewOf(side);
+    return (
+      this.#filterOf(side).trim() !== '' ||
+      Object.values(v.chips).some((c) => c.length > 0)
+    );
+  }
+  #sortKeys(side: string): TransferSortKey[] {
+    const v = this.#viewOf(side).sort;
+    const type = (field?: string) =>
+      this.sortFields?.find((f) => f.field === field)?.type;
+    if (v)
+      return [{ field: v.field, direction: v.direction, type: type(v.field) }];
+    if (this.sortKeys?.length) return [...this.sortKeys];
+    if (this.sortBy)
+      return [
+        {
+          field: this.sortBy,
+          direction: this.sortDirection,
+          type: type(this.sortBy),
+        },
+      ];
+    return [];
+  }
+  #visible(side: string): TransferEntry[] {
+    const all = this.#entriesFor(side);
+    const pinned = this.#pinned.get(side);
+    let list =
+      this.filterMode === 'server' || !this.#hasFilter(side)
+        ? all
+        : all.filter((e) => this.#passes(side, e) || pinned?.has(e.canon));
+    const keys = this.#sortKeys(side);
+    if (keys.length || this.sortComparator)
+      list = transferSortEntries(list, keys, {
+        locale: this.sortLocale,
+        collation: this.sortCollation,
+        nullsPosition: this.nullsPosition,
+        comparator: this.sortComparator,
+      });
+    else if (this.keepSourceOrder && side !== 'source') {
+      const pos = (e: TransferEntry): unknown =>
+        typeof this.orderKey === 'function'
+          ? this.orderKey(e.item)
+          : this.orderKey
+            ? transferPath(e.item, this.orderKey)
+            : this.#entries.indexOf(e);
+      list = [...list].sort((a, b) => {
+        const x = pos(a);
+        const y = pos(b);
+        return typeof x === 'number' && typeof y === 'number'
+          ? x - y
+          : String(x).localeCompare(String(y));
+      });
+    }
+    return list;
+  }
+  /** Visible, total and checked counts of one list. */
+  getCounts(side: string): Record<string, number | boolean> {
+    const total =
+      this.filterMode === 'server' && this.#remoteTotal.has(side)
+        ? (this.#remoteTotal.get(side) ?? 0)
+        : this.#entriesFor(side).length;
+    const visible = this.#visible(side).length;
+    const pinned = [...(this.#pinned.get(side) ?? [])].filter(
+      (k) =>
+        !this.#passes(
+          side,
+          this.#byCanon.get(k) ?? ({ label: '', item: k } as TransferEntry),
+        ),
+    ).length;
+    return {
+      visible,
+      total,
+      selected: (this.#sel()[side] ?? []).length,
+      pinned,
+      filtered: this.#hasFilter(side),
+    };
+  }
+  #countText(side: string): string {
+    const c = this.getCounts(side);
+    const f = this.countFormat;
+    if (typeof f === 'function') return f(c);
+    const template = f ?? (c['filtered'] ? '{visible} / {total}' : '{total}');
+    return transferFormat(this.messages?.['countTemplate'] ?? template, {
+      visible: c['visible'] as number,
+      total: c['total'] as number,
+      selected: c['selected'] as number,
+    });
+  }
+  /** Ranges of a row's label that match its list's query. */
+  getMatchRanges(item: unknown, side = 'source'): TransferRange[] {
+    this.#ensure();
+    const e = this.#entries.find((x) => x.item === item);
+    return e
+      ? transferMatchRanges(
+          e.label,
+          this.#filterOf(side),
+          this.#searchOpts(side),
+        )
+      : [];
+  }
+  /** Re-runs the filters of one list or of all lists. */
+  refilter(side?: string): void {
+    void side;
+    this.requestUpdate();
+  }
+  #applyQuery(side: string, text: string): void {
+    this.#timers.delete(side);
+    this.#setView(side, { query: text });
+    this.#fire('searchchange', 'onSearchChange', { list: side, query: text });
+  }
+  #input(side: string, text: string): void {
+    this.#raw.set(side, text);
+    this.#fire('searchinput', 'onSearchInput', { list: side, query: text });
+    const wait = this.#searchOpts(side).debounce ?? this.searchDebounce;
+    const old = this.#timers.get(side);
+    if (old) clearTimeout(old);
+    if (wait > 0)
+      this.#timers.set(
+        side,
+        setTimeout(() => this.#applyQuery(side, text), wait),
+      );
+    else this.#applyQuery(side, text);
+    this.requestUpdate();
+  }
+  /** Applies a pending debounced query now. */
+  flushSearch(side = 'source'): void {
+    const timer = this.#timers.get(side);
+    if (!timer) return;
+    clearTimeout(timer);
+    this.#applyQuery(side, this.#raw.get(side) ?? '');
+  }
+  /** Empties the search of one list, or of all of them. */
+  clearSearch(side?: string): void {
+    for (const id of side ? [side] : ['source', ...this.#ids]) {
+      const timer = this.#timers.get(id);
+      if (timer) clearTimeout(timer);
+      this.#raw.set(id, '');
+      this.#applyQuery(id, '');
+      this.#fire('searchclear', 'onSearchClear', { list: id });
+    }
+    void this.updateComplete.then(() => {
+      if (side)
+        this.renderRoot
+          .querySelector<HTMLElement>(`[data-side="${side}"] .search-input`)
+          ?.focus();
+    });
+  }
+  /** Sorts one list. */
+  setSort(
+    side: string,
+    field: string | undefined,
+    direction: 'asc' | 'desc' = 'asc',
+  ): void {
+    this.#setView(side, {
+      sort: field === undefined ? undefined : { field, direction },
+    });
+    this.#fire('sortchange', 'onSortChange', { list: side, field, direction });
+  }
+  /** Sets the chosen values of one chip field. */
+  setChipFilter(side: string, field: string, values: readonly unknown[]): void {
+    const chips = { ...this.#viewOf(side).chips, [field]: [...values] };
+    this.#setView(side, { chips });
+    this.#fire('chipfilterchange', 'onChipFilterChange', {
+      list: side,
+      field,
+      values: [...values],
+    });
+  }
+  #resetAll(side: string): void {
+    this.clearSearch(side);
+    this.#setView(side, { chips: {}, sort: undefined });
+  }
+  #queryRemote(side: string): void {
+    if (this.filterMode !== 'server' || !this.dataProvider) return;
+    this.#aborts.get(side)?.abort();
+    const ctl = new AbortController();
+    this.#aborts.set(side, ctl);
+    const v = this.#viewOf(side);
+    void this.dataProvider(side, {
+      query: this.#filterOf(side),
+      chips: v.chips,
+      sort: v.sort,
+      offset: 0,
+      limit: this.pageSize,
+      signal: ctl.signal,
+    }).then(
+      (r) => {
+        if (ctl.signal.aborted || this.#aborts.get(side) !== ctl) return;
+        const known = transferNormalize(r.items, this.#normalizeOptions());
+        const fresh = known.entries.map((e) => this.#byCanon.get(e.canon) ?? e);
+        for (const e of fresh)
+          if (!this.#byCanon.has(e.canon)) this.#byCanon.set(e.canon, e);
+        this.#remote.set(side, fresh);
+        this.#remoteTotal.set(side, r.total ?? fresh.length);
+        this.requestUpdate();
+      },
+      () => undefined,
+    );
+  }
+  #normalizeOptions() {
+    return {
+      fieldNames: this.fieldNames,
+      getItemKey: this.getItemKey,
+      getItemLabel: this.getItemLabel,
+      isItemDisabled: this.isItemDisabled,
+      isItemLocked: this.isItemLocked,
+      keyEquality: this.keyEquality,
+    };
+  }
+
   #selectable(e: TransferEntry): boolean {
     return (
       !e.disabled && !this.disabled && (!e.locked || this.lockedSelectable)
@@ -870,6 +1359,31 @@ export class WarTransferList extends WarElement {
         (this.#sel()[from] ?? []).filter((k) => !moving.has(this.#c(k))),
         'transfer',
       );
+    if (to !== 'source' && this.#hasFilter(to)) {
+      const hiddenIds = keys.filter((k) => {
+        const e = this.#byCanon.get(this.#c(k));
+        return e ? !this.#passes(to, e) : false;
+      });
+      const mode = this.onTransferIntoFiltered;
+      if (hiddenIds.length && mode === 'pinVisible') {
+        const pin = this.#pinned.get(to) ?? new Set<unknown>();
+        for (const k of hiddenIds) pin.add(this.#c(k));
+        this.#pinned.set(to, pin);
+        if (this.pinnedDuration > 0)
+          setTimeout(() => {
+            for (const k of hiddenIds) pin.delete(this.#c(k));
+            this.requestUpdate();
+          }, this.pinnedDuration);
+      } else if (hiddenIds.length && mode === 'clearFilter') {
+        this.clearSearch(to);
+        this.#setView(to, { chips: {} });
+      }
+      this.#fire('transferfeedback', 'onTransferFeedback', {
+        movedIds: keys,
+        hiddenIds,
+        list: to,
+      });
+    }
     this.#live = this.#t('moved', {
       count: keys.length,
       title: this.#titleOf(to),
@@ -986,9 +1500,51 @@ export class WarTransferList extends WarElement {
       this.#checkMissing();
     if (changed.has('items') || changed.has('isItemDisabled'))
       this.#pruneSelection();
-    if (changed.has('filterText') && !this.preserveSelectionOnFilter)
+    if (
+      changed.has('preserveHiddenSelection') &&
+      this.preserveHiddenSelection !== undefined
+    )
+      this.preserveSelectionOnFilter = this.preserveHiddenSelection;
+    if (changed.has('transferScope') && this.transferScope)
+      this.moveHiddenSelected = this.transferScope === 'allSelected';
+    if (
+      changed.has('hiddenSelectionNotice') &&
+      this.hiddenSelectionNotice !== undefined
+    )
+      this.showHiddenSelectionHint = this.hiddenSelectionNotice;
+    if (changed.has('filterText')) {
+      this.#viewTouched.clear();
+      this.#raw.clear();
+      this.#view = {};
+    }
+    if (
+      changed.has('defaultFilterState') &&
+      this.defaultFilterState &&
+      !this.#filterInited
+    ) {
+      this.#filterInited = true;
+      for (const side of Object.keys(this.defaultFilterState)) {
+        const v = this.defaultFilterState[side];
+        if (v && typeof v === 'object') {
+          this.#view[side] = { ...v };
+          this.#viewTouched.add(side);
+        }
+      }
+    }
+    if (changed.has('filterState')) this.#raw.clear();
+    if (
+      (changed.has('filterText') || changed.has('filterState')) &&
+      !this.preserveSelectionOnFilter
+    )
       this.#pruneToVisible();
+    if (
+      this.filterMode === 'server' &&
+      this.dataProvider &&
+      (changed.has('dataProvider') || changed.has('filterMode'))
+    )
+      for (const side of ['source', ...this.#ids]) this.#queryRemote(side);
   }
+  #filterInited = false;
   #checkMissing(): void {
     if (this.loading) return;
     const missing: TransferKey[] = [];
@@ -1037,6 +1593,14 @@ export class WarTransferList extends WarElement {
 
   override updated(): void {
     this.#syncForm();
+    for (const side of ['source', ...this.#ids]) {
+      const c = this.getCounts(side);
+      const sig = JSON.stringify(c);
+      const last = this.#lastCounts.get(side);
+      this.#lastCounts.set(side, sig);
+      if (last !== undefined && last !== sig)
+        this.#fire('countchange', 'onCountChange', { list: side, ...c });
+    }
     const pf = this.#pendingFocus;
     if (pf) {
       this.#pendingFocus = undefined;
@@ -1337,7 +1901,7 @@ export class WarTransferList extends WarElement {
           : nothing
       }
       <span class="label" part="label"
-        ><span class="text">${e.label}</span
+        ><span class="text">${this.#renderLabel(side, e)}</span
         >${e.description ? html`<span class="description"> ${e.description}</span>` : nothing}</span
       >
       ${
@@ -1365,6 +1929,177 @@ export class WarTransferList extends WarElement {
           : nothing
       }
     </li>`;
+  }
+
+  #renderLabel(side: string, e: TransferEntry): TemplateResult | string {
+    const q = this.#filterOf(side).trim();
+    if (!this.highlightMatches || !q) return e.label;
+    const ranges = transferMatchRanges(e.label, q, this.#searchOpts(side));
+    if (!ranges.length) return e.label;
+    if (this.renderHighlight) return this.renderHighlight(e.label, ranges);
+    const parts: Array<TemplateResult | string> = [];
+    let at = 0;
+    for (const [s, en] of ranges) {
+      parts.push(e.label.slice(at, s));
+      parts.push(
+        html`<mark class=${this.highlightClass}>${e.label.slice(s, en)}</mark>`,
+      );
+      at = en;
+    }
+    parts.push(e.label.slice(at));
+    return html`${parts}`;
+  }
+  #searchEnabled(side: string): boolean {
+    const own = side === 'source' ? this.sourceSearch : this.targetSearch;
+    return own?.enabled ?? this.searchOptions?.enabled ?? this.searchable;
+  }
+  #renderToolbar(side: string): TemplateResult | typeof nothing {
+    const opts = this.#searchOpts(side);
+    const raw = this.#raw.get(side) ?? this.#filterOf(side);
+    const title = this.#titleOf(side);
+    const search = this.#searchEnabled(side)
+      ? html`<div class="search" part="search">
+          <input
+            class="search-input"
+            type="search"
+            part="search-input"
+            .value=${raw}
+            placeholder=${opts.placeholder ?? this.#t('search')}
+            aria-label=${this.#t('searchIn', { title })}
+            @input=${(ev: Event) => this.#input(side, (ev.target as HTMLInputElement).value)}
+            @keydown=${(ev: KeyboardEvent) => {
+              if (ev.key === 'Escape' && this.clearOnEscape && raw) {
+                ev.stopPropagation();
+                this.clearSearch(side);
+              } else if (ev.key === 'Enter') this.flushSearch(side);
+            }}
+          />
+          ${
+            opts.clearable && raw
+              ? html`<button
+                  class="clear"
+                  part="clear"
+                  type="button"
+                  aria-label=${this.#t('clearSearch')}
+                  @click=${() => this.clearSearch(side)}
+                >
+                  ×
+                </button>`
+              : nothing
+          }
+        </div>`
+      : nothing;
+    const chips = (this.filterChips ?? []).map((chip) => {
+      const chosen = this.#viewOf(side).chips[chip.field] ?? [];
+      return html`<div
+        class="chips"
+        part="chips"
+        role="group"
+        aria-label=${chip.label ?? chip.field}
+      >
+        ${chip.values.map((raw) => {
+          const o =
+            raw !== null && typeof raw === 'object' && 'value' in raw
+              ? (raw as { value: unknown; label?: string })
+              : { value: raw, label: undefined };
+          const on = chosen.some((x) => this.#c(x) === this.#c(o.value));
+          return html`<button
+            class="chip"
+            part="chip"
+            type="button"
+            data-field=${chip.field}
+            aria-pressed=${on ? 'true' : 'false'}
+            @click=${() => {
+              const next = on
+                ? chosen.filter((x) => this.#c(x) !== this.#c(o.value))
+                : chip.multiple === false
+                  ? [o.value]
+                  : [...chosen, o.value];
+              this.setChipFilter(side, chip.field, next);
+            }}
+          >
+            ${o.label ?? String(o.value)}
+          </button>`;
+        })}
+      </div>`;
+    });
+    const sortView = this.#viewOf(side).sort;
+    const sort =
+      this.sortable && this.sortFields?.length
+        ? html`<div class="sort" part="sort">
+            <select
+              class="sort-field"
+              aria-label=${this.#t('sortBy')}
+              @change=${(ev: Event) => {
+                const field = (ev.target as HTMLSelectElement).value;
+                this.setSort(
+                  side,
+                  field || undefined,
+                  sortView?.direction ?? 'asc',
+                );
+              }}
+            >
+              <option value="" ?selected=${!sortView}>
+                ${this.#t('unsorted')}
+              </option>
+              ${this.sortFields.map(
+                (f) =>
+                  html`<option
+                    value=${f.field}
+                    ?selected=${sortView?.field === f.field}
+                  >
+                    ${f.label ?? f.field}
+                  </option>`,
+              )}
+            </select>
+            <button
+              class="sort-dir"
+              type="button"
+              aria-label=${this.#t('sortDirection')}
+              ?disabled=${!sortView}
+              @click=${() => sortView && this.setSort(side, sortView.field, sortView.direction === 'asc' ? 'desc' : 'asc')}
+            >
+              ${sortView?.direction === 'desc' ? '↓' : '↑'}
+            </button>
+          </div>`
+        : nothing;
+    return search === nothing && !chips.length && sort === nothing
+      ? nothing
+      : html`<div class="toolbar">${search}${chips}${sort}</div>`;
+  }
+  #renderEmpty(side: string, total: number): TemplateResult {
+    const ctx = { list: side, total };
+    if (total === 0)
+      return html`<div class="empty" part="empty">
+        ${this.emptyTemplate ? this.emptyTemplate(ctx) : this.#t('empty')}
+      </div>`;
+    const actions = this.noResultsActions ?? [];
+    return html`<div class="empty no-results" part="no-results" role="status">
+      ${this.noResultsTemplate ? this.noResultsTemplate(ctx) : this.#t('noResults')}
+      ${actions.map(
+        (a) =>
+          html`<button
+            class="recover"
+            type="button"
+            data-action=${a}
+            @click=${() => {
+              if (a === 'clearSearch') this.clearSearch(side);
+              else if (a === 'removeLastChip') this.#removeLastChip(side);
+              else this.#resetAll(side);
+            }}
+          >
+            ${this.#t(a)}
+          </button>`,
+      )}
+    </div>`;
+  }
+  #removeLastChip(side: string): void {
+    const chips = this.#viewOf(side).chips;
+    const field = Object.keys(chips)
+      .filter((f) => (chips[f]?.length ?? 0) > 0)
+      .at(-1);
+    if (field)
+      this.setChipFilter(side, field, (chips[field] ?? []).slice(0, -1));
   }
 
   #renderPane(side: string): TemplateResult {
@@ -1429,6 +2164,7 @@ export class WarTransferList extends WarElement {
             : nothing
         }
         <span class="title" id=${`${idx}-title`}>${title}</span>
+        ${this.showCounts ? html`<span class="counts" part="counts">${this.#countText(side)}</span>` : nothing}
         ${
           this.showSelectionCount
             ? html`<span class="count" part="count"
@@ -1444,6 +2180,7 @@ export class WarTransferList extends WarElement {
             : nothing
         }
       </div>
+      ${this.#renderToolbar(side)}
       ${
         this.showHiddenSelectionHint && hidden > 0
           ? html`<div class="hint" part="hint" role="status">
@@ -1451,7 +2188,7 @@ export class WarTransferList extends WarElement {
               <button
                 type="button"
                 class="show-hidden"
-                @click=${() => (this.filterText = undefined)}
+                @click=${() => this.#resetAll(side)}
               >
                 ${this.#t('showHidden')}
               </button>
@@ -1471,7 +2208,7 @@ export class WarTransferList extends WarElement {
           (e, i) => this.#renderItem(side, e, i),
         )}
       </ul>
-      ${list.length === 0 ? html`<div class="empty" part="empty">${this.#t('empty')}</div>` : nothing}
+      ${list.length === 0 ? this.#renderEmpty(side, all.length) : nothing}
       ${bucketButtons}
     </section>`;
   }

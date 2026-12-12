@@ -52,6 +52,52 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? ShowMoveAll { get; set; }
     [Parameter] public bool? ShowMoveFiltered { get; set; }
     [Parameter] public JsonElement? FilterText { get; set; }
+    [Parameter] public JsonElement? SourceSearch { get; set; }
+    [Parameter] public JsonElement? TargetSearch { get; set; }
+    [Parameter] public JsonElement? SearchOptions { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public double? SearchDebounce { get; set; }
+    [Parameter] public bool? ClearOnEscape { get; set; }
+    [Parameter] public bool? ShowCounts { get; set; }
+    [Parameter] public JsonElement? CountFormat { get; set; }
+    [Parameter] public bool? Sortable { get; set; }
+    [Parameter] public JsonElement? SortFields { get; set; }
+    [Parameter] public string? SortBy { get; set; }
+    [Parameter] public string? SortDirection { get; set; }
+    [Parameter] public JsonElement? SortKeys { get; set; }
+    [Parameter] public JsonElement? SortComparator { get; set; }
+    [Parameter] public string? NullsPosition { get; set; }
+    [Parameter] public string? SortLocale { get; set; }
+    [Parameter] public JsonElement? SortCollation { get; set; }
+    [Parameter] public bool? KeepSourceOrder { get; set; }
+    [Parameter] public JsonElement? OrderKey { get; set; }
+    [Parameter] public JsonElement? FilterPredicate { get; set; }
+    [Parameter] public string? FilterPredicateMode { get; set; }
+    [Parameter] public JsonElement? FilterChips { get; set; }
+    [Parameter] public bool? HighlightMatches { get; set; }
+    [Parameter] public string? HighlightClass { get; set; }
+    [Parameter] public JsonElement? RenderHighlight { get; set; }
+    [Parameter] public JsonElement? PreserveHiddenSelection { get; set; }
+    [Parameter] public string? TransferScope { get; set; }
+    [Parameter] public JsonElement? HiddenSelectionNotice { get; set; }
+    [Parameter] public string? OnTransferIntoFiltered { get; set; }
+    [Parameter] public double? PinnedDuration { get; set; }
+    [Parameter] public JsonElement? FilterState { get; set; }
+    [Parameter] public JsonElement? DefaultFilterState { get; set; }
+    [Parameter] public string? FilterMode { get; set; }
+    [Parameter] public JsonElement? DataProvider { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public JsonElement? NoResultsTemplate { get; set; }
+    [Parameter] public JsonElement? EmptyTemplate { get; set; }
+    [Parameter] public JsonElement? NoResultsActions { get; set; }
+    [Parameter] public JsonElement? OnSearchChange { get; set; }
+    [Parameter] public JsonElement? OnSearchInput { get; set; }
+    [Parameter] public JsonElement? OnSearchClear { get; set; }
+    [Parameter] public JsonElement? OnCountChange { get; set; }
+    [Parameter] public JsonElement? OnSortChange { get; set; }
+    [Parameter] public JsonElement? OnChipFilterChange { get; set; }
+    [Parameter] public JsonElement? OnFilterStateChange { get; set; }
+    [Parameter] public JsonElement? OnTransferFeedback { get; set; }
     [Parameter] public bool? TransferOnDoubleClick { get; set; }
     [Parameter] public string? DoubleClickScope { get; set; }
     [Parameter] public bool? KeyboardShortcuts { get; set; }
@@ -128,6 +174,24 @@ public partial class WarTransferList : IAsyncDisposable
         ["clear-selection-after-move"] = ClearSelectionAfterMove,
         ["show-move-all"] = ShowMoveAll,
         ["show-move-filtered"] = ShowMoveFiltered,
+        ["searchable"] = Searchable,
+        ["search-debounce"] = SearchDebounce,
+        ["clear-on-escape"] = ClearOnEscape,
+        ["show-counts"] = ShowCounts,
+        ["sortable"] = Sortable,
+        ["sort-by"] = SortBy,
+        ["sort-direction"] = SortDirection,
+        ["nulls-position"] = NullsPosition,
+        ["sort-locale"] = SortLocale,
+        ["keep-source-order"] = KeepSourceOrder,
+        ["filter-predicate-mode"] = FilterPredicateMode,
+        ["highlight-matches"] = HighlightMatches,
+        ["highlight-class"] = HighlightClass,
+        ["transfer-scope"] = TransferScope,
+        ["on-transfer-into-filtered"] = OnTransferIntoFiltered,
+        ["pinned-duration"] = PinnedDuration,
+        ["filter-mode"] = FilterMode,
+        ["page-size"] = PageSize,
         ["transfer-on-double-click"] = TransferOnDoubleClick,
         ["double-click-scope"] = DoubleClickScope,
         ["keyboard-shortcuts"] = KeyboardShortcuts,
@@ -205,6 +269,52 @@ public partial class WarTransferList : IAsyncDisposable
             ["showMoveAll"] = ShowMoveAll,
             ["showMoveFiltered"] = ShowMoveFiltered,
             ["filterText"] = FilterText,
+            ["sourceSearch"] = SourceSearch,
+            ["targetSearch"] = TargetSearch,
+            ["searchOptions"] = SearchOptions,
+            ["searchable"] = Searchable,
+            ["searchDebounce"] = SearchDebounce,
+            ["clearOnEscape"] = ClearOnEscape,
+            ["showCounts"] = ShowCounts,
+            ["countFormat"] = CountFormat,
+            ["sortable"] = Sortable,
+            ["sortFields"] = SortFields,
+            ["sortBy"] = SortBy,
+            ["sortDirection"] = SortDirection,
+            ["sortKeys"] = SortKeys,
+            ["sortComparator"] = SortComparator,
+            ["nullsPosition"] = NullsPosition,
+            ["sortLocale"] = SortLocale,
+            ["sortCollation"] = SortCollation,
+            ["keepSourceOrder"] = KeepSourceOrder,
+            ["orderKey"] = OrderKey,
+            ["filterPredicate"] = FilterPredicate,
+            ["filterPredicateMode"] = FilterPredicateMode,
+            ["filterChips"] = FilterChips,
+            ["highlightMatches"] = HighlightMatches,
+            ["highlightClass"] = HighlightClass,
+            ["renderHighlight"] = RenderHighlight,
+            ["preserveHiddenSelection"] = PreserveHiddenSelection,
+            ["transferScope"] = TransferScope,
+            ["hiddenSelectionNotice"] = HiddenSelectionNotice,
+            ["onTransferIntoFiltered"] = OnTransferIntoFiltered,
+            ["pinnedDuration"] = PinnedDuration,
+            ["filterState"] = FilterState,
+            ["defaultFilterState"] = DefaultFilterState,
+            ["filterMode"] = FilterMode,
+            ["dataProvider"] = DataProvider,
+            ["pageSize"] = PageSize,
+            ["noResultsTemplate"] = NoResultsTemplate,
+            ["emptyTemplate"] = EmptyTemplate,
+            ["noResultsActions"] = NoResultsActions,
+            ["onSearchChange"] = OnSearchChange,
+            ["onSearchInput"] = OnSearchInput,
+            ["onSearchClear"] = OnSearchClear,
+            ["onCountChange"] = OnCountChange,
+            ["onSortChange"] = OnSortChange,
+            ["onChipFilterChange"] = OnChipFilterChange,
+            ["onFilterStateChange"] = OnFilterStateChange,
+            ["onTransferFeedback"] = OnTransferFeedback,
             ["transferOnDoubleClick"] = TransferOnDoubleClick,
             ["doubleClickScope"] = DoubleClickScope,
             ["keyboardShortcuts"] = KeyboardShortcuts,

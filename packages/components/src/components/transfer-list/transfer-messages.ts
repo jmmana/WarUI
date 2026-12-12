@@ -20,6 +20,15 @@ export const transferListMessages: TransferMessages = {
   moved: 'Moved {count} to {title}',
   limit: 'Limit reached: {limit}',
   pending: 'Moving items',
+  search: 'Search',
+  searchIn: 'Search in {title}',
+  clearSearch: 'Clear search',
+  sortBy: 'Sort by',
+  sortDirection: 'Toggle sort direction',
+  unsorted: 'Unsorted',
+  noResults: 'No results',
+  resetAll: 'Reset filters',
+  removeLastChip: 'Remove last filter',
   capacity: '{count} / {max}',
 };
 

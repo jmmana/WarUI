@@ -48,6 +48,61 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  sourceSearch?: TransferSearchOptions | undefined;
+  targetSearch?: TransferSearchOptions | undefined;
+  searchOptions?: TransferSearchOptions | undefined;
+  searchable?: boolean;
+  searchDebounce?: number;
+  clearOnEscape?: boolean;
+  showCounts?: boolean;
+  countFormat?:
+    | string
+    | ((counts: Record<string, number | boolean | string>) => string)
+    | undefined;
+  sortable?: boolean;
+  sortFields?: readonly TransferSortField[] | undefined;
+  sortBy?: string | undefined;
+  sortDirection?: 'asc' | 'desc';
+  sortKeys?: readonly TransferSortKey[] | undefined;
+  sortComparator?: ((a: TransferEntry, b: TransferEntry) => number) | undefined;
+  nullsPosition?: 'first' | 'last';
+  sortLocale?: string | undefined;
+  sortCollation?: Intl.CollatorOptions | undefined;
+  keepSourceOrder?: boolean;
+  orderKey?: string | ((item: unknown) => unknown) | undefined;
+  filterPredicate?:
+    | ((item: unknown, query: string, ctx: TransferFilterContext) => boolean)
+    | undefined;
+  filterPredicateMode?: 'replace' | 'and' | 'or';
+  filterChips?: readonly TransferChip[] | undefined;
+  highlightMatches?: boolean;
+  highlightClass?: string;
+  renderHighlight?:
+    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | undefined;
+  preserveHiddenSelection?: boolean | undefined;
+  transferScope?: 'visibleSelected' | 'allSelected' | undefined;
+  hiddenSelectionNotice?: boolean | undefined;
+  onTransferIntoFiltered?: 'hide' | 'pinVisible' | 'clearFilter';
+  pinnedDuration?: number;
+  filterState?: TransferFilterState | undefined;
+  defaultFilterState?: TransferFilterState | undefined;
+  filterMode?: 'client' | 'server';
+  dataProvider?: TransferProvider | undefined;
+  pageSize?: number;
+  noResultsTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  emptyTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  noResultsActions?: readonly string[] | undefined;
+  onSearchChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchInput?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchClear?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCountChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSortChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onChipFilterChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onFilterStateChange?: ((state: TransferFilterState) => void) | undefined;
+  onTransferFeedback?: ((detail: Record<string, unknown>) => void) | undefined;
   transferOnDoubleClick?: boolean;
   doubleClickScope?: 'item' | 'selection';
   keyboardShortcuts?: boolean;
@@ -159,6 +214,90 @@ export class WarTransferList implements ControlValueAccessor {
   readonly showMoveAll = input<boolean>();
   readonly showMoveFiltered = input<boolean>();
   readonly filterText = input<string | Record<string, string> | undefined>();
+  readonly sourceSearch = input<TransferSearchOptions | undefined>();
+  readonly targetSearch = input<TransferSearchOptions | undefined>();
+  readonly searchOptions = input<TransferSearchOptions | undefined>();
+  readonly searchable = input<boolean>();
+  readonly searchDebounce = input<number>();
+  readonly clearOnEscape = input<boolean>();
+  readonly showCounts = input<boolean>();
+  readonly countFormat = input<
+    | string
+    | ((counts: Record<string, number | boolean | string>) => string)
+    | undefined
+  >();
+  readonly sortable = input<boolean>();
+  readonly sortFields = input<readonly TransferSortField[] | undefined>();
+  readonly sortBy = input<string | undefined>();
+  readonly sortDirection = input<'asc' | 'desc'>();
+  readonly sortKeys = input<readonly TransferSortKey[] | undefined>();
+  readonly sortComparator = input<
+    ((a: TransferEntry, b: TransferEntry) => number) | undefined
+  >();
+  readonly nullsPosition = input<'first' | 'last'>();
+  readonly sortLocale = input<string | undefined>();
+  readonly sortCollation = input<Intl.CollatorOptions | undefined>();
+  readonly keepSourceOrder = input<boolean>();
+  readonly orderKey = input<
+    string | ((item: unknown) => unknown) | undefined
+  >();
+  readonly filterPredicate = input<
+    | ((item: unknown, query: string, ctx: TransferFilterContext) => boolean)
+    | undefined
+  >();
+  readonly filterPredicateMode = input<'replace' | 'and' | 'or'>();
+  readonly filterChips = input<readonly TransferChip[] | undefined>();
+  readonly highlightMatches = input<boolean>();
+  readonly highlightClass = input<string>();
+  readonly renderHighlight = input<
+    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | undefined
+  >();
+  readonly preserveHiddenSelection = input<boolean | undefined>();
+  readonly transferScope = input<
+    'visibleSelected' | 'allSelected' | undefined
+  >();
+  readonly hiddenSelectionNotice = input<boolean | undefined>();
+  readonly onTransferIntoFiltered = input<
+    'hide' | 'pinVisible' | 'clearFilter'
+  >();
+  readonly pinnedDuration = input<number>();
+  readonly filterState = input<TransferFilterState | undefined>();
+  readonly defaultFilterState = input<TransferFilterState | undefined>();
+  readonly filterMode = input<'client' | 'server'>();
+  readonly dataProvider = input<TransferProvider | undefined>();
+  readonly pageSize = input<number>();
+  readonly noResultsTemplate = input<
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+  >();
+  readonly emptyTemplate = input<
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+  >();
+  readonly noResultsActions = input<readonly string[] | undefined>();
+  readonly onSearchChange = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onSearchInput = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onSearchClear = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onCountChange = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onSortChange = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onChipFilterChange = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onFilterStateChange = input<
+    ((state: TransferFilterState) => void) | undefined
+  >();
+  readonly onTransferFeedback = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
   readonly transferOnDoubleClick = input<boolean>();
   readonly doubleClickScope = input<'item' | 'selection'>();
   readonly keyboardShortcuts = input<boolean>();
@@ -314,6 +453,112 @@ export class WarTransferList implements ControlValueAccessor {
         control.showMoveFiltered = showMoveFiltered;
       const filterText = this.filterText();
       if (filterText !== undefined) control.filterText = filterText;
+      const sourceSearch = this.sourceSearch();
+      if (sourceSearch !== undefined) control.sourceSearch = sourceSearch;
+      const targetSearch = this.targetSearch();
+      if (targetSearch !== undefined) control.targetSearch = targetSearch;
+      const searchOptions = this.searchOptions();
+      if (searchOptions !== undefined) control.searchOptions = searchOptions;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const searchDebounce = this.searchDebounce();
+      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
+      const clearOnEscape = this.clearOnEscape();
+      if (clearOnEscape !== undefined) control.clearOnEscape = clearOnEscape;
+      const showCounts = this.showCounts();
+      if (showCounts !== undefined) control.showCounts = showCounts;
+      const countFormat = this.countFormat();
+      if (countFormat !== undefined) control.countFormat = countFormat;
+      const sortable = this.sortable();
+      if (sortable !== undefined) control.sortable = sortable;
+      const sortFields = this.sortFields();
+      if (sortFields !== undefined) control.sortFields = sortFields;
+      const sortBy = this.sortBy();
+      if (sortBy !== undefined) control.sortBy = sortBy;
+      const sortDirection = this.sortDirection();
+      if (sortDirection !== undefined) control.sortDirection = sortDirection;
+      const sortKeys = this.sortKeys();
+      if (sortKeys !== undefined) control.sortKeys = sortKeys;
+      const sortComparator = this.sortComparator();
+      if (sortComparator !== undefined) control.sortComparator = sortComparator;
+      const nullsPosition = this.nullsPosition();
+      if (nullsPosition !== undefined) control.nullsPosition = nullsPosition;
+      const sortLocale = this.sortLocale();
+      if (sortLocale !== undefined) control.sortLocale = sortLocale;
+      const sortCollation = this.sortCollation();
+      if (sortCollation !== undefined) control.sortCollation = sortCollation;
+      const keepSourceOrder = this.keepSourceOrder();
+      if (keepSourceOrder !== undefined)
+        control.keepSourceOrder = keepSourceOrder;
+      const orderKey = this.orderKey();
+      if (orderKey !== undefined) control.orderKey = orderKey;
+      const filterPredicate = this.filterPredicate();
+      if (filterPredicate !== undefined)
+        control.filterPredicate = filterPredicate;
+      const filterPredicateMode = this.filterPredicateMode();
+      if (filterPredicateMode !== undefined)
+        control.filterPredicateMode = filterPredicateMode;
+      const filterChips = this.filterChips();
+      if (filterChips !== undefined) control.filterChips = filterChips;
+      const highlightMatches = this.highlightMatches();
+      if (highlightMatches !== undefined)
+        control.highlightMatches = highlightMatches;
+      const highlightClass = this.highlightClass();
+      if (highlightClass !== undefined) control.highlightClass = highlightClass;
+      const renderHighlight = this.renderHighlight();
+      if (renderHighlight !== undefined)
+        control.renderHighlight = renderHighlight;
+      const preserveHiddenSelection = this.preserveHiddenSelection();
+      if (preserveHiddenSelection !== undefined)
+        control.preserveHiddenSelection = preserveHiddenSelection;
+      const transferScope = this.transferScope();
+      if (transferScope !== undefined) control.transferScope = transferScope;
+      const hiddenSelectionNotice = this.hiddenSelectionNotice();
+      if (hiddenSelectionNotice !== undefined)
+        control.hiddenSelectionNotice = hiddenSelectionNotice;
+      const onTransferIntoFiltered = this.onTransferIntoFiltered();
+      if (onTransferIntoFiltered !== undefined)
+        control.onTransferIntoFiltered = onTransferIntoFiltered;
+      const pinnedDuration = this.pinnedDuration();
+      if (pinnedDuration !== undefined) control.pinnedDuration = pinnedDuration;
+      const filterState = this.filterState();
+      if (filterState !== undefined) control.filterState = filterState;
+      const defaultFilterState = this.defaultFilterState();
+      if (defaultFilterState !== undefined)
+        control.defaultFilterState = defaultFilterState;
+      const filterMode = this.filterMode();
+      if (filterMode !== undefined) control.filterMode = filterMode;
+      const dataProvider = this.dataProvider();
+      if (dataProvider !== undefined) control.dataProvider = dataProvider;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const noResultsTemplate = this.noResultsTemplate();
+      if (noResultsTemplate !== undefined)
+        control.noResultsTemplate = noResultsTemplate;
+      const emptyTemplate = this.emptyTemplate();
+      if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
+      const noResultsActions = this.noResultsActions();
+      if (noResultsActions !== undefined)
+        control.noResultsActions = noResultsActions;
+      const onSearchChange = this.onSearchChange();
+      if (onSearchChange !== undefined) control.onSearchChange = onSearchChange;
+      const onSearchInput = this.onSearchInput();
+      if (onSearchInput !== undefined) control.onSearchInput = onSearchInput;
+      const onSearchClear = this.onSearchClear();
+      if (onSearchClear !== undefined) control.onSearchClear = onSearchClear;
+      const onCountChange = this.onCountChange();
+      if (onCountChange !== undefined) control.onCountChange = onCountChange;
+      const onSortChange = this.onSortChange();
+      if (onSortChange !== undefined) control.onSortChange = onSortChange;
+      const onChipFilterChange = this.onChipFilterChange();
+      if (onChipFilterChange !== undefined)
+        control.onChipFilterChange = onChipFilterChange;
+      const onFilterStateChange = this.onFilterStateChange();
+      if (onFilterStateChange !== undefined)
+        control.onFilterStateChange = onFilterStateChange;
+      const onTransferFeedback = this.onTransferFeedback();
+      if (onTransferFeedback !== undefined)
+        control.onTransferFeedback = onTransferFeedback;
       const transferOnDoubleClick = this.transferOnDoubleClick();
       if (transferOnDoubleClick !== undefined)
         control.transferOnDoubleClick = transferOnDoubleClick;

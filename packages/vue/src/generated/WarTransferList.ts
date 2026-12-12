@@ -43,6 +43,61 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  sourceSearch?: TransferSearchOptions | undefined;
+  targetSearch?: TransferSearchOptions | undefined;
+  searchOptions?: TransferSearchOptions | undefined;
+  searchable?: boolean;
+  searchDebounce?: number;
+  clearOnEscape?: boolean;
+  showCounts?: boolean;
+  countFormat?:
+    | string
+    | ((counts: Record<string, number | boolean | string>) => string)
+    | undefined;
+  sortable?: boolean;
+  sortFields?: readonly TransferSortField[] | undefined;
+  sortBy?: string | undefined;
+  sortDirection?: 'asc' | 'desc';
+  sortKeys?: readonly TransferSortKey[] | undefined;
+  sortComparator?: ((a: TransferEntry, b: TransferEntry) => number) | undefined;
+  nullsPosition?: 'first' | 'last';
+  sortLocale?: string | undefined;
+  sortCollation?: Intl.CollatorOptions | undefined;
+  keepSourceOrder?: boolean;
+  orderKey?: string | ((item: unknown) => unknown) | undefined;
+  filterPredicate?:
+    | ((item: unknown, query: string, ctx: TransferFilterContext) => boolean)
+    | undefined;
+  filterPredicateMode?: 'replace' | 'and' | 'or';
+  filterChips?: readonly TransferChip[] | undefined;
+  highlightMatches?: boolean;
+  highlightClass?: string;
+  renderHighlight?:
+    | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+    | undefined;
+  preserveHiddenSelection?: boolean | undefined;
+  transferScope?: 'visibleSelected' | 'allSelected' | undefined;
+  hiddenSelectionNotice?: boolean | undefined;
+  onTransferIntoFiltered?: 'hide' | 'pinVisible' | 'clearFilter';
+  pinnedDuration?: number;
+  filterState?: TransferFilterState | undefined;
+  defaultFilterState?: TransferFilterState | undefined;
+  filterMode?: 'client' | 'server';
+  dataProvider?: TransferProvider | undefined;
+  pageSize?: number;
+  noResultsTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  emptyTemplate?:
+    ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined;
+  noResultsActions?: readonly string[] | undefined;
+  onSearchChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchInput?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSearchClear?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCountChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onSortChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onChipFilterChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onFilterStateChange?: ((state: TransferFilterState) => void) | undefined;
+  onTransferFeedback?: ((detail: Record<string, unknown>) => void) | undefined;
   transferOnDoubleClick?: boolean;
   doubleClickScope?: 'item' | 'selection';
   keyboardShortcuts?: boolean;
@@ -160,6 +215,156 @@ export const WarTransferList = defineComponent({
     filterText: {
       type: null as unknown as PropType<
         string | Record<string, string> | undefined
+      >,
+    },
+    sourceSearch: {
+      type: null as unknown as PropType<TransferSearchOptions | undefined>,
+    },
+    targetSearch: {
+      type: null as unknown as PropType<TransferSearchOptions | undefined>,
+    },
+    searchOptions: {
+      type: null as unknown as PropType<TransferSearchOptions | undefined>,
+    },
+    searchable: { type: Boolean, default: undefined },
+    searchDebounce: Number,
+    clearOnEscape: { type: Boolean, default: undefined },
+    showCounts: { type: Boolean, default: undefined },
+    countFormat: {
+      type: null as unknown as PropType<
+        | string
+        | ((counts: Record<string, number | boolean | string>) => string)
+        | undefined
+      >,
+    },
+    sortable: { type: Boolean, default: undefined },
+    sortFields: {
+      type: null as unknown as PropType<
+        readonly TransferSortField[] | undefined
+      >,
+    },
+    sortBy: { type: null as unknown as PropType<string | undefined> },
+    sortDirection: { type: null as unknown as PropType<'asc' | 'desc'> },
+    sortKeys: {
+      type: null as unknown as PropType<readonly TransferSortKey[] | undefined>,
+    },
+    sortComparator: {
+      type: null as unknown as PropType<
+        ((a: TransferEntry, b: TransferEntry) => number) | undefined
+      >,
+    },
+    nullsPosition: { type: null as unknown as PropType<'first' | 'last'> },
+    sortLocale: { type: null as unknown as PropType<string | undefined> },
+    sortCollation: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    keepSourceOrder: { type: Boolean, default: undefined },
+    orderKey: {
+      type: null as unknown as PropType<
+        string | ((item: unknown) => unknown) | undefined
+      >,
+    },
+    filterPredicate: {
+      type: null as unknown as PropType<
+        | ((
+            item: unknown,
+            query: string,
+            ctx: TransferFilterContext,
+          ) => boolean)
+        | undefined
+      >,
+    },
+    filterPredicateMode: {
+      type: null as unknown as PropType<'replace' | 'and' | 'or'>,
+    },
+    filterChips: {
+      type: null as unknown as PropType<readonly TransferChip[] | undefined>,
+    },
+    highlightMatches: { type: Boolean, default: undefined },
+    highlightClass: String,
+    renderHighlight: {
+      type: null as unknown as PropType<
+        | ((text: string, ranges: TransferRange[]) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    preserveHiddenSelection: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    transferScope: {
+      type: null as unknown as PropType<
+        'visibleSelected' | 'allSelected' | undefined
+      >,
+    },
+    hiddenSelectionNotice: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    onTransferIntoFiltered: {
+      type: null as unknown as PropType<'hide' | 'pinVisible' | 'clearFilter'>,
+    },
+    pinnedDuration: Number,
+    filterState: {
+      type: null as unknown as PropType<TransferFilterState | undefined>,
+    },
+    defaultFilterState: {
+      type: null as unknown as PropType<TransferFilterState | undefined>,
+    },
+    filterMode: { type: null as unknown as PropType<'client' | 'server'> },
+    dataProvider: {
+      type: null as unknown as PropType<TransferProvider | undefined>,
+    },
+    pageSize: Number,
+    noResultsTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+      >,
+    },
+    emptyTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: Record<string, unknown>) => TemplateResult | string) | undefined
+      >,
+    },
+    noResultsActions: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    onSearchChange: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onSearchInput: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onSearchClear: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onCountChange: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onSortChange: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onChipFilterChange: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onFilterStateChange: {
+      type: null as unknown as PropType<
+        ((state: TransferFilterState) => void) | undefined
+      >,
+    },
+    onTransferFeedback: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
       >,
     },
     transferOnDoubleClick: { type: Boolean, default: undefined },
@@ -359,6 +564,88 @@ export const WarTransferList = defineComponent({
         if (props.showMoveFiltered !== undefined)
           node.showMoveFiltered = props.showMoveFiltered;
         if (props.filterText !== undefined) node.filterText = props.filterText;
+        if (props.sourceSearch !== undefined)
+          node.sourceSearch = props.sourceSearch;
+        if (props.targetSearch !== undefined)
+          node.targetSearch = props.targetSearch;
+        if (props.searchOptions !== undefined)
+          node.searchOptions = props.searchOptions;
+        if (props.searchable !== undefined) node.searchable = props.searchable;
+        if (props.searchDebounce !== undefined)
+          node.searchDebounce = props.searchDebounce;
+        if (props.clearOnEscape !== undefined)
+          node.clearOnEscape = props.clearOnEscape;
+        if (props.showCounts !== undefined) node.showCounts = props.showCounts;
+        if (props.countFormat !== undefined)
+          node.countFormat = props.countFormat;
+        if (props.sortable !== undefined) node.sortable = props.sortable;
+        if (props.sortFields !== undefined) node.sortFields = props.sortFields;
+        if (props.sortBy !== undefined) node.sortBy = props.sortBy;
+        if (props.sortDirection !== undefined)
+          node.sortDirection = props.sortDirection;
+        if (props.sortKeys !== undefined) node.sortKeys = props.sortKeys;
+        if (props.sortComparator !== undefined)
+          node.sortComparator = props.sortComparator;
+        if (props.nullsPosition !== undefined)
+          node.nullsPosition = props.nullsPosition;
+        if (props.sortLocale !== undefined) node.sortLocale = props.sortLocale;
+        if (props.sortCollation !== undefined)
+          node.sortCollation = props.sortCollation;
+        if (props.keepSourceOrder !== undefined)
+          node.keepSourceOrder = props.keepSourceOrder;
+        if (props.orderKey !== undefined) node.orderKey = props.orderKey;
+        if (props.filterPredicate !== undefined)
+          node.filterPredicate = props.filterPredicate;
+        if (props.filterPredicateMode !== undefined)
+          node.filterPredicateMode = props.filterPredicateMode;
+        if (props.filterChips !== undefined)
+          node.filterChips = props.filterChips;
+        if (props.highlightMatches !== undefined)
+          node.highlightMatches = props.highlightMatches;
+        if (props.highlightClass !== undefined)
+          node.highlightClass = props.highlightClass;
+        if (props.renderHighlight !== undefined)
+          node.renderHighlight = props.renderHighlight;
+        if (props.preserveHiddenSelection !== undefined)
+          node.preserveHiddenSelection = props.preserveHiddenSelection;
+        if (props.transferScope !== undefined)
+          node.transferScope = props.transferScope;
+        if (props.hiddenSelectionNotice !== undefined)
+          node.hiddenSelectionNotice = props.hiddenSelectionNotice;
+        if (props.onTransferIntoFiltered !== undefined)
+          node.onTransferIntoFiltered = props.onTransferIntoFiltered;
+        if (props.pinnedDuration !== undefined)
+          node.pinnedDuration = props.pinnedDuration;
+        if (props.filterState !== undefined)
+          node.filterState = props.filterState;
+        if (props.defaultFilterState !== undefined)
+          node.defaultFilterState = props.defaultFilterState;
+        if (props.filterMode !== undefined) node.filterMode = props.filterMode;
+        if (props.dataProvider !== undefined)
+          node.dataProvider = props.dataProvider;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.noResultsTemplate !== undefined)
+          node.noResultsTemplate = props.noResultsTemplate;
+        if (props.emptyTemplate !== undefined)
+          node.emptyTemplate = props.emptyTemplate;
+        if (props.noResultsActions !== undefined)
+          node.noResultsActions = props.noResultsActions;
+        if (props.onSearchChange !== undefined)
+          node.onSearchChange = props.onSearchChange;
+        if (props.onSearchInput !== undefined)
+          node.onSearchInput = props.onSearchInput;
+        if (props.onSearchClear !== undefined)
+          node.onSearchClear = props.onSearchClear;
+        if (props.onCountChange !== undefined)
+          node.onCountChange = props.onCountChange;
+        if (props.onSortChange !== undefined)
+          node.onSortChange = props.onSortChange;
+        if (props.onChipFilterChange !== undefined)
+          node.onChipFilterChange = props.onChipFilterChange;
+        if (props.onFilterStateChange !== undefined)
+          node.onFilterStateChange = props.onFilterStateChange;
+        if (props.onTransferFeedback !== undefined)
+          node.onTransferFeedback = props.onTransferFeedback;
         if (props.transferOnDoubleClick !== undefined)
           node.transferOnDoubleClick = props.transferOnDoubleClick;
         if (props.doubleClickScope !== undefined)
