@@ -378,4 +378,39 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
       source: 'prop',
     });
   });
+
+  it('MONT-A01-F10 Built-in mode switcher control', async () => {
+    const el = await make({
+      showModeSwitcher: true,
+      modeSwitcherPosition: 'top',
+      allowedModes: ['month-year', 'quarter', 'year'],
+      modeLabels: { 'month-year': 'Monthly', quarter: 'Quarterly' },
+      open: true,
+    });
+    const btns = pickerModeButtons(el);
+    expect(btns).toHaveLength(3);
+    expect(btns.map((b) => b.textContent?.trim())).toEqual([
+      'Monthly',
+      'Quarterly',
+      'Year',
+    ]);
+    expect(btns[0]?.getAttribute('aria-pressed')).toBe('true');
+
+    // Click Quarterly
+    btns[1]?.click();
+    await el.updateComplete;
+    expect(el.getMode()).toBe('quarter');
+    expect(pickerModeButtons(el)[1]?.getAttribute('aria-pressed')).toBe('true');
+
+    // Bottom position renders switcher after grid
+    el.modeSwitcherPosition = 'bottom';
+    await el.updateComplete;
+    const popup = pickerPopup(el);
+    expect(popup?.lastElementChild?.classList.contains('myp-switcher')).toBe(true);
+
+    // Hidden switcher removes UI controls
+    el.showModeSwitcher = false;
+    await el.updateComplete;
+    expect(pickerModeButtons(el)).toHaveLength(0);
+  });
 });
