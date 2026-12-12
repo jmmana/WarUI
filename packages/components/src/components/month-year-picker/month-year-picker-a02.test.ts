@@ -322,4 +322,31 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       }),
     ).toBe(true);
   });
+
+  it('MONT-A02-F09 Open-ended range (no end)', async () => {
+    const el = await makeRange({ allowOpenEnd: false, maxSpan: 3 });
+    rangeCell(el, '2024-06')?.click();
+    await el.updateComplete;
+    expect(el.commitOpenRange('end')).toBe(false);
+
+    el.allowOpenEnd = true;
+    await el.updateComplete;
+    const commits: WarMonthYearPickerRangeValue[] = [];
+    el.addEventListener('war-range-commit', (e) => {
+      commits.push((e as CustomEvent<WarMonthYearPickerRangeValue>).detail);
+    });
+    // maxSpan is ignored for open-ended ranges
+    expect(el.commitOpenRange('end')).toBe(true);
+    await el.updateComplete;
+    expect(commits[0]?.end).toBeNull();
+    expect(rangeCell(el, '2024-12')?.getAttribute('data-range-state')).toBe(
+      'in-range',
+    );
+    // Shading continues across navigation into future years
+    el.viewYear = 2025;
+    await el.updateComplete;
+    expect(rangeCell(el, '2025-03')?.getAttribute('data-range-state')).toBe(
+      'in-range',
+    );
+  });
 });
