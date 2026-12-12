@@ -416,6 +416,101 @@ export const pivotGridStyles = [
         border-inline-start: 3px double CanvasText;
       }
     }
+    td[data-selected] {
+      background-image: linear-gradient(
+        color-mix(in srgb, var(--_accent) 22%, transparent),
+        color-mix(in srgb, var(--_accent) 22%, transparent)
+      );
+    }
+    td[data-active] {
+      outline: 2px solid var(--_accent);
+      outline-offset: -2px;
+    }
+    td[data-flash] {
+      outline: 2px dashed var(--_accent);
+      outline-offset: -2px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      td[data-flash] {
+        animation: pivot-flash 0.8s ease-out;
+      }
+    }
+    @keyframes pivot-flash {
+      from {
+        background-color: color-mix(in srgb, var(--_accent) 50%, transparent);
+      }
+    }
+    .selection-summary {
+      display: flex;
+      gap: 1rem;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid var(--_border);
+    }
+    .context-menu {
+      position: fixed;
+      z-index: 20;
+      background: var(--_surface);
+      color: var(--_text);
+      border: 1px solid var(--_border);
+      border-radius: 0.25rem;
+      min-inline-size: 10rem;
+    }
+    .context-menu ul {
+      list-style: none;
+      margin: 0;
+      padding: 0.25rem;
+    }
+    .context-menu button {
+      all: unset;
+      display: block;
+      inline-size: 100%;
+      box-sizing: border-box;
+      padding: 0.25rem 0.5rem;
+      cursor: pointer;
+    }
+    .context-menu button:hover,
+    .context-menu button:focus-visible {
+      background: color-mix(in srgb, var(--_accent) 18%, transparent);
+    }
+    .tip {
+      position: fixed;
+      z-index: 30;
+      padding: 0.25rem 0.5rem;
+      background: var(--_text);
+      color: var(--_surface);
+      border-radius: 0.25rem;
+      inset-block-end: 1rem;
+      inset-inline-start: 1rem;
+    }
+    .drill {
+      margin-block-start: 0.5rem;
+      padding: 0.5rem;
+      border: 1px solid var(--_border);
+      background: var(--_surface);
+    }
+    .drill-dialog {
+      position: fixed;
+      inset-block-start: 10%;
+      inset-inline: 0;
+      margin-inline: auto;
+      inline-size: min(48rem, 94vw);
+      max-block-size: 80vh;
+      overflow: auto;
+      z-index: 10;
+    }
+    .drill-scroll {
+      max-block-size: 16rem;
+      overflow: auto;
+    }
+    .breadcrumb {
+      padding: 0.25rem 0.5rem;
+    }
+    tr[data-pinned-member] th,
+    tr[data-pinned-member] td {
+      position: sticky;
+      inset-block-start: 0;
+      background: var(--_surface);
+    }
     .calc-mark {
       margin-inline-end: 0.25rem;
       font-style: italic;

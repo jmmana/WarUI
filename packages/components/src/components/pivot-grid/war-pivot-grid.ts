@@ -12,6 +12,26 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
+  defaultMenuItems,
+  normalizeRange,
+  renderMenu,
+  summarize,
+  toHtmlTable,
+  toTsv,
+  type MenuState,
+  type WarPivotGridCellTarget,
+  type WarPivotGridClipboardOptions,
+  type WarPivotGridContextMenuOptions,
+  type WarPivotGridDrillState,
+  type WarPivotGridDrillThroughOptions,
+  type WarPivotGridMenuItem,
+  type WarPivotGridRange,
+  type WarPivotGridRangeInfo,
+  type WarPivotGridRecordQuery,
+  type WarPivotGridSelectionOptions,
+  type WarPivotGridTooltipOptions,
+} from './pivot-interact.js';
+import {
   FORMAT_STATE_VERSION,
   migrateFormatState,
   stripFunctions,
@@ -167,6 +187,48 @@ export interface WarPivotGridHeaderContext {
   isExpanded?: boolean;
   childCount?: number;
   toggle?: () => void;
+}
+
+export interface WarPivotGridDrillDownOptions {
+  enabled?: boolean;
+  initialExpandDepth?: number;
+  levelHeaderButtons?: boolean;
+  focusMode?: boolean;
+  focusOriginalContext?: boolean;
+}
+
+/** A lightweight handle to one member of the drawn headers. */
+export interface WarPivotGridMember {
+  axis: WarPivotGridMemberAxis;
+  path: readonly string[];
+  key: string;
+  label: string;
+  level: number;
+  childCount: number;
+  isExpanded: boolean;
+  isValid: boolean;
+  pinned: boolean;
+  parent: WarPivotGridMember | null;
+  children: readonly WarPivotGridMember[];
+  expand(): void;
+  collapse(): void;
+}
+
+export interface WarPivotGridCell extends WarPivotGridCellTarget {
+  value: unknown;
+  formattedValue: string;
+  getRecords(): Promise<WarPivotGridRecord[]>;
+}
+
+export interface WarPivotGridInteractionState {
+  version: number;
+  expandedRows: readonly (readonly string[])[];
+  collapsedRows: readonly (readonly string[])[];
+  expandedColumns: readonly (readonly string[])[];
+  collapsedColumns: readonly (readonly string[])[];
+  active?: { rowPath: readonly string[]; colPath: readonly string[] };
+  pinned: readonly (readonly string[])[];
+  focusPath: readonly string[];
 }
 
 export interface WarPivotGridConditionalA11y {
@@ -438,6 +500,15 @@ export class WarPivotGrid extends WarElement {
     formatting: { attribute: false },
     formatPersistence: { attribute: false },
     clipboard: { attribute: false },
+    drillDown: { attribute: false },
+    drillThroughOptions: { attribute: false },
+    selection: { attribute: false },
+    contextMenu: { attribute: false },
+    tooltip: { attribute: false },
+    pinning: { attribute: false },
+    breadcrumb: { attribute: false },
+    stateSync: { attribute: false },
+    hoverThrottleMs: { attribute: 'hover-throttle-ms', type: Number },
     exportOptions: { attribute: false },
     defaultFormat: { attribute: false },
     emptyCellDisplay: { attribute: false },
@@ -584,7 +655,28 @@ export class WarPivotGrid extends WarElement {
   declare conditionalA11y: WarPivotGridConditionalA11y | undefined;
   declare formatting: WarPivotGridFormattingOptions | undefined;
   declare formatPersistence: WarPivotGridFormatPersistence | undefined;
-  declare clipboard: { valueMode?: 'formatted' | 'raw' } | undefined;
+  declare clipboard: WarPivotGridClipboardOptions | undefined;
+  declare drillDown: WarPivotGridDrillDownOptions | undefined;
+  declare drillThroughOptions: WarPivotGridDrillThroughOptions | undefined;
+  declare selection: WarPivotGridSelectionOptions | undefined;
+  declare contextMenu: WarPivotGridContextMenuOptions | undefined;
+  declare tooltip: WarPivotGridTooltipOptions | undefined;
+  declare pinning:
+    | {
+        enabled?: boolean;
+        pinnedMembers?: readonly (readonly string[])[];
+        filterCanHidePinned?: boolean;
+      }
+    | undefined;
+  declare breadcrumb: { visible?: boolean } | undefined;
+  declare stateSync:
+    | {
+        mode?: 'none' | 'storage';
+        key?: string;
+        adapter?: WarPivotGridFormatPersistence['adapter'];
+      }
+    | undefined;
+  declare hoverThrottleMs: number;
   declare exportOptions: WarPivotGridExportOptions | undefined;
   declare defaultFormat: WarPivotGridNumberFormat | undefined;
   declare emptyCellDisplay: WarPivotGridEmptyDisplay | undefined;
@@ -699,6 +791,7 @@ export class WarPivotGrid extends WarElement {
     this.emptyCellText = '';
     this.formatOverrides = [];
     this.conditionalRules = [];
+    this.hoverThrottleMs = 50;
     this.errorCellText = '#ERR';
     this.calculatedFields = [];
     this.calculatedItems = [];
@@ -1942,19 +2035,42 @@ export class WarPivotGrid extends WarElement {
   expandMember(axis: WarPivotGridMemberAxis, path: readonly string[]): void;
   expandMember(a: unknown, b?: unknown): void {
     const { axis, path } = this.memberArgs(a, b);
-    this.setExpanded(axis, path, true);
+    this.setMember(axis, path, true);
   }
 
   collapseMember(path: readonly string[], axis?: WarPivotGridMemberAxis): void;
   collapseMember(axis: WarPivotGridMemberAxis, path: readonly string[]): void;
   collapseMember(a: unknown, b?: unknown): void {
     const { axis, path } = this.memberArgs(a, b);
-    this.setExpanded(axis, path, false);
+    this.setMember(axis, path, false);
   }
 
   /** Flips one member without raising the cancelable user event. */
   toggleMember(axis: WarPivotGridMemberAxis, path: readonly string[]): void {
     this.setExpanded(axis, path, !this.isExpanded(axis, path));
+  }
+
+  /** Programmatic change that raises the same events as a click. */
+  private setMember(
+    axis: WarPivotGridMemberAxis,
+    path: readonly string[],
+    open: boolean,
+  ): void {
+    if (
+      this.isExpanded(axis, path) === open &&
+      this.overrides[axis].has(pivotPathKey(path))
+    )
+      return;
+    if (
+      !this.emit(
+        'member-expanding',
+        { axis, path, expanded: open },
+        { cancelable: true },
+      )
+    )
+      return;
+    this.setExpanded(axis, path, open);
+    this.emit(open ? 'member-expanded' : 'member-collapsed', { axis, path });
   }
 
   private memberArgs(
@@ -2185,10 +2301,39 @@ export class WarPivotGrid extends WarElement {
     };
   }
 
+  /** Narrows the lines to the focused member and moves pinned members first. */
+  private focusPins(lines: PivotRowLine[]): PivotRowLine[] {
+    let out = lines;
+    const fp = this.focusPath;
+    if (fp.length) {
+      const inside = (p: readonly string[]) => fp.every((k, i) => p[i] === k);
+      out = out.filter((l) =>
+        l.kind === 'grand'
+          ? !!this.drillDown?.focusOriginalContext
+          : inside(l.node.path),
+      );
+    }
+    const pins = this.pinning?.enabled ? this.effectivePins() : [];
+    if (!pins.length) return out;
+    const head: PivotRowLine[] = [];
+    for (const p of pins)
+      head.push(
+        ...out.filter(
+          (l) =>
+            l.kind !== 'grand' &&
+            p.every((k, i) => l.node.path[i] === k) &&
+            !head.includes(l),
+        ),
+      );
+    return [...head, ...out.filter((l) => !head.includes(l))];
+  }
+
   private rowItems(): RowItem[] {
     const result = this.result;
     if (!result) return [];
-    const lines = buildRowLines(result.rowTree, this.viewOptions());
+    const lines = this.focusPins(
+      buildRowLines(result.rowTree, this.viewOptions()),
+    );
     const out: RowItem[] = lines.map((line) => ({
       node: line.node,
       kind: line.kind === 'parent' ? 'leaf' : line.kind,
@@ -2254,7 +2399,7 @@ export class WarPivotGrid extends WarElement {
       { cancelable: true },
     );
     if (!go) return;
-    this.setExpanded(axis, node.path, !open);
+    this.setMember(axis, node.path, !open);
     this.emit(open ? 'member-collapse' : 'member-expand', {
       axis,
       path: node.path,
@@ -2842,7 +2987,16 @@ export class WarPivotGrid extends WarElement {
       this.autoSeen = true;
     }
     this.syncHostVars();
+    this.wireInteraction();
     this.paintRules();
+    this.paintSelection();
+    this.syncInteractionState();
+    if (this.drillFocus && this.drill) {
+      this.drillFocus = false;
+      this.shadowRoot
+        ?.querySelector<HTMLElement>('.drill button, .drill input')
+        ?.focus();
+    }
     this.emitFormattingStats();
     this.saveFormatState();
     if (this.ruleEditorFocus && this.ruleDraft) {
@@ -3287,7 +3441,7 @@ export class WarPivotGrid extends WarElement {
         </div>
         ${lc.renderPanel()}
       </div>
-      ${lc.renderOverlays()}${this.renderDialog()}${this.renderRuleEditorDialog()}${this.renderLegend()}`;
+      ${lc.renderOverlays()}${this.renderDialog()}${this.renderRuleEditorDialog()}${this.renderLegend()}${this.renderInteractionOverlays()}`;
   }
 
   protected override firstUpdated(): void {
@@ -3319,6 +3473,1320 @@ export class WarPivotGrid extends WarElement {
     }
     if (axis !== undefined && level !== undefined)
       this.openLevelMenu(e, axis, level);
+  }
+
+  // ------------------------------------------------ interaction (A07)
+
+  private active: { r: number; c: number } | undefined;
+  private anchor: { r: number; c: number } | undefined;
+  private ranges: WarPivotGridRange[] = [];
+  private menu: MenuState | undefined;
+  private tip: { text: string; x: number; y: number } | undefined;
+  private tipTimer: ReturnType<typeof setTimeout> | undefined;
+  private drill: WarPivotGridDrillState | undefined;
+  private drillAbort: AbortController | undefined;
+  private focusPath: readonly string[] = [];
+  private pins: (readonly string[])[] = [];
+  private hoverTarget: Element | null = null;
+  private lastHover = 0;
+  private interactionWired = false;
+  private flash: { r: number; c: number } | undefined;
+  private stateTimerI: ReturnType<typeof setTimeout> | undefined;
+  private stateSigI = '';
+
+  private wireInteraction(): void {
+    const root = this.shadowRoot;
+    if (!root || this.interactionWired) return;
+    this.interactionWired = true;
+    root.addEventListener('click', (e) =>
+      this.onPointer(e as MouseEvent, 'click'),
+    );
+    root.addEventListener('dblclick', (e) =>
+      this.onPointer(e as MouseEvent, 'dblclick'),
+    );
+    root.addEventListener('contextmenu', (e) =>
+      this.onPointer(e as MouseEvent, 'contextmenu'),
+    );
+    root.addEventListener('pointerover', (e) =>
+      this.onHover(e as PointerEvent),
+    );
+    root.addEventListener('focusin', (e) => this.onFocusTip(e));
+    root.addEventListener('keydown', (e) => this.onGridKey(e as KeyboardEvent));
+  }
+
+  /** Describes a drawn element as a cell target. */
+  private targetOf(el: Element | null): WarPivotGridCellTarget | undefined {
+    const td = el?.closest('td');
+    const tr = el?.closest('tbody tr');
+    if (td && tr) {
+      const body = [...(this.shadowRoot?.querySelectorAll('tbody tr') ?? [])];
+      const r = body.indexOf(tr);
+      const c = [...tr.querySelectorAll('td')].indexOf(td);
+      const cell = this.drawn[r]?.[c];
+      if (!cell) return undefined;
+      const total = cell.kind !== 'value';
+      return {
+        area: total ? 'total' : 'data',
+        rowPath: cell.rowPath,
+        colPath: cell.colPath,
+        measure: this.values[cell.vi]?.id ?? this.values[cell.vi]?.field,
+        raw: cell.raw,
+        formatted: cell.text,
+        row: r,
+        col: c,
+        kind: cell.kind,
+      };
+    }
+    const th = el?.closest('th');
+    if (!th) return undefined;
+    if (th.getAttribute('role') === 'rowheader' && tr) {
+      const r = [
+        ...(this.shadowRoot?.querySelectorAll('tbody tr') ?? []),
+      ].indexOf(tr);
+      return {
+        area: 'rowHeader',
+        rowPath: this.drawnRows[r]?.path ?? [],
+        colPath: [],
+        row: r,
+        formatted: th.textContent?.replace(/[+−]/g, '').trim() ?? '',
+      };
+    }
+    if (th.classList.contains('corner'))
+      return { area: 'corner', rowPath: [], colPath: [] };
+    const ck = th.dataset['columnKey'];
+    const col = ck ? this.colPaths.get(ck) : undefined;
+    const label = th.textContent?.replace(/[+−]/g, '').trim() ?? '';
+    return {
+      area: 'columnHeader',
+      rowPath: [],
+      colPath: col?.path ?? [],
+      formatted: label,
+    };
+  }
+
+  private payload(
+    t: WarPivotGridCellTarget,
+    e: Event,
+  ): Record<string, unknown> {
+    return { ...t, area: t.area, originalEvent: e };
+  }
+
+  private onPointer(
+    e: MouseEvent,
+    kind: 'click' | 'dblclick' | 'contextmenu',
+  ): void {
+    const t = this.targetOf(e.target as Element);
+    if (!t) return;
+    const header =
+      t.area === 'rowHeader' ||
+      t.area === 'columnHeader' ||
+      t.area === 'corner';
+    const name = header
+      ? kind === 'click'
+        ? 'header-click'
+        : kind === 'dblclick'
+          ? 'header-double-click'
+          : 'cell-context-menu'
+      : kind === 'click'
+        ? 'cell-click'
+        : kind === 'dblclick'
+          ? 'cell-double-click'
+          : 'cell-context-menu';
+    if (kind === 'click' && (e.target as Element).closest('.toggle')) return;
+    const go = this.emit(name, this.payload(t, e), { cancelable: true });
+    if (kind === 'contextmenu') {
+      if (this.contextMenu?.enabled) {
+        e.preventDefault();
+        if (
+          t.row !== undefined &&
+          t.col !== undefined &&
+          !this.isSelected(t.row, t.col)
+        )
+          this.selectCell(t.row, t.col, false, false);
+        this.openContextMenu(t, e.clientX, e.clientY);
+      }
+      if (
+        this.drillThroughOptions?.enabled &&
+        this.drillThroughOptions.trigger === 'contextmenu' &&
+        go
+      )
+        void this.drillThrough(t);
+      return;
+    }
+    if (kind === 'click') {
+      if (
+        t.row !== undefined &&
+        t.col !== undefined &&
+        (this.selection?.mode ?? 'none') !== 'none'
+      )
+        this.selectCell(t.row, t.col, e.shiftKey, e.ctrlKey || e.metaKey);
+      else if (header && this.selection?.headerSelection && t.area !== 'corner')
+        this.selectMember(
+          t.area === 'rowHeader' ? 'rows' : 'columns',
+          t.area === 'rowHeader' ? t.rowPath : t.colPath,
+          { additive: e.ctrlKey || e.metaKey },
+        );
+      this.closeContextMenu();
+    }
+    const trig = this.drillThroughOptions?.trigger ?? 'dblclick';
+    if (
+      this.drillThroughOptions?.enabled &&
+      go &&
+      trig === kind &&
+      (t.area === 'data' || t.area === 'total')
+    )
+      void this.drillThrough(t);
+    if (
+      kind === 'dblclick' &&
+      header &&
+      go &&
+      this.drillDown?.enabled !== false &&
+      t.area !== 'corner'
+    ) {
+      const axis = t.area === 'rowHeader' ? 'rows' : 'columns';
+      const path = t.area === 'rowHeader' ? t.rowPath : t.colPath;
+      if (path.length) this.toggleMember(axis, path);
+    }
+  }
+
+  private onHover(e: PointerEvent): void {
+    const t = this.targetOf(e.target as Element);
+    const el = (e.target as Element).closest('td,th');
+    if (el === this.hoverTarget) return;
+    const now = Date.now();
+    if (now - this.lastHover < this.hoverThrottleMs && this.hoverTarget) return;
+    this.lastHover = now;
+    if (this.hoverTarget) {
+      const prev = this.targetOf(this.hoverTarget);
+      if (prev) this.emit('cell-pointer-leave', this.payload(prev, e));
+    }
+    this.hoverTarget = el;
+    if (t) {
+      this.emit('cell-pointer-enter', this.payload(t, e));
+      this.showTip(t, e.clientX, e.clientY);
+    } else this.hideTip();
+  }
+
+  private onFocusTip(e: Event): void {
+    const t = this.targetOf(e.target as Element);
+    if (t) this.showTip(t, 0, 0);
+  }
+
+  private showTip(t: WarPivotGridCellTarget, x: number, y: number): void {
+    const o = this.tooltip;
+    if (!o?.enabled) return;
+    clearTimeout(this.tipTimer);
+    this.tipTimer = setTimeout(() => {
+      let text = o.template ? o.template(t) : `${t.formatted ?? ''}`;
+      if (o.showRecordCount && (t.area === 'data' || t.area === 'total'))
+        text += ` (${this.getCellRecords(t.rowPath, t.colPath).length} records)`;
+      const detail = { target: t, text };
+      if (!this.emit('tooltip-showing', detail, { cancelable: true })) return;
+      this.tip = { text: detail.text, x, y };
+      this.requestUpdate();
+    }, o.showDelay ?? 0);
+  }
+
+  private hideTip(): void {
+    clearTimeout(this.tipTimer);
+    if (!this.tip) return;
+    const o = this.tooltip;
+    this.tipTimer = setTimeout(() => {
+      this.tip = undefined;
+      this.requestUpdate();
+    }, o?.hideDelay ?? 0);
+  }
+
+  // selection
+
+  private isSelected(r: number, c: number): boolean {
+    return this.ranges.some(
+      (g) => r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2,
+    );
+  }
+
+  private selectCell(
+    r: number,
+    c: number,
+    extend: boolean,
+    add: boolean,
+  ): void {
+    const mode = this.selection?.mode ?? 'none';
+    if (mode === 'none') return;
+    const prev = this.describeCoord(this.active);
+    if (extend && this.anchor && mode !== 'cell') {
+      const rg = normalizeRange({
+        r1: this.anchor.r,
+        c1: this.anchor.c,
+        r2: r,
+        c2: c,
+      });
+      this.ranges = [
+        ...(add && mode === 'multiRange' ? this.ranges.slice(0, -1) : []),
+        rg,
+      ];
+    } else {
+      this.anchor = { r, c };
+      const rg = { r1: r, c1: c, r2: r, c2: c };
+      this.ranges = add && mode === 'multiRange' ? [...this.ranges, rg] : [rg];
+    }
+    this.active = { r, c };
+    this.emit('active-cell-change', {
+      previous: prev,
+      next: this.describeCoord(this.active),
+    });
+    this.emit('selection-change', { ranges: this.getSelectedRanges() });
+    this.requestUpdate();
+  }
+
+  private describeCoord(
+    p: { r: number; c: number } | undefined,
+  ): WarPivotGridCellTarget | undefined {
+    if (!p) return undefined;
+    const cell = this.drawn[p.r]?.[p.c];
+    if (!cell) return undefined;
+    return {
+      area: cell.kind === 'value' ? 'data' : 'total',
+      rowPath: cell.rowPath,
+      colPath: cell.colPath,
+      row: p.r,
+      col: p.c,
+      raw: cell.raw,
+      formatted: cell.text,
+      kind: cell.kind,
+      measure: this.values[cell.vi]?.id ?? this.values[cell.vi]?.field,
+    };
+  }
+
+  getActiveCell(): WarPivotGridCellTarget | undefined {
+    return this.describeCoord(this.active);
+  }
+
+  setActiveCell(row: number, col: number): boolean {
+    if (!this.drawn[row]?.[col]) return false;
+    if ((this.selection?.mode ?? 'none') === 'none') return false;
+    this.selectCell(row, col, false, false);
+    return true;
+  }
+
+  getSelectedRanges(): WarPivotGridRangeInfo[] {
+    return this.ranges.map((g) => ({
+      ...g,
+      from: {
+        rowPath: this.drawn[g.r1]?.[g.c1]?.rowPath ?? [],
+        colPath: this.drawn[g.r1]?.[g.c1]?.colPath ?? [],
+      },
+      to: {
+        rowPath: this.drawn[g.r2]?.[g.c2]?.rowPath ?? [],
+        colPath: this.drawn[g.r2]?.[g.c2]?.colPath ?? [],
+      },
+    }));
+  }
+
+  setSelectedRanges(ranges: readonly WarPivotGridRange[]): void {
+    this.ranges = ranges.map(normalizeRange);
+    const last = this.ranges[this.ranges.length - 1];
+    if (last) {
+      this.active = { r: last.r2, c: last.c2 };
+      this.anchor = { r: last.r1, c: last.c1 };
+    }
+    this.emit('selection-change', { ranges: this.getSelectedRanges() });
+    this.requestUpdate();
+  }
+
+  clearSelection(): void {
+    this.ranges = [];
+    this.anchor = undefined;
+    this.emit('selection-change', { ranges: [] });
+    this.requestUpdate();
+  }
+
+  /** Visits each selected cell once, in row-major order. */
+  forEachSelectedCell(fn: (cell: WarPivotGridCellTarget) => void): void {
+    const seen = new Set<string>();
+    const cells: { r: number; c: number }[] = [];
+    for (const g of this.ranges)
+      for (let r = g.r1; r <= g.r2; r++)
+        for (let c = g.c1; c <= g.c2; c++)
+          if (!seen.has(`${r}:${c}`)) {
+            seen.add(`${r}:${c}`);
+            cells.push({ r, c });
+          }
+    cells.sort((a, b) => a.r - b.r || a.c - b.c);
+    for (const p of cells) {
+      const t = this.describeCoord(p);
+      if (t) fn(t);
+    }
+  }
+
+  /** Selects the data cells under a member header. */
+  selectMember(
+    axis: WarPivotGridMemberAxis,
+    path: readonly string[],
+    options: { additive?: boolean } = {},
+  ): void {
+    const incl = this.selection?.headerIncludesTotals ?? false;
+    const hits: { r: number; c: number }[] = [];
+    this.drawn.forEach((line, r) =>
+      line.forEach((cell, c) => {
+        const p = axis === 'rows' ? cell.rowPath : cell.colPath;
+        if (!path.every((k, i) => p[i] === k)) return;
+        if (!incl && cell.kind !== 'value') return;
+        hits.push({ r, c });
+      }),
+    );
+    const ranges = hits.map((h) => ({ r1: h.r, c1: h.c, r2: h.r, c2: h.c }));
+    this.ranges = options.additive ? [...this.ranges, ...ranges] : ranges;
+    this.emit('selection-change', {
+      ranges: this.getSelectedRanges(),
+      member: { axis, path },
+    });
+    this.requestUpdate();
+  }
+
+  private onGridKey(e: KeyboardEvent): void {
+    if (e.key === 'Escape') {
+      this.closeContextMenu();
+      if (this.tip) {
+        this.tip = undefined;
+        this.requestUpdate();
+      }
+      return;
+    }
+    if ((this.selection?.mode ?? 'none') === 'none' || !this.drawn.length)
+      return;
+    const dir: Record<string, [number, number]> = {
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+    };
+    const mv = dir[e.key];
+    if (
+      e.key === 'c' &&
+      (e.ctrlKey || e.metaKey) &&
+      this.clipboard?.enabled !== false &&
+      this.ranges.length
+    ) {
+      void this.copySelection();
+      return;
+    }
+    if (!mv) return;
+    const from = this.active ?? { r: 0, c: 0 };
+    const r = Math.max(0, Math.min(this.drawn.length - 1, from.r + mv[0]));
+    const c = Math.max(
+      0,
+      Math.min((this.drawn[r]?.length ?? 1) - 1, from.c + mv[1]),
+    );
+    e.preventDefault();
+    this.selectCell(r, c, e.shiftKey, false);
+  }
+
+  /** Paints selection state onto the drawn cells. */
+  private paintSelection(): void {
+    const body = [...(this.shadowRoot?.querySelectorAll('tbody tr') ?? [])];
+    body.forEach((tr, r) =>
+      [...tr.querySelectorAll('td')].forEach((td, c) => {
+        const sel = this.isSelected(r, c);
+        td.toggleAttribute('data-selected', sel);
+        if (sel) td.setAttribute('aria-selected', 'true');
+        else td.removeAttribute('aria-selected');
+        const act = this.active?.r === r && this.active.c === c;
+        td.toggleAttribute('data-active', act);
+        td.setAttribute('tabindex', act ? '0' : '-1');
+        td.toggleAttribute(
+          'data-flash',
+          this.flash?.r === r && this.flash.c === c,
+        );
+      }),
+    );
+    const m = this.shadowRoot?.querySelector<HTMLElement>('.context-menu');
+    if (m && this.menu) {
+      const w = (m.offsetWidth || 160) + 8;
+      const h = (m.offsetHeight || 200) + 8;
+      const vw = window.innerWidth || 1024;
+      const vh = window.innerHeight || 768;
+      m.style.setProperty(
+        'inset-inline-start',
+        `${Math.max(0, Math.min(this.menu.x, vw - w))}px`,
+      );
+      m.style.setProperty(
+        'inset-block-start',
+        `${Math.max(0, Math.min(this.menu.y, vh - h))}px`,
+      );
+    }
+  }
+
+  private renderSummary(): TemplateResult | typeof nothing {
+    const o = this.selection;
+    if (!o?.showSummary || !this.ranges.length) return nothing;
+    const vals: unknown[] = [];
+    this.forEachSelectedCell((c) => {
+      if (c.kind === 'value' || o.summaryIncludesTotals) vals.push(c.raw);
+    });
+    const sum = summarize(vals, o.summaryAggregates ?? ['count', 'sum', 'avg']);
+    return html`<div class="selection-summary" role="status" aria-live="polite">
+      ${Object.entries(sum).map(([k, v]) => html`<span data-agg=${k}>${k}: ${new Intl.NumberFormat(this.locale, { maximumFractionDigits: 2 }).format(v)}</span>`)}
+    </div>`;
+  }
+
+  // clipboard
+
+  /** The selection as a text matrix: headers first, values in the chosen mode. */
+  private selectionMatrix(): string[][] {
+    const o = this.clipboard ?? {};
+    const mode = o.valueFormat ?? o.valueMode ?? 'formatted';
+    const incl = o.includeTotals !== false;
+    if (!this.ranges.length) return [];
+    const r1 = Math.min(...this.ranges.map((g) => g.r1));
+    const r2 = Math.max(...this.ranges.map((g) => g.r2));
+    const c1 = Math.min(...this.ranges.map((g) => g.c1));
+    const c2 = Math.max(...this.ranges.map((g) => g.c2));
+    const sep = o.pathSeparator ?? ' / ';
+    const keepRows: number[] = [];
+    for (let r = r1; r <= r2; r++) {
+      const line = this.drawn[r] ?? [];
+      if (
+        !incl &&
+        line.some((c, i) => i >= c1 && i <= c2 && c.kind !== 'value')
+      )
+        continue;
+      keepRows.push(r);
+    }
+    const cols: number[] = [];
+    for (let c = c1; c <= c2; c++) {
+      const first = this.drawn[r1]?.[c];
+      if (!incl && keepRows.every((r) => this.drawn[r]?.[c]?.kind !== 'value'))
+        continue;
+      if (first) cols.push(c);
+    }
+    const rowHead = (r: number) => this.drawn[r]?.[0]?.rowPath ?? [];
+    const out: string[][] = [];
+    const depth = Math.max(
+      1,
+      ...cols.map((c) => this.drawn[r1]?.[c]?.colPath.length ?? 0),
+    );
+    const layout = o.headerLayout ?? 'multiRow';
+    if (o.includeHeaders !== false && layout !== 'none') {
+      const rh = Math.max(1, ...keepRows.map((r) => rowHead(r).length));
+      if (layout === 'flat')
+        out.push([
+          ...Array<string>(rh).fill(''),
+          ...cols.map((c) =>
+            [
+              ...(this.drawn[r1]?.[c]?.colPath ?? []),
+              this.measureCaption(this.drawn[r1]?.[c]?.vi ?? 0),
+            ]
+              .filter(Boolean)
+              .join(sep),
+          ),
+        ]);
+      else
+        for (let d = 0; d < depth; d++)
+          out.push([
+            ...Array<string>(rh).fill(''),
+            ...cols.map((c) => this.drawn[r1]?.[c]?.colPath[d] ?? ''),
+          ]);
+    }
+    for (const r of keepRows) {
+      const head = rowHead(r);
+      const rh = Math.max(1, ...keepRows.map((x) => rowHead(x).length));
+      const hcells =
+        o.headerLayout === 'flat'
+          ? [head.join(sep), ...Array<string>(Math.max(0, rh - 1)).fill('')]
+          : [...head, ...Array<string>(Math.max(0, rh - head.length)).fill('')];
+      out.push([
+        ...hcells,
+        ...cols.map((c) => {
+          const cell = this.drawn[r]?.[c];
+          if (!cell) return '';
+          if (mode === 'raw')
+            return cell.raw === null || cell.raw === undefined
+              ? ''
+              : typeof cell.raw === 'number'
+                ? String(cell.raw)
+                : pivotText(cell.raw);
+          return cell.text;
+        }),
+      ]);
+    }
+    return out;
+  }
+
+  private measureCaption(vi: number): string {
+    return this.values.length > 1
+      ? (this.values[vi]?.caption ?? this.values[vi]?.field ?? '')
+      : '';
+  }
+
+  /** The selection as tab separated text. */
+  getSelectionAsTsv(): string {
+    return toTsv(this.selectionMatrix());
+  }
+
+  // context menu
+
+  openContextMenu(target: WarPivotGridCellTarget, x = 0, y = 0): void {
+    const o = this.contextMenu;
+    if (!o?.enabled) return;
+    const defaults = o.defaultItems === false ? [] : defaultMenuItems(target);
+    const base = [...defaults, ...(o.items ?? [])];
+    const items = o.itemFactory ? o.itemFactory(target, base) : base;
+    const detail = { target, items };
+    if (!this.emit('context-menu-opening', detail, { cancelable: true }))
+      return;
+    this.menu = { target, items: detail.items, x, y, open: [] };
+    this.requestUpdate();
+  }
+
+  closeContextMenu(): void {
+    if (!this.menu) return;
+    this.menu = undefined;
+    this.requestUpdate();
+  }
+
+  private pickMenuItem(item: WarPivotGridMenuItem): void {
+    const m = this.menu;
+    if (!m) return;
+    const t = m.target;
+    this.emit('context-menu-item-click', { item: item.id, target: t });
+    const axis: WarPivotGridMemberAxis =
+      t.area === 'columnHeader' ? 'columns' : 'rows';
+    const path = axis === 'rows' ? t.rowPath : t.colPath;
+    switch (item.id) {
+      case 'copy':
+        void this.copySelection();
+        break;
+      case 'drill-through':
+        void this.drillThrough(t);
+        break;
+      case 'expand':
+        this.expandMember(axis, path);
+        break;
+      case 'collapse':
+        this.collapseMember(axis, path);
+        break;
+      case 'expand-all':
+        this.expandAll();
+        break;
+      case 'collapse-all':
+        this.collapseAll();
+        break;
+      case 'select':
+        this.selectMember(axis, path);
+        break;
+      default:
+        item.onClick?.({
+          target: t,
+          selection: this.getSelectedRanges(),
+          grid: this,
+        });
+    }
+    this.closeContextMenu();
+  }
+
+  // drill through
+
+  /** Serializable criteria of the records behind a cell, filters included. */
+  getCellRecordQuery(target: WarPivotGridCellTarget): WarPivotGridRecordQuery {
+    return {
+      rowPath: [...target.rowPath],
+      colPath: [...target.colPath],
+      measure: target.measure,
+      filters: JSON.parse(JSON.stringify(this.getFilterState())) as Record<
+        string,
+        unknown
+      >,
+    };
+  }
+
+  private drillAllowed(t: WarPivotGridCellTarget): boolean {
+    const o = this.drillThroughOptions;
+    if (!o?.enabled || (t.area !== 'data' && t.area !== 'total')) return false;
+    if (t.kind === 'subtotal') return o.allowOnTotals !== false;
+    if (t.kind === 'grandTotal')
+      return o.allowOnTotals !== false && o.allowOnGrandTotal !== false;
+    return true;
+  }
+
+  async drillThrough(target?: WarPivotGridCellTarget): Promise<void> {
+    const t = target ?? this.getActiveCell();
+    const o = this.drillThroughOptions;
+    if (!t || !o || !this.drillAllowed(t)) return;
+    const detail = { target: t, query: this.getCellRecordQuery(t) };
+    if (!this.emit('drill-through-opening', detail, { cancelable: true }))
+      return;
+    this.drillAbort?.abort();
+    const abort = new AbortController();
+    this.drillAbort = abort;
+    const st: WarPivotGridDrillState = {
+      target: t,
+      query: detail.query,
+      records: [],
+      total: 0,
+      loading: !!o.dataProvider,
+      search: '',
+      page: 0,
+      sort: o.defaultSort,
+      opener: this.activeInside(),
+    };
+    this.drill = st;
+    if (o.dataProvider) await this.loadDrill(st, abort);
+    else {
+      const all = this.getCellRecords(t.rowPath, t.colPath);
+      st.records = o.maxRecords ? all.slice(0, o.maxRecords) : all;
+      st.total = all.length;
+    }
+    this.drillFocus = true;
+    this.requestUpdate();
+    this.emit('drill-through-opened', { target: t, count: st.total });
+  }
+
+  private drillFocus = false;
+
+  private async loadDrill(
+    st: WarPivotGridDrillState,
+    abort: AbortController,
+  ): Promise<void> {
+    const o = this.drillThroughOptions;
+    if (!o?.dataProvider) return;
+    st.loading = true;
+    delete st.error;
+    this.requestUpdate();
+    const timeout = o.requestTimeoutMs
+      ? setTimeout(() => abort.abort(new Error('timeout')), o.requestTimeoutMs)
+      : undefined;
+    try {
+      const pageSize = o.pageSize ?? 50;
+      const res = await Promise.race([
+        o.dataProvider({
+          query: st.query,
+          skip: st.page * pageSize,
+          take: pageSize,
+          ...(st.sort ? { sort: st.sort } : {}),
+          ...(st.search ? { search: st.search } : {}),
+          signal: abort.signal,
+        }),
+        new Promise<never>((_r, rej) =>
+          abort.signal.addEventListener('abort', () =>
+            rej(
+              abort.signal.reason instanceof Error
+                ? abort.signal.reason
+                : new Error('aborted'),
+            ),
+          ),
+        ),
+      ]);
+      if (abort.signal.aborted || this.drillAbort !== abort) return;
+      st.records = res.records;
+      st.total = res.total;
+      st.loading = false;
+      this.emit('drill-through-loaded', {
+        count: res.records.length,
+        total: res.total,
+      });
+    } catch (error) {
+      if (this.drillAbort !== abort) return;
+      st.loading = false;
+      const timedOut = (error as Error).message === 'timeout';
+      st.error = timedOut
+        ? 'The request timed out.'
+        : String((error as Error).message ?? error);
+      this.emit('drill-through-error', {
+        reason: timedOut ? 'timeout' : 'error',
+        message: st.error,
+      });
+    } finally {
+      clearTimeout(timeout);
+      this.requestUpdate();
+    }
+  }
+
+  closeDrillThrough(): void {
+    const opener = this.drill?.opener;
+    this.drillAbort?.abort();
+    this.drillAbort = undefined;
+    if (!this.drill) return;
+    this.drill = undefined;
+    this.requestUpdate();
+    this.emit('drill-through-closed', {});
+    void this.updateComplete.then(() =>
+      (opener as HTMLElement | null)?.focus?.(),
+    );
+  }
+
+  private drillColumns(st: WarPivotGridDrillState): {
+    field: string;
+    header: string;
+    formatter?: (v: unknown, r: WarPivotGridRecord) => string;
+  }[] {
+    const cols = this.drillThroughOptions?.columns;
+    if (cols?.length)
+      return cols.map((c) => ({
+        field: c.field,
+        header: c.header ?? c.field,
+        ...(c.formatter ? { formatter: c.formatter } : {}),
+      }));
+    const first = st.records[0] ?? this.getDataSource()[0] ?? {};
+    return Object.keys(first).map((f) => ({ field: f, header: f }));
+  }
+
+  private drillRows(st: WarPivotGridDrillState): WarPivotGridRecord[] {
+    const o = this.drillThroughOptions;
+    let rows = st.records;
+    if (!o?.serverSide) {
+      const cols = this.drillColumns(st);
+      if (st.search) {
+        const q = st.search.toLowerCase();
+        rows = rows.filter((r) =>
+          cols.some((c) => pivotText(r[c.field]).toLowerCase().includes(q)),
+        );
+      }
+      if (st.sort) {
+        const { field, direction } = st.sort;
+        rows = [...rows].sort((a, b) => {
+          const x = a[field];
+          const y = b[field];
+          const c =
+            typeof x === 'number' && typeof y === 'number'
+              ? x - y
+              : pivotText(x).localeCompare(pivotText(y), this.locale);
+          return direction === 'desc' ? -c : c;
+        });
+      }
+    }
+    return rows;
+  }
+
+  /** CSV of the visible columns and the filtered rows of the open detail grid. */
+  exportDrillThroughCsv(): string {
+    const st = this.drill;
+    if (!st) return '';
+    const cols = this.drillColumns(st);
+    const q = (v: string) =>
+      /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+    const body = [
+      cols.map((c) => q(c.header)).join(','),
+      ...this.drillRows(st).map((r) =>
+        cols
+          .map((c) =>
+            q(c.formatter ? c.formatter(r[c.field], r) : pivotText(r[c.field])),
+          )
+          .join(','),
+      ),
+    ].join('\n');
+    const csv = (this.drillThroughOptions?.csvBom ? '﻿' : '') + body;
+    this.emit('drill-through-export', {
+      csv,
+      columns: cols.map((c) => c.field),
+      count: this.drillRows(st).length,
+    });
+    return csv;
+  }
+
+  private drillTitle(st: WarPivotGridDrillState): string {
+    const path =
+      [...st.target.rowPath, ...st.target.colPath].join(' / ') || 'Grand total';
+    const tpl = this.drillThroughOptions?.dialog?.title;
+    const measure = st.target.measure ?? '';
+    if (tpl && this.drillThroughOptions?.display === 'dialog')
+      return tpl
+        .replace('{path}', path)
+        .replace('{measure}', measure)
+        .replace('{count}', String(st.total));
+    return `${path}: ${measure}, ${st.total} records`;
+  }
+
+  private renderDrill(): TemplateResult | typeof nothing {
+    const st = this.drill;
+    const o = this.drillThroughOptions;
+    if (!st || !o) return nothing;
+    const cols = this.drillColumns(st);
+    const rows = this.drillRows(st);
+    const dialog = o.display === 'dialog';
+    const measure = st.target.measure;
+    const mf = this.values.find((v) => (v.id ?? v.field) === measure)?.field;
+    const foot = mf
+      ? rows.reduce((a, r) => a + (typeof r[mf] === 'number' ? r[mf] : 0), 0)
+      : undefined;
+    const trap = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        this.closeDrillThrough();
+      } else if (dialog && e.key === 'Tab') {
+        const box = e.currentTarget as HTMLElement;
+        const els = box.querySelectorAll<HTMLElement>('button,input');
+        const first = els[0];
+        const last = els[els.length - 1];
+        const act = (box.getRootNode() as ShadowRoot).activeElement;
+        if (e.shiftKey && act === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && act === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    return html`<section
+      class=${dialog ? 'drill drill-dialog' : 'drill drill-panel'}
+      part="drill-through"
+      role=${dialog ? 'dialog' : 'region'}
+      aria-modal=${dialog ? 'true' : nothing}
+      aria-labelledby="drill-title"
+      data-size=${o.dialog?.size ?? 'md'}
+      data-position=${o.panelPosition ?? 'bottom'}
+      @keydown=${trap}
+    >
+      <h3 id="drill-title">${this.drillTitle(st)}</h3>
+      ${
+        o.searchable
+          ? html`<input
+              type="search"
+              data-field="search"
+              aria-label="Search"
+              .value=${st.search}
+              @input=${(e: Event) => {
+                st.search = (e.target as HTMLInputElement).value;
+                if (o.serverSide)
+                  void this.loadDrill(
+                    st,
+                    (this.drillAbort = new AbortController()),
+                  );
+                else this.requestUpdate();
+              }}
+            />`
+          : nothing
+      }
+      ${st.loading ? html`<p role="status" class="drill-status">Loading</p>` : nothing}
+      ${st.error ? html`<p role="alert" class="error">${st.error}</p>` : nothing}
+      <div class="drill-scroll">
+        <table class="drill-table">
+          <thead>
+            <tr>
+              ${cols.map(
+                (c) =>
+                  html`<th
+                    scope="col"
+                    data-field=${c.field}
+                    aria-sort=${st.sort?.field === c.field ? (st.sort.direction === 'asc' ? 'ascending' : 'descending') : nothing}
+                  >
+                    <button
+                      type="button"
+                      @click=${() => {
+                        st.sort = {
+                          field: c.field,
+                          direction:
+                            st.sort?.field === c.field &&
+                            st.sort.direction === 'asc'
+                              ? 'desc'
+                              : 'asc',
+                        };
+                        if (o.serverSide)
+                          void this.loadDrill(
+                            st,
+                            (this.drillAbort = new AbortController()),
+                          );
+                        else this.requestUpdate();
+                      }}
+                    >
+                      ${c.header}
+                    </button>
+                  </th>`,
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(
+              (r) =>
+                html`<tr>
+                  ${cols.map((c) => html`<td>${c.formatter ? c.formatter(r[c.field], r) : pivotText(r[c.field])}</td>`)}
+                </tr>`,
+            )}
+          </tbody>
+          ${
+            foot !== undefined
+              ? html`<tfoot>
+                  <tr>
+                    <td colspan=${cols.length} data-footer>${mf}: ${foot}</td>
+                  </tr>
+                </tfoot>`
+              : nothing
+          }
+        </table>
+      </div>
+      <div class="actions">
+        ${o.exportCsv ? html`<button type="button" data-action="export" @click=${() => this.exportDrillThroughCsv()}>Export CSV</button>` : nothing}
+        <button
+          type="button"
+          data-action="close"
+          @click=${() => this.closeDrillThrough()}
+        >
+          Close
+        </button>
+      </div>
+    </section>`;
+  }
+
+  // cell api
+
+  getCell(
+    rowPath: readonly string[],
+    colPath: readonly string[],
+    options: { aggregateCollapsed?: boolean; measure?: string } = {},
+  ): WarPivotGridCell | null {
+    const key = pivotPathKey(rowPath);
+    for (let r = 0; r < this.drawn.length; r++) {
+      const line = this.drawn[r] ?? [];
+      for (let c = 0; c < line.length; c++) {
+        const x = line[c];
+        if (
+          !x ||
+          pivotPathKey(x.rowPath) !== key ||
+          pivotPathKey(x.colPath) !== pivotPathKey(colPath)
+        )
+          continue;
+        if (
+          options.measure &&
+          (this.values[x.vi]?.id ?? this.values[x.vi]?.field) !==
+            options.measure
+        )
+          continue;
+        return this.cellFrom(
+          this.describeCoord({ r, c }) as WarPivotGridCellTarget,
+        );
+      }
+    }
+    if (options.aggregateCollapsed && this.result) {
+      const vi = Math.max(
+        0,
+        this.values.findIndex((v) => (v.id ?? v.field) === options.measure),
+      );
+      const raw = this.result.cells[pivotCellKey(rowPath, colPath)]?.[vi];
+      if (raw === undefined) return null;
+      return this.cellFrom({
+        area: 'data',
+        rowPath,
+        colPath,
+        raw,
+        formatted: this.fmt(raw, vi),
+        measure: this.values[vi]?.id ?? this.values[vi]?.field,
+      });
+    }
+    return null;
+  }
+
+  getCellByCoords(row: number, col: number): WarPivotGridCell | null {
+    const t = this.describeCoord({ r: row, c: col });
+    return t ? this.cellFrom(t) : null;
+  }
+
+  private cellFrom(t: WarPivotGridCellTarget): WarPivotGridCell {
+    return {
+      ...t,
+      value: t.raw,
+      formattedValue: t.formatted ?? '',
+      getRecords: () =>
+        Promise.resolve(this.getCellRecords(t.rowPath, t.colPath)),
+    };
+  }
+
+  scrollToCell(row: number, col: number): void {
+    const tr = this.shadowRoot?.querySelectorAll('tbody tr')[row];
+    (
+      tr?.querySelectorAll('td')[col] as HTMLElement | undefined
+    )?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** Marks a cell for a moment; reduced motion gets a static outline from the styles. */
+  flashCell(row: number, col: number): void {
+    this.flash = { r: row, c: col };
+    this.requestUpdate();
+    setTimeout(() => {
+      this.flash = undefined;
+      this.requestUpdate();
+    }, 800);
+  }
+
+  // members
+
+  private memberHandle(
+    axis: WarPivotGridMemberAxis,
+    path: readonly string[],
+  ): WarPivotGridMember | null {
+    const root = this.tree(axis);
+    let node = root;
+    for (const k of path) node = node?.children.find((c) => c.key === k);
+    if (!node || !root) return null;
+    const open = () => this.isExpanded(axis, path);
+    const valid = () => {
+      let n = this.tree(axis);
+      for (const k of path) n = n?.children.find((c) => c.key === k);
+      return !!n;
+    };
+    const pinned = () =>
+      this.pins.some((p) => pivotPathKey(p) === pivotPathKey(path));
+    const parent = () =>
+      path.length > 1 ? this.memberHandle(axis, path.slice(0, -1)) : null;
+    const children = () =>
+      node.children
+        .map((c) => this.memberHandle(axis, [...path, c.key]))
+        .filter((m): m is WarPivotGridMember => !!m);
+    const handle: WarPivotGridMember = {
+      axis,
+      path,
+      key: pivotPathKey(path),
+      label: node.label,
+      level: path.length - 1,
+      childCount: node.children.length,
+      get isExpanded() {
+        return open();
+      },
+      get isValid() {
+        return valid();
+      },
+      get pinned() {
+        return pinned();
+      },
+      get parent() {
+        return parent();
+      },
+      get children() {
+        return children();
+      },
+      expand: () => this.expandMember(axis, path),
+      collapse: () => this.collapseMember(axis, path),
+    };
+    return handle;
+  }
+
+  /** A member by path, or by its unique key. */
+  getMember(
+    pathOrKey: readonly string[] | string,
+    axis?: WarPivotGridMemberAxis,
+  ): WarPivotGridMember | null {
+    const find = (a: WarPivotGridMemberAxis): WarPivotGridMember | null => {
+      if (typeof pathOrKey !== 'string') return this.memberHandle(a, pathOrKey);
+      return this.getMembers(a).find((m) => m.key === pathOrKey) ?? null;
+    };
+    return axis ? find(axis) : (find('rows') ?? find('columns'));
+  }
+
+  getMembers(axis: WarPivotGridMemberAxis): WarPivotGridMember[] {
+    const out: WarPivotGridMember[] = [];
+    const walk = (n: PivotAxisNode) => {
+      for (const c of n.children) {
+        const h = this.memberHandle(axis, c.path);
+        if (h) out.push(h);
+        walk(c);
+      }
+    };
+    const t = this.tree(axis);
+    if (t) walk(t);
+    return out;
+  }
+
+  /** Members currently drawn, in display order; pinned ones are flagged. */
+  getVisibleMembers(
+    axis: WarPivotGridMemberAxis = 'rows',
+  ): (WarPivotGridMember & { pinnedPosition?: boolean })[] {
+    const seen = new Set<string>();
+    const paths: (readonly string[])[] = [];
+    if (axis === 'rows') for (const r of this.drawnRows) paths.push(r.path);
+    else for (const c of this.colPaths.values()) paths.push(c.path);
+    const out: (WarPivotGridMember & { pinnedPosition?: boolean })[] = [];
+    for (const p of paths) {
+      const k = pivotPathKey(p);
+      if (!p.length || seen.has(k)) continue;
+      seen.add(k);
+      const h = this.memberHandle(axis, p);
+      if (h) out.push(Object.assign(h, { pinnedPosition: h.pinned }));
+    }
+    return out;
+  }
+
+  scrollToMember(
+    path: readonly string[],
+    axis: WarPivotGridMemberAxis = 'rows',
+  ): void {
+    for (let i = 1; i < path.length; i++)
+      if (!this.isExpanded(axis, path.slice(0, i)))
+        this.expandMember(axis, path.slice(0, i));
+    void this.updateComplete.then(() => {
+      const tr = [
+        ...(this.shadowRoot?.querySelectorAll('tbody tr') ?? []),
+      ].find((x) => (x as HTMLElement).dataset['key'] === pivotPathKey(path));
+      (tr as HTMLElement | undefined)?.scrollIntoView?.({ block: 'nearest' });
+    });
+  }
+
+  // pins and focus
+
+  private effectivePins(): (readonly string[])[] {
+    if (
+      !this.pins.length &&
+      this.pinning?.pinnedMembers?.length &&
+      !this.pinsTouched
+    )
+      return [...this.pinning.pinnedMembers];
+    return this.pins;
+  }
+  private pinsTouched = false;
+
+  pinMember(path: readonly string[]): void {
+    this.pins = [
+      ...this.effectivePins().filter(
+        (p) => pivotPathKey(p) !== pivotPathKey(path),
+      ),
+      path,
+    ];
+    this.pinsTouched = true;
+    this.emit('member-pinned', { path });
+    this.requestUpdate();
+  }
+
+  unpinMember(path: readonly string[]): void {
+    this.pins = this.effectivePins().filter(
+      (p) => pivotPathKey(p) !== pivotPathKey(path),
+    );
+    this.pinsTouched = true;
+    this.emit('member-unpinned', { path });
+    this.requestUpdate();
+  }
+
+  getPinnedMembers(): (readonly string[])[] {
+    return this.effectivePins().map((p) => [...p]);
+  }
+
+  focusMember(path: readonly string[]): void {
+    const previous = this.focusPath;
+    this.focusPath = [...path];
+    this.emit('focus-change', { previous, next: this.focusPath });
+    this.requestUpdate();
+  }
+
+  clearFocus(): void {
+    this.focusMember([]);
+  }
+
+  getFocusPath(): readonly string[] {
+    return this.focusPath;
+  }
+
+  private renderBreadcrumb(): TemplateResult | typeof nothing {
+    if (!this.breadcrumb?.visible) return nothing;
+    return html`<nav class="breadcrumb" aria-label="Drill path">
+      <button type="button" data-crumb="0" @click=${() => this.clearFocus()}>
+        All</button
+      >${this.focusPath.map(
+        (k, i) =>
+          html` <span aria-hidden="true">/</span>
+            <button
+              type="button"
+              data-crumb=${i + 1}
+              @click=${() => this.focusMember(this.focusPath.slice(0, i + 1))}
+            >
+              ${k}
+            </button>`,
+      )}
+    </nav>`;
+  }
+
+  // interaction state
+
+  getInteractionState(): WarPivotGridInteractionState {
+    const list = (axis: WarPivotGridMemberAxis, open: boolean) => {
+      const out: (readonly string[])[] = [];
+      const walk = (n: PivotAxisNode) => {
+        for (const c of n.children) {
+          const o = this.overrides[axis].get(pivotPathKey(c.path));
+          if (o === open) out.push(c.path);
+          walk(c);
+        }
+      };
+      const t = this.tree(axis);
+      if (t) walk(t);
+      return out;
+    };
+    const a = this.getActiveCell();
+    return {
+      version: 1,
+      expandedRows: list('rows', true),
+      collapsedRows: list('rows', false),
+      expandedColumns: list('columns', true),
+      collapsedColumns: list('columns', false),
+      ...(a ? { active: { rowPath: a.rowPath, colPath: a.colPath } } : {}),
+      pinned: this.getPinnedMembers(),
+      focusPath: this.focusPath,
+    };
+  }
+
+  /** Restores members; those that no longer exist are reported, not applied. */
+  setInteractionState(state: unknown): {
+    ok: boolean;
+    ignored: (readonly string[])[];
+  } {
+    const s = state as Partial<WarPivotGridInteractionState> | undefined;
+    const ignored: (readonly string[])[] = [];
+    if (!s || s.version !== 1) return { ok: false, ignored };
+    const apply = (
+      axis: WarPivotGridMemberAxis,
+      paths: readonly (readonly string[])[] | undefined,
+      open: boolean,
+    ) => {
+      for (const p of paths ?? []) {
+        if (this.memberHandle(axis, p))
+          this.overrides[axis].set(pivotPathKey(p), open);
+        else ignored.push(p);
+      }
+    };
+    apply('rows', s.expandedRows, true);
+    apply('rows', s.collapsedRows, false);
+    apply('columns', s.expandedColumns, true);
+    apply('columns', s.collapsedColumns, false);
+    this.pins = (s.pinned ?? []).filter((p) =>
+      this.memberHandle('rows', p) ? true : (ignored.push(p), false),
+    );
+    this.pinsTouched = true;
+    this.focusPath = s.focusPath ?? [];
+    this.requestUpdate();
+    return { ok: true, ignored };
+  }
+
+  private syncInteractionState(): void {
+    if (!this.hasUpdated) return;
+    const sig = JSON.stringify(this.getInteractionState());
+    if (sig === this.stateSigI) return;
+    const first = this.stateSigI === '';
+    this.stateSigI = sig;
+    if (first) return;
+    clearTimeout(this.stateTimerI);
+    this.stateTimerI = setTimeout(() => {
+      const st = this.getInteractionState();
+      this.emit('interaction-state-change', { state: st });
+      const sync = this.stateSync;
+      if (sync?.mode === 'storage' && sync.adapter)
+        void sync.adapter.setItem(
+          sync.key ?? 'war-pivot-grid:interaction',
+          JSON.stringify(st),
+        );
+    }, 50);
+  }
+
+  private renderInteractionOverlays(): TemplateResult {
+    return html`${this.renderBreadcrumb()}${this.renderSummary()}${this.drill ? this.renderDrill() : nothing}${
+      this.menu
+        ? renderMenu(
+            this.menu,
+            (i) => this.pickMenuItem(i),
+            (path) => {
+              if (this.menu) this.menu = { ...this.menu, open: path };
+              this.requestUpdate();
+            },
+            () => this.closeContextMenu(),
+          )
+        : nothing
+    }${this.tip ? html`<div class="tip" role="tooltip" data-x=${this.tip.x} data-y=${this.tip.y}>${this.tip.text}</div>` : nothing}`;
   }
 
   // ------------------------------------------------- format features (A06)
@@ -3603,7 +5071,20 @@ export class WarPivotGrid extends WarElement {
 
   // copy and export
 
-  private drawn: { raw: unknown; text: string }[][] = [];
+  /** @internal */
+  drawn: {
+    raw: unknown;
+    text: string;
+    rowPath: readonly string[];
+    colPath: readonly string[];
+    vi: number;
+    kind: 'value' | 'subtotal' | 'grandTotal';
+    state: string;
+  }[][] = [];
+  /** @internal */
+  drawnRows: { path: readonly string[]; kind: string }[] = [];
+  /** @internal */
+  colPaths = new Map<string, { path: readonly string[]; vi: number }>();
 
   private matrix(mode: 'formatted' | 'raw'): (string | number | null)[][] {
     const root = this.shadowRoot;
@@ -3723,17 +5204,38 @@ export class WarPivotGrid extends WarElement {
     };
   }
 
-  /** Copies the grid text with the configured value mode; returns what was copied. */
+  /** Copies the selection (or the whole grid) as TSV, and as HTML when asked. */
   async copySelection(): Promise<string> {
-    const mode = this.clipboard?.valueMode ?? 'formatted';
-    const text = this.matrix(mode)
-      .map((l) => l.join('\t'))
-      .join('\n');
+    const o = this.clipboard ?? {};
+    if (o.enabled === false) return '';
+    const mode = o.valueMode ?? 'formatted';
+    let text = this.ranges.length
+      ? this.getSelectionAsTsv()
+      : this.matrix(mode)
+          .map((l) => l.join('\t'))
+          .join('\n');
+    const detail = { text };
+    if (!this.emit('before-copy', detail, { cancelable: true })) return '';
+    text = detail.text;
     try {
-      await navigator.clipboard?.writeText(text);
+      if (o.includeHtml && typeof ClipboardItem !== 'undefined') {
+        const rows = text.split('\n').map((l) => l.split('\t'));
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+            'text/html': new Blob([toHtmlTable(rows)], { type: 'text/html' }),
+          }),
+        ]);
+      } else await navigator.clipboard?.writeText(text);
     } catch {
       /* the clipboard is not available */
     }
+    this.emit('copied', {
+      text,
+      html: o.includeHtml
+        ? toHtmlTable(text.split('\n').map((l) => l.split('\t')))
+        : undefined,
+    });
     return text;
   }
 
@@ -4387,6 +5889,10 @@ export class WarPivotGrid extends WarElement {
     this.lastStatsComputed = run?.statsComputed ?? 0;
     const live = new Map<string, WarPivotGridCellRenderContext>();
     this.drawn = [];
+    this.drawnRows = [];
+    this.colPaths = new Map(
+      cols.map((c) => [this.colKey(c), { path: c.node.path, vi: c.vi }]),
+    );
     const cell = (r: RowItem, c: PivotHeaderCell, ci: number) => {
       const node = c.node;
       const expandable =
@@ -4494,6 +6000,7 @@ export class WarPivotGrid extends WarElement {
           ${rows.map((r) => {
             const node = r.node;
             this.drawn.push([]);
+            this.drawnRows.push({ path: node.path, kind: r.kind });
             return html`<tr
               role="row"
               data-key=${pivotPathKey(node.path) || 'grand'}
@@ -4560,7 +6067,7 @@ export class WarPivotGrid extends WarElement {
                   aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
                   aria-description=${!r.line.values ? nothing : this.announce(fxc) ? `${this.describeCell(result, r, c, vi)}, ${this.announce(fxc)}` : this.isAccountingNegative(v, vi, kind, cctx) ? `negative, ${this.describeCell(result, r, c, vi)}` : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
                 >
-                  ${(dl.push({ raw: v, text }), '')}${this.cellBody(text, cctx, err ? undefined : fxc, live, ckey, state)}
+                  ${(dl.push({ raw: v, text, rowPath: node.path, colPath: c.node.path, vi, kind, state }), '')}${this.cellBody(text, cctx, err ? undefined : fxc, live, ckey, state)}
                 </td>`;
               })}
             </tr>`;
