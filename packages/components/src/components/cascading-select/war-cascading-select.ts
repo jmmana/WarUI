@@ -42,6 +42,9 @@ import {
 } from './cascading-messages.js';
 import { cascadingStyles } from './cascading-styles.js';
 
+/** `TemplateResult`, named so the generated wrappers can import it. */
+export type WarCascadingSelectTemplateResult = TemplateResult;
+
 export type CascadingDisplay = 'columns' | 'menu' | 'accordion';
 export interface CascadingPage {
   offset: number;
@@ -415,11 +418,11 @@ export class WarCascadingSelect extends WarElement {
   declare labelLocale: string | undefined;
   declare testMode: boolean;
   declare error: unknown;
-  declare emptyTemplate: (() => TemplateResult | string) | undefined;
+  declare emptyTemplate: (() => WarCascadingSelectTemplateResult | string) | undefined;
   declare errorTemplate:
-    ((error: unknown) => TemplateResult | string) | undefined;
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
   declare optionTemplate:
-    ((node: CascadingNode) => TemplateResult | string) | undefined;
+    ((node: CascadingNode) => WarCascadingSelectTemplateResult | string) | undefined;
   declare state: number;
 
   readonly internals: ElementInternals | undefined;

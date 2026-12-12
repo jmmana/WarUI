@@ -147,6 +147,11 @@ export function publicTypeImport(element: ElementModel): string {
         ].sort()
       : [];
   componentTypes.push(...dockComponentTypes);
+  // WarCascadingSelect public types are named Cascading* and ship from the components package.
+  if (prefix === 'WarCascadingSelect') {
+    for (const name of source.match(/\bCascading[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
   componentTypes.sort();
   const dockTypes =
     prefix === 'WarDockManager'

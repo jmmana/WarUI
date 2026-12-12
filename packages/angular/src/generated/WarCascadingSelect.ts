@@ -10,6 +10,18 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type {
+  CascadingAccessor,
+  CascadingCheckStrategy,
+  CascadingDisplay,
+  CascadingFieldNames,
+  CascadingLoader,
+  CascadingMessageOverrides,
+  CascadingNode,
+  CascadingSearchOptions,
+  CascadingValueMode,
+  WarCascadingSelectTemplateResult,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -158,10 +170,12 @@ type NativeElement = HTMLElement & {
   labelLocale?: string | undefined;
   testMode?: boolean;
   error?: unknown;
-  emptyTemplate?: (() => TemplateResult | string) | undefined;
-  errorTemplate?: ((error: unknown) => TemplateResult | string) | undefined;
+  emptyTemplate?: (() => WarCascadingSelectTemplateResult | string) | undefined;
+  errorTemplate?:
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined;
   optionTemplate?:
-    ((node: CascadingNode) => TemplateResult | string) | undefined;
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined;
   state?: number;
   serialize?: ((node: CascadingNode) => string) | undefined;
 };
@@ -348,12 +362,15 @@ export class WarCascadingSelect implements ControlValueAccessor {
   readonly labelLocale = input<string | undefined>();
   readonly testMode = input<boolean>();
   readonly error = input<unknown>();
-  readonly emptyTemplate = input<(() => TemplateResult | string) | undefined>();
+  readonly emptyTemplate = input<
+    (() => WarCascadingSelectTemplateResult | string) | undefined
+  >();
   readonly errorTemplate = input<
-    ((error: unknown) => TemplateResult | string) | undefined
+    ((error: unknown) => WarCascadingSelectTemplateResult | string) | undefined
   >();
   readonly optionTemplate = input<
-    ((node: CascadingNode) => TemplateResult | string) | undefined
+    | ((node: CascadingNode) => WarCascadingSelectTemplateResult | string)
+    | undefined
   >();
   readonly state = input<number>();
   readonly serialize = input<((node: CascadingNode) => string) | undefined>();

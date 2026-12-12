@@ -3,6 +3,7 @@ export {
   type CascadingChangeDetail,
   type CascadingDisplay,
   type CascadingLoader,
+  type WarCascadingSelectTemplateResult,
 } from './war-cascading-select.js';
 export {
   cascadingSelectBuildTree,
@@ -17,8 +18,12 @@ export {
   cascadingSelectResolve,
   cascadingSelectSearch,
   cascadingSelectWindow,
+  type CascadingAccessor,
+  type CascadingCheckStrategy,
+  type CascadingFieldNames,
   type CascadingNode,
   type CascadingProblem,
+  type CascadingSearchOptions,
   type CascadingTree,
   type CascadingValueMode,
 } from './cascading-model.js';
