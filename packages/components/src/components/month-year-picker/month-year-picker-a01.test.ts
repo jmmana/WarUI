@@ -413,4 +413,34 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     await el.updateComplete;
     expect(pickerModeButtons(el)).toHaveLength(0);
   });
+
+  it('MONT-A01-F11 Restricting allowed modes', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await make({
+      allowedModes: ['month-year', 'quarter'],
+    });
+    const rejected: string[] = [];
+    el.addEventListener('war-mode-rejected', (e) => {
+      rejected.push((e as CustomEvent<{ requestedMode: string }>).detail.requestedMode);
+    });
+    expect(el.setMode('fiscal')).toBe(false);
+    expect(rejected).toEqual(['fiscal']);
+    expect(el.getMode()).toBe('month-year');
+
+    // Removing active mode from allowedModes switches to first allowed mode with source 'config'
+    const changes: { mode: string; source: string }[] = [];
+    el.addEventListener('war-mode-change', (e) => {
+      changes.push((e as CustomEvent<{ mode: string; source: string }>).detail);
+    });
+    el.allowedModes = ['quarter', 'year'];
+    await el.updateComplete;
+    expect(el.getMode()).toBe('quarter');
+    expect(changes[0]?.source).toBe('config');
+
+    // Empty allowedModes falls back to all modes and logs warning
+    el.allowedModes = [];
+    await el.updateComplete;
+    expect(el.setMode('fiscal')).toBe(true);
+    expect(warnSpy).toHaveBeenCalled();
+  });
 });
