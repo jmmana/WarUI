@@ -158,6 +158,8 @@ const MARK_TAGS: Record<string, string> = {
   underline: 'u',
   strike: 's',
   code: 'code',
+  subscript: 'sub',
+  superscript: 'sup',
 };
 function renderMarks(
   marks: readonly RichTextMark[] | undefined,
@@ -242,6 +244,8 @@ const MARK_FROM_TAG: Record<string, string> = {
   DEL: 'strike',
   STRIKE: 'strike',
   CODE: 'code',
+  SUB: 'subscript',
+  SUP: 'superscript',
 };
 const DROP_TAGS = new Set([
   'SCRIPT',

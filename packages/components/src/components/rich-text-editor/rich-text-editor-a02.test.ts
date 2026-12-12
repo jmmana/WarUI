@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setDevMode } from '../../base/dev-warn.js';
 import { doc, make, para, surface } from './rte-test-kit.js';
-import type { WarRichTextEditor } from './war-rich-text-editor.js';
+import { WarRichTextEditor } from './war-rich-text-editor.js';
 
 beforeEach(() => vi.useRealTimers());
 afterEach(() => {
@@ -332,4 +332,63 @@ test('RICH-A02-F05 with excludes off the marks coexist, and code text is stored 
     .join('');
   expect(text).toContain('warui**x**');
   expect(el.toHTML()).toContain('<code>');
+});
+
+const formula = doc(para('H2O and x2 + y2'));
+
+test('RICH-A02-F06 subscript and superscript are mutually exclusive and switch in one undo step', async () => {
+  const el = await make({
+    defaultValue: formula,
+    toolbar: ['subscript', 'superscript'],
+    platform: 'windows',
+  });
+  expect(button(el, 'subscript').getAttribute('aria-keyshortcuts')).toBe(
+    'Control+,',
+  );
+  expect(button(el, 'superscript').getAttribute('aria-keyshortcuts')).toBe(
+    'Control+.',
+  );
+  el.setSelection(2, 3);
+  expect(key(el, ',', { ctrlKey: true }).defaultPrevented).toBe(true);
+  await el.updateComplete;
+  expect(runs(el)).toEqual(['H:', '2:subscript', 'O and x2 + y2:']);
+  expect(button(el, 'subscript').getAttribute('aria-pressed')).toBe('true');
+  expect(button(el, 'superscript').getAttribute('aria-pressed')).toBe('false');
+  // switching replaces the mark in one transaction and one undo step
+  const withSub = el.hash;
+  key(el, '.', { ctrlKey: true });
+  await el.updateComplete;
+  expect(runs(el)[1]).toBe('2:superscript');
+  expect(button(el, 'subscript').getAttribute('aria-pressed')).toBe('false');
+  expect(button(el, 'superscript').getAttribute('aria-pressed')).toBe('true');
+  expect(el.undo()).toBe(true);
+  expect(el.hash).toBe(withSub);
+  // never both on the same character, in the model or the output
+  el.setSelection(1, 16);
+  el.toggleMark('superscript');
+  el.toggleMark('subscript');
+  const every = el
+    .getValue()
+    .content![0]!.content!.every((c) => (c.marks ?? []).length === 1);
+  expect(every).toBe(true);
+  expect(el.toHTML()).toContain('<sub>H2O and x2 + y2</sub>');
+  expect(el.toHTML()).not.toContain('<sup>');
+});
+
+test('RICH-A02-F06 the rendered marks keep the paragraph line height stable', async () => {
+  const el = await make({ defaultValue: formula });
+  el.setSelection(2, 3);
+  el.toggleMark('subscript');
+  el.setSelection(10, 11);
+  el.toggleMark('superscript');
+  expect(surface(el).querySelector('sub')?.textContent).toBe('2');
+  expect(surface(el).querySelector('sup')?.textContent).toBe('2');
+  const styles = (
+    WarRichTextEditor as unknown as { styles: { cssText?: string }[] }
+  ).styles;
+  const text = [styles]
+    .flat(2)
+    .map((s) => String(s.cssText ?? ''))
+    .join('');
+  expect(text).toMatch(/sub,\s*\.surface sup\s*\{\s*line-height:\s*0/);
 });

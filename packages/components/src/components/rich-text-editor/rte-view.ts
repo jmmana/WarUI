@@ -19,6 +19,8 @@ const MARK_TAG: Record<string, string> = {
   underline: 'u',
   strike: 's',
   code: 'code',
+  subscript: 'sub',
+  superscript: 'sup',
 };
 
 function markElement(doc: Document, m: RichTextMark): HTMLElement {

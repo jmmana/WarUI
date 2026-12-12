@@ -142,7 +142,7 @@ function mapRangeMarks(
     } else out.push(t);
   }
   if (!changed) return null;
-  return state.tr.replace(from, to, out, true);
+  return state.tr.replace(from, to, out, true).setMeta('formatting', true);
 }
 export function addMark(
   state: RichTextState,

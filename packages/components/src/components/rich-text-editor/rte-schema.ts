@@ -515,6 +515,8 @@ export const richTextFullSpec: RichTextSchemaSpec = {
     italic: { group: 'format' },
     underline: { group: 'format' },
     strike: { group: 'format' },
+    subscript: { excludes: 'superscript' },
+    superscript: { excludes: 'subscript' },
     code: { excludes: '_' },
     link: {
       inclusive: false,

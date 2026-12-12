@@ -98,6 +98,10 @@ export const richTextStyles = [
       border-radius: 4px;
       overflow: auto;
     }
+    .surface sub,
+    .surface sup {
+      line-height: 0;
+    }
     .surface code {
       font-family: var(--war-font-family-mono, monospace);
     }

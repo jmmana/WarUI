@@ -149,4 +149,12 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F06': {
+    bare: true,
+    props: {
+      toolbar: ['subscript', 'superscript'],
+      defaultValue: paragraphs('H2O and x2 + y2'),
+    },
+    state: html,
+  },
 };

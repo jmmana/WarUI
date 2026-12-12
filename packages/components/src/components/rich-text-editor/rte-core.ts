@@ -47,6 +47,8 @@ export interface RichTextHistoryEntry {
   selAfter: RichTextSelection;
   time: number;
   closed: boolean;
+  /** True for a mark change, which never merges with typing. */
+  formatting?: boolean;
 }
 export interface RichTextRejection {
   reason: string;
@@ -338,9 +340,12 @@ export class RichTextCore {
     if (!inverse.length) return;
     const last = this.undoStack[this.undoStack.length - 1];
     const delay = this.options.groupDelay ?? 500;
+    const formatting = tr.getMeta('formatting') === true;
     const continues =
       last &&
       !last.closed &&
+      !formatting &&
+      !last.formatting &&
       delay > 0 &&
       tr.time - last.time <= delay &&
       !tr.getMeta('newHistoryGroup') &&
@@ -356,6 +361,7 @@ export class RichTextCore {
         selAfter,
         time: tr.time,
         closed: false,
+        ...(formatting ? { formatting } : {}),
       });
     const depth = this.options.historyDepth ?? 100;
     while (this.undoStack.length > depth) this.undoStack.shift();

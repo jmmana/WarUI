@@ -21,4 +21,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Inline Code Mark',
     'With exclusion on, applying code strips bold and italic from the range, and the formatting buttons are disabled while the caret is inside code. With exclusion off, the marks coexist.',
   ],
+  'RICH-A02-F06': [
+    'Subscript and Superscript',
+    'Applying superscript to a subscripted character converts it to superscript. Only one of the two buttons can be pressed at a time.',
+  ],
 };
