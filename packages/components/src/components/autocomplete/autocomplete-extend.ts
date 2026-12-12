@@ -63,7 +63,7 @@ export async function autoCompleteRunSelection<T>(
   for (const m of chain) {
     const out = await m(current);
     if (typeof out === 'object' && out !== null && 'reject' in out)
-      return { reject: (out).reject };
+      return { reject: out.reject };
     current = out;
   }
   return { value: current };

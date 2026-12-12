@@ -105,3 +105,13 @@ export {
   type AutoCompleteResultsMiddleware,
   type AutoCompleteSelectionMiddleware,
 } from './autocomplete-extend.js';
+export {
+  AutoCompleteLabelResolver,
+  AutoCompleteSharedLookup,
+  autoCompleteCascade,
+  autoCompleteResetChild,
+  autoCompleteResolveLabels,
+  autoCompleteSortValue,
+  type AutoCompleteLookupItem,
+  type AutoCompleteResetPolicy,
+} from './autocomplete-lookup.js';

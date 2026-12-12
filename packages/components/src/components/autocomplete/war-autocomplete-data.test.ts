@@ -33,10 +33,10 @@ const texts = (el: WarAutocomplete): string[] =>
     o.textContent.trim(),
   );
 const json = (body: unknown) =>
-  vi.fn(() =>
+  vi.fn((...args: unknown[]) =>
     Promise.resolve({
       ok: true,
-      status: 200,
+      status: args.length >= 0 ? 200 : 0,
       json: () => Promise.resolve(body),
     }),
   );
@@ -69,7 +69,7 @@ describe('A02 adapters, cache, hooks and streaming', () => {
     });
     await type(el, 'r');
     expect(texts(el)).toEqual(['Ram', 'Rye']);
-    expect(String(f.mock.calls[0]?.[0] as unknown)).toContain('search=r');
+    expect(String(f.mock.calls[0]?.[0])).toContain('search=r');
   });
 
   it('F20 the OData adapter escapes the query in $filter', async () => {
