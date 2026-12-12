@@ -633,4 +633,57 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     await el.updateComplete;
     expect(el.activeEndpoint).toBe('end');
   });
+
+  it('MONT-A02-F18 Keyboard range selection', async () => {
+    const el = await makeRange({ maxSpan: 3, viewYear: 2024 });
+    const grid = el.shadowRoot?.querySelector('.myp-grid');
+
+    // Enter picks Jan 2024 as start
+    grid?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 1 },
+      end: null,
+    });
+
+    // Shift+ArrowRight extends preview respecting maxSpan
+    grid?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        shiftKey: true,
+        bubbles: true,
+      }),
+    );
+    await el.updateComplete;
+    grid?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        shiftKey: true,
+        bubbles: true,
+      }),
+    );
+    await el.updateComplete;
+    // Third Shift+ArrowRight (4 months > maxSpan=3) is rejected
+    const rejected: string[] = [];
+    el.addEventListener('war-range-rejected', (e) => {
+      rejected.push((e as CustomEvent<{ reason: string }>).detail.reason);
+    });
+    grid?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        shiftKey: true,
+        bubbles: true,
+      }),
+    );
+    await el.updateComplete;
+    expect(rejected).toEqual(['span-limit']);
+
+    // Enter commits Jan..Mar 2024
+    grid?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 3 },
+    });
+  });
 });
