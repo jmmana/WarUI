@@ -2122,7 +2122,7 @@ export class WarTreeGrid extends WarElement {
                           class="pin-mark"
                           role="img"
                           aria-label="Pinned"
-                          >&#9906;</span
+                          >⚲</span
                         >`
                       : nothing
                   }<span class="label">${tpl ?? content}</span
