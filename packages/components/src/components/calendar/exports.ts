@@ -161,3 +161,11 @@ export {
   type CalendarCategoryOptions,
   type CalendarLegendItem,
 } from '../../calendar/event-display.js';
+export {
+  CalendarLongPress,
+  calendarAutoScrollDelta,
+  calendarAutoScrollSpeed,
+  calendarCheckOverlap,
+  type CalendarLongPressOptions,
+  type CalendarOverlapRules,
+} from '../../calendar/drag-rules.js';
