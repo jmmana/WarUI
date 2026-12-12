@@ -459,7 +459,6 @@ export interface WarDrawerA11yResult {
 export function assertWarDrawerA11y(
   drawer: HTMLElement & {
     closeOnEscape?: boolean;
-    returnFocus?: boolean;
     modal?: boolean;
   },
 ): WarDrawerA11yResult[] {
@@ -485,7 +484,7 @@ export function assertWarDrawerA11y(
     { rule: 'modal', pass: modal },
     { rule: 'focus-trap', pass: modal },
     { rule: 'escape', pass: drawer.closeOnEscape !== false },
-    { rule: 'return-focus', pass: drawer.returnFocus !== false },
+    { rule: 'return-focus', pass: (drawer as { returnFocus?: unknown }).returnFocus !== false },
     { rule: 'inert-background', pass: modal },
   ];
 }
