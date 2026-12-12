@@ -17,4 +17,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Strikethrough Toggle',
     'The selected text shows a line-through. The output tag follows the selected option.',
   ],
+  'RICH-A02-F05': [
+    'Inline Code Mark',
+    'With exclusion on, applying code strips bold and italic from the range, and the formatting buttons are disabled while the caret is inside code. With exclusion off, the marks coexist.',
+  ],
 };

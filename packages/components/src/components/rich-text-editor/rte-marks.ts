@@ -98,6 +98,8 @@ export interface RichTextMarkOption {
   outputTag?: string;
   /** Set false to turn the keyboard shortcut of this mark off. */
   shortcut?: boolean;
+  /** For `code`: whether it removes and blocks the other marks (default true). */
+  excludes?: boolean;
 }
 export type RichTextMarkOptions = Record<string, RichTextMarkOption>;
 

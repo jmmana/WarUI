@@ -177,6 +177,21 @@ export function removeMark(
     return state.tr.setStoredMarks(removeMarkFrom(activeMarks(state), name));
   return mapRangeMarks(state, from, to, (marks) => removeMarkFrom(marks, name));
 }
+/** The mark under the selection that one-way forbids `name`, or null when it can be applied. */
+export function blockingMark(
+  state: RichTextState,
+  name: string,
+): string | null {
+  for (const [other, type] of Object.entries(state.schema.marks))
+    if (
+      other !== name &&
+      type.excludes.includes(name) &&
+      !state.schema.marks[name]?.excludes.includes(other) &&
+      isMarkActive(state, other) === 'all'
+    )
+      return other;
+  return null;
+}
 export function toggleMark(
   state: RichTextState,
   name: string,
@@ -184,6 +199,7 @@ export function toggleMark(
 ): RichTextTransaction | null {
   if (!state.schema.hasMark(name)) return null;
   const active = isMarkActive(state, name);
+  if (active !== 'all' && blockingMark(state, name)) return null;
   const { from, to } = selRange(state.selection, state.doc);
   if (
     from !== to &&

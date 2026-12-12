@@ -268,3 +268,68 @@ test('RICH-A02-F04 del output, rebinding and disabling the shortcut', async () =
     false,
   );
 });
+
+const codeDoc = doc({
+  type: 'paragraph',
+  content: [
+    { type: 'text', text: 'Call ' },
+    { type: 'text', text: 'run', marks: [{ type: 'bold' }] },
+    { type: 'text', text: ' or use ' },
+    { type: 'text', text: 'warui', marks: [{ type: 'code' }] },
+    { type: 'text', text: ' now' },
+  ],
+});
+
+test('RICH-A02-F05 code strips excluded marks in one transaction and blocks the other buttons inside code', async () => {
+  const el = await make({
+    defaultValue: codeDoc,
+    toolbar: ['bold', 'italic', 'code'],
+    platform: 'windows',
+  });
+  expect(button(el, 'code').getAttribute('aria-keyshortcuts')).toBe(
+    'Control+E',
+  );
+  // applying code over bold removes bold, with a single undo step
+  const before = el.hash;
+  el.setSelection(6, 9);
+  expect(key(el, 'e', { ctrlKey: true }).defaultPrevented).toBe(true);
+  expect(runs(el).slice(0, 2)).toEqual(['Call :', 'run:code']);
+  expect(el.undo()).toBe(true);
+  expect(el.hash).toBe(before);
+  // inside code the excluded buttons are aria-disabled with an explanation
+  el.setSelection(18, 21);
+  await el.updateComplete;
+  expect(button(el, 'code').getAttribute('aria-pressed')).toBe('true');
+  for (const name of ['bold', 'italic']) {
+    expect(button(el, name).getAttribute('aria-disabled')).toBe('true');
+    expect(button(el, name).title).toBe('Not available inside code');
+    expect(button(el, name).disabled).toBe(false);
+  }
+  const hash = el.hash;
+  expect(el.toggleMark('bold')).toBe(false);
+  expect(el.hash).toBe(hash);
+});
+
+test('RICH-A02-F05 with excludes off the marks coexist, and code text is stored literally', async () => {
+  const el = await make({
+    defaultValue: codeDoc,
+    toolbar: ['bold', 'code'],
+    markOptions: { code: { excludes: false } },
+    platform: 'windows',
+  });
+  el.setSelection(6, 9);
+  el.toggleMark('code');
+  expect(runs(el).slice(0, 2)).toEqual(['Call :', 'run:bold,code']);
+  el.setSelection(18, 21);
+  await el.updateComplete;
+  expect(button(el, 'bold').hasAttribute('aria-disabled')).toBe(false);
+  // markdown delimiters typed inside code are kept as plain characters
+  el.setSelection(22);
+  for (const ch of '**x**') el.insertText(ch);
+  const text = el
+    .getValue()
+    .content![0]!.content!.map((c) => c.text)
+    .join('');
+  expect(text).toContain('warui**x**');
+  expect(el.toHTML()).toContain('<code>');
+});

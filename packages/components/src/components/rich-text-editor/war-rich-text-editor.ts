@@ -6,7 +6,12 @@ import {
 } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { activeMarks, insertFragment, isMarkActive } from './rte-commands.js';
+import {
+  activeMarks,
+  blockingMark,
+  insertFragment,
+  isMarkActive,
+} from './rte-commands.js';
 import {
   RichTextCore,
   RichTextLoadError,
@@ -34,6 +39,7 @@ import {
 } from './rte-serialize.js';
 import {
   createSchema,
+  richTextFullSpec,
   richTextHeadlineSpec,
   richTextMinimalSpec,
   richTextSchema,
@@ -363,10 +369,16 @@ export class WarRichTextEditor extends WarElement {
     return map;
   }
   #toolbarSig = '';
+  #codeExcludes = true;
+  #builtExcludes = true;
   #syncToolbar(): void {
     if (!this.toolbar?.length || !this.#core) return;
     const sig = this.toolbar
-      .map((n) => (MARK_COMMANDS.has(n) ? this.isMarkActive(n) : n))
+      .map((n) =>
+        MARK_COMMANDS.has(n)
+          ? `${this.isMarkActive(n)}${blockingMark(this.core.state, n) ?? ''}`
+          : n,
+      )
       .join(',');
     if (sig === this.#toolbarSig) return;
     this.#toolbarSig = sig;
@@ -388,6 +400,7 @@ export class WarRichTextEditor extends WarElement {
         const isMark = MARK_COMMANDS.has(name);
         const state = isMark ? this.isMarkActive(name) : 'none';
         const binding = keymap[name];
+        const blocker = isMark ? blockingMark(this.core.state, name) : null;
         return html`<button
           type="button"
           part="toolbar-button"
@@ -404,6 +417,12 @@ export class WarRichTextEditor extends WarElement {
           }
           aria-keyshortcuts=${binding ? ariaShortcut(binding, platform) : nothing}
           ?disabled=${!editable}
+          aria-disabled=${blocker ? 'true' : nothing}
+          title=${
+            blocker
+              ? `Not available inside ${richTextToolbarLabels[blocker]?.toLowerCase() ?? blocker}`
+              : nothing
+          }
           @mousedown=${(e: Event) => e.preventDefault()}
           @click=${() => this.#onToolbar(name)}
         >
@@ -423,7 +442,13 @@ export class WarRichTextEditor extends WarElement {
   // ---- schema and core -------------------------------------------------------
   get resolvedSchema(): RichTextSchema {
     const s = this.schema;
-    if (!s || s === 'full') return richTextSchema;
+    if (!s || s === 'full')
+      return this.markOptions?.code?.excludes === false
+        ? createSchema({
+            ...richTextFullSpec,
+            marks: { ...richTextFullSpec.marks, code: {} },
+          })
+        : richTextSchema;
     if (s === 'minimal') return createSchema(richTextMinimalSpec);
     if (s === 'headline') return createSchema(richTextHeadlineSpec);
     if ('nodes' in (s as object) && !('createDefault' in (s as object)))
@@ -463,7 +488,13 @@ export class WarRichTextEditor extends WarElement {
   #schemaKey: unknown = undefined;
   #mount(initial?: unknown): void {
     this.#teardown();
-    if (this.#schemaKey !== this.schema || !this.#schemaCache) {
+    const codeExcludes = this.markOptions?.code?.excludes !== false;
+    if (
+      this.#schemaKey !== this.schema ||
+      !this.#schemaCache ||
+      this.#builtExcludes !== codeExcludes
+    ) {
+      this.#builtExcludes = codeExcludes;
       this.#schemaCache = this.resolvedSchema;
       this.#schemaKey = this.schema;
     }
@@ -637,7 +668,14 @@ export class WarRichTextEditor extends WarElement {
   override willUpdate(changed: PropertyValues): void {
     const core = this.#core;
     if (!core) return;
-    if (changed.has('schema') && this.#schemaKey !== this.schema) {
+    const codeExcludes = this.markOptions?.code?.excludes !== false;
+    if (
+      (changed.has('schema') && this.#schemaKey !== this.schema) ||
+      (changed.has('markOptions') &&
+        codeExcludes !== this.#codeExcludes &&
+        (!this.schema || this.schema === 'full'))
+    ) {
+      this.#codeExcludes = codeExcludes;
       const current = core.getValue();
       this.#mount(current);
       return;

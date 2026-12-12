@@ -122,4 +122,31 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F05': {
+    bare: true,
+    props: {
+      toolbar: ['bold', 'italic', 'code'],
+      defaultValue: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Call ' },
+              { type: 'text', text: 'run', marks: [{ type: 'bold' }] },
+              { type: 'text', text: ' or use ' },
+              { type: 'text', text: 'warui', marks: [{ type: 'code' }] },
+              { type: 'text', text: ' now' },
+            ],
+          },
+        ],
+      },
+    },
+    actions: {
+      'Excludes on': options('code', { excludes: true }),
+      'Excludes off': options('code', { excludes: false }),
+      'Shortcut off': options('code', { shortcut: false }),
+    },
+    state: html,
+  },
 };
