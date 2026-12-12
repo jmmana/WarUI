@@ -1,0 +1,3 @@
+import { treeGridExample } from '../../lib/tree-grid-specs.js';
+
+export default treeGridExample('TREE-A07-F04');

@@ -1263,6 +1263,7 @@ export class TreeModel {
       return;
     }
     const s = nodeState(node);
+    const oldParent = s.parent;
     const from = s.parent ? nodeState(s.parent).children : this.roots;
     from.splice(from.indexOf(node), 1);
     if (s.parent) this.markDirty(s.parent);
@@ -1271,6 +1272,8 @@ export class TreeModel {
     to.splice(at, 0, node);
     s.parent = parent;
     this.markDirty(node);
+    this.mirrorChildren(from, oldParent);
+    this.mirrorChildren(to, parent);
     const row = s.row as Rec;
     if (this.mode() === 'flat' && row && typeof row === 'object')
       row[this.opt.parentIdField ?? 'parentId'] = parent
@@ -1282,6 +1285,23 @@ export class TreeModel {
       newParentId: parent?.id ?? null,
       index: at,
     });
+  }
+
+  /** Keeps the source arrays in the order of the node lists (nested data). */
+  private mirrorChildren(list: TreeNode[], parent: TreeNode | undefined): void {
+    if (this.mode() !== 'nested' || this.opt.getChildren) return;
+    const rows = list.map((n) => nodeState(n).row);
+    if (list === this.roots) {
+      this.source.length = 0;
+      this.source.push(...rows);
+      return;
+    }
+    const owner = parent;
+    const prow = owner ? (nodeState(owner).row as Rec) : undefined;
+    if (prow && typeof prow === 'object') {
+      prow[this.opt.childrenField ?? 'children'] = rows;
+      nodeState(owner!).hasArray = true;
+    }
   }
 
   private finishTransaction(result: TreeTransactionResult): void {
