@@ -769,3 +769,47 @@ test('TREE-A12-F17 emptyTemplate, empty slot and loadingTemplate render', async 
   const el3 = await grid({ loadingTemplate: () => html`<u data-l>wait</u>` }, org());
   expect(el3.loadingTemplate).toBeTypeOf('function');
 });
+
+// ------------------------------------------------------------------ A12-F18
+test('TREE-A12-F18 level tokens map depth, the last level repeats, row tokens win, only rendered rows are asked', async () => {
+  const asked: string[] = [];
+  const el = await grid({
+    levelTokens: { 0: { 'row-stripe': 'red' }, 1: { 'row-stripe': 'blue' } },
+    getRowTokens: ({ id }: { id: string }) => {
+      asked.push(id);
+      return id === 'a2' ? { 'row-stripe': 'green' } : undefined;
+    },
+    levelTint: 5,
+    columns: [{ field: 'name' }, { field: 'code', tokens: { '--war-tg-accent': 'purple' } }],
+  });
+  const tok = (id: string) => rowEl(el, id).style.getPropertyValue('--war-tg-row-stripe');
+  expect(tok('a')).toBe('red');
+  expect(tok('a1')).toBe('blue');
+  expect(tok('a1x')).toBe('blue');
+  expect(tok('a2')).toBe('green');
+  expect(cellEl(el, 'a', 'code').style.getPropertyValue('--war-tg-accent')).toBe('purple');
+  expect(asked.every((id) => ['a', 'a1', 'a1x', 'a2', 'b', 'b1', 'c'].includes(id))).toBe(true);
+  expect(rowEl(el, 'a1x').style.getPropertyValue('--_tint')).toBe('10%');
+  expect(rowEl(el, 'a1x').classList.contains('tinted')).toBe(true);
+});
+test('TREE-A12-F18 two grids keep their own themes and tokens', async () => {
+  const one = await grid({ theme: 'light', themeTokens: { accent: 'red' } });
+  const two = await grid({ theme: 'dark' });
+  expect(one.getAttribute('data-scheme')).toBe('light');
+  expect(two.getAttribute('data-scheme')).toBe('dark');
+  expect(two.style.getPropertyValue('--war-tg-accent')).toBe('');
+  one.theme = 'dark';
+  await settle(one);
+  expect(one.getAttribute('data-scheme')).toBe('dark');
+  const rows = el2rows(two);
+  await settle(one);
+  expect(el2rows(two)).toEqual(rows);
+});
+const el2rows = (el: G) => [...el.shadowRoot!.querySelectorAll('.row[data-key]')].map((r) => r.getAttribute('data-key'));
+test('TREE-A12-F18 rowClass adds classes', async () => {
+  const el = await grid({ rowClass: ({ level }: { level: number }) => `lv-${level}` });
+  expect(rowEl(el, 'a1').classList.contains('lv-1')).toBe(true);
+  el.rowClass = 'plain';
+  await settle(el);
+  expect(rowEl(el, 'c').classList.contains('plain')).toBe(true);
+});

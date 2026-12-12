@@ -722,6 +722,42 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F18': [
     'Scoped and nested theming',
     'Each grid keeps its own theme. Level tints apply per depth, and column overrides affect only that column.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        theme: 'light',
+        levelTokens: { 0: { 'row-stripe': 'transparent' } },
+        levelTint: 4,
+      },
+      actions: {
+        'Dark theme': (el) => {
+          el.theme = 'dark';
+        },
+        'Light theme': (el) => {
+          el.theme = 'light';
+        },
+        'Level tint off': (el) => {
+          el.levelTint = 0;
+        },
+        'Level tint 8': (el) => {
+          el.levelTint = 8;
+        },
+        'Column token override': (el) => {
+          el.columns = [
+            { field: 'name' },
+            { field: 'id', tokens: { '--war-tg-accent': 'orange' } },
+          ];
+        },
+        'Row tokens': (el) => {
+          el.getRowTokens = ({ level }) =>
+            level === 1 ? { accent: 'teal' } : undefined;
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ theme: el.theme, tint: el.levelTint }),
+    },
   ],
   'TREE-A12-F19': [
     'Unstyled mode',

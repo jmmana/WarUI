@@ -121,6 +121,9 @@ export const treeGridStyles = [
       outline: 2px solid var(--_accent);
       outline-offset: -2px;
     }
+    .row.tinted {
+      background: color-mix(in srgb, var(--_accent) var(--_tint, 0%), transparent);
+    }
     .row:hover {
       background: var(--war-tg-row-hover, transparent);
     }

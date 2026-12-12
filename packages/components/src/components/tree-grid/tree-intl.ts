@@ -113,6 +113,10 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  levelTokens?: Record<number, Record<string, string>>;
+  getRowTokens?: (context: { row: unknown; id: string; level: number }) => Record<string, string> | undefined;
+  levelTint?: number;
+  rowClass?: string | ((context: { row: unknown; id: string; level: number }) => string | undefined);
   emptyTemplate?: (context: TreeTemplateContext) => TemplateResult | string;
   loadingTemplate?: (node: unknown) => TemplateResult | string;
   templateMemo?: boolean;
@@ -142,6 +146,10 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    levelTokens: { attribute: false },
+    getRowTokens: { attribute: false },
+    levelTint: { attribute: 'level-tint', type: Number },
+    rowClass: { attribute: false },
     emptyTemplate: { attribute: false },
     loadingTemplate: { attribute: false },
     templateMemo: { attribute: false },
@@ -267,6 +275,44 @@ export class TreeIntl {
       parent: rtl ? 'ArrowRight' : 'ArrowLeft',
       child: rtl ? 'ArrowLeft' : 'ArrowRight',
     };
+  }
+
+  /** Tokens of a depth; levels past the defined ones reuse the last level. */
+  levelTokenSet(level: number): Record<string, string> {
+    const map = this.g.levelTokens;
+    if (!map) return {};
+    const keys = Object.keys(map).map(Number).sort((a, b) => a - b);
+    const hit = [...keys].reverse().find((k) => k <= level);
+    return hit === undefined ? {} : (map[hit] ?? {});
+  }
+
+  /**
+   * Token overrides of one rendered row, by precedence from low to high:
+   * level, then the row callback. Column tokens sit between them on cells.
+   */
+  rowTokens(
+    row: unknown,
+    id: string,
+    level: number,
+  ): { row: Record<string, string>; level: Record<string, string> } {
+    const norm = (src: Record<string, string> | undefined) => {
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(src ?? {})) {
+        const name = treeTokenName(k);
+        if (name) out[name] = v;
+      }
+      return out;
+    };
+    return {
+      level: norm(this.levelTokenSet(level)),
+      row: norm(this.g.getRowTokens?.({ row, id, level })),
+    };
+  }
+
+  /** The CSS class of a row from `rowClass`. */
+  rowClassOf(row: unknown, id: string, level: number): string {
+    const c = this.g.rowClass;
+    return (typeof c === 'function' ? c({ row, id, level }) : c) ?? '';
   }
 
   /** The `part` list of a row: the structural part plus its state parts. */

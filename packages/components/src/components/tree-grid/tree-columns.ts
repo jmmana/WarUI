@@ -58,6 +58,7 @@ export interface TreeColumnDef {
   readonly format?: (value: unknown, row: unknown) => string;
   readonly valueFormatter?: (value: unknown, row: unknown) => string;
   readonly numberFormat?: TreeNumberFormat;
+  readonly tokens?: Record<string, string>;
   readonly textDirection?: 'auto' | 'ltr' | 'rtl';
   readonly dateFormat?: TreeDateFormat;
   readonly align?: 'start' | 'center' | 'end';

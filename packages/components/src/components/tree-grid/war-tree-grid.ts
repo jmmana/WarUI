@@ -2195,6 +2195,8 @@ export class WarTreeGrid extends WarElement {
       this.scale.highlightId === node.id ? 'flash-target' : '',
       pinSide ? 'pin-placeholder' : '',
       rr.cls,
+      this.intl.rowClassOf(s.row, node.id, row.level - 1),
+      this.levelTint ? 'tinted' : '',
       checked ? 'selected' : '',
       fstate === 'context' && this.query.isContext(node.id)
         ? (this.contextRowClass ?? 'war-context-row')
@@ -2214,6 +2216,7 @@ export class WarTreeGrid extends WarElement {
     const viewRow = this.edit.viewRow(node.id, s.row);
     const rowEx = this.editUi.rowExtras(node.id);
     const dnd = this.dnd.rowState(node.id);
+    const tokens = this.intl.rowTokens(s.row, node.id, row.level - 1);
     const cells: TemplateResult[] = [];
     let flash = false;
     for (let i = 0; i < (fw ? 0 : leaves.length); i++) {
@@ -2333,6 +2336,8 @@ export class WarTreeGrid extends WarElement {
                 : {}),
             ...pin.style,
             ...rules.style,
+            ...(leaf.def as { tokens?: Record<string, string> }).tokens,
+            ...tokens.row,
             ...(isTree
               ? { '--_level': String(this.intl.indentLevel(row.level - 1)) }
               : {}),
@@ -2419,6 +2424,11 @@ export class WarTreeGrid extends WarElement {
           '--_enter-ease': this.expandAnimation?.easing,
           ...heightStyle,
           ...rr.style,
+          ...tokens.level,
+          ...tokens.row,
+          ...(this.levelTint
+            ? { '--_tint': `${Math.min(30, (row.level - 1) * this.levelTint)}%` }
+            : {}),
         })}
         data-region=${region ?? nothing}
         data-pinned=${pinSide ?? nothing}
