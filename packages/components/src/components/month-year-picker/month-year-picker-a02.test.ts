@@ -495,4 +495,35 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     ).toBe('true');
     expect(el.getRangeValue()?.start?.month).toBe(1);
   });
+
+  it('MONT-A02-F14 Disabled months inside a span', async () => {
+    const el = await makeRange({
+      disabledMonths: [{ year: 2024, month: 5 }],
+      disabledInRange: 'block',
+    });
+    const rejected: string[] = [];
+    el.addEventListener('war-range-rejected', (e) => {
+      rejected.push((e as CustomEvent<{ reason: string }>).detail.reason);
+    });
+
+    // Spanning over disabled May is blocked
+    rangeCell(el, '2024-03')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-07')?.click();
+    await el.updateComplete;
+    expect(rejected).toEqual(['disabled-in-range']);
+
+    // 'allow' permits commit and includes disabledInSpan in payload
+    el.disabledInRange = 'allow';
+    await el.updateComplete;
+    let payload: { disabledInSpan?: unknown[] } | null = null;
+    el.addEventListener('war-range-commit', (e) => {
+      payload = (e as CustomEvent<{ disabledInSpan?: unknown[] }>).detail;
+    });
+    rangeCell(el, '2024-07')?.click();
+    await el.updateComplete;
+    expect(payload).toMatchObject({
+      disabledInSpan: [{ year: 2024, month: 5 }],
+    });
+  });
 });
