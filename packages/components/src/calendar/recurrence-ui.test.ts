@@ -147,3 +147,35 @@ describe('UNTIL and WKST (CALE-A10-F24)', () => {
     expect(run('SU')).toEqual([5, 17, 19, 31]);
   });
 });
+
+describe('server-side expansion (CALE-A10-F27)', () => {
+  it('shows loading while fetching, drops stale responses and never expands rules', async () => {
+    const m = await import('./recurrence-ui.js');
+    const states: boolean[] = [];
+    let release: (rows: never[]) => void = () => undefined;
+    const row = (id: string) => ({ id, seriesId: 's', start: new Date(2026, 2, 2), end: new Date(2026, 2, 2, 1), title: id, rrule: 'FREQ=DAILY' });
+    let calls = 0;
+    const x = new m.CalendarServerExpansion(
+      (range) => {
+        calls += 1;
+        expect(range.from).toBeInstanceOf(Date);
+        return calls === 1 ? new Promise((resolve) => (release = resolve as never)) : Promise.resolve([row('fresh')]);
+      },
+      () => states.push(x.loading),
+    );
+    const first = x.load(new Date(2026, 2, 1), new Date(2026, 3, 1));
+    expect(x.loading).toBe(true);
+    await x.load(new Date(2026, 3, 1), new Date(2026, 4, 1));
+    expect(x.occurrences.map((o) => o.id)).toEqual(['fresh']);
+    release([row('stale')] as never);
+    await first;
+    expect(x.occurrences.map((o) => o.id)).toEqual(['fresh']);
+    expect(x.loading).toBe(false);
+    expect(states[0]).toBe(true);
+  });
+  it('edit intents carry scope, occurrence key and diff', async () => {
+    const m = await import('./recurrence-ui.js');
+    const intent = m.calendarServerEditIntent({ seriesId: 's', start: new Date(Date.UTC(2026, 2, 2, 9)) }, 'following', { title: 'New' });
+    expect(intent).toEqual({ type: 'recurringEdit', scope: 'following', seriesId: 's', occurrenceKey: 's@2026-03-02T09:00:00.000Z', diff: { title: 'New' } });
+  });
+});

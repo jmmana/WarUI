@@ -357,3 +357,61 @@ export function calendarNormalizeUntil(rrule: string, options: { timeZone: strin
   }
   return { rrule: replace(`${date}T${time ?? '000000'}`), warning: 'UNTIL was UTC on a floating series; made local.' };
 }
+
+export interface CalendarServerOccurrence {
+  id: string;
+  seriesId: string;
+  start: Date;
+  end: Date;
+  title: string;
+  /** The recurrence rule text, kept as metadata for the edit UX only. */
+  rrule?: string;
+}
+
+export interface CalendarServerEditIntent {
+  type: 'recurringEdit';
+  scope: CalendarEditScope;
+  seriesId: string;
+  occurrenceKey: string;
+  diff: CalendarRecurringEditPatch;
+}
+
+/** The intent sent to the backend: the scope, the occurrence key and the diff. */
+export function calendarServerEditIntent(
+  occurrence: Pick<CalendarServerOccurrence, 'seriesId' | 'start'>,
+  scope: CalendarEditScope,
+  diff: CalendarRecurringEditPatch,
+): CalendarServerEditIntent {
+  return { type: 'recurringEdit', scope, seriesId: occurrence.seriesId, occurrenceKey: calendarOccurrenceKey(occurrence.seriesId, occurrence.start), diff };
+}
+
+/**
+ * Server-side expansion: occurrences come from `fetchRange` and the client never expands RRULEs for
+ * display. `loading` is true while a range is being fetched; a stale response is dropped.
+ */
+export class CalendarServerExpansion {
+  loading = false;
+  occurrences: readonly CalendarServerOccurrence[] = [];
+  private ticket = 0;
+
+  constructor(
+    private readonly fetchRange: (range: { from: Date; to: Date }) => Promise<readonly CalendarServerOccurrence[]>,
+    private readonly onChange: () => void = () => undefined,
+  ) {}
+
+  async load(from: Date, to: Date): Promise<void> {
+    const mine = ++this.ticket;
+    this.loading = true;
+    this.onChange();
+    try {
+      const rows = await this.fetchRange({ from, to });
+      if (mine !== this.ticket) return;
+      this.occurrences = rows;
+    } finally {
+      if (mine === this.ticket) {
+        this.loading = false;
+        this.onChange();
+      }
+    }
+  }
+}
