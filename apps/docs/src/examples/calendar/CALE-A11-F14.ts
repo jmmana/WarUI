@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarSplitOvernight",
       description: "Segments per day for a timed event.",
-      type: "(start, end, nextDayThreshold?) => CalendarOvernightSegment[]",
+      type: "(start, end, nextDayThreshold?) => WarCalendarOvernightSegment[]",
     },
     {
       kind: "Option",

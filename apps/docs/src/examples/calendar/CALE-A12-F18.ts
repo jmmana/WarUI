@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarResourceDrop",
       description: "Resource change for a drop.",
-      type: "(event, from, to, options) => CalendarResourceDropResult",
+      type: "(event, from, to, options) => WarCalendarResourceDropResult",
     },
     {
       kind: "Option",

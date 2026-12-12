@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarPreset",
       description: "Preset range relative to a reference date.",
-      type: "(id, reference, firstDay?) => CalendarDateRange",
+      type: "(id, reference, firstDay?) => WarCalendarDateRange",
     },
   ],
   sources: {

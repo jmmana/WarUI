@@ -16,7 +16,7 @@ export default {
       kind: "Option",
       name: "resources",
       description: "Resources (rows) of the timeline; parentId builds a tree.",
-      type: "CalendarResource[]",
+      type: "WarCalendarResource[]",
     },
   ],
   sources: {

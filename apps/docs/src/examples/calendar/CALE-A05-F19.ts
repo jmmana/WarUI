@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarAgendaGroups",
       description: "Groups, sorts and filters events into agenda groups for a range.",
-      type: "(events, options) => CalendarAgendaGroup[]",
+      type: "(events, options) => WarCalendarAgendaGroup[]",
     },
     {
       kind: "Function",

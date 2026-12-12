@@ -22,7 +22,7 @@ export default {
       kind: "Function",
       name: "calendarServerEditIntent",
       description: "Builds the edit intent for the server.",
-      type: "(occurrence, scope, diff) => CalendarServerEditIntent",
+      type: "(occurrence, scope, diff) => WarCalendarServerEditIntent",
     },
   ],
   sources: {

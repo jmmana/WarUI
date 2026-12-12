@@ -16,13 +16,13 @@ export default {
       kind: "Function",
       name: "calendarSecondaryAxisLabels",
       description: "Labels for an instant in each secondary zone.",
-      type: "(instant, primaryTimeZone, zones) => CalendarSecondaryAxisLabel[]",
+      type: "(instant, primaryTimeZone, zones) => WarCalendarSecondaryAxisLabel[]",
     },
     {
       kind: "Function",
       name: "calendarSwapPrimaryZone",
       description: "Swaps the primary zone with a secondary one.",
-      type: "(primary, zones, index) => { primary: string; zones: CalendarSecondaryZone[] }",
+      type: "(primary, zones, index) => { primary: string; zones: WarCalendarSecondaryZone[] }",
     },
   ],
   sources: {

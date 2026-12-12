@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarDeleteScope",
       description: "Deletes by scope.",
-      type: "(series, originalStart, scope) => CalendarSeries | null",
+      type: "(series, originalStart, scope) => WarCalendarSeries | null",
     },
   ],
   sources: {

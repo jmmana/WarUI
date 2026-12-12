@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarEditAll",
       description: "Edits the whole series.",
-      type: "(series, patch, overrides?) => CalendarSeries",
+      type: "(series, patch, overrides?) => WarCalendarSeries",
     },
   ],
   sources: {

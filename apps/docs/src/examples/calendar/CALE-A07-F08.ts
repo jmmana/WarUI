@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarPickerRange",
       description: "Orders two dates into a range.",
-      type: "(a, b) => CalendarDateRange",
+      type: "(a, b) => WarCalendarDateRange",
     },
     {
       kind: 'Function',

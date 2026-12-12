@@ -21,7 +21,7 @@ export default {
       kind: 'Function',
       name: "calendarSeriesFromIcs",
       description: "Series from iCalendar text.",
-      type: "(text) => CalendarSeries[]",
+      type: "(text) => WarCalendarSeries[]",
     },
   ],
   sources: {

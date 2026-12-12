@@ -16,13 +16,13 @@ export default {
       kind: "Option",
       name: "toolbarSlots",
       description: "Slot functions: start, center, end, title, prevButton, nextButton.",
-      type: "CalendarToolbarSlots",
+      type: "WarCalendarToolbarSlots",
     },
     {
       kind: "Context",
       name: "title, range, view, views, canPrev, canNext, isTodayVisible, prev, next, today, gotoDate, changeView",
       description: "Passed to every slot.",
-      type: "CalendarToolbarSlotContext",
+      type: "WarCalendarToolbarSlotContext",
     },
   ],
   sources: {

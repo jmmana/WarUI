@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarDropScopes",
       description: "Scopes and the shifted rule for a drop of N days.",
-      type: "(series, deltaDays, options?) => CalendarDropScopes",
+      type: "(series, deltaDays, options?) => WarCalendarDropScopes",
     },
     {
       kind: "Option",

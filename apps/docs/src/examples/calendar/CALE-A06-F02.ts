@@ -16,7 +16,7 @@ export default {
       kind: "Option",
       name: "resourcesSource",
       description: "Returns resources, sync or async.",
-      type: "() => CalendarResource[] | Promise<CalendarResource[]>",
+      type: "() => WarCalendarResource[] | Promise<WarCalendarResource[]>",
     },
     {
       kind: "Method",

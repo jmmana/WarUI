@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarRecurringDrag",
       description: "Scoped drag of one occurrence.",
-      type: "(series, originalStart, scope, deltaMs) => CalendarRecurringDragResult | null",
+      type: "(series, originalStart, scope, deltaMs) => WarCalendarRecurringDragResult | null",
     },
     {
       kind: "Property",

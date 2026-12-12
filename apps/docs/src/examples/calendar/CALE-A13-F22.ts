@@ -22,7 +22,7 @@ export default {
       kind: "Option",
       name: "overlapPolicy",
       description: "allow, warn or block.",
-      type: "CalendarOverlapPolicy",
+      type: "WarCalendarOverlapPolicy",
     },
   ],
   sources: {

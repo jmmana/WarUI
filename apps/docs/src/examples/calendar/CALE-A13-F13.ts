@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarRecurringDelete",
       description: "Scoped delete.",
-      type: "(series, originalStart, scope, occurrences?) => CalendarRecurringDelete",
+      type: "(series, originalStart, scope, occurrences?) => WarCalendarRecurringDelete",
     },
   ],
   sources: {

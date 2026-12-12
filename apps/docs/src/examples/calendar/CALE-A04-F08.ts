@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarQuarterOf",
       description: "Quarter number, year and [start, end) range containing a date.",
-      type: "(date, options?) => CalendarQuarter",
+      type: "(date, options?) => WarCalendarQuarter",
     },
     {
       kind: "Function",

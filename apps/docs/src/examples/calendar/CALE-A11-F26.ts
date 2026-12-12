@@ -22,7 +22,7 @@ export default {
       kind: "Function",
       name: "calendarRenderInBatches",
       description: "Batched rendering with a completion report.",
-      type: "(items, options) => Promise<CalendarRenderReport>",
+      type: "(items, options) => Promise<WarCalendarRenderReport>",
     },
     {
       kind: "Option",

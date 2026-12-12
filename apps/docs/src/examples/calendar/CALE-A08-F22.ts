@@ -16,7 +16,7 @@ export default {
       kind: "Option",
       name: "footerToolbar",
       description: "Layout of the footer toolbar.",
-      type: "CalendarToolbarLayout | null",
+      type: "WarCalendarToolbarLayout | null",
     },
     {
       kind: "Option",

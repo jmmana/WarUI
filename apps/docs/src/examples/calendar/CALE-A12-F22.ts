@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarDragOut",
       description: "Outcome of dropping an event outside.",
-      type: "(event, target, options) => CalendarDragOutResult",
+      type: "(event, target, options) => WarCalendarDragOutResult",
     },
     {
       kind: "Option",

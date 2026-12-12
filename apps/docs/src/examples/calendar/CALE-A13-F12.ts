@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarRecurringUpdate",
       description: "Scoped edit with an onEventUpdated payload.",
-      type: "(series, originalStart, scope, patch) => CalendarRecurringUpdate | null",
+      type: "(series, originalStart, scope, patch) => WarCalendarRecurringUpdate | null",
     },
   ],
   sources: {

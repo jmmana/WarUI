@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarNormalizeUntil",
       description: "Normalises UNTIL for a zone; strict returns E_UNTIL_FORM.",
-      type: "(rrule, { timeZone, mode: 'strict' | 'lenient' }) => CalendarUntilResult",
+      type: "(rrule, { timeZone, mode: 'strict' | 'lenient' }) => WarCalendarUntilResult",
     },
     {
       kind: "Rule part",

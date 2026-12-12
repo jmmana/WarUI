@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarRelativePreset",
       description: "Relative preset from an offset in days.",
-      type: "(reference, offsetDays, lengthDays?) => CalendarDateRange",
+      type: "(reference, offsetDays, lengthDays?) => WarCalendarDateRange",
     },
   ],
   sources: {

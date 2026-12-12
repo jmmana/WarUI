@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarHoverPreview",
       description: "Pending range while hovering.",
-      type: "(anchor, hover) => CalendarDateRange | null",
+      type: "(anchor, hover) => WarCalendarDateRange | null",
     },
   ],
   sources: {

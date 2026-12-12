@@ -22,7 +22,7 @@ export default {
       kind: "Function",
       name: "calendarHeatmapLegend",
       description: "Legend entries (level, min, max, label).",
-      type: "(thresholds) => CalendarHeatmapLegendItem[]",
+      type: "(thresholds) => WarCalendarHeatmapLegendItem[]",
     },
   ],
   sources: {

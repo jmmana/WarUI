@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarPickerWeek",
       description: "The week range containing a date.",
-      type: "(date, firstDay?) => CalendarDateRange",
+      type: "(date, firstDay?) => WarCalendarDateRange",
     },
   ],
   sources: {

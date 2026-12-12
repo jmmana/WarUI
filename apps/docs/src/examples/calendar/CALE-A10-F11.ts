@@ -34,7 +34,7 @@ export default {
       kind: "Option",
       name: "allowedEditScopes",
       description: "Scopes the prompt may list.",
-      type: "CalendarEditScope[]",
+      type: "WarCalendarEditScope[]",
     },
   ],
   sources: {

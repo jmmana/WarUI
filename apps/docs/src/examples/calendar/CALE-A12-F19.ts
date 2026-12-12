@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarConvertAllDay",
       description: "Converted shape of a drop.",
-      type: "(event, drop, options) => CalendarAllDayConversion",
+      type: "(event, drop, options) => WarCalendarAllDayConversion",
     },
     {
       kind: "Option",

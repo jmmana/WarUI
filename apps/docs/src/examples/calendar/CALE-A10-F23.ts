@@ -22,7 +22,7 @@ export default {
       kind: "Function",
       name: "calendarFloatingOccurrences",
       description: "Wall-clock occurrences flagged isFloating.",
-      type: "(series, from, to) => CalendarFloatingOccurrence[]",
+      type: "(series, from, to) => WarCalendarFloatingOccurrence[]",
     },
     {
       kind: "Function",

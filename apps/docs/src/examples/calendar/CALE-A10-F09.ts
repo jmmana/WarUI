@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarSeriesOccurrences",
       description: "Occurrences with overrides applied.",
-      type: "(series, from, to, limit?) => CalendarOccurrence[]",
+      type: "(series, from, to, limit?) => WarCalendarOccurrence[]",
     },
   ],
   sources: {

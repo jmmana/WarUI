@@ -16,13 +16,13 @@ export default {
       kind: "Function",
       name: "calendarCategoryColor",
       description: "Colour of an event from its category.",
-      type: "(event, options) => CalendarCategoryColor | undefined",
+      type: "(event, options) => WarCalendarCategoryColor | undefined",
     },
     {
       kind: "Function",
       name: "calendarCategoryLegend",
       description: "Legend items for the categories present.",
-      type: "(events, options) => CalendarLegendItem[]",
+      type: "(events, options) => WarCalendarLegendItem[]",
     },
     {
       kind: "Option",

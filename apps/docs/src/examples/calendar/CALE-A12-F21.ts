@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarExternalDrop",
       description: "Handles an external drop.",
-      type: "(element, date, options) => CalendarExternalDropResult",
+      type: "(element, date, options) => WarCalendarExternalDropResult",
     },
     {
       kind: "Function",

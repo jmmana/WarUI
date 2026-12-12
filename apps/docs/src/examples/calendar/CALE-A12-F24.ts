@@ -16,13 +16,13 @@ export default {
       kind: "Function",
       name: "calendarGroupDrop",
       description: "Group move or end-resize.",
-      type: "(events, deltaMs, options, resize?) => CalendarGroupDropResult",
+      type: "(events, deltaMs, options, resize?) => WarCalendarGroupDropResult",
     },
     {
       kind: "Event",
       name: "eventsDrop",
       description: "Fires once with all changes and one revert.",
-      type: "CalendarGroupChange[]",
+      type: "WarCalendarGroupChange[]",
     },
   ],
   sources: {

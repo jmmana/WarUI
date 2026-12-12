@@ -15,7 +15,7 @@ export default {
       kind: 'Function',
       name: "calendarCancelOccurrence",
       description: "Flags one occurrence cancelled.",
-      type: "(series, originalStart) => CalendarSeries",
+      type: "(series, originalStart) => WarCalendarSeries",
     },
   ],
   sources: {

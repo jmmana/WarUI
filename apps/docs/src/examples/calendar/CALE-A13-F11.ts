@@ -16,7 +16,7 @@ export default {
       kind: "Function",
       name: "calendarRecurrenceEditorState",
       description: "RRULE and summary of the form.",
-      type: "(form, start, options?) => CalendarRecurrenceEditorState",
+      type: "(form, start, options?) => WarCalendarRecurrenceEditorState",
     },
   ],
   sources: {

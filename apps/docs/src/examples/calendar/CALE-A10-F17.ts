@@ -22,7 +22,7 @@ export default {
       kind: "Function",
       name: "calendarRruleToForm",
       description: "RRULE to form, or raw-mode fallback with a notice.",
-      type: "(text, start) => CalendarRecurrenceFormParse",
+      type: "(text, start) => WarCalendarRecurrenceFormParse",
     },
     {
       kind: "Function",

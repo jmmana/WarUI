@@ -16,19 +16,19 @@ export default {
       kind: "Function",
       name: "calendarResolveTemplate",
       description: "Template for a view and shape.",
-      type: "(set, view, shape) => CalendarEventTemplate | null",
+      type: "(set, view, shape) => WarCalendarEventTemplate | null",
     },
     {
       kind: "Option",
       name: "views.<name>.eventTemplate",
       description: "View-specific template.",
-      type: "CalendarEventTemplate",
+      type: "WarCalendarEventTemplate",
     },
     {
       kind: "Option",
       name: "chipTemplate, blockTemplate, barTemplate",
       description: "Shape templates.",
-      type: "CalendarEventTemplate",
+      type: "WarCalendarEventTemplate",
     },
   ],
   sources: {
