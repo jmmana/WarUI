@@ -872,4 +872,44 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: { year: 2024, month: 6 },
     });
   });
+
+  it('MONT-A02-F24 Drag-to-select and touch range selection', async () => {
+    // Verified with PointerEvent sequence in jsdom; real touch-device scrolling/multi-touch untested
+    const el = await makeRange({ dragSelection: true, maxSpan: 5 });
+    expect(el.shadowRoot?.querySelector('.myp-grid')?.getAttribute('data-drag')).toBe(
+      'true',
+    );
+
+    let dragStarts = 0;
+    const dragEnds: { committed: boolean }[] = [];
+    el.addEventListener('war-range-drag-start', () => dragStarts++);
+    el.addEventListener('war-range-drag-end', (e) => {
+      dragEnds.push((e as CustomEvent<{ committed: boolean }>).detail);
+    });
+
+    // Pointer down Jan -> drag to May -> pointer up commits Jan..May
+    rangeCell(el, '2024-01')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.dispatchEvent(new Event('pointerenter', { bubbles: true }));
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    await el.updateComplete;
+    expect(dragStarts).toBe(1);
+    expect(dragEnds[0]?.committed).toBe(true);
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 5 },
+    });
+
+    // Tap without movement falls back to 2-click flow
+    rangeCell(el, '2024-07')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await el.updateComplete;
+    rangeCell(el, '2024-07')?.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    await el.updateComplete;
+    expect(dragEnds[1]?.committed).toBe(false);
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 7 },
+      end: null,
+    });
+  });
 });
