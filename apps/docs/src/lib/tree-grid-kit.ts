@@ -80,6 +80,18 @@ export const treeOrgColumns = [
   { field: 'salary', type: 'number' },
 ];
 
+/** Name and salary are editable; the id column is read-only. */
+export const treeEditColumns = [
+  { field: 'name', editable: true },
+  {
+    field: 'salary',
+    type: 'number',
+    editable: true,
+    editorParams: { min: 0, max: 100 },
+  },
+  { field: 'id', header: 'ID' },
+];
+
 export const treeCatalog = [
   {
     id: 'hw',
@@ -176,7 +188,10 @@ export function treeGridDemo(
         const element = create(doc, '', attributes) as TreeGridElement;
         Object.assign(
           element,
-          { data: scenario.data ?? treeCatalog, defaultExpandDepth: 1 },
+          {
+            data: structuredClone(scenario.data ?? treeCatalog),
+            defaultExpandDepth: 1,
+          },
           scenario.props,
         );
         const state = doc.createElement('output');

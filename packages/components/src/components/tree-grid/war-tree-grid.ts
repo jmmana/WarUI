@@ -36,6 +36,9 @@ import {
   type TreeSelectOptions,
   type TreeSelectionProps,
 } from './tree-selection.js';
+import { TreeEditing, type TreeEditingProps } from './tree-editing.js';
+import { TreeEditingUi } from './tree-editing-ui.js';
+import { TreeClipboard } from './tree-clipboard.js';
 import {
   registerTreeColumnType,
   type TreeColumnDef,
@@ -197,6 +200,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeColumnsUi.properties,
     ...TreeQuery.properties,
     ...TreeSelection.properties,
+    ...TreeEditing.properties,
   };
 
   declare data: readonly unknown[] | null | undefined;
@@ -218,6 +222,9 @@ export class WarTreeGrid extends WarElement {
   readonly query: TreeQuery;
   readonly queryUi: TreeQueryUi;
   readonly selection: TreeSelection;
+  readonly edit: TreeEditing;
+  readonly editUi: TreeEditingUi;
+  readonly clip: TreeClipboard;
   private bodyScroll = 0;
   private lastData: readonly unknown[] | null | undefined;
   private lastKey = '';
@@ -258,6 +265,9 @@ export class WarTreeGrid extends WarElement {
     this.query = new TreeQuery(this);
     this.queryUi = new TreeQueryUi(this, this.query);
     this.selection = new TreeSelection(this);
+    this.edit = new TreeEditing(this);
+    this.editUi = new TreeEditingUi(this, this.edit);
+    this.clip = new TreeClipboard(this, this.edit, this.editUi);
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -268,6 +278,7 @@ export class WarTreeGrid extends WarElement {
     this.expansion.sync(changed);
     this.query.sync(changed);
     this.selection.sync(changed);
+    this.edit.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -327,6 +338,7 @@ export class WarTreeGrid extends WarElement {
     this.colsUi.dispose();
     this.query.dispose();
     this.selection.dispose();
+    this.edit.dispose();
     this.queryUi.dispose();
     this.model.destroy();
   }
@@ -739,6 +751,120 @@ export class WarTreeGrid extends WarElement {
       this.selection.setSelection(keys, { source: 'mode', cascade: false });
     this.requestUpdate();
   }
+
+  // ------------------------------------------------------------ editing API
+  startCellEdit(id: string, column: string): boolean {
+    return this.editUi.startCell(id, column);
+  }
+  stopCellEdit(): boolean | Promise<boolean> {
+    return this.editUi.stopCell();
+  }
+  cancelCellEdit(): boolean {
+    return this.editUi.cancelCell();
+  }
+  startRowEdit(id: string): boolean {
+    return this.editUi.startRow(id);
+  }
+  commitRowEdit(id: string): boolean | Promise<boolean> {
+    return this.editUi.commitRow(id);
+  }
+  cancelRowEdit(id: string): boolean {
+    return this.editUi.cancelRow(id);
+  }
+  focusCell(id: string, column: string): boolean {
+    return this.editUi.focusCell(id, column);
+  }
+  getPendingChanges() {
+    return this.edit.getPendingChanges();
+  }
+  saveBatch(): boolean {
+    return this.editUi.saveBatch();
+  }
+  discardBatch(): boolean {
+    return this.editUi.discardBatch();
+  }
+  get hasPendingChanges(): boolean {
+    return this.edit.hasPendingChanges();
+  }
+  getValidationErrors() {
+    return this.edit.getValidationErrors();
+  }
+  revalidateNode(id: string) {
+    return this.edit.revalidateNode(id);
+  }
+  isDirty(): boolean {
+    return this.edit.isDirty();
+  }
+  getDirtyNodes(): string[] {
+    return this.edit.getDirtyNodes();
+  }
+  getChangeSet() {
+    return this.edit.getChangeSet();
+  }
+  markClean(): void {
+    this.edit.markClean();
+  }
+  undo(): boolean {
+    return this.edit.undo();
+  }
+  redo(): boolean {
+    return this.edit.redo();
+  }
+  canUndo(): boolean {
+    return this.edit.canUndo();
+  }
+  canRedo(): boolean {
+    return this.edit.canRedo();
+  }
+  beginTransaction(): void {
+    this.edit.beginTransaction();
+  }
+  endTransaction(): void {
+    this.edit.endTransaction();
+  }
+  clearHistory(): void {
+    this.edit.clearHistory();
+  }
+  addChild(parentId: string, data?: Record<string, unknown>) {
+    return this.edit.addChild(parentId, data);
+  }
+  addSibling(
+    refId: string,
+    position: 'before' | 'after' = 'after',
+    data?: Record<string, unknown>,
+  ) {
+    return this.edit.addSibling(refId, position, data);
+  }
+  deleteNode(id: string): boolean | Promise<boolean> {
+    return this.edit.deleteNode(id);
+  }
+  deleteNodes(ids: readonly string[]): boolean | Promise<boolean> {
+    return this.edit.deleteNodes(ids);
+  }
+  retrySave(opId?: number): number {
+    return this.edit.retrySave(opId);
+  }
+  rollbackNode(id: string): number {
+    return this.edit.rollbackNode(id);
+  }
+  copySelection(options?: Parameters<TreeClipboard['copySelection']>[0]) {
+    return this.clip.copySelection(options);
+  }
+  pasteNodes(
+    payload: string,
+    targetId: string | null,
+    options?: Parameters<TreeClipboard['pasteNodes']>[2],
+  ) {
+    return this.clip.pasteNodes(payload, targetId, options);
+  }
+  pasteCells(
+    text: string,
+    startId: string,
+    startColumn: string,
+    options?: Parameters<TreeClipboard['pasteCells']>[3],
+  ) {
+    return this.clip.pasteCells(text, startId, startColumn, options);
+  }
   goToPage(page: number): void {
     this.page = Math.max(0, page);
     this.emit('page-changed', {
@@ -750,6 +876,8 @@ export class WarTreeGrid extends WarElement {
   private onGridClick = (event: MouseEvent): void => {
     this.expansion.onClick(event);
     const target = event.target as HTMLElement;
+    if (this.editUi.onClick(event)) return;
+    if (target.closest('input,select,textarea,[data-custom-editor]')) return;
     const row = target.closest<HTMLElement>('.row[data-key]');
     if (!row || target.closest('[data-toggle],[data-select]')) return;
     const id = row.dataset['key']!;
@@ -761,8 +889,13 @@ export class WarTreeGrid extends WarElement {
     this.selection.onRowClick(event, id);
   };
   private onGridKey = (event: KeyboardEvent): void => {
+    if (this.editUi.onKeydown(event) || this.clip.onKeydown(event)) return;
     this.selection.onKeydown(event);
     this.expansion.onKeydown(event);
+  };
+  private onGridDbl = (event: MouseEvent): void => {
+    if (this.editUi.onDblClick(event)) return;
+    this.expansion.onDblClick(event);
   };
   private onGridFocus = (event: FocusEvent): void => {
     this.expansion.onFocusIn(event);
@@ -937,6 +1070,7 @@ export class WarTreeGrid extends WarElement {
     this.colsUi.measure();
     this.colsUi.maybeAutoSizeOnLoad();
     this.query.afterUpdate();
+    this.editUi.afterUpdate();
   }
 
   protected override render(): TemplateResult {
@@ -987,7 +1121,8 @@ export class WarTreeGrid extends WarElement {
           @mousedown=${this.onGridDown}
           @mouseover=${this.onGridOver}
           @mouseup=${() => this.selection.onCellUp()}
-          @dblclick=${this.expansion.onDblClick}
+          @dblclick=${this.onGridDbl}
+          @focusout=${(e: FocusEvent) => this.editUi.onFocusOut(e)}
           @keydown=${this.onGridKey}
           @focusin=${this.onGridFocus}
         >
@@ -1028,7 +1163,7 @@ export class WarTreeGrid extends WarElement {
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}
       </div>
-      ${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}
+      ${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}
     `;
     void rtl;
   }
@@ -1425,15 +1560,17 @@ export class WarTreeGrid extends WarElement {
     const duration = this.expandAnimation?.duration ?? 200;
     const spans = ui.spanMap(s.row, leaves);
     const treeId = this.treeField;
+    const viewRow = this.edit.viewRow(node.id, s.row);
+    const rowEx = this.editUi.rowExtras(node.id);
     const cells: TemplateResult[] = [];
     for (let i = 0; i < leaves.length; i++) {
       const leaf = leaves[i]!;
       const def = ui.cols.resolved(leaf.def);
       const span = spans.get(i) ?? 1;
       const pin = this.pinStyle(leaves, widths, i);
-      const value = ui.cols.valueOf(leaf.def, s.row);
+      const value = ui.cols.valueOf(leaf.def, viewRow);
       const ctx = {
-        row: s.row,
+        row: viewRow,
         value,
         level: row.level - 1,
         isExpanded: open,
@@ -1446,17 +1583,30 @@ export class WarTreeGrid extends WarElement {
           ? def.cellClass(ctx)
           : (def.cellClass ?? '');
       const isTree = leaf.id === treeId;
-      const content = def.cellTemplate
-        ? def.cellTemplate(ctx)
-        : def.type === 'boolean'
-          ? html`<span
-              class="bool"
-              role="img"
-              aria-label=${value ? 'Yes' : 'No'}
-              data-value=${String(!!value)}
-              >${value ? '✓' : '✗'}</span
-            >`
-          : this.query.highlight(ui.cols.text(leaf.def, s.row));
+      const st = this.editUi.cellState(node.id, leaf.id, leaf.def);
+      const loc = this.edit.displayLocale(leaf.def);
+      const editorKind =
+        this.edit.mode === 'none' ? undefined : this.edit.editorOf(leaf.def);
+      const colEditable =
+        (leaf.def as { editable?: boolean }).editable === true;
+      const content =
+        st.editing !== undefined
+          ? this.editUi.renderEditor(node, leaf.id, leaf.def)
+          : colEditable && editorKind === 'checkbox'
+            ? this.editUi.renderCheckbox(node.id, leaf.id)
+            : loc
+              ? this.edit.format(leaf.def, value)
+              : def.cellTemplate
+                ? def.cellTemplate(ctx)
+                : def.type === 'boolean'
+                  ? html`<span
+                      class="bool"
+                      role="img"
+                      aria-label=${value ? 'Yes' : 'No'}
+                      data-value=${String(!!value)}
+                      >${value ? '✓' : '✗'}</span
+                    >`
+                  : this.query.highlight(ui.cols.text(leaf.def, viewRow));
       cells.push(
         html`<div
           class="cell ${isTree ? 'tree-cell' : ''} ${pin.cls} ${extra} ${
@@ -1467,6 +1617,14 @@ export class WarTreeGrid extends WarElement {
           data-field=${leaf.id}
           data-align=${ui.cols.alignOf(leaf.def)}
           tabindex=${this.expansion.cellTabIndex(node.id, leaf.id)}
+          aria-readonly=${st.readonly ?? nothing}
+          aria-invalid=${st.invalid ?? nothing}
+          data-editing=${st.editing ?? nothing}
+          data-editable=${st.editable ?? nothing}
+          data-dirty=${st.dirty ?? nothing}
+          data-pending=${st.pending ?? nothing}
+          data-batch-pending=${st.batch ?? nothing}
+          title=${st.title ?? nothing}
           aria-selected=${sel.unit !== 'row' && sel.mode !== 'none' ? String(sel.cellSelected(node.id, leaf.id)) : nothing}
           style=${cssomStyle({
             ...(span > 1 ? { 'grid-column': `${i + 1} / span ${span}` } : {}),
@@ -1484,14 +1642,15 @@ export class WarTreeGrid extends WarElement {
                     expandable,
                     open,
                     s.loadState,
-                  )}<span class="label">${content}</span>${
+                  )}<span class="label">${content}</span
+                  >${this.editUi.cellExtras(node.id, leaf.id)}${this.editUi.renderRowActions(node.id)}${
                     badge
                       ? html`<span class="count-badge" part="count-badge"
                           >${badge}</span
                         >`
                       : nothing
                   }${sel.indicator(node.id, open)}${this.checkboxFirst ? nothing : sel.checkbox(node.id, label0)}`
-              : content
+              : html`${content}${this.editUi.cellExtras(node.id, leaf.id)}${i === leaves.length - 1 ? this.editUi.renderRowActions(node.id) : nothing}`
           }
         </div>`,
       );
@@ -1514,6 +1673,8 @@ export class WarTreeGrid extends WarElement {
       aria-posinset=${row.posinset}
       aria-rowindex=${index}
       aria-expanded=${expandable ? String(open) : nothing}
+      data-dirty=${rowEx.dirty ?? nothing}
+      data-dirty-descendant=${rowEx.ancestor ?? nothing}
       data-filter-state=${fstate === 'none' ? nothing : fstate}
       data-active-match=${activeMatch ? '' : nothing}
       aria-selected=${selOn ? String(checked) : nothing}
@@ -1610,7 +1771,8 @@ export interface WarTreeGrid
     TreeExpansionProps,
     TreeColumnProps,
     TreeQueryProps,
-    TreeSelectionProps {
+    TreeSelectionProps,
+    TreeEditingProps {
   dataMode?: TreeOptions['dataMode'];
   beforeRowExpand?: (detail: unknown) => unknown;
   beforeRowCollapse?: (detail: unknown) => unknown;

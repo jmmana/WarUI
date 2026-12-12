@@ -6,6 +6,11 @@
 import type { TemplateResult } from 'lit';
 import { treeRead, treeStr, type TreeNode } from './tree-model.js';
 import type { TreeFilterDefinition } from './tree-query.js';
+import type {
+  TreeAsyncValidator,
+  TreeEditorContext,
+  TreeValidator,
+} from './tree-editing.js';
 
 export type TreeColumnTypeName = string;
 export type TreePinSide = 'left' | 'right';
@@ -98,6 +103,26 @@ export interface TreeColumnDef {
   readonly colSpan?: number;
   readonly currency?: string;
   readonly baseType?: string;
+  readonly editable?: boolean;
+  readonly editor?: 'text' | 'number' | 'date' | 'select' | 'checkbox';
+  readonly editorParams?: {
+    min?: number;
+    max?: number;
+    step?: number;
+    options?: readonly unknown[] | ((node: TreeNode) => readonly unknown[]);
+    dateFormat?: string;
+    valueType?: 'iso' | 'date';
+    outOfRange?: 'clamp' | 'reject';
+    locale?: string;
+    toggleOnClick?: boolean;
+  };
+  readonly editorSlot?: (context: TreeEditorContext) => TemplateResult;
+  readonly valueParser?: (
+    raw: unknown,
+    context: { node: TreeNode; column: TreeColumnDef; row: unknown },
+  ) => unknown;
+  readonly validators?: readonly TreeValidator[];
+  readonly asyncValidators?: readonly TreeAsyncValidator[];
 }
 
 export interface TreeColumnType extends Partial<TreeColumnDef> {
