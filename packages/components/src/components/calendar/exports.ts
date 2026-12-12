@@ -283,4 +283,6 @@ export {
   type CalendarAvailabilityRule as WarCalendarAvailabilityRule,  calendarIsoWeek,
   calendarWeekNumber,
   calendarWeekNumberFor,
-  type CalendarWeekNumber as WarCalendarWeekNumber,} from '../../calendar/availability.js';
+  type CalendarWeekNumber as WarCalendarWeekNumber,  calendarFiscalWeek,
+  type CalendarFiscalWeek as WarCalendarFiscalWeek,
+  type CalendarFiscalWeekOptions as WarCalendarFiscalWeekOptions,} from '../../calendar/availability.js';

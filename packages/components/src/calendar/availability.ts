@@ -599,3 +599,53 @@ export function calendarWeekNumberFor(isoDate: string, scheme: 'iso' | 'us' | 'l
   const min = minimalDays ?? (first === 1 ? 4 : 1);
   return calendarWeekNumber(isoDate, first, min);
 }
+
+export interface CalendarFiscalWeekOptions {
+  /** `MM-DD` on which the fiscal year starts. */
+  yearStart: string;
+  /** `fixed` uses the date as is; a weekday number moves it to the first such weekday on or after it. */
+  yearStartRule?: 'fixed' | number;
+  /** Weeks per period of a 12-period year, such as `4-4-5`. */
+  pattern?: '4-4-5' | '4-5-4' | '5-4-4';
+}
+
+export interface CalendarFiscalWeek {
+  fiscalYear: number;
+  fiscalWeek: number;
+  period: number;
+  weekInPeriod: number;
+  label: string;
+}
+
+function fiscalStart(year: number, o: CalendarFiscalWeekOptions): number {
+  const [mm, dd] = o.yearStart.split('-').map(Number) as [number, number];
+  const base = Date.UTC(year, mm - 1, dd) / 86_400_000;
+  if (o.yearStartRule === undefined || o.yearStartRule === 'fixed') return base;
+  const dow = new Date(base * 86_400_000).getUTCDay();
+  return base + ((o.yearStartRule - dow + 7) % 7);
+}
+
+/** Fiscal week and period for a date; the year is named after the calendar year in which it ends. */
+export function calendarFiscalWeek(isoDate: string, o: CalendarFiscalWeekOptions): CalendarFiscalWeek {
+  const day = utcDay(isoDate);
+  const cy = new Date(day * 86_400_000).getUTCFullYear();
+  let startYear = cy;
+  if (day < fiscalStart(cy, o)) startYear = cy - 1;
+  const start = fiscalStart(startYear, o);
+  const fiscalWeek = Math.floor((day - start) / 7) + 1;
+  const [a, b, c] = (o.pattern ?? '4-4-5').split('-').map(Number) as [number, number, number];
+  const lengths = [a, b, c, a, b, c, a, b, c, a, b, c];
+  let remaining = fiscalWeek;
+  let period = 1;
+  for (const len of lengths) {
+    if (remaining <= len) break;
+    remaining -= len;
+    period += 1;
+  }
+  if (period > 12) {
+    period = 12;
+    remaining = fiscalWeek - (lengths.reduce((s, n) => s + n, 0) - (lengths[11] ?? 0));
+  }
+  const fiscalYear = o.yearStart === '01-01' ? startYear : startYear + 1;
+  return { fiscalYear, fiscalWeek, period, weekInPeriod: remaining, label: `FY${String(fiscalYear)} P${String(period)} W${String(fiscalWeek)}` };
+}
