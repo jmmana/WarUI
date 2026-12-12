@@ -673,4 +673,53 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     el.selectPeriod({ mode: 'month', month: 2 });
     expect(el.getPeriodRange()).toBeNull();
   });
+
+  it('MONT-A01-F18 Mode-aware keyboard navigation', async () => {
+    // Tested via roving tabindex & keydown events in jsdom (real browser focus ring untested here)
+    const el = await make({
+      mode: 'quarter',
+      quarterLayout: '2x2',
+      viewYear: 2025,
+      open: true,
+    });
+    expect(pickerGrid(el)?.getAttribute('data-cols')).toBe('2');
+
+    // Start at index 0 (Q1), ArrowDown in 2x2 moves +2 -> index 2 (Q3)
+    await pressGridKey(el, 'ArrowDown');
+    expect(pickerCells(el)[2]?.getAttribute('tabindex')).toBe('0');
+
+    // End moves to end of row -> index 3 (Q4)
+    await pressGridKey(el, 'End');
+    expect(pickerCells(el)[3]?.getAttribute('tabindex')).toBe('0');
+
+    // ArrowRight crosses edge into next year (2026) and lands on Q1 (index 0)
+    await pressGridKey(el, 'ArrowRight');
+    expect(el.viewYear).toBe(2026);
+    expect(pickerCells(el)[0]?.getAttribute('tabindex')).toBe('0');
+
+    // Ctrl+End jumps to last cell of grid (Q4), Ctrl+Home jumps to first (Q1)
+    await pressGridKey(el, 'End', { ctrlKey: true });
+    expect(pickerCells(el)[3]?.getAttribute('tabindex')).toBe('0');
+    await pressGridKey(el, 'Home', { ctrlKey: true });
+    expect(pickerCells(el)[0]?.getAttribute('tabindex')).toBe('0');
+
+    // Enter selects focused cell (Q1 2026)
+    await pressGridKey(el, 'Enter');
+    expect(el.getValue()?.key).toBe('2026-Q1');
+    expect(el.open).toBe(false);
+
+    // Escape closes without changing value
+    el.show();
+    await el.updateComplete;
+    await pressGridKey(el, 'ArrowRight');
+    await pressGridKey(el, 'Escape');
+    expect(el.open).toBe(false);
+    expect(el.getValue()?.key).toBe('2026-Q1');
+
+    // 1x4 quarterLayout uses 4 columns
+    el.quarterLayout = '1x4';
+    el.show();
+    await el.updateComplete;
+    expect(pickerGrid(el)?.getAttribute('data-cols')).toBe('4');
+  });
 });
