@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -71,5 +71,19 @@ describe('floating times (CALE-A14-F04)', () => {
   it('finds no instant in a gap and two in a repeated hour', () => {
     expect(calendarWallToInstants('2024-03-10T02:30', 'America/New_York')).toHaveLength(0);
     expect(calendarWallToInstants('2024-11-03T01:30', 'America/New_York')).toHaveLength(2);
+  });
+});
+
+describe('time zone picker (CALE-A14-F05)', () => {
+  const at = new Date('2024-06-03T12:00:00Z');
+  const zones = ['Asia/Tokyo', 'Europe/London', 'America/New_York', 'Bad/Zone'];
+  it('lists valid zones sorted by offset with labels', () => {
+    const o = calendarZonePickerOptions(zones, at);
+    expect(o.map((x) => x.id)).toEqual(['America/New_York', 'Europe/London', 'Asia/Tokyo']);
+    expect(o[0]?.label).toBe('America/New_York (UTC-04:00)');
+  });
+  it('filters by text and predicate', () => {
+    expect(calendarZonePickerOptions(zones, at, 'new york').map((x) => x.id)).toEqual(['America/New_York']);
+    expect(calendarZonePickerOptions(zones, at, '', (z) => z.startsWith('Asia')).map((x) => x.id)).toEqual(['Asia/Tokyo']);
   });
 });

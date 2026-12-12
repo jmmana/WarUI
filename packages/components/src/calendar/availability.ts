@@ -166,3 +166,25 @@ export function calendarFloatingView(wall: string): CalendarFloatingView {
 export function calendarFloatingInstant(wall: string, viewerZone: string): Date | null {
   return calendarWallToInstants(wall, viewerZone)[0] ?? null;
 }
+
+export interface CalendarZoneOption {
+  id: string;
+  label: string;
+  offset: string;
+}
+
+/** Zone picker options with offsets, filtered by a search text and an optional predicate, sorted by offset then name. */
+export function calendarZonePickerOptions(zones: readonly string[], instant: Date, query = '', filter?: (zone: string) => boolean): CalendarZoneOption[] {
+  const q = query.trim().toLowerCase();
+  return zones
+    .filter((z) => calendarIsValidTimeZone(z))
+    .filter((z) => (filter ? filter(z) : true))
+    .map((id) => {
+      const m = calendarZoneOffsetMinutes(instant, id);
+      const abs = Math.abs(m);
+      return { id, m, offset: `UTC${m < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}` };
+    })
+    .filter((o) => q === '' || o.id.toLowerCase().replace(/_/g, ' ').includes(q) || o.offset.toLowerCase().includes(q))
+    .sort((a, b) => a.m - b.m || a.id.localeCompare(b.id))
+    .map((o) => ({ id: o.id, label: `${o.id.replace(/_/g, ' ')} (${o.offset})`, offset: o.offset }));
+}
