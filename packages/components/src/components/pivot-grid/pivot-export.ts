@@ -414,7 +414,7 @@ const esc = (s: string): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    // eslint-disable-next-line no-control-regex
+
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
 /** Column letters of a zero-based column index. */
@@ -568,7 +568,7 @@ export interface WarPivotGridXlsxBuild {
 /** Rule summary the XLSX writer needs; the grid maps its own rules to this. */
 export interface WarPivotGridSheetRule {
   id: string;
-  type: 'colorScale' | 'threshold' | 'dataBar' | 'iconSet' | string;
+  type: string;
   operator?: string;
   value?: number;
   value2?: number;

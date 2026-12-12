@@ -333,7 +333,11 @@ export interface WarPivotGridChartBindSpec {
 
 export interface WarPivotGridPivotState {
   version: 1;
-  fields: { rows: any; columns: any; values: any };
+  fields: {
+    rows: readonly string[];
+    columns: readonly string[];
+    values: readonly WarPivotGridValue[];
+  };
   layout: unknown;
   format: unknown;
   chartType?: string;
@@ -342,7 +346,7 @@ export interface WarPivotGridPivotState {
 
 /** Writes the chart data to `data` and the type to `type` of any element. */
 function elementAdapter(el: Element | undefined): WarPivotGridChartAdapter {
-  const t = el as (Element & { data?: unknown; type?: string }) | undefined;
+  const t = el as unknown as { data?: unknown; type?: string } | undefined;
   return {
     supportedTypes: ['bar', 'column', 'line', 'area', 'pie', 'scatter'],
     create(data, type) {
@@ -6157,8 +6161,8 @@ export class WarPivotGrid extends WarElement {
       let c = 0;
       for (const th of tr.querySelectorAll('th')) {
         while (used[r]?.[c]) c++;
-        const cs = (th as HTMLTableCellElement).colSpan || 1;
-        const rs = (th as HTMLTableCellElement).rowSpan || 1;
+        const cs = th.colSpan || 1;
+        const rs = th.rowSpan || 1;
         const label = th.textContent?.replace(/[+−]/g, '').trim() ?? '';
         for (let dr = 0; dr < rs; dr++)
           for (let dc = 0; dc < cs; dc++) {
@@ -6397,7 +6401,7 @@ export class WarPivotGrid extends WarElement {
       options: {
         ...this.exportOptions,
         ...options,
-      } as WarPivotGridExportOptions,
+      },
       cancelled: false,
       cancel() {
         detail.cancelled = true;
@@ -6484,10 +6488,7 @@ export class WarPivotGrid extends WarElement {
           table,
           {
             ...c,
-            valueMode:
-              c.valueMode ??
-              (o.valueMode as 'raw' | 'formatted' | undefined) ??
-              'formatted',
+            valueMode: c.valueMode ?? o.valueMode ?? 'formatted',
           },
           keep,
         );
@@ -6630,7 +6631,7 @@ export class WarPivotGrid extends WarElement {
       ...data.map((d) =>
         keys.map((k) => {
           const v = d[k];
-          return typeof v === 'number' ? v : v == null ? null : String(v);
+          return typeof v === 'number' ? v : v == null ? null : pivotText(v);
         }),
       ),
     ];
@@ -6711,13 +6712,16 @@ export class WarPivotGrid extends WarElement {
     format: WarPivotGridExportFormat,
     options: WarPivotGridExportOptions = {},
   ): Promise<WarPivotGridExportResult> {
-    const fn = {
-      csv: this.exportToCsv,
-      xlsx: this.exportToXlsx,
-      json: this.exportToJson,
-      pdf: this.exportToPdf,
-    }[format];
-    return fn.call(this, options);
+    switch (format) {
+      case 'csv':
+        return this.exportToCsv(options);
+      case 'xlsx':
+        return this.exportToXlsx(options);
+      case 'json':
+        return this.exportToJson(options);
+      default:
+        return this.exportToPdf(options);
+    }
   }
 
   getSelectedRange(): WarPivotGridRangeInfo | undefined {
@@ -6750,9 +6754,9 @@ export class WarPivotGrid extends WarElement {
       Partial<WarPivotGridPivotState> | undefined;
     if (!s || s.version !== 1 || !s.fields) return false;
     this.batchUpdate((g) => {
-      g.rows = s.fields?.rows ?? [];
-      g.columns = s.fields?.columns ?? [];
-      g.values = s.fields?.values ?? [];
+      g.rows = [...(s.fields?.rows ?? [])];
+      g.columns = [...(s.fields?.columns ?? [])];
+      g.values = [...(s.fields?.values ?? [])];
     });
     if (s.layout) this.setLayoutState(s.layout);
     if (s.format) this.setFormatState(s.format);
@@ -7049,7 +7053,6 @@ export class WarPivotGrid extends WarElement {
         : 'bar');
     const onError = (error: unknown, op: string) =>
       this.emit('chart-error', { error: String(error), op });
-    let entry!: (typeof this.chartBindings)[number];
     const binding = new ChartBinding(
       adapter,
       () => this.getChartData(spec.mapping),
@@ -7061,8 +7064,7 @@ export class WarPivotGrid extends WarElement {
         if (
           this.chartTypeOptions?.autoSuggest &&
           !this.chartTypeManual &&
-          this.chartTypeValue !== suggestChartType(data) &&
-          entry
+          this.chartTypeValue !== suggestChartType(data)
         ) {
           const t = suggestChartType(data);
           if (this.getChartTypeStatus().find((s) => s.type === t)?.allowed) {
@@ -7073,8 +7075,7 @@ export class WarPivotGrid extends WarElement {
         }
       },
     );
-    entry = { binding, spec, listeners };
-    this.chartBindings.push(entry);
+    this.chartBindings.push({ binding, spec, listeners });
     const on = (type: string, fn: EventListener) => {
       this.addEventListener(type, fn);
       listeners.push({ target: this, type, fn });

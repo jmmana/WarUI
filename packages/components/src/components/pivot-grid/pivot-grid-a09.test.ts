@@ -52,6 +52,8 @@ const two = {
   columns: [],
   values: [{ field: 'revenue', id: 'revenue', aggregate: 'sum' }],
 };
+const det = (e: Event | undefined): Record<string, unknown> =>
+  ((e as CustomEvent | undefined)?.detail ?? {}) as Record<string, unknown>;
 const csvLines = (s: string) => s.split(/\r?\n/);
 
 test('F01 CSV export is local, raw and respects subtotals', async () => {
@@ -92,7 +94,7 @@ test('F02 export menu is accessible and limited to the listed formats', async ()
   const done = record(el, 'war-after-export');
   (q(el, '[data-export="json"]') as HTMLElement).click();
   await delay(20);
-  expect(done[0]?.detail.format).toBe('json');
+  expect(det(done[0]).format).toBe('json');
   el.openExportMenu();
   await el.updateComplete;
   q(el, '[role="menu"]')?.dispatchEvent(
@@ -213,7 +215,7 @@ test('F05 XLSX holds numbers, date serials and percent formats in a valid packag
 
 test('F06 outline levels, collapsed rows kept hidden, summary position, indentation', async () => {
   const el = await make({ ...two, defaultExpandDepth: 0 });
-  await el.expandMember(['North'], 'rows');
+  el.expandMember(['North'], 'rows');
   await el.updateComplete;
   const { xml } = await sheet(el, { scope: 'expanded' });
   void xml;
@@ -393,7 +395,7 @@ test('F11 PDF page size, embedded text and font floor with column paging', async
         kind: 'value',
         depth: 0,
         path: ['a'],
-        valueIdx: Array(40).fill(0),
+        valueIdx: Array<number>(40).fill(0),
       },
     ],
     formats: [],
@@ -508,7 +510,7 @@ test('F13 print renders everything, breaks at the group level and restores the g
   expect(el.hasAttribute('data-printing')).toBe(false);
   const trunc = record(el, 'war-print-truncated');
   await el.print({ maxRows: 5 });
-  expect(trunc[0]?.detail.shown).toBe(5);
+  expect(det(trunc[0]).shown).toBe(5);
 });
 
 test('F14 lifecycle hooks fire in order, cancel stops output, transforms reach the file', async () => {
@@ -524,7 +526,7 @@ test('F14 lifecycle hooks fire in order, cancel stops output, transforms reach t
     el.addEventListener(`war-${n}`, (e) => {
       const last = order[order.length - 1];
       if (last !== n) order.push(n);
-      if (n === 'export-cell') (e as CustomEvent).detail.value = 'X';
+      if (n === 'export-cell') det(e).value = 'X';
     });
   const r = await el.exportToCsv({ delivery: 'return' });
   expect(order[0]).toBe('before-export');
@@ -536,7 +538,7 @@ test('F14 lifecycle hooks fire in order, cancel stops output, transforms reach t
   expect(q(el, 'tbody td')?.textContent).not.toContain('X');
   const el2 = await make({ ...two });
   el2.addEventListener('war-before-export', (e) =>
-    (e as CustomEvent).detail.cancel(),
+    (det(e).cancel as () => void)(),
   );
   const after = record(el2, 'war-after-export');
   const c = await el2.exportToCsv({ delivery: 'return' });
@@ -546,14 +548,14 @@ test('F14 lifecycle hooks fire in order, cancel stops output, transforms reach t
   const el3 = await make({ ...two });
   const d = record(el3, 'war-after-export');
   await el3.exportToCsv({ delivery: 'return' });
-  expect(d[0]?.detail).toEqual(
+  expect(det(d[0])).toEqual(
     expect.objectContaining({
       format: 'csv',
-      fileName: expect.stringMatching(/\.csv$/),
+      fileName: expect.stringMatching(/\.csv$/) as unknown,
     }),
   );
-  expect(typeof d[0]?.detail.durationMs).toBe('number');
-  expect(d[0]?.detail.blob).toBeInstanceOf(Blob);
+  expect(typeof det(d[0]).durationMs).toBe('number');
+  expect(det(d[0]).blob).toBeInstanceOf(Blob);
 });
 
 test('F15 file name templates, results and delivery modes', async () => {
@@ -606,7 +608,7 @@ test('F16 progress is monotonic and an abort rejects with AbortError', async () 
   );
   const p = record(el, 'war-export-progress');
   await el.exportToCsv({ delivery: 'return', chunkSize: 50, useWorker: true });
-  const f = p.map((e) => e.detail.fraction as number);
+  const f = p.map((e) => det(e).fraction as number);
   expect(f[0]).toBe(0);
   expect(f[f.length - 1]).toBe(1);
   expect(f.every((v, i) => i === 0 || v >= (f[i - 1] as number))).toBe(true);
@@ -619,7 +621,7 @@ test('F16 progress is monotonic and an abort rejects with AbortError', async () 
   });
   ctl.abort();
   await expect(run).rejects.toMatchObject({ name: 'AbortError' });
-  expect(errors[0]?.detail.aborted).toBe(true);
+  expect(det(errors[0]).aborted).toBe(true);
 });
 
 test('F17 chart data: categories, series, totals and source references', async () => {
@@ -658,7 +660,7 @@ function fake(
 ): WarPivotGridChartAdapter & { last: unknown; pick?: (p: never) => void } {
   const a = {
     supportedTypes: ['bar', 'line', 'pie'],
-    last: undefined as unknown,
+    last: undefined,
     create(d: unknown, t: string) {
       log.push(`${name}:create:${t}`);
       a.last = d;
@@ -759,7 +761,7 @@ test('F20 adapters: conformance, destroy before create on a switch, isolated err
     throw new Error('boom');
   };
   expect(() => el.bindChart({ adapter: bad, debounceMs: 0 })).not.toThrow();
-  expect(errs[0]?.detail.op).toBe('create');
+  expect(det(errs[0]).op).toBe('create');
 });
 
 test('F21 point click selects one cell or drills; highlight and sync are loop-safe', async () => {
