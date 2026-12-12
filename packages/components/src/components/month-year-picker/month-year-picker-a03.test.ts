@@ -523,4 +523,31 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     await el.updateComplete;
     expect(el.getSelection()).toHaveLength(12);
   });
+
+  it('MONT-A03-F19 Disabled and locked values in multi-select', async () => {
+    const el = await makeMulti({
+      defaultMultiValue: ['2025-01', '2025-02'],
+      lockedValues: ['2025-01'],
+      maxSelections: 2,
+      minPeriod: '2025-01',
+      maxPeriod: '2025-06',
+      valueFormat: 'iso-string',
+    });
+    // Locked value cannot be removed by click
+    multiCell(el, '2025-01')?.click();
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual(['2025-01', '2025-02']);
+    expect(multiCell(el, '2025-01')?.getAttribute('data-locked')).toBe('true');
+
+    // Locked value counts toward maxSelections
+    multiCell(el, '2025-03')?.click();
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual(['2025-01', '2025-02']);
+
+    // Programmatic API can remove locked value only with force:true
+    expect(el.deselectValues(['2025-01']).rejected).toHaveLength(1);
+    expect(el.deselectValues(['2025-01'], { force: true }).selection).toEqual([
+      { year: 2025, month: 2 },
+    ]);
+  });
 });
