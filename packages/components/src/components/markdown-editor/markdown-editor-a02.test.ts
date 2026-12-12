@@ -840,3 +840,94 @@ test('MARK-A02-F15 front matter is read at the start only, parsed from YAML or T
   await el.updateComplete;
   expect(el.getHtml()).toContain('<hr>');
 });
+
+test('MARK-A02-F16 getAst returns a plain JSON tree with positions on every node and a depth-first walk', async () => {
+  const src =
+    '# Title *em*\n\nPara with `code` and [link](https://x.y "t") text.\n\n- [x] one\n- two\n\n> quote **bold**\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```js\nlet a;\n```\n\n[^1]: note\n';
+  const el = await mdMake({ dialect: 'extended', defaultValue: src });
+  const ast = el.getAst();
+  expect(ast.type).toBe('root');
+  expect(ast.schemaVersion).toBe(el.astSchemaVersion);
+  expect(JSON.parse(JSON.stringify(ast))).toEqual(ast);
+  const types: string[] = [];
+  const bad: string[] = [];
+  el.walk(ast, (node) => {
+    types.push(node.type);
+    const p = node.position;
+    if (
+      !p ||
+      !(p.start.line >= 1 && p.start.column >= 1 && p.start.offset >= 0) ||
+      !(p.end.line >= p.start.line && p.end.offset >= p.start.offset)
+    )
+      bad.push(node.type);
+  });
+  expect(bad).toEqual([]);
+  expect(types.slice(0, 4)).toEqual(['root', 'heading', 'text', 'emphasis']);
+  for (const t of [
+    'paragraph',
+    'inlineCode',
+    'link',
+    'list',
+    'listItem',
+    'blockquote',
+    'strong',
+    'table',
+    'tableRow',
+    'tableCell',
+    'code',
+    'footnoteDefinition',
+  ])
+    expect(types, t).toContain(t);
+  const slice = (n: {
+    position: { start: { offset: number }; end: { offset: number } };
+  }): string => src.slice(n.position.start.offset, n.position.end.offset);
+  const find = (
+    type: string,
+  ): ReturnType<typeof el.getAst>['children'][number] => {
+    let hit: unknown;
+    el.walk(ast, (n) => {
+      if (n.type === type && !hit) {
+        hit = n;
+        return 'stop';
+      }
+    });
+    return hit as never;
+  };
+  expect(slice(find('heading'))).toBe('# Title *em*');
+  expect(slice(find('emphasis'))).toBe('*em*');
+  expect(slice(find('inlineCode'))).toBe('`code`');
+  expect(slice(find('link'))).toBe('[link](https://x.y "t")');
+  expect(slice(find('strong'))).toBe('**bold**');
+  expect(slice(find('tableCell'))).toBe('a');
+  expect(find('link').position.start).toEqual({
+    line: 3,
+    column: 22,
+    offset: src.indexOf('[link'),
+  });
+  const list = find('list');
+  expect(list.position.start.line).toBe(5);
+  expect(list.position.end.line).toBe(6);
+  expect((list.children![0] as { checked: boolean }).checked).toBe(true);
+  const visited: string[] = [];
+  el.walk(ast, (n) => {
+    visited.push(n.type);
+    if (n.type === 'list') return 'skip';
+  });
+  expect(visited).toContain('list');
+  expect(visited).not.toContain('listItem');
+  const stopped: string[] = [];
+  el.walk(ast, (n) => {
+    stopped.push(n.type);
+    if (n.type === 'paragraph') return 'stop';
+  });
+  expect(stopped.at(-1)).toBe('paragraph');
+  expect(stopped).not.toContain('list');
+  const parses = mdRecord(el, 'war-parse');
+  el.setValue('x');
+  await el.updateComplete;
+  expect(parses[0]!.detail['astSchemaVersion']).toBe(el.astSchemaVersion);
+  el.setValue('');
+  await el.updateComplete;
+  expect(el.getAst().children).toEqual([]);
+  expect(el.getAst().position.start).toEqual({ line: 1, column: 1, offset: 0 });
+});

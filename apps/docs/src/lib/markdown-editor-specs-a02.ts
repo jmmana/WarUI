@@ -390,4 +390,34 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-frontmatterchange'],
     },
   ],
+  'MARK-A02-F16': [
+    'AST Access and Inspector',
+    'The tree updates on every parse. Selecting a node highlights the matching source range and the matching rendered element.',
+    {
+      value:
+        '# Title *em*\n\nA paragraph with `code` and a [link](https://example.com).\n\n- [x] done\n- open\n',
+      props: { mode: 'split' },
+      actions: {
+        'Show AST': (e) => {
+          e.dataset['ast'] = JSON.stringify(e.getAst(), null, 1).slice(0, 600);
+        },
+        'List node types': (e) => {
+          const types: string[] = [];
+          e.walk(e.getAst(), (n: { type: string }) => {
+            types.push(n.type);
+          });
+          e.dataset['types'] = types.join(' ');
+        },
+        'Skip lists': (e) => {
+          const types: string[] = [];
+          e.walk(e.getAst(), (n: { type: string }) => {
+            types.push(n.type);
+            if (n.type === 'list') return 'skip';
+          });
+          e.dataset['types'] = types.join(' ');
+        },
+      },
+      events: ['war-parse'],
+    },
+  ],
 };

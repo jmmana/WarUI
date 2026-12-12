@@ -2,6 +2,9 @@ export {
   WarMarkdownEditor,
   warMarkdownEditorDefaultBindings,
   warMarkdownEditorModes,
+  type WarMarkdownEditorAstNode,
+  type WarMarkdownEditorAstRoot,
+  type WarMarkdownEditorAstVisitor,
   type WarMarkdownEditorChangeDetail,
   type WarMarkdownEditorChangeOrigin,
   type WarMarkdownEditorContainerRenderer,
@@ -29,3 +32,9 @@ export {
   type WarMarkdownEditorSplitOrientation,
   type WarMarkdownEditorViewState,
 } from './war-markdown-editor.js';
+export {
+  mdAstSchemaVersion as warMarkdownEditorAstSchemaVersion,
+  mdWalk as warMarkdownEditorWalk,
+  type MdPoint as WarMarkdownEditorPoint,
+  type MdPosition as WarMarkdownEditorPosition,
+} from './md-ast.js';

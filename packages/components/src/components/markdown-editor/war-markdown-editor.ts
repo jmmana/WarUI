@@ -7,6 +7,13 @@ import {
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import {
+  mdAstSchemaVersion,
+  mdToAst,
+  mdWalk,
+  type MdAstNode,
+  type MdAstRoot,
+} from './md-ast.js';
 import { type MdFrontMatter } from './md-frontmatter.js';
 import { htmlToMarkdown } from './md-html.js';
 import { mdHighlight } from './md-highlight.js';
@@ -81,6 +88,13 @@ export type WarMarkdownEditorExtensions = MdExtensionConfig;
 export type WarMarkdownEditorContainerRenderer = MdContainerRenderer;
 export type WarMarkdownEditorHeadingNode = MdHeading;
 export type WarMarkdownEditorOutlineEntry = MdOutlineEntry;
+export type WarMarkdownEditorAstRoot = MdAstRoot;
+export type WarMarkdownEditorAstNode = MdAstNode;
+export type WarMarkdownEditorAstVisitor = (
+  node: MdAstNode,
+  parent: MdAstNode | null,
+  index: number,
+) => void | 'skip' | 'stop';
 export type WarMarkdownEditorFrontMatter = MdFrontMatter;
 export type WarMarkdownEditorFootnote = MdRendered['footnotes'][number];
 export type WarMarkdownEditorExtensionOptions = MdExtOptionMap;
@@ -523,6 +537,7 @@ export class WarMarkdownEditor extends WarElement {
         blocks: doc.blocks.length,
         length: this.text.length,
         dialect: this.dialect,
+        astSchemaVersion: mdAstSchemaVersion,
       });
       for (const link of doc.autolinks) this.emit('linkcreate', { ...link });
       const front = this.getFrontMatter();
@@ -2024,6 +2039,25 @@ export class WarMarkdownEditor extends WarElement {
     return fm ? { ...fm } : null;
   }
   #frontKey: string | undefined;
+
+  /** The AST schema version; it changes only for breaking changes to the AST shape. */
+  static readonly astSchemaVersion = mdAstSchemaVersion;
+  get astSchemaVersion(): number {
+    return mdAstSchemaVersion;
+  }
+
+  /** The parsed document as a plain-JSON, unist-like tree with line, column and offset positions. */
+  getAst(): WarMarkdownEditorAstRoot {
+    return mdToAst(this.parsed, this.text);
+  }
+
+  /** Walks an AST depth-first; the visitor may return 'skip' to skip a subtree or 'stop' to end. */
+  walk(
+    root: WarMarkdownEditorAstNode,
+    visitor: WarMarkdownEditorAstVisitor,
+  ): void {
+    mdWalk(root, visitor);
+  }
 
   /** Alias of getHTML(). */
   getHtml(): string {

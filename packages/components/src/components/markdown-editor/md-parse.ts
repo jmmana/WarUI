@@ -12,7 +12,12 @@ import {
 
 export type MdAlign = 'left' | 'right' | 'center' | null;
 
-export type MdInline =
+/** Start and end index of an inline node in the source string it was parsed from. */
+export type MdSpan = [start: number, end: number];
+
+export type MdInline = MdInlineShape & { pos?: MdSpan };
+
+type MdInlineShape =
   | { t: 'text'; v: string }
   | { t: 'code'; v: string }
   | { t: 'em' | 'strong' | 'del'; c: MdInline[] }
@@ -68,7 +73,10 @@ export type MdBlock = { line: number; end: number } & (
   | { t: 'hr'; marker: string }
   | { t: 'html'; v: string }
   | { t: 'footdef'; id: string; children: MdBlock[] }
-  | { t: 'deflist'; items: { term: MdInline[]; defs: MdBlock[][] }[] }
+  | {
+      t: 'deflist';
+      items: { term: MdInline[]; termRaw: string; defs: MdBlock[][] }[];
+    }
   | { t: 'container'; name: string; title: string; children: MdBlock[] }
   | {
       t: 'admonition';
@@ -848,7 +856,8 @@ function parseBlocks(
       continue;
     }
     if (doc.dialect.definitionLists && para.length === 1) {
-      const items: { term: MdInline[]; defs: MdBlock[][] }[] = [];
+      const items: { term: MdInline[]; termRaw: string; defs: MdBlock[][] }[] =
+        [];
       const DEF = /^ {0,3}:[ \t]+/;
       let k = i;
       const defAfter = (at: number): number =>
@@ -864,6 +873,7 @@ function parseBlocks(
         defAfter(k + 1) >= 0
       ) {
         const defs: MdBlock[][] = [];
+        const termAt = k;
         const term = parseInline(lines[k]!.trim(), doc);
         k = defAfter(k + 1);
         while (k < n && DEF.test(lines[k]!)) {
@@ -888,7 +898,7 @@ function parseBlocks(
           defs.push(parseBlocks(body, base + start, doc));
           if (k < n && isBlank(lines[k]!) && defAfter(k) >= 0) k = defAfter(k);
         }
-        items.push({ term, defs });
+        items.push({ term, termRaw: lines[termAt]!.trim(), defs });
         while (
           k < n &&
           isBlank(lines[k]!) &&
@@ -1115,6 +1125,7 @@ interface Delim {
   open: boolean;
   close: boolean;
   node: MdInline;
+  start?: number;
 }
 
 export function parseInline(src: string, doc: MdDocument): MdInline[] {
@@ -1131,15 +1142,26 @@ function inlineRun(
   const nodes: MdInline[] = [];
   const delims: Delim[] = [];
   let buf = '';
-  const flush = (): void => {
+  let segStart = 0;
+  let iterStart = 0;
+  let stamped = 0;
+  let i = 0;
+  const flush = (end = i): void => {
     if (buf) {
-      nodes.push({ t: 'text', v: buf });
+      nodes.push({ t: 'text', v: buf, pos: [segStart, end] });
       buf = '';
     }
   };
-  let i = 0;
+  /** Gives the nodes made by the last construct the span it covered. */
+  const stamp = (): void => {
+    for (; stamped < nodes.length; stamped++)
+      nodes[stamped]!.pos ??= [iterStart, i];
+  };
   const n = src.length;
   while (i < n) {
+    stamp();
+    if (buf === '') segStart = i;
+    iterStart = i;
     const ch = src[i]!;
     if (ch === '\\' && i + 1 < n) {
       const next = src[i + 1]!;
@@ -1202,7 +1224,7 @@ function inlineRun(
           t: 'link',
           href: l.href,
           title: l.title,
-          c: inlineRun(l.text, doc, depth + 1, true),
+          c: shiftSpans(inlineRun(l.text, doc, depth + 1, true), i + 1),
         });
         i = l.end;
         continue;
@@ -1219,7 +1241,7 @@ function inlineRun(
         nodes.push({
           t: 'link',
           href: target.includes(':') ? target : `mailto:${target}`,
-          c: [{ t: 'text', v: target }],
+          c: [{ t: 'text', v: target, pos: [i + 1, i + 1 + target.length] }],
           auto: true,
         });
         i += auto[0].length;
@@ -1310,7 +1332,7 @@ function inlineRun(
         nodes.push({
           t: 'link',
           href: www ? `http://${url}` : url,
-          c: [{ t: 'text', v: url }],
+          c: [{ t: 'text', v: url, pos: [i, i + url.length] }],
           auto: true,
         });
         i += url.length;
@@ -1325,7 +1347,8 @@ function inlineRun(
       );
       if (local && dom) {
         buf = buf.slice(0, buf.length - local[0].length);
-        flush();
+        flush(i - local[0].length);
+        iterStart = i - local[0].length;
         const addr = `${local[0]}@${dom[1]}`;
         doc.autolinks.push({
           href: `mailto:${addr}`,
@@ -1335,7 +1358,13 @@ function inlineRun(
         nodes.push({
           t: 'link',
           href: `mailto:${addr}`,
-          c: [{ t: 'text', v: addr }],
+          c: [
+            {
+              t: 'text',
+              v: addr,
+              pos: [i - local[0].length, i + dom[0].length],
+            },
+          ],
           auto: true,
         });
         i += dom[0].length;
@@ -1374,9 +1403,20 @@ function inlineRun(
     buf += ch;
     i++;
   }
+  stamp();
   flush();
+  stamp();
+  for (const d of delims) d.start = d.node.pos?.[0] ?? 0;
   const resolved = resolveEmphasis(nodes, delims);
   return applyAbbreviations(mergeText(resolved), doc);
+}
+
+function shiftSpans(nodes: MdInline[], by: number): MdInline[] {
+  for (const n of nodes) {
+    if (n.pos) n.pos = [n.pos[0] + by, n.pos[1] + by];
+    if ('c' in n) shiftSpans(n.c, by);
+  }
+  return nodes;
 }
 
 const bareCache = new Map<string, RegExp>();
@@ -1413,12 +1453,31 @@ function applyAbbreviations(nodes: MdInline[], doc: MdDocument): MdInline[] {
     if (node.t === 'text') {
       let last = 0;
       for (const m of node.v.matchAll(rx)) {
+        const at = (k: number): number =>
+          node.pos ? Math.min(node.pos[0] + k, node.pos[1]) : 0;
         if (m.index > last)
-          out.push({ t: 'text', v: node.v.slice(last, m.index) });
-        out.push({ t: 'abbr', v: m[1]!, title: doc.abbrs.get(m[1]!)! });
+          out.push({
+            t: 'text',
+            v: node.v.slice(last, m.index),
+            pos: node.pos && [at(last), at(m.index)],
+          });
+        out.push({
+          t: 'abbr',
+          v: m[1]!,
+          title: doc.abbrs.get(m[1]!)!,
+          pos: node.pos && [at(m.index), at(m.index + m[0].length)],
+        });
         last = m.index + m[0].length;
       }
-      if (last < node.v.length) out.push({ t: 'text', v: node.v.slice(last) });
+      if (last < node.v.length)
+        out.push({
+          t: 'text',
+          v: node.v.slice(last),
+          pos: node.pos && [
+            Math.min(node.pos[0] + last, node.pos[1]),
+            node.pos[1],
+          ],
+        });
     } else if (node.t === 'em' || node.t === 'strong' || node.t === 'del') {
       out.push({ ...node, c: applyAbbreviations(node.c, doc) });
     } else out.push(node);
@@ -1534,11 +1593,18 @@ function resolveEmphasis(nodes: MdInline[], delims: Delim[]): MdInline[] {
       const to = list.indexOf(closer.node);
       const inner = list.splice(from + 1, to - from - 1);
       const kind = closer.ch === '~' ? 'del' : use === 2 ? 'strong' : 'em';
-      list.splice(from + 1, 0, { t: kind, c: inner });
+      const oStart = opener.start! + opener.count - use;
+      const cEnd = closer.start! + closer.orig - closer.count + use;
+      list.splice(from + 1, 0, { t: kind, c: inner, pos: [oStart, cEnd] });
       opener.count -= use;
       closer.count -= use;
       textOf(opener).v = opener.ch.repeat(opener.count);
+      opener.node.pos = [opener.start!, opener.start! + opener.count];
       textOf(closer).v = closer.ch.repeat(closer.count);
+      closer.node.pos = [
+        closer.start! + closer.orig - closer.count,
+        closer.start! + closer.orig,
+      ];
       // Delimiters between the pair can no longer match anything.
       live.splice(oi + 1, ci - oi - 1);
       ci = oi + 1;
@@ -1560,10 +1626,12 @@ function mergeText(nodes: MdInline[]): MdInline[] {
   const out: MdInline[] = [];
   for (const node of nodes) {
     const last = out[out.length - 1];
-    if (node.t === 'text' && last?.t === 'text') last.v += node.v;
-    else if (node.t === 'text' && node.v === '') continue;
+    if (node.t === 'text' && last?.t === 'text') {
+      last.v += node.v;
+      if (last.pos && node.pos) last.pos = [last.pos[0], node.pos[1]];
+    } else if (node.t === 'text' && node.v === '') continue;
     else if (node.t === 'em' || node.t === 'strong' || node.t === 'del')
-      out.push({ t: node.t, c: mergeText(node.c) });
+      out.push({ t: node.t, c: mergeText(node.c), pos: node.pos });
     else if (node.t === 'link') out.push({ ...node, c: mergeText(node.c) });
     else out.push(node);
   }
