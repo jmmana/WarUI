@@ -1,4 +1,8 @@
 /** Headless pivot engine. It imports no DOM API and runs under Node.js. */
+import type {
+  WarPivotGridEmptyDisplay,
+  WarPivotGridNumberFormat,
+} from './pivot-format.js';
 import {
   PivotAggregatorRegistry,
   pivotText,
@@ -36,6 +40,7 @@ import {
   type PivotArea,
   type PivotDataType,
   type PivotDateLevel,
+  type PivotDateMember,
   type PivotDiagnostic,
   type WarPivotGridField,
   type PivotFieldQuality,
@@ -74,6 +79,13 @@ export interface WarPivotGridValue {
   showValuesAs?: WarPivotGridShowValuesAs;
   /** Measure scope expression, e.g. `Sum(Margin) / Sum(Revenue)`. */
   expression?: string;
+  /** Intl driven display format. */
+  format?: WarPivotGridNumberFormat;
+  /** Format of subtotal cells; the field format when unset. */
+  totalFormat?: WarPivotGridNumberFormat;
+  /** Format of grand total cells; the total format when unset. */
+  grandTotalFormat?: WarPivotGridNumberFormat;
+  emptyCellDisplay?: WarPivotGridEmptyDisplay;
 }
 
 export interface WarPivotGridCalculatedItem {
@@ -135,6 +147,8 @@ export interface PivotEngineConfig {
   recalcStrategy?: 'incremental' | 'full';
   instrumentation?: { enabled?: boolean };
   sortLocale?: string;
+  /** Locale of date member labels. */
+  locale?: string;
   layout?: WarPivotGridLayout;
   registry?: PivotAggregatorRegistry;
 }
@@ -893,11 +907,20 @@ export class PivotEngine {
     v: unknown,
     levels: readonly PivotDateLevel[],
   ): Member[] {
-    const h = this.defs.get(name)?.dateHierarchy;
+    const def = this.defs.get(name);
+    const h =
+      def?.dateHierarchy ??
+      (def?.groupBy
+        ? { levels: [def.groupBy], timeZone: def.dateFormat?.timeZone }
+        : undefined);
     if (!h) return [];
+    if (def?.groupBy && !(v instanceof Date) && def.dateHierarchy === undefined)
+      return [this.blank(`${name}.${def.groupBy}`)];
     if (!(v instanceof Date))
       return levels.map((l) => this.blank(`${name}.${l}`));
     const m = dateMember(v, h);
+    if (def?.groupBy && !def.dateHierarchy)
+      return [this.groupedMember(name, def, m)];
     return levels.map((l) => {
       const info = dateLevelInfo(l, m, h);
       return this.cached(`${name}.${l}\u0001${info.key}`, () => ({
@@ -909,6 +932,68 @@ export class PivotEngine {
         level: `${name}.${l}`,
       }));
     });
+  }
+
+  /** One member per period of a `groupBy` date field. */
+  private groupedMember(
+    name: string,
+    def: WarPivotGridField,
+    m: PivotDateMember,
+  ): Member {
+    const l = def.groupBy as PivotDateLevel;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const key =
+      l === 'year'
+        ? `${m.year}`
+        : l === 'quarter'
+          ? `${m.year}-Q${m.quarter}`
+          : l === 'month'
+            ? `${m.year}-${pad(m.month)}`
+            : l === 'week'
+              ? `${m.year}-W${pad(m.week)}`
+              : `${m.year}-${pad(m.month)}-${pad(m.day)}`;
+    const sort =
+      m.year * 10000 +
+      (l === 'quarter'
+        ? m.quarter * 100
+        : l === 'month'
+          ? m.month * 100
+          : l === 'week'
+            ? m.week * 100
+            : l === 'day'
+              ? m.month * 100 + m.day
+              : 0);
+    const df = def.dateFormat;
+    let label = key;
+    if (df) {
+      const when = new Date(
+        Date.UTC(
+          m.year,
+          l === 'quarter' ? (m.quarter - 1) * 3 : m.month - 1,
+          l === 'day' ? m.day : 1,
+        ),
+      );
+      const opts: Intl.DateTimeFormatOptions = {
+        ...(df.options ?? { dateStyle: df.preset ?? 'medium' }),
+        timeZone: 'UTC',
+      };
+      try {
+        label = new Intl.DateTimeFormat(
+          df.locale ?? this.cfg.locale,
+          opts,
+        ).format(when);
+      } catch {
+        label = key;
+      }
+    }
+    return this.cached(`${name}.${l}\u0001${key}`, () => ({
+      key,
+      label,
+      sort,
+      raw: sort,
+      blank: false,
+      level: `${name}.${l}`,
+    }));
   }
 
   private axisFor(names: readonly string[]): Axis {
@@ -929,12 +1014,12 @@ export class PivotEngine {
           }
           return out;
         });
-      else if (def?.dateHierarchy)
+      else if (def?.dateHierarchy || def?.groupBy)
         parts.push((i) =>
           this.dateMembers(
             name,
             this.norm[i]?.[name],
-            def.dateHierarchy?.levels ?? ['year'],
+            def.dateHierarchy?.levels ?? [def.groupBy ?? 'year'],
           ),
         );
       else parts.push((i) => [this.fieldMember(name, this.norm[i]?.[name])]);

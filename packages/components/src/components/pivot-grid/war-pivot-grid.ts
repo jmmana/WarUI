@@ -11,6 +11,17 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
+  FormatterCache,
+  formatFull,
+  formatNumber,
+  matchingOverride,
+  type WarPivotGridCellContext,
+  type WarPivotGridCellKind,
+  type WarPivotGridEmptyDisplay,
+  type WarPivotGridFormatOverride,
+  type WarPivotGridNumberFormat,
+} from './pivot-format.js';
+import {
   PivotEngine,
   pivotCellKey,
   pivotPathKey,
@@ -257,6 +268,7 @@ interface RowItem {
 }
 
 const ENGINE_KEYS = [
+  'locale',
   'fields',
   'hierarchies',
   'inferTypes',
@@ -334,6 +346,12 @@ export class WarPivotGrid extends WarElement {
     showValueHeader: { attribute: 'show-value-header', type: Boolean },
     nullHandling: { attribute: false },
     emptyCellText: { attribute: 'empty-cell-text' },
+    locale: { attribute: 'locale' },
+    defaultFormat: { attribute: false },
+    emptyCellDisplay: { attribute: false },
+    formatOverrides: { attribute: false },
+    totalCellClass: { attribute: 'total-cell-class' },
+    grandTotalCellClass: { attribute: 'grand-total-cell-class' },
     errorCellText: { attribute: 'error-cell-text' },
     numericMode: { attribute: 'numeric-mode' },
     decimalScale: { attribute: 'decimal-scale', type: Number },
@@ -458,6 +476,12 @@ export class WarPivotGrid extends WarElement {
   declare showValueHeader: boolean;
   declare nullHandling: WarPivotGridNullHandling | undefined;
   declare emptyCellText: string;
+  declare locale: string | undefined;
+  declare defaultFormat: WarPivotGridNumberFormat | undefined;
+  declare emptyCellDisplay: WarPivotGridEmptyDisplay | undefined;
+  declare formatOverrides: readonly WarPivotGridFormatOverride[];
+  declare totalCellClass: string | undefined;
+  declare grandTotalCellClass: string | undefined;
   declare errorCellText: string;
   declare numericMode: 'float' | 'compensated' | 'decimal' | undefined;
   declare decimalScale: number | undefined;
@@ -564,6 +588,7 @@ export class WarPivotGrid extends WarElement {
     this.valuesPlacement = 'columns';
     this.showValueHeader = false;
     this.emptyCellText = '';
+    this.formatOverrides = [];
     this.errorCellText = '#ERR';
     this.calculatedFields = [];
     this.calculatedItems = [];
@@ -2724,36 +2749,176 @@ export class WarPivotGrid extends WarElement {
     if (scroller) scroller.scrollTop = has ? p.top : 0;
   }
 
-  private fmt(v: unknown, vi = 0): string {
-    if (v === null || v === undefined) return this.emptyCellText;
-    const cfg = this.values[vi]?.showValuesAs;
+  private readonly formatCache = new FormatterCache();
+
+  /** The locale the grid formats with, after Intl negotiation. */
+  get resolvedLocale(): string {
+    return new Intl.DateTimeFormat(this.locale).resolvedOptions().locale;
+  }
+
+  /** Switches the grid locale and reports the change once. */
+  setLocale(locale: string | undefined): void {
+    const previous = this.locale;
+    if (previous === locale) return;
+    this.locale = locale;
+    this.emit('locale-change', { previous, next: locale });
+  }
+
+  /** The format a cell of this kind uses: override, total, field, default. */
+  private formatFor(
+    vi: number,
+    kind: WarPivotGridCellKind,
+    ctx?: WarPivotGridCellContext,
+  ): WarPivotGridNumberFormat | undefined {
+    const d = this.values[vi];
+    if (ctx && this.formatOverrides.length) {
+      const o = matchingOverride(this.formatOverrides, ctx);
+      if (o) return { ...d?.format, ...o.format };
+    }
+    if (kind === 'grandTotal' && d?.grandTotalFormat) return d.grandTotalFormat;
+    if (kind !== 'value' && d?.totalFormat) return d.totalFormat;
+    return d?.format ?? this.defaultFormat;
+  }
+
+  /** Formats a raw value exactly as the cell of that value field renders it. */
+  formatValue(
+    fieldId: string,
+    raw: unknown,
+    kind: WarPivotGridCellKind = 'value',
+  ): string {
+    const vi = Math.max(
+      0,
+      this.values.findIndex((v) => (v.id ?? v.field) === fieldId),
+    );
+    return this.fmt(raw, vi, kind);
+  }
+
+  private fmt(
+    v: unknown,
+    vi = 0,
+    kind: WarPivotGridCellKind = 'value',
+    ctx?: WarPivotGridCellContext,
+    state?: string,
+  ): string {
+    const d = this.values[vi];
+    const ed = d?.emptyCellDisplay ?? this.emptyCellDisplay;
+    const warn = (m: string) => this.warn(m);
+    if (
+      v === null ||
+      v === undefined ||
+      (typeof v === 'number' && Number.isNaN(v))
+    ) {
+      if (state === 'no-data' && ed?.noData !== undefined) {
+        if (ed.noData !== 'zero') return ed.noData;
+        return this.fmt(0, vi, kind, ctx);
+      }
+      return ed?.nullValue ?? this.emptyCellText;
+    }
+    const cfg = d?.showValuesAs;
     const decimals = cfg?.format?.decimals;
     const mode = cfg?.mode ?? 'none';
     if (typeof v === 'number') {
-      if (
-        (mode.startsWith('percent') && mode !== 'percentRunningTotal') ||
-        mode === 'percentRunningTotal' ||
-        mode === 'percentDifferenceFrom'
-      )
-        return new Intl.NumberFormat(undefined, {
-          style: 'percent',
-          maximumFractionDigits: decimals ?? 1,
-          ...(mode === 'percentDifferenceFrom'
-            ? { signDisplay: 'exceptZero' as const }
-            : {}),
-        }).format(v);
+      if (!Number.isFinite(v)) return String(v);
+      const loc = this.locale;
+      const base = this.formatFor(vi, kind, ctx);
+      if (mode.startsWith('percent') && mode !== 'none')
+        return (
+          formatNumber(
+            v,
+            {
+              style: 'percent',
+              maximumFractionDigits: decimals ?? 1,
+              signDisplay:
+                mode === 'percentDifferenceFrom' ? 'exceptZero' : 'auto',
+              locale: base?.locale,
+            },
+            loc,
+            this.formatCache,
+            warn,
+          ) ?? ''
+        );
+      if (base)
+        return formatNumber(v, base, loc, this.formatCache, warn) ?? String(v);
       if (mode === 'differenceFrom')
-        return new Intl.NumberFormat(undefined, {
+        return new Intl.NumberFormat(loc, {
           maximumFractionDigits: decimals ?? 2,
           signDisplay: 'exceptZero',
         }).format(v);
       if (mode === 'index') return v.toFixed(decimals ?? 2);
-      return new Intl.NumberFormat(undefined, {
+      return new Intl.NumberFormat(loc, {
         maximumFractionDigits: decimals ?? 2,
       }).format(v);
     }
     if (v instanceof Date) return v.toISOString().slice(0, 10);
     return pivotText(v);
+  }
+
+  /** The full value of a compact cell, for its tooltip. */
+  private fullText(
+    v: unknown,
+    vi: number,
+    kind: WarPivotGridCellKind,
+  ): string | undefined {
+    const f = this.formatFor(vi, kind);
+    if (!f || f.notation !== 'compact' || typeof v !== 'number')
+      return undefined;
+    return formatFull(
+      v,
+      { maximumFractionDigits: f.maximumFractionDigits ?? 2, ...f },
+      this.locale,
+      this.formatCache,
+      (m) => this.warn(m),
+    );
+  }
+
+  private isAccountingNegative(
+    v: unknown,
+    vi: number,
+    kind: WarPivotGridCellKind,
+    ctx: WarPivotGridCellContext,
+  ): boolean {
+    const f = this.formatFor(vi, kind, ctx);
+    return (
+      f?.style === 'currency' &&
+      f.currencySign === 'accounting' &&
+      typeof v === 'number' &&
+      v < 0
+    );
+  }
+
+  private cellContext(
+    v: unknown,
+    vi: number,
+    kind: WarPivotGridCellKind,
+    rowPath: readonly string[],
+    columnPath: readonly string[],
+  ): WarPivotGridCellContext {
+    const d = this.values[vi];
+    return {
+      rawValue: v,
+      formattedValue: '',
+      field: d?.id ?? d?.field ?? '',
+      valueIndex: vi,
+      rowPath,
+      columnPath,
+      cellKind: kind,
+      empty: v === undefined || v === null,
+    };
+  }
+
+  private cellClasses(
+    kind: WarPivotGridCellKind,
+    state: string,
+    vi: number,
+  ): string {
+    const ed = this.values[vi]?.emptyCellDisplay ?? this.emptyCellDisplay;
+    return [
+      kind === 'subtotal' ? this.totalCellClass : undefined,
+      kind === 'grandTotal' ? this.grandTotalCellClass : undefined,
+      state === 'no-data' || state === 'empty' ? ed?.className : undefined,
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
   private describeCell(
@@ -3583,16 +3748,39 @@ export class WarPivotGrid extends WarElement {
                       : v === undefined || v === null
                         ? 'empty'
                         : 'value';
+                const hasCols = this.columns.length > 0;
+                const kind: WarPivotGridCellKind =
+                  r.kind === 'grand' || (hasCols && c.kind === 'grand')
+                    ? 'grandTotal'
+                    : r.kind === 'subtotal' ||
+                        (hasCols && c.kind === 'subtotal')
+                      ? 'subtotal'
+                      : 'value';
+                const cctx = this.cellContext(
+                  v,
+                  vi,
+                  kind,
+                  node.path,
+                  c.node.path,
+                );
+                const text = err
+                  ? err.kind === 'error'
+                    ? this.errorCellText
+                    : 'n/a'
+                  : this.fmt(v, vi, kind, cctx, state);
                 return html`<td
                   role="gridcell"
                   part="cell"
                   data-kind=${r.kind === 'grand' || c.kind === 'grand' ? 'grand' : 'cell'}
+                  data-cell-kind=${kind}
+                  class=${this.cellClasses(kind, state, vi) || nothing}
+                  title=${this.fullText(v, vi, kind) ?? nothing}
                   data-state=${state}
-                  ?data-empty=${v === undefined || v === null}
+                  data-empty=${state === 'no-data' ? 'no-data' : v === undefined || v === null ? 'null' : nothing}
                   aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
-                  aria-description=${!r.line.values ? nothing : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
+                  aria-description=${!r.line.values ? nothing : this.isAccountingNegative(v, vi, kind, cctx) ? `negative, ${this.describeCell(result, r, c, vi)}` : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
                 >
-                  ${err ? (err.kind === 'error' ? this.errorCellText : 'n/a') : this.fmt(v, vi)}
+                  ${text}
                 </td>`;
               })}
             </tr>`;

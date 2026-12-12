@@ -26,7 +26,20 @@ export interface PivotDateMember {
   day: number;
 }
 
+/** How date members are labelled. */
+export interface WarPivotGridDateFormat {
+  /** `short`, `medium` or `long` presets of `Intl.DateTimeFormat`. */
+  preset?: 'short' | 'medium' | 'long';
+  options?: Intl.DateTimeFormatOptions;
+  locale?: string;
+  /** Applied before grouping, so the member of a day depends on the zone. */
+  timeZone?: string;
+}
+
 export interface WarPivotGridField {
+  /** Groups a date field into one level, e.g. `month` makes `2024-01` members. */
+  groupBy?: PivotDateLevel;
+  dateFormat?: WarPivotGridDateFormat;
   name: string;
   caption?: string;
   dataType?: PivotDataType;
