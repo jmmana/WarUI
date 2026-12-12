@@ -764,6 +764,18 @@ export type RichTextCommandMap = Record<
   string,
   (state: RichTextState, ...args: never[]) => RichTextTransaction | null
 >;
+/** Removes every mark except the preserved ones, as one transaction; a caret resets the stored marks. */
+export function clearFormatting(
+  state: RichTextState,
+  preserve: readonly string[] = [],
+  range?: { from: number; to: number },
+): RichTextTransaction | null {
+  const keep = (marks: readonly RichTextMark[] | undefined): RichTextMark[] =>
+    (marks ?? []).filter((m) => preserve.includes(m.type));
+  const { from, to } = range ?? selRange(state.selection, state.doc);
+  if (from === to) return state.tr.setStoredMarks(keep(activeMarks(state)));
+  return mapRangeMarks(state, from, to, (marks) => keep(marks));
+}
 /** Moves the font size of every text run one preset up or down, each from its own size. */
 export function stepFontSize(
   state: RichTextState,
@@ -794,6 +806,7 @@ export function stepFontSize(
   );
 }
 export const richTextCommands: RichTextCommandMap = {
+  clearFormatting,
   stepFontSize,
   toggleMark,
   setMark: addMark,

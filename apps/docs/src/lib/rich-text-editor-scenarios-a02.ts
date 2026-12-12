@@ -276,4 +276,39 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F12': {
+    bare: true,
+    props: {
+      toolbar: ['bold', 'italic', 'underline', 'code', 'clearFormatting'],
+      markOptions: { clearFormatting: { preserve: [] } },
+      defaultValue: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Plain ' },
+              {
+                type: 'text',
+                text: 'loud, linked and underlined',
+                marks: [
+                  { type: 'bold' },
+                  { type: 'italic' },
+                  { type: 'underline' },
+                  { type: 'link', attrs: { href: 'https://example.com' } },
+                ],
+              },
+              { type: 'text', text: ' tail' },
+            ],
+          },
+        ],
+      },
+    },
+    actions: {
+      'Preserve: none': options('clearFormatting', { preserve: [] }),
+      'Preserve: link': options('clearFormatting', { preserve: ['link'] }),
+      'Preserve: code': options('clearFormatting', { preserve: ['code'] }),
+    },
+    state: html,
+  },
 };

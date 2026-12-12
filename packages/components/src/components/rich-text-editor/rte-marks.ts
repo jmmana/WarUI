@@ -132,6 +132,8 @@ export interface RichTextMarkOption {
   allowCustom?: boolean;
   /** For colors: how values are stored (default `hex`). */
   valueFormat?: RichTextColorFormat;
+  /** For `clearFormatting`: the marks that survive clearing. */
+  preserve?: readonly string[];
   /** For `fontFamily`: what happens to pasted families that are not in the list (default `strip`). */
   pastePolicy?: 'strip' | 'map';
   /** For `fontSize`: unit of the stored sizes (default `px`). */

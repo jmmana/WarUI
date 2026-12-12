@@ -886,3 +886,88 @@ test('RICH-A02-F11 sizes are stored in the configured unit', async () => {
   );
   expect(sizes(el)[0]).toBe('15pt');
 });
+
+const everything = doc({
+  type: 'paragraph',
+  content: [
+    { type: 'text', text: 'Plain ' },
+    {
+      type: 'text',
+      text: 'loud and linked',
+      marks: [
+        { type: 'bold' },
+        { type: 'italic' },
+        { type: 'code' },
+        { type: 'link', attrs: { href: 'https://example.com' } },
+      ].filter((m) => m.type !== 'code'),
+    },
+    { type: 'text', text: ' tail' },
+  ],
+});
+
+test('RICH-A02-F12 clear formatting strips all marks but the preserved ones in one undo step', async () => {
+  const el = await make({
+    defaultValue: doc(
+      {
+        type: 'heading',
+        attrs: { level: 2 },
+        content: [
+          {
+            type: 'text',
+            text: 'Title',
+            marks: [{ type: 'bold' }],
+          },
+        ],
+      },
+      everything.content![0]!,
+    ),
+    toolbar: ['clearFormatting'],
+    markOptions: { clearFormatting: { preserve: ['link'] } },
+    platform: 'windows',
+  });
+  const before = el.hash;
+  el.setSelection(1, 40);
+  button(el, 'clearFormatting').click();
+  const kids = el.getValue().content![1]!.content!;
+  expect(kids.some((k) => k.marks?.some((m) => m.type === 'bold'))).toBe(false);
+  expect(kids.find((k) => k.marks?.length)!.marks!.map((m) => m.type)).toEqual([
+    'link',
+  ]);
+  // block level formatting is untouched
+  expect(el.getValue().content![0]!.type).toBe('heading');
+  expect(el.getValue().content![0]!.attrs).toEqual({ level: 2 });
+  expect(el.undo()).toBe(true);
+  expect(el.hash).toBe(before);
+  // no preserve list clears everything, via the shortcut
+  el.markOptions = {};
+  el.setSelection(1, 40);
+  const ev = key(el, '\\', { ctrlKey: true });
+  expect(ev.defaultPrevented).toBe(true);
+  expect(JSON.stringify(el.getValue())).not.toContain('"marks"');
+  expect(button(el, 'clearFormatting').getAttribute('aria-keyshortcuts')).toBe(
+    'Control+\\',
+  );
+});
+
+test('RICH-A02-F12 with a caret it resets the stored marks for the next typed text', async () => {
+  const el = await make({
+    defaultValue: everything,
+    markOptions: { clearFormatting: { preserve: ['italic'] } },
+  });
+  el.setSelection(10);
+  expect(el.activeMarkList.map((m) => m.type).sort()).toEqual([
+    'bold',
+    'italic',
+    'link',
+  ]);
+  expect(el.clearFormatting()).toBe(true);
+  expect(el.activeMarkList.map((m) => m.type)).toEqual(['italic']);
+  el.insertText('x');
+  const typed = el
+    .getValue()
+    .content![0]!.content!.find((c) => c.text?.includes('x'))!;
+  expect(typed.marks).toEqual([{ type: 'italic' }]);
+  // an explicit range clears without touching the selection
+  expect(el.clearFormatting({ from: 8, to: 12 })).toBe(true);
+  expect(el.clearFormatting({ from: 1, to: 5 })).toBe(false);
+});

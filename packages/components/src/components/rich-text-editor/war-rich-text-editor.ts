@@ -807,11 +807,22 @@ export class WarRichTextEditor extends WarElement {
       })}
     </div>`;
   }
+  /** Runs a keymap or toolbar command as the user. */
+  #runCommand(name: string): void {
+    if (MARK_COMMANDS.has(name)) this.core.runAsUser('toggleMark', name);
+    else if (name === 'clearFormatting')
+      this.core.runAsUser('clearFormatting', this.#preserved());
+    else this.core.runAsUser(name);
+  }
+  #preserved(): string[] {
+    return [...(this.markOptions?.['clearFormatting']?.preserve ?? [])];
+  }
+  /** Removes all inline marks except the preserved ones, from the selection or a range. */
+  clearFormatting(range?: WarRichTextEditorRange): boolean {
+    return this.core.run('clearFormatting', this.#preserved(), range);
+  }
   #onToolbar(name: string): void {
-    this.core.runAsUser(
-      MARK_COMMANDS.has(name) ? 'toggleMark' : name,
-      ...(MARK_COMMANDS.has(name) ? [name] : []),
-    );
+    this.#runCommand(name);
     this.#surface?.focus();
   }
 
@@ -1315,10 +1326,7 @@ export class WarRichTextEditor extends WarElement {
       for (const [name, binding] of Object.entries(this.effectiveKeymap)) {
         if (!bindingMatches(event, binding, platform)) continue;
         event.preventDefault();
-        core.runAsUser(
-          MARK_COMMANDS.has(name) ? 'toggleMark' : name,
-          ...(MARK_COMMANDS.has(name) ? [name] : []),
-        );
+        this.#runCommand(name);
         return;
       }
     }

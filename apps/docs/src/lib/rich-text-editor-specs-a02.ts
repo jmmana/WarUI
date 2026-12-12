@@ -45,4 +45,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Font Size',
     'Presets apply exactly. Custom values are clamped to min/max. The +/- buttons move to the next preset and step each part of a mixed selection relative to its own size.',
   ],
+  'RICH-A02-F12': [
+    'Clear Formatting',
+    'Clicking Clear formatting strips all marks except the preserved ones. With a collapsed caret, it clears the stored marks for the next typed text.',
+  ],
 };
