@@ -43,6 +43,113 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  textField?: string | undefined;
+  valueField?: string | undefined;
+  itemDisabledField?: string | undefined;
+  itemTemplate?:
+    | ((ctx: {
+        item: unknown;
+        checked: boolean;
+        disabled: boolean;
+        panel: string;
+        index: number;
+        highlightText: string;
+      }) => TemplateResult | string)
+    | undefined;
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  avatarFallback?: 'initials' | 'none';
+  avatarShape?: 'circle' | 'square';
+  leadingVisualSize?: string | undefined;
+  secondaryTextField?: string | undefined;
+  secondaryTextLines?: number;
+  badgeField?: string | undefined;
+  badgeVariantField?: string | undefined;
+  badgeTemplate?:
+    | ((ctx: {
+        value: unknown;
+        variant: string;
+        item: unknown;
+      }) => TemplateResult | string)
+    | undefined;
+  badgeStyle?: 'pill' | 'dot';
+  titles?: readonly string[] | undefined;
+  showCounter?: boolean;
+  counterFormat?:
+    | string
+    | ((c: { checked: number; total: number; visible: number }) => string)
+    | undefined;
+  headerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+        filteredCount: number;
+      }) => TemplateResult | string)
+    | undefined;
+  footerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+      }) => TemplateResult | string)
+    | Record<
+        string,
+        (ctx: {
+          panel: string;
+          checkedCount: number;
+          totalCount: number;
+        }) => TemplateResult | string
+      >
+    | undefined;
+  showFooter?: boolean;
+  emptyText?:
+    string | Record<string, string | Record<string, string>> | undefined;
+  buttonTemplate?:
+    | ((ctx: {
+        direction: string;
+        disabled: boolean;
+        count: number;
+        execute: () => void;
+      }) => TemplateResult | string)
+    | undefined;
+  buttonLayout?: 'stacked' | 'inline';
+  density?: 'compact' | 'standard' | 'comfortable';
+  viewMode?: 'list' | 'table';
+  columns?: readonly TransferColumn[] | undefined;
+  showColumnHeaders?: boolean;
+  groupBy?: string | ((item: unknown) => string) | undefined;
+  collapsibleGroups?: boolean;
+  groupsCollapsed?: string[] | Record<string, string[]> | undefined;
+  groupSort?: ((a: string, b: string) => number) | undefined;
+  groupHeaderTemplate?:
+    | ((ctx: {
+        key: string;
+        items: unknown[];
+        checkedCount: number;
+        collapsed: boolean;
+      }) => TemplateResult | string)
+    | undefined;
+  groupSelectable?: boolean;
+  treeMode?: boolean;
+  childrenField?: string;
+  parentField?: string | undefined;
+  expandedKeys?: TransferKey[] | undefined;
+  targetTreeDisplay?: 'tree' | 'flat';
+  cascadeCheck?: 'none' | 'down' | 'up' | 'both';
+  treeTransferMode?: 'leavesOnly' | 'parentsAndLeaves' | 'topMost';
+  checkStrictly?: boolean;
+  responsive?: boolean;
+  collapseBreakpoint?: number;
+  collapseMode?: 'tabs' | 'stack' | 'none';
+  activeTab?: 'source' | 'target';
+  textOverflow?: 'ellipsis' | 'wrap' | 'middle';
+  showOverflowTooltip?: boolean;
+  tooltipTemplate?: ((item: unknown) => string) | undefined;
+  onGroupToggle?: ((detail: Record<string, unknown>) => void) | undefined;
+  onTabChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExpand?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCollapse?: ((detail: Record<string, unknown>) => void) | undefined;
   dragDrop?:
     | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
     | undefined;
@@ -280,6 +387,195 @@ export const WarTransferList = defineComponent({
     filterText: {
       type: null as unknown as PropType<
         string | Record<string, string> | undefined
+      >,
+    },
+    textField: { type: null as unknown as PropType<string | undefined> },
+    valueField: { type: null as unknown as PropType<string | undefined> },
+    itemDisabledField: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    itemTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            item: unknown;
+            checked: boolean;
+            disabled: boolean;
+            panel: string;
+            index: number;
+            highlightText: string;
+          }) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    iconField: { type: null as unknown as PropType<string | undefined> },
+    avatarField: { type: null as unknown as PropType<string | undefined> },
+    avatarFallback: { type: null as unknown as PropType<'initials' | 'none'> },
+    avatarShape: { type: null as unknown as PropType<'circle' | 'square'> },
+    leadingVisualSize: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    secondaryTextField: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    secondaryTextLines: Number,
+    badgeField: { type: null as unknown as PropType<string | undefined> },
+    badgeVariantField: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    badgeTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            value: unknown;
+            variant: string;
+            item: unknown;
+          }) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    badgeStyle: { type: null as unknown as PropType<'pill' | 'dot'> },
+    titles: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    showCounter: { type: Boolean, default: undefined },
+    counterFormat: {
+      type: null as unknown as PropType<
+        | string
+        | ((c: { checked: number; total: number; visible: number }) => string)
+        | undefined
+      >,
+    },
+    headerTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            panel: string;
+            checkedCount: number;
+            totalCount: number;
+            filteredCount: number;
+          }) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    footerTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            panel: string;
+            checkedCount: number;
+            totalCount: number;
+          }) => TemplateResult | string)
+        | Record<
+            string,
+            (ctx: {
+              panel: string;
+              checkedCount: number;
+              totalCount: number;
+            }) => TemplateResult | string
+          >
+        | undefined
+      >,
+    },
+    showFooter: { type: Boolean, default: undefined },
+    emptyText: {
+      type: null as unknown as PropType<
+        string | Record<string, string | Record<string, string>> | undefined
+      >,
+    },
+    buttonTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            direction: string;
+            disabled: boolean;
+            count: number;
+            execute: () => void;
+          }) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    buttonLayout: { type: null as unknown as PropType<'stacked' | 'inline'> },
+    density: {
+      type: null as unknown as PropType<'compact' | 'standard' | 'comfortable'>,
+    },
+    viewMode: { type: null as unknown as PropType<'list' | 'table'> },
+    columns: {
+      type: null as unknown as PropType<readonly TransferColumn[] | undefined>,
+    },
+    showColumnHeaders: { type: Boolean, default: undefined },
+    groupBy: {
+      type: null as unknown as PropType<
+        string | ((item: unknown) => string) | undefined
+      >,
+    },
+    collapsibleGroups: { type: Boolean, default: undefined },
+    groupsCollapsed: {
+      type: null as unknown as PropType<
+        string[] | Record<string, string[]> | undefined
+      >,
+    },
+    groupSort: {
+      type: null as unknown as PropType<
+        ((a: string, b: string) => number) | undefined
+      >,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        | ((ctx: {
+            key: string;
+            items: unknown[];
+            checkedCount: number;
+            collapsed: boolean;
+          }) => TemplateResult | string)
+        | undefined
+      >,
+    },
+    groupSelectable: { type: Boolean, default: undefined },
+    treeMode: { type: Boolean, default: undefined },
+    childrenField: String,
+    parentField: { type: null as unknown as PropType<string | undefined> },
+    expandedKeys: {
+      type: null as unknown as PropType<TransferKey[] | undefined>,
+    },
+    targetTreeDisplay: { type: null as unknown as PropType<'tree' | 'flat'> },
+    cascadeCheck: {
+      type: null as unknown as PropType<'none' | 'down' | 'up' | 'both'>,
+    },
+    treeTransferMode: {
+      type: null as unknown as PropType<
+        'leavesOnly' | 'parentsAndLeaves' | 'topMost'
+      >,
+    },
+    checkStrictly: { type: Boolean, default: undefined },
+    responsive: { type: Boolean, default: undefined },
+    collapseBreakpoint: Number,
+    collapseMode: {
+      type: null as unknown as PropType<'tabs' | 'stack' | 'none'>,
+    },
+    activeTab: { type: null as unknown as PropType<'source' | 'target'> },
+    textOverflow: {
+      type: null as unknown as PropType<'ellipsis' | 'wrap' | 'middle'>,
+    },
+    showOverflowTooltip: { type: Boolean, default: undefined },
+    tooltipTemplate: {
+      type: null as unknown as PropType<
+        ((item: unknown) => string) | undefined
+      >,
+    },
+    onGroupToggle: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onTabChange: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onExpand: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
+    },
+    onCollapse: {
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
       >,
     },
     dragDrop: {
@@ -800,6 +1096,94 @@ export const WarTransferList = defineComponent({
         if (props.showMoveFiltered !== undefined)
           node.showMoveFiltered = props.showMoveFiltered;
         if (props.filterText !== undefined) node.filterText = props.filterText;
+        if (props.textField !== undefined) node.textField = props.textField;
+        if (props.valueField !== undefined) node.valueField = props.valueField;
+        if (props.itemDisabledField !== undefined)
+          node.itemDisabledField = props.itemDisabledField;
+        if (props.itemTemplate !== undefined)
+          node.itemTemplate = props.itemTemplate;
+        if (props.iconField !== undefined) node.iconField = props.iconField;
+        if (props.avatarField !== undefined)
+          node.avatarField = props.avatarField;
+        if (props.avatarFallback !== undefined)
+          node.avatarFallback = props.avatarFallback;
+        if (props.avatarShape !== undefined)
+          node.avatarShape = props.avatarShape;
+        if (props.leadingVisualSize !== undefined)
+          node.leadingVisualSize = props.leadingVisualSize;
+        if (props.secondaryTextField !== undefined)
+          node.secondaryTextField = props.secondaryTextField;
+        if (props.secondaryTextLines !== undefined)
+          node.secondaryTextLines = props.secondaryTextLines;
+        if (props.badgeField !== undefined) node.badgeField = props.badgeField;
+        if (props.badgeVariantField !== undefined)
+          node.badgeVariantField = props.badgeVariantField;
+        if (props.badgeTemplate !== undefined)
+          node.badgeTemplate = props.badgeTemplate;
+        if (props.badgeStyle !== undefined) node.badgeStyle = props.badgeStyle;
+        if (props.titles !== undefined) node.titles = props.titles;
+        if (props.showCounter !== undefined)
+          node.showCounter = props.showCounter;
+        if (props.counterFormat !== undefined)
+          node.counterFormat = props.counterFormat;
+        if (props.headerTemplate !== undefined)
+          node.headerTemplate = props.headerTemplate;
+        if (props.footerTemplate !== undefined)
+          node.footerTemplate = props.footerTemplate;
+        if (props.showFooter !== undefined) node.showFooter = props.showFooter;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.buttonTemplate !== undefined)
+          node.buttonTemplate = props.buttonTemplate;
+        if (props.buttonLayout !== undefined)
+          node.buttonLayout = props.buttonLayout;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.viewMode !== undefined) node.viewMode = props.viewMode;
+        if (props.columns !== undefined) node.columns = props.columns;
+        if (props.showColumnHeaders !== undefined)
+          node.showColumnHeaders = props.showColumnHeaders;
+        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
+        if (props.collapsibleGroups !== undefined)
+          node.collapsibleGroups = props.collapsibleGroups;
+        if (props.groupsCollapsed !== undefined)
+          node.groupsCollapsed = props.groupsCollapsed;
+        if (props.groupSort !== undefined) node.groupSort = props.groupSort;
+        if (props.groupHeaderTemplate !== undefined)
+          node.groupHeaderTemplate = props.groupHeaderTemplate;
+        if (props.groupSelectable !== undefined)
+          node.groupSelectable = props.groupSelectable;
+        if (props.treeMode !== undefined) node.treeMode = props.treeMode;
+        if (props.childrenField !== undefined)
+          node.childrenField = props.childrenField;
+        if (props.parentField !== undefined)
+          node.parentField = props.parentField;
+        if (props.expandedKeys !== undefined)
+          node.expandedKeys = props.expandedKeys;
+        if (props.targetTreeDisplay !== undefined)
+          node.targetTreeDisplay = props.targetTreeDisplay;
+        if (props.cascadeCheck !== undefined)
+          node.cascadeCheck = props.cascadeCheck;
+        if (props.treeTransferMode !== undefined)
+          node.treeTransferMode = props.treeTransferMode;
+        if (props.checkStrictly !== undefined)
+          node.checkStrictly = props.checkStrictly;
+        if (props.responsive !== undefined) node.responsive = props.responsive;
+        if (props.collapseBreakpoint !== undefined)
+          node.collapseBreakpoint = props.collapseBreakpoint;
+        if (props.collapseMode !== undefined)
+          node.collapseMode = props.collapseMode;
+        if (props.activeTab !== undefined) node.activeTab = props.activeTab;
+        if (props.textOverflow !== undefined)
+          node.textOverflow = props.textOverflow;
+        if (props.showOverflowTooltip !== undefined)
+          node.showOverflowTooltip = props.showOverflowTooltip;
+        if (props.tooltipTemplate !== undefined)
+          node.tooltipTemplate = props.tooltipTemplate;
+        if (props.onGroupToggle !== undefined)
+          node.onGroupToggle = props.onGroupToggle;
+        if (props.onTabChange !== undefined)
+          node.onTabChange = props.onTabChange;
+        if (props.onExpand !== undefined) node.onExpand = props.onExpand;
+        if (props.onCollapse !== undefined) node.onCollapse = props.onCollapse;
         if (props.dragDrop !== undefined) node.dragDrop = props.dragDrop;
         if (props.transferMode !== undefined)
           node.transferMode = props.transferMode;

@@ -48,6 +48,113 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  textField?: string | undefined;
+  valueField?: string | undefined;
+  itemDisabledField?: string | undefined;
+  itemTemplate?:
+    | ((ctx: {
+        item: unknown;
+        checked: boolean;
+        disabled: boolean;
+        panel: string;
+        index: number;
+        highlightText: string;
+      }) => TemplateResult | string)
+    | undefined;
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  avatarFallback?: 'initials' | 'none';
+  avatarShape?: 'circle' | 'square';
+  leadingVisualSize?: string | undefined;
+  secondaryTextField?: string | undefined;
+  secondaryTextLines?: number;
+  badgeField?: string | undefined;
+  badgeVariantField?: string | undefined;
+  badgeTemplate?:
+    | ((ctx: {
+        value: unknown;
+        variant: string;
+        item: unknown;
+      }) => TemplateResult | string)
+    | undefined;
+  badgeStyle?: 'pill' | 'dot';
+  titles?: readonly string[] | undefined;
+  showCounter?: boolean;
+  counterFormat?:
+    | string
+    | ((c: { checked: number; total: number; visible: number }) => string)
+    | undefined;
+  headerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+        filteredCount: number;
+      }) => TemplateResult | string)
+    | undefined;
+  footerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+      }) => TemplateResult | string)
+    | Record<
+        string,
+        (ctx: {
+          panel: string;
+          checkedCount: number;
+          totalCount: number;
+        }) => TemplateResult | string
+      >
+    | undefined;
+  showFooter?: boolean;
+  emptyText?:
+    string | Record<string, string | Record<string, string>> | undefined;
+  buttonTemplate?:
+    | ((ctx: {
+        direction: string;
+        disabled: boolean;
+        count: number;
+        execute: () => void;
+      }) => TemplateResult | string)
+    | undefined;
+  buttonLayout?: 'stacked' | 'inline';
+  density?: 'compact' | 'standard' | 'comfortable';
+  viewMode?: 'list' | 'table';
+  columns?: readonly TransferColumn[] | undefined;
+  showColumnHeaders?: boolean;
+  groupBy?: string | ((item: unknown) => string) | undefined;
+  collapsibleGroups?: boolean;
+  groupsCollapsed?: string[] | Record<string, string[]> | undefined;
+  groupSort?: ((a: string, b: string) => number) | undefined;
+  groupHeaderTemplate?:
+    | ((ctx: {
+        key: string;
+        items: unknown[];
+        checkedCount: number;
+        collapsed: boolean;
+      }) => TemplateResult | string)
+    | undefined;
+  groupSelectable?: boolean;
+  treeMode?: boolean;
+  childrenField?: string;
+  parentField?: string | undefined;
+  expandedKeys?: TransferKey[] | undefined;
+  targetTreeDisplay?: 'tree' | 'flat';
+  cascadeCheck?: 'none' | 'down' | 'up' | 'both';
+  treeTransferMode?: 'leavesOnly' | 'parentsAndLeaves' | 'topMost';
+  checkStrictly?: boolean;
+  responsive?: boolean;
+  collapseBreakpoint?: number;
+  collapseMode?: 'tabs' | 'stack' | 'none';
+  activeTab?: 'source' | 'target';
+  textOverflow?: 'ellipsis' | 'wrap' | 'middle';
+  showOverflowTooltip?: boolean;
+  tooltipTemplate?: ((item: unknown) => string) | undefined;
+  onGroupToggle?: ((detail: Record<string, unknown>) => void) | undefined;
+  onTabChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExpand?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCollapse?: ((detail: Record<string, unknown>) => void) | undefined;
   dragDrop?:
     | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
     | undefined;
@@ -279,6 +386,133 @@ export class WarTransferList implements ControlValueAccessor {
   readonly showMoveAll = input<boolean>();
   readonly showMoveFiltered = input<boolean>();
   readonly filterText = input<string | Record<string, string> | undefined>();
+  readonly textField = input<string | undefined>();
+  readonly valueField = input<string | undefined>();
+  readonly itemDisabledField = input<string | undefined>();
+  readonly itemTemplate = input<
+    | ((ctx: {
+        item: unknown;
+        checked: boolean;
+        disabled: boolean;
+        panel: string;
+        index: number;
+        highlightText: string;
+      }) => TemplateResult | string)
+    | undefined
+  >();
+  readonly iconField = input<string | undefined>();
+  readonly avatarField = input<string | undefined>();
+  readonly avatarFallback = input<'initials' | 'none'>();
+  readonly avatarShape = input<'circle' | 'square'>();
+  readonly leadingVisualSize = input<string | undefined>();
+  readonly secondaryTextField = input<string | undefined>();
+  readonly secondaryTextLines = input<number>();
+  readonly badgeField = input<string | undefined>();
+  readonly badgeVariantField = input<string | undefined>();
+  readonly badgeTemplate = input<
+    | ((ctx: {
+        value: unknown;
+        variant: string;
+        item: unknown;
+      }) => TemplateResult | string)
+    | undefined
+  >();
+  readonly badgeStyle = input<'pill' | 'dot'>();
+  readonly titles = input<readonly string[] | undefined>();
+  readonly showCounter = input<boolean>();
+  readonly counterFormat = input<
+    | string
+    | ((c: { checked: number; total: number; visible: number }) => string)
+    | undefined
+  >();
+  readonly headerTemplate = input<
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+        filteredCount: number;
+      }) => TemplateResult | string)
+    | undefined
+  >();
+  readonly footerTemplate = input<
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+      }) => TemplateResult | string)
+    | Record<
+        string,
+        (ctx: {
+          panel: string;
+          checkedCount: number;
+          totalCount: number;
+        }) => TemplateResult | string
+      >
+    | undefined
+  >();
+  readonly showFooter = input<boolean>();
+  readonly emptyText = input<
+    string | Record<string, string | Record<string, string>> | undefined
+  >();
+  readonly buttonTemplate = input<
+    | ((ctx: {
+        direction: string;
+        disabled: boolean;
+        count: number;
+        execute: () => void;
+      }) => TemplateResult | string)
+    | undefined
+  >();
+  readonly buttonLayout = input<'stacked' | 'inline'>();
+  readonly density = input<'compact' | 'standard' | 'comfortable'>();
+  readonly viewMode = input<'list' | 'table'>();
+  readonly columns = input<readonly TransferColumn[] | undefined>();
+  readonly showColumnHeaders = input<boolean>();
+  readonly groupBy = input<string | ((item: unknown) => string) | undefined>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly groupsCollapsed = input<
+    string[] | Record<string, string[]> | undefined
+  >();
+  readonly groupSort = input<((a: string, b: string) => number) | undefined>();
+  readonly groupHeaderTemplate = input<
+    | ((ctx: {
+        key: string;
+        items: unknown[];
+        checkedCount: number;
+        collapsed: boolean;
+      }) => TemplateResult | string)
+    | undefined
+  >();
+  readonly groupSelectable = input<boolean>();
+  readonly treeMode = input<boolean>();
+  readonly childrenField = input<string>();
+  readonly parentField = input<string | undefined>();
+  readonly expandedKeys = input<TransferKey[] | undefined>();
+  readonly targetTreeDisplay = input<'tree' | 'flat'>();
+  readonly cascadeCheck = input<'none' | 'down' | 'up' | 'both'>();
+  readonly treeTransferMode = input<
+    'leavesOnly' | 'parentsAndLeaves' | 'topMost'
+  >();
+  readonly checkStrictly = input<boolean>();
+  readonly responsive = input<boolean>();
+  readonly collapseBreakpoint = input<number>();
+  readonly collapseMode = input<'tabs' | 'stack' | 'none'>();
+  readonly activeTab = input<'source' | 'target'>();
+  readonly textOverflow = input<'ellipsis' | 'wrap' | 'middle'>();
+  readonly showOverflowTooltip = input<boolean>();
+  readonly tooltipTemplate = input<((item: unknown) => string) | undefined>();
+  readonly onGroupToggle = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onTabChange = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onExpand = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onCollapse = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
   readonly dragDrop = input<
     { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean } | undefined
   >();
@@ -623,6 +857,127 @@ export class WarTransferList implements ControlValueAccessor {
         control.showMoveFiltered = showMoveFiltered;
       const filterText = this.filterText();
       if (filterText !== undefined) control.filterText = filterText;
+      const textField = this.textField();
+      if (textField !== undefined) control.textField = textField;
+      const valueField = this.valueField();
+      if (valueField !== undefined) control.valueField = valueField;
+      const itemDisabledField = this.itemDisabledField();
+      if (itemDisabledField !== undefined)
+        control.itemDisabledField = itemDisabledField;
+      const itemTemplate = this.itemTemplate();
+      if (itemTemplate !== undefined) control.itemTemplate = itemTemplate;
+      const iconField = this.iconField();
+      if (iconField !== undefined) control.iconField = iconField;
+      const avatarField = this.avatarField();
+      if (avatarField !== undefined) control.avatarField = avatarField;
+      const avatarFallback = this.avatarFallback();
+      if (avatarFallback !== undefined) control.avatarFallback = avatarFallback;
+      const avatarShape = this.avatarShape();
+      if (avatarShape !== undefined) control.avatarShape = avatarShape;
+      const leadingVisualSize = this.leadingVisualSize();
+      if (leadingVisualSize !== undefined)
+        control.leadingVisualSize = leadingVisualSize;
+      const secondaryTextField = this.secondaryTextField();
+      if (secondaryTextField !== undefined)
+        control.secondaryTextField = secondaryTextField;
+      const secondaryTextLines = this.secondaryTextLines();
+      if (secondaryTextLines !== undefined)
+        control.secondaryTextLines = secondaryTextLines;
+      const badgeField = this.badgeField();
+      if (badgeField !== undefined) control.badgeField = badgeField;
+      const badgeVariantField = this.badgeVariantField();
+      if (badgeVariantField !== undefined)
+        control.badgeVariantField = badgeVariantField;
+      const badgeTemplate = this.badgeTemplate();
+      if (badgeTemplate !== undefined) control.badgeTemplate = badgeTemplate;
+      const badgeStyle = this.badgeStyle();
+      if (badgeStyle !== undefined) control.badgeStyle = badgeStyle;
+      const titles = this.titles();
+      if (titles !== undefined) control.titles = titles;
+      const showCounter = this.showCounter();
+      if (showCounter !== undefined) control.showCounter = showCounter;
+      const counterFormat = this.counterFormat();
+      if (counterFormat !== undefined) control.counterFormat = counterFormat;
+      const headerTemplate = this.headerTemplate();
+      if (headerTemplate !== undefined) control.headerTemplate = headerTemplate;
+      const footerTemplate = this.footerTemplate();
+      if (footerTemplate !== undefined) control.footerTemplate = footerTemplate;
+      const showFooter = this.showFooter();
+      if (showFooter !== undefined) control.showFooter = showFooter;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const buttonTemplate = this.buttonTemplate();
+      if (buttonTemplate !== undefined) control.buttonTemplate = buttonTemplate;
+      const buttonLayout = this.buttonLayout();
+      if (buttonLayout !== undefined) control.buttonLayout = buttonLayout;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const viewMode = this.viewMode();
+      if (viewMode !== undefined) control.viewMode = viewMode;
+      const columns = this.columns();
+      if (columns !== undefined) control.columns = columns;
+      const showColumnHeaders = this.showColumnHeaders();
+      if (showColumnHeaders !== undefined)
+        control.showColumnHeaders = showColumnHeaders;
+      const groupBy = this.groupBy();
+      if (groupBy !== undefined) control.groupBy = groupBy;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const groupsCollapsed = this.groupsCollapsed();
+      if (groupsCollapsed !== undefined)
+        control.groupsCollapsed = groupsCollapsed;
+      const groupSort = this.groupSort();
+      if (groupSort !== undefined) control.groupSort = groupSort;
+      const groupHeaderTemplate = this.groupHeaderTemplate();
+      if (groupHeaderTemplate !== undefined)
+        control.groupHeaderTemplate = groupHeaderTemplate;
+      const groupSelectable = this.groupSelectable();
+      if (groupSelectable !== undefined)
+        control.groupSelectable = groupSelectable;
+      const treeMode = this.treeMode();
+      if (treeMode !== undefined) control.treeMode = treeMode;
+      const childrenField = this.childrenField();
+      if (childrenField !== undefined) control.childrenField = childrenField;
+      const parentField = this.parentField();
+      if (parentField !== undefined) control.parentField = parentField;
+      const expandedKeys = this.expandedKeys();
+      if (expandedKeys !== undefined) control.expandedKeys = expandedKeys;
+      const targetTreeDisplay = this.targetTreeDisplay();
+      if (targetTreeDisplay !== undefined)
+        control.targetTreeDisplay = targetTreeDisplay;
+      const cascadeCheck = this.cascadeCheck();
+      if (cascadeCheck !== undefined) control.cascadeCheck = cascadeCheck;
+      const treeTransferMode = this.treeTransferMode();
+      if (treeTransferMode !== undefined)
+        control.treeTransferMode = treeTransferMode;
+      const checkStrictly = this.checkStrictly();
+      if (checkStrictly !== undefined) control.checkStrictly = checkStrictly;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const collapseBreakpoint = this.collapseBreakpoint();
+      if (collapseBreakpoint !== undefined)
+        control.collapseBreakpoint = collapseBreakpoint;
+      const collapseMode = this.collapseMode();
+      if (collapseMode !== undefined) control.collapseMode = collapseMode;
+      const activeTab = this.activeTab();
+      if (activeTab !== undefined) control.activeTab = activeTab;
+      const textOverflow = this.textOverflow();
+      if (textOverflow !== undefined) control.textOverflow = textOverflow;
+      const showOverflowTooltip = this.showOverflowTooltip();
+      if (showOverflowTooltip !== undefined)
+        control.showOverflowTooltip = showOverflowTooltip;
+      const tooltipTemplate = this.tooltipTemplate();
+      if (tooltipTemplate !== undefined)
+        control.tooltipTemplate = tooltipTemplate;
+      const onGroupToggle = this.onGroupToggle();
+      if (onGroupToggle !== undefined) control.onGroupToggle = onGroupToggle;
+      const onTabChange = this.onTabChange();
+      if (onTabChange !== undefined) control.onTabChange = onTabChange;
+      const onExpand = this.onExpand();
+      if (onExpand !== undefined) control.onExpand = onExpand;
+      const onCollapse = this.onCollapse();
+      if (onCollapse !== undefined) control.onCollapse = onCollapse;
       const dragDrop = this.dragDrop();
       if (dragDrop !== undefined) control.dragDrop = dragDrop;
       const transferMode = this.transferMode();

@@ -38,6 +38,9 @@ export const transferListMessages: TransferMessages = {
   announce_drop: 'Dropped {label} in {title}, position {position}',
   announce_cancel: 'Drag cancelled',
   announce_rejected: 'Drop not allowed: {reason}',
+  allTransferred: 'Everything was moved',
+  noData: 'No items',
+  noMatches: 'No results',
   capacity: '{count} / {max}',
 };
 

@@ -52,6 +52,59 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? ShowMoveAll { get; set; }
     [Parameter] public bool? ShowMoveFiltered { get; set; }
     [Parameter] public JsonElement? FilterText { get; set; }
+    [Parameter] public string? TextField { get; set; }
+    [Parameter] public string? ValueField { get; set; }
+    [Parameter] public string? ItemDisabledField { get; set; }
+    [Parameter] public JsonElement? ItemTemplate { get; set; }
+    [Parameter] public string? IconField { get; set; }
+    [Parameter] public string? AvatarField { get; set; }
+    [Parameter] public string? AvatarFallback { get; set; }
+    [Parameter] public string? AvatarShape { get; set; }
+    [Parameter] public string? LeadingVisualSize { get; set; }
+    [Parameter] public string? SecondaryTextField { get; set; }
+    [Parameter] public double? SecondaryTextLines { get; set; }
+    [Parameter] public string? BadgeField { get; set; }
+    [Parameter] public string? BadgeVariantField { get; set; }
+    [Parameter] public JsonElement? BadgeTemplate { get; set; }
+    [Parameter] public string? BadgeStyle { get; set; }
+    [Parameter] public JsonElement? Titles { get; set; }
+    [Parameter] public bool? ShowCounter { get; set; }
+    [Parameter] public JsonElement? CounterFormat { get; set; }
+    [Parameter] public JsonElement? HeaderTemplate { get; set; }
+    [Parameter] public JsonElement? FooterTemplate { get; set; }
+    [Parameter] public bool? ShowFooter { get; set; }
+    [Parameter] public JsonElement? EmptyText { get; set; }
+    [Parameter] public JsonElement? ButtonTemplate { get; set; }
+    [Parameter] public string? ButtonLayout { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? ViewMode { get; set; }
+    [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public bool? ShowColumnHeaders { get; set; }
+    [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public bool? CollapsibleGroups { get; set; }
+    [Parameter] public JsonElement? GroupsCollapsed { get; set; }
+    [Parameter] public JsonElement? GroupSort { get; set; }
+    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public bool? GroupSelectable { get; set; }
+    [Parameter] public bool? TreeMode { get; set; }
+    [Parameter] public string? ChildrenField { get; set; }
+    [Parameter] public string? ParentField { get; set; }
+    [Parameter] public JsonElement? ExpandedKeys { get; set; }
+    [Parameter] public string? TargetTreeDisplay { get; set; }
+    [Parameter] public string? CascadeCheck { get; set; }
+    [Parameter] public string? TreeTransferMode { get; set; }
+    [Parameter] public bool? CheckStrictly { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public double? CollapseBreakpoint { get; set; }
+    [Parameter] public string? CollapseMode { get; set; }
+    [Parameter] public string? ActiveTab { get; set; }
+    [Parameter] public string? TextOverflow { get; set; }
+    [Parameter] public bool? ShowOverflowTooltip { get; set; }
+    [Parameter] public JsonElement? TooltipTemplate { get; set; }
+    [Parameter] public JsonElement? OnGroupToggle { get; set; }
+    [Parameter] public JsonElement? OnTabChange { get; set; }
+    [Parameter] public JsonElement? OnExpand { get; set; }
+    [Parameter] public JsonElement? OnCollapse { get; set; }
     [Parameter] public JsonElement? DragDrop { get; set; }
     [Parameter] public string? TransferMode { get; set; }
     [Parameter] public JsonElement? Reorderable { get; set; }
@@ -214,6 +267,40 @@ public partial class WarTransferList : IAsyncDisposable
         ["clear-selection-after-move"] = ClearSelectionAfterMove,
         ["show-move-all"] = ShowMoveAll,
         ["show-move-filtered"] = ShowMoveFiltered,
+        ["text-field"] = TextField,
+        ["value-field"] = ValueField,
+        ["item-disabled-field"] = ItemDisabledField,
+        ["icon-field"] = IconField,
+        ["avatar-field"] = AvatarField,
+        ["avatar-fallback"] = AvatarFallback,
+        ["avatar-shape"] = AvatarShape,
+        ["leading-visual-size"] = LeadingVisualSize,
+        ["secondary-text-field"] = SecondaryTextField,
+        ["secondary-text-lines"] = SecondaryTextLines,
+        ["badge-field"] = BadgeField,
+        ["badge-variant-field"] = BadgeVariantField,
+        ["badge-style"] = BadgeStyle,
+        ["show-counter"] = ShowCounter,
+        ["show-footer"] = ShowFooter,
+        ["button-layout"] = ButtonLayout,
+        ["density"] = Density,
+        ["view-mode"] = ViewMode,
+        ["show-column-headers"] = ShowColumnHeaders,
+        ["collapsible-groups"] = CollapsibleGroups,
+        ["group-selectable"] = GroupSelectable,
+        ["tree-mode"] = TreeMode,
+        ["children-field"] = ChildrenField,
+        ["parent-field"] = ParentField,
+        ["target-tree-display"] = TargetTreeDisplay,
+        ["cascade-check"] = CascadeCheck,
+        ["tree-transfer-mode"] = TreeTransferMode,
+        ["check-strictly"] = CheckStrictly,
+        ["responsive"] = Responsive,
+        ["collapse-breakpoint"] = CollapseBreakpoint,
+        ["collapse-mode"] = CollapseMode,
+        ["active-tab"] = ActiveTab,
+        ["text-overflow"] = TextOverflow,
+        ["show-overflow-tooltip"] = ShowOverflowTooltip,
         ["transfer-mode"] = TransferMode,
         ["drop-position"] = DropPosition,
         ["show-move-buttons"] = ShowMoveButtons,
@@ -320,6 +407,59 @@ public partial class WarTransferList : IAsyncDisposable
             ["showMoveAll"] = ShowMoveAll,
             ["showMoveFiltered"] = ShowMoveFiltered,
             ["filterText"] = FilterText,
+            ["textField"] = TextField,
+            ["valueField"] = ValueField,
+            ["itemDisabledField"] = ItemDisabledField,
+            ["itemTemplate"] = ItemTemplate,
+            ["iconField"] = IconField,
+            ["avatarField"] = AvatarField,
+            ["avatarFallback"] = AvatarFallback,
+            ["avatarShape"] = AvatarShape,
+            ["leadingVisualSize"] = LeadingVisualSize,
+            ["secondaryTextField"] = SecondaryTextField,
+            ["secondaryTextLines"] = SecondaryTextLines,
+            ["badgeField"] = BadgeField,
+            ["badgeVariantField"] = BadgeVariantField,
+            ["badgeTemplate"] = BadgeTemplate,
+            ["badgeStyle"] = BadgeStyle,
+            ["titles"] = Titles,
+            ["showCounter"] = ShowCounter,
+            ["counterFormat"] = CounterFormat,
+            ["headerTemplate"] = HeaderTemplate,
+            ["footerTemplate"] = FooterTemplate,
+            ["showFooter"] = ShowFooter,
+            ["emptyText"] = EmptyText,
+            ["buttonTemplate"] = ButtonTemplate,
+            ["buttonLayout"] = ButtonLayout,
+            ["density"] = Density,
+            ["viewMode"] = ViewMode,
+            ["columns"] = Columns,
+            ["showColumnHeaders"] = ShowColumnHeaders,
+            ["groupBy"] = GroupBy,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["groupsCollapsed"] = GroupsCollapsed,
+            ["groupSort"] = GroupSort,
+            ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["groupSelectable"] = GroupSelectable,
+            ["treeMode"] = TreeMode,
+            ["childrenField"] = ChildrenField,
+            ["parentField"] = ParentField,
+            ["expandedKeys"] = ExpandedKeys,
+            ["targetTreeDisplay"] = TargetTreeDisplay,
+            ["cascadeCheck"] = CascadeCheck,
+            ["treeTransferMode"] = TreeTransferMode,
+            ["checkStrictly"] = CheckStrictly,
+            ["responsive"] = Responsive,
+            ["collapseBreakpoint"] = CollapseBreakpoint,
+            ["collapseMode"] = CollapseMode,
+            ["activeTab"] = ActiveTab,
+            ["textOverflow"] = TextOverflow,
+            ["showOverflowTooltip"] = ShowOverflowTooltip,
+            ["tooltipTemplate"] = TooltipTemplate,
+            ["onGroupToggle"] = OnGroupToggle,
+            ["onTabChange"] = OnTabChange,
+            ["onExpand"] = OnExpand,
+            ["onCollapse"] = OnCollapse,
             ["dragDrop"] = DragDrop,
             ["transferMode"] = TransferMode,
             ["reorderable"] = Reorderable,

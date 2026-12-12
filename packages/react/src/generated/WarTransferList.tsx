@@ -45,6 +45,113 @@ type NativeElement = HTMLElement & {
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  textField?: string | undefined;
+  valueField?: string | undefined;
+  itemDisabledField?: string | undefined;
+  itemTemplate?:
+    | ((ctx: {
+        item: unknown;
+        checked: boolean;
+        disabled: boolean;
+        panel: string;
+        index: number;
+        highlightText: string;
+      }) => TemplateResult | string)
+    | undefined;
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  avatarFallback?: 'initials' | 'none';
+  avatarShape?: 'circle' | 'square';
+  leadingVisualSize?: string | undefined;
+  secondaryTextField?: string | undefined;
+  secondaryTextLines?: number;
+  badgeField?: string | undefined;
+  badgeVariantField?: string | undefined;
+  badgeTemplate?:
+    | ((ctx: {
+        value: unknown;
+        variant: string;
+        item: unknown;
+      }) => TemplateResult | string)
+    | undefined;
+  badgeStyle?: 'pill' | 'dot';
+  titles?: readonly string[] | undefined;
+  showCounter?: boolean;
+  counterFormat?:
+    | string
+    | ((c: { checked: number; total: number; visible: number }) => string)
+    | undefined;
+  headerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+        filteredCount: number;
+      }) => TemplateResult | string)
+    | undefined;
+  footerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+      }) => TemplateResult | string)
+    | Record<
+        string,
+        (ctx: {
+          panel: string;
+          checkedCount: number;
+          totalCount: number;
+        }) => TemplateResult | string
+      >
+    | undefined;
+  showFooter?: boolean;
+  emptyText?:
+    string | Record<string, string | Record<string, string>> | undefined;
+  buttonTemplate?:
+    | ((ctx: {
+        direction: string;
+        disabled: boolean;
+        count: number;
+        execute: () => void;
+      }) => TemplateResult | string)
+    | undefined;
+  buttonLayout?: 'stacked' | 'inline';
+  density?: 'compact' | 'standard' | 'comfortable';
+  viewMode?: 'list' | 'table';
+  columns?: readonly TransferColumn[] | undefined;
+  showColumnHeaders?: boolean;
+  groupBy?: string | ((item: unknown) => string) | undefined;
+  collapsibleGroups?: boolean;
+  groupsCollapsed?: string[] | Record<string, string[]> | undefined;
+  groupSort?: ((a: string, b: string) => number) | undefined;
+  groupHeaderTemplate?:
+    | ((ctx: {
+        key: string;
+        items: unknown[];
+        checkedCount: number;
+        collapsed: boolean;
+      }) => TemplateResult | string)
+    | undefined;
+  groupSelectable?: boolean;
+  treeMode?: boolean;
+  childrenField?: string;
+  parentField?: string | undefined;
+  expandedKeys?: TransferKey[] | undefined;
+  targetTreeDisplay?: 'tree' | 'flat';
+  cascadeCheck?: 'none' | 'down' | 'up' | 'both';
+  treeTransferMode?: 'leavesOnly' | 'parentsAndLeaves' | 'topMost';
+  checkStrictly?: boolean;
+  responsive?: boolean;
+  collapseBreakpoint?: number;
+  collapseMode?: 'tabs' | 'stack' | 'none';
+  activeTab?: 'source' | 'target';
+  textOverflow?: 'ellipsis' | 'wrap' | 'middle';
+  showOverflowTooltip?: boolean;
+  tooltipTemplate?: ((item: unknown) => string) | undefined;
+  onGroupToggle?: ((detail: Record<string, unknown>) => void) | undefined;
+  onTabChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExpand?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCollapse?: ((detail: Record<string, unknown>) => void) | undefined;
   dragDrop?:
     | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
     | undefined;
@@ -250,6 +357,59 @@ export interface WarTransferListProps extends Omit<
   | 'showMoveAll'
   | 'showMoveFiltered'
   | 'filterText'
+  | 'textField'
+  | 'valueField'
+  | 'itemDisabledField'
+  | 'itemTemplate'
+  | 'iconField'
+  | 'avatarField'
+  | 'avatarFallback'
+  | 'avatarShape'
+  | 'leadingVisualSize'
+  | 'secondaryTextField'
+  | 'secondaryTextLines'
+  | 'badgeField'
+  | 'badgeVariantField'
+  | 'badgeTemplate'
+  | 'badgeStyle'
+  | 'titles'
+  | 'showCounter'
+  | 'counterFormat'
+  | 'headerTemplate'
+  | 'footerTemplate'
+  | 'showFooter'
+  | 'emptyText'
+  | 'buttonTemplate'
+  | 'buttonLayout'
+  | 'density'
+  | 'viewMode'
+  | 'columns'
+  | 'showColumnHeaders'
+  | 'groupBy'
+  | 'collapsibleGroups'
+  | 'groupsCollapsed'
+  | 'groupSort'
+  | 'groupHeaderTemplate'
+  | 'groupSelectable'
+  | 'treeMode'
+  | 'childrenField'
+  | 'parentField'
+  | 'expandedKeys'
+  | 'targetTreeDisplay'
+  | 'cascadeCheck'
+  | 'treeTransferMode'
+  | 'checkStrictly'
+  | 'responsive'
+  | 'collapseBreakpoint'
+  | 'collapseMode'
+  | 'activeTab'
+  | 'textOverflow'
+  | 'showOverflowTooltip'
+  | 'tooltipTemplate'
+  | 'onGroupToggle'
+  | 'onTabChange'
+  | 'onExpand'
+  | 'onCollapse'
   | 'dragDrop'
   | 'transferMode'
   | 'reorderable'
@@ -420,6 +580,113 @@ export interface WarTransferListProps extends Omit<
   showMoveAll?: boolean;
   showMoveFiltered?: boolean;
   filterText?: string | Record<string, string> | undefined;
+  textField?: string | undefined;
+  valueField?: string | undefined;
+  itemDisabledField?: string | undefined;
+  itemTemplate?:
+    | ((ctx: {
+        item: unknown;
+        checked: boolean;
+        disabled: boolean;
+        panel: string;
+        index: number;
+        highlightText: string;
+      }) => TemplateResult | string)
+    | undefined;
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  avatarFallback?: 'initials' | 'none';
+  avatarShape?: 'circle' | 'square';
+  leadingVisualSize?: string | undefined;
+  secondaryTextField?: string | undefined;
+  secondaryTextLines?: number;
+  badgeField?: string | undefined;
+  badgeVariantField?: string | undefined;
+  badgeTemplate?:
+    | ((ctx: {
+        value: unknown;
+        variant: string;
+        item: unknown;
+      }) => TemplateResult | string)
+    | undefined;
+  badgeStyle?: 'pill' | 'dot';
+  titles?: readonly string[] | undefined;
+  showCounter?: boolean;
+  counterFormat?:
+    | string
+    | ((c: { checked: number; total: number; visible: number }) => string)
+    | undefined;
+  headerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+        filteredCount: number;
+      }) => TemplateResult | string)
+    | undefined;
+  footerTemplate?:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+      }) => TemplateResult | string)
+    | Record<
+        string,
+        (ctx: {
+          panel: string;
+          checkedCount: number;
+          totalCount: number;
+        }) => TemplateResult | string
+      >
+    | undefined;
+  showFooter?: boolean;
+  emptyText?:
+    string | Record<string, string | Record<string, string>> | undefined;
+  buttonTemplate?:
+    | ((ctx: {
+        direction: string;
+        disabled: boolean;
+        count: number;
+        execute: () => void;
+      }) => TemplateResult | string)
+    | undefined;
+  buttonLayout?: 'stacked' | 'inline';
+  density?: 'compact' | 'standard' | 'comfortable';
+  viewMode?: 'list' | 'table';
+  columns?: readonly TransferColumn[] | undefined;
+  showColumnHeaders?: boolean;
+  groupBy?: string | ((item: unknown) => string) | undefined;
+  collapsibleGroups?: boolean;
+  groupsCollapsed?: string[] | Record<string, string[]> | undefined;
+  groupSort?: ((a: string, b: string) => number) | undefined;
+  groupHeaderTemplate?:
+    | ((ctx: {
+        key: string;
+        items: unknown[];
+        checkedCount: number;
+        collapsed: boolean;
+      }) => TemplateResult | string)
+    | undefined;
+  groupSelectable?: boolean;
+  treeMode?: boolean;
+  childrenField?: string;
+  parentField?: string | undefined;
+  expandedKeys?: TransferKey[] | undefined;
+  targetTreeDisplay?: 'tree' | 'flat';
+  cascadeCheck?: 'none' | 'down' | 'up' | 'both';
+  treeTransferMode?: 'leavesOnly' | 'parentsAndLeaves' | 'topMost';
+  checkStrictly?: boolean;
+  responsive?: boolean;
+  collapseBreakpoint?: number;
+  collapseMode?: 'tabs' | 'stack' | 'none';
+  activeTab?: 'source' | 'target';
+  textOverflow?: 'ellipsis' | 'wrap' | 'middle';
+  showOverflowTooltip?: boolean;
+  tooltipTemplate?: ((item: unknown) => string) | undefined;
+  onGroupToggle?: ((detail: Record<string, unknown>) => void) | undefined;
+  onTabChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onExpand?: ((detail: Record<string, unknown>) => void) | undefined;
+  onCollapse?: ((detail: Record<string, unknown>) => void) | undefined;
   dragDrop?:
     | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
     | undefined;
@@ -632,6 +899,59 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       showMoveAll,
       showMoveFiltered,
       filterText,
+      textField,
+      valueField,
+      itemDisabledField,
+      itemTemplate,
+      iconField,
+      avatarField,
+      avatarFallback,
+      avatarShape,
+      leadingVisualSize,
+      secondaryTextField,
+      secondaryTextLines,
+      badgeField,
+      badgeVariantField,
+      badgeTemplate,
+      badgeStyle,
+      titles,
+      showCounter,
+      counterFormat,
+      headerTemplate,
+      footerTemplate,
+      showFooter,
+      emptyText,
+      buttonTemplate,
+      buttonLayout,
+      density,
+      viewMode,
+      columns,
+      showColumnHeaders,
+      groupBy,
+      collapsibleGroups,
+      groupsCollapsed,
+      groupSort,
+      groupHeaderTemplate,
+      groupSelectable,
+      treeMode,
+      childrenField,
+      parentField,
+      expandedKeys,
+      targetTreeDisplay,
+      cascadeCheck,
+      treeTransferMode,
+      checkStrictly,
+      responsive,
+      collapseBreakpoint,
+      collapseMode,
+      activeTab,
+      textOverflow,
+      showOverflowTooltip,
+      tooltipTemplate,
+      onGroupToggle,
+      onTabChange,
+      onExpand,
+      onCollapse,
       dragDrop,
       transferMode,
       reorderable,
@@ -820,6 +1140,71 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (showMoveFiltered !== undefined)
         node.showMoveFiltered = showMoveFiltered;
       if (filterText !== undefined) node.filterText = filterText;
+      if (textField !== undefined) node.textField = textField;
+      if (valueField !== undefined) node.valueField = valueField;
+      if (itemDisabledField !== undefined)
+        node.itemDisabledField = itemDisabledField;
+      if (itemTemplate !== undefined) node.itemTemplate = itemTemplate;
+      if (iconField !== undefined) node.iconField = iconField;
+      if (avatarField !== undefined) node.avatarField = avatarField;
+      if (avatarFallback !== undefined) node.avatarFallback = avatarFallback;
+      if (avatarShape !== undefined) node.avatarShape = avatarShape;
+      if (leadingVisualSize !== undefined)
+        node.leadingVisualSize = leadingVisualSize;
+      if (secondaryTextField !== undefined)
+        node.secondaryTextField = secondaryTextField;
+      if (secondaryTextLines !== undefined)
+        node.secondaryTextLines = secondaryTextLines;
+      if (badgeField !== undefined) node.badgeField = badgeField;
+      if (badgeVariantField !== undefined)
+        node.badgeVariantField = badgeVariantField;
+      if (badgeTemplate !== undefined) node.badgeTemplate = badgeTemplate;
+      if (badgeStyle !== undefined) node.badgeStyle = badgeStyle;
+      if (titles !== undefined) node.titles = titles;
+      if (showCounter !== undefined) node.showCounter = showCounter;
+      if (counterFormat !== undefined) node.counterFormat = counterFormat;
+      if (headerTemplate !== undefined) node.headerTemplate = headerTemplate;
+      if (footerTemplate !== undefined) node.footerTemplate = footerTemplate;
+      if (showFooter !== undefined) node.showFooter = showFooter;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (buttonTemplate !== undefined) node.buttonTemplate = buttonTemplate;
+      if (buttonLayout !== undefined) node.buttonLayout = buttonLayout;
+      if (density !== undefined) node.density = density;
+      if (viewMode !== undefined) node.viewMode = viewMode;
+      if (columns !== undefined) node.columns = columns;
+      if (showColumnHeaders !== undefined)
+        node.showColumnHeaders = showColumnHeaders;
+      if (groupBy !== undefined) node.groupBy = groupBy;
+      if (collapsibleGroups !== undefined)
+        node.collapsibleGroups = collapsibleGroups;
+      if (groupsCollapsed !== undefined) node.groupsCollapsed = groupsCollapsed;
+      if (groupSort !== undefined) node.groupSort = groupSort;
+      if (groupHeaderTemplate !== undefined)
+        node.groupHeaderTemplate = groupHeaderTemplate;
+      if (groupSelectable !== undefined) node.groupSelectable = groupSelectable;
+      if (treeMode !== undefined) node.treeMode = treeMode;
+      if (childrenField !== undefined) node.childrenField = childrenField;
+      if (parentField !== undefined) node.parentField = parentField;
+      if (expandedKeys !== undefined) node.expandedKeys = expandedKeys;
+      if (targetTreeDisplay !== undefined)
+        node.targetTreeDisplay = targetTreeDisplay;
+      if (cascadeCheck !== undefined) node.cascadeCheck = cascadeCheck;
+      if (treeTransferMode !== undefined)
+        node.treeTransferMode = treeTransferMode;
+      if (checkStrictly !== undefined) node.checkStrictly = checkStrictly;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (collapseBreakpoint !== undefined)
+        node.collapseBreakpoint = collapseBreakpoint;
+      if (collapseMode !== undefined) node.collapseMode = collapseMode;
+      if (activeTab !== undefined) node.activeTab = activeTab;
+      if (textOverflow !== undefined) node.textOverflow = textOverflow;
+      if (showOverflowTooltip !== undefined)
+        node.showOverflowTooltip = showOverflowTooltip;
+      if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
+      if (onGroupToggle !== undefined) node.onGroupToggle = onGroupToggle;
+      if (onTabChange !== undefined) node.onTabChange = onTabChange;
+      if (onExpand !== undefined) node.onExpand = onExpand;
+      if (onCollapse !== undefined) node.onCollapse = onCollapse;
       if (dragDrop !== undefined) node.dragDrop = dragDrop;
       if (transferMode !== undefined) node.transferMode = transferMode;
       if (reorderable !== undefined) node.reorderable = reorderable;

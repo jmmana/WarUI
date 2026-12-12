@@ -14,6 +14,7 @@ import {
   transferNormalize,
   transferPath,
   transferPlanMove,
+  transferText,
   transferRange,
   type TransferEntry,
   type TransferFieldNames,
@@ -127,6 +128,18 @@ interface SharedDrag {
   type: unknown;
 }
 let sharedDrag: SharedDrag | undefined;
+export interface TransferColumn {
+  field: string;
+  title?: string;
+  width?: string;
+  align?: 'start' | 'center' | 'end';
+  format?: (value: unknown, item: unknown) => string;
+  cellTemplate?: (ctx: {
+    value: unknown;
+    item: unknown;
+  }) => TemplateResult | string;
+  headerTemplate?: (column: TransferColumn) => TemplateResult | string;
+}
 export interface TransferChip {
   field: string;
   label?: string;
@@ -161,6 +174,12 @@ type Buckets = Record<string, TransferKey[]>;
 type Move = TransferDirection | { from: string; to: string };
 
 const MODEL_PROPS = [
+  'textField',
+  'valueField',
+  'itemDisabledField',
+  'treeMode',
+  'childrenField',
+  'parentField',
   'items',
   'fieldNames',
   'getItemKey',
@@ -234,6 +253,59 @@ export class WarTransferList extends WarElement {
     showMoveAll: { type: Boolean, attribute: 'show-move-all' },
     showMoveFiltered: { type: Boolean, attribute: 'show-move-filtered' },
     filterText: { attribute: false },
+    textField: { attribute: 'text-field' },
+    valueField: { attribute: 'value-field' },
+    itemDisabledField: { attribute: 'item-disabled-field' },
+    itemTemplate: { attribute: false },
+    iconField: { attribute: 'icon-field' },
+    avatarField: { attribute: 'avatar-field' },
+    avatarFallback: { attribute: 'avatar-fallback' },
+    avatarShape: { attribute: 'avatar-shape' },
+    leadingVisualSize: { attribute: 'leading-visual-size' },
+    secondaryTextField: { attribute: 'secondary-text-field' },
+    secondaryTextLines: { type: Number, attribute: 'secondary-text-lines' },
+    badgeField: { attribute: 'badge-field' },
+    badgeVariantField: { attribute: 'badge-variant-field' },
+    badgeTemplate: { attribute: false },
+    badgeStyle: { attribute: 'badge-style' },
+    titles: { attribute: false },
+    showCounter: { type: Boolean, attribute: 'show-counter' },
+    counterFormat: { attribute: false },
+    headerTemplate: { attribute: false },
+    footerTemplate: { attribute: false },
+    showFooter: { type: Boolean, attribute: 'show-footer' },
+    emptyText: { attribute: false },
+    buttonTemplate: { attribute: false },
+    buttonLayout: { attribute: 'button-layout' },
+    density: { reflect: true },
+    viewMode: { attribute: 'view-mode' },
+    columns: { attribute: false },
+    showColumnHeaders: { type: Boolean, attribute: 'show-column-headers' },
+    groupBy: { attribute: 'group-by' },
+    collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
+    groupsCollapsed: { attribute: false },
+    groupSort: { attribute: false },
+    groupHeaderTemplate: { attribute: false },
+    groupSelectable: { type: Boolean, attribute: 'group-selectable' },
+    treeMode: { type: Boolean, attribute: 'tree-mode' },
+    childrenField: { attribute: 'children-field' },
+    parentField: { attribute: 'parent-field' },
+    expandedKeys: { attribute: false },
+    targetTreeDisplay: { attribute: 'target-tree-display' },
+    cascadeCheck: { attribute: 'cascade-check' },
+    treeTransferMode: { attribute: 'tree-transfer-mode' },
+    checkStrictly: { type: Boolean, attribute: 'check-strictly' },
+    responsive: { type: Boolean },
+    collapseBreakpoint: { type: Number, attribute: 'collapse-breakpoint' },
+    collapseMode: { attribute: 'collapse-mode' },
+    activeTab: { attribute: 'active-tab', reflect: true },
+    textOverflow: { attribute: 'text-overflow' },
+    showOverflowTooltip: { type: Boolean, attribute: 'show-overflow-tooltip' },
+    tooltipTemplate: { attribute: false },
+    onGroupToggle: { attribute: false },
+    onTabChange: { attribute: false },
+    onExpand: { attribute: false },
+    onCollapse: { attribute: false },
     dragDrop: { attribute: false },
     transferMode: { attribute: 'transfer-mode' },
     reorderable: { attribute: false },
@@ -418,6 +490,114 @@ export class WarTransferList extends WarElement {
   declare showMoveAll: boolean;
   declare showMoveFiltered: boolean;
   declare filterText: string | Record<string, string> | undefined;
+  declare textField: string | undefined;
+  declare valueField: string | undefined;
+  declare itemDisabledField: string | undefined;
+  declare itemTemplate:
+    | ((ctx: {
+        item: unknown;
+        checked: boolean;
+        disabled: boolean;
+        panel: string;
+        index: number;
+        highlightText: string;
+      }) => TemplateResult | string)
+    | undefined;
+  declare iconField: string | undefined;
+  declare avatarField: string | undefined;
+  declare avatarFallback: 'initials' | 'none';
+  declare avatarShape: 'circle' | 'square';
+  declare leadingVisualSize: string | undefined;
+  declare secondaryTextField: string | undefined;
+  declare secondaryTextLines: number;
+  declare badgeField: string | undefined;
+  declare badgeVariantField: string | undefined;
+  declare badgeTemplate:
+    | ((ctx: {
+        value: unknown;
+        variant: string;
+        item: unknown;
+      }) => TemplateResult | string)
+    | undefined;
+  declare badgeStyle: 'pill' | 'dot';
+  declare titles: readonly string[] | undefined;
+  declare showCounter: boolean;
+  declare counterFormat:
+    | string
+    | ((c: { checked: number; total: number; visible: number }) => string)
+    | undefined;
+  declare headerTemplate:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+        filteredCount: number;
+      }) => TemplateResult | string)
+    | undefined;
+  declare footerTemplate:
+    | ((ctx: {
+        panel: string;
+        checkedCount: number;
+        totalCount: number;
+      }) => TemplateResult | string)
+    | Record<
+        string,
+        (ctx: {
+          panel: string;
+          checkedCount: number;
+          totalCount: number;
+        }) => TemplateResult | string
+      >
+    | undefined;
+  declare showFooter: boolean;
+  declare emptyText:
+    string | Record<string, string | Record<string, string>> | undefined;
+  declare buttonTemplate:
+    | ((ctx: {
+        direction: string;
+        disabled: boolean;
+        count: number;
+        execute: () => void;
+      }) => TemplateResult | string)
+    | undefined;
+  declare buttonLayout: 'stacked' | 'inline';
+  declare density: 'compact' | 'standard' | 'comfortable';
+  declare viewMode: 'list' | 'table';
+  declare columns: readonly TransferColumn[] | undefined;
+  declare showColumnHeaders: boolean;
+  declare groupBy: string | ((item: unknown) => string) | undefined;
+  declare collapsibleGroups: boolean;
+  declare groupsCollapsed: string[] | Record<string, string[]> | undefined;
+  declare groupSort: ((a: string, b: string) => number) | undefined;
+  declare groupHeaderTemplate:
+    | ((ctx: {
+        key: string;
+        items: unknown[];
+        checkedCount: number;
+        collapsed: boolean;
+      }) => TemplateResult | string)
+    | undefined;
+  declare groupSelectable: boolean;
+  declare treeMode: boolean;
+  declare childrenField: string;
+  declare parentField: string | undefined;
+  declare expandedKeys: TransferKey[] | undefined;
+  declare targetTreeDisplay: 'tree' | 'flat';
+  declare cascadeCheck: 'none' | 'down' | 'up' | 'both';
+  declare treeTransferMode: 'leavesOnly' | 'parentsAndLeaves' | 'topMost';
+  declare checkStrictly: boolean;
+  declare responsive: boolean;
+  declare collapseBreakpoint: number;
+  declare collapseMode: 'tabs' | 'stack' | 'none';
+  declare activeTab: 'source' | 'target';
+  declare textOverflow: 'ellipsis' | 'wrap' | 'middle';
+  declare showOverflowTooltip: boolean;
+  declare tooltipTemplate: ((item: unknown) => string) | undefined;
+  declare onGroupToggle:
+    ((detail: Record<string, unknown>) => void) | undefined;
+  declare onTabChange: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onExpand: ((detail: Record<string, unknown>) => void) | undefined;
+  declare onCollapse: ((detail: Record<string, unknown>) => void) | undefined;
   declare dragDrop:
     | { enabled?: boolean; pointer?: boolean; keyboardGrab?: boolean }
     | undefined;
@@ -662,6 +842,23 @@ export class WarTransferList extends WarElement {
     this.loading = false;
     this.transferPending = false;
     this.transferMode = 'move';
+    this.avatarFallback = 'initials';
+    this.avatarShape = 'circle';
+    this.secondaryTextLines = 1;
+    this.badgeStyle = 'pill';
+    this.showCounter = false;
+    this.buttonLayout = 'stacked';
+    this.density = 'standard';
+    this.viewMode = 'list';
+    this.showColumnHeaders = true;
+    this.childrenField = 'children';
+    this.targetTreeDisplay = 'flat';
+    this.cascadeCheck = 'both';
+    this.treeTransferMode = 'leavesOnly';
+    this.collapseBreakpoint = 480;
+    this.collapseMode = 'tabs';
+    this.activeTab = 'source';
+    this.textOverflow = 'ellipsis';
     this.dropPosition = 'at-pointer';
     this.dropIndicator = 'line';
     this.multiDrag = true;
@@ -684,8 +881,15 @@ export class WarTransferList extends WarElement {
 
   #ensure(): void {
     if (!this.#stale) return;
-    const r = transferNormalize(this.items, {
-      fieldNames: this.fieldNames,
+    const fn: TransferFieldNames = { ...this.fieldNames };
+    if (this.valueField && !fn.key) fn.key = this.valueField;
+    if (this.textField && !fn.label) fn.label = this.textField;
+    if (this.itemDisabledField && !fn.disabled)
+      fn.disabled = this.itemDisabledField;
+    this.#tree.clear();
+    const raw = this.treeMode ? this.#flatten(this.items, fn) : this.items;
+    const r = transferNormalize(raw, {
+      fieldNames: fn,
       getItemKey: this.getItemKey,
       getItemLabel: this.getItemLabel,
       isItemDisabled: this.isItemDisabled,
@@ -776,6 +980,29 @@ export class WarTransferList extends WarElement {
   }
 
   #entriesFor(side: string): TransferEntry[] {
+    const list = this.#entriesRaw(side);
+    if (
+      !this.treeMode ||
+      (side !== 'source' && this.targetTreeDisplay !== 'tree')
+    )
+      return list;
+    const have = new Set(list.map((e) => e.canon));
+    const ctx = new Set<unknown>();
+    for (const e of list)
+      for (
+        let p = this.#tree.get(e.canon)?.parent;
+        p !== undefined;
+        p = this.#tree.get(p)?.parent
+      )
+        if (!have.has(p)) ctx.add(p);
+    if (!ctx.size) return list;
+    const more = this.#entries.filter((e) => ctx.has(e.canon));
+    const pos = new Map(this.#entries.map((e, i) => [e.canon, i]));
+    return [...list, ...more].sort(
+      (a, b) => (pos.get(a.canon) ?? 0) - (pos.get(b.canon) ?? 0),
+    );
+  }
+  #entriesRaw(side: string): TransferEntry[] {
     this.#ensure();
     const buckets = this.#buckets();
     if (side === 'source') {
@@ -960,6 +1187,170 @@ export class WarTransferList extends WarElement {
     return [];
   }
   #visible(side: string): TransferEntry[] {
+    const core = this.#visibleCore(side);
+    if (!this.treeMode && !(this.groupBy && this.collapsibleGroups))
+      return core;
+    const collapsed = this.#collapsedGroups(side);
+    return core.filter((e) => {
+      if (this.treeMode && this.#hiddenByTree(side, e.canon)) return false;
+      return !(this.groupBy && collapsed.has(this.#groupOf(e)));
+    });
+  }
+  #isRtl(): boolean {
+    if (this.direction === 'rtl') return true;
+    return this.closest('[dir=rtl],[dir=ltr]')?.getAttribute('dir') === 'rtl';
+  }
+  #tree = new Map<
+    unknown,
+    { depth: number; parent: unknown; children: unknown[] }
+  >();
+  #expandedInternal: Set<unknown> | undefined;
+  #collapsedInternal = new Map<string, Set<string>>();
+  #narrow = false;
+  #resize: ResizeObserver | undefined;
+  #failedImages = new Set<unknown>();
+  #flatten(items: readonly unknown[], fn: TransferFieldNames): unknown[] {
+    const out: unknown[] = [];
+    const keyOf = (it: unknown): unknown =>
+      this.#c(
+        this.getItemKey
+          ? this.getItemKey(it)
+          : isObject(it)
+            ? transferPath(it, fn.key ?? 'key')
+            : it,
+      );
+    if (this.parentField) {
+      const byParent = new Map<unknown, unknown[]>();
+      const roots: unknown[] = [];
+      for (const it of items) {
+        const pv = isObject(it)
+          ? transferPath(it, this.parentField)
+          : undefined;
+        if (pv === undefined || pv === null) roots.push(it);
+        else
+          byParent.set(this.#c(pv), [...(byParent.get(this.#c(pv)) ?? []), it]);
+      }
+      const walk = (list: unknown[], parent: unknown, depth: number): void => {
+        for (const it of list) {
+          const key = keyOf(it);
+          const kids = byParent.get(key) ?? [];
+          this.#tree.set(key, { depth, parent, children: kids.map(keyOf) });
+          out.push(it);
+          walk(kids, key, depth + 1);
+        }
+      };
+      walk(roots, undefined, 0);
+      return out;
+    }
+    const walk = (
+      list: readonly unknown[],
+      parent: unknown,
+      depth: number,
+    ): void => {
+      for (const it of list) {
+        const key = keyOf(it);
+        const kids =
+          isObject(it) && Array.isArray(it[this.childrenField])
+            ? (it[this.childrenField] as unknown[])
+            : [];
+        this.#tree.set(key, { depth, parent, children: kids.map(keyOf) });
+        out.push(it);
+        walk(kids, key, depth + 1);
+      }
+    };
+    walk(items, undefined, 0);
+    return out;
+  }
+  #descendants(canon: unknown): unknown[] {
+    const out: unknown[] = [];
+    for (const c of this.#tree.get(canon)?.children ?? [])
+      out.push(c, ...this.#descendants(c));
+    return out;
+  }
+  #expanded(): Set<unknown> {
+    if (this.expandedKeys)
+      return new Set(this.expandedKeys.map((k) => this.#c(k)));
+    this.#expandedInternal ??= new Set(
+      [...this.#tree].filter(([, m]) => m.children.length).map(([k]) => k),
+    );
+    return this.#expandedInternal;
+  }
+  #hiddenByTree(_side: string, canon: unknown): boolean {
+    const open = this.#expanded();
+    for (
+      let p = this.#tree.get(canon)?.parent;
+      p !== undefined;
+      p = this.#tree.get(p)?.parent
+    )
+      if (!open.has(p)) return true;
+    return false;
+  }
+  /** Opens or closes one tree node. */
+  toggleExpanded(key: TransferKey, open?: boolean): void {
+    const canon = this.#c(key);
+    const set = this.#expanded();
+    const next = new Set(set);
+    const will = open ?? !set.has(canon);
+    if (will) next.add(canon);
+    else next.delete(canon);
+    if (!this.expandedKeys) this.#expandedInternal = next;
+    this.requestUpdate();
+    this.#fire(will ? 'expand' : 'collapse', will ? 'onExpand' : 'onCollapse', {
+      key,
+      expandedKeys: [...next],
+    });
+  }
+  #groupOf(e: TransferEntry): string {
+    const g = this.groupBy;
+    const v =
+      typeof g === 'function' ? g(e.item) : g ? transferPath(e.item, g) : '';
+    return v === undefined || v === null || v === '' ? '' : transferText(v);
+  }
+  #collapsedGroups(side: string): Set<string> {
+    const g = this.groupsCollapsed;
+    if (g) return new Set(Array.isArray(g) ? g : (g[side] ?? []));
+    return this.#collapsedInternal.get(side) ?? new Set();
+  }
+  /** Opens or closes one group header of a list. */
+  toggleGroup(side: string, group: string, collapse?: boolean): void {
+    const set = new Set(this.#collapsedGroups(side));
+    const will = collapse ?? !set.has(group);
+    if (will) set.add(group);
+    else set.delete(group);
+    if (!this.groupsCollapsed) this.#collapsedInternal.set(side, set);
+    this.requestUpdate();
+    this.#fire('grouptoggle', 'onGroupToggle', {
+      list: side,
+      group,
+      collapsed: will,
+    });
+  }
+  expandAllGroups(side?: string): void {
+    for (const s of side ? [side] : ['source', ...this.#ids])
+      this.#collapsedInternal.set(s, new Set());
+    this.requestUpdate();
+  }
+  collapseAllGroups(side?: string): void {
+    for (const s of side ? [side] : ['source', ...this.#ids])
+      this.#collapsedInternal.set(
+        s,
+        new Set(this.#visibleCore(s).map((e) => this.#groupOf(e))),
+      );
+    this.requestUpdate();
+  }
+  #visibleCore(side: string): TransferEntry[] {
+    const list = this.#visibleBase(side);
+    if (!this.groupBy) return list;
+    const cmp =
+      this.groupSort ?? ((a: string, b: string) => a.localeCompare(b));
+    return list
+      .map((e, i) => [e, i] as const)
+      .sort(
+        (x, y) => cmp(this.#groupOf(x[0]), this.#groupOf(y[0])) || x[1] - y[1],
+      )
+      .map((x) => x[0]);
+  }
+  #visibleBase(side: string): TransferEntry[] {
     const all = this.#entriesFor(side);
     const pinned = this.#pinned.get(side);
     let list =
@@ -1155,6 +1546,11 @@ export class WarTransferList extends WarElement {
     return !e.disabled && !e.locked;
   }
   #titleOf(side: string): string {
+    if (this.titles?.length) {
+      if (side === 'source') return this.titles[0] ?? this.#t('sourceTitle');
+      const own = this.targets?.find((b) => b.id === side)?.title;
+      return own ?? this.titles[1] ?? this.#t('targetTitle');
+    }
     if (side === 'source') return this.sourceTitle ?? this.#t('sourceTitle');
     const t = this.targets?.find((b) => b.id === side);
     return t?.title ?? this.targetTitle ?? this.#t('targetTitle');
@@ -1315,7 +1711,51 @@ export class WarTransferList extends WarElement {
         : [...cur, entry.key];
     if (!mods.shift) this.#anchor.set(side, entry.canon);
     this.#focus.set(side, entry.canon);
+    if (this.treeMode && multi) next = this.#cascade(side, next, entry);
     this.#commitSelection(side, next, 'user');
+  }
+  #cascade(
+    side: string,
+    next: TransferKey[],
+    entry: TransferEntry,
+  ): TransferKey[] {
+    if (this.checkStrictly || this.cascadeCheck === 'none') return next;
+    const here = new Map(this.#entriesFor(side).map((e) => [e.canon, e]));
+    const on = new Set(next.map((k) => this.#c(k)));
+    const checked = on.has(entry.canon);
+    const ok = (c: unknown): boolean => {
+      const e = here.get(c);
+      return Boolean(e && this.#selectable(e));
+    };
+    if (this.cascadeCheck === 'down' || this.cascadeCheck === 'both')
+      for (const d of this.#descendants(entry.canon))
+        if (ok(d)) {
+          if (checked) on.add(d);
+          else on.delete(d);
+        }
+    if (this.cascadeCheck === 'up' || this.cascadeCheck === 'both')
+      for (
+        let p = this.#tree.get(entry.canon)?.parent;
+        p !== undefined;
+        p = this.#tree.get(p)?.parent
+      ) {
+        const kids = (this.#tree.get(p)?.children ?? []).filter(ok);
+        if (!ok(p)) continue;
+        if (kids.length && kids.every((c) => on.has(c))) on.add(p);
+        else on.delete(p);
+      }
+    return [...here.values()].filter((e) => on.has(e.canon)).map((e) => e.key);
+  }
+  #checkState(side: string, e: TransferEntry): 'all' | 'some' | 'none' {
+    const kids = this.#descendants(e.canon);
+    if (!kids.length) return 'none';
+    const here = new Set(this.#entriesFor(side).map((x) => x.canon));
+    const sel = new Set((this.#sel()[side] ?? []).map((k) => this.#c(k)));
+    const leaves = kids.filter(
+      (c) => here.has(c) && !this.#tree.get(c)?.children.length,
+    );
+    const n = leaves.filter((c) => sel.has(c)).length;
+    return n === 0 ? 'none' : n === leaves.length ? 'all' : 'some';
   }
 
   // ---- transfers ---------------------------------------------------------
@@ -1584,7 +2024,38 @@ export class WarTransferList extends WarElement {
       ? this.#entriesFor(from)
       : this.#visible(from);
     const sel = new Set((this.#sel()[from] ?? []).map((k) => this.#c(k)));
-    return pool.filter((e) => sel.has(e.canon)).map((e) => e.key);
+    return this.#treeKeys(
+      from,
+      pool.filter((e) => sel.has(e.canon)).map((e) => e.key),
+    );
+  }
+  #treeKeys(side: string, keys: TransferKey[]): TransferKey[] {
+    if (!this.treeMode) return keys;
+    const here = new Map(this.#entriesFor(side).map((e) => [e.canon, e]));
+    const set = new Set(keys.map((k) => this.#c(k)));
+    if (this.treeTransferMode === 'parentsAndLeaves') return keys;
+    if (this.treeTransferMode === 'topMost')
+      return keys.filter((k) => {
+        for (
+          let p = this.#tree.get(this.#c(k))?.parent;
+          p !== undefined;
+          p = this.#tree.get(p)?.parent
+        )
+          if (set.has(p)) return false;
+        return true;
+      });
+    const out: TransferKey[] = [];
+    const seen = new Set<unknown>();
+    const add = (c: unknown): void => {
+      const kids = this.#tree.get(c)?.children ?? [];
+      if (kids.length) kids.forEach(add);
+      else if (!seen.has(c) && here.has(c)) {
+        seen.add(c);
+        out.push(here.get(c)?.key);
+      }
+    };
+    for (const k of keys) add(this.#c(k));
+    return out;
   }
   /** Moves the checked items of the origin list. */
   moveSelected(
@@ -1606,9 +2077,12 @@ export class WarTransferList extends WarElement {
   ): Promise<TransferResult> {
     const { from } = this.#resolve(move);
     return this.moveKeys(
-      this.#entriesFor(from)
-        .filter((e) => this.#movable(e))
-        .map((e) => e.key),
+      this.#treeKeys(
+        from,
+        this.#entriesFor(from)
+          .filter((e) => this.#movable(e))
+          .map((e) => e.key),
+      ),
       move,
       trigger,
       'moveAll',
@@ -1660,7 +2134,41 @@ export class WarTransferList extends WarElement {
 
   // ---- lifecycle ---------------------------------------------------------
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.#resize = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width ?? this.clientWidth;
+        const narrow =
+          this.responsive && width > 0 && width < this.collapseBreakpoint;
+        if (narrow !== this.#narrow) {
+          this.#narrow = narrow;
+          this.requestUpdate();
+        }
+      });
+      this.#resize.observe(this);
+    }
+  }
+  #setTab(tab: 'source' | 'target'): void {
+    if (tab === this.activeTab) return;
+    this.activeTab = tab;
+    this.#fire('tabchange', 'onTabChange', { tab });
+  }
+  #tooltips(): void {
+    if (!this.showOverflowTooltip) return;
+    for (const text of this.renderRoot.querySelectorAll<HTMLElement>(
+      '.item .text:not(.middle)',
+    )) {
+      const row = text.closest<HTMLElement>('.item');
+      const full =
+        row?.getAttribute('aria-label') ?? text.textContent?.trim() ?? '';
+      if (text.scrollWidth > text.clientWidth)
+        text.title = this.tooltipTemplate ? this.tooltipTemplate(full) : full;
+      else text.removeAttribute('title');
+    }
+  }
   override disconnectedCallback(): void {
+    this.#resize?.disconnect();
     this.#endDrag();
     for (const timer of this.#timers.values()) clearTimeout(timer);
     this.#timers.clear();
@@ -1775,6 +2283,7 @@ export class WarTransferList extends WarElement {
 
   override updated(): void {
     this.#syncForm();
+    this.#tooltips();
     for (const side of ['source', ...this.#ids]) {
       const c = this.getCounts(side);
       const sig = JSON.stringify(c);
@@ -1944,9 +2453,7 @@ export class WarTransferList extends WarElement {
     run: () => void;
   }> {
     const vertical = this.orientation === 'vertical';
-    const rtl =
-      this.direction === 'rtl' ||
-      this.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const rtl = this.#isRtl();
     const fwd = vertical ? '↓' : rtl ? '‹' : '›';
     const back = vertical ? '↑' : rtl ? '›' : '‹';
     const t = this.#ids[0] ?? 'target';
@@ -2033,6 +2540,154 @@ export class WarTransferList extends WarElement {
     return out;
   }
 
+  #renderBody(
+    side: string,
+    e: TransferEntry,
+    index: number,
+    selected: boolean,
+  ): TemplateResult {
+    const item = e.item;
+    const get = (f: string | undefined): unknown =>
+      f && isObject(item) ? transferPath(item, f) : undefined;
+    const q = this.#filterOf(side).trim();
+    if (this.viewMode === 'table' && this.columns?.length)
+      return html`${this.columns.map((c, ci) => {
+        const raw = c.field === 'label' ? e.label : get(c.field);
+        const text = c.format
+          ? c.format(raw, item)
+          : raw === undefined || raw === null
+            ? ''
+            : transferText(raw);
+        return html`<span
+          class="cell"
+          role="gridcell"
+          data-align=${c.align ?? nothing}
+          data-col=${ci}
+          aria-describedby=${`${this.localName}-${side}-col${ci}`}
+          >${c.cellTemplate ? c.cellTemplate({ value: raw, item }) : ci === 0 ? html`<span class="text">${this.#renderLabel(side, e)}</span>` : text}</span
+        >`;
+      })}`;
+    const icon = get(this.iconField);
+    const avatar = get(this.avatarField);
+    const failed = this.#failedImages.has(e.canon);
+    const initials = e.label
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w.charAt(0).toUpperCase())
+      .join('');
+    const size = this.leadingVisualSize;
+    const lead =
+      typeof avatar === 'string' && avatar
+        ? html`<span
+            class="avatar"
+            part="avatar"
+            data-shape=${this.avatarShape}
+            style=${cssomStyle({ '--_lead': size })}
+            >${
+              failed || (this.avatarFallback === 'none' && failed)
+                ? this.avatarFallback === 'initials'
+                  ? html`<span class="initials">${initials}</span>`
+                  : nothing
+                : html`<img
+                    src=${avatar}
+                    alt=""
+                    loading="lazy"
+                    @error=${() => {
+                      this.#failedImages.add(e.canon);
+                      this.requestUpdate();
+                    }}
+                  />`
+            }</span
+          >`
+        : typeof icon === 'string' && icon
+          ? html`<span
+              class="icon"
+              part="icon"
+              aria-hidden="true"
+              style=${cssomStyle({ '--_lead': size })}
+              >${icon}</span
+            >`
+          : nothing;
+    const secondary = get(this.secondaryTextField);
+    const badgeValue = get(this.badgeField);
+    const variantRaw = get(this.badgeVariantField);
+    const variants = ['neutral', 'info', 'success', 'warning', 'danger'];
+    const variant =
+      typeof variantRaw === 'string' && variants.includes(variantRaw)
+        ? variantRaw
+        : 'neutral';
+    const badge =
+      badgeValue === undefined || badgeValue === null
+        ? nothing
+        : this.badgeTemplate
+          ? this.badgeTemplate({ value: badgeValue, variant, item })
+          : html`<span
+              class="badge-chip"
+              part="badge"
+              data-variant=${variant}
+              data-style=${this.badgeStyle}
+              >${this.badgeStyle === 'dot' ? html`<span class="visually-hidden">${transferText(badgeValue)}</span>` : transferText(badgeValue)}</span
+            >`;
+    const body = this.itemTemplate
+      ? this.itemTemplate({
+          item,
+          checked: selected,
+          disabled: e.disabled,
+          panel: side,
+          index,
+          highlightText: q,
+        })
+      : html`<span class="main"
+          >${
+            this.textOverflow === 'middle' && e.label.length > 12
+              ? html`<span
+                  class="text middle"
+                  title=${this.showOverflowTooltip ? e.label : nothing}
+                  ><span class="mid-start">${e.label.slice(0, -6)}</span
+                  ><span class="mid-end">${e.label.slice(-6)}</span></span
+                >`
+              : html`<span class="text">${this.#renderLabel(side, e)}</span>`
+          }${
+            secondary !== undefined && secondary !== null
+              ? html`<span
+                  class="secondary"
+                  part="secondary"
+                  style=${cssomStyle({ '--_lines': this.secondaryTextLines })}
+                  >${transferText(secondary)}</span
+                >`
+              : nothing
+          }${e.description ? html`<span class="description"> ${e.description}</span>` : nothing}</span
+        >`;
+    const meta = this.treeMode ? this.#tree.get(e.canon) : undefined;
+    const open = this.#expanded().has(e.canon);
+    return html`${
+        meta
+          ? html`<span
+                class="indent"
+                style=${cssomStyle({ '--_depth': meta.depth })}
+              ></span
+              >${
+                meta.children.length
+                  ? html`<button
+                      class="expander"
+                      type="button"
+                      aria-expanded=${open ? 'true' : 'false'}
+                      aria-label=${e.label}
+                      @click=${(ev: MouseEvent) => {
+                        ev.stopPropagation();
+                        this.toggleExpanded(e.key);
+                      }}
+                    >
+                      ${open ? '▾' : '▸'}
+                    </button>`
+                  : html`<span class="expander-gap"></span>`
+              }`
+          : nothing
+      }<span class="label" part="label" data-overflow=${this.textOverflow}
+        >${lead}${body}${badge}</span
+      >`;
+  }
   #renderItem(side: string, e: TransferEntry, index: number): TemplateResult {
     const selected = (this.#sel()[side] ?? []).some(
       (k) => this.#c(k) === e.canon,
@@ -2044,7 +2699,9 @@ export class WarTransferList extends WarElement {
     return html`<li
       class="item"
       part="item"
-      role="option"
+      role=${this.viewMode === 'table' ? 'row' : 'option'}
+      aria-level=${this.treeMode ? (this.#tree.get(e.canon)?.depth ?? 0) + 1 : nothing}
+      aria-expanded=${this.treeMode && this.#tree.get(e.canon)?.children.length ? (this.#expanded().has(e.canon) ? 'true' : 'false') : nothing}
       data-index=${index}
       aria-selected=${selected ? 'true' : 'false'}
       data-drop-style=${this.dropIndicator}
@@ -2077,7 +2734,8 @@ export class WarTransferList extends WarElement {
               part="checkbox"
               tabindex="-1"
               aria-label=${e.label}
-              .checked=${selected}
+              .checked=${selected || (this.treeMode && this.#checkState(side, e) === 'all')}
+              .indeterminate=${this.treeMode && this.#checkState(side, e) === 'some'}
               ?disabled=${e.disabled || this.disabled || (e.locked && !this.lockedSelectable)}
               @click=${(ev: MouseEvent) => {
                 ev.stopPropagation();
@@ -2090,10 +2748,7 @@ export class WarTransferList extends WarElement {
             />`
           : nothing
       }
-      <span class="label" part="label"
-        ><span class="text">${this.#renderLabel(side, e)}</span
-        >${e.description ? html`<span class="description"> ${e.description}</span>` : nothing}</span
-      >
+      ${this.#renderBody(side, e, index, selected)}
       ${
         this.showItemRemove && side !== 'source'
           ? html`<button
@@ -2846,9 +3501,7 @@ export class WarTransferList extends WarElement {
       this.requestUpdate();
       return true;
     }
-    const rtl =
-      this.direction === 'rtl' ||
-      this.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const rtl = this.#isRtl();
     const done = (): void => {
       this.#grab = undefined;
       this.requestUpdate();
@@ -3152,15 +3805,147 @@ export class WarTransferList extends WarElement {
       ? nothing
       : html`<div class="toolbar">${search}${chips}${sort}</div>`;
   }
+  #emptyReason(side: string, total: number): string {
+    if (total > 0) return 'noMatches';
+    return side === 'source' && this.items.length > 0
+      ? 'allTransferred'
+      : 'noData';
+  }
+  #emptyLabel(side: string, reason: string): string {
+    const e = this.emptyText;
+    if (typeof e === 'string') return e;
+    const own = e?.[side] ?? (side !== 'source' ? e?.['target'] : undefined);
+    if (typeof own === 'string') return own;
+    if (own)
+      return (
+        own[reason] ?? this.#t(reason === 'noMatches' ? 'noResults' : 'empty')
+      );
+    const generic = e?.[reason];
+    return typeof generic === 'string'
+      ? generic
+      : this.#t(reason === 'noMatches' ? 'noResults' : 'empty');
+  }
+  #counterText(side: string): string {
+    const c = {
+      checked: (this.#sel()[side] ?? []).length,
+      total: this.#entriesFor(side).length,
+      visible: this.#visible(side).length,
+    };
+    const f = this.counterFormat;
+    if (typeof f === 'function') return f(c);
+    return transferFormat(f ?? '{checked}/{total}', c);
+  }
+  #renderColumnHeaders(side: string): TemplateResult | typeof nothing {
+    if (
+      this.viewMode !== 'table' ||
+      !this.columns?.length ||
+      !this.showColumnHeaders
+    )
+      return nothing;
+    return html`<li class="column-headers" role="row">
+      ${this.columns.map((c, i) => html`<span class="column-header" role="columnheader" id=${`${this.localName}-${side}-col${i}`} data-align=${c.align ?? nothing}>${c.headerTemplate ? c.headerTemplate(c) : (c.title ?? c.field)}</span>`)}
+    </li>`;
+  }
+  #renderGrouped(side: string, list: TransferEntry[]): TemplateResult {
+    const base = this.#visibleCore(side);
+    const groups: string[] = [];
+    for (const e of base)
+      if (!groups.includes(this.#groupOf(e))) groups.push(this.#groupOf(e));
+    const collapsed = this.#collapsedGroups(side);
+    const sel = new Set((this.#sel()[side] ?? []).map((k) => this.#c(k)));
+    return html`${groups.map((g) => {
+      const members = base.filter((e) => this.#groupOf(e) === g);
+      const picked = members.filter((e) => sel.has(e.canon)).length;
+      const selectable = members.filter((e) => this.#selectable(e));
+      const pickedSel = selectable.filter((e) => sel.has(e.canon)).length;
+      const isCollapsed = collapsed.has(g);
+      const ctx = {
+        key: g,
+        items: members.map((e) => e.item),
+        checkedCount: picked,
+        collapsed: isCollapsed,
+      };
+      return html`<li
+          class="group-header"
+          part="group-header"
+          role="presentation"
+          data-group=${g}
+        >
+          ${
+            this.groupSelectable
+              ? html`<input
+                  type="checkbox"
+                  class="group-check"
+                  aria-label=${g}
+                  .checked=${selectable.length > 0 && pickedSel === selectable.length}
+                  .indeterminate=${pickedSel > 0 && pickedSel < selectable.length}
+                  @click=${(ev: MouseEvent) => {
+                    ev.stopPropagation();
+                    const keys = (this.#sel()[side] ?? []).filter(
+                      (k) => !selectable.some((s) => s.canon === this.#c(k)),
+                    );
+                    this.#commitSelection(
+                      side,
+                      pickedSel === selectable.length
+                        ? keys
+                        : [...keys, ...selectable.map((s) => s.key)],
+                      'group',
+                    );
+                  }}
+                />`
+              : nothing
+          }
+          ${
+            this.collapsibleGroups
+              ? html`<button
+                  class="group-toggle"
+                  type="button"
+                  aria-expanded=${isCollapsed ? 'false' : 'true'}
+                  @click=${() => this.toggleGroup(side, g)}
+                >
+                  ${isCollapsed ? '▸' : '▾'}
+                  ${this.groupHeaderTemplate ? this.groupHeaderTemplate(ctx) : g}
+                </button>`
+              : html`<span class="group-title"
+                  >${this.groupHeaderTemplate ? this.groupHeaderTemplate(ctx) : g}</span
+                >`
+          }
+          <span class="group-count">${members.length}</span>
+        </li>
+        ${isCollapsed ? nothing : list.filter((e) => this.#groupOf(e) === g).map((e) => this.#renderItem(side, e, list.indexOf(e)))}`;
+    })}`;
+  }
+  #renderFooter(
+    side: string,
+    checked: number,
+    total: number,
+  ): TemplateResult | typeof nothing {
+    const f = this.footerTemplate;
+    if (!f && !this.showFooter) return nothing;
+    const ctx = { panel: side, checkedCount: checked, totalCount: total };
+    const fn =
+      typeof f === 'function'
+        ? f
+        : (f?.[side] ?? (side !== 'source' ? f?.['target'] : undefined));
+    if (fn) return html`<div class="footer" part="footer">${fn(ctx)}</div>`;
+    if (this.showFooter && !f)
+      return html`<div class="footer" part="footer">${checked}/${total}</div>`;
+    return nothing;
+  }
   #renderEmpty(side: string, total: number): TemplateResult {
-    const ctx = { list: side, total };
+    const ctx = {
+      list: side,
+      total,
+      panel: side,
+      reason: this.#emptyReason(side, total),
+    };
     if (total === 0)
       return html`<div class="empty" part="empty">
-        ${this.emptyTemplate ? this.emptyTemplate(ctx) : this.#t('empty')}
+        ${this.emptyTemplate ? this.emptyTemplate(ctx) : this.#emptyLabel(side, ctx.reason)}
       </div>`;
     const actions = this.noResultsActions ?? [];
     return html`<div class="empty no-results" part="no-results" role="status">
-      ${this.noResultsTemplate ? this.noResultsTemplate(ctx) : this.#t('noResults')}
+      ${this.noResultsTemplate ? this.noResultsTemplate(ctx) : this.#emptyLabel(side, 'noMatches')}
       ${actions.map(
         (a) =>
           html`<button
@@ -3249,6 +4034,8 @@ export class WarTransferList extends WarElement {
             : nothing
         }
         <span class="title" id=${`${idx}-title`}>${title}</span>
+        ${this.showCounter ? html`<span class="counter" part="counter">${this.#counterText(side)}</span>` : nothing}
+        ${this.headerTemplate ? html`<span class="header-extra">${this.headerTemplate({ panel: side, checkedCount: sel.length, totalCount: all.length, filteredCount: list.length })}</span>` : nothing}
         ${this.showCounts ? html`<span class="counts" part="counts">${this.#countText(side)}</span>` : nothing}
         ${
           this.showSelectionCount
@@ -3283,16 +4070,21 @@ export class WarTransferList extends WarElement {
       <ul
         class="list"
         part="list"
-        role="listbox"
+        role=${this.viewMode === 'table' ? 'grid' : 'listbox'}
         aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}
         aria-labelledby=${`${idx}-title`}
       >
-        ${repeat(
-          list,
-          (e) => e.canon as PropertyKey,
-          (e, i) => this.#renderItem(side, e, i),
-        )}
+        ${this.#renderColumnHeaders(side)}${
+          this.groupBy
+            ? this.#renderGrouped(side, list)
+            : repeat(
+                list,
+                (e) => e.canon as PropertyKey,
+                (e, i) => this.#renderItem(side, e, i),
+              )
+        }
       </ul>
+      ${this.#renderFooter(side, sel.length, all.length)}
       ${list.length === 0 ? this.#renderEmpty(side, all.length) : nothing}
       ${this.#renderMoveButtons(side)} ${bucketButtons}
     </section>`;
@@ -3307,6 +4099,7 @@ export class WarTransferList extends WarElement {
       part="buttons"
       role="group"
       data-position=${pos}
+      data-layout=${this.buttonLayout}
     >
       ${buttons.map(
         (b) =>
@@ -3321,21 +4114,64 @@ export class WarTransferList extends WarElement {
             aria-disabled=${b.disabled ? 'true' : 'false'}
             @click=${b.run}
           >
-            ${b.icon}
+            ${
+              this.buttonTemplate
+                ? this.buttonTemplate({
+                    direction: b.id,
+                    disabled: b.disabled,
+                    count: (
+                      this.#sel()[
+                        b.id.endsWith('ToSource')
+                          ? (this.#ids[0] ?? 'target')
+                          : 'source'
+                      ] ?? []
+                    ).length,
+                    execute: b.run,
+                  })
+                : b.icon
+            }
           </button>`,
       )}
       ${this.pendingIndicator && this.transferPending ? html`<span class="pending" role="status">${this.#t('pending')}</span>` : nothing}
     </div>`;
+    const tabs =
+      this.responsive && this.#narrow && this.collapseMode === 'tabs';
+    const stack =
+      this.responsive && this.#narrow && this.collapseMode === 'stack';
+    const dir = this.dir === 'rtl' || this.dir === 'ltr' ? this.dir : undefined;
     return html`<div
       class="root"
       part="base"
-      data-orientation=${this.orientation}
+      dir=${dir ?? nothing}
+      data-orientation=${stack ? 'vertical' : this.orientation}
       data-button-position=${pos}
+      data-density=${this.density}
+      data-overflow=${this.textOverflow}
+      data-mode=${tabs ? 'tabs' : nothing}
     >
+      ${
+        tabs
+          ? html`<div class="tabs" role="tablist" part="tabs">
+              ${['source', ...this.#ids.slice(0, 1)].map(
+                (id, i) =>
+                  html`<button
+                    class="tab"
+                    role="tab"
+                    type="button"
+                    data-tab=${i === 0 ? 'source' : 'target'}
+                    aria-selected=${(i === 0 ? 'source' : 'target') === this.activeTab ? 'true' : 'false'}
+                    @click=${() => this.#setTab(i === 0 ? 'source' : 'target')}
+                  >
+                    ${this.#titleOf(id)}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
       ${pos === 'top' && !this.#multi ? group : nothing}
-      ${this.#renderPane('source')}
-      ${pos === 'center' && !this.#multi ? group : nothing}
-      ${this.#ids.map((id) => this.#renderPane(id))}
+      ${tabs && this.activeTab === 'target' ? nothing : this.#renderPane('source')}
+      ${pos === 'center' && !this.#multi && !tabs ? group : nothing}
+      ${tabs && this.activeTab === 'source' ? nothing : this.#ids.map((id) => this.#renderPane(id))}
       ${pos === 'bottom' && !this.#multi ? group : nothing}
       ${this.#renderGhost()}
       <div class="live" role="status" aria-live="polite" aria-atomic="true">
