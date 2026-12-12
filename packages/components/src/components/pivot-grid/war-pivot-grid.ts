@@ -12,6 +12,20 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
+  FORMAT_STATE_VERSION,
+  migrateFormatState,
+  stripFunctions,
+  validateFormatState,
+  type WarPivotGridFormatPersistence,
+  type WarPivotGridFormatState,
+  type WarPivotGridFormatStateResult,
+} from './pivot-format-state.js';
+import {
+  diffRules,
+  renderRuleEditor,
+  type WarPivotGridRuleEditorOptions,
+} from './pivot-rule-editor.js';
+import {
   evaluateRules,
   type PivotCellEffects,
   type WarPivotGridConditionalRule,
@@ -153,6 +167,39 @@ export interface WarPivotGridHeaderContext {
   isExpanded?: boolean;
   childCount?: number;
   toggle?: () => void;
+}
+
+export interface WarPivotGridConditionalA11y {
+  enabled?: boolean;
+  /** Draws a pattern per rule so colour is not the only cue. */
+  patterns?: boolean;
+  /** Reads the matching rule descriptions after the value. */
+  announceRules?: boolean;
+  legend?: boolean;
+}
+
+export interface WarPivotGridFormattingOptions {
+  cacheSize?: number;
+  diagnostics?: boolean;
+}
+
+export interface WarPivotGridExportOptions {
+  valueMode?: 'formatted' | 'raw';
+  includeConditionalFormatting?: boolean;
+  /** Spreadsheet number format codes by value field id. */
+  formatMapping?: Readonly<Record<string, string>>;
+}
+
+export interface WarPivotGridExportReport {
+  skipped: readonly { id: string; type: string; reason: string }[];
+}
+
+export interface WarPivotGridSheetModel {
+  rows: readonly (readonly (string | number | null)[])[];
+  /** Number format code of each column of the body; `General` when none. */
+  columnFormats: readonly string[];
+  conditionalFormats: readonly { id: string; type: string }[];
+  report: WarPivotGridExportReport;
 }
 
 /** Context of the corner renderer. */
@@ -386,6 +433,12 @@ export class WarPivotGrid extends WarElement {
     columnHeaderRenderer: { attribute: false },
     cornerRenderer: { attribute: false },
     conditionalRules: { attribute: false },
+    ruleEditor: { attribute: false },
+    conditionalA11y: { attribute: false },
+    formatting: { attribute: false },
+    formatPersistence: { attribute: false },
+    clipboard: { attribute: false },
+    exportOptions: { attribute: false },
     defaultFormat: { attribute: false },
     emptyCellDisplay: { attribute: false },
     formatOverrides: { attribute: false },
@@ -525,6 +578,12 @@ export class WarPivotGrid extends WarElement {
     | ((context: WarPivotGridCornerContext) => TemplateResult | string)
     | undefined;
   declare conditionalRules: readonly WarPivotGridConditionalRule[];
+  declare ruleEditor: WarPivotGridRuleEditorOptions | undefined;
+  declare conditionalA11y: WarPivotGridConditionalA11y | undefined;
+  declare formatting: WarPivotGridFormattingOptions | undefined;
+  declare formatPersistence: WarPivotGridFormatPersistence | undefined;
+  declare clipboard: { valueMode?: 'formatted' | 'raw' } | undefined;
+  declare exportOptions: WarPivotGridExportOptions | undefined;
   declare defaultFormat: WarPivotGridNumberFormat | undefined;
   declare emptyCellDisplay: WarPivotGridEmptyDisplay | undefined;
   declare formatOverrides: readonly WarPivotGridFormatOverride[];
@@ -2782,6 +2841,16 @@ export class WarPivotGrid extends WarElement {
     }
     this.syncHostVars();
     this.paintRules();
+    this.emitFormattingStats();
+    this.saveFormatState();
+    if (this.ruleEditorFocus && this.ruleDraft) {
+      this.ruleEditorFocus = false;
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(
+          '.rule-editor select, .rule-editor input, .rule-editor button',
+        )
+        ?.focus();
+    }
     this.watchState();
     if (this.dialogFocus && this.dialog) {
       this.dialogFocus = false;
@@ -3115,6 +3184,23 @@ export class WarPivotGrid extends WarElement {
     }
   }
 
+  private patternClass(fx: PivotCellEffects | undefined): string {
+    if (!fx || !this.conditionalA11y?.enabled || !this.conditionalA11y.patterns)
+      return '';
+    const id = fx.ruleIds[0];
+    const i = this.conditionalRules.findIndex(
+      (r, k) => (r.id ?? `rule-${k}`) === id,
+    );
+    return `cf-pattern-${Math.max(0, i) % 4}`;
+  }
+
+  private announce(fx: PivotCellEffects | undefined): string {
+    const a = this.conditionalA11y;
+    return a?.enabled && a.announceRules && fx?.descriptions.length
+      ? fx.descriptions.join(', ')
+      : '';
+  }
+
   private cellContext(
     v: unknown,
     vi: number,
@@ -3199,7 +3285,7 @@ export class WarPivotGrid extends WarElement {
         </div>
         ${lc.renderPanel()}
       </div>
-      ${lc.renderOverlays()}${this.renderDialog()}`;
+      ${lc.renderOverlays()}${this.renderDialog()}${this.renderRuleEditorDialog()}${this.renderLegend()}`;
   }
 
   protected override firstUpdated(): void {
@@ -3231,6 +3317,414 @@ export class WarPivotGrid extends WarElement {
     }
     if (axis !== undefined && level !== undefined)
       this.openLevelMenu(e, axis, level);
+  }
+
+  // ------------------------------------------------- format features (A06)
+
+  private ruleDraft:
+    | {
+        rules: WarPivotGridConditionalRule[];
+        before: readonly WarPivotGridConditionalRule[];
+        opener: Element | null;
+        error?: string;
+      }
+    | undefined;
+  private legendOpen = false;
+  private ruleEditorFocus = false;
+  private readonly predicates = new Map<
+    string,
+    (cell: WarPivotGridRuleCell) => boolean
+  >();
+
+  /** Registers a predicate under an id so rules that use it can be saved. */
+  registerFormatPredicate(
+    id: string,
+    fn: (cell: WarPivotGridRuleCell) => boolean,
+  ): void {
+    this.predicates.set(id, fn);
+    this.requestUpdate();
+  }
+
+  openRuleEditor(): void {
+    if (!this.ruleEditor?.enabled) return;
+    this.ruleDraft = {
+      rules: this.conditionalRules.map((r) => ({ ...r })),
+      before: this.conditionalRules,
+      opener: this.shadowRoot?.activeElement ?? document.activeElement,
+    };
+    this.ruleEditorFocus = true;
+    this.requestUpdate();
+  }
+
+  closeRuleEditor(): void {
+    const opener = this.ruleDraft?.opener;
+    this.ruleDraft = undefined;
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      (opener as HTMLElement | null)?.focus?.(),
+    );
+  }
+
+  private applyRuleDraft(): void {
+    const d = this.ruleDraft;
+    if (!d) return;
+    if (this.conditionalA11y?.enabled) {
+      const bad = d.rules.find((r) => r.enabled !== false && !r.description);
+      if (bad) {
+        d.error = 'Every rule needs a description in accessible mode.';
+        this.requestUpdate();
+        return;
+      }
+    }
+    const diff = diffRules(d.before, d.rules);
+    const ok = this.emit(
+      'before-rule-change',
+      { rules: d.rules, previous: d.before, diff },
+      { cancelable: true },
+    );
+    if (ok === false) return;
+    this.conditionalRules = d.rules;
+    this.emit('rules-change', { rules: d.rules, diff });
+    this.closeRuleEditor();
+  }
+
+  private renderRuleEditorDialog(): TemplateResult | typeof nothing {
+    const d = this.ruleDraft;
+    if (!d) return nothing;
+    return renderRuleEditor({
+      draft: d.rules,
+      options: this.ruleEditor ?? {},
+      locale: this.locale,
+      error: d.error,
+      requireDescription: !!this.conditionalA11y?.enabled,
+      onChange: (i, patch) => {
+        const r = d.rules[i];
+        if (r) d.rules[i] = { ...r, ...patch } as WarPivotGridConditionalRule;
+        d.error = undefined;
+        this.requestUpdate();
+      },
+      onAdd: () => {
+        d.rules.push({
+          id: `rule-${d.rules.length}`,
+          type: 'threshold',
+          operator: 'gt',
+          value: 0,
+        });
+        this.requestUpdate();
+      },
+      onRemove: (i) => {
+        d.rules.splice(i, 1);
+        this.requestUpdate();
+      },
+      onMove: (i, delta) => {
+        const j = i + delta;
+        if (j < 0 || j >= d.rules.length) return;
+        const [r] = d.rules.splice(i, 1);
+        if (r) d.rules.splice(j, 0, r);
+        d.rules.forEach((x, k) => (x.priority = d.rules.length - k));
+        this.requestUpdate();
+      },
+      onApply: () => this.applyRuleDraft(),
+      onCancel: () => this.closeRuleEditor(),
+    });
+  }
+
+  /** Shows the legend of the rule descriptions. */
+  showRuleLegend(): void {
+    this.legendOpen = true;
+    this.requestUpdate();
+  }
+
+  hideRuleLegend(): void {
+    this.legendOpen = false;
+    this.requestUpdate();
+  }
+
+  private renderLegend(): TemplateResult | typeof nothing {
+    const a = this.conditionalA11y;
+    if (!this.legendOpen && !(a?.enabled && a.legend)) return nothing;
+    const rules = this.conditionalRules.filter(
+      (r) => r.enabled !== false && r.description,
+    );
+    return html`<section
+      class="rule-legend"
+      role="region"
+      aria-labelledby="legend-title"
+      tabindex="-1"
+    >
+      <h3 id="legend-title">Conditional formatting legend</h3>
+      <ul>
+        ${rules.map(
+          (r, i) =>
+            html`<li data-rule=${r.id ?? ''}>
+              <span
+                class="legend-swatch cf-pattern-${i % 4}"
+                aria-hidden="true"
+              ></span
+              >${r.description}
+            </li>`,
+        )}
+      </ul>
+      <button
+        type="button"
+        data-action="close-legend"
+        @click=${() => this.hideRuleLegend()}
+      >
+        Close
+      </button>
+    </section>`;
+  }
+
+  /** Drops cached formatters and statistics, then draws again. */
+  invalidateFormatting(): void {
+    this.formatCache.clear();
+    this.statsCache.clear();
+    this.requestUpdate();
+  }
+
+  getFormattingStats(): {
+    constructed: number;
+    hits: number;
+    formatted: number;
+  } {
+    return { ...this.formatCache.stats };
+  }
+
+  private statsSig = '';
+  private emitFormattingStats(): void {
+    if (!this.formatting?.diagnostics) return;
+    const st = this.getFormattingStats();
+    const sig = JSON.stringify(st);
+    if (sig === this.statsSig) return;
+    this.statsSig = sig;
+    this.emit('formatting-stats', {
+      ...st,
+      statsComputed: this.lastStatsComputed,
+    });
+  }
+  private lastStatsComputed = 0;
+
+  // persistence
+
+  /** The formats and rules as plain JSON. */
+  getFormatState(): WarPivotGridFormatState {
+    return stripFunctions({
+      version: FORMAT_STATE_VERSION,
+      locale: this.locale,
+      defaultFormat: this.defaultFormat,
+      emptyCellDisplay: this.emptyCellDisplay,
+      valueFormats: Object.fromEntries(
+        this.values.map((v) => [
+          v.id ?? v.field,
+          {
+            format: v.format,
+            totalFormat: v.totalFormat,
+            grandTotalFormat: v.grandTotalFormat,
+            emptyCellDisplay: v.emptyCellDisplay,
+          },
+        ]),
+      ),
+      formatOverrides: this.formatOverrides,
+      conditionalRules: this.conditionalRules,
+    });
+  }
+
+  /** Applies a saved state; invalid states change nothing. */
+  setFormatState(state: unknown): WarPivotGridFormatStateResult {
+    const migrated = migrateFormatState(state);
+    const res = validateFormatState(migrated, new Set(this.predicates.keys()));
+    if (!res.ok) {
+      this.emit('format-state-error', { errors: res.errors });
+      return res;
+    }
+    const s = migrated as WarPivotGridFormatState;
+    const resolve = <T extends { predicateId?: string; predicate?: unknown }>(
+      o: T,
+    ): T => {
+      const fn = o.predicateId ? this.predicates.get(o.predicateId) : undefined;
+      return fn ? { ...o, predicate: fn } : o;
+    };
+    this.locale = s.locale;
+    this.defaultFormat = s.defaultFormat;
+    this.emptyCellDisplay = s.emptyCellDisplay;
+    this.values = this.values.map((v) => ({
+      ...v,
+      ...((s.valueFormats ?? {})[v.id ?? v.field] ?? {}),
+    }));
+    this.formatOverrides = (
+      (s.formatOverrides ?? []) as WarPivotGridFormatOverride[]
+    ).map((o) => ({
+      ...o,
+      match: resolve(o.match as never),
+    }));
+    this.conditionalRules = (
+      (s.conditionalRules ?? []) as WarPivotGridConditionalRule[]
+    ).map(resolve);
+    return res;
+  }
+
+  private savedFormat = '';
+  private saveFormatState(): void {
+    const fp = this.formatPersistence;
+    if (!fp?.adapter || !fp.autoSave) return;
+    const json = JSON.stringify(this.getFormatState());
+    if (json === this.savedFormat) return;
+    this.savedFormat = json;
+    void fp.adapter.setItem(fp.key ?? 'war-pivot-grid:format', json);
+    this.emit('format-state-change', { state: JSON.parse(json) as unknown });
+  }
+
+  /** Restores the state saved through the adapter, if any. */
+  async loadFormatState(): Promise<WarPivotGridFormatStateResult | undefined> {
+    const fp = this.formatPersistence;
+    if (!fp?.adapter) return undefined;
+    const raw = await fp.adapter.getItem(fp.key ?? 'war-pivot-grid:format');
+    if (!raw) return undefined;
+    try {
+      return this.setFormatState(JSON.parse(raw));
+    } catch {
+      return {
+        ok: false,
+        errors: [{ path: '', message: 'saved state is not JSON' }],
+        unresolved: [],
+      };
+    }
+  }
+
+  // copy and export
+
+  private drawn: { raw: unknown; text: string }[][] = [];
+
+  private matrix(mode: 'formatted' | 'raw'): (string | number | null)[][] {
+    const root = this.shadowRoot;
+    const out: (string | number | null)[][] = [];
+    if (!root) return out;
+    for (const tr of root.querySelectorAll('thead tr'))
+      out.push(
+        [...tr.querySelectorAll('th')].map(
+          (th) => th.textContent?.replace(/[+−]/g, '').trim() ?? '',
+        ),
+      );
+    const trs = [...root.querySelectorAll('tbody tr')];
+    trs.forEach((tr, i) => {
+      const heads = [...tr.querySelectorAll('th')].map(
+        (th) => th.textContent?.replace(/[+−]/g, '').trim() ?? '',
+      );
+      const line = this.drawn[i] ?? [];
+      out.push([
+        ...heads,
+        ...line.map((c) =>
+          mode === 'raw'
+            ? c.raw === null || c.raw === undefined
+              ? ''
+              : typeof c.raw === 'number'
+                ? c.raw
+                : pivotText(c.raw)
+            : c.text,
+        ),
+      ]);
+    });
+    return out;
+  }
+
+  /** Text of the grid. `raw` uses plain numbers with a dot and no symbols. */
+  exportToCsv(options: WarPivotGridExportOptions = {}): {
+    csv: string;
+    report: WarPivotGridExportReport;
+  } {
+    const mode =
+      options.valueMode ?? this.exportOptions?.valueMode ?? 'formatted';
+    const q = (v: string | number | null) => {
+      const t = v === null ? '' : String(v);
+      return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    return {
+      csv: this.matrix(mode)
+        .map((l) => l.map(q).join(','))
+        .join('\n'),
+      report: this.exportReport(false),
+    };
+  }
+
+  private exportReport(include: boolean): WarPivotGridExportReport {
+    return {
+      skipped: this.conditionalRules
+        .filter((r) => r.enabled !== false)
+        .filter(
+          (r) =>
+            !include ||
+            !['colorScale', 'dataBar', 'iconSet', 'threshold'].includes(r.type),
+        )
+        .map((r, i) => ({
+          id: r.id ?? `rule-${i}`,
+          type: r.type,
+          reason: include
+            ? 'not supported by the sheet model'
+            : 'CSV carries no styles',
+        })),
+    };
+  }
+
+  /** Spreadsheet number format code of a value field. */
+  private sheetFormat(vi: number): string {
+    const d = this.values[vi];
+    const map = this.exportOptions?.formatMapping?.[d?.id ?? d?.field ?? ''];
+    if (map) return map;
+    const f = d?.format;
+    const mode = d?.showValuesAs?.mode ?? 'none';
+    if (mode.startsWith('percent')) return '0.0%';
+    if (!f) return 'General';
+    const digits = '0'.repeat(
+      f.minimumFractionDigits ??
+        f.maximumFractionDigits ??
+        (f.style === 'currency' ? 2 : 0),
+    );
+    const body = `#,##0${digits ? `.${digits}` : ''}`;
+    if (f.style === 'percent') return `0${digits ? `.${digits}` : ''}%`;
+    if (f.style === 'currency')
+      return `[$${(f.currency ?? 'USD').toUpperCase()}] ${body}`;
+    return body;
+  }
+
+  /** A sheet model with native number formats; writing the file is up to the caller. */
+  exportToXlsx(
+    options: WarPivotGridExportOptions = {},
+  ): WarPivotGridSheetModel {
+    const mode = options.valueMode ?? this.exportOptions?.valueMode ?? 'raw';
+    const include =
+      options.includeConditionalFormatting ??
+      this.exportOptions?.includeConditionalFormatting ??
+      false;
+    const rows = this.matrix(mode);
+    const K = rows.reduce((m, r) => Math.max(m, r.length), 0);
+    const cols = this.result?.values.length ?? 1;
+    const formats = Array.from({ length: K }, (_u, i) =>
+      this.sheetFormat(Math.max(0, i % Math.max(1, cols))),
+    );
+    return {
+      rows,
+      columnFormats: formats,
+      conditionalFormats: include
+        ? this.conditionalRules
+            .filter((r) => r.type !== 'threshold')
+            .map((r, i) => ({ id: r.id ?? `rule-${i}`, type: r.type }))
+        : [],
+      report: this.exportReport(include),
+    };
+  }
+
+  /** Copies the grid text with the configured value mode; returns what was copied. */
+  async copySelection(): Promise<string> {
+    const mode = this.clipboard?.valueMode ?? 'formatted';
+    const text = this.matrix(mode)
+      .map((l) => l.join('\t'))
+      .join('\n');
+    try {
+      await navigator.clipboard?.writeText(text);
+    } catch {
+      /* the clipboard is not available */
+    }
+    return text;
   }
 
   private renderDialog(): TemplateResult | typeof nothing {
@@ -3878,8 +4372,11 @@ export class WarPivotGrid extends WarElement {
     }
     const sized =
       this.autoWidths.size > 0 || this.manualWidths.size > 0 ? '' : undefined;
+    this.formatCache.cacheSize = this.formatting?.cacheSize ?? 256;
     const run = this.computeEffects(rows, cols, result);
+    this.lastStatsComputed = run?.statsComputed ?? 0;
     const live = new Map<string, WarPivotGridCellRenderContext>();
+    this.drawn = [];
     const cell = (r: RowItem, c: PivotHeaderCell, ci: number) => {
       const node = c.node;
       const expandable =
@@ -3986,6 +4483,7 @@ export class WarPivotGrid extends WarElement {
         <tbody role="rowgroup">
           ${rows.map((r) => {
             const node = r.node;
+            this.drawn.push([]);
             return html`<tr
               role="row"
               data-key=${pivotPathKey(node.path) || 'grand'}
@@ -4030,6 +4528,7 @@ export class WarPivotGrid extends WarElement {
                   node.path,
                   c.node.path,
                 );
+                const dl = (this.drawn[this.drawn.length - 1] ??= []);
                 const ckey = `${pivotPathKey(node.path)}\u0001${this.colKey(c)}\u0001${vi}`;
                 const fxc = run?.effects.get(ckey);
                 const text = err
@@ -4042,16 +4541,16 @@ export class WarPivotGrid extends WarElement {
                   part="cell"
                   data-kind=${r.kind === 'grand' || c.kind === 'grand' ? 'grand' : 'cell'}
                   data-cell-kind=${kind}
-                  class=${[this.cellClasses(kind, state, vi), ...(fxc?.classes ?? []), fxc?.bar ? 'has-bar' : '', fxc?.icon ? 'has-icon' : ''].filter(Boolean).join(' ') || nothing}
+                  class=${[this.cellClasses(kind, state, vi), ...(fxc?.classes ?? []), this.patternClass(fxc), fxc?.bar ? 'has-bar' : '', fxc?.icon ? 'has-icon' : ''].filter(Boolean).join(' ') || nothing}
                   data-cf=${fxc ? ckey : nothing}
                   data-rules=${fxc?.ruleIds.join(' ') || nothing}
                   title=${this.fullText(v, vi, kind) ?? nothing}
                   data-state=${state}
                   data-empty=${state === 'no-data' ? 'no-data' : v === undefined || v === null ? 'null' : nothing}
                   aria-invalid=${err?.kind === 'error' ? 'true' : nothing}
-                  aria-description=${!r.line.values ? nothing : this.isAccountingNegative(v, vi, kind, cctx) ? `negative, ${this.describeCell(result, r, c, vi)}` : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
+                  aria-description=${!r.line.values ? nothing : this.announce(fxc) ? `${this.describeCell(result, r, c, vi)}, ${this.announce(fxc)}` : this.isAccountingNegative(v, vi, kind, cctx) ? `negative, ${this.describeCell(result, r, c, vi)}` : err ? (err.kind === 'error' ? 'Error in value' : 'Not supported') : state === 'no-data' ? `no data, ${this.describeCell(result, r, c, vi)}` : this.describeCell(result, r, c, vi)}
                 >
-                  ${this.cellBody(text, cctx, err ? undefined : fxc, live, ckey, state)}
+                  ${(dl.push({ raw: v, text }), '')}${this.cellBody(text, cctx, err ? undefined : fxc, live, ckey, state)}
                 </td>`;
               })}
             </tr>`;

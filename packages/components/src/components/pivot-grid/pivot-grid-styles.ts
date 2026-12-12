@@ -339,6 +339,83 @@ export const pivotGridStyles = [
       flex-direction: column;
       gap: 0.125rem;
     }
+    .rule-editor {
+      position: fixed;
+      inset-block-start: 10%;
+      inset-inline: 0;
+      margin-inline: auto;
+      inline-size: min(48rem, 94vw);
+      max-block-size: 80vh;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1rem;
+      background: var(--_surface);
+      color: var(--_text);
+      border: 1px solid var(--_border);
+      border-radius: 0.5rem;
+      z-index: 10;
+    }
+    .rule-editor .rules {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .rule-editor .rule {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      align-items: center;
+    }
+    .rule-legend {
+      margin-block-start: 0.5rem;
+      padding: 0.5rem;
+      border: 1px solid var(--_border);
+    }
+    .legend-swatch {
+      display: inline-block;
+      inline-size: 1rem;
+      block-size: 1rem;
+      margin-inline-end: 0.5rem;
+      border: 1px solid var(--_text);
+    }
+    .cf-pattern-0 {
+      background-image: repeating-linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--_text) 55%, transparent) 0 2px,
+        transparent 2px 6px
+      );
+    }
+    .cf-pattern-1 {
+      background-image: repeating-linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--_text) 55%, transparent) 0 2px,
+        transparent 2px 6px
+      );
+    }
+    .cf-pattern-2 {
+      background-image: radial-gradient(
+        color-mix(in srgb, var(--_text) 55%, transparent) 1px,
+        transparent 1.5px
+      );
+      background-size: 6px 6px;
+    }
+    .cf-pattern-3 {
+      background-image: repeating-linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--_text) 55%, transparent) 0 2px,
+        transparent 2px 6px
+      );
+    }
+    @media (forced-colors: active) {
+      td[data-rules] {
+        border-inline-start: 3px double CanvasText;
+      }
+    }
     .calc-mark {
       margin-inline-end: 0.25rem;
       font-style: italic;

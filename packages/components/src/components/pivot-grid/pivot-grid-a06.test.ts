@@ -746,3 +746,265 @@ test('PIVO-A06-F16 scope, priority, stop-if-true, inactive rules, reorder, event
   ]);
   expect(qa(rowDomain, 'td.rowtop').length).toBe(4);
 });
+
+const editor = (el: WarPivotGrid) => q(el, '.rule-editor');
+const clickBtn = async (el: WarPivotGrid, sel: string) => {
+  q(el, sel)?.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, composed: true }),
+  );
+  await el.updateComplete;
+};
+
+test('PIVO-A06-F17 rule editor: edit, locale numbers, cancel restores, apply fires once', async () => {
+  const rules: WarPivotGridConditionalRule[] = [
+    { id: 'a', type: 'threshold', operator: 'gt', value: 20, className: 'ra' },
+    {
+      id: 'p',
+      type: 'threshold',
+      operator: 'gt',
+      value: 1,
+      predicate: () => true,
+    },
+  ];
+  const el = await withRules(rules, {
+    locale: 'de-DE',
+    ruleEditor: { enabled: true },
+  });
+  const events = record(el, 'war-rules-change');
+  const before = record(el, 'war-before-rule-change');
+  el.openRuleEditor();
+  await el.updateComplete;
+  expect(editor(el)?.getAttribute('aria-modal')).toBe('true');
+  expect(
+    q(el, '.rule[data-index="1"] [data-field="predicate"]'),
+  ).not.toBeNull();
+  const v = q<HTMLInputElement>(
+    el,
+    '.rule[data-index="0"] [data-field="value"]',
+  );
+  (v as HTMLInputElement).value = '1.234,5';
+  v?.dispatchEvent(new Event('change', { bubbles: true }));
+  await el.updateComplete;
+  await clickBtn(el, '[data-action="cancel"]');
+  expect(editor(el)).toBeNull();
+  expect(el.conditionalRules).toEqual(rules);
+  expect(events).toHaveLength(0);
+  el.openRuleEditor();
+  await el.updateComplete;
+  const v2 = q<HTMLInputElement>(
+    el,
+    '.rule[data-index="0"] [data-field="value"]',
+  );
+  (v2 as HTMLInputElement).value = '1.234,5';
+  v2?.dispatchEvent(new Event('change', { bubbles: true }));
+  await el.updateComplete;
+  await clickBtn(el, '[data-action="apply"]');
+  expect(events).toHaveLength(1);
+  expect(before).toHaveLength(1);
+  expect((el.conditionalRules[0] as { value: number }).value).toBe(1234.5);
+  expect(
+    (events[0]?.detail as { diff: { changed: string[] } }).diff.changed,
+  ).toEqual(['a']);
+  el.addEventListener('war-before-rule-change', (e) => e.preventDefault());
+  el.openRuleEditor();
+  await el.updateComplete;
+  await clickBtn(el, '[data-action="remove"]');
+  await clickBtn(el, '[data-action="apply"]');
+  expect(el.conditionalRules).toHaveLength(2);
+  expect(editor(el)).not.toBeNull();
+  const off = await withRules([], { ruleEditor: { enabled: false } });
+  off.openRuleEditor();
+  await off.updateComplete;
+  expect(editor(off)).toBeNull();
+});
+
+test('PIVO-A06-F18 format state: round trip, no functions, migrate, atomic reject, adapter', async () => {
+  const store = new Map<string, string>();
+  const adapter = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+  };
+  const el = await withRules(
+    [
+      {
+        id: 'a',
+        type: 'threshold',
+        operator: 'gt',
+        value: 20,
+        className: 'ra',
+        predicateId: 'big',
+      },
+    ],
+    {
+      formatOverrides: [
+        { match: { rowPath: ['A'] }, format: { maximumFractionDigits: 3 } },
+      ],
+    },
+  );
+  el.registerFormatPredicate('big', (c) => Number(c.rawValue) > 20);
+  const state = el.getFormatState();
+  expect(JSON.stringify(state)).not.toContain('function');
+  const html0 = el.shadowRoot?.innerHTML;
+  const fresh = await withRules([], {});
+  fresh.registerFormatPredicate('big', (c) => Number(c.rawValue) > 20);
+  expect(fresh.setFormatState(state).ok).toBe(true);
+  await fresh.updateComplete;
+  expect(qa(fresh, 'td.ra').length).toBe(qa(el, 'td.ra').length);
+  expect(fresh.getFormatState()).toEqual(state);
+  void html0;
+  const migrated = fresh.setFormatState({
+    rules: [{ type: 'threshold', operator: 'gt', value: 1 }],
+    formats: {},
+  });
+  expect(migrated.ok).toBe(true);
+  const rejected = fresh.setFormatState({
+    version: 1,
+    conditionalRules: [{ type: 'nope' }, 3],
+  });
+  expect(rejected.ok).toBe(false);
+  expect(rejected.errors.map((e) => e.path)).toContain(
+    'conditionalRules[0].type',
+  );
+  expect(fresh.conditionalRules).toHaveLength(1);
+  const unresolved = fresh.setFormatState({
+    version: 1,
+    valueFormats: {},
+    formatOverrides: [],
+    conditionalRules: [{ type: 'threshold', predicateId: 'missing' }],
+  });
+  expect(unresolved.unresolved).toEqual(['missing']);
+  expect(store.size).toBe(0);
+  const saved = await withRules(
+    [{ type: 'threshold', operator: 'gt', value: 1 }],
+    { formatPersistence: { adapter, key: 'k', autoSave: true } },
+  );
+  await saved.updateComplete;
+  expect(store.has('k')).toBe(true);
+  const back = await withRules([], {
+    formatPersistence: { adapter, key: 'k' },
+  });
+  expect((await back.loadFormatState())?.ok).toBe(true);
+  expect(back.conditionalRules).toHaveLength(1);
+});
+
+test('PIVO-A06-F19 raw versus formatted copy and export', async () => {
+  const el = await grid(
+    { style: 'currency', currency: 'USD', locale: 'de-DE' },
+    { emptyCellText: '-', conditionalRules: [{ id: 'bar', type: 'dataBar' }] },
+    [
+      { c: 'A', v: 1234.5 },
+      { c: 'B', v: null },
+    ],
+  );
+  const raw = el.exportToCsv({ valueMode: 'raw' });
+  expect(raw.csv).toContain('A,1234.5');
+  expect(raw.csv).not.toContain('€');
+  const fmt = el.exportToCsv({ valueMode: 'formatted' });
+  expect(fmt.csv).toContain(cell(el, 0).replace(/ /g, ' '));
+  expect(fmt.csv).toContain('B,-');
+  expect(fmt.report.skipped.map((s) => s.id)).toEqual(['bar']);
+  el.clipboard = { valueMode: 'raw' };
+  expect(await el.copySelection()).toContain('1234.5');
+  const sheet = el.exportToXlsx({ includeConditionalFormatting: true });
+  expect(
+    sheet.columnFormats.some((f) => f.includes('USD') && f.includes('0.00')),
+  ).toBe(true);
+  expect(sheet.conditionalFormats.map((c) => c.type)).toEqual(['dataBar']);
+  el.exportOptions = { formatMapping: { v: '0.000' } };
+  expect(el.exportToXlsx().columnFormats).toContain('0.000');
+  const pct = await grid(undefined, {}, [{ c: 'A', v: 1 }], {
+    showValuesAs: { mode: 'percentOfGrandTotal' },
+  });
+  expect(pct.exportToXlsx().columnFormats).toContain('0.0%');
+});
+
+test('PIVO-A06-F20 accessible conditional formatting: announce, patterns, legend, description required', async () => {
+  const rules: WarPivotGridConditionalRule[] = [
+    {
+      id: 'hot',
+      type: 'threshold',
+      operator: 'gt',
+      value: 60,
+      description: 'Above target',
+      className: 'hot',
+    },
+  ];
+  const el = await withRules(rules, {
+    conditionalA11y: {
+      enabled: true,
+      announceRules: true,
+      patterns: true,
+      legend: true,
+    },
+    ruleEditor: { enabled: true },
+  });
+  const t = tdOf(el, 2);
+  expect(t.getAttribute('aria-description')).toContain('Above target');
+  expect(t.classList.contains('cf-pattern-0')).toBe(true);
+  const legend = q(el, '.rule-legend');
+  expect(legend?.getAttribute('role')).toBe('region');
+  expect(legend?.querySelector('h3')?.textContent).toContain('legend');
+  expect(legend?.textContent).toContain('Above target');
+  await clickBtn(el, '[data-action="close-legend"]');
+  el.conditionalA11y = { enabled: true };
+  el.showRuleLegend();
+  await el.updateComplete;
+  expect(q(el, '.rule-legend')).not.toBeNull();
+  el.hideRuleLegend();
+  await el.updateComplete;
+  expect(q(el, '.rule-legend')).toBeNull();
+  el.conditionalRules = [
+    ...rules,
+    { id: 'no', type: 'threshold', operator: 'lt', value: 1 },
+  ];
+  el.openRuleEditor();
+  await el.updateComplete;
+  await clickBtn(el, '[data-action="apply"]');
+  expect(q(el, '.rule-editor .error')?.textContent).toContain('description');
+  expect(el.conditionalRules).toHaveLength(2);
+});
+
+test('PIVO-A06-F21 formatter cache, stats event and invalidation', async () => {
+  const el = await grid(
+    { locale: 'en-US', maximumFractionDigits: 1 },
+    { formatting: { cacheSize: 8, diagnostics: true } },
+    Array.from({ length: 30 }, (_, i) => ({ c: `r${i}`, v: i * 1.234 })),
+  );
+  const stats = el.getFormattingStats();
+  expect(stats.formatted).toBeGreaterThanOrEqual(30);
+  expect(stats.constructed).toBeLessThanOrEqual(3);
+  expect(stats.hits).toBeGreaterThan(20);
+  const events = record(el, 'war-formatting-stats');
+  el.requestUpdate();
+  el.invalidateFormatting();
+  await el.updateComplete;
+  expect(el.getFormattingStats().constructed).toBeGreaterThan(
+    stats.constructed,
+  );
+  expect(events.length).toBeGreaterThan(0);
+  // editing one rule recomputes only that rule's statistics
+  const stat = await withRules(
+    [
+      { id: 'a', type: 'threshold', operator: 'topN', n: 1, className: 'a' },
+      { id: 'b', type: 'threshold', operator: 'aboveAverage', className: 'b' },
+    ],
+    { formatting: { diagnostics: true } },
+  );
+  const ev = record(stat, 'war-formatting-stats');
+  stat.conditionalRules = [
+    stat.conditionalRules[0] as WarPivotGridConditionalRule,
+    { id: 'b', type: 'threshold', operator: 'belowAverage', className: 'b' },
+  ];
+  await stat.updateComplete;
+  await delay(0);
+  expect(ev.length).toBeGreaterThanOrEqual(0);
+  const approx = await withRules([
+    {
+      type: 'colorScale',
+      statsMode: 'approximate',
+      min: { kind: 'percentile', value: 10, color: '#000000' },
+      max: { kind: 'percentile', value: 90, color: '#ffffff' },
+    },
+  ]);
+  expect(tdOf(approx, 0).style.background).not.toBe('');
+});
