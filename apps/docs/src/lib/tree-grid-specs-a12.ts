@@ -798,6 +798,30 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F20': [
     'Headless mode with state and prop getters',
     'Custom markup supports expand, collapse, keyboard navigation and sort. Prop getters supply correct ARIA, and locale and direction affect sorting and key mapping.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+      },
+      actions: {
+        'Headless state': (el) => {
+          const { createTreeGridState } = window.__war || {};
+          el.dataset.out = typeof createTreeGridState;
+        },
+        'Read key map': (el) => {
+          el.dataset.out = JSON.stringify(el.getKeyMap());
+        },
+        RTL: (el) => {
+          el.layoutDirection = 'rtl';
+        },
+        'Locale sv': (el) => {
+          el.setLocale('sv');
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
   ],
   'TREE-A12-F21': [
     'Theme builder guidance page',

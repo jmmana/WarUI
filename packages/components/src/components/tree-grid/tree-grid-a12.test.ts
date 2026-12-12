@@ -865,3 +865,60 @@ test('TREE-A12-F19 classNames style every part and clean up when removed', async
   await settle(el);
   expect(rowEl(el, 'a').classList.contains('other')).toBe(false);
 });
+
+// ------------------------------------------------------------------ A12-F20
+test('TREE-A12-F20 headless state flattens, sorts by locale and needs no DOM', async () => {
+  const { createTreeGridState } = await import('./tree-headless.js');
+  const data = [
+    { id: 'z', name: 'Zed', children: [{ id: 'z1', name: 'Öl' }, { id: 'z2', name: 'Zoo' }] },
+    { id: 'a', name: 'Alpha' },
+  ];
+  const st = createTreeGridState({ data, locale: 'sv', sort: { field: 'name', direction: 'asc' }, defaultExpandDepth: 1 });
+  expect(st.getVisibleRows().map((r) => r.id)).toEqual(['a', 'z', 'z2', 'z1']);
+  st.setLocale('de');
+  expect(st.getVisibleRows().map((r) => r.id)).toEqual(['a', 'z', 'z1', 'z2']);
+  expect(st.getVisibleRows()[2]).toMatchObject({ level: 2, parentId: 'z', posinset: 1, setsize: 2 });
+  expect(st.getVirtualRange({ scrollTop: 0, viewportHeight: 40, rowHeight: 20, overscan: 0 })).toMatchObject({ start: 0, end: 2, totalHeight: 80 });
+});
+test('TREE-A12-F20 prop getters carry ARIA, merge handlers and honour RTL keys', async () => {
+  const { createTreeGridState } = await import('./tree-headless.js');
+  const data = [{ id: 'p', name: 'P', children: [{ id: 'c', name: 'C' }] }];
+  const st = createTreeGridState({ data, direction: 'rtl' });
+  const own = vi.fn();
+  const props: any = st.getRowProps('p', { onKeyDown: own as never });
+  expect(props).toMatchObject({ role: 'row', 'aria-level': 1, 'aria-setsize': 1, 'aria-posinset': 1, 'aria-expanded': false, tabIndex: 0 });
+  props.onKeyDown({ key: 'ArrowLeft', preventDefault() {}, defaultPrevented: false });
+  expect(own).toHaveBeenCalledOnce();
+  expect(st.getExpanded()).toEqual(['p']);
+  expect(st.handleKeyDown('p', 'ArrowLeft')).toBe('c');
+  expect(st.handleKeyDown('c', 'ArrowRight')).toBe('p');
+  st.setDirection('ltr');
+  expect(st.handleKeyDown('p', 'ArrowLeft')).toBeUndefined();
+  expect(st.getExpanded()).toEqual([]);
+  expect(st.getToggleProps('p')['aria-label']).toBe('Expand');
+  expect((st.getToggleProps('p') as any).onClick).toBeTypeOf('function');
+  const prevented: any = { key: 'ArrowRight', preventDefault() {}, defaultPrevented: true };
+  const own2 = vi.fn();
+  (st.getRowProps('p', { onKeyDown: own2 as never }) as any).onKeyDown(prevented);
+  expect(own2).toHaveBeenCalled();
+});
+test('TREE-A12-F20 controlled and uncontrolled expansion both work, subscribers are told', async () => {
+  const { createTreeGridState } = await import('./tree-headless.js');
+  const data = [{ id: 'p', name: 'P', children: [{ id: 'c', name: 'C' }] }];
+  const seen: string[][] = [];
+  const controlled = createTreeGridState({ data, expanded: [], onExpandedChange: (e) => seen.push(e) });
+  controlled.expand('p');
+  expect(seen).toEqual([['p']]);
+  expect(controlled.getVisibleRows()).toHaveLength(1);
+  const free = createTreeGridState({ data });
+  let n = 0;
+  const off = free.subscribe(() => n++);
+  free.expandAll();
+  expect(free.getVisibleRows()).toHaveLength(2);
+  free.collapseAll();
+  off();
+  free.expand('p');
+  expect(n).toBe(2);
+  expect(free.getMessage('expandedMinimal', { label: 'X' })).toBe('X expanded');
+  expect(free.getGridProps()).toMatchObject({ role: 'treegrid', dir: 'ltr', lang: 'en' });
+});

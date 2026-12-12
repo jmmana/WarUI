@@ -13,3 +13,9 @@ export {
   type TreeTransaction,
   type TreeTransactionResult,
 } from './tree-model.js';
+export {
+  createTreeGridState,
+  type HeadlessOptions,
+  type HeadlessRow,
+  type TreeGridState,
+} from './tree-headless.js';
