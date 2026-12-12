@@ -200,6 +200,12 @@ export class WarDocumentViewer extends WarElement {
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
     zoom: { type: Number },
+    imageSmoothing: { type: Boolean, attribute: 'image-smoothing' },
+    imageSmoothingQuality: { attribute: 'image-smoothing-quality' },
+    respectInterpolateFlag: {
+      type: Boolean,
+      attribute: 'respect-interpolate-flag',
+    },
     maxCanvasPixels: { type: Number, attribute: 'max-canvas-pixels' },
     maxCanvasDimension: { type: Number, attribute: 'max-canvas-dimension' },
     pixelRatio: {
@@ -326,6 +332,12 @@ export class WarDocumentViewer extends WarElement {
   declare prefetchPages: number;
   /** Page scale: CSS size of a page is its size in page units times zoom. */
   declare zoom: number;
+  /** Interpolate scaled raster images; turn off to keep pixel art and barcodes crisp. */
+  declare imageSmoothing: boolean;
+  /** Interpolation quality where the browser supports it. */
+  declare imageSmoothingQuality: 'low' | 'medium' | 'high';
+  /** Keep images smooth that the document marks for interpolation. */
+  declare respectInterpolateFlag: boolean;
   /** Largest canvas area in pixels; bigger renders lose density instead of failing. */
   declare maxCanvasPixels: number;
   /** Largest canvas width or height in pixels. */
@@ -418,6 +430,9 @@ export class WarDocumentViewer extends WarElement {
       prefetchPages: this.prefetchPages,
       pixelRatio: this.pixelRatio ?? 'auto',
       maxCanvasPixels: this.maxCanvasPixels,
+      imageSmoothing: this.imageSmoothing !== false,
+      imageSmoothingQuality: this.imageSmoothingQuality ?? 'low',
+      respectInterpolateFlag: this.respectInterpolateFlag !== false,
       maxCanvasDimension: this.maxCanvasDimension,
     }),
     root: () => this.#pagesHost(),
@@ -479,6 +494,9 @@ export class WarDocumentViewer extends WarElement {
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
     this.zoom = 1;
+    this.imageSmoothing = true;
+    this.imageSmoothingQuality = 'low';
+    this.respectInterpolateFlag = true;
     this.maxCanvasPixels = DEFAULT_MAX_CANVAS_PIXELS;
     this.maxCanvasDimension = DEFAULT_MAX_CANVAS_DIMENSION;
     this.pixelRatio = 'auto';
@@ -535,6 +553,18 @@ export class WarDocumentViewer extends WarElement {
       (changed.has('maxCanvasPixels') || changed.has('maxCanvasDimension')) &&
       (changed.get('maxCanvasPixels') ?? changed.get('maxCanvasDimension')) !==
         undefined
+    )
+      void this.#renderer.refresh({ canvas: true });
+    if (
+      [
+        'imageSmoothing',
+        'imageSmoothingQuality',
+        'respectInterpolateFlag',
+      ].some(
+        (key) =>
+          changed.has(key as keyof WarDocumentViewer) &&
+          changed.get(key as keyof WarDocumentViewer) !== undefined,
+      )
     )
       void this.#renderer.refresh({ canvas: true });
     if (changed.has('pixelRatio') && changed.get('pixelRatio') !== undefined)

@@ -30,6 +30,9 @@ export interface RenderSettings {
   pixelRatio: 'auto' | number;
   maxCanvasPixels: number;
   maxCanvasDimension: number;
+  imageSmoothing: boolean;
+  imageSmoothingQuality: 'low' | 'medium' | 'high';
+  respectInterpolateFlag: boolean;
 }
 
 /** What the renderer needs from the component. */
@@ -296,6 +299,16 @@ export class WarDocumentViewerRenderer {
       if (!ctx)
         throw new WarDocumentViewerError('decoder', 'Canvas is not available.');
       ctx.setTransform?.(applied, 0, 0, applied, 0, 0);
+      const apply = (interpolate?: boolean): void => {
+        const on =
+          settings.respectInterpolateFlag && interpolate === true
+            ? true
+            : settings.imageSmoothing;
+        ctx.imageSmoothingEnabled = on;
+        if ('imageSmoothingQuality' in ctx)
+          ctx.imageSmoothingQuality = settings.imageSmoothingQuality;
+      };
+      apply(page.interpolate);
       await page.paint({
         ctx,
         canvas,
@@ -304,7 +317,8 @@ export class WarDocumentViewerRenderer {
         pixelRatio: ratio,
         signal,
         region: { x: 0, y: 0, width: page.width, height: page.height },
-        smoothing: true,
+        smoothing: ctx.imageSmoothingEnabled,
+        applySmoothing: apply,
         fonts: [],
         fontFor: (name) => name,
         missingGlyph: () => undefined,
@@ -323,6 +337,9 @@ export class WarDocumentViewerRenderer {
     const first = buffer.firstElementChild as HTMLElement | null;
     if (first && (!first.dataset['page'] || frame.index > 0))
       first.dataset['page'] = String(frame.index + 1);
+    frame.element.dataset['smoothing'] = this.#host.settings().imageSmoothing
+      ? 'on'
+      : 'off';
     this.#layer(frame, 'canvas').replaceChildren(...buffer.childNodes);
     this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
   }

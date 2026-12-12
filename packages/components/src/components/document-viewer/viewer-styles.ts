@@ -57,6 +57,9 @@ export const viewerStyles = css`
     position: absolute;
     inset: 0;
   }
+  .page-frame[data-smoothing='off'] img {
+    image-rendering: pixelated;
+  }
   .layer-canvas canvas {
     display: block;
     width: 100%;

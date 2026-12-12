@@ -115,4 +115,31 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
       events: ['war-renderqualityclamped'],
     },
   ],
+  'DOCU-A03-F05': [
+    'Optional image smoothing',
+    'With smoothing off, the QR code shows hard pixel edges. With smoothing on, the photo looks smooth. When the document flag is respected, images marked for interpolation stay smooth even if global smoothing is off.',
+    {
+      props: { decoders: [demoPagesDecoder({ pages: 1 })], zoom: 2 },
+      open: 'sample.pdf',
+      actions: {
+        'Smoothing on': (e) => {
+          e['imageSmoothing'] = true;
+        },
+        'Smoothing off': (e) => {
+          e['imageSmoothing'] = false;
+        },
+        'Quality low': (e) => {
+          e['imageSmoothingQuality'] = 'low';
+        },
+        'Quality high': (e) => {
+          e['imageSmoothingQuality'] = 'high';
+        },
+        'Respect document flag': (e) => {
+          e['respectInterpolateFlag'] = !e['respectInterpolateFlag'];
+        },
+      },
+      state: (e) =>
+        `smoothing ${String(e['imageSmoothing'])} | quality ${String(e['imageSmoothingQuality'])} | respect flag ${String(e['respectInterpolateFlag'])}`,
+    },
+  ],
 };

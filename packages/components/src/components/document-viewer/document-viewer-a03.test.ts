@@ -313,3 +313,75 @@ test('DOCU-A03-F04 the defaults sit at or below the documented limits of every e
     Math.min(chromium.maxDimension, gecko.maxDimension, webkit.maxDimension),
   );
 });
+
+const smoothingSet = (
+  ctx: { calls: [string, ...unknown[]][] },
+  key: string,
+): unknown[] => ctx.calls.filter((c) => c[0] === `set:${key}`).map((c) => c[1]);
+
+test('DOCU-A03-F05 imageSmoothing and quality reach the drawing context before the page paints', async () => {
+  const fake = fakeCanvas();
+  const seen: boolean[] = [];
+  const page = {
+    width: 50,
+    height: 50,
+    paint: (c: WarDocumentViewerPaintContext) => void seen.push(c.smoothing),
+  };
+  const el = await openPages([page], {
+    imageSmoothing: false,
+    imageSmoothingQuality: 'high',
+  });
+  expect(seen).toEqual([false]);
+  expect(smoothingSet(fake.contexts[0]!, 'imageSmoothingEnabled')).toEqual([
+    false,
+  ]);
+  expect(smoothingSet(fake.contexts[0]!, 'imageSmoothingQuality')).toEqual([
+    'high',
+  ]);
+  const log = collect(el, 'loadstart');
+  el.imageSmoothing = true;
+  await el.updateComplete;
+  await settle(0);
+  expect(log).toHaveLength(0);
+  expect(seen).toEqual([false, true]);
+  fake.restore();
+});
+
+test('DOCU-A03-F05 the document interpolate flag keeps an image smooth only while it is respected', async () => {
+  const fake = fakeCanvas();
+  const seen: boolean[] = [];
+  const page = {
+    width: 50,
+    height: 50,
+    interpolate: true,
+    paint: (c: WarDocumentViewerPaintContext) => {
+      seen.push(c.smoothing);
+      c.applySmoothing(false);
+      seen.push(fake.contexts.at(-1)!['imageSmoothingEnabled'] as boolean);
+    },
+  };
+  const el = await openPages([page], { imageSmoothing: false });
+  expect(seen).toEqual([true, false]);
+  el.respectInterpolateFlag = false;
+  await el.updateComplete;
+  await settle(0);
+  expect(seen.slice(2)).toEqual([false, false]);
+  fake.restore();
+});
+
+test('DOCU-A03-F05 browsers without imageSmoothingQuality only get the on/off switch, and raster pages are flagged', async () => {
+  const fake = fakeCanvas({ quality: false });
+  const el = await openPages(
+    [{ width: 10, height: 10, paint: () => undefined }],
+    {
+      imageSmoothingQuality: 'high',
+    },
+  );
+  expect(smoothingSet(fake.contexts[0]!, 'imageSmoothingQuality')).toEqual([]);
+  expect(smoothingSet(fake.contexts[0]!, 'imageSmoothingEnabled')).toEqual([
+    true,
+  ]);
+  fake.restore();
+  const flat = await openPages([{}], { imageSmoothing: false });
+  expect(flat.getPageElement(1)!.dataset['smoothing']).toBe('off');
+});

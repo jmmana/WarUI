@@ -228,7 +228,10 @@ export interface FakeContext {
 }
 
 /** Replaces canvas contexts with recorders; call `restore` when done. */
-export function fakeCanvas(): { contexts: FakeContext[]; restore(): void } {
+export function fakeCanvas(options: { quality?: boolean } = {}): {
+  contexts: FakeContext[];
+  restore(): void;
+} {
   const contexts: FakeContext[] = [];
   const proto = HTMLCanvasElement.prototype as unknown as {
     getContext: unknown;
@@ -242,6 +245,8 @@ export function fakeCanvas(): { contexts: FakeContext[]; restore(): void } {
         if (key in target) return target[key];
         return (...args: unknown[]) => calls.push([key, ...args]);
       },
+      has: (_target, key) =>
+        key !== 'imageSmoothingQuality' || options.quality !== false,
       set(target, key: string, value: unknown) {
         target[key] = value;
         calls.push([`set:${key}`, value]);
