@@ -2,6 +2,8 @@ import type { WarAudioPlayer } from '@warlockcode/warui';
 import { defineKitExample } from './kit-example.js';
 import {
   audioPlayerFake,
+  audioPlayerDriver,
+  audioPlayerWrapper,
   audioPlayerHeadless,
   audioPlayerModel,
   audioPlayerMake,
@@ -30,6 +32,8 @@ export interface AudioPlayerRun {
   press: (selector: string, key: string, init?: KeyboardEventInit) => Promise<void>;
   click: (selector: string) => Promise<void>;
   make: typeof audioPlayerMake;
+  wrapper: typeof audioPlayerWrapper;
+  driver: () => ReturnType<typeof audioPlayerDriver>;
   fake: typeof audioPlayerFake;
   headless: typeof audioPlayerHeadless;
   model: typeof audioPlayerModel;
@@ -89,6 +93,8 @@ export function audioPlayerDemo(
         q,
         qa: (selector) => audioPlayerQueryAll(s, selector),
         make: audioPlayerMake,
+        wrapper: audioPlayerWrapper,
+        driver: () => audioPlayerDriver(s, F),
         fake: audioPlayerFake,
         headless: audioPlayerHeadless,
         model: audioPlayerModel,

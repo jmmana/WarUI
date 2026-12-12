@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import type { WarAudioPlayer } from './war-audio-player.js';
 import * as audioPlayerModel from './audio-player-model.js';
 import { createAudioController as audioPlayerHeadless } from './audio-player-controller.js';
@@ -154,7 +155,7 @@ const names = [
   'crossfade-start', 'stream-quality-change', 'sleep', 'eq-change', 'clip-change', 'track-favorite',
   'file-drop', 'cue-point', 'output-device-change', 'metadata-loaded', 'peaks-ready', 'dismiss',
   'expand-change', 'first-play', 'bookmark-add', 'annotation-select', 'speaker-filter', 'ad-change',
-  'announce', 'interaction',
+  'announce', 'interaction', 'locale-change',
 ];
 
 /** Records the events of a player. */
@@ -300,6 +301,45 @@ export function audioPlayerStubMediaSession(): {
     restore: () => {
       g.MediaMetadata = had;
       Reflect.deleteProperty(navigator, 'mediaSession');
+    },
+  };
+}
+
+const wrapperSources = import.meta.glob<string>(
+  [
+    '../../../../react/src/generated/WarAudioPlayer.tsx',
+    '../../../../angular/src/generated/WarAudioPlayer.ts',
+    '../../../../vue/src/generated/WarAudioPlayer.ts',
+    '../../../../../dotnet/src/WarUI.Blazor/Generated/WarAudioPlayer.razor.cs',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+);
+
+/** The generated source of a framework wrapper. */
+export function audioPlayerWrapper(kind: 'react' | 'angular' | 'vue' | 'blazor'): string {
+  const hit = Object.entries(wrapperSources).find(([path]) =>
+    kind === 'react'
+      ? path.includes('/react/')
+      : kind === 'angular'
+        ? path.includes('/angular/')
+        : kind === 'vue'
+          ? path.includes('/vue/')
+          : path.includes('dotnet'),
+  );
+  return hit?.[1] ?? '';
+}
+
+/** Drives a player over its fake audio element, step by step. */
+export function audioPlayerDriver(s: WarAudioPlayer, F: AudioPlayerFake) {
+  return {
+    advance: (seconds: number) => F.tick(F.time + seconds),
+    stall: () => F.emit('waiting'),
+    recover: () => F.emit('canplay'),
+    finish: () => F.end(),
+    fail: (code = 4) => F.fail(code),
+    press: async (selector: string) => {
+      audioPlayerQuery(s, selector).click();
+      await audioPlayerSettle(s);
     },
   };
 }
