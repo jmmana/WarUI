@@ -314,3 +314,53 @@ test('TREE-A13-F06 focusNode sets the roving tabindex; scrollToColumn moves hori
   expect(el.api.scrollToColumn('code')).toBe(true);
   expect(el.api.scrollToColumn('nope')).toBe(false);
 });
+
+// ------------------------------------------------------------------ A13-F07
+const editable = [{ field: 'name', editable: true }, { field: 'code', editable: false }];
+test('TREE-A13-F07 startEdit refuses non-editable cells; events carry key, column, values and source', async () => {
+  const log: any[] = [];
+  const el = await grid({ columns: editable, editMode: 'cell', defaultExpandDepth: 9, onEditStart: (d: any) => log.push(['start', d]), onEditCommit: (d: any) => log.push(['commit', d]), onEditCancel: (d: any) => log.push(['cancel', d]) });
+  await settle(el);
+  expect(el.api.startEdit('a', 'code')).toBe(false);
+  expect(el.api.startEdit('a', 'name')).toBe(true);
+  expect(el.api.isEditing('a', 'name')).toBe(true);
+  expect(el.api.getEditingCell()).toEqual({ key: 'a', columnId: 'name' });
+  el.edit.drafts.set('a|name', 'Alpha 2');
+  void [].length;
+  expect(log[0][0]).toBe('start');
+  expect(log[0][1]).toMatchObject({ key: 'a', oldValue: 'Alpha', source: 'api' });
+  expect(el.api.cancelEdit()).toBe(true);
+  expect(log.at(-1)[0]).toBe('cancel');
+  expect(el.api.isEditing()).toBe(false);
+});
+test('TREE-A13-F07 switching cells commits by default or cancels when configured', async () => {
+  const el = await grid({ columns: editable, editMode: 'cell', defaultExpandDepth: 9 });
+  await settle(el);
+  const commit = vi.fn();
+  const cancel = vi.fn();
+  el.addEventListener('war-edit-commit', commit);
+  el.addEventListener('war-edit-cancel', cancel);
+  el.api.startEdit('a', 'name');
+  el.api.startEdit('b', 'name');
+  await settle(el);
+  expect(commit).toHaveBeenCalledTimes(1);
+  expect(el.api.getEditingCell()!.key).toBe('b');
+  el.editSwitchBehavior = 'cancel';
+  el.api.startEdit('c', 'name');
+  await settle(el);
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(el.api.getEditingCell()!.key).toBe('c');
+});
+test('TREE-A13-F07 stopEdit resolves false when validation keeps the editor open', async () => {
+  const el = await grid({ columns: [{ field: 'name', editable: true, validators: [{ validate: () => 'always wrong' }] }], editMode: 'cell' });
+  await settle(el);
+  el.api.startEdit('a', 'name');
+  el.edit.drafts.set('a|name', 'changed');
+  expect(await el.api.stopEdit()).toBe(false);
+  expect(el.api.isEditing()).toBe(true);
+  el.api.cancelEdit();
+  const ok = await grid({ columns: editable, editMode: 'cell' });
+  await settle(ok);
+  ok.api.startEdit('a', 'name');
+  expect(await ok.api.stopEdit()).toBe(true);
+});

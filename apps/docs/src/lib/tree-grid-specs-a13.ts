@@ -262,6 +262,45 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F07': [
     'Programmatic Cell Editing API',
     "'Add child & edit' expands the parent, scrolls to the new row, and opens the editor with focus inside it. Commit fires onEditCommit with the old and new values. Cancel restores the old value.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        editMode: 'cell',
+        columns: [{ field: 'name', editable: true }, { field: 'id' }],
+      },
+      actions: {
+        'startEdit first': (el) => {
+          el.api.startEdit(el.getRootNodes()[0].id, 'name');
+        },
+        'startEdit non-editable': (el) => {
+          el.dataset.out = String(
+            el.api.startEdit(el.getRootNodes()[0].id, 'id'),
+          );
+        },
+        stopEdit: (el) => {
+          el.api.stopEdit().then((ok) => {
+            el.dataset.out = String(ok);
+          });
+        },
+        cancelEdit: (el) => {
+          el.api.cancelEdit();
+        },
+        'Cancel on switch': (el) => {
+          el.editSwitchBehavior = 'cancel';
+        },
+        'Editing cell': (el) => {
+          el.dataset.out = JSON.stringify(el.api.getEditingCell());
+        },
+      },
+      events: ['war-edit-start', 'war-edit-commit', 'war-edit-cancel'],
+      state: (el) =>
+        JSON.stringify({
+          editing: el.api.getEditingCell(),
+          out: el.dataset.out,
+        }),
+    },
   ],
   'TREE-A13-F08': [
     'Refresh and Data Invalidation API',

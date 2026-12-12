@@ -125,6 +125,43 @@ export class TreeApi {
     });
   }
 
+  // ---------------------------------------------------------------- editing
+  /** Starts editing a cell; false when it is not editable. */
+  startEdit(key: string, columnId: string, initial?: string): boolean {
+    if (!this.live('startEdit')) return false;
+    if (this.g.editSwitchBehavior === 'cancel' && this.grid.edit.cell)
+      this.apiCall(() => this.grid.cancelCellEdit());
+    return this.apiCall(() => this.grid.editUi.startCell(key, columnId, initial));
+  }
+  /** Commits the open editor; resolves false when validation keeps it open. */
+  async stopEdit(): Promise<boolean> {
+    if (!this.live('stopEdit')) return false;
+    return this.apiCall(() => this.grid.stopCellEdit());
+  }
+  cancelEdit(): boolean {
+    return this.live('cancelEdit') && this.apiCall(() => this.grid.cancelCellEdit());
+  }
+  getEditingCell(): { key: string; columnId: string } | null {
+    const c = this.grid.edit.cell;
+    return c ? { key: c.id, columnId: c.col } : null;
+  }
+  isEditing(key?: string, columnId?: string): boolean {
+    const c = this.getEditingCell();
+    return !!c && (key === undefined || c.key === key) && (columnId === undefined || c.columnId === columnId);
+  }
+  private fromApi = 0;
+  apiCall<T>(fn: () => T): T {
+    this.fromApi++;
+    try {
+      return fn();
+    } finally {
+      queueMicrotask(() => void this.fromApi--);
+    }
+  }
+  get inApiCall(): boolean {
+    return this.fromApi > 0;
+  }
+
   // ------------------------------------------------------ scroll and focus
   private scrollToken = 0;
   /** Smooth scrolling is dropped when the user prefers reduced motion. */
@@ -308,7 +345,20 @@ export class TreeApi {
   }
 }
 
+export interface EditCommitDetail {
+  key: string;
+  columnId: string;
+  field: string | undefined;
+  oldValue: unknown;
+  newValue: unknown;
+  source: 'user' | 'api';
+}
+
 export interface TreeApiProps {
+  onEditStart?: (detail: EditCommitDetail) => void;
+  onEditCommit?: (detail: EditCommitDetail) => void;
+  onEditCancel?: (detail: EditCommitDetail) => void;
+  editSwitchBehavior?: 'commit' | 'cancel';
   onReady?: (api: TreeApi) => void;
   onScrollChange?: (position: { top: number; left: number }) => void;
   apiRef?: { current: TreeApi | null };
@@ -339,6 +389,10 @@ export class TreeApiState {
     selectedKeys: { attribute: false },
     onExpandedChange: { attribute: false },
     onSelectionChange: { attribute: false },
+    onEditStart: { attribute: false },
+    onEditCommit: { attribute: false },
+    onEditCancel: { attribute: false },
+    editSwitchBehavior: { attribute: 'edit-switch-behavior' },
     onReady: { attribute: false },
     onScrollChange: { attribute: false },
     apiRef: { attribute: false },
@@ -416,6 +470,30 @@ export class TreeApiState {
         source: d.source ?? 'api',
       });
     });
+    for (const [name, prop] of [
+      ['war-edit-start', 'onEditStart'],
+      ['war-edit-commit', 'onEditCommit'],
+      ['war-edit-cancel', 'onEditCancel'],
+    ] as const)
+      grid.addEventListener(name, (e) => {
+        const d = (
+          e as CustomEvent<{
+            id: string;
+            field?: string;
+            oldValue?: unknown;
+            newValue?: unknown;
+          }>
+        ).detail;
+        const col = this.grid.edit.cell?.col ?? d.field ?? '';
+        this.g[prop]?.({
+          key: d.id,
+          columnId: col,
+          field: d.field,
+          oldValue: d.oldValue,
+          newValue: d.newValue,
+          source: this.api.inApiCall ? 'api' : 'user',
+        });
+      });
     grid.addEventListener('war-selection-changed', (e) => {
       if (this.applying) return;
       const d = (
