@@ -149,6 +149,8 @@ const esc = (s: string): string =>
 const escAttr = (s: string): string => esc(s).replace(/"/g, '&quot;');
 export interface RichTextHtmlOptions {
   dataAttributes?: boolean;
+  /** Element name per mark, for example `{ bold: 'b' }`. */
+  tags?: Record<string, string>;
 }
 const MARK_TAGS: Record<string, string> = {
   bold: 'strong',
@@ -160,14 +162,16 @@ const MARK_TAGS: Record<string, string> = {
 function renderMarks(
   marks: readonly RichTextMark[] | undefined,
   inner: string,
+  tags?: Record<string, string>,
 ): string {
   let out = inner;
   for (const m of [...(marks ?? [])].reverse()) {
     if (m.type === 'link')
       out = `<a href="${escAttr(attrStr(m.attrs?.['href']))}"${m.attrs?.['title'] ? ` title="${escAttr(attrStr(m.attrs['title']))}"` : ''}>${out}</a>`;
-    else if (MARK_TAGS[m.type])
-      out = `<${MARK_TAGS[m.type]}>${out}</${MARK_TAGS[m.type]}>`;
-    else
+    else if (MARK_TAGS[m.type]) {
+      const tag = tags?.[m.type] ?? MARK_TAGS[m.type];
+      out = `<${tag}>${out}</${tag}>`;
+    } else
       out = `<span data-mark="${escAttr(m.type)}"${m.attrs ? ` data-attrs="${escAttr(JSON.stringify(m.attrs))}"` : ''}>${out}</span>`;
   }
   return out;
@@ -186,7 +190,7 @@ export function renderNodeHTML(
       : '';
   switch (node.type) {
     case 'text':
-      return renderMarks(node.marks, esc(node.text ?? ''));
+      return renderMarks(node.marks, esc(node.text ?? ''), options.tags);
     case 'doc':
       return kids;
     case 'paragraph':

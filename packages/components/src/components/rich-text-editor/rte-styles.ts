@@ -23,6 +23,35 @@ export const richTextStyles = [
       );
       color: var(--war-rich-text-text, var(--war-color-on-surface, CanvasText));
     }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding: 0.25rem;
+      border-block-end: 1px solid
+        var(--war-rich-text-border, var(--war-color-border, ButtonBorder));
+    }
+    .toolbar button {
+      font: inherit;
+      padding: 0.25rem 0.5rem;
+      border: 1px solid
+        var(--war-rich-text-border, var(--war-color-border, ButtonBorder));
+      border-radius: 4px;
+      background: var(--war-color-surface, ButtonFace);
+      color: inherit;
+      cursor: pointer;
+    }
+    .toolbar button[aria-pressed='true'] {
+      background: var(--war-color-primary, Highlight);
+      color: var(--war-color-on-primary, HighlightText);
+    }
+    .toolbar button[aria-pressed='mixed'] {
+      border-style: dashed;
+    }
+    .toolbar button:focus-visible {
+      outline: var(--war-focus-ring-width, 2px) solid
+        var(--war-color-focus-ring, Highlight);
+    }
     .surface {
       min-block-size: var(--war-rich-text-min-height, 6rem);
       max-block-size: var(--war-rich-text-max-height, none);

@@ -1,0 +1,45 @@
+import type {
+  RichTextElement,
+  RichTextScenario,
+} from './rich-text-editor-kit.js';
+
+const paragraphs = (...texts: string[]) => ({
+  type: 'doc',
+  content: texts.map((text) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text }],
+  })),
+});
+const html = (el: RichTextElement): string => el.toHTML();
+const options =
+  (mark: string, patch: Record<string, unknown>) => (el: RichTextElement) => {
+    el.markOptions = {
+      ...(el.markOptions as Record<string, object> | undefined),
+      [mark]: {
+        ...((el.markOptions as Record<string, object> | undefined)?.[mark] ??
+          {}),
+        ...patch,
+      },
+    };
+  };
+
+/** Controls and live panels of the A02 inline formatting examples. */
+export const richTextScenariosA02: Record<string, RichTextScenario> = {
+  'RICH-A02-F01': {
+    bare: true,
+    props: {
+      toolbar: ['bold'],
+      defaultValue: paragraphs(
+        'Select a product name and press Ctrl/Cmd+B.',
+        'A second paragraph of plain text.',
+      ),
+    },
+    actions: {
+      'Output tag: strong': options('bold', { outputTag: 'strong' }),
+      'Output tag: b': options('bold', { outputTag: 'b' }),
+      'Shortcut off': options('bold', { shortcut: false }),
+      'Shortcut on': options('bold', { shortcut: true }),
+    },
+    state: html,
+  },
+};

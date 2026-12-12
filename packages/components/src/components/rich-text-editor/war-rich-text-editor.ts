@@ -1,4 +1,9 @@
-import { html, type PropertyDeclarations, type PropertyValues } from 'lit';
+import {
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+} from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { activeMarks, insertFragment, isMarkActive } from './rte-commands.js';
@@ -40,6 +45,14 @@ import {
   textSel,
   type RichTextSelection,
 } from './rte-state.js';
+import {
+  ariaShortcut,
+  bindingMatches,
+  detectPlatform,
+  resolveKeymap,
+  resolveTags,
+  richTextToolbarLabels,
+} from './rte-marks.js';
 import { richTextStyles } from './rte-styles.js';
 import {
   domToPos,
@@ -57,7 +70,9 @@ import type {
   WarRichTextEditorEnvelope,
   WarRichTextEditorFilter,
   WarRichTextEditorLossyReport,
+  WarRichTextEditorMarkOptions,
   WarRichTextEditorMarkState,
+  WarRichTextEditorPlatform,
   WarRichTextEditorMigration,
   WarRichTextEditorMigrationReport,
   WarRichTextEditorMark,
@@ -77,6 +92,16 @@ import type {
 } from './rte-public.js';
 
 type Meta = Record<string, unknown>;
+/** Keymap entries that toggle the mark of the same name. */
+const MARK_COMMANDS = new Set([
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'subscript',
+  'superscript',
+]);
 
 /**
  * A schema-driven rich text editor with an immutable document model,
@@ -145,6 +170,10 @@ export class WarRichTextEditor extends WarElement {
       type: Boolean,
       attribute: 'fail-on-missing-migration',
     },
+    toolbar: { attribute: false },
+    keymap: { attribute: false },
+    markOptions: { attribute: false },
+    platform: {},
     pasteAsPlainText: { type: Boolean, attribute: 'paste-as-plain-text' },
     stripUnknownMarks: { type: Boolean, attribute: 'strip-unknown-marks' },
     plainTextNewlines: { attribute: 'plain-text-newlines' },
@@ -210,6 +239,14 @@ export class WarRichTextEditor extends WarElement {
   declare schemaVersion: number | undefined;
   declare migrations: Record<number, WarRichTextEditorMigration> | undefined;
   declare failOnMissingMigration: boolean;
+  /** Toolbar items in order, for example `['bold', 'italic']`. Omit it for no toolbar. */
+  declare toolbar: string[] | undefined;
+  /** Shortcut overrides per command, such as `{ strike: 'Mod-Shift-s' }`. Use false to disable a binding. */
+  declare keymap: Record<string, string | false> | undefined;
+  /** Per-mark options such as the HTML tag used when serializing. */
+  declare markOptions: WarRichTextEditorMarkOptions | undefined;
+  /** Platform used to resolve the Mod key; detected from the browser when omitted. */
+  declare platform: WarRichTextEditorPlatform | undefined;
   declare pasteAsPlainText: boolean;
   declare stripUnknownMarks: boolean;
   declare plainTextNewlines: 'paragraph' | 'break';
@@ -309,9 +346,78 @@ export class WarRichTextEditor extends WarElement {
     this.name = '';
     this.required = false;
     this.failOnMissingMigration = false;
+    this.toolbar = undefined;
+    this.keymap = undefined;
+    this.markOptions = undefined;
+    this.platform = undefined;
     this.pasteAsPlainText = false;
     this.stripUnknownMarks = true;
     this.plainTextNewlines = 'paragraph';
+  }
+
+  /** The keymap in force: defaults, host overrides, and marks whose shortcut is turned off removed. */
+  get effectiveKeymap(): Record<string, string> {
+    const map = resolveKeymap(this.keymap);
+    for (const [mark, o] of Object.entries(this.markOptions ?? {}))
+      if (o.shortcut === false) delete map[mark];
+    return map;
+  }
+  #toolbarSig = '';
+  #syncToolbar(): void {
+    if (!this.toolbar?.length || !this.#core) return;
+    const sig = this.toolbar
+      .map((n) => (MARK_COMMANDS.has(n) ? this.isMarkActive(n) : n))
+      .join(',');
+    if (sig === this.#toolbarSig) return;
+    this.#toolbarSig = sig;
+    this.requestUpdate();
+  }
+  #renderToolbar(): WarRichTextEditorTemplateResult | typeof nothing {
+    const items = this.toolbar;
+    if (!items?.length) return nothing;
+    const platform = this.platform ?? detectPlatform();
+    const keymap = this.effectiveKeymap;
+    const editable = this.core.editable;
+    return html`<div
+      class="toolbar"
+      part="toolbar"
+      role="toolbar"
+      aria-label="Formatting"
+    >
+      ${items.map((name) => {
+        const isMark = MARK_COMMANDS.has(name);
+        const state = isMark ? this.isMarkActive(name) : 'none';
+        const binding = keymap[name];
+        return html`<button
+          type="button"
+          part="toolbar-button"
+          data-command=${name}
+          aria-label=${richTextToolbarLabels[name] ?? name}
+          aria-pressed=${
+            isMark
+              ? state === 'all'
+                ? 'true'
+                : state === 'some'
+                  ? 'mixed'
+                  : 'false'
+              : nothing
+          }
+          aria-keyshortcuts=${binding ? ariaShortcut(binding, platform) : nothing}
+          ?disabled=${!editable}
+          @mousedown=${(e: Event) => e.preventDefault()}
+          @click=${() => this.#onToolbar(name)}
+        >
+          ${richTextToolbarLabels[name] ?? name}
+        </button>`;
+      })}
+    </div>`;
+  }
+  #onToolbar(name: string): void {
+    this.core.runAsUser(
+      MARK_COMMANDS.has(name) ? 'toggleMark' : name,
+      ...(MARK_COMMANDS.has(name) ? [name] : []),
+    );
+    this.#surface?.focus();
   }
 
   // ---- schema and core -------------------------------------------------------
@@ -429,6 +535,7 @@ export class WarRichTextEditor extends WarElement {
             'onTransaction',
           );
           this.#renderView();
+          this.#syncToolbar();
         },
       ),
       core.on('change', (e: WarRichTextEditorChange) => {
@@ -448,6 +555,7 @@ export class WarRichTextEditor extends WarElement {
             'onSelectionChange',
           );
           this.#applyDomSelection();
+          this.#syncToolbar();
         },
       ),
       core.on('rejected', (p: WarRichTextEditorRejection) =>
@@ -783,13 +891,17 @@ export class WarRichTextEditor extends WarElement {
       this.redo();
       return;
     }
-    if (mod && (key === 'b' || key === 'i' || key === 'u') && core.editable) {
-      event.preventDefault();
-      core.runAsUser(
-        'toggleMark',
-        key === 'b' ? 'bold' : key === 'i' ? 'italic' : 'underline',
-      );
-      return;
+    if (core.editable) {
+      const platform = this.platform ?? detectPlatform();
+      for (const [name, binding] of Object.entries(this.effectiveKeymap)) {
+        if (!bindingMatches(event, binding, platform)) continue;
+        event.preventDefault();
+        core.runAsUser(
+          MARK_COMMANDS.has(name) ? 'toggleMark' : name,
+          ...(MARK_COMMANDS.has(name) ? [name] : []),
+        );
+        return;
+      }
     }
     if (
       (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
@@ -1213,7 +1325,10 @@ export class WarRichTextEditor extends WarElement {
     }
   }
   toHTML(options: { dataAttributes?: boolean } = {}): string {
-    return toHTML(this.core.getValue(), options);
+    return toHTML(this.core.getValue(), {
+      ...options,
+      tags: resolveTags(this.markOptions),
+    });
   }
   fromHTML(html: string): boolean {
     return this.core.setValue(fromHTML(html, this.core.schema), {
@@ -1267,6 +1382,7 @@ export class WarRichTextEditor extends WarElement {
     const editable = this.core.editable;
     const labelled = this.labelledBy;
     return html`<div class="frame" part="frame">
+      ${this.#renderToolbar()}
       <div
         class="surface"
         part="surface"
