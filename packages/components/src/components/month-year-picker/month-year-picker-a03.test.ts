@@ -322,4 +322,27 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
       '5 months chosen',
     );
   });
+
+  it('MONT-A03-F12 Custom chip and summary label formatting', async () => {
+    const seenLocales: string[] = [];
+    const el = await makeMulti({
+      locale: 'es-ES',
+      defaultMultiValue: ['2025-03'],
+      formatChip: (item: { year: number; month?: number }, loc: string) => {
+        seenLocales.push(loc);
+        return `M${item.month}/${item.year}`;
+      },
+    });
+    const chip = el.shadowRoot?.querySelector('.myp-chip');
+    expect(chip?.querySelector('span')?.textContent).toBe('M3/2025');
+    expect(seenLocales).toContain('es-ES');
+    // Accessible label uses long form
+    expect(chip?.getAttribute('aria-label')?.toLowerCase()).toContain('2025');
+
+    // Changing locale re-renders labels
+    el.locale = 'en-US';
+    await el.updateComplete;
+    expect(seenLocales).toContain('en-US');
+    expect(chip?.getAttribute('aria-label')).toBe('March 2025');
+  });
 });
