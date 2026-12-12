@@ -575,4 +575,24 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     // Navigation never alters selection
     expect(el.getSelection()).toHaveLength(4);
   });
+
+  it('MONT-A03-F21 Selection counter and live announcements', async () => {
+    const el = await makeMulti({
+      showCounter: true,
+      counterTemplate: '{count} months',
+      messages: { selectedCount: 'Total: {count}' },
+      defaultMultiValue: ['2025-01', '2025-02'],
+    });
+    expect(el.shadowRoot?.querySelector('.myp-counter')?.textContent?.trim()).toBe(
+      '2 months',
+    );
+    el.selectAll();
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('.myp-counter')?.textContent?.trim()).toBe(
+      '12 months',
+    );
+    expect(
+      el.shadowRoot?.querySelector('[aria-live="polite"]')?.textContent?.trim(),
+    ).toBe('Total: 12');
+  });
 });
