@@ -214,6 +214,10 @@ type NativeElement = HTMLElement & {
   relativeRefreshInterval?: number | undefined;
   disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
   emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
   formatter?:
     | ((
         value: Date,
@@ -861,6 +865,13 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     emptyListMessage: { type: null as unknown as PropType<string | undefined> },
+    timeSelections: { type: null as unknown as PropType<string[] | undefined> },
+    timeMultiple: { type: null as unknown as PropType<boolean | undefined> },
+    slotRange: {
+      type: null as unknown as PropType<
+        ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined
+      >,
+    },
     formatter: {
       type: null as unknown as PropType<
         | ((
@@ -1815,6 +1826,11 @@ export const WarDateTimePicker = defineComponent({
           node.disabledOptionMode = props.disabledOptionMode;
         if (props.emptyListMessage !== undefined)
           node.emptyListMessage = props.emptyListMessage;
+        if (props.timeSelections !== undefined)
+          node.timeSelections = props.timeSelections;
+        if (props.timeMultiple !== undefined)
+          node.timeMultiple = props.timeMultiple;
+        if (props.slotRange !== undefined) node.slotRange = props.slotRange;
         if (props.formatter !== undefined) node.formatter = props.formatter;
         if (props.parser !== undefined) node.parser = props.parser;
         if (props.timeViews !== undefined) node.timeViews = props.timeViews;

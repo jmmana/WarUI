@@ -218,6 +218,10 @@ type NativeElement = HTMLElement & {
   relativeRefreshInterval?: number | undefined;
   disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
   emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
   formatter?:
     | ((
         value: Date,
@@ -662,6 +666,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'relativeRefreshInterval'
   | 'disabledOptionMode'
   | 'emptyListMessage'
+  | 'timeSelections'
+  | 'timeMultiple'
+  | 'slotRange'
   | 'formatter'
   | 'parser'
   | 'timeViews'
@@ -1107,6 +1114,10 @@ export interface WarDateTimePickerProps extends Omit<
   relativeRefreshInterval?: number | undefined;
   disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
   emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
   formatter?:
     | ((
         value: Date,
@@ -1616,6 +1627,9 @@ export const WarDateTimePicker = forwardRef<
     relativeRefreshInterval,
     disabledOptionMode,
     emptyListMessage,
+    timeSelections,
+    timeMultiple,
+    slotRange,
     formatter,
     parser,
     timeViews,
@@ -2071,6 +2085,9 @@ export const WarDateTimePicker = forwardRef<
       node.disabledOptionMode = disabledOptionMode;
     if (emptyListMessage !== undefined)
       node.emptyListMessage = emptyListMessage;
+    if (timeSelections !== undefined) node.timeSelections = timeSelections;
+    if (timeMultiple !== undefined) node.timeMultiple = timeMultiple;
+    if (slotRange !== undefined) node.slotRange = slotRange;
     if (formatter !== undefined) node.formatter = formatter;
     if (parser !== undefined) node.parser = parser;
     if (timeViews !== undefined) node.timeViews = timeViews;

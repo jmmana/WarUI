@@ -157,6 +157,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? RelativeRefreshInterval { get; set; }
     [Parameter] public string? DisabledOptionMode { get; set; }
     [Parameter] public string? EmptyListMessage { get; set; }
+    [Parameter] public JsonElement? TimeSelections { get; set; }
+    [Parameter] public JsonElement? TimeMultiple { get; set; }
+    [Parameter] public JsonElement? SlotRange { get; set; }
     [Parameter] public JsonElement? Formatter { get; set; }
     [Parameter] public JsonElement? Parser { get; set; }
     [Parameter] public JsonElement? TimeViews { get; set; }
@@ -798,6 +801,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["relativeRefreshInterval"] = RelativeRefreshInterval,
             ["disabledOptionMode"] = DisabledOptionMode,
             ["emptyListMessage"] = EmptyListMessage,
+            ["timeSelections"] = TimeSelections,
+            ["timeMultiple"] = TimeMultiple,
+            ["slotRange"] = SlotRange,
             ["formatter"] = Formatter,
             ["parser"] = Parser,
             ["timeViews"] = TimeViews,

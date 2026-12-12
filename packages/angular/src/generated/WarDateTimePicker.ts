@@ -219,6 +219,10 @@ type NativeElement = HTMLElement & {
   relativeRefreshInterval?: number | undefined;
   disabledOptionMode?: 'disable' | 'hide' | 'disable-with-reason' | undefined;
   emptyListMessage?: string | undefined;
+  timeSelections?: string[] | undefined;
+  timeMultiple?: boolean | undefined;
+  slotRange?:
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined;
   formatter?:
     | ((
         value: Date,
@@ -770,6 +774,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
     'disable' | 'hide' | 'disable-with-reason' | undefined
   >();
   readonly emptyListMessage = input<string | undefined>();
+  readonly timeSelections = input<string[] | undefined>();
+  readonly timeMultiple = input<boolean | undefined>();
+  readonly slotRange = input<
+    ((time: string) => 'start' | 'end' | 'in' | undefined) | undefined
+  >();
   readonly formatter = input<
     | ((
         value: Date,
@@ -1505,6 +1514,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
       const emptyListMessage = this.emptyListMessage();
       if (emptyListMessage !== undefined)
         control.emptyListMessage = emptyListMessage;
+      const timeSelections = this.timeSelections();
+      if (timeSelections !== undefined) control.timeSelections = timeSelections;
+      const timeMultiple = this.timeMultiple();
+      if (timeMultiple !== undefined) control.timeMultiple = timeMultiple;
+      const slotRange = this.slotRange();
+      if (slotRange !== undefined) control.slotRange = slotRange;
       const formatter = this.formatter();
       if (formatter !== undefined) control.formatter = formatter;
       const parser = this.parser();

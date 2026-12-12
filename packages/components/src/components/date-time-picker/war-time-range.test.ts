@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 import { afterEach, describe, expect, it } from 'vitest';
 import { WarDateTimePicker } from './war-date-time-picker.js';
 import {
