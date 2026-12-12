@@ -476,6 +476,12 @@ export class WarRichTextEditor extends WarElement {
       }
     </span>`;
   }
+  #fontPolicy(): { fontStacks: string[]; fontPolicy: 'strip' | 'map' } {
+    return {
+      fontStacks: this.#valueEntries('fontFamily').map((e) => e.value),
+      fontPolicy: this.markOptions?.['fontFamily']?.pastePolicy ?? 'strip',
+    };
+  }
   #valueMessage = '';
   #valueEntries(mark: string): { label: string; value: string }[] {
     const o = this.markOptions?.[mark];
@@ -1367,6 +1373,40 @@ export class WarRichTextEditor extends WarElement {
   toggleMark(name: string, attrs?: Record<string, unknown>): boolean {
     return this.core.run('toggleMark', name, attrs);
   }
+  /** Checks and normalizes the value attribute of a value mark; null when it is not acceptable. */
+  #checkedAttrs(
+    name: string,
+    attrs: Record<string, unknown> | undefined,
+  ): Record<string, unknown> | undefined | null {
+    const key = richTextValueAttr[name];
+    if (!key) return attrs;
+    const raw = attrs?.[key];
+    const value =
+      typeof raw === 'string' ? this.#normalizeValue(name, raw) : null;
+    if (value === null) {
+      this.#fire(
+        'markrejected',
+        { mark: name, value: raw, reason: 'invalid' },
+        'onMarkRejected',
+      );
+      return null;
+    }
+    return { ...attrs, [key]: value };
+  }
+  /** Adds a mark with attributes to the selection or to an explicit range. */
+  setMark(
+    name: string,
+    attrs?: Record<string, unknown>,
+    range?: WarRichTextEditorRange,
+  ): boolean {
+    const checked = this.#checkedAttrs(name, attrs);
+    if (checked === null) return false;
+    return this.core.run('setMark', name, checked, range);
+  }
+  /** Removes a mark from the selection or from an explicit range. */
+  unsetMark(name: string, range?: WarRichTextEditorRange): boolean {
+    return this.core.run('unsetMark', name, range);
+  }
   isMarkActive(name: string): WarRichTextEditorMarkState {
     return isMarkActive(this.core.state, name);
   }
@@ -1481,6 +1521,7 @@ export class WarRichTextEditor extends WarElement {
       const parsed = parseHTML(html, {
         schema,
         stripUnknownMarks: this.stripUnknownMarks,
+        ...this.#fontPolicy(),
       });
       nodes = parsed.nodes;
       removed = parsed.removed;
@@ -1598,10 +1639,10 @@ export class WarRichTextEditor extends WarElement {
     });
   }
   fromHTML(html: string): boolean {
-    return this.core.setValue(fromHTML(html, this.core.schema), {
-      origin: 'api',
-      keepHistory: true,
-    });
+    return this.core.setValue(
+      fromHTML(html, this.core.schema, this.#fontPolicy()),
+      { origin: 'api', keepHistory: true },
+    );
   }
   toMarkdown(options: { flavor?: 'commonmark' | 'gfm' } = {}): string {
     return toMarkdown(this.core.schema, this.core.getValue(), {

@@ -37,4 +37,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Background (Text Shading) Color',
     'Background color produces a styled span and highlight produces a mark element. Both can be applied to the same text, and the highlight paints above the background color.',
   ],
+  'RICH-A02-F10': [
+    'Font Family',
+    "The selected text takes the chosen family. The dropdown label shows the current family, or 'Mixed' for a mixed selection.",
+  ],
 };

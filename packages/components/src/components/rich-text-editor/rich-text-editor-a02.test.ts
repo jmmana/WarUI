@@ -690,3 +690,80 @@ test('RICH-A02-F09 background color works on whitespace and with the same color 
     kids[0]!.marks,
   );
 });
+
+const fonts = [
+  { label: 'Alpha', stack: 'Alpha Sans, sans-serif' },
+  { label: 'Beta', stack: 'Beta Serif, serif' },
+];
+const families = (el: WarRichTextEditor): string[] =>
+  (el.getValue().content![0]!.content ?? []).map(
+    (c) =>
+      (c.marks?.find((m) => m.type === 'fontFamily')?.attrs?.['family'] as
+        string | undefined) ?? '',
+  );
+const sampleText = doc(para('Pick a family for this sentence.'));
+
+test('RICH-A02-F10 font family applies only configured stacks, shows the family and a mixed state', async () => {
+  const el = await make({
+    defaultValue: sampleText,
+    toolbar: ['fontFamily'],
+    markOptions: { fontFamily: { options: fonts } },
+  });
+  expect(
+    [...control(el, 'fontFamily').options].map((o) => o.textContent.trim()),
+  ).toEqual(['Default', 'Alpha', 'Beta']);
+  el.setSelection(1, 5);
+  choose(el, 'fontFamily', 'Beta Serif, serif');
+  await el.updateComplete;
+  expect(families(el)[0]).toBe('Beta Serif, serif');
+  expect(control(el, 'fontFamily').dataset['current']).toBe(
+    'Beta Serif, serif',
+  );
+  expect(
+    surface(el).querySelector<HTMLElement>('[data-mark="fontFamily"]')!.style
+      .fontFamily,
+  ).toContain('Beta Serif');
+  // a stack outside the list is refused through the API route as well
+  const hash = el.hash;
+  el.setSelection(6, 12);
+  expect(el.setMark('fontFamily', { family: 'Comic Sans' })).toBe(false);
+  expect(el.hash).toBe(hash);
+  el.setSelection(1, 12);
+  choose(el, 'fontFamily', 'Alpha Sans, sans-serif');
+  el.setSelection(1, 5);
+  choose(el, 'fontFamily', 'Beta Serif, serif');
+  el.setSelection(1, 12);
+  await el.updateComplete;
+  expect(
+    [...control(el, 'fontFamily').options].some((o) => o.value === '__mixed'),
+  ).toBe(true);
+  // "Default" removes the mark
+  choose(el, 'fontFamily', '');
+  expect(families(el).every((f) => f === '')).toBe(true);
+});
+
+test('RICH-A02-F10 pasted font families outside the list are stripped or mapped, quotes and commas included', async () => {
+  const el = await make({
+    markOptions: { fontFamily: { options: fonts } },
+  });
+  const html =
+    '<p><span style="font-family: Gamma Mono">x</span><span style="font-family: \'Beta Serif\', fantasy">y</span><span style="font-family: Alpha Sans, sans-serif">z</span></p>';
+  el.paste({ html });
+  expect(families(el)).toEqual(['', 'Alpha Sans, sans-serif']);
+  el.markOptions = { fontFamily: { options: fonts, pastePolicy: 'map' } };
+  const mapped = await make({
+    markOptions: { fontFamily: { options: fonts, pastePolicy: 'map' } },
+  });
+  mapped.paste({ html });
+  expect(families(mapped)).toEqual([
+    '',
+    'Beta Serif, serif',
+    'Alpha Sans, sans-serif',
+  ]);
+  // an empty option list falls back to the defaults, never an empty menu
+  const dflt = await make({
+    toolbar: ['fontFamily'],
+    markOptions: { fontFamily: { options: [] } },
+  });
+  expect(control(dflt, 'fontFamily').options.length).toBeGreaterThan(1);
+});

@@ -294,12 +294,31 @@ export interface RichTextParseOptions {
   /** Treat newlines in text as hard breaks (default false: spaces). */
   preserveNewlines?: boolean;
   protocols?: readonly string[];
+  /** The font stacks that may stay in the content; other font families follow `fontPolicy`. */
+  fontStacks?: readonly string[];
+  /** `strip` drops unknown families, `map` picks the stack with the same first family. */
+  fontPolicy?: 'strip' | 'map';
 }
 export interface RichTextParseResult {
   nodes: RichTextNode[];
   removed: string[];
 }
 /** Parses untrusted HTML into schema-shaped nodes (not yet normalized). Scripts, handlers and unsafe URLs never survive. */
+const firstFamily = (stack: string): string =>
+  (stack.split(',')[0] ?? '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .toLowerCase();
+/** The configured stack for a pasted font family, or undefined when it is not allowed. */
+function allowedFont(
+  value: string,
+  stacks: readonly string[],
+  policy: 'strip' | 'map' = 'strip',
+): string | undefined {
+  if (stacks.includes(value)) return value;
+  if (policy !== 'map') return undefined;
+  return stacks.find((s) => firstFamily(s) === firstFamily(value));
+}
 export function parseHTML(
   html: string,
   options: RichTextParseOptions,
@@ -380,8 +399,12 @@ export function parseHTML(
         value &&
         !/^(inherit|initial|unset|revert)$/i.test(value) &&
         isSafeCssValue(value)
-      )
-        out.push({ type, attrs: { [richTextValueAttr[type]!]: value } });
+      ) {
+        let v: string | undefined = value;
+        if (type === 'fontFamily' && options.fontStacks)
+          v = allowedFont(value, options.fontStacks, options.fontPolicy);
+        if (v) out.push({ type, attrs: { [richTextValueAttr[type]!]: v } });
+      }
     }
     return out;
   };

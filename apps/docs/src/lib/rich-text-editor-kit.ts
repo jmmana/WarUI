@@ -26,6 +26,7 @@ export type RichTextElement = HTMLElement &
     execute(command: string, ...args: unknown[]): boolean;
     runCommand(command: string, ...args: unknown[]): boolean;
     getSelection(): unknown;
+    paste(payload: { html?: string; text?: string }): boolean;
     hash: string;
     text: string;
     core: { history: { depth: number } };

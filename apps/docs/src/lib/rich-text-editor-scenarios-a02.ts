@@ -219,4 +219,37 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F10': {
+    bare: true,
+    props: {
+      toolbar: ['fontFamily'],
+      markOptions: {
+        fontFamily: {
+          options: [
+            { label: 'Sans', stack: 'system-ui, sans-serif' },
+            { label: 'Serif', stack: 'Georgia, serif' },
+            { label: 'Mono', stack: 'ui-monospace, monospace' },
+            { label: 'Rounded', stack: 'ui-rounded, system-ui, sans-serif' },
+            { label: 'Cursive', stack: 'cursive' },
+          ],
+        },
+      },
+      defaultValue: paragraphs('Pick a family for this sentence.'),
+    },
+    actions: {
+      'Paste: strip unknown': (el) => {
+        options('fontFamily', { pastePolicy: 'strip' })(el);
+        el.paste({
+          html: '<p><span style="font-family: Papyrus">Unknown family</span></p>',
+        });
+      },
+      'Paste: map by first family': (el) => {
+        options('fontFamily', { pastePolicy: 'map' })(el);
+        el.paste({
+          html: '<p><span style="font-family: Georgia, fantasy">Mapped family</span></p>',
+        });
+      },
+    },
+    state: html,
+  },
 };
