@@ -796,4 +796,39 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     await typeAndCommit(el, 'xmas');
     expect(el.getValue()?.key).toBe('2025-12');
   });
+
+  it('MONT-A01-F21 Auto-switch mode from typed input', async () => {
+    const el = await make({
+      defaultMode: 'month-year',
+      editable: true,
+      autoSwitchModeOnInput: true,
+      allowedModes: ['month-year', 'quarter'],
+    });
+
+    const order: string[] = [];
+    el.addEventListener('war-before-mode-change', () => order.push('before'));
+    el.addEventListener('war-mode-change', () => order.push('mode'));
+    el.addEventListener('war-value-change', () => order.push('value'));
+
+    await typeAndCommit(el, 'Q3 2025');
+    expect(el.getMode()).toBe('quarter');
+    expect(el.getValue()?.key).toBe('2025-Q3');
+    expect(order).toEqual(['before', 'mode', 'value']);
+
+    // Disallowed detected mode is rejected
+    const invalids: string[] = [];
+    el.addEventListener('war-invalid-input', (e) => {
+      invalids.push((e as CustomEvent<{ raw: string }>).detail.raw);
+    });
+    await typeAndCommit(el, 'H1 2025');
+    expect(el.getMode()).toBe('quarter');
+    expect(invalids).toEqual(['H1 2025']);
+
+    // Veto in beforeModeChange keeps mode & value and marks input invalid
+    el.addEventListener('war-before-mode-change', (e) => e.preventDefault());
+    await typeAndCommit(el, 'Mar 2025');
+    expect(el.getMode()).toBe('quarter');
+    expect(el.getValue()?.key).toBe('2025-Q3');
+    expect(pickerInput(el)?.getAttribute('aria-invalid')).toBe('true');
+  });
 });
