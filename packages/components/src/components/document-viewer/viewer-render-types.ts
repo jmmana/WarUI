@@ -91,6 +91,10 @@ export interface WarDocumentViewerPaintContext {
   fontFor(name: string): string;
   /** Reports a glyph the page needs but no font provides. */
   missingGlyph(font: string, codePoint: number): void;
+  /** Result of the worker's parse step when the page was parsed off the main thread. */
+  parsed?: unknown;
+  /** Gives the event loop a turn when `yieldInterval` ms have passed since the last one. */
+  yieldToEventLoop(): Promise<void>;
   /** Reports a color the output space cannot hold. */
   colorWarning(detail: string): void;
 }
@@ -141,12 +145,6 @@ export interface WarDocumentViewerProgressive {
   enabled?: boolean;
   previewScale?: number;
   fade?: boolean;
-}
-
-export interface WarDocumentViewerRenderWorker {
-  src?: string;
-  useOffscreenCanvas?: boolean;
-  fallback?: 'main-thread' | 'error';
 }
 
 export interface WarDocumentViewerFonts {
@@ -229,6 +227,7 @@ export interface WarDocumentViewerRenderDiagnostics {
   missing: { page: number; font: string; codePoint: number }[];
   substitutions: { requested: string; resolved: string }[];
   warnings: string[];
+  yields: number;
 }
 
 /** Memory held by the renderer. */

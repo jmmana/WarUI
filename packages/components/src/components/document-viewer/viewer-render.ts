@@ -1,5 +1,12 @@
 import { WarDocumentViewerError } from './viewer-types.js';
+import {
+  acquireSharedWorker,
+  WarDocumentViewerRenderWorkerClient,
+  type WarDocumentViewerWorkerFailure,
+  type WarDocumentViewerWorkerPort,
+} from './viewer-render-worker.js';
 import type {
+  WarDocumentViewerWorkerOptions,
   WarDocumentViewerDocumentHandle,
   WarDocumentViewerPageHandle,
 } from './viewer-types.js';
@@ -44,6 +51,8 @@ export interface RenderSettings {
   pageBorder: boolean;
   tiling: WarDocumentViewerTiling;
   progressive: WarDocumentViewerProgressive;
+  worker: WarDocumentViewerWorkerOptions;
+  yieldInterval: number;
 }
 
 /** What the renderer needs from the component. */
@@ -87,6 +96,13 @@ export class WarDocumentViewerRenderer {
   };
   #host: RendererHost;
   #loadId = 0;
+  #client: WarDocumentViewerRenderWorkerClient | null = null;
+  #releaseClient: (() => void) | null = null;
+  #workerReady = false;
+  #workerErrored = false;
+  #fellBack = false;
+  #lastYield = 0;
+  yields = 0;
   #unwatch: (() => void) | null = null;
   #scrollOff: (() => void) | null = null;
   #signal: AbortSignal | null = null;
@@ -94,6 +110,17 @@ export class WarDocumentViewerRenderer {
 
   constructor(host: RendererHost) {
     this.#host = host;
+  }
+
+  /** Stops the render worker, if one is running. */
+  dispose(): void {
+    if (this.#releaseClient) this.#releaseClient();
+    else this.#client?.terminate();
+    this.#client = null;
+    this.#releaseClient = null;
+    this.#workerReady = false;
+    this.#workerErrored = false;
+    this.#fellBack = false;
   }
 
   /** Removes all pages. */
@@ -163,6 +190,7 @@ export class WarDocumentViewerRenderer {
       if (frame.page && this.inWindow(frame.index))
         try {
           await this.#render(frame, signal);
+          if (this.#fellBack) await this.#yield();
         } catch (error) {
           // A render cancelled on its own leaves its page as it was; only a cancelled load stops here.
           if (signal.aborted) throw error;
@@ -249,6 +277,10 @@ export class WarDocumentViewerRenderer {
     frame.state = 'rendering';
     try {
       if (signal.aborted) throw ABORT();
+      const worker = this.#host.settings().worker;
+      const offloaded =
+        worker?.enabled && worker.src && page.workerPayload && !this.#fellBack;
+      if (page.parse && !offloaded && !skipCanvas) await page.parse(signal);
       if (this.enabled('canvas') && !skipCanvas)
         await this.#buildCanvas(frame, page, signal);
       if (signal.aborted) throw ABORT();
@@ -272,6 +304,132 @@ export class WarDocumentViewerRenderer {
   /** The render scale applied to a page (1-based), or 0 when it has no canvas. */
   getRenderScale(page: number): number {
     return this.frames[page - 1]?.renderScale ?? 0;
+  }
+
+  #workerClient(): WarDocumentViewerRenderWorkerClient | null {
+    const options = this.#host.settings().worker;
+    if (!options?.enabled || !options.src) return null;
+    if (this.#client) return this.#client;
+    const create = (src: string): WarDocumentViewerWorkerPort => {
+      const Ctor = (globalThis as { Worker?: new (url: string) => unknown })
+        .Worker;
+      if (!Ctor)
+        throw new Error('Web Workers are not available in this browser.');
+      return new Ctor(src) as WarDocumentViewerWorkerPort;
+    };
+    if (options.shared) {
+      const held = acquireSharedWorker(options.src, create);
+      this.#client = held.client;
+      this.#releaseClient = held.release;
+    } else
+      this.#client = new WarDocumentViewerRenderWorkerClient(
+        options.src,
+        create,
+        options.readyTimeout,
+      );
+    this.#client.onCrash = (failure) => this.#reportWorker(failure);
+    return this.#client;
+  }
+
+  #reportWorker(failure: WarDocumentViewerWorkerFailure): void {
+    if (this.#workerErrored) return;
+    this.#workerErrored = true;
+    this.#host.emit('workererror', {
+      reason: failure.reason,
+      message: failure.message,
+    });
+  }
+
+  /**
+   * Tries to rasterise or parse a page in the worker. Returns what the worker
+   * did, or `{ drawn: false }` when the main thread must paint.
+   */
+  async #offload(
+    frame: PageFrame,
+    page: WarDocumentViewerPageHandle,
+    canvas: HTMLCanvasElement,
+    signal: AbortSignal,
+    scale: number,
+    region: WarDocumentViewerRegion,
+  ): Promise<{ drawn: boolean; parsed?: unknown; transferred?: boolean }> {
+    const options = this.#host.settings().worker;
+    const client = this.#workerClient();
+    if (!client || !page.workerPayload) return { drawn: false };
+    if (this.#fellBack) return this.#afterFailure(null);
+    let transferred = false;
+    try {
+      await client.ready();
+      if (!this.#workerReady) {
+        this.#workerReady = true;
+        this.#host.emit('workerready', { src: client.src });
+      }
+      if (signal.aborted) throw ABORT();
+      const payload = page.workerPayload();
+      const offscreen =
+        options.useOffscreenCanvas !== false &&
+        typeof canvas.transferControlToOffscreen === 'function';
+      const job = offscreen
+        ? (() => {
+            const target = canvas.transferControlToOffscreen();
+            transferred = true;
+            return client.request(
+              {
+                type: 'render',
+                page: frame.index + 1,
+                payload,
+                canvas: target,
+                scale,
+                region,
+              },
+              [target],
+            );
+          })()
+        : client.request({ type: 'parse', page: frame.index + 1, payload });
+      const stop = (): void => client.cancel(job.id);
+      signal.addEventListener('abort', stop, { once: true });
+      try {
+        const answer = await job.promise;
+        return offscreen
+          ? { drawn: true }
+          : { drawn: false, parsed: answer['data'] };
+      } finally {
+        signal.removeEventListener('abort', stop);
+      }
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError')
+        throw error;
+      return { ...(await this.#afterFailure(error)), transferred };
+    }
+  }
+
+  /** Applies the fallback policy after the worker failed. */
+  #afterFailure(error: unknown): { drawn: false } {
+    const failure = error as WarDocumentViewerWorkerFailure | null;
+    if (failure) this.#reportWorker(failure);
+    if (this.#host.settings().worker.fallback === 'error')
+      throw new WarDocumentViewerError(
+        'decoder',
+        'The render worker is not available.',
+        { subtype: 'worker-unavailable' },
+      );
+    if (!this.#fellBack) {
+      this.#fellBack = true;
+      this.#host.emit('renderfallback', {
+        reason: failure?.reason ?? 'error',
+        message: failure?.message ?? '',
+      });
+    }
+    return { drawn: false };
+  }
+
+  /** Lets the event loop run when `yieldInterval` ms passed since the last turn. */
+  async #yield(): Promise<void> {
+    const interval = this.#host.settings().yieldInterval;
+    const now = performance.now();
+    if (interval > 0 && now - this.#lastYield < interval) return;
+    this.yields += 1;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    this.#lastYield = performance.now();
   }
 
   /** The pixel ratio used for canvas backing stores. */
@@ -348,6 +506,7 @@ export class WarDocumentViewerRenderer {
     scale: number,
     ratio: number,
     region: WarDocumentViewerRegion,
+    parsed?: unknown,
   ): WarDocumentViewerPaintContext {
     const settings = this.#host.settings();
     const apply = (interpolate?: boolean): void => {
@@ -371,6 +530,8 @@ export class WarDocumentViewerRenderer {
       smoothing: ctx.imageSmoothingEnabled,
       background: this.#background(frame),
       applySmoothing: apply,
+      parsed,
+      yieldToEventLoop: () => this.#yield(),
       fonts: [],
       fontFor: (name) => name,
       missingGlyph: () => undefined,
@@ -405,7 +566,7 @@ export class WarDocumentViewerRenderer {
         return;
       }
       frame.tiles.clear();
-      const canvas = doc.createElement('canvas');
+      let canvas = doc.createElement('canvas');
       const requested = zoom * ratio;
       const fit = clampRenderScale(page.width, page.height, requested, {
         maxPixels: settings.maxCanvasPixels || DEFAULT_MAX_CANVAS_PIXELS,
@@ -426,6 +587,27 @@ export class WarDocumentViewerRenderer {
           requestedScale: requested,
           appliedScale: applied,
         });
+      const whole = { x: 0, y: 0, width: page.width, height: page.height };
+      const off = await this.#offload(
+        frame,
+        page,
+        canvas,
+        signal,
+        applied,
+        whole,
+      );
+      if (off.drawn) {
+        if (signal.aborted) throw ABORT();
+        this.#show(frame, canvas);
+        return;
+      }
+      if (off.transferred) {
+        const width = canvas.width;
+        const height = canvas.height;
+        canvas = doc.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+      }
       const ctx = this.#context(canvas);
       ctx.setTransform?.(applied, 0, 0, applied, 0, 0);
       let finished = false;
@@ -439,12 +621,17 @@ export class WarDocumentViewerRenderer {
       );
       try {
         await page.paint(
-          this.#paintContext(frame, page, canvas, ctx, signal, applied, ratio, {
-            x: 0,
-            y: 0,
-            width: page.width,
-            height: page.height,
-          }),
+          this.#paintContext(
+            frame,
+            page,
+            canvas,
+            ctx,
+            signal,
+            applied,
+            ratio,
+            whole,
+            off.parsed,
+          ),
         );
       } catch (error) {
         // A cancelled render keeps the preview; any other failure drops it.

@@ -3,6 +3,7 @@ import type { WarDocumentViewerPaintContext } from './viewer-render-types.js';
 import {
   collect,
   fakeCanvas,
+  FakeWorker,
   makeViewer,
   openPages,
   pageDecoder,
@@ -657,4 +658,97 @@ test('DOCU-A03-F08 fading only applies under no-preference motion and plain rend
   );
   expect(faded.getPageElement(1)!.querySelector('canvas')!.className).toBe('');
   fake.restore();
+});
+
+const workerOn = (
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> => ({
+  enabled: true,
+  src: '/same-origin/render-worker.js',
+  ...extra,
+});
+
+test('DOCU-A03-F09 workerready fires before the first page, parsing happens in the worker and the main thread skips it', async () => {
+  FakeWorker.reset();
+  vi.stubGlobal('Worker', FakeWorker);
+  const fake = fakeCanvas();
+  const parsed: unknown[] = [];
+  let mainParses = 0;
+  const page = {
+    width: 50,
+    height: 50,
+    parse: () => void (mainParses += 1),
+    workerPayload: () => ({ bytes: 1 }),
+    paint: (c: WarDocumentViewerPaintContext) => void parsed.push(c.parsed),
+  };
+  const el = await makeViewer({
+    decoders: [pageDecoder([page, page])],
+    worker: workerOn({ useOffscreenCanvas: false }),
+  });
+  const log = collect(el, 'workerready', 'pagerendered');
+  await el.load(pdfBytes(2));
+  expect(log.map((e) => e.name)).toEqual([
+    'workerready',
+    'pagerendered',
+    'pagerendered',
+  ]);
+  expect(log[0]!.detail).toEqual({ src: '/same-origin/render-worker.js' });
+  expect(FakeWorker.instances).toHaveLength(1);
+  expect(FakeWorker.instances[0]!.url).toBe('/same-origin/render-worker.js');
+  expect(parsed).toEqual([{ page: 1 }, { page: 2 }]);
+  expect(mainParses).toBe(0);
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F09 with OffscreenCanvas the worker draws the transferred canvas and the page never paints on the main thread', async () => {
+  FakeWorker.reset();
+  vi.stubGlobal('Worker', FakeWorker);
+  const fake = fakeCanvas();
+  const proto = HTMLCanvasElement.prototype as unknown as {
+    transferControlToOffscreen?: () => unknown;
+  };
+  const marker = { offscreen: true };
+  proto.transferControlToOffscreen = () => marker;
+  let painted = 0;
+  const page = {
+    width: 50,
+    height: 50,
+    workerPayload: () => 'bytes',
+    paint: () => void (painted += 1),
+  };
+  const el = await openPages([page], { worker: workerOn() });
+  const sent = FakeWorker.instances[0]!;
+  expect(sent.messages[0]).toMatchObject({ type: 'render', page: 1, scale: 1 });
+  expect(sent.transfers[0]).toEqual([marker]);
+  expect(painted).toBe(0);
+  expect(el.getPageElement(1)!.querySelector('canvas')).not.toBeNull();
+  delete proto.transferControlToOffscreen;
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F09 destroying the viewer terminates its worker and a shared worker lives until its last viewer is gone', async () => {
+  FakeWorker.reset();
+  vi.stubGlobal('Worker', FakeWorker);
+  const fake = fakeCanvas();
+  const page = {
+    width: 10,
+    height: 10,
+    workerPayload: () => 1,
+    paint: () => undefined,
+  };
+  const own = await openPages([page], { worker: workerOn() });
+  own.destroy();
+  expect(FakeWorker.instances[0]!.terminated).toBe(true);
+  FakeWorker.reset();
+  const a = await openPages([page], { worker: workerOn({ shared: true }) });
+  const b = await openPages([page], { worker: workerOn({ shared: true }) });
+  expect(FakeWorker.instances).toHaveLength(1);
+  a.destroy();
+  expect(FakeWorker.instances[0]!.terminated).toBe(false);
+  b.destroy();
+  expect(FakeWorker.instances[0]!.terminated).toBe(true);
+  fake.restore();
+  vi.unstubAllGlobals();
 });

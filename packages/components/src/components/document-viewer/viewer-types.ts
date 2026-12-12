@@ -285,6 +285,16 @@ export interface WarDocumentViewerMarkdownOptions {
 export interface WarDocumentViewerWorkerOptions {
   enabled?: boolean;
   poolSize?: number;
+  /** Same-origin URL of the render worker script (a blob URL works too). */
+  src?: string;
+  /** Draw in the worker on a transferred OffscreenCanvas when the browser has one. */
+  useOffscreenCanvas?: boolean;
+  /** What to do when the worker cannot run: render on the main thread or fail. */
+  fallback?: 'main-thread' | 'error';
+  /** Share one worker between all viewers that use the same script. */
+  shared?: boolean;
+  /** Milliseconds to wait for the worker to report ready. */
+  readyTimeout?: number;
 }
 
 /** Diagnostics options. */

@@ -6,6 +6,8 @@ export function demoPagesDecoder(
     height?: number;
     /** Milliseconds a full render takes; read on every paint, so demos can change it. */
     delay?: number;
+    /** Milliseconds of parsing per page; the main thread blocks for that long unless a worker parses. */
+    heavy?: number;
   } = {},
 ): Record<string, unknown> {
   const pageCount = options.pages ?? 3;
@@ -23,6 +25,13 @@ export function demoPagesDecoder(
           Promise.resolve({
             width,
             height,
+            parse: () => {
+              const end = performance.now() + (options.heavy ?? 0);
+              while (performance.now() < end) {
+                /* simulated parsing work */
+              }
+            },
+            workerPayload: () => ({ ms: options.heavy ?? 0 }),
             paint: async (c: {
               ctx: CanvasRenderingContext2D;
               smoothing: boolean;

@@ -262,4 +262,49 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
       };
     })(),
   ],
+  'DOCU-A03-F09': [
+    'Web Worker offloading',
+    'With the worker on, the animation stays smooth and the frame-time graph stays flat while a heavy document loads. With the worker off, visible frame spikes appear in the graph.',
+    (() => {
+      const heavy = { pages: 4, heavy: 250 };
+      const script =
+        "self.postMessage({ type: 'ready' }); self.onmessage = (e) => { const m = e.data; if (m.type !== 'parse') return; const end = performance.now() + m.payload.ms; while (performance.now() < end) {} self.postMessage({ type: 'parsed', id: m.id, data: { ok: true } }); };";
+      const src = URL.createObjectURL(
+        new Blob([script], { type: 'text/javascript' }),
+      );
+      let longest = 0;
+      let last = performance.now();
+      const tick = (): void => {
+        const now = performance.now();
+        longest = Math.max(longest, now - last);
+        last = now;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      const set = (e: DocumentViewerElement, patch: object): void => {
+        e['worker'] = { ...(e['worker'] as object), ...patch };
+      };
+      return {
+        props: {
+          decoders: [demoPagesDecoder(heavy)],
+          worker: { enabled: true, src, useOffscreenCanvas: false },
+        },
+        open: 'sample.pdf',
+        actions: {
+          'Worker on': (e: DocumentViewerElement) => set(e, { enabled: true }),
+          'Worker off': (e: DocumentViewerElement) =>
+            set(e, { enabled: false }),
+          'OffscreenCanvas on': (e: DocumentViewerElement) =>
+            set(e, { useOffscreenCanvas: true }),
+          'Load heavy document': (e: DocumentViewerElement) => {
+            longest = 0;
+            void e.reload().catch(() => undefined);
+          },
+        },
+        events: ['war-workerready', 'war-workererror', 'war-pagerendered'],
+        state: (e: DocumentViewerElement) =>
+          `worker ${String((e['worker'] as { enabled: boolean }).enabled)} | longest frame ${Math.round(longest)} ms`,
+      };
+    })(),
+  ],
 };

@@ -141,6 +141,9 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  * @fires {CustomEvent} war-pagerendered - One page finished with all its enabled layers.
  * @fires {CustomEvent} war-layerchange - A layer was turned on or off.
  * @fires {CustomEvent} war-renderqualityclamped - A canvas was rendered at a lower scale than requested.
+ * @fires {CustomEvent} war-workerready - The render worker started.
+ * @fires {CustomEvent} war-workererror - The render worker failed to start or crashed.
+ * @fires {CustomEvent} war-renderfallback - Rendering moved to the main thread.
  * @fires {CustomEvent} war-previewrendered - A low-resolution preview of a page was shown.
  * @fires {CustomEvent} war-tilerendered - A tile of a zoomed page was painted.
  * @fires {CustomEvent} war-pixelratiochange - The device pixel ratio changed.
@@ -204,6 +207,7 @@ export class WarDocumentViewer extends WarElement {
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
     zoom: { type: Number },
+    yieldInterval: { type: Number, attribute: 'yield-interval' },
     progressive: { attribute: false },
     tiling: { attribute: false },
     pageBackground: { attribute: 'page-background' },
@@ -340,6 +344,8 @@ export class WarDocumentViewer extends WarElement {
   declare prefetchPages: number;
   /** Page scale: CSS size of a page is its size in page units times zoom. */
   declare zoom: number;
+  /** Milliseconds of main-thread rendering before the viewer yields to the event loop. */
+  declare yieldInterval: number;
   /** Paints a low-resolution preview of each page before the full render. */
   declare progressive: WarDocumentViewerProgressive;
   /** Renders tiles instead of one canvas when the zoom passes `threshold`. */
@@ -448,6 +454,8 @@ export class WarDocumentViewer extends WarElement {
       maxCanvasPixels: this.maxCanvasPixels,
       tiling: this.tiling ?? {},
       progressive: this.progressive ?? {},
+      worker: this.worker ?? {},
+      yieldInterval: this.yieldInterval,
       pageBackground: this.pageBackground ?? 'paper',
       pageBorder: this.pageBorder !== false,
       imageSmoothing: this.imageSmoothing !== false,
@@ -514,6 +522,7 @@ export class WarDocumentViewer extends WarElement {
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
     this.zoom = 1;
+    this.yieldInterval = 16;
     this.progressive = { enabled: false, previewScale: 0.25, fade: true };
     this.tiling = { enabled: false, threshold: 2, tileSize: 512, margin: 1 };
     this.pageBackground = 'paper';
@@ -543,7 +552,12 @@ export class WarDocumentViewer extends WarElement {
     this.svg = {};
     this.text = {};
     this.markdown = {};
-    this.worker = { enabled: false, poolSize: 2 };
+    this.worker = {
+      enabled: false,
+      poolSize: 2,
+      fallback: 'main-thread',
+      useOffscreenCanvas: true,
+    };
     this.diagnostics = { enabled: false, redact: false };
     this.converters = [];
     this.decoderLoader = null;
@@ -618,6 +632,7 @@ export class WarDocumentViewer extends WarElement {
 
   override disconnectedCallback(): void {
     this.#controller?.abort();
+    this.#renderer.dispose();
     this.#dragDepth = 0;
     super.disconnectedCallback();
   }
@@ -1270,6 +1285,7 @@ export class WarDocumentViewer extends WarElement {
   /** Closes the document and stops accepting loads. */
   destroy(): void {
     this.close();
+    this.#renderer.dispose();
     this.#destroyed = true;
   }
 
