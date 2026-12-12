@@ -634,4 +634,43 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(el.getMode()).toBe('quarter');
     expect(afterEvents).toEqual(['quarter']);
   });
+
+  it('MONT-A01-F17 Period boundaries in valueChange payload', async () => {
+    const el = await make({ rangeEndInclusive: true });
+    const ranges: ({ start: string; end: string; inclusive: boolean } | null)[] = [];
+    el.addEventListener('war-value-change', (e) => {
+      ranges.push(
+        (
+          e as CustomEvent<{
+            range: { start: string; end: string; inclusive: boolean } | null;
+          }>
+        ).detail.range,
+      );
+    });
+
+    // Leap year Feb 2024 inclusive
+    el.selectPeriod({ mode: 'month-year', year: 2024, month: 2 });
+    expect(ranges[0]).toEqual({
+      start: '2024-02-01',
+      end: '2024-02-29',
+      inclusive: true,
+    });
+    expect(el.getPeriodRange()).toEqual(ranges[0]);
+
+    // Exclusive end equals start of next period
+    el.rangeEndInclusive = false;
+    await el.updateComplete;
+    el.selectPeriod({ mode: 'month-year', year: 2024, month: 2 });
+    expect(ranges[1]).toEqual({
+      start: '2024-02-01',
+      end: '2024-03-01',
+      inclusive: false,
+    });
+    expect(el.getPeriodRange()).toEqual(ranges[1]);
+
+    // Month-only mode has null range
+    el.setMode('month');
+    el.selectPeriod({ mode: 'month', month: 2 });
+    expect(el.getPeriodRange()).toBeNull();
+  });
 });
