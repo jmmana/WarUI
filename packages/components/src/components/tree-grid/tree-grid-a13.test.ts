@@ -233,3 +233,40 @@ test('TREE-A13-F04 cascade reports indeterminate parents; selectAll can use the 
   expect(f.api.getSelectedKeys()).not.toContain('c');
   expect(f.api.getSelectedKeys()).toContain('b');
 });
+
+// ------------------------------------------------------------------ A13-F05
+test('TREE-A13-F05 lookup returns null for unknown keys and read-only views', async () => {
+  const el = await grid({ defaultExpandDepth: 0 });
+  await settle(el);
+  expect(el.api.getNode('ghost')).toBeNull();
+  expect(el.api.getParentNode('ghost')).toBeNull();
+  expect(el.api.getChildNodes('ghost')).toEqual([]);
+  expect(el.api.getAncestors('ghost')).toEqual([]);
+  const n = el.api.getNode('a1x')!;
+  expect(n).toMatchObject({ key: 'a1x', level: 2, isLeaf: true, parentKey: 'a1', visibleIndex: -1 });
+  expect(() => {
+    (n as any).key = 'x';
+  }).toThrow(TypeError);
+  expect(el.api.getParentNode('a1x')!.key).toBe('a1');
+  expect(el.api.getChildNodes('a').map((c: any) => c.key)).toEqual(['a1', 'a2']);
+  expect(el.api.getAncestors('a1x').map((c: any) => c.key)).toEqual(['a', 'a1']);
+});
+test('TREE-A13-F05 traversal is pre-order; visible traversal follows collapse, filter and sort', async () => {
+  const el = await grid({ defaultExpandDepth: 0 });
+  await settle(el);
+  const all: string[] = [];
+  el.api.forEachNode((n: any) => all.push(n.key));
+  expect(all).toEqual(['a', 'a1', 'a1x', 'a2', 'b', 'b1', 'c']);
+  expect(el.api.findNodes((n: any) => n.level === 1).map((n: any) => n.key)).toEqual(['a1', 'a2', 'b1']);
+  const vis: string[] = [];
+  el.api.forEachVisibleNode((n: any) => vis.push(n.key));
+  expect(vis).toEqual(['a', 'b', 'c']);
+  el.api.expandNode('a');
+  el.setSortModel([{ colId: 'name', sort: 'desc' }]);
+  await settle(el);
+  const v2: any[] = [];
+  el.api.forEachVisibleNode((n: any, i: number) => v2.push([n.key, i, n.visibleIndex]));
+  expect(v2.map((x) => x[0])).toEqual(['c', 'b', 'a', 'a2', 'a1']);
+  expect(v2.every(([, i, vi]) => i === vi)).toBe(true);
+  expect(el.api.getNode('b1')!.visibleIndex).toBe(-1);
+});

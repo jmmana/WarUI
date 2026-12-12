@@ -125,6 +125,48 @@ export class TreeApi {
     });
   }
 
+  // --------------------------------------------------------------- lookup
+  /** The node of a key, or null. Never throws. */
+  getNode(key: string): ApiNode | null {
+    const n = this.grid.getNodeById(key);
+    return n ? this.view(n) : null;
+  }
+  getParentNode(key: string): ApiNode | null {
+    const p = this.grid.getNodeById(key)?.parent;
+    return p ? this.view(p) : null;
+  }
+  getChildNodes(key: string): ApiNode[] {
+    return (this.grid.getNodeById(key)?.children ?? []).map((c) =>
+      this.view(c),
+    );
+  }
+  /** Ancestors from the root down to the parent. */
+  getAncestors(key: string): ApiNode[] {
+    const out: ApiNode[] = [];
+    for (let p = this.grid.getNodeById(key)?.parent; p; p = p.parent)
+      out.unshift(this.view(p));
+    return out;
+  }
+  /** Every node, depth-first in pre-order. */
+  forEachNode(fn: (node: ApiNode) => void): void {
+    this.grid.forEachNode((n) => fn(this.view(n)));
+  }
+  /** Visible rows in their displayed order: collapse, filter and sort apply. */
+  forEachVisibleNode(fn: (node: ApiNode, index: number) => void): void {
+    this.grid.getRows().forEach((r, i) => {
+      const n = this.grid.getNodeById(r.key);
+      if (n) fn(this.view(n), i);
+    });
+  }
+  /** Nodes that match, in depth-first pre-order. */
+  findNodes(predicate: (node: ApiNode) => boolean): ApiNode[] {
+    const out: ApiNode[] = [];
+    this.forEachNode((n) => {
+      if (predicate(n)) out.push(n);
+    });
+    return out;
+  }
+
   // ------------------------------------------------------------ expansion
   expandNode(key: string): boolean {
     return this.live('expandNode') && this.setOpen(key, true);

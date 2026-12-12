@@ -179,6 +179,46 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F05': [
     'Node Lookup and Traversal API',
     'The inspector shows node properties, and the breadcrumb updates. Traversal highlights the matched rows and reports a count. getNode on a missing key returns null.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 0,
+      },
+      actions: {
+        'getNode first': (el) => {
+          el.dataset.out = JSON.stringify(
+            el.api.getNode(el.getRootNodes()[0].id),
+          );
+        },
+        'getAncestors deep': (el) => {
+          let n = el.getRootNodes()[0];
+          while (n.children.length) n = n.children[0];
+          el.dataset.out = JSON.stringify(
+            el.api.getAncestors(n.id).map((a) => a.key),
+          );
+        },
+        'forEachNode count': (el) => {
+          let c = 0;
+          el.api.forEachNode(() => c++);
+          el.dataset.out = String(c);
+        },
+        'forEachVisibleNode count': (el) => {
+          let c = 0;
+          el.api.forEachVisibleNode(() => c++);
+          el.dataset.out = String(c);
+        },
+        'findNodes leaves': (el) => {
+          el.dataset.out = String(el.api.findNodes((n) => n.isLeaf).length);
+        },
+        'Expand first': (el) => {
+          el.api.expandNode(el.getRootNodes()[0].id);
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
   ],
   'TREE-A13-F06': [
     'Programmatic Scrolling and Focus',
