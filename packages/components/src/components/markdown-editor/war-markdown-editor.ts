@@ -1956,6 +1956,11 @@ export class WarMarkdownEditor extends WarElement {
   }
   #outlineKey: string | undefined;
 
+  /** The abbreviations in effect: the configured globals merged with the document's own definitions. */
+  getAbbreviations(): Record<string, string> {
+    return Object.fromEntries(this.parsed.abbrs);
+  }
+
   /** Alias of getHTML(). */
   getHtml(): string {
     return this.getHTML();

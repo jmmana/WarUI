@@ -74,6 +74,7 @@ export interface MdExtOptionMap {
   autolinks: { protocols: string[] };
   footnotes: { idPrefix: string; sectionLabel: string };
   definitionLists: { tight: boolean };
+  abbreviations: { globals: Record<string, string> };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -92,6 +93,7 @@ export const mdDefaultOptions: MdExtOptionMap = {
   autolinks: { protocols: ['http', 'https'] },
   footnotes: { idPrefix: '', sectionLabel: 'Footnotes' },
   definitionLists: { tight: true },
+  abbreviations: { globals: {} },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 
@@ -277,7 +279,11 @@ export function mdParse(
   const doc: MdDocument = {
     blocks: [],
     refs: new Map(),
-    abbrs: new Map(),
+    abbrs: new Map(
+      dialect.abbreviations
+        ? Object.entries(dialect.options.abbreviations.globals)
+        : [],
+    ),
     footnotes: [],
     diagnostics: [],
     autolinks: [],
@@ -1281,8 +1287,8 @@ function applyAbbreviations(nodes: MdInline[], doc: MdDocument): MdInline[] {
   if (!doc.abbrs.size) return nodes;
   const keys = [...doc.abbrs.keys()].sort((a, b) => b.length - a.length);
   const rx = new RegExp(
-    `\\b(${keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`,
-    'g',
+    `(?<![\\p{L}\\p{N}_])(${keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}_])`,
+    'gu',
   );
   const out: MdInline[] = [];
   for (const node of nodes) {

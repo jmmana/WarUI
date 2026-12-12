@@ -290,4 +290,29 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       },
     },
   ],
+  'MARK-A02-F12': [
+    'Abbreviations',
+    'Matching words gain <abbr title> wrappers. Definitions written in the document override global entries. Words that only contain an abbreviation as part of a longer word, such as HTMLElement, are not wrapped.',
+    {
+      value:
+        'The HTML spec, the W3C and W3 groups, e.g. this one. `HTML` stays code.\n\n*[HTML]: HyperText Markup Language\n*[W3C]: World Wide Web Consortium\n*[W3]: Web working groups\n*[e.g.]: for example\n',
+      props: { mode: 'split', dialect: 'extended' },
+      actions: {
+        'Add global API': (e) => {
+          e.extensions = {
+            abbreviations: {
+              globals: { API: 'Application Programming Interface' },
+            },
+          };
+          e.setValue(`${e.getValue()}\nThe API too.\n`);
+        },
+        'Show abbreviations': (e) => {
+          e.dataset['abbr'] = JSON.stringify(e.getAbbreviations());
+        },
+        'Abbreviations off': (e) => {
+          e.extensions = { abbreviations: false };
+        },
+      },
+    },
+  ],
 };

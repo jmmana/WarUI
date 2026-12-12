@@ -575,3 +575,51 @@ test('MARK-A02-F11 definition lists render dl, dt and dd with multiple definitio
   await el.updateComplete;
   expect(el.getHtml()).toBe('<p>Term\n: Definition</p>');
 });
+
+test('MARK-A02-F12 abbreviations wrap whole case-sensitive words outside code and merge with globals', async () => {
+  const src =
+    'HTML and html, XHTML, W3C and W3 and e.g. here. `HTML` [HTML](https://html.example/HTML)\n\nBefore def: CSS.\n\n```\nHTML code\n```\n\n| HTML |\n| - |\n| HTML |\n\n*[HTML]: HyperText Markup Language\n*[W3C]: World Wide Web Consortium\n*[W3]: Short\n*[e.g.]: for example\n*[CSS]: Cascading Style Sheets\n';
+  const el = await mdMake({ dialect: 'extended', defaultValue: src });
+  const html = el.getHtml();
+  expect(html).toContain(
+    '<abbr title="HyperText Markup Language">HTML</abbr> and html',
+  );
+  expect(html).toContain('XHTML,');
+  expect(html).not.toContain('<abbr title="HyperText Markup Language">XHTML');
+  expect(html).toContain(
+    '<abbr title="World Wide Web Consortium">W3C</abbr> and <abbr title="Short">W3</abbr>',
+  );
+  expect(html).toContain('<abbr title="for example">e.g.</abbr> here');
+  expect(html).toContain('<code>HTML</code>');
+  expect(html).toContain('<a href="https://html.example/HTML"><abbr');
+  expect(html).toContain('<pre><code>HTML code</code></pre>');
+  expect(html).toContain('<abbr title="Cascading Style Sheets">CSS</abbr>.');
+  expect(html).toContain(
+    '<td><abbr title="HyperText Markup Language">HTML</abbr></td>',
+  );
+  expect(html).not.toContain('*[');
+  expect(html).not.toContain('HyperText Markup Language</p>');
+  expect(el.getAbbreviations()).toEqual({
+    HTML: 'HyperText Markup Language',
+    W3C: 'World Wide Web Consortium',
+    W3: 'Short',
+    'e.g.': 'for example',
+    CSS: 'Cascading Style Sheets',
+  });
+  el.extensions = {
+    abbreviations: {
+      globals: { API: 'Application Programming Interface', CSS: 'overridden?' },
+    },
+  };
+  el.setValue('API CSS\n\n*[CSS]: Doc wins\n');
+  await el.updateComplete;
+  expect(el.getAbbreviations()).toEqual({
+    API: 'Application Programming Interface',
+    CSS: 'Doc wins',
+  });
+  expect(el.getHtml()).toContain('<abbr title="Doc wins">CSS</abbr>');
+  el.extensions = { abbreviations: false };
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('*[CSS]: Doc wins');
+  expect(el.getAbbreviations()).toEqual({});
+});
