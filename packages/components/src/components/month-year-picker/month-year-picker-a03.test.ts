@@ -372,4 +372,49 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     const empty = await makeMulti({ clearable: true, clearButtonPlacement: 'input' });
     expect(empty.shadowRoot?.querySelector("[data-action='clear-multi']")).toBeNull();
   });
+
+  it('MONT-A03-F14 Select all visible months or years', async () => {
+    const el = await makeMulti({
+      showSelectAll: true,
+      maxSelections: 5,
+      isItemDisabled: (i: { year: number; month?: number }) => i.month === 2,
+      valueFormat: 'iso-string',
+    });
+    const bulkEvents: { action: string; truncated: boolean }[] = [];
+    el.addEventListener('war-bulk-change', (e) => {
+      bulkEvents.push(
+        (e as CustomEvent<{ action: string; truncated: boolean }>).detail,
+      );
+    });
+
+    const btn = () =>
+      el.shadowRoot?.querySelector<HTMLButtonElement>("[data-action='select-all']");
+    expect(btn()?.getAttribute('aria-checked')).toBe('false');
+
+    // Select all skips disabled Feb and truncates chronologically at 5
+    btn()?.click();
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual([
+      '2025-01',
+      '2025-03',
+      '2025-04',
+      '2025-05',
+      '2025-06',
+    ]);
+    expect(bulkEvents[0]).toMatchObject({ action: 'select-all', truncated: true });
+    expect(btn()?.getAttribute('aria-checked')).toBe('mixed');
+
+    // Without maxSelections, selectAll selects all 11 enabled, second click deselects all except locked
+    el.maxSelections = null;
+    el.lockedValues = ['2025-01'];
+    await el.updateComplete;
+    el.selectAll();
+    await el.updateComplete;
+    expect(el.getSelection()).toHaveLength(11);
+    expect(btn()?.getAttribute('aria-checked')).toBe('true');
+
+    el.selectAll();
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual(['2025-01']);
+  });
 });
