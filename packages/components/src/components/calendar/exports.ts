@@ -127,3 +127,12 @@ export {
   type CalendarRecurringEditPatch,
   type CalendarScopedEditResult,
 } from '../../calendar/recurrence-ui.js';
+export {
+  calendarCategoryColor,
+  calendarCategoryLegend,
+  calendarCategoryOf,
+  type CalendarCategoryColor,
+  type CalendarCategoryColors,
+  type CalendarCategoryOptions,
+  type CalendarLegendItem,
+} from '../../calendar/event-display.js';
