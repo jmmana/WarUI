@@ -722,4 +722,43 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     await el.updateComplete;
     expect(pickerGrid(el)?.getAttribute('data-cols')).toBe('4');
   });
+
+  it('MONT-A01-F19 Drill-down view vs selection mode', async () => {
+    const el = await make({ mode: 'month-year', viewYear: 2025, open: true });
+    const viewEvents: string[] = [];
+    const valEvents: unknown[] = [];
+    el.addEventListener('war-view-change', (e) => {
+      viewEvents.push((e as CustomEvent<{ view: string }>).detail.view);
+    });
+    el.addEventListener('war-value-change', (e) => {
+      valEvents.push((e as CustomEvent).detail);
+    });
+
+    // Drill up from month -> year -> decade
+    pickerDrillButton(el)?.click();
+    await el.updateComplete;
+    expect(viewEvents).toEqual(['year']);
+    expect(valEvents).toHaveLength(0);
+    expect(pickerGrid(el)?.getAttribute('data-view')).toBe('year');
+
+    pickerDrillButton(el)?.click();
+    await el.updateComplete;
+    expect(viewEvents).toEqual(['year', 'decade']);
+
+    // Selecting a decade drills back down to year view
+    pickerCells(el)[2]?.click();
+    await el.updateComplete;
+    expect(pickerGrid(el)?.getAttribute('data-view')).toBe('year');
+
+    // Selecting a year drills back down to month view without emitting valueChange
+    pickerCells(el)[0]?.click();
+    await el.updateComplete;
+    expect(pickerGrid(el)?.getAttribute('data-view')).toBe('month');
+    expect(valEvents).toHaveLength(0);
+
+    // allowDrillUp=false renders non-interactive header
+    el.allowDrillUp = false;
+    await el.updateComplete;
+    expect(pickerDrillButton(el)).toBeNull();
+  });
 });
