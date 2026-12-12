@@ -459,6 +459,10 @@ export class WarVirtualScroller extends WarKitElement {
     scrollSettleDelay: { type: Number, attribute: 'scroll-settle-delay' },
     nativeScrollEnd: { attribute: 'native-scroll-end' },
     containment: { reflect: true },
+    observeContainer: { type: Boolean, attribute: 'observe-container' },
+    reestimateOnResize: { attribute: 'reestimate-on-resize' },
+    animatedResizeMode: { attribute: 'animated-resize-mode' },
+    transitionTimeout: { type: Number, attribute: 'transition-timeout' },
     onDevWarning: { attribute: false },
     devSafetyCap: { type: Number, attribute: 'dev-safety-cap' },
     sizeStabilityThreshold: {
@@ -839,6 +843,11 @@ export class WarVirtualScroller extends WarKitElement {
   declare scrollSettleDelay: number;
   declare nativeScrollEnd: 'auto' | 'on' | 'off';
   declare containment: 'standard' | 'strict' | 'none';
+  declare observeContainer: boolean;
+  declare reestimateOnResize:
+    'none' | 'invalidate-all' | 'scale-by-width-ratio';
+  declare animatedResizeMode: 'follow-frames' | 'settle-on-transitionend';
+  declare transitionTimeout: number;
   declare onDevWarning: ((warning: devKit.WarDevWarning) => void) | null;
   declare devSafetyCap: number;
   declare sizeStabilityThreshold: number;
@@ -1218,6 +1227,10 @@ export class WarVirtualScroller extends WarKitElement {
     this.scrollSettleDelay = 150;
     this.nativeScrollEnd = 'auto';
     this.containment = 'standard';
+    this.observeContainer = true;
+    this.reestimateOnResize = 'invalidate-all';
+    this.animatedResizeMode = 'follow-frames';
+    this.transitionTimeout = 500;
     this.onDevWarning = null;
     this.devSafetyCap = 1000;
     this.sizeStabilityThreshold = 3;
@@ -1989,6 +2002,7 @@ export class WarVirtualScroller extends WarKitElement {
       (this.inverted || this.followOutput !== 'off') && this.atBottom;
     this.measured.delete(key);
     this.measured.set(key, slot);
+    this.staleKeys.delete(key);
     this.measuredAt.set(key, Date.now());
     const limit = this.maxCacheEntries;
     if (limit > 0 && this.measured.size > limit) {
@@ -3690,7 +3704,7 @@ export class WarVirtualScroller extends WarKitElement {
                 : entry.contentRect.width;
         batch.push([index, size]);
       }
-      if (batch.length) this.measureBatch(batch);
+      this.applyResize(batch);
     });
     const live = new Set(el?.querySelectorAll<HTMLElement>('.item') ?? []);
     for (const node of this.observed)
@@ -4397,17 +4411,23 @@ export class WarVirtualScroller extends WarKitElement {
     return this.rows ?? [];
   }
 
-  private reflow(action: () => void, anchorKey?: unknown): void {
+  private reflow(
+    action: () => void,
+    anchorKey?: unknown,
+    forcedBefore?: number,
+  ): void {
     this.syncRows();
     const at =
       anchorKey === undefined ? -1 : this.keysByIndex.indexOf(anchorKey);
-    const before = at >= 0 ? this.offsetOf(at) - this.scrollOffset : 0;
+    const before =
+      forcedBefore ?? (at >= 0 ? this.offsetOf(at) - this.scrollOffset : 0);
     action();
     this.rowsDirty = false;
     this.recompute();
     this.axisKey = '';
     this.rebuild();
     if (anchorKey !== undefined) {
+      if (forcedBefore !== undefined) this.pendingScroll = null;
       const now = this.keysByIndex.indexOf(anchorKey);
       if (now >= 0) this.setScroll(this.offsetOf(now) - before);
     }
@@ -4430,26 +4450,50 @@ export class WarVirtualScroller extends WarKitElement {
       else next.add(key);
       return void this.send('collapsedgroupschange', { collapsed: [...next] });
     }
-    this.reflow(
-      () => {
-        if (open) this.collapsed.delete(key);
-        else this.collapsed.add(key);
-      },
-      `h:${String(key)}`,
-    );
+    this.reflow(() => {
+      if (open) this.collapsed.delete(key);
+      else this.collapsed.add(key);
+    }, this.groupAnchor(key));
     this.emitCollapsed();
   }
 
   /** Sets which groups are collapsed; one layout pass. */
   setCollapsedGroups(keys: unknown[]): void {
     this.syncRows();
-    const first = this.rows?.[this.rangeOf().visibleStart];
+    const started = performance.now();
+    const at = this.rangeOf().visibleStart;
+    let anchor: unknown;
+    let forced: number | undefined;
+    const kept = this.bulkAnchor;
+    if (kept && kept.after === this.scrollOffset && !keys.length) {
+      anchor = kept.key;
+      forced = kept.screen;
+    } else
+      for (let i = at; i >= 0 && this.rows; i--) {
+        const row = this.rows[i];
+        if (row?.kind === 'header') {
+          anchor = row.key;
+          break;
+        }
+      }
+    const index = this.keysByIndex.indexOf(anchor);
+    const screen = index >= 0 ? this.offsetOf(index) - this.scrollOffset : 0;
     this.reflow(
       () => {
         this.collapsed = new Set(keys);
       },
-      first?.kind === 'header' ? first.key : undefined,
+      anchor,
+      forced,
     );
+    this.bulkAnchor =
+      keys.length && anchor !== undefined
+        ? { key: anchor, screen, after: this.scrollOffset }
+        : null;
+    this.lastBulkMs = performance.now() - started;
+    this.send('measurebatch', {
+      keys: [...this.collapsed],
+      ms: this.lastBulkMs,
+    });
     this.emitCollapsed();
   }
 
@@ -6924,6 +6968,99 @@ export class WarVirtualScroller extends WarKitElement {
     if (this.nativeScrollEnd !== 'off') this.endScroll();
   };
 
+  // groups, container reflow and animated resizes (A03 follow-up)
+  private lastBulkMs = 0;
+  private bulkAnchor: { key: unknown; screen: number; after: number } | null =
+    null;
+  private staleKeys = new Set<unknown>();
+  private transitions = 0;
+  private heldResizes = new Map<number, number>();
+  private transitionFallback: ReturnType<typeof setTimeout> | undefined;
+
+  /** How long the last expand-all or collapse-all took. */
+  getLastBulkMs(): number {
+    return this.lastBulkMs;
+  }
+
+  /**
+   * The row that keeps its screen place when a group toggles: the header,
+   * unless the whole group lies above the viewport, then the first visible row.
+   */
+  private groupAnchor(key: unknown): unknown {
+    const header = `h:${String(key)}`;
+    this.rebuild();
+    const rows = this.rows;
+    if (!rows) return header;
+    const at = this.keysByIndex.indexOf(header);
+    if (at < 0) return header;
+    let end = at + 1;
+    while (end < rows.length && rows[end]?.kind !== 'header') end++;
+    const view = this.rangeOf().visibleStart;
+    if (end <= view && rows[view]) return this.keysByIndex[view];
+    return header;
+  }
+
+  private reestimate(previous: number, width: number): void {
+    const mode = this.reestimateOnResize;
+    if (mode === 'none') return;
+    if (mode === 'scale-by-width-ratio') {
+      const ratio = previous / width;
+      for (const [key, size] of [...this.measured]) {
+        if (this.staleKeys.has(key)) continue;
+        this.measured.set(key, Math.max(1, Math.round(size * ratio)));
+        this.staleKeys.add(key);
+      }
+      this.axisKey = '';
+      this.requestUpdate();
+      return;
+    }
+    if (this.measureItems) this.invalidateAll();
+  }
+
+  private readonly onTransitionStart = (): void => {
+    if (this.animatedResizeMode !== 'settle-on-transitionend') return;
+    this.transitions++;
+    clearTimeout(this.transitionFallback);
+    this.transitionFallback = setTimeout(
+      () => this.flushHeld(),
+      Math.max(0, this.transitionTimeout),
+    );
+  };
+
+  private readonly onTransitionEnd = (): void => {
+    if (this.animatedResizeMode !== 'settle-on-transitionend') return;
+    this.transitions = Math.max(0, this.transitions - 1);
+    if (this.transitions === 0) this.flushHeld();
+  };
+
+  private flushHeld(): void {
+    clearTimeout(this.transitionFallback);
+    this.transitionFallback = undefined;
+    this.transitions = 0;
+    if (!this.heldResizes.size) return;
+    const batch = [...this.heldResizes];
+    this.heldResizes.clear();
+    this.measureBatch(batch);
+  }
+
+  /** Applies sizes seen by the observer: per frame, or held until the transition ends. */
+  private applyResize(batch: [number, number][]): void {
+    if (!batch.length) return;
+    if (
+      this.animatedResizeMode === 'settle-on-transitionend' &&
+      this.transitions > 0
+    ) {
+      for (const [index, size] of batch) this.heldResizes.set(index, size);
+      return;
+    }
+    this.measureBatch(batch);
+  }
+
+  /** Called by the resize observer, and by tests that have no observer. */
+  handleResizeEntries(batch: [number, number][]): void {
+    this.applyResize(batch);
+  }
+
   // developer experience (A14)
   private devOnce = new Set<string>();
   private devUnbounded = false;
@@ -7446,8 +7583,8 @@ export class WarVirtualScroller extends WarKitElement {
           this.height = height;
           if (this.orientation === 'horizontal') this.width = width;
         }
-        if (width !== previousWidth && previousWidth && this.measureItems)
-          this.invalidateAll();
+        if (width !== previousWidth && previousWidth)
+          this.reestimate(previousWidth, width);
       };
       if (this.anchorOnResize) this.keepAnchor(run);
       else run();
@@ -7651,6 +7788,7 @@ export class WarVirtualScroller extends WarKitElement {
     if (!this.deterministic) this.watchDpr();
     if (
       !this.deterministic &&
+      this.observeContainer &&
       this.renderMode !== 'static' &&
       typeof win.ResizeObserver === 'function'
     ) {
@@ -8053,6 +8191,7 @@ export class WarVirtualScroller extends WarKitElement {
   private release(): void {
     if (this.preserveScroll) this.savedOffset = this.scrollOffset;
     this.envRelease();
+    clearTimeout(this.transitionFallback);
     this.providerStop?.();
     this.providerStop = null;
     clearTimeout(this.devTimer);
@@ -8547,6 +8686,9 @@ export class WarVirtualScroller extends WarKitElement {
         @scroll=${this.renderMode === 'static' || this.targetKind !== 'element' ? nothing : this.passive('scroll', this.onScroll)}
         @scrollend=${this.renderMode === 'static' || this.targetKind !== 'element' ? nothing : this.onScrollEnd}
         @keydown=${this.onKey}
+        @transitionrun=${this.onTransitionStart}
+        @transitionend=${this.onTransitionEnd}
+        @transitioncancel=${this.onTransitionEnd}
         @wheel=${this.renderMode === 'static' ? nothing : this.passive('wheel', this.onWheel, this.passiveListeners && !this.wheelToHorizontal)}
         @touchstart=${this.renderMode === 'static' ? nothing : this.passive('touchstart', this.onInput)}
         @touchmove=${this.renderMode === 'static' ? nothing : this.passive('touchmove', this.onInput)}

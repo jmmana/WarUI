@@ -287,6 +287,10 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? ScrollSettleDelay { get; set; }
     [Parameter] public string? NativeScrollEnd { get; set; }
     [Parameter] public string? Containment { get; set; }
+    [Parameter] public bool? ObserveContainer { get; set; }
+    [Parameter] public string? ReestimateOnResize { get; set; }
+    [Parameter] public string? AnimatedResizeMode { get; set; }
+    [Parameter] public double? TransitionTimeout { get; set; }
     [Parameter] public JsonElement? OnDevWarning { get; set; }
     [Parameter] public double? DevSafetyCap { get; set; }
     [Parameter] public double? SizeStabilityThreshold { get; set; }
@@ -581,6 +585,10 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["scroll-settle-delay"] = ScrollSettleDelay,
         ["native-scroll-end"] = NativeScrollEnd,
         ["containment"] = Containment,
+        ["observe-container"] = ObserveContainer,
+        ["reestimate-on-resize"] = ReestimateOnResize,
+        ["animated-resize-mode"] = AnimatedResizeMode,
+        ["transition-timeout"] = TransitionTimeout,
         ["dev-safety-cap"] = DevSafetyCap,
         ["size-stability-threshold"] = SizeStabilityThreshold,
         ["debug-overlay"] = DebugOverlay,
@@ -934,6 +942,10 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["scrollSettleDelay"] = ScrollSettleDelay,
             ["nativeScrollEnd"] = NativeScrollEnd,
             ["containment"] = Containment,
+            ["observeContainer"] = ObserveContainer,
+            ["reestimateOnResize"] = ReestimateOnResize,
+            ["animatedResizeMode"] = AnimatedResizeMode,
+            ["transitionTimeout"] = TransitionTimeout,
             ["onDevWarning"] = OnDevWarning,
             ["devSafetyCap"] = DevSafetyCap,
             ["sizeStabilityThreshold"] = SizeStabilityThreshold,

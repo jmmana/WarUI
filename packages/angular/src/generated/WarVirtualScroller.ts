@@ -341,6 +341,10 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  observeContainer?: boolean;
+  reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
+  animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
+  transitionTimeout?: number;
   onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
   devSafetyCap?: number;
   sizeStabilityThreshold?: number;
@@ -835,6 +839,14 @@ export class WarVirtualScroller {
   readonly scrollSettleDelay = input<number>();
   readonly nativeScrollEnd = input<'auto' | 'on' | 'off'>();
   readonly containment = input<'standard' | 'strict' | 'none'>();
+  readonly observeContainer = input<boolean>();
+  readonly reestimateOnResize = input<
+    'none' | 'invalidate-all' | 'scale-by-width-ratio'
+  >();
+  readonly animatedResizeMode = input<
+    'follow-frames' | 'settle-on-transitionend'
+  >();
+  readonly transitionTimeout = input<number>();
   readonly onDevWarning = input<
     ((warning: devKit.WarDevWarning) => void) | null
   >();
@@ -1599,6 +1611,18 @@ export class WarVirtualScroller {
         control.nativeScrollEnd = nativeScrollEnd;
       const containment = this.containment();
       if (containment !== undefined) control.containment = containment;
+      const observeContainer = this.observeContainer();
+      if (observeContainer !== undefined)
+        control.observeContainer = observeContainer;
+      const reestimateOnResize = this.reestimateOnResize();
+      if (reestimateOnResize !== undefined)
+        control.reestimateOnResize = reestimateOnResize;
+      const animatedResizeMode = this.animatedResizeMode();
+      if (animatedResizeMode !== undefined)
+        control.animatedResizeMode = animatedResizeMode;
+      const transitionTimeout = this.transitionTimeout();
+      if (transitionTimeout !== undefined)
+        control.transitionTimeout = transitionTimeout;
       const onDevWarning = this.onDevWarning();
       if (onDevWarning !== undefined) control.onDevWarning = onDevWarning;
       const devSafetyCap = this.devSafetyCap();

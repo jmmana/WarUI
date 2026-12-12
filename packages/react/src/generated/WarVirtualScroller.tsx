@@ -341,6 +341,10 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  observeContainer?: boolean;
+  reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
+  animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
+  transitionTimeout?: number;
   onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
   devSafetyCap?: number;
   sizeStabilityThreshold?: number;
@@ -725,6 +729,10 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'scrollSettleDelay'
   | 'nativeScrollEnd'
   | 'containment'
+  | 'observeContainer'
+  | 'reestimateOnResize'
+  | 'animatedResizeMode'
+  | 'transitionTimeout'
   | 'onDevWarning'
   | 'devSafetyCap'
   | 'sizeStabilityThreshold'
@@ -1142,6 +1150,10 @@ export interface WarVirtualScrollerProps extends Omit<
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  observeContainer?: boolean;
+  reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
+  animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
+  transitionTimeout?: number;
   onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
   devSafetyCap?: number;
   sizeStabilityThreshold?: number;
@@ -1532,6 +1544,10 @@ export const WarVirtualScroller = forwardRef<
     scrollSettleDelay,
     nativeScrollEnd,
     containment,
+    observeContainer,
+    reestimateOnResize,
+    animatedResizeMode,
+    transitionTimeout,
     onDevWarning,
     devSafetyCap,
     sizeStabilityThreshold,
@@ -1983,6 +1999,14 @@ export const WarVirtualScroller = forwardRef<
       node.scrollSettleDelay = scrollSettleDelay;
     if (nativeScrollEnd !== undefined) node.nativeScrollEnd = nativeScrollEnd;
     if (containment !== undefined) node.containment = containment;
+    if (observeContainer !== undefined)
+      node.observeContainer = observeContainer;
+    if (reestimateOnResize !== undefined)
+      node.reestimateOnResize = reestimateOnResize;
+    if (animatedResizeMode !== undefined)
+      node.animatedResizeMode = animatedResizeMode;
+    if (transitionTimeout !== undefined)
+      node.transitionTimeout = transitionTimeout;
     if (onDevWarning !== undefined) node.onDevWarning = onDevWarning;
     if (devSafetyCap !== undefined) node.devSafetyCap = devSafetyCap;
     if (sizeStabilityThreshold !== undefined)

@@ -10,6 +10,13 @@ const screen = (
   i: number,
 ) => h.s.offsetOf(i) - h.s.scrollPosition;
 
+const sections = (count: number, each: number) =>
+  Array.from({ length: count * each }, (_, i) => ({
+    id: i,
+    section: `S${String(Math.floor(i / each)).padStart(2, '0')}`,
+  }));
+const bySection = (item: unknown) => (item as { section: string }).section;
+
 /** A03 Dynamic Measurement and Content Changes. */
 export const virtualScrollerSpecsA03: VirtualScrollerSpec[] = [
   spec(
@@ -503,6 +510,243 @@ export const virtualScrollerSpecsA03: VirtualScrollerSpec[] = [
       h.check(
         !h.s.shadowRoot?.querySelector('.debug'),
         'no cost when disabled',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A03-F14',
+    'Collapsible sections',
+    'A toggled header keeps its place; sections above the view change nothing visible.',
+    {
+      itemSize: 30,
+      groupHeaderSize: 40,
+      height: 300,
+      collapsible: true,
+      items: sections(50, 20),
+    },
+    async (h) => {
+      h.s.groupBy = bySection;
+      h.s.getItemKey = key;
+      await h.settle();
+      const header = (k: string) => `h:${k}`;
+      const keys = () =>
+        (h.s as unknown as { keysByIndex: unknown[] }).keysByIndex;
+      const place = (k: string) =>
+        h.s.offsetOf(keys().indexOf(header(k))) - h.s.scrollPosition;
+      await h.scroll(5000);
+      const target = 'S05';
+      await h.scroll(h.s.offsetOf(keys().indexOf(header(target))) - 90);
+      const before = place(target);
+      h.s.toggleGroup(target);
+      await h.settle();
+      h.check(
+        Math.abs(place(target) - before) <= 1,
+        'the toggled header does not move',
+      );
+      const events = h.events('grouptoggle').at(-1)?.detail;
+      h.check(
+        events?.key === target && events.expanded === false,
+        'the toggle reports the group and the new state',
+      );
+      const corrections = h.s.getCorrectionLog().length;
+      h.s.toggleGroup(target);
+      await h.settle();
+      h.check(
+        Math.abs(place(target) - before) <= 1 &&
+          h.s.getCorrectionLog().length === corrections,
+        're-expanding makes no scroll correction',
+      );
+      await h.scroll(h.s.offsetOf(keys().indexOf(header('S20'))) + 10);
+      const anchor = h.s.getAnchor();
+      const seen = h.s.offsetOf(anchor.index) - h.s.scrollPosition;
+      h.s.toggleGroup('S02');
+      await h.settle();
+      const now = h.s.getAnchor();
+      h.check(
+        now.key === anchor.key &&
+          Math.abs(h.s.offsetOf(now.index) - h.s.scrollPosition - seen) <= 1,
+        'collapsing a section above the view keeps what is visible',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A03-F15',
+    'Expand all and collapse all',
+    'Both run as one pass, report one batch and keep the anchor section where it was.',
+    {
+      itemSize: 30,
+      groupHeaderSize: 40,
+      height: 300,
+      collapsible: true,
+      items: sections(200, 200),
+    },
+    async (h) => {
+      h.s.groupBy = bySection;
+      h.s.getItemKey = key;
+      await h.settle();
+      const keys = () =>
+        (h.s as unknown as { keysByIndex: unknown[] }).keysByIndex;
+      const at = () => keys().indexOf('h:S120');
+      await h.scroll(h.s.offsetOf(at()) + 50);
+      const before = h.s.offsetOf(at()) - h.s.scrollPosition;
+      const batches = h.events('measurebatch').length;
+      h.s.collapseAll();
+      await h.settle();
+      h.check(
+        Math.abs(h.s.offsetOf(at()) - h.s.scrollPosition - before) <= 1 ||
+          h.s.scrollPosition === Math.max(0, h.s.getTotalSize() - 300),
+        'the anchor section keeps its screen offset',
+      );
+      h.check(
+        h.events('measurebatch').length === batches + 1,
+        'exactly one measure batch per bulk operation',
+      );
+      h.check(
+        h.s.getLastBulkMs() <= 16,
+        `a bulk operation over 40,000 items took ${h.s.getLastBulkMs().toFixed(1)}ms`,
+      );
+      h.check(
+        h.s.scrollPosition <= Math.max(0, h.s.getTotalSize() - 300),
+        'the position is clamped when the list shrinks',
+      );
+      h.s.expandAll();
+      await h.settle();
+      h.check(
+        Math.abs(h.s.offsetOf(at()) - h.s.scrollPosition - before) <= 1,
+        'expand all restores the anchor place',
+      );
+      h.check(
+        h.events('measurebatch').length === batches + 2,
+        'one more batch for expand all',
+      );
+    },
+  ),
+  spec(
+    'VIRT-A03-F16',
+    'Responsive reflow on container width change',
+    'A width change remeasures in one batch, keeps the anchor, and a height change leaves sizes alone.',
+    {
+      itemSize: 30,
+      estimatedItemSize: 30,
+      measureItems: true,
+      height: 300,
+      fitContainer: true,
+      anchorOnResize: true,
+      items: rows.slice(0, 2000),
+    },
+    async (h) => {
+      h.s.getItemKey = key;
+      await h.settle();
+      h.s.notifyContainer({ width: 600, height: 300 });
+      await h.settle();
+      await h.scroll(3003);
+      h.s.measureBatch([
+        [100, 60],
+        [101, 60],
+        [102, 60],
+      ]);
+      const anchor = h.s.getAnchor();
+      h.s.notifyContainer({ width: 600, height: 400 });
+      await h.settle();
+      h.check(h.s.isMeasured(100), 'a height-only change keeps measured sizes');
+      h.s.reestimateOnResize = 'invalidate-all';
+      for (const width of [580, 560, 540, 520]) {
+        h.s.notifyContainer({ width, height: 400 });
+        await h.settle();
+        const now = h.s.getAnchor();
+        h.check(
+          now.key === anchor.key && Math.abs(now.offset - anchor.offset) <= 1,
+          `the anchor holds at width ${width}`,
+        );
+      }
+      h.check(
+        !h.s.isMeasured(100),
+        'invalidate-all clears sizes on a width change',
+      );
+      const batches = h.events('measurebatch').length;
+      h.s.handleResizeEntries([
+        [100, 45],
+        [101, 45],
+        [102, 45],
+      ]);
+      h.check(
+        h.events('measurebatch').length === batches + 1,
+        'mounted rows are remeasured in one batch',
+      );
+      h.s.reestimateOnResize = 'scale-by-width-ratio';
+      h.s.notifyContainer({ width: 260, height: 400 });
+      await h.settle();
+      h.check(
+        h.s.sizeOf(100) === 90 && h.s.getMeasureStats().entries >= 3,
+        'stale sizes are scaled by the width ratio',
+      );
+      h.s.handleResizeEntries([[100, 50]]);
+      h.s.notifyContainer({ width: 260, height: 500 });
+      h.check(h.s.sizeOf(100) === 50, 'a fresh size is not touched');
+      h.s.reestimateOnResize = 'none';
+      h.s.notifyContainer({ width: 200, height: 500 });
+      await h.settle();
+      h.check(h.s.sizeOf(100) === 50, 'none keeps sizes as they are');
+    },
+  ),
+  spec(
+    'VIRT-A03-F19',
+    'CSS height transitions and animated resizes',
+    'Follow-frames applies each frame at once; settle mode applies one batch when the transition ends.',
+    {
+      itemSize: 40,
+      estimatedItemSize: 40,
+      measureItems: true,
+      height: 300,
+      items: rows.slice(0, 1000),
+      transitionTimeout: 80,
+    },
+    async (h) => {
+      h.s.getItemKey = key;
+      await h.settle();
+      let batches = h.events('measurebatch').length;
+      for (const size of [50, 60, 70]) h.s.handleResizeEntries([[3, size]]);
+      h.check(
+        h.events('measurebatch').length === batches + 3,
+        'follow-frames applies a batch per frame',
+      );
+      await h.scroll(2000);
+      const anchor = h.s.getAnchor();
+      h.s.handleResizeEntries([[2, 120]]);
+      await h.settle();
+      const kept = h.s.getAnchor();
+      h.check(
+        kept.key === anchor.key && Math.abs(kept.offset - anchor.offset) <= 1,
+        'a change above the view leaves the visible rows still',
+      );
+      h.s.animatedResizeMode = 'settle-on-transitionend';
+      batches = h.events('measurebatch').length;
+      const row = h.nodes()[0] as HTMLElement;
+      row.dispatchEvent(
+        new Event('transitionrun', { bubbles: true, composed: true }),
+      );
+      for (const size of [80, 90, 100]) h.s.handleResizeEntries([[10, size]]);
+      h.check(
+        h.events('measurebatch').length === batches,
+        'nothing is applied while the transition runs',
+      );
+      row.dispatchEvent(
+        new Event('transitionend', { bubbles: true, composed: true }),
+      );
+      h.check(
+        h.events('measurebatch').length === batches + 1 &&
+          h.s.sizeOf(10) === 100,
+        'one remeasure happens after transitionend',
+      );
+      row.dispatchEvent(
+        new Event('transitionrun', { bubbles: true, composed: true }),
+      );
+      h.s.handleResizeEntries([[11, 77]]);
+      await new Promise((done) => setTimeout(done, 140));
+      h.check(
+        h.events('measurebatch').length === batches + 2 &&
+          h.s.sizeOf(11) === 77,
+        'the timeout fallback applies the batch when no end arrives',
       );
     },
   ),

@@ -339,6 +339,10 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  observeContainer?: boolean;
+  reestimateOnResize?: 'none' | 'invalidate-all' | 'scale-by-width-ratio';
+  animatedResizeMode?: 'follow-frames' | 'settle-on-transitionend';
+  transitionTimeout?: number;
   onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
   devSafetyCap?: number;
   sizeStabilityThreshold?: number;
@@ -1003,6 +1007,18 @@ export const WarVirtualScroller = defineComponent({
     containment: {
       type: null as unknown as PropType<'standard' | 'strict' | 'none'>,
     },
+    observeContainer: { type: Boolean, default: undefined },
+    reestimateOnResize: {
+      type: null as unknown as PropType<
+        'none' | 'invalidate-all' | 'scale-by-width-ratio'
+      >,
+    },
+    animatedResizeMode: {
+      type: null as unknown as PropType<
+        'follow-frames' | 'settle-on-transitionend'
+      >,
+    },
+    transitionTimeout: Number,
     onDevWarning: {
       type: null as unknown as PropType<
         ((warning: devKit.WarDevWarning) => void) | null
@@ -1664,6 +1680,14 @@ export const WarVirtualScroller = defineComponent({
           node.nativeScrollEnd = props.nativeScrollEnd;
         if (props.containment !== undefined)
           node.containment = props.containment;
+        if (props.observeContainer !== undefined)
+          node.observeContainer = props.observeContainer;
+        if (props.reestimateOnResize !== undefined)
+          node.reestimateOnResize = props.reestimateOnResize;
+        if (props.animatedResizeMode !== undefined)
+          node.animatedResizeMode = props.animatedResizeMode;
+        if (props.transitionTimeout !== undefined)
+          node.transitionTimeout = props.transitionTimeout;
         if (props.onDevWarning !== undefined)
           node.onDevWarning = props.onDevWarning;
         if (props.devSafetyCap !== undefined)
