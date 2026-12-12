@@ -85,3 +85,52 @@ test('TREE-A13-F01 onExpandedChange and onSelectionChange report the full next s
   await settle(el);
   expect(sels.at(-1).nextKeys).toEqual(['c']);
 });
+
+// ------------------------------------------------------------------ A13-F02
+test('TREE-A13-F02 controlled expansion mirrors the prop; handlers get next keys and source', async () => {
+  const seen: any[] = [];
+  const el = await grid({ expandedKeys: ['a'], onExpandedChange: (d: unknown) => seen.push(d) });
+  await settle(el);
+  expect(exp(el)).toEqual(['a']);
+  await treeClickToggle(el, 'b');
+  await settle(el);
+  expect(seen).toEqual([{ nextKeys: ['a', 'b'], key: 'b', expanded: true, source: 'user' }]);
+  expect(exp(el)).toEqual(['a']);
+  el.expandedKeys = ['a', 'b'];
+  await settle(el);
+  expect(exp(el)).toEqual(['a', 'b']);
+  expect(seen).toHaveLength(1);
+  el.expandedKeys = [];
+  await settle(el);
+  expect(exp(el)).toEqual([]);
+});
+test('TREE-A13-F02 selection is controlled independently', async () => {
+  const seen: any[] = [];
+  const el = await grid({ selectionMode: 'multiple', selectedKeys: ['c'], onSelectionChange: (d: unknown) => seen.push(d) });
+  await settle(el);
+  expect(el.getSelectedKeys()).toEqual(['c']);
+  el.toggleRowSelection('a');
+  await settle(el);
+  expect(el.getSelectedKeys()).toEqual(['c']);
+  expect(seen.at(-1).nextKeys.sort()).toEqual(['a', 'c']);
+  await treeClickToggle(el, 'a');
+  await settle(el);
+  expect(exp(el)).toContain('a');
+  el.selectedKeys = ['a', 'c'];
+  await settle(el);
+  expect(el.getSelectedKeys().sort()).toEqual(['a', 'c']);
+});
+test('TREE-A13-F02 switching controlled to uncontrolled warns exactly once', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const el = await grid({ expandedKeys: ['a'] });
+  await settle(el);
+  el.expandedKeys = undefined;
+  await settle(el);
+  el.expandedKeys = ['a'];
+  await settle(el);
+  el.expandedKeys = undefined;
+  await settle(el);
+  const hits = warn.mock.calls.filter((c) => /controlled and uncontrolled/.test(c.join(' ')));
+  expect(hits).toHaveLength(1);
+  warn.mockRestore();
+});

@@ -52,6 +52,7 @@ export class TreeApiState {
   private applying = false;
   private controlledExp: boolean | undefined;
   private controlledSel: boolean | undefined;
+  private warnedSwitch = new Set<string>();
 
   constructor(private readonly grid: WarTreeGrid) {
     grid.addEventListener('war-expansion-state-change', (e) => {
@@ -61,8 +62,11 @@ export class TreeApiState {
           expanded?: string[];
           collapsed?: string[];
           source?: string;
+          reason?: string;
         }>
       ).detail;
+      if (d.reason === 'init' || d.reason === 'data' || d.reason === 'restore')
+        return;
       const opened = d.expanded ?? [];
       const closed = d.collapsed ?? [];
       const one = opened.length + closed.length === 1;
@@ -71,6 +75,47 @@ export class TreeApiState {
         key: one ? (opened[0] ?? closed[0]) : undefined,
         expanded: one ? opened.length === 1 : undefined,
         source: sourceOf(d.source),
+      });
+    });
+    for (const open of [true, false])
+      grid.addEventListener(
+        open ? 'war-before-row-expand' : 'war-before-row-collapse',
+        (e) => {
+          if (this.applying || this.g.expandedKeys === undefined) return;
+          const d = (e as CustomEvent<{ rowId: string; source?: string }>)
+            .detail;
+          e.preventDefault();
+          const next = new Set(this.grid.getExpansionState().expanded);
+          if (open) next.add(d.rowId);
+          else next.delete(d.rowId);
+          this.g.onExpandedChange?.({
+            nextKeys: [...next],
+            key: d.rowId,
+            expanded: open,
+            source: sourceOf(d.source),
+          });
+        },
+      );
+    grid.addEventListener('war-selection-changing', (e) => {
+      if (this.applying || this.g.selectedKeys === undefined) return;
+      const d = (
+        e as CustomEvent<{
+          source?: string;
+          added: string[];
+          removed: string[];
+          cancel(): void;
+        }>
+      ).detail;
+      d.cancel();
+      e.preventDefault();
+      const next = new Set(this.grid.getSelectedKeys());
+      for (const k of d.added) next.add(k);
+      for (const k of d.removed) next.delete(k);
+      this.g.onSelectionChange?.({
+        nextKeys: [...next],
+        added: [...d.added],
+        removed: [...d.removed],
+        source: d.source ?? 'api',
       });
     });
     grid.addEventListener('war-selection-changed', (e) => {
@@ -92,6 +137,23 @@ export class TreeApiState {
   }
 
   sync(changed: PropertyValues): void {
+    for (const [prop, kind] of [
+      ['expandedKeys', 'expansion'],
+      ['selectedKeys', 'selection'],
+    ] as const) {
+      if (!changed.has(prop)) continue;
+      const now = this.g[prop] !== undefined;
+      const before = kind === 'expansion' ? this.controlledExp : this.controlledSel;
+      if (before !== undefined && before !== now && !this.warnedSwitch.has(kind))
+        devWarn(
+          'war-tree-grid',
+          `${kind} switched between controlled and uncontrolled after mount; pick one mode`,
+          true,
+        );
+      if (before !== undefined && before !== now) this.warnedSwitch.add(kind);
+      if (kind === 'expansion') this.controlledExp = now;
+      else this.controlledSel = now;
+    }
     if (changed.has('getRowKey') && this.g.getRowKey && !this.grid.getRowId)
       this.grid.getRowId = (row) => this.g.getRowKey!(row);
   }
@@ -101,6 +163,28 @@ export class TreeApiState {
     if (!this.defaultsApplied && this.grid.getRootNodes().length) {
       this.defaultsApplied = true;
       this.applyDefaults();
+    }
+    this.enforceControlled();
+  }
+
+  private same(a: readonly string[], b: readonly string[]): boolean {
+    return a.length === b.length && a.every((k) => b.includes(k));
+  }
+
+  /** Makes the rendered state equal the controlled props. */
+  private enforceControlled(): void {
+    const g = this.g;
+    if (g.expandedKeys !== undefined && this.grid.getRootNodes().length) {
+      const now = this.grid.getExpansionState().expanded;
+      if (!this.same(now, g.expandedKeys))
+        this.silently(() =>
+          this.grid.setExpansionState({ expanded: g.expandedKeys! }),
+        );
+    }
+    if (g.selectedKeys !== undefined && this.grid.getRootNodes().length) {
+      const now = this.grid.getSelectedKeys();
+      if (!this.same(now, g.selectedKeys))
+        this.silently(() => void this.grid.setSelection(g.selectedKeys!));
     }
   }
 

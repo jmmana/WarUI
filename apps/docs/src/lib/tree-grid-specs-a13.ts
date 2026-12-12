@@ -55,6 +55,41 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F02': [
     'Controlled Expansion and Selection',
     "With control on and 'ignore changes' set, clicking a twisty fires the event but the row does not expand. Editing the JSON panel updates the tree immediately. Switching between controlled and uncontrolled mode at runtime logs a dev warning.",
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        expandedKeys: [],
+        selectedKeys: [],
+        selectionMode: 'multiple',
+        onExpandedChange: (d) => {
+          document.querySelector('war-tree-grid').dataset.last = JSON.stringify(
+            d.nextKeys,
+          );
+        },
+      },
+      actions: {
+        'Apply what the handler reports': (el) => {
+          el.expandedKeys = JSON.parse(el.dataset.last || '[]');
+        },
+        'Expand first via prop': (el) => {
+          el.expandedKeys = [el.getRootNodes()[0].id];
+        },
+        'Select first via prop': (el) => {
+          el.selectedKeys = [el.getRootNodes()[0].id];
+        },
+        'Switch to uncontrolled': (el) => {
+          el.expandedKeys = undefined;
+        },
+      },
+      events: ['war-expansion-state-change'],
+      state: (el) =>
+        JSON.stringify({
+          expanded: el.getExpansionState().expanded,
+          last: el.dataset.last,
+        }),
+    },
   ],
   'TREE-A13-F03': [
     'Imperative API Handle and Expansion Methods',
