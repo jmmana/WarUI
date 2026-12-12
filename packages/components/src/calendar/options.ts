@@ -120,7 +120,7 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   renderRegion?: RegionRenderer | null;
   view?: 'month' | 'week' | 'day';
   /** Replaces the grid with a year, quarter or agenda view (or `null` for the `view` grid). */
-  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | 'heatmap' | null;
+  periodView?: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | 'heatmap' | 'multiweek' | null;
   /** Mini months: custom day content. */
   miniDayContent?: ((ctx: { date: string; count: number }) => string | Node | null) | null;
   /** Mini months: custom month header content. */
@@ -183,6 +183,8 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   yearColumns?: number | null;
   /** Months shown by the multi-month view. */
   multiMonthCount?: number;
+  /** Week rows of the `multiweek` period view. */
+  multiWeekCount?: number;
   /** Mini months: show ISO week numbers. */
   miniWeekNumbers?: boolean;
   /** Mini months: show days of neighbouring months. */
@@ -433,6 +435,7 @@ const defaults: ResolvedWarCalendarOptions = {
   resourceLayout: 'timeline',
   yearColumns: null,
   multiMonthCount: 3,
+  multiWeekCount: 2,
   miniWeekNumbers: false,
   miniAdjacentDays: false,
   miniFixedRows: false,
@@ -623,7 +626,7 @@ const CHECKS: Readonly<Record<string, Check>> = {
   footerContent: content,
   renderRegion: content,
   view: oneOf('month', 'week', 'day'),
-  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', 'picker', 'heatmap', null),
+  periodView: oneOf('year', 'quarter', 'agenda', 'multimonth', 'resources', 'picker', 'heatmap', 'multiweek', null),
   miniDayContent: fnOrNull,
   miniHeaderContent: fnOrNull,
   multiMonthLayout: oneOf('grid', 'strip'),
@@ -662,6 +665,7 @@ const CHECKS: Readonly<Record<string, Check>> = {
   resourceLayout: oneOf('timeline', 'columns'),
   yearColumns: (v) =>
     v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12) ? ok(v) : 'must be null or a whole number from 1 to 12',
+  multiWeekCount: (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 52 ? ok(v) : 'must be a whole number of weeks from 1 to 52'),
   multiMonthCount: (v) =>
     typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 36 ? ok(v) : 'must be a whole number from 1 to 36',
   miniWeekNumbers: bool,

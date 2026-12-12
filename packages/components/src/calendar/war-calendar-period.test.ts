@@ -540,3 +540,28 @@ describe('events with an rrule field (CALE-A10-F01..F07 in the element)', () => 
     expect(host.querySelectorAll('[data-event-id]').length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('custom N-week view (CALE-A04-F11)', () => {
+  it('renders N week rows aligned to firstDay and steps by 7N days', () => {
+    mount({ periodView: 'multiweek', multiWeekCount: 2, firstDay: 1 });
+    const cells = [...host.querySelectorAll<HTMLElement>('.war-calendar__multiweek-day')];
+    expect(host.querySelectorAll('.war-calendar__multiweek tbody tr')).toHaveLength(2);
+    expect(cells).toHaveLength(14);
+    expect(cells[0]?.dataset.date).toBe('2026-03-09');
+    expect(cells[13]?.dataset.date).toBe('2026-03-22');
+    expect(host.textContent).toContain('Alpha');
+    cal?.next();
+    expect(cal?.getDate().getDate()).toBe(25);
+    expect(host.querySelector<HTMLElement>('.war-calendar__multiweek-day')?.dataset.date).toBe('2026-03-23');
+  });
+  it('an anchor on the first weekday is not shifted and weekends can be hidden', () => {
+    mount({ periodView: 'multiweek', multiWeekCount: 3, firstDay: 3, weekendsVisible: false });
+    const cells = [...host.querySelectorAll<HTMLElement>('.war-calendar__multiweek-day')];
+    expect(cells).toHaveLength(15);
+    expect(cells[0]?.dataset.date).toBe('2026-03-11');
+  });
+  it('rejects zero weeks', () => {
+    mount({ periodView: 'multiweek', multiWeekCount: 0 });
+    expect(host.querySelectorAll('.war-calendar__multiweek tbody tr')).toHaveLength(2);
+  });
+});

@@ -798,7 +798,7 @@ export class WarCalendar {
   }
 
   /** Shows the year, quarter or agenda view, or returns to the grid view with `null`. */
-  setPeriodView(view: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | null): void {
+  setPeriodView(view: 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'multiweek' | null): void {
     if (!this.alive()) return;
     this.setOptions({ periodView: view }, { pinned: true });
   }
@@ -1842,6 +1842,9 @@ export class WarCalendar {
         o.secondaryTimeZones,
         o.yearColumns,
         o.multiMonthCount,
+        o.multiWeekCount,
+        o.weekendsVisible,
+        o.firstDay,
         o.miniWeekNumbers,
         o.miniAdjacentDays,
         o.miniFixedRows,
@@ -2045,7 +2048,7 @@ export class WarCalendar {
   private visibleEventRange(): EventRange {
     const d = this.viewDate;
     if (this.resolved.periodView) {
-      return calendarPeriodRange(this.resolved.periodView, d, this.fiscal(), this.resolved.agendaDays, this.monthsCount());
+      return calendarPeriodRange(this.resolved.periodView, d, this.fiscal(), this.resolved.agendaDays, this.monthsCount(), resolveFirstDay(this.resolved.firstDay, resolveLocale(this.resolved.locale)));
     }
     const view = this.resolved.view;
     if (view === 'month') {
@@ -2403,6 +2406,7 @@ export class WarCalendar {
         fiscal: this.fiscal(),
         agendaDays: this.resolved.agendaDays,
         months: this.monthsCount(),
+        firstDay: resolveFirstDay(this.resolved.firstDay, resolveLocale(this.resolved.locale)),
       });
     }
     return viewTitle(this.resolved.view, this.viewDate, this.localeTag(), this.dayLayout());
@@ -2471,6 +2475,7 @@ export class WarCalendar {
         id: this.id,
         columns: o.yearColumns,
         months: this.monthsCount(),
+        weekends: o.weekendsVisible,
         weekNumbers: o.miniWeekNumbers,
         adjacentDays: o.miniAdjacentDays,
         fixedRows: o.miniFixedRows,
@@ -2602,6 +2607,7 @@ export class WarCalendar {
   }
 
   private monthsCount(): number {
+    if (this.resolved.periodView === 'multiweek') return this.resolved.multiWeekCount;
     return this.resolved.periodView === 'picker' ? this.resolved.pickerMonths : this.resolved.multiMonthCount;
   }
 

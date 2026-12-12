@@ -17,7 +17,7 @@ import {
 import { calendarHeatmapGrid } from './view-config.js';
 import type { EventApi } from './events.js';
 
-export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | 'heatmap';
+export type CalendarPeriodView = 'year' | 'quarter' | 'agenda' | 'multimonth' | 'resources' | 'picker' | 'heatmap' | 'multiweek';
 
 export interface PeriodViewContext {
   view: CalendarPeriodView;
@@ -36,6 +36,8 @@ export interface PeriodViewContext {
   /** Number of months of the multi-month view. */
   months?: number;
   weekNumbers?: boolean;
+  /** `false` hides Saturday and Sunday columns in the multi-week view. */
+  weekends?: boolean;
   adjacentDays?: boolean;
   fixedRows?: boolean;
   emptyContent?: string | null;
@@ -96,7 +98,14 @@ export function calendarPeriodRange(
   fiscal: CalendarFiscalOptions = {},
   agendaDays = 30,
   months = 3,
+  firstDay = 0,
 ): { start: Date; end: Date } {
+  if (view === 'multiweek') {
+    const n = Math.max(1, Math.trunc(months));
+    const lead = (date.getDay() - firstDay + 7) % 7;
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate() - lead);
+    return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7 * n) };
+  }
   if (view === 'resources') {
     const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) };
@@ -116,6 +125,7 @@ export function calendarPeriodRange(
 
 /** Moves a date by one step of a period view. */
 export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta: number, agendaDays = 30, months = 3): Date {
+  if (view === 'multiweek') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta * 7 * Math.max(1, Math.trunc(months)));
   if (view === 'multimonth' || view === 'picker') return new Date(date.getFullYear(), date.getMonth() + delta * Math.max(1, Math.trunc(months)), 1);
   if (view === 'year' || view === 'heatmap') return new Date(date.getFullYear() + delta, date.getMonth(), 1);
   if (view === 'resources') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
@@ -123,7 +133,12 @@ export function calendarShiftPeriod(view: CalendarPeriodView, date: Date, delta:
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta * agendaDays);
 }
 
-export function calendarPeriodTitle(ctx: Pick<PeriodViewContext, 'view' | 'date' | 'locale' | 'fiscal' | 'agendaDays' | 'months'>): string {
+export function calendarPeriodTitle(ctx: Pick<PeriodViewContext, 'view' | 'date' | 'locale' | 'fiscal' | 'agendaDays' | 'months'> & { firstDay?: number }): string {
+  if (ctx.view === 'multiweek') {
+    const r = calendarPeriodRange('multiweek', ctx.date, ctx.fiscal, ctx.agendaDays, ctx.months, ctx.firstDay ?? 0);
+    const f = new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium' });
+    return `${f.format(r.start)} - ${f.format(new Date(r.end.getFullYear(), r.end.getMonth(), r.end.getDate() - 1))}`;
+  }
   if (ctx.view === 'resources') return new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'full' }).format(ctx.date);
   if (ctx.view === 'multimonth' || ctx.view === 'picker') {
     const r = calendarPeriodRange('multimonth', ctx.date, ctx.fiscal, ctx.agendaDays, ctx.months);
@@ -535,8 +550,64 @@ function buildResources(doc: Document, ctx: PeriodViewContext): HTMLElement {
 }
 
 /** Builds the year, quarter or agenda body. */
+/** N week rows of day cells aligned to the first weekday (CALE-A04-F11). */
+function buildMultiWeek(doc: Document, ctx: PeriodViewContext): HTMLElement {
+  const weeks = Math.max(1, Math.trunc(ctx.months ?? 2));
+  const range = calendarPeriodRange('multiweek', ctx.date, ctx.fiscal, ctx.agendaDays, weeks, ctx.firstDay);
+  const section = doc.createElement('section');
+  section.className = 'war-calendar__multiweek';
+  const table = doc.createElement('table');
+  table.className = 'war-calendar__multiweek-grid';
+  table.setAttribute('role', 'grid');
+  const head = table.createTHead().insertRow();
+  const hidden = ctx.weekends === false ? new Set([0, 6]) : new Set<number>();
+  const weekday = new Intl.DateTimeFormat(ctx.locale, { weekday: 'short' });
+  const days: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const dow = (ctx.firstDay + i) % 7;
+    if (hidden.has(dow)) continue;
+    days.push(i);
+    const th = doc.createElement('th');
+    th.scope = 'col';
+    th.textContent = weekday.format(new Date(2023, 0, 1 + dow));
+    head.append(th);
+  }
+  const body = table.createTBody();
+  const todayIso = calendarIsoDay(ctx.today);
+  const dayFmt = new Intl.DateTimeFormat(ctx.locale, { month: 'short', day: 'numeric' });
+  for (let w = 0; w < weeks; w++) {
+    const tr = body.insertRow();
+    const first = new Date(range.start.getFullYear(), range.start.getMonth(), range.start.getDate() + w * 7);
+    const last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 6);
+    tr.setAttribute('aria-label', `${dayFmt.format(first)} - ${dayFmt.format(last)}`);
+    for (const i of days) {
+      const date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+      const iso = calendarIsoDay(date);
+      const td = tr.insertCell();
+      td.className = 'war-calendar__multiweek-day war-cal-day';
+      td.dataset.date = iso;
+      td.setAttribute('role', 'gridcell');
+      td.tabIndex = w === 0 && i === days[0] ? 0 : -1;
+      const num = doc.createElement('span');
+      num.className = 'war-calendar__multiweek-num';
+      num.textContent = String(date.getDate());
+      td.append(num);
+      if (iso === todayIso) td.classList.add('war-cal-day--today');
+      for (const event of ctx.events) {
+        if (calendarIsoDay(event.start) !== iso) continue;
+        const e = doc.createElement('div');
+        e.className = 'war-calendar__multiweek-event';
+        e.textContent = event.title;
+        td.append(e);
+      }
+    }
+  }
+  section.append(table);
+  return section;
+}
+
 export function buildPeriodView(doc: Document, ctx: PeriodViewContext): HTMLElement {
-  const el = ctx.view === 'agenda' ? buildAgenda(doc, ctx) : ctx.view === 'resources' ? buildResources(doc, ctx) : ctx.view === 'heatmap' ? buildHeatmap(doc, ctx) : buildMiniMonths(doc, ctx);
+  const el = ctx.view === 'multiweek' ? buildMultiWeek(doc, ctx) : ctx.view === 'agenda' ? buildAgenda(doc, ctx) : ctx.view === 'resources' ? buildResources(doc, ctx) : ctx.view === 'heatmap' ? buildHeatmap(doc, ctx) : buildMiniMonths(doc, ctx);
   el.id = `${ctx.id}-period`;
   return el;
 }
