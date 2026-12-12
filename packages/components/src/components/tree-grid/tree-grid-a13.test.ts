@@ -364,3 +364,64 @@ test('TREE-A13-F07 stopEdit resolves false when validation keeps the editor open
   ok.api.startEdit('a', 'name');
   expect(await ok.api.stopEdit()).toBe(true);
 });
+
+// ------------------------------------------------------------------ A13-F08
+import { html } from 'lit';
+test('TREE-A13-F08 refreshCells re-renders only the given cells', async () => {
+  const counts: Record<string, number> = {};
+  const el = await grid({
+    defaultExpandDepth: 9,
+    columns: [
+      { field: 'name', cellTemplate: (c: any) => { counts[`${c.row.id}|name`] = (counts[`${c.row.id}|name`] ?? 0) + 1; return html`${c.row.name}`; } },
+      { field: 'code', cellTemplate: (c: any) => { counts[`${c.row.id}|code`] = (counts[`${c.row.id}|code`] ?? 0) + 1; return html`${c.row.code}`; } },
+    ],
+  });
+  await settle(el);
+  const before = { ...counts };
+  el.api.refreshCells({ keys: ['a'], columns: ['code'] });
+  await settle(el);
+  expect(counts['a|code']).toBe(before['a|code']! + 1);
+  expect(counts['a|name']).toBe(before['a|name']);
+  expect(counts['b|code']).toBe(before['b|code']);
+  el.api.refreshRows(['b']);
+  await settle(el);
+  expect(counts['b|name']).toBe(before['b|name']! + 1);
+  el.api.redraw();
+  await settle(el);
+  expect(counts['c|code']).toBe(before['c|code']! + 1);
+});
+test('TREE-A13-F08 applyTransaction emits one summary; setRowData can preserve state', async () => {
+  const seen: any[] = [];
+  const el = await grid({ selectionMode: 'multiple', defaultExpandDepth: 0, onRowDataUpdated: (d: unknown) => seen.push(d) });
+  await settle(el);
+  const r = el.api.applyTransaction({ add: [{ id: 'd', name: 'Delta' }], update: [{ id: 'c', name: 'Gamma 2' }], remove: [{ id: 'b' }] });
+  expect(r).toEqual({ added: 1, updated: 1, removed: 2, moved: 0, source: 'transaction' });
+  expect(seen).toHaveLength(1);
+  el.api.expandNode('a');
+  el.api.selectNode('c');
+  await el.api.setRowData(org().filter((n) => n.id !== 'b'), { preserveState: true });
+  expect(exp(el)).toEqual(['a']);
+  expect(el.getSelectedKeys()).toEqual(['c']);
+  expect(seen.at(-1).source).toBe('setRowData');
+  await el.api.setRowData(org(), { preserveState: false });
+  expect(el.api.getNode('b')).not.toBeNull();
+});
+test('TREE-A13-F08 reloadChildren rejects on a load error and shows the error row; reapplyModels works', async () => {
+  let fail = true;
+  const el = await grid(
+    { hasChildrenField: 'lazy', loadChildren: async () => { if (fail) throw new Error('nope'); return [{ id: 'k', name: 'Kid' }]; } },
+    [{ id: 'p', name: 'Parent', lazy: true }],
+  );
+  await settle(el);
+  el.api.expandNode('p');
+  await treeDelay(10);
+  await settle(el);
+  await expect(el.api.reloadChildren('p')).rejects.toBeTruthy();
+  expect(el.shadowRoot!.querySelector('[data-kind=error], .error, .row[data-kind="error"]')).not.toBeNull();
+  fail = false;
+  await el.api.reloadChildren('p');
+  await settle(el);
+  expect(el.api.getNode('k')).not.toBeNull();
+  el.api.reapplyModels();
+  await settle(el);
+});

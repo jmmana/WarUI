@@ -305,6 +305,40 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F08': [
     'Refresh and Data Invalidation API',
     'Changed cells flash when the feed is on. reloadChildren shows a loading row, then fetches and re-renders that folder only. setRowData preserves expansion and selection by key when the toggle is on.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        selectionMode: 'multiple',
+      },
+      actions: {
+        refreshCells: (el) => {
+          el.api.refreshCells({ keys: [el.getRootNodes()[0].id] });
+        },
+        refreshRows: (el) => {
+          el.api.refreshRows([el.getRootNodes()[0].id]);
+        },
+        redraw: (el) => {
+          el.api.redraw();
+        },
+        reapplyModels: (el) => {
+          el.api.reapplyModels();
+        },
+        applyTransaction: (el) => {
+          el.dataset.out = JSON.stringify(
+            el.api.applyTransaction({
+              add: [{ id: 'n' + Date.now(), name: 'New' }],
+            }),
+          );
+        },
+        'setRowData preserveState': (el) => {
+          el.api.setRowData(el.data.slice(0, 5), { preserveState: true });
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
   ],
   'TREE-A13-F09': [
     'Typed Event Catalogue with Live Event Log',

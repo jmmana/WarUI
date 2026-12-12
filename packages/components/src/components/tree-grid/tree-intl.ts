@@ -442,6 +442,22 @@ export class TreeIntl {
     return out;
   }
 
+  /** Forgets cached template output for some cells, or for all of them. */
+  invalidateTemplates(
+    keys?: readonly string[],
+    columns?: readonly string[],
+  ): void {
+    if (!keys && !columns) {
+      this.memo.clear();
+      return;
+    }
+    for (const k of [...this.memo.keys()]) {
+      const [row, col] = k.split('|');
+      if ((!keys || keys.includes(row!)) && (!columns || columns.includes(col!)))
+        this.memo.delete(k);
+    }
+  }
+
   /** Registers or replaces an icon by name. */
   registerIcon(name: string, source: TreeIconSource): void {
     this.registry.set(name, source);

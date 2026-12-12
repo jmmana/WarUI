@@ -6,6 +6,7 @@
 import { type PropertyDeclarations, type PropertyValues } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
+import { nodeState, type TreeTransaction } from './tree-model.js';
 
 export interface ExpansionChangeDetail {
   nextKeys: string[];
@@ -123,6 +124,76 @@ export class TreeApi {
       visibleIndex: visible,
       parentKey: node.parent?.id,
     });
+  }
+
+  // --------------------------------------------------------------- refresh
+  /** Re-renders the templates of the given cells only. */
+  refreshCells(options: { keys?: readonly string[]; columns?: readonly string[] } = {}): void {
+    if (!this.live('refreshCells')) return;
+    this.grid.intl.invalidateTemplates(options.keys, options.columns);
+    this.grid.requestUpdate();
+  }
+  refreshRows(keys: readonly string[]): void {
+    this.refreshCells({ keys });
+  }
+  /** Re-renders everything. */
+  redraw(): void {
+    if (!this.live('redraw')) return;
+    this.grid.intl.invalidateTemplates();
+    this.grid.requestUpdate();
+  }
+  /** Runs sort and filter again over the current data. */
+  reapplyModels(): void {
+    if (!this.live('reapplyModels')) return;
+    this.grid.query.version++;
+    this.grid.requestUpdate();
+  }
+  /** Reloads the children of a lazy node; rejects when the load fails. */
+  async reloadChildren(key: string): Promise<void> {
+    if (!this.live('reloadChildren')) return;
+    await this.grid.reloadChildren(key);
+    const node = this.grid.getNodeById(key);
+    if (node && nodeState(node).loadState === 'error')
+      throw nodeState(node).error ?? new Error(`could not load children of ${key}`);
+  }
+  /** Replaces the data; with preserveState the expansion and selection of surviving keys stay. */
+  async setRowData(data: readonly unknown[], options: { preserveState?: boolean } = {}): Promise<void> {
+    if (!this.live('setRowData')) return;
+    const expanded = this.grid.getExpansionState().expanded;
+    const selected = this.grid.getSelectedKeys();
+    this.grid.data = data;
+    await this.grid.updateComplete;
+    if (options.preserveState) {
+      this.state.silently(() => {
+        this.grid.setExpansionState({
+          expanded: expanded.filter((k) => this.grid.getNodeById(k)),
+        });
+        void this.grid.setSelection(selected.filter((k) => this.grid.getNodeById(k)));
+      });
+      await this.grid.updateComplete;
+    }
+    this.g.onRowDataUpdated?.({
+      added: 0,
+      updated: 0,
+      removed: 0,
+      moved: 0,
+      source: 'setRowData',
+    });
+  }
+  /** Adds, updates and removes rows; one onRowDataUpdated reports the summary. */
+  applyTransaction(tx: TreeTransaction): RowDataUpdate {
+    if (!this.live('applyTransaction'))
+      return { added: 0, updated: 0, removed: 0, moved: 0, source: 'transaction' };
+    const r = this.grid.applyTransaction(tx);
+    const summary: RowDataUpdate = {
+      added: r.added.length,
+      updated: r.updated.length,
+      removed: r.removed.length,
+      moved: r.moved.length,
+      source: 'transaction',
+    };
+    this.g.onRowDataUpdated?.(summary);
+    return summary;
   }
 
   // ---------------------------------------------------------------- editing
@@ -354,7 +425,16 @@ export interface EditCommitDetail {
   source: 'user' | 'api';
 }
 
+export interface RowDataUpdate {
+  added: number;
+  updated: number;
+  removed: number;
+  moved: number;
+  source: 'transaction' | 'setRowData';
+}
+
 export interface TreeApiProps {
+  onRowDataUpdated?: (summary: RowDataUpdate) => void;
   onEditStart?: (detail: EditCommitDetail) => void;
   onEditCommit?: (detail: EditCommitDetail) => void;
   onEditCancel?: (detail: EditCommitDetail) => void;
@@ -393,11 +473,16 @@ export class TreeApiState {
     onEditCommit: { attribute: false },
     onEditCancel: { attribute: false },
     editSwitchBehavior: { attribute: 'edit-switch-behavior' },
+    onRowDataUpdated: { attribute: false },
     onReady: { attribute: false },
     onScrollChange: { attribute: false },
     apiRef: { attribute: false },
   };
 
+  /** Runs a change without reporting it through the change callbacks. */
+  silently<T>(fn: () => T): T {
+    return this.quiet(fn);
+  }
   private handle: TreeApi | undefined;
   private ready = false;
   private defaultsApplied = false;
@@ -589,7 +674,7 @@ export class TreeApiState {
     }
   }
 
-  private silently<T>(fn: () => T): T {
+  private quiet<T>(fn: () => T): T {
     const was = this.applying;
     this.applying = true;
     try {
