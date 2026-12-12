@@ -270,4 +270,24 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-outlinechange'],
     },
   ],
+  'MARK-A02-F11': [
+    'Definition Lists',
+    'Terms and definitions render semantically. When the extension is disabled, colon lines appear as ordinary paragraphs. Tight mode removes the <p> wrapper from definitions.',
+    {
+      value:
+        'Markdown\n: A lightweight markup language.\n: Created in 2004.\n\nAPI\n: First paragraph of the definition.\n\n    A second paragraph and a list:\n\n    - one\n    - two\n',
+      props: { mode: 'split', dialect: 'extended' },
+      actions: {
+        'Loose definitions': (e) => {
+          e.extensions = { definitionLists: { tight: false } };
+        },
+        'Tight definitions': (e) => {
+          e.extensions = { definitionLists: { tight: true } };
+        },
+        'Definition lists off': (e) => {
+          e.extensions = { definitionLists: false };
+        },
+      },
+    },
+  ],
 };

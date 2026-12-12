@@ -395,13 +395,20 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
       return htmlBlock(b.v, ctx);
     case 'math':
       return `<div class="math math-display"${at} data-math>${mdEscape(b.v)}</div>`;
-    case 'deflist':
+    case 'deflist': {
+      const tightDefs = ctx.doc.dialect.options.definitionLists.tight;
       return `<dl${at}>${b.items
         .map(
           (i) =>
-            `<dt>${inlines(i.term, ctx)}</dt>${i.defs.map((d) => `<dd>${inlines(d, ctx)}</dd>`).join('')}`,
+            `<dt>${inlines(i.term, ctx)}</dt>${i.defs
+              .map(
+                (d) =>
+                  `<dd>${blocks(d, ctx, tightDefs && d.length === 1 && d[0]!.t === 'paragraph')}</dd>`,
+              )
+              .join('')}`,
         )
         .join('')}</dl>`;
+    }
     case 'container':
       return `<div class="container container-${mdEscape(b.name)}" data-container="${mdEscape(b.name)}"${at}>${b.title ? `<p class="container-title">${mdEscape(b.title)}</p>` : ''}${blocks(b.children, ctx, false)}</div>`;
     case 'footdef':

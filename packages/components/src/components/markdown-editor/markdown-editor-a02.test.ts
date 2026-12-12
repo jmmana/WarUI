@@ -534,3 +534,44 @@ test('MARK-A02-F10 heading ids are unique and stable, slugify gets text and node
   await el.updateComplete;
   expect(el.getOutline()).toEqual([]);
 });
+
+test('MARK-A02-F11 definition lists render dl, dt and dd with multiple definitions and block bodies', async () => {
+  const el = await mdMake({ dialect: 'extended' });
+  const r = (v: string): string => {
+    el.setValue(v);
+    return el.getHtml();
+  };
+  expect(r('Term\n: Definition')).toBe(
+    '<dl><dt>Term</dt><dd>Definition</dd></dl>',
+  );
+  expect(r('Term\n: One\n: Two')).toBe(
+    '<dl><dt>Term</dt><dd>One</dd><dd>Two</dd></dl>',
+  );
+  expect(r('A\n: a\n\nB\n: b')).toBe(
+    '<dl><dt>A</dt><dd>a</dd><dt>B</dt><dd>b</dd></dl>',
+  );
+  const multi = r(
+    'Term\n: First para\n\n    Second para\n\n    - item\n: Next',
+  );
+  expect(multi).toContain('<dd><p>First para</p>\n<p>Second para</p>');
+  expect(multi).toContain('<li>item</li>');
+  expect(multi).toContain('<dd>Next</dd>');
+  expect(r('*Em* [link](https://x.y)\n: def')).toContain(
+    '<dt><em>Em</em> <a href="https://x.y">link</a></dt>',
+  );
+  expect(r(': orphan colon')).toBe('<p>: orphan colon</p>');
+  expect(r('- item\n\n  Term\n  : Def')).toContain(
+    '<dl><dt>Term</dt><dd>Def</dd></dl>',
+  );
+  expect(r('Term\n\n: Spaced')).toContain('<dd>Spaced</dd>');
+  el.extensions = { definitionLists: { tight: false } };
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<dd><p>Spaced</p></dd>');
+  el.extensions = undefined;
+  el.dialect = 'gfm';
+  await el.updateComplete;
+  expect(r('Term\n: Definition')).toBe('<p>Term\n: Definition</p>');
+  el.dialect = 'commonmark';
+  await el.updateComplete;
+  expect(el.getHtml()).toBe('<p>Term\n: Definition</p>');
+});

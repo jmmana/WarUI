@@ -61,7 +61,7 @@ export type MdBlock = { line: number; end: number } & (
   | { t: 'hr'; marker: string }
   | { t: 'html'; v: string }
   | { t: 'footdef'; id: string; children: MdBlock[] }
-  | { t: 'deflist'; items: { term: MdInline[]; defs: MdInline[][] }[] }
+  | { t: 'deflist'; items: { term: MdInline[]; defs: MdBlock[][] }[] }
   | { t: 'container'; name: string; title: string; children: MdBlock[] }
   | { t: 'math'; v: string }
   | { t: 'frontmatter'; format: 'yaml' | 'toml'; v: string }
@@ -73,6 +73,7 @@ export interface MdExtOptionMap {
   taskLists: { interactive: boolean };
   autolinks: { protocols: string[] };
   footnotes: { idPrefix: string; sectionLabel: string };
+  definitionLists: { tight: boolean };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -90,6 +91,7 @@ export const mdDefaultOptions: MdExtOptionMap = {
   taskLists: { interactive: false },
   autolinks: { protocols: ['http', 'https'] },
   footnotes: { idPrefix: '', sectionLabel: 'Footnotes' },
+  definitionLists: { tight: true },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 
@@ -722,21 +724,45 @@ function parseBlocks(
       continue;
     }
     if (doc.dialect.definitionLists && para.length === 1) {
-      const items: { term: MdInline[]; defs: MdInline[][] }[] = [];
+      const items: { term: MdInline[]; defs: MdBlock[][] }[] = [];
+      const DEF = /^ {0,3}:[ \t]+/;
       let k = i;
+      const defAfter = (at: number): number =>
+        at < n && DEF.test(lines[at]!)
+          ? at
+          : at + 1 < n && isBlank(lines[at]!) && DEF.test(lines[at + 1]!)
+            ? at + 1
+            : -1;
       while (
         k < n &&
         !isBlank(lines[k]!) &&
-        !/^ {0,3}:\s+/.test(lines[k]!) &&
-        k + 1 < n &&
-        /^ {0,3}:\s+/.test(lines[k + 1]!)
+        !DEF.test(lines[k]!) &&
+        defAfter(k + 1) >= 0
       ) {
-        const defs: MdInline[][] = [];
+        const defs: MdBlock[][] = [];
         const term = parseInline(lines[k]!.trim(), doc);
-        k++;
-        while (k < n && /^ {0,3}:\s+/.test(lines[k]!)) {
-          defs.push(parseInline(lines[k]!.replace(/^ {0,3}:\s+/, ''), doc));
+        k = defAfter(k + 1);
+        while (k < n && DEF.test(lines[k]!)) {
+          const start = k;
+          const body = [lines[k]!.replace(DEF, '')];
           k++;
+          while (k < n) {
+            const l = lines[k]!;
+            if (!isBlank(l) && indentOf(l) >= 2) {
+              body.push(l.replace(/^ {1,4}/, ''));
+              k++;
+            } else if (
+              isBlank(l) &&
+              k + 1 < n &&
+              !isBlank(lines[k + 1]!) &&
+              indentOf(lines[k + 1]!) >= 2
+            ) {
+              body.push('');
+              k++;
+            } else break;
+          }
+          defs.push(parseBlocks(body, base + start, doc));
+          if (k < n && isBlank(lines[k]!) && defAfter(k) >= 0) k = defAfter(k);
         }
         items.push({ term, defs });
         while (
@@ -744,8 +770,7 @@ function parseBlocks(
           isBlank(lines[k]!) &&
           k + 1 < n &&
           !isBlank(lines[k + 1]!) &&
-          k + 2 < n &&
-          /^ {0,3}:\s+/.test(lines[k + 2]!)
+          defAfter(k + 2) >= 0
         )
           k++;
       }
