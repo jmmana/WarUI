@@ -29,8 +29,8 @@ export default {
     const doc = target.ownerDocument;
     const out = doc.createElement('pre');
     out.setAttribute('aria-label', 'Result');
-      const out = calendarResolveViewOptions({ sprint: { base: 'year', options: { title: 'Sprint' } } }, 'sprint', { title: 'Global' }, { year: { title: 'Year' } });
-      out.textContent = JSON.stringify(out);
+      const result = calendarResolveViewOptions({ sprint: { base: 'year', options: { title: 'Sprint' } } }, 'sprint', { title: 'Global' }, { year: { title: 'Year' } });
+      out.textContent = JSON.stringify(result);
     target.append(out);
   },
 } satisfies Example;

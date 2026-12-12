@@ -29,8 +29,8 @@ export default {
     const doc = target.ownerDocument;
     const out = doc.createElement('pre');
     out.setAttribute('aria-label', 'Result');
-      const out = calendarResolveViewOptions({ sprint: { base: 'timeGrid', options: { slotMinutes: 15 } } }, 'sprint', { density: 'compact' });
-      out.textContent = JSON.stringify(out);
+      const result = calendarResolveViewOptions({ sprint: { base: 'timeGrid', options: { slotMinutes: 15 } } }, 'sprint', { density: 'compact' });
+      out.textContent = JSON.stringify(result);
     target.append(out);
   },
 } satisfies Example;
