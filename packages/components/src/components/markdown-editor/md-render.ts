@@ -1,5 +1,6 @@
 import {
   mdParse,
+  parseInline,
   mdResolveDialect,
   mdSlug,
   plainOf,
@@ -129,6 +130,9 @@ const RENDERED = {
       'data-end',
       'data-math',
       'data-container',
+      'data-kind',
+      'data-icon',
+      'aria-hidden',
       'data-footnote',
       'role',
       'aria-label',
@@ -452,6 +456,18 @@ function blockHtml(b: MdBlock, ctx: Ctx, tight: boolean): string {
         return `<p${at}>${mdEscape(`::: ${b.name}${b.title ? ` ${b.title}` : ''}`)}</p>\n${children}`;
       const safe = b.name.toLowerCase().replace(/[^a-z0-9_-]/g, '');
       return `<div class="war-container war-container--${safe}" data-container="${safe}"${at}>${children}</div>`;
+    }
+    case 'admonition': {
+      const types = ctx.doc.dialect.options.admonitions.types;
+      const def = types[b.kind] ?? { label: b.kind, icon: '' };
+      const title = b.title || def.label;
+      const kind = mdEscape(b.kind.replace(/[^a-z0-9_-]/g, ''));
+      const icon = `<span class="war-admonition-icon" data-icon="${mdEscape(def.icon)}" aria-hidden="true"></span>`;
+      const body = blocks(b.children, ctx, false);
+      const cls = `war-admonition war-admonition--${kind}`;
+      if (b.collapsible)
+        return `<details class="${cls}" data-kind="${kind}"${b.collapsible === 'open' ? ' open' : ''}${at}><summary class="war-admonition-title">${icon}${inlines(parseInline(title, ctx.doc), ctx)}</summary>${body}</details>`;
+      return `<div class="${cls}" role="note" data-kind="${kind}"${at}><p class="war-admonition-title">${icon}${inlines(parseInline(title, ctx.doc), ctx)}</p>${body}</div>`;
     }
     case 'footdef':
     case 'frontmatter':

@@ -541,11 +541,20 @@ export class WarMarkdownEditor extends WarElement {
   }
 
   #dialect(): MdDialect {
-    return mdResolveDialect(
+    const d = mdResolveDialect(
       this.presetName,
       this.dialectOptions,
       this.extensions,
     );
+    if (Object.keys(this.#adTypes).length)
+      d.options = {
+        ...d.options,
+        admonitions: {
+          ...d.options.admonitions,
+          types: { ...d.options.admonitions.types, ...this.#adTypes },
+        },
+      };
+    return d;
   }
 
   #warnedPreset: unknown;
@@ -563,7 +572,7 @@ export class WarMarkdownEditor extends WarElement {
   }
 
   #dialectKey(): string {
-    return `${this.presetName}|${JSON.stringify(this.dialectOptions ?? {})}|${JSON.stringify(this.extensions ?? {})}`;
+    return `${this.presetName}|${JSON.stringify(this.dialectOptions ?? {})}|${JSON.stringify(this.extensions ?? {})}|${this.#adVersion}`;
   }
 
   /** The named presets and the extensions each one enables. */
@@ -1984,6 +1993,22 @@ export class WarMarkdownEditor extends WarElement {
     };
   }
 
+  #adTypes: Record<string, { label: string; icon: string }> = {};
+  #adVersion = 0;
+
+  /** Adds or replaces an admonition type: its default title label and icon key. */
+  registerAdmonitionType(
+    name: string,
+    type: { label: string; icon?: string },
+  ): void {
+    this.#adTypes = {
+      ...this.#adTypes,
+      [name.toLowerCase()]: { label: type.label, icon: type.icon ?? 'info' },
+    };
+    this.#adVersion++;
+    this.requestUpdate();
+  }
+
   /** Alias of getHTML(). */
   getHtml(): string {
     return this.getHTML();
@@ -2019,6 +2044,7 @@ export class WarMarkdownEditor extends WarElement {
           'frontmatter',
           'footdef',
           'container',
+          'admonition',
           'deflist',
         ].includes(b.t)
           ? island(b)

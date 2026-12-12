@@ -63,6 +63,16 @@ export type MdBlock = { line: number; end: number } & (
   | { t: 'footdef'; id: string; children: MdBlock[] }
   | { t: 'deflist'; items: { term: MdInline[]; defs: MdBlock[][] }[] }
   | { t: 'container'; name: string; title: string; children: MdBlock[] }
+  | {
+      t: 'admonition';
+      kind: string;
+      /** The title written by the author; empty when the default label applies. */
+      title: string;
+      /** open and closed make the callout collapsible through details and summary. */
+      collapsible: 'open' | 'closed' | null;
+      syntax: 'container' | 'quote';
+      children: MdBlock[];
+    }
   | { t: 'math'; v: string }
   | { t: 'frontmatter'; format: 'yaml' | 'toml'; v: string }
 );
@@ -76,6 +86,10 @@ export interface MdExtOptionMap {
   definitionLists: { tight: boolean };
   abbreviations: { globals: Record<string, string> };
   containers: { unknown: 'div' | 'paragraph' | 'strip' };
+  admonitions: {
+    types: Record<string, { label: string; icon: string }>;
+    syntax: 'both' | 'container' | 'quote';
+  };
   tables: {
     alignmentMode: 'class' | 'attribute' | 'style';
     scrollable: boolean;
@@ -96,6 +110,18 @@ export const mdDefaultOptions: MdExtOptionMap = {
   definitionLists: { tight: true },
   abbreviations: { globals: {} },
   containers: { unknown: 'div' },
+  admonitions: {
+    types: {
+      note: { label: 'Note', icon: 'info' },
+      tip: { label: 'Tip', icon: 'lightbulb' },
+      important: { label: 'Important', icon: 'star' },
+      warning: { label: 'Warning', icon: 'alert' },
+      caution: { label: 'Caution', icon: 'alert' },
+      danger: { label: 'Danger', icon: 'octagon' },
+      info: { label: 'Info', icon: 'info' },
+    },
+    syntax: 'both',
+  },
   tables: { alignmentMode: 'class', scrollable: true, label: 'Table' },
 };
 
@@ -382,6 +408,22 @@ function startsBlock(line: string, doc: MdDocument, inPara: boolean): boolean {
   );
 }
 
+/** Reads a container name such as warning or note- as an admonition type, when that type is known. */
+function admonitionOf(
+  name: string,
+  doc: MdDocument,
+): { kind: string; collapsible: 'closed' | null } | null {
+  if (!doc.dialect.admonitions) return null;
+  const syntax = doc.dialect.options.admonitions.syntax;
+  if (syntax === 'quote') return null;
+  const lower = name.toLowerCase();
+  const types = doc.dialect.options.admonitions.types;
+  if (types[lower]) return { kind: lower, collapsible: null };
+  if (lower.endsWith('-') && types[lower.slice(0, -1)])
+    return { kind: lower.slice(0, -1), collapsible: 'closed' };
+  return null;
+}
+
 function parseBlocks(
   lines: string[],
   base: number,
@@ -514,6 +556,29 @@ function parseBlocks(
         else break;
         j++;
       }
+      const alert =
+        doc.dialect.admonitions &&
+        doc.dialect.options.admonitions.syntax !== 'container'
+          ? /^ {0,3}\[!([A-Za-z][\w-]*)\]([+-])?[ \t]*(.*)$/.exec(
+              inner[0] ?? '',
+            )
+          : null;
+      const kind = alert?.[1]!.toLowerCase() ?? '';
+      if (alert && doc.dialect.options.admonitions.types[kind]) {
+        out.push({
+          t: 'admonition',
+          kind,
+          title: alert[3]!.trim(),
+          collapsible:
+            alert[2] === '+' ? 'open' : alert[2] === '-' ? 'closed' : null,
+          syntax: 'quote',
+          children: parseBlocks(inner.slice(1), base + i + 1, doc),
+          line: base + i,
+          end: base + j,
+        });
+        i = j;
+        continue;
+      }
       out.push({
         t: 'quote',
         children: parseBlocks(inner, base + i, doc),
@@ -524,9 +589,10 @@ function parseBlocks(
       continue;
     }
     // Admonition / custom container.
-    if (doc.dialect.containers) {
+    if (doc.dialect.containers || doc.dialect.admonitions) {
       const c = /^(:{3,})\s*([\w-]+)?\s*(.*)$/.exec(line);
-      if (c && c[2]) {
+      const adm = c?.[2] ? admonitionOf(c[2], doc) : null;
+      if (c && c[2] && (doc.dialect.containers || adm)) {
         const body: string[] = [];
         let j = i + 1;
         let fence = '';
@@ -549,6 +615,20 @@ function parseBlocks(
             code: 'unclosed-container',
             message: 'Container is never closed',
           });
+        if (adm) {
+          out.push({
+            t: 'admonition',
+            kind: adm.kind,
+            title: c[3]!.trim(),
+            collapsible: adm.collapsible,
+            syntax: 'container',
+            children: parseBlocks(body, base + i + 1, doc),
+            line: base + i,
+            end: base + j + (closed ? 1 : 0),
+          });
+          i = j + (closed ? 1 : 0);
+          continue;
+        }
         out.push({
           t: 'container',
           name: c[2],

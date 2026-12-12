@@ -342,4 +342,28 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       },
     },
   ],
+  'MARK-A02-F14': [
+    'Admonitions and Callouts',
+    "Both syntaxes produce the same AST node type (admonition). Unknown types fall back to 'note', with a diagnostic. Collapsible callouts render as disclosure widgets.",
+    {
+      value:
+        '::: warning Check this\nContainer syntax.\n:::\n\n> [!TIP]\n> Block-quote alert syntax with a default title.\n\n> [!DANGER]- Collapsed by default\n> Hidden body.\n\n> [!NOTE]+ Open and collapsible\n> Visible body.\n',
+      props: { mode: 'split', dialect: 'extended' },
+      actions: {
+        'Register idea type': (e) => {
+          e.registerAdmonitionType('idea', { label: 'Idea', icon: 'bulb' });
+          e.setValue(`${e.getValue()}\n::: idea\nA custom type.\n:::\n`);
+        },
+        'Quote syntax only': (e) => {
+          e.extensions = { admonitions: { syntax: 'quote' } };
+        },
+        'Both syntaxes': (e) => {
+          e.extensions = { admonitions: { syntax: 'both' } };
+        },
+        'Admonitions off': (e) => {
+          e.extensions = { admonitions: false };
+        },
+      },
+    },
+  ],
 };

@@ -55,7 +55,7 @@ test('MARK-A02-F01 the commonmark core renders standard markdown, keeps GFM synt
 
 test('MARK-A02-F02 presets bundle exact extension sets, resolve case-insensitively and fall back with a warning', async () => {
   const el = await mdMake({
-    defaultValue: '~~x~~\n\n| a |\n| - |\n| 1 |\n\n::: note\nhi\n:::\n',
+    defaultValue: '~~x~~\n\n| a |\n| - |\n| 1 |\n\n::: box\nhi\n:::\n',
     dialect: 'commonmark',
   });
   expect(el.getDialect().preset).toBe('commonmark');
@@ -89,7 +89,7 @@ test('MARK-A02-F02 presets bundle exact extension sets, resolve case-insensitive
     'abbreviations',
     'containers',
   ]);
-  expect(el.getHtml()).toContain('data-container="note"');
+  expect(el.getHtml()).toContain('data-container="box"');
   expect(changes.map((c) => c.detail['preset'])).toEqual(['gfm', 'extended']);
   expect(changes[1]!.detail['previous']).toBe('gfm');
   expect(el.dialectPresets.gfm).toHaveLength(5);
@@ -630,8 +630,8 @@ test('MARK-A02-F13 containers nest by colon count, run to the end when unclosed 
     el.setValue(v);
     return el.getHtml();
   };
-  expect(r('::: note Title here\nbody\n:::')).toBe(
-    '<div class="war-container war-container--note" data-container="note"><p>body</p></div>',
+  expect(r('::: box Title here\nbody\n:::')).toBe(
+    '<div class="war-container war-container--box" data-container="box"><p>body</p></div>',
   );
   const nested = r(':::: outer\n::: inner\nx\n:::\ny\n::::\nafter');
   expect(nested).toContain(
@@ -642,8 +642,8 @@ test('MARK-A02-F13 containers nest by colon count, run to the end when unclosed 
     '<div class="war-container war-container--open" data-container="open"><p>never closed</p>\n<p>still inside</p></div>',
   );
   expect(r('- item\n\n  ::: inner\n  text\n:::\nout')).toContain('</ul>');
-  expect(r('```\n::: note\n```')).toBe('<pre><code>::: note</code></pre>');
-  expect(r('::: note\n```\n:::\n```\n:::\nafter')).toContain(
+  expect(r('```\n::: box\n```')).toBe('<pre><code>::: box</code></pre>');
+  expect(r('::: box\n```\n:::\n```\n:::\nafter')).toContain(
     '<pre><code>:::</code></pre>',
   );
   expect(r('::: Weird_Name\nx\n:::')).toContain('war-container--weird_name');
@@ -691,4 +691,79 @@ test('MARK-A02-F13 containers nest by colon count, run to the end when unclosed 
   el.extensions = undefined;
   await el.updateComplete;
   expect(el.getHtml()).toContain('<p>::: card big red');
+});
+
+test('MARK-A02-F14 admonitions parse from containers and block-quote alerts into one node shape', async () => {
+  const el = await mdMake({ dialect: 'extended' });
+  const r = (v: string): string => {
+    el.setValue(v);
+    return el.getHtml();
+  };
+  const box = (html: string): string =>
+    html.replace(/<span class="war-admonition-icon"[^>]*><\/span>/g, '');
+  const a = box(r('::: warning Careful now\nbody *x*\n:::'));
+  expect(a).toBe(
+    '<div class="war-admonition war-admonition--warning" role="note" data-kind="warning"><p class="war-admonition-title">Careful now</p><p>body <em>x</em></p></div>',
+  );
+  const b = box(r('> [!WARNING] Careful now\n> body *x*'));
+  expect(b).toBe(a);
+  expect(box(r('::: tip\nx\n:::'))).toContain(
+    '<p class="war-admonition-title">Tip</p>',
+  );
+  expect(box(r('> [!note]\n> x'))).toContain('war-admonition--note');
+  expect(box(r('> [!NOTE]\n> x'))).toContain('data-kind="note"');
+  expect(r('> text\n> [!NOTE]\n> x')).toContain('<blockquote>');
+  expect(r('> [!UNKNOWN]\n> x')).toContain('<blockquote>');
+  const closed = box(r('> [!DANGER]- Hidden\n> body'));
+  expect(closed).toContain(
+    '<details class="war-admonition war-admonition--danger" data-kind="danger"><summary class="war-admonition-title">Hidden</summary>',
+  );
+  expect(box(r('> [!DANGER]+ Open\n> body'))).toContain(
+    'data-kind="danger" open>',
+  );
+  expect(box(r('::: note- Folded\nx\n:::'))).toContain('<details');
+  expect(box(r('- item\n\n  > [!TIP]\n  > nested'))).toContain(
+    '<li><p>item</p>',
+  );
+  expect(r('- item\n\n  > [!TIP]\n  > nested')).toContain(
+    'war-admonition--tip',
+  );
+  const ast = el.parsed.blocks[0]!;
+  el.setValue('> [!TIP] T\n> c');
+  expect(el.parsed.blocks[0]).toMatchObject({
+    t: 'admonition',
+    kind: 'tip',
+    title: 'T',
+    syntax: 'quote',
+    collapsible: null,
+  });
+  el.setValue('::: tip T\nc\n:::');
+  expect(el.parsed.blocks[0]).toMatchObject({
+    t: 'admonition',
+    kind: 'tip',
+    title: 'T',
+    syntax: 'container',
+  });
+  void ast;
+  el.registerAdmonitionType('Idea', { label: 'Idée', icon: 'bulb' });
+  el.setValue('::: idea\nx\n:::');
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('data-icon="bulb"');
+  expect(el.getHtml()).toContain('>Idée</p>');
+  el.extensions = { admonitions: { syntax: 'quote' } };
+  el.setValue('::: tip\nx\n:::\n\n> [!TIP]\n> y');
+  await el.updateComplete;
+  const only = el.getHtml();
+  expect(only).toContain('war-container--tip');
+  expect(only.match(/war-admonition--tip/g)).toHaveLength(1);
+  el.extensions = { containers: false, admonitions: { syntax: 'both' } };
+  el.setValue('::: tip\nx\n:::\n\n::: custom\ny\n:::');
+  await el.updateComplete;
+  const alone = el.getHtml();
+  expect(alone).toContain('war-admonition--tip');
+  expect(alone).toContain('::: custom');
+  el.extensions = { admonitions: false };
+  el.setValue('> [!TIP]\n> y');
+  await el.updateComplete;
+  expect(el.getHtml()).toContain('<blockquote>');
 });

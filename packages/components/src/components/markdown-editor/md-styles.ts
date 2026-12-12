@@ -240,6 +240,26 @@ export const mdThemeStyles = css`
   .rich table {
     border-collapse: collapse;
   }
+  .war-admonition {
+    margin-block: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--_border);
+    border-inline-start: 4px solid var(--_accent, currentColor);
+    border-radius: var(--_radius);
+  }
+  .war-admonition-title {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+  }
+  .war-admonition-icon {
+    display: inline-block;
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    margin-inline-end: 0.4em;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+  }
   .table-scroll {
     overflow-x: auto;
     max-inline-size: 100%;
