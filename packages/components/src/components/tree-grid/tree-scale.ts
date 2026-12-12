@@ -43,6 +43,21 @@ export interface TreeScaleProps {
   restoreStrategy?: 'anchor' | 'pixel';
   typeAheadSearch?: boolean;
   pageKeyRows?: number;
+  paginationMode?: 'roots' | 'flat';
+  showAncestorContext?: boolean;
+  ancestorContextRowRenderer?: (
+    node: TreeNode,
+    level: number,
+  ) => import('lit').TemplateResult;
+  stickyAncestors?: boolean;
+  maxStickyLevels?: number;
+  scrollAnchoring?: boolean;
+  fastScrollThreshold?: number;
+  cellRendererPlaceholder?: (context: {
+    column: unknown;
+    row: unknown;
+  }) => import('lit').TemplateResult | string;
+  suppressCellRenderDuringFastScroll?: boolean;
 }
 
 const UNVIRTUALIZED_CAP = 5000;
@@ -67,6 +82,18 @@ export class TreeScale {
     restoreStrategy: { attribute: 'restore-strategy' },
     typeAheadSearch: { attribute: 'type-ahead-search', type: Boolean },
     pageKeyRows: { attribute: 'page-key-rows', type: Number },
+    paginationMode: { attribute: 'pagination-mode' },
+    showAncestorContext: { attribute: 'show-ancestor-context', type: Boolean },
+    ancestorContextRowRenderer: { attribute: false },
+    stickyAncestors: { attribute: 'sticky-ancestors', type: Boolean },
+    maxStickyLevels: { attribute: 'max-sticky-levels', type: Number },
+    scrollAnchoring: { attribute: 'scroll-anchoring', type: Boolean },
+    fastScrollThreshold: { attribute: 'fast-scroll-threshold', type: Number },
+    cellRendererPlaceholder: { attribute: false },
+    suppressCellRenderDuringFastScroll: {
+      attribute: 'suppress-cell-render-during-fast-scroll',
+      type: Boolean,
+    },
   };
 
   rendered = { first: 0, last: 0 };
@@ -84,6 +111,13 @@ export class TreeScale {
   highlightId: string | undefined;
   private highlightTimer: ReturnType<typeof setTimeout> | undefined;
   private bulkToken = 0;
+  fast = false;
+  private lastTop = 0;
+  private lastT = 0;
+  private idleTimer: ReturnType<typeof setTimeout> | undefined;
+  private lastAnchor: { id: string; offset: number } | null = null;
+  private lastCount = -1;
+  private pageFocusFrom: string | undefined;
 
   constructor(private readonly grid: WarTreeGrid) {}
 
@@ -106,6 +140,7 @@ export class TreeScale {
   dispose(): void {
     clearTimeout(this.typeTimer);
     clearTimeout(this.highlightTimer);
+    clearTimeout(this.idleTimer);
   }
 
   // ------------------------------------------------------------ row window
@@ -154,6 +189,87 @@ export class TreeScale {
     this.rendered = { first, last };
     this.virtualHeight = total;
   }
+  touchAnchor(): void {
+    this.lastAnchor = this.anchorNow();
+  }
+  /** True while placeholders stand in for custom cell content. */
+  get placeholders(): boolean {
+    return (
+      this.fast &&
+      (!!this.g.suppressCellRenderDuringFastScroll ||
+        !!this.g.cellRendererPlaceholder)
+    );
+  }
+
+  // ------------------------------------------------------------ pagination
+
+  get flatMode(): boolean {
+    return !!this.g.pagination && this.g.paginationMode === 'flat';
+  }
+  pageCount(): number {
+    const g = this.g;
+    const size = g.pageSize ?? 25;
+    const server = this.grid.server.totalPages();
+    if (server !== undefined) return server;
+    if (this.flatMode)
+      return Math.max(1, Math.ceil(this.grid.getRows().length / size));
+    return Math.max(1, Math.ceil(this.grid.model.roots.length / size));
+  }
+  /** The data rows of the current page, with ancestor context in flat mode. */
+  pageRows(rows: TreeRow[]): TreeRow[] {
+    if (!this.flatMode) return rows;
+    const g = this.g;
+    const size = g.pageSize ?? 25;
+    const pages = Math.max(1, Math.ceil(rows.length / size));
+    if (rows.length !== this.lastCount) {
+      const keep = this.focusKey ?? this.pageFocusFrom;
+      const at = keep ? rows.findIndex((r) => r.key === keep) : -1;
+      if (this.lastCount !== -1 && at >= 0) g.page = Math.floor(at / size);
+      this.lastCount = rows.length;
+    }
+    const page = Math.max(0, Math.min(pages - 1, g.page ?? 0));
+    const slice = rows.slice(page * size, page * size + size);
+    const first = slice[0];
+    if (!first || !g.showAncestorContext || first.kind !== 'node') return slice;
+    const chain: TreeNode[] = [];
+    for (let n = first.node.parent; n; n = n.parent) chain.unshift(n);
+    const ctx: TreeRow[] = chain.map((n, i) => ({
+      kind: 'node',
+      node: n,
+      level: i + 1,
+      posinset: 1,
+      setsize: 1,
+      key: `ctx:${n.id}`,
+    }));
+    return [...ctx, ...slice];
+  }
+
+  // ---------------------------------------------------------------- sticky
+
+  stickyRows(
+    rows: readonly TreeRow[],
+    scroll: number,
+    heights: TreeRowHeights,
+  ): TreeRow[] {
+    if (!this.g.stickyAncestors || !rows.length) return [];
+    const top = rows[heights.indexAt(scroll)];
+    if (!top || top.kind !== 'node') return [];
+    const chain: TreeNode[] = [];
+    for (let n = top.node.parent; n; n = n.parent) chain.unshift(n);
+    const max = Math.max(1, this.g.maxStickyLevels ?? 3);
+    return chain.slice(-max).map((n) => ({
+      kind: 'node' as const,
+      node: n,
+      level: n.level + 1,
+      posinset: 1,
+      setsize: 1,
+      key: n.id,
+    }));
+  }
+  onStickyClick(id: string): void {
+    this.fire('sticky-ancestor-clicked', { id });
+    void this.scrollToNode(id, { align: 'start' });
+  }
   getRenderedRowRange(): { first: number; last: number } {
     return { ...this.rendered };
   }
@@ -161,6 +277,27 @@ export class TreeScale {
     return this.virtualHeight;
   }
   onScroll(scrollTop: number): void {
+    const now = performance.now();
+    const speed =
+      Math.abs(scrollTop - this.lastTop) /
+      Math.max(1, (now - this.lastT) / 16.7);
+    this.lastTop = scrollTop;
+    this.lastT = now;
+    const threshold = this.g.fastScrollThreshold;
+    if (threshold !== undefined && speed > threshold) {
+      if (!this.fast) {
+        this.fast = true;
+        this.fire('fast-scroll-started', { speed });
+        this.grid.requestUpdate();
+      }
+      clearTimeout(this.idleTimer);
+      this.idleTimer = setTimeout(() => {
+        this.fast = false;
+        this.fire('scroll-idle', {});
+        this.grid.requestUpdate();
+      }, 100);
+    }
+    this.lastAnchor = this.anchorNow();
     const rows = this.grid.getRows();
     if (!rows.length) return;
     const h = this.grid.colsUi.heights(rows);
@@ -560,6 +697,21 @@ export class TreeScale {
   }
 
   afterUpdate(): void {
+    const g = this.g;
+    if (g.scrollAnchoring && this.lastAnchor && this.grid.scrollTop > 0) {
+      const a = this.lastAnchor;
+      const rows = this.grid.getRows();
+      const i = rows.findIndex((r) => r.key === a.id);
+      if (i >= 0) {
+        const want = Math.max(
+          0,
+          this.grid.colsUi.heights(rows).offset(i) - a.offset,
+        );
+        if (Math.abs(want - this.grid.scrollTop) > 0.5)
+          this.grid.setScrollTop(want);
+      }
+    }
+    this.lastAnchor = this.anchorNow();
     const sc = this.scroller();
     if (sc && sc.clientHeight !== this.lastClient) {
       this.lastClient = sc.clientHeight;

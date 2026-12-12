@@ -399,6 +399,46 @@ export const treeGridStyles = [
     .rg {
       display: contents;
     }
+    .sticky-block {
+      position: sticky;
+      inset-block-start: var(--_head-h, var(--_row-h));
+      block-size: 0;
+      z-index: 3;
+      grid-column: 1 / -1;
+    }
+    .row.sticky-row {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: calc(
+        var(--_sticky-i, 0) * var(--war-grid-row-height, 2rem)
+      );
+      background: var(--_surface);
+      border-block-end: 1px solid var(--_border);
+    }
+    .row.ancestor-context {
+      color: var(--_muted);
+      font-style: italic;
+    }
+    .skeleton-row {
+      opacity: 0.6;
+    }
+    .perf {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      z-index: 10;
+      padding: 0.25rem 0.5rem;
+      background: var(--_surface);
+      border: 1px solid var(--_border);
+      font-size: 0.75rem;
+    }
+    .ph {
+      display: inline-block;
+      inline-size: 60%;
+      block-size: 0.6em;
+      background: var(--_border);
+      border-radius: 0.25rem;
+    }
     .rg.pinned > .row {
       position: sticky;
       z-index: 2;

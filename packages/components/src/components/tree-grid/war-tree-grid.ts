@@ -37,6 +37,7 @@ import {
   type TreeSelectionProps,
 } from './tree-selection.js';
 import { TreeEditing, type TreeEditingProps } from './tree-editing.js';
+import { TreeServer, type TreeServerProps } from './tree-server.js';
 import {
   TreeScale,
   type TreeScaleProps,
@@ -222,6 +223,8 @@ export class WarTreeGrid extends WarElement {
     ...TreeDnd.properties,
     ...TreeRows.properties,
     ...TreeScale.properties,
+    ...TreeServer.properties,
+    totalRootCount: { attribute: 'total-root-count', type: Number },
   };
 
   declare data: readonly unknown[] | null | undefined;
@@ -236,6 +239,7 @@ export class WarTreeGrid extends WarElement {
   declare noItemsText: string;
   declare sortModel: readonly unknown[];
   declare filterModel: unknown;
+  declare totalRootCount: number | undefined;
 
   readonly model: TreeModel;
   readonly expansion: TreeExpansion;
@@ -249,6 +253,7 @@ export class WarTreeGrid extends WarElement {
   readonly dnd: TreeDnd;
   readonly rowx: TreeRows;
   readonly scale: TreeScale;
+  readonly server: TreeServer;
   private bodyScroll = 0;
   private colKeep: Set<number> | undefined;
   private lastData: readonly unknown[] | null | undefined;
@@ -296,6 +301,7 @@ export class WarTreeGrid extends WarElement {
     this.dnd = new TreeDnd(this);
     this.rowx = new TreeRows(this);
     this.scale = new TreeScale(this);
+    this.server = new TreeServer(this);
   }
 
   // ------------------------------------------------------------ lifecycle
@@ -310,6 +316,7 @@ export class WarTreeGrid extends WarElement {
     this.dnd.sync(changed);
     this.rowx.sync(changed);
     this.scale.sync(changed);
+    this.server.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
     if (serverMode) {
@@ -364,6 +371,7 @@ export class WarTreeGrid extends WarElement {
     super.disconnectedCallback();
     this.rowx.dispose();
     this.scale.dispose();
+    this.server.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -554,6 +562,7 @@ export class WarTreeGrid extends WarElement {
   }
   setScrollTop(top: number, behavior: 'instant' | 'smooth' = 'instant'): void {
     this.bodyScroll = top;
+    this.scale.touchAnchor();
     const scroller = this.shadowRoot?.querySelector<HTMLElement>('.scroller');
     if (scroller) {
       if (behavior === 'smooth' && typeof scroller.scrollTo === 'function')
@@ -620,6 +629,26 @@ export class WarTreeGrid extends WarElement {
     return this.scale.navigateToNextVisible(direction);
   }
 
+  refreshServerData(): Promise<void> {
+    return this.server.refreshServerData();
+  }
+  purgeInfiniteCache(): void {
+    this.server.purgeInfiniteCache();
+  }
+  getPerfMetrics() {
+    return this.server.getPerfMetrics();
+  }
+  runBenchmark(preset: string, frames?: number, scale?: number) {
+    return this.server.runBenchmark(preset, frames, scale);
+  }
+  runTask<T>(
+    kind: string,
+    payload: unknown,
+    local: (payload: unknown) => T | Promise<T>,
+  ) {
+    return this.server.runTask(kind, payload, local);
+  }
+
   getNodeById(id: string): TreeNode | undefined {
     return this.model.getNode(id);
   }
@@ -668,7 +697,7 @@ export class WarTreeGrid extends WarElement {
     return this.model.retryNodeLoad(id);
   }
   loadMoreChildren(id: string): Promise<void> {
-    return this.model.loadMoreChildren(id);
+    return this.server.loadMore(id);
   }
   expandRow(
     id: string,
@@ -1078,6 +1107,10 @@ export class WarTreeGrid extends WarElement {
     const row = target.closest<HTMLElement>('.row[data-key]');
     if (!row || target.closest('[data-toggle],[data-select]')) return;
     const id = row.dataset['key']!;
+    if (row.dataset['sticky']) {
+      this.scale.onStickyClick(id);
+      return;
+    }
     const cell = target.closest<HTMLElement>('.cell[data-field]');
     if (this.selection.unit !== 'row') {
       if (cell) this.selection.onCellClick(event, id, cell.dataset['field']!);
@@ -1282,10 +1315,16 @@ export class WarTreeGrid extends WarElement {
     this.editUi.afterUpdate();
     this.rowx.afterUpdate();
     this.scale.afterUpdate();
+    this.server.endRender();
+    this.server.autoLoadMore();
   }
 
   protected override render(): TemplateResult {
-    const rows = this.getRows();
+    this.server.beginRender();
+    const allRows = this.server.infinite
+      ? this.server.infiniteRows()
+      : this.getRows();
+    const rows = this.scale.pageRows(allRows);
     const ui = this.colsUi;
     const { widths } = ui.layout();
     const leaves = ui.cols.leaves();
@@ -1293,6 +1332,8 @@ export class WarTreeGrid extends WarElement {
     const heights = ui.heights(rows);
     const { first, last } = this.scale.window(rows, heights, this.bodyScroll);
     this.scale.note(first, last, heights.total);
+    this.server.requestWindow(first, last);
+    const sticky = this.scale.stickyRows(rows, this.bodyScroll, heights);
     this.colKeep = this.scale.columnWindow(
       leaves,
       widths,
@@ -1364,6 +1405,15 @@ export class WarTreeGrid extends WarElement {
           ${this.renderHeader(leaves, widths)}
           ${this.renderSummary('top', leaves, widths)}
           ${
+            sticky.length
+              ? html`<div class="sticky-block" role="presentation">
+                  ${sticky.map((r, i) =>
+                    this.renderRow(r, leaves, widths, rowBase + i, 'sticky', i),
+                  )}
+                </div>`
+              : nothing
+          }
+          ${
             pinTop.length
               ? html`<div
                   class="rg pinned pinned-top"
@@ -1391,6 +1441,7 @@ export class WarTreeGrid extends WarElement {
                 leaves,
                 widths,
                 first + i + rowBase + pinTop.length,
+                r.key.startsWith('ctx:') ? 'context' : undefined,
               ),
           )}
           <div
@@ -1399,8 +1450,11 @@ export class WarTreeGrid extends WarElement {
               'block-size': `${Math.max(0, heights.total - heights.offset(last))}px`,
             })}
           ></div>
+          ${this.server.renderStatus()}
           ${
-            rows.length === 0
+            rows.length === 0 &&
+            !this.server.loading &&
+            this.server.loadError === undefined
               ? this.query.filterActive()
                 ? this.queryUi.renderEmpty()
                 : html`<div class="empty" part="empty" role="row">
@@ -1430,7 +1484,7 @@ export class WarTreeGrid extends WarElement {
           }
           ${this.renderFooter(leaves, widths, rows)}
         </div>
-        ${this.rowx.renderTip()}
+        ${this.rowx.renderTip()}${this.server.renderOverlay()}
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}
       </div>
@@ -1870,13 +1924,15 @@ export class WarTreeGrid extends WarElement {
     leaves: readonly TreeLeaf[],
     widths: Map<string, number>,
     index: number,
-    region?: 'top' | 'bottom',
+    region?: 'top' | 'bottom' | 'context' | 'sticky',
+    stickyIndex = 0,
   ): TemplateResult {
     const node = row.node;
     const s = nodeState(node);
     const rx = this.rowx;
     const rr = rx.rowRules(row);
     const pinSide = region ? undefined : rx.pinnedSide(node.id);
+    const ph = this.scale.placeholders;
     const fw = rx.fullWidth(node);
     const ui = this.colsUi;
     const levelVars = cssomStyle({
@@ -1905,7 +1961,9 @@ export class WarTreeGrid extends WarElement {
       'row',
       `${this.levelClassPrefix ?? 'war-tree-level-'}${row.level - 1}`,
       s.filler ? 'filler' : '',
-      region ? 'pinned-row' : '',
+      region === 'top' || region === 'bottom' ? 'pinned-row' : '',
+      region === 'context' ? 'ancestor-context' : '',
+      region === 'sticky' ? 'sticky-row' : '',
       this.scale.highlightId === node.id ? 'flash-target' : '',
       pinSide ? 'pin-placeholder' : '',
       rr.cls,
@@ -1979,7 +2037,12 @@ export class WarTreeGrid extends WarElement {
                 : loc
                   ? this.edit.format(leaf.def, value)
                   : def.cellTemplate
-                    ? def.cellTemplate(ctx)
+                    ? ph
+                      ? (this.cellRendererPlaceholder?.({
+                          column: leaf.def,
+                          row: viewRow,
+                        }) ?? html`<span class="ph" aria-hidden="true"></span>`)
+                      : def.cellTemplate(ctx)
                     : def.type === 'boolean'
                       ? html`<span
                           class="bool"
@@ -1991,9 +2054,11 @@ export class WarTreeGrid extends WarElement {
                       : this.query.highlight(ui.cols.text(leaf.def, viewRow));
       const content = rules.marks.length ? html`${base}${rules.marks}` : base;
       const tpl =
-        isTree && st.editing === undefined && !agg
-          ? rx.templateFor(node, row.level - 1)
-          : undefined;
+        isTree && region === 'context' && this.ancestorContextRowRenderer
+          ? this.ancestorContextRowRenderer(node, row.level - 1)
+          : isTree && st.editing === undefined && !agg
+            ? rx.templateFor(node, row.level - 1)
+            : undefined;
       const num = isTree && rx.numberingOn() ? rx.getRowPath(node.id) : '';
       cells.push(
         html`<div
@@ -2107,8 +2172,11 @@ export class WarTreeGrid extends WarElement {
         class=${cls + (flash ? ' agg-flash' : '')}
         part="row"
         role="row"
-        data-key=${node.id}
+        data-key=${region === 'context' ? row.key : node.id}
+        data-context=${region === 'context' ? 'true' : nothing}
+        data-sticky=${region === 'sticky' ? 'true' : nothing}
         style=${cssomStyle({
+          '--_sticky-i': region === 'sticky' ? String(stickyIndex) : undefined,
           '--_enter-dur': this.expandAnimation ? `${duration}ms` : undefined,
           '--_enter-ease': this.expandAnimation?.easing,
           ...heightStyle,
@@ -2117,7 +2185,7 @@ export class WarTreeGrid extends WarElement {
         data-region=${region ?? nothing}
         data-pinned=${pinSide ?? nothing}
         aria-description=${rr.description ?? nothing}
-        tabindex=${this.expansion.tabIndexFor(node.id)}
+        tabindex=${region === 'context' || region === 'sticky' ? '-1' : this.expansion.tabIndexFor(node.id)}
         aria-level=${row.level}
         aria-setsize=${row.setsize}
         aria-posinset=${row.posinset}
@@ -2198,7 +2266,8 @@ export class WarTreeGrid extends WarElement {
                   data-more=${id}
                   @click=${() => void this.loadMoreChildren(id)}
                 >
-                  Load more
+                  Load
+                  more${this.server.remaining(id) === undefined ? '' : ` (${this.server.remaining(id)} remaining)`}
                 </button>`
               : html`<span class="notice" role="status" aria-hidden="false"
                   >${this.noItemsText}</span
@@ -2230,7 +2299,8 @@ export interface WarTreeGrid
     TreeEditingProps,
     TreeDndProps,
     TreeRowsProps,
-    TreeScaleProps {
+    TreeScaleProps,
+    TreeServerProps {
   dataMode?: TreeOptions['dataMode'];
   beforeRowExpand?: (detail: unknown) => unknown;
   beforeRowCollapse?: (detail: unknown) => unknown;

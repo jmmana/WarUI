@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment */
+/* eslint-disable @typescript-eslint/require-await, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   treeDelay,
@@ -545,4 +545,517 @@ test('TREE-A09-F18 keyboard navigation reaches distant rows, type-ahead searches
   await treeDelay(5);
   expect(el.shadowRoot!.activeElement?.getAttribute('data-key')).toBe('r40-10');
   expect(el.navigateToNextVisible(1)).toBe('r40-11');
+});
+
+test('TREE-A09-F08 flat pagination holds exactly pageSize rows and shows ancestor context', async () => {
+  const el = await make(
+    {
+      ...open,
+      pagination: true,
+      paginationMode: 'flat',
+      pageSize: 50,
+      page: 0,
+      showAncestorContext: true,
+    },
+    forest(20, 30),
+  );
+  await settle(el);
+  const total = el.getFlatRowCount();
+  expect(total).toBe(620);
+  const dataRows = () => [
+    ...el.shadowRoot!.querySelectorAll('.row[data-key]:not([data-context])'),
+  ];
+  const ctx = () => [...el.shadowRoot!.querySelectorAll('.row[data-context]')];
+  el.rowVirtualization = false;
+  await settle(el);
+  expect(dataRows()).toHaveLength(50);
+  expect(ctx()).toHaveLength(0);
+  el.goToPage(1);
+  await settle(el);
+  expect(dataRows()).toHaveLength(50);
+  const first = dataRows()[0]!.getAttribute('data-key')!;
+  expect(first).toBe(el.getRows()[50]!.key);
+  expect(ctx().length).toBe(
+    el.getNodeById(first)!.parent ? el.getAncestors(first).length : 0,
+  );
+  expect(ctx()[0]!.getAttribute('data-key')).toMatch(/^ctx:/);
+  expect(ctx()[0]!.hasAttribute('aria-selected')).toBe(false);
+  expect(ctx()[0]!.classList.contains('ancestor-context')).toBe(true);
+  el.selectRows([ctx()[0]!.getAttribute('data-key')!.slice(4)]);
+  ctx()[0]!.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, composed: true }),
+  );
+  expect(
+    el.shadowRoot!.querySelectorAll(
+      '.row.ancestor-context[aria-selected="true"]',
+    ),
+  ).toHaveLength(0);
+  el.goToPage(12);
+  await settle(el);
+  expect(dataRows()).toHaveLength(620 - 12 * 50);
+  expect(el.scale.pageCount()).toBe(Math.ceil(620 / 50));
+  el.showAncestorContext = false;
+  await settle(el);
+  expect(ctx()).toHaveLength(0);
+  el.goToPage(1);
+  await settle(el);
+  await el.setFocusedNode(el.getRows()[60]!.key);
+  await el.setNodeExpanded('r0', false);
+  await settle(el);
+  expect(el.scale.pageCount()).toBeLessThan(Math.ceil(620 / 50));
+});
+
+test('TREE-A09-F09 server paged roots send one request per page, drop stale replies and retry', async () => {
+  const total = 2000;
+  const delay = 5;
+  let fail = false;
+  const calls: any[] = [];
+  const slow = new Map<number, number>();
+  const dataSource = {
+    getRoots: vi.fn(async (p: any) => {
+      calls.push(p);
+      await treeDelay(slow.get(p.startRow) ?? delay);
+      if (fail) throw new Error('boom');
+      return {
+        totalCount: total,
+        rows: Array.from({ length: p.endRow - p.startRow }, (_, i) => ({
+          id: `s${p.startRow + i}`,
+          name: `Server ${p.startRow + i}`,
+          hasChildren: true,
+        })),
+      };
+    }),
+    getChildren: vi.fn(async (p: any) => ({
+      totalCount: 3,
+      rows: [0, 1, 2].map((k) => ({
+        id: `${p.parentId}-${k}`,
+        name: `kid ${k}`,
+      })),
+    })),
+  };
+  const el = await make(
+    {
+      columns: [{ field: 'name' }],
+      rowModelType: 'serverPaged',
+      pagination: true,
+      pageSize: 50,
+      page: 0,
+      dataSource,
+    },
+    null,
+  );
+  await treeDelay(1);
+  await el.updateComplete;
+  expect(el.shadowRoot!.querySelector('.skeleton-row')).not.toBeNull();
+  await treeDelay(30);
+  await settle(el);
+  expect(dataSource.getRoots).toHaveBeenCalledTimes(1);
+  expect(calls[0]).toMatchObject({ startRow: 0, endRow: 50 });
+  expect(calls[0]).toHaveProperty('sortModel');
+  expect(calls[0]).toHaveProperty('filterModel');
+  expect(el.totalRootCount).toBe(2000);
+  expect(el.scale.pageCount()).toBe(40);
+  expect(el.getRootNodes()).toHaveLength(50);
+  await el.setNodeExpanded('s3', true);
+  await treeDelay(20);
+  await el.setNodeExpanded('s3', false);
+  await el.setNodeExpanded('s3', true);
+  await treeDelay(10);
+  expect(dataSource.getChildren).toHaveBeenCalledTimes(1);
+  slow.set(50, 80);
+  el.goToPage(1);
+  await settle(el);
+  slow.set(100, 5);
+  el.goToPage(2);
+  await treeDelay(120);
+  await settle(el);
+  expect(el.getRootNodes()[0]!.id).toBe('s100');
+  el.setSortModel([{ colId: 'name', sort: 'desc' }]);
+  await treeDelay(30);
+  await settle(el);
+  expect(el.page).toBe(0);
+  expect(calls.at(-1).startRow).toBe(0);
+  expect(calls.at(-1).sortModel).toEqual([{ colId: 'name', sort: 'desc' }]);
+  const errors = record(el, 'war-data-load-error');
+  fail = true;
+  el.goToPage(1);
+  await treeDelay(120);
+  await settle(el);
+  expect(errors).toHaveLength(1);
+  const retry = el.shadowRoot!.querySelector<HTMLElement>('[data-retry-page]')!;
+  expect(retry).not.toBeNull();
+  fail = false;
+  retry.click();
+  await treeDelay(30);
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('[data-retry-page]')).toBeNull();
+  const before = dataSource.getChildren.mock.calls.length;
+  await el.refreshServerData();
+  await settle(el);
+  await el.setNodeExpanded('s3', true);
+  await treeDelay(10);
+  expect(dataSource.getChildren.mock.calls.length).toBeGreaterThanOrEqual(
+    before,
+  );
+});
+
+test('TREE-A09-F10 child pages append on demand, once at a time, and keep what is loaded', async () => {
+  const total = 250;
+  const getChildren = vi.fn(async (p: any) => {
+    await treeDelay(5);
+    return {
+      totalCount: total,
+      rows: Array.from(
+        { length: Math.min(p.endRow, total) - p.startRow },
+        (_, i) => ({
+          id: `big-${p.startRow + i}`,
+          name: `child ${p.startRow + i}`,
+        }),
+      ),
+    };
+  });
+  const dataSource = {
+    getRoots: async () => ({
+      totalCount: 1,
+      rows: [{ id: 'big', name: 'Big', hasChildren: true }],
+    }),
+    getChildren,
+  };
+  const el = await make(
+    {
+      columns: [{ field: 'name' }],
+      rowModelType: 'serverPaged',
+      pagination: true,
+      pageSize: 10,
+      childPageSize: 100,
+      childLoadMode: 'button',
+      dataSource,
+    },
+    null,
+  );
+  await treeDelay(20);
+  await settle(el);
+  const pages = record(el, 'war-children-page-loaded');
+  await el.setNodeExpanded('big', true);
+  await treeDelay(30);
+  await settle(el);
+  expect(el.getNodeById('big')!.children).toHaveLength(100);
+  expect(el.server.remaining('big')).toBe(150);
+  el.setScrollTop(rh(el) * 90);
+  await settle(el);
+  const more = () => el.shadowRoot!.querySelector<HTMLElement>('[data-more]');
+  expect(more()!.textContent).toContain('150 remaining');
+  more()!.click();
+  void el.loadMoreChildren('big');
+  expect(getChildren).toHaveBeenCalledTimes(2);
+  await treeDelay(30);
+  await settle(el);
+  expect(getChildren).toHaveBeenCalledTimes(2);
+  expect(el.getNodeById('big')!.children).toHaveLength(200);
+  expect(el.server.remaining('big')).toBe(50);
+  expect(pages[0]!.detail.remaining).toBe(50);
+  await el.setNodeExpanded('big', false);
+  await el.setNodeExpanded('big', true);
+  await settle(el);
+  expect(el.getNodeById('big')!.children).toHaveLength(200);
+  el.setScrollTop(rh(el) * 195);
+  await settle(el);
+  expect(el.getNodeById('big')!.children).toHaveLength(200);
+  el.childLoadMode = 'auto';
+  await settle(el);
+  await treeDelay(30);
+  await settle(el);
+  expect(el.getNodeById('big')!.children).toHaveLength(250);
+  expect(more()).toBeNull();
+});
+
+test('TREE-A09-F11 infinite blocks load near the viewport, evict far ones and refetch', async () => {
+  const total = 3000;
+  const getBlock = vi.fn(async (p: any) => ({
+    totalCount: total,
+    rows: Array.from(
+      { length: Math.min(p.endRow, total) - p.startRow },
+      (_, i) => ({
+        id: `i${p.startRow + i}`,
+        name: `Row ${p.startRow + i}`,
+      }),
+    ),
+  }));
+  const el = await make(
+    {
+      columns: [{ field: 'name' }],
+      rowModelType: 'infinite',
+      blockSize: 20,
+      maxBlocksInCache: 3,
+      infiniteDebounceMs: 10,
+      dataSource: { getBlock },
+    },
+    null,
+  );
+  await treeDelay(40);
+  await settle(el);
+  const loaded = record(el, 'war-block-loaded');
+  expect(el.scale.getRenderedRowRange().last).toBeGreaterThan(0);
+  expect(getBlock.mock.calls[0]![0]).toMatchObject({ startRow: 0, endRow: 20 });
+  expect(el.server.cachedBlocks()).toContain(0);
+  el.setScrollTop(rh(el) * 1000);
+  el.setScrollTop(rh(el) * 1500);
+  el.setScrollTop(rh(el) * 2000);
+  await treeDelay(60);
+  await settle(el);
+  const starts = getBlock.mock.calls.map((c) => c[0].startRow);
+  expect(starts).not.toContain(1000);
+  expect(starts).not.toContain(1500);
+  expect(starts.some((s) => s >= 1980 && s <= 2020)).toBe(true);
+  expect(el.server.cachedBlocks().length).toBeLessThanOrEqual(3);
+  expect(loaded.length).toBeGreaterThan(0);
+  expect(treeKeys(el)).toContain('i2000');
+  for (const row of [600, 1200, 1800, 2400]) {
+    el.setScrollTop(rh(el) * row);
+    await treeDelay(60);
+    await settle(el);
+  }
+  expect(el.server.cachedBlocks()).not.toContain(0);
+  el.setScrollTop(0);
+  await treeDelay(60);
+  await settle(el);
+  expect(el.server.cachedBlocks()).toContain(0);
+  expect(
+    getBlock.mock.calls.filter((c) => c[0].startRow === 0).length,
+  ).toBeGreaterThanOrEqual(2);
+  const flat = vi.fn(async (p: any) => ({
+    totalCount: 40,
+    rows: Array.from({ length: 20 }, (_, i) => ({
+      id: `f${p.startRow + i}`,
+      name: 'f',
+    })),
+  }));
+  await make(
+    {
+      columns: [{ field: 'name' }],
+      rowModelType: 'infinite',
+      infiniteSource: 'flat',
+      blockSize: 20,
+      infiniteDebounceMs: 5,
+      dataSource: { getBlock: flat },
+    },
+    null,
+  );
+  await treeDelay(30);
+  expect(flat.mock.calls[0]![0]).toMatchObject({
+    infiniteSource: 'flat',
+    expandedIds: [],
+  });
+  el.purgeInfiniteCache();
+  expect(el.server.cachedBlocks()).toEqual([]);
+});
+
+test('TREE-A09-F16 sticky ancestors follow the first visible row and click to scroll', async () => {
+  const geo = [
+    {
+      id: 'c1',
+      name: 'Country',
+      children: [
+        {
+          id: 's1',
+          name: 'State',
+          children: Array.from({ length: 60 }, (_, i) => ({
+            id: `t${i}`,
+            name: `Town ${i}`,
+          })),
+        },
+      ],
+    },
+  ];
+  const el = await make(
+    { ...open, stickyAncestors: true, maxStickyLevels: 2 },
+    geo,
+  );
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('.sticky-row')).toBeNull();
+  el.setScrollTop(rh(el) * 30);
+  await settle(el);
+  const sticky = () => [
+    ...el.shadowRoot!.querySelectorAll<HTMLElement>('.sticky-row'),
+  ];
+  expect(sticky().map((r) => r.dataset['key'])).toEqual(['c1', 's1']);
+  expect(sticky()[1]!.getAttribute('aria-expanded')).toBe('true');
+  expect(sticky()[0]!.querySelector('[data-toggle]')).not.toBeNull();
+  el.maxStickyLevels = 1;
+  await settle(el);
+  expect(sticky()).toHaveLength(1);
+  expect(sticky()[0]!.dataset['key']).toBe('s1');
+  const clicked = record(el, 'war-sticky-ancestor-clicked');
+  sticky()[0]!.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, composed: true }),
+  );
+  await treeDelay(5);
+  await settle(el);
+  expect(clicked).toHaveLength(1);
+  expect(el.scrollTop).toBe(rh(el));
+  el.stickyAncestors = false;
+  await settle(el);
+  expect(sticky()).toHaveLength(0);
+  expect(el.shadowRoot!.querySelector('.sticky-block')).toBeNull();
+});
+
+test('TREE-A09-F17 worker tasks fall back to the main thread, discard stale results and report events', async () => {
+  const started = record(
+    await make(open, forest(1, 1)),
+    'war-worker-task-started',
+  );
+  const el = await make(
+    { ...open, worker: { enabled: true, url: '/nope.js' } },
+    forest(2, 2),
+  );
+  const st = record(el, 'war-worker-task-started');
+  const done = record(el, 'war-worker-task-completed');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  class Boom {
+    constructor() {
+      throw new Error('cannot load worker');
+    }
+  }
+  vi.stubGlobal('Worker', Boom);
+  const local = vi.fn((p: any) => p.n * 2);
+  expect(await el.runTask('sort', { n: 2 }, local)).toBe(4);
+  expect(await el.runTask('sort', { n: 3 }, local)).toBe(6);
+  expect(
+    warn.mock.calls.filter((c) => String(c[0]).includes('worker unavailable')),
+  ).toHaveLength(1);
+  expect(st).toHaveLength(2);
+  expect(done[0]!.detail.worker).toBe(false);
+  expect(started).toHaveLength(0);
+  const posted: any[] = [];
+  class Fake extends EventTarget {
+    postMessage(m: any) {
+      posted.push(m);
+      setTimeout(
+        () =>
+          this.dispatchEvent(
+            Object.assign(new Event('message'), {
+              data: { id: m.id, result: `w${m.payload.n}` },
+            }),
+          ),
+        m.payload.n === 1 ? 30 : 5,
+      );
+    }
+    terminate() {}
+  }
+  vi.stubGlobal('Worker', Fake);
+  const f = await make(
+    { ...open, worker: { enabled: true, url: '/w.js' } },
+    forest(1, 1),
+  );
+  const slow = f.runTask('filter', { n: 1 }, () => 'main');
+  const fast = f.runTask('filter', { n: 2 }, () => 'main');
+  expect(await fast).toBe('w2');
+  expect(await slow).toBeUndefined();
+  expect(posted).toHaveLength(2);
+  const strict = await make(
+    {
+      ...open,
+      worker: { enabled: true, url: '/x.js', fallbackToMainThread: false },
+    },
+    forest(1, 1),
+  );
+  vi.stubGlobal('Worker', Boom);
+  await expect(strict.runTask('sort', {}, () => 1)).rejects.toThrow();
+  const off = await make(open, forest(1, 1));
+  expect(await off.runTask('sort', { n: 5 }, (p: any) => p.n)).toBe(5);
+  vi.unstubAllGlobals();
+});
+
+test('TREE-A09-F19 anchoring holds the view, fast scroll swaps in placeholders and idles back', async () => {
+  const cellTemplate = vi.fn(() => 'heavy');
+  const el = await make(
+    {
+      ...open,
+      scrollAnchoring: true,
+      fastScrollThreshold: 300,
+      suppressCellRenderDuringFastScroll: true,
+      columns: [{ field: 'name' }, { field: 'v', cellTemplate }],
+    },
+    forest(10, 60),
+  );
+  await settle(el);
+  el.setScrollTop(rh(el) * 100);
+  await settle(el);
+  const key = el.getRows()[100]!.key;
+  const offset = () =>
+    el.getRows().findIndex((r) => r.key === key) * rh(el) - el.scrollTop;
+  const base = offset();
+  el.applyTransaction({
+    add: Array.from({ length: 30 }, (_, i) => ({
+      id: `above${i}`,
+      name: 'above',
+    })),
+    addIndex: 0,
+  });
+  await settle(el);
+  await settle(el);
+  expect(Math.abs(offset() - base)).toBeLessThanOrEqual(0.5);
+  el.scrollAnchoring = false;
+  const now = vi.spyOn(performance, 'now');
+  now.mockReturnValue(1000);
+  el.scale.onScroll(0);
+  now.mockReturnValue(1016.7);
+  const fastEvents = record(el, 'war-fast-scroll-started');
+  const idle = record(el, 'war-scroll-idle');
+  el.setScrollTop(rh(el) * 400);
+  el.scale.onScroll(rh(el) * 400);
+  await settle(el);
+  expect(fastEvents).toHaveLength(1);
+  expect(el.scale.fast).toBe(true);
+  expect(el.shadowRoot!.querySelector('.cell .ph')).not.toBeNull();
+  const h = el.shadowRoot!.querySelector<HTMLElement>('.row[data-key]')!;
+  expect(h.style.blockSize).toBe(`${rh(el)}px`);
+  await treeDelay(160);
+  await settle(el);
+  expect(el.scale.fast).toBe(false);
+  expect(idle).toHaveLength(1);
+  expect(el.shadowRoot!.querySelector('.cell .ph')).toBeNull();
+  el.suppressCellRenderDuringFastScroll = false;
+  el.cellRendererPlaceholder = () => 'wait';
+  now.mockReturnValue(5000);
+  el.scale.onScroll(0);
+  now.mockReturnValue(5016);
+  el.scale.onScroll(rh(el) * 500);
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('.cell')!.textContent).toBeDefined();
+  expect(el.scale.placeholders).toBe(true);
+});
+
+test('TREE-A09-F20 metrics, budgets, overlay and benchmark presets run without network', async () => {
+  const fetchSpy = vi.fn();
+  vi.stubGlobal('fetch', fetchSpy);
+  const xhr = vi.spyOn(XMLHttpRequest.prototype, 'open');
+  const el = await make({ ...open, perfOverlay: true }, forest(20, 20));
+  await settle(el);
+  el.setScrollTop(rh(el) * 50);
+  await settle(el);
+  const m = el.getPerfMetrics();
+  expect(m.nodes).toBe(420);
+  expect(m.domNodes).toBeGreaterThan(0);
+  expect(m.firstRenderMs).toBeGreaterThan(0);
+  expect(m.frames).toBeGreaterThan(1);
+  expect(m.frameP95).toBeGreaterThanOrEqual(m.frameP50);
+  expect(el.shadowRoot!.querySelector('.perf')!.textContent).toContain(
+    'rows 420',
+  );
+  const budgets = el.server.checkBudgets(m);
+  expect(budgets['domNodes']).toBe(true);
+  expect(Object.keys(budgets)).toContain('firstRender');
+  const run = await el.runBenchmark('100k deep', 4);
+  expect(run.preset).toBe('100k deep');
+  expect(run.metrics.nodes).toBe(100 + 100 * 1000);
+  expect(run.metrics.domNodes).toBeLessThanOrEqual(3000);
+  expect(typeof run.passed).toBe('boolean');
+  await expect(el.runBenchmark('unknown')).rejects.toThrow();
+  el.perfOverlay = false;
+  await settle(el);
+  expect(el.shadowRoot!.querySelector('.perf')).toBeNull();
+  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(xhr).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

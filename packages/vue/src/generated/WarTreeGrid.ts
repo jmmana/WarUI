@@ -20,6 +20,7 @@ type NativeElement = HTMLElement & {
   noItemsText?: string;
   sortModel?: readonly unknown[];
   filterModel?: unknown;
+  totalRootCount?: number | undefined;
   opt?: unknown;
 };
 
@@ -43,6 +44,7 @@ export const WarTreeGrid = defineComponent({
     noItemsText: String,
     sortModel: { type: null as unknown as PropType<readonly unknown[]> },
     filterModel: { type: null as unknown as PropType<unknown> },
+    totalRootCount: { type: null as unknown as PropType<number | undefined> },
     opt: { type: null as unknown as PropType<unknown> },
   },
   emits: {
@@ -85,6 +87,8 @@ export const WarTreeGrid = defineComponent({
         if (props.sortModel !== undefined) node.sortModel = props.sortModel;
         if (props.filterModel !== undefined)
           node.filterModel = props.filterModel;
+        if (props.totalRootCount !== undefined)
+          node.totalRootCount = props.totalRootCount;
         if (props.opt !== undefined) node.opt = props.opt;
       },
       { flush: 'post' },

@@ -1434,7 +1434,8 @@ export class TreeSelection {
     const g = this.g;
     if (!g.pagination) return nothing;
     const size = g.pageSize ?? 25;
-    const total = Math.max(1, Math.ceil(this.grid.model.roots.length / size));
+    const total = this.grid.scale.pageCount();
+    void size;
     const page = Math.min(g.page ?? 0, total - 1);
     const go = (p: number) => {
       const next = Math.max(0, Math.min(total - 1, p));

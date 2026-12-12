@@ -301,7 +301,7 @@ export class TreeQuery {
       !this.view()?.visible &&
       !this.grid.sortModel.length &&
       !(this.g.showSelectedOnly && this.grid.selection.mode !== 'none') &&
-      !this.g.pagination;
+      !this.rootsPaged();
     grid.model.view = {
       list: (list, parent) => this.list(list, parent),
     };
@@ -633,6 +633,18 @@ export class TreeQuery {
   }
 
   /** Orders and filters one sibling list. */
+  private rootsPaged(): boolean {
+    const g = this.g as TreeQueryProps & {
+      pagination?: boolean;
+      paginationMode?: string;
+      rowModelType?: string;
+    };
+    return (
+      !!g.pagination &&
+      g.paginationMode !== 'flat' &&
+      g.rowModelType !== 'serverPaged'
+    );
+  }
   list(
     list: readonly TreeNode[],
     parent: TreeNode | undefined,
@@ -642,7 +654,7 @@ export class TreeQuery {
     const model = this.grid.sortModel as TreeSortItem[];
     const g = this.g;
     const only = g.showSelectedOnly && this.grid.selection.mode !== 'none';
-    const paged = g.pagination && !parent;
+    const paged = g.pagination && !parent && this.rootsPaged();
     if (!view?.visible && !model.length && !only && !paged) return list;
     const key = `${this.grid.model.rev}:${this.version}:${this.grid.selection.version}:${g.page ?? 0}`;
     if (key !== this.sortKey) {
