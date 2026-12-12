@@ -80,7 +80,7 @@ describe('time zone picker (CALE-A14-F05)', () => {
   it('lists valid zones sorted by offset with labels', () => {
     const o = calendarZonePickerOptions(zones, at);
     expect(o.map((x) => x.id)).toEqual(['America/New_York', 'Europe/London', 'Asia/Tokyo']);
-    expect(o[0]?.label).toBe('America/New_York (UTC-04:00)');
+    expect(o[0]?.label).toBe('America/New York (UTC-04:00)');
   });
   it('filters by text and predicate', () => {
     expect(calendarZonePickerOptions(zones, at, 'new york').map((x) => x.id)).toEqual(['America/New_York']);
