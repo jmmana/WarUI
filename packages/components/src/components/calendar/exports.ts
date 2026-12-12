@@ -224,3 +224,10 @@ export {
   type CalendarRecurringDelete as WarCalendarRecurringDelete,
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
+export {
+  calendarLeadingDays,
+  calendarResolveWeekStart,
+  calendarWeekdayOrder,
+  calendarWeekRange,
+  type CalendarWeekStartResult as WarCalendarWeekStartResult,
+} from '../../calendar/availability.js';
