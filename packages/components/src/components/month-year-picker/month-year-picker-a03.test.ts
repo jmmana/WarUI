@@ -550,4 +550,29 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
       { year: 2025, month: 2 },
     ]);
   });
+
+  it('MONT-A03-F20 Cross-year selection with per-year indicators', async () => {
+    const el = await makeMulti({
+      showYearSelectionBadges: true,
+      defaultMultiValue: ['2024-11', '2025-02', '2025-08', '2026-01'],
+      viewYear: 2024,
+    });
+    const navEvents: number[] = [];
+    el.addEventListener('war-navigate', (e) => {
+      navEvents.push((e as CustomEvent<{ viewYear: number }>).detail.viewYear);
+    });
+
+    const badges = Array.from(
+      el.shadowRoot?.querySelectorAll('.myp-year-badge-btn') ?? [],
+    ).map((b) => b.textContent?.trim());
+    expect(badges).toEqual(['2024 (1)', '2025 (2)', '2026 (1)']);
+
+    // Jump-to-selection follows chronological order and wraps around
+    expect(el.jumpToNextSelectedYear()).toBe(2025);
+    expect(el.jumpToNextSelectedYear()).toBe(2026);
+    expect(el.jumpToNextSelectedYear()).toBe(2024);
+    expect(navEvents).toEqual([2025, 2026, 2024]);
+    // Navigation never alters selection
+    expect(el.getSelection()).toHaveLength(4);
+  });
 });
