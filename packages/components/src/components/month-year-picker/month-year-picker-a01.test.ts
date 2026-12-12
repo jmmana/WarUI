@@ -143,4 +143,40 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(valEvents[0]?.mode).toBe('year');
     expect(valEvents[0]?.year).toBe(firstYearBefore);
   });
+
+  it('MONT-A01-F03 Month-year pair selection (default mode)', async () => {
+    const el = await make({ open: true });
+    expect(el.getMode()).toBe('month-year');
+
+    const viewYearEvents: number[] = [];
+    const valEvents: WarMonthYearPickerValue[] = [];
+    el.addEventListener('war-view-year-change', (e) => {
+      viewYearEvents.push((e as CustomEvent<{ viewYear: number }>).detail.viewYear);
+    });
+    el.addEventListener('war-value-change', (e) => {
+      valEvents.push((e as CustomEvent<{ value: WarMonthYearPickerValue }>).detail.value);
+    });
+
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(viewYearEvents).toEqual([2026]);
+    expect(valEvents).toHaveLength(0);
+
+    // Click April (index 3)
+    pickerCells(el)[3]?.click();
+    await el.updateComplete;
+    expect(valEvents).toHaveLength(1);
+    expect(valEvents[0]?.mode).toBe('month-year');
+    expect(valEvents[0]?.year).toBe(2026);
+    expect(valEvents[0]?.month).toBe(4);
+
+    // Step to a different year and verify no month cell is marked selected
+    el.show();
+    await el.updateComplete;
+    pickerNavButton(el, 'prev')?.click();
+    await el.updateComplete;
+    expect(
+      pickerCells(el).some((c) => c.getAttribute('aria-selected') === 'true'),
+    ).toBe(false);
+  });
 });
