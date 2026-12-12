@@ -208,7 +208,7 @@ export function mdParseYaml(raw: string): unknown {
     }
     return out;
   };
-  const result = block(lines[0]!.indent);
+  const result = block();
   if (at < lines.length)
     throw new Error(`Unexpected line "${lines[at]!.text}"`);
   return result;
