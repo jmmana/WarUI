@@ -105,3 +105,73 @@ export function calendarCrossDrop<E>(input: CalendarCrossDropInput<E>): (() => v
     if (mode === 'move') source.add?.(event);
   };
 }
+
+export interface CalendarGroupChange {
+  id: string;
+  start: Date;
+  end: Date;
+  previousStart: Date;
+  previousEnd: Date;
+}
+
+export interface CalendarGroupDropResult {
+  /** The changes that apply; fired once as `eventsDrop`. */
+  changes: CalendarGroupChange[];
+  rejected: { id: string; reason: string }[];
+  /** Single revert for the whole group. */
+  revert: () => void;
+}
+
+/**
+ * Moves every selected event by the same delta (ms). In `all` mode one violation rejects the group;
+ * in `partial` mode only valid members move and the rest are reported.
+ */
+export function calendarGroupDrop(
+  events: readonly Pick<EventApi, 'id' | 'start' | 'renderEnd'>[],
+  deltaMs: number,
+  options: { mode: 'all' | 'partial'; validate: (change: CalendarGroupChange) => string | null; apply: (change: CalendarGroupChange) => void; undo: (change: CalendarGroupChange) => void },
+  resize: 'none' | 'end' = 'none',
+): CalendarGroupDropResult {
+  const proposed: CalendarGroupChange[] = events.map((e) => ({
+    id: e.id,
+    previousStart: e.start,
+    previousEnd: e.renderEnd,
+    start: resize === 'end' ? e.start : new Date(e.start.getTime() + deltaMs),
+    end: new Date(e.renderEnd.getTime() + deltaMs),
+  }));
+  const rejected: { id: string; reason: string }[] = [];
+  const valid: CalendarGroupChange[] = [];
+  for (const c of proposed) {
+    const reason = options.validate(c);
+    if (reason === null) valid.push(c);
+    else rejected.push({ id: c.id, reason });
+  }
+  if (options.mode === 'all' && rejected.length > 0) return { changes: [], rejected, revert: () => undefined };
+  for (const c of valid) options.apply(c);
+  let reverted = false;
+  return {
+    changes: valid,
+    rejected,
+    revert: () => {
+      if (reverted) return;
+      reverted = true;
+      for (const c of valid) options.undo(c);
+    },
+  };
+}
+
+export interface CalendarRecurringDragResult extends CalendarScopedEditResult {
+  /** Exception dates added to the series for the `this` scope. */
+  exceptionDates: Date[];
+}
+
+/**
+ * Drag of one occurrence with a scope: `this` adds an exception date and a standalone override
+ * event, `following` ends the series and starts a new one, `all` shifts the series. `null` (a
+ * cancelled prompt) changes nothing.
+ */
+export function calendarRecurringDrag(series: CalendarSeries, originalStart: Date, scope: CalendarEditScope | null, deltaMs: number): CalendarRecurringDragResult | null {
+  const result = calendarApplyScopedEdit(series, originalStart, scope, { start: new Date(originalStart.getTime() + deltaMs) });
+  if (!result) return null;
+  return { ...result, exceptionDates: result.scope === 'this' ? [originalStart] : [] };
+}

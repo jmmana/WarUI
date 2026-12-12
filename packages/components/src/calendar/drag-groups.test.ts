@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarCrossDrop, calendarDragOut, calendarDropAccepts, calendarExternalDrop } from './drag-groups.js';
+import { calendarCrossDrop, calendarDragOut, calendarDropAccepts, calendarExternalDrop, calendarGroupDrop, calendarRecurringDrag } from './drag-groups.js';
 
 const el = (cls: string): HTMLElement => {
   const e = document.createElement('div');
@@ -51,7 +51,7 @@ describe('drag out (CALE-A12-F22)', () => {
     const opts = { targetAccepts: true, removeOnDropOut: false, dragOutData: true };
     const kept = calendarDragOut(event, 'target', opts);
     expect([kept.fire, kept.remove, kept.revert]).toEqual([true, false, true]);
-    expect(JSON.parse(kept.dataTransfer['application/json'] as string).title).toBe('Call');
+    expect((JSON.parse(kept.dataTransfer['application/json'] as string) as { title: string }).title).toBe('Call');
     const removed = calendarDragOut(event, 'target', { ...opts, removeOnDropOut: true });
     expect([removed.remove, removed.revert]).toEqual([true, false]);
   });
@@ -94,5 +94,51 @@ describe('cross-calendar drag (CALE-A12-F23)', () => {
     const b = make('g');
     calendarCrossDrop({ event: 'x', mode: 'copy', source: a.cal, target: b.cal });
     expect([a.items, b.items]).toEqual([['x'], ['x']]);
+  });
+});
+
+describe('group drag (CALE-A12-F24)', () => {
+  const evs = ['a', 'b', 'c'].map((id, i) => ({ id, start: new Date(2026, 2, 2 + i, 9), renderEnd: new Date(2026, 2, 2 + i, 10) }));
+  const mk = (limit: number) => {
+    const applied: string[] = [];
+    const undone: string[] = [];
+    return { applied, undone, options: { validate: (c: { id: string; start: Date }) => (c.start.getDate() > limit ? 'late' : null), apply: (c: { id: string }) => applied.push(c.id), undo: (c: { id: string }) => undone.push(c.id) } };
+  };
+  it('moves all selected events by the same delta with one revert', () => {
+    const m = mk(31);
+    const r = calendarGroupDrop(evs, 86_400_000, { mode: 'all', ...m.options });
+    expect(r.changes.map((c) => c.start.getDate())).toEqual([3, 4, 5]);
+    r.revert();
+    r.revert();
+    expect(m.undone).toEqual(['a', 'b', 'c']);
+  });
+  it('all-or-nothing rejects the group; partial moves only valid members', () => {
+    const strict = mk(4);
+    const all = calendarGroupDrop(evs, 86_400_000, { mode: 'all', ...strict.options });
+    expect([all.changes.length, all.rejected.map((r) => r.id), strict.applied]).toEqual([0, ['c'], []]);
+    const loose = mk(4);
+    const part = calendarGroupDrop(evs, 86_400_000, { mode: 'partial', ...loose.options });
+    expect([part.changes.map((c) => c.id), part.rejected.map((r) => r.id), loose.applied]).toEqual([['a', 'b'], ['c'], ['a', 'b']]);
+  });
+  it('group resize moves only the end', () => {
+    const m = mk(31);
+    const r = calendarGroupDrop(evs, 3_600_000, { mode: 'all', ...m.options }, 'end');
+    expect(r.changes.every((c) => c.end.getHours() === 11 && c.start.getHours() === 9)).toBe(true);
+  });
+});
+
+describe('recurring drag scope (CALE-A12-F25)', () => {
+  const series = { id: 's', start: new Date(2026, 2, 2, 9), duration: 3_600_000, rrule: 'FREQ=DAILY;COUNT=4', title: 'Daily' };
+  const original = new Date(2026, 2, 3, 9);
+  it('this adds an exception date and a standalone override', () => {
+    const r = calendarRecurringDrag(series, original, 'this', 7_200_000);
+    expect(r?.scope).toBe('this');
+    expect(r?.exceptionDates).toEqual([original]);
+    expect(r?.series[0]?.overrides?.[original.getTime()]?.start?.getHours()).toBe(11);
+  });
+  it('following splits, all shifts and a cancelled prompt changes nothing', () => {
+    expect(calendarRecurringDrag(series, original, 'following', 3_600_000)?.series).toHaveLength(2);
+    expect(calendarRecurringDrag(series, original, 'all', 3_600_000)?.series[0]?.start.getHours()).toBe(10);
+    expect(calendarRecurringDrag(series, original, null, 3_600_000)).toBeNull();
   });
 });
