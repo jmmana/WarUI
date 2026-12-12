@@ -264,4 +264,39 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     expect(chips[0]?.querySelector('span')?.textContent).toBe('Jan 2025');
     expect(chips[2]?.querySelector('span')?.textContent).toBe('Feb 2026');
   });
+
+  it('MONT-A03-F10 Remove values via chip dismiss and Backspace', async () => {
+    const el = await makeMulti({
+      defaultMultiValue: ['2025-01', '2025-02', '2025-03'],
+      chipRemovable: true,
+      backspaceRemoves: true,
+      minSelections: 1,
+      minEnforcement: 'prevent-deselect',
+    });
+    const removed: unknown[] = [];
+    el.addEventListener('war-chip-remove', (e) => {
+      removed.push((e as CustomEvent<{ item: unknown }>).detail.item);
+    });
+
+    // Click dismiss on first chip
+    el.shadowRoot?.querySelector<HTMLButtonElement>('.myp-chip-remove')?.click();
+    await el.updateComplete;
+    expect(removed).toEqual([{ year: 2025, month: 1 }]);
+    expect(el.getSelection()).toHaveLength(2);
+
+    // Backspace removes last chip
+    el.shadowRoot
+      ?.querySelector('.myp-control')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
+    await el.updateComplete;
+    expect(removed).toHaveLength(2);
+    expect(el.getSelection()).toHaveLength(1);
+
+    // Enforced minSelections=1 prevents removing last chip
+    el.shadowRoot
+      ?.querySelector('.myp-control')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getSelection()).toHaveLength(1);
+  });
 });
