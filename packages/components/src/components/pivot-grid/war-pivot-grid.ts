@@ -12,6 +12,38 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
+  MIME,
+  argb,
+  buildCsv,
+  buildJson,
+  buildPdf,
+  buildXlsx,
+  chunked,
+  fileNameFor,
+  type WarPivotGridCsvOptions,
+  type WarPivotGridExportFormat,
+  type WarPivotGridExportOptions2,
+  type WarPivotGridExportResult,
+  type WarPivotGridExportRow,
+  type WarPivotGridExportTable,
+  type WarPivotGridJsonOptions,
+  type WarPivotGridPdfBuild,
+  type WarPivotGridPdfOptions,
+  type WarPivotGridRowKind,
+  type WarPivotGridXlsxBuild,
+  type WarPivotGridXlsxOptions,
+} from './pivot-export.js';
+import {
+  ChartBinding,
+  chartDataOf,
+  chartTypeReason,
+  suggestChartType,
+  type WarPivotGridChartAdapter,
+  type WarPivotGridChartData,
+  type WarPivotGridChartDataOptions,
+  type WarPivotGridChartPoint,
+} from './pivot-chart.js';
+import {
   BUDGET_PROFILES,
   HeightIndex,
   LoadQueue,
@@ -63,6 +95,7 @@ import {
 } from './pivot-rule-editor.js';
 import {
   evaluateRules,
+  parseColor,
   type PivotCellEffects,
   type WarPivotGridConditionalRule,
   type WarPivotGridRuleCell,
@@ -273,7 +306,72 @@ export interface WarPivotGridFormattingOptions {
   diagnostics?: boolean;
 }
 
-export interface WarPivotGridExportOptions {
+export type WarPivotGridExportMenuItem =
+  'csv' | 'xlsx' | 'json' | 'pdf' | 'print';
+
+export interface WarPivotGridPrintOptions {
+  pageBreakAtGroupLevel?: number;
+  repeatHeaders?: boolean;
+  showPreview?: boolean;
+  maxRows?: number;
+}
+
+export interface WarPivotGridChartTypeOptions {
+  allowed?: readonly string[];
+  autoSuggest?: boolean;
+}
+
+export interface WarPivotGridChartBindSpec {
+  adapter?: WarPivotGridChartAdapter;
+  element?: Element | undefined;
+  debounceMs?: number;
+  chartType?: string;
+  mapping?: WarPivotGridChartDataOptions;
+  pointClickAction?: 'none' | 'select' | 'drill';
+  syncSelection?: boolean;
+}
+
+export interface WarPivotGridPivotState {
+  version: 1;
+  fields: { rows: any; columns: any; values: any };
+  layout: unknown;
+  format: unknown;
+  chartType?: string;
+  chartTypeManual?: boolean;
+}
+
+/** Writes the chart data to `data` and the type to `type` of any element. */
+function elementAdapter(el: Element | undefined): WarPivotGridChartAdapter {
+  const t = el as (Element & { data?: unknown; type?: string }) | undefined;
+  return {
+    supportedTypes: ['bar', 'column', 'line', 'area', 'pie', 'scatter'],
+    create(data, type) {
+      if (t) {
+        t.type = type;
+        t.data = data;
+      }
+    },
+    update(data) {
+      if (t) t.data = data;
+    },
+    setType(type) {
+      if (t) t.type = type;
+    },
+    destroy() {
+      /* the element stays */
+    },
+  };
+}
+
+const getComputedDir = (el: Element): string => {
+  try {
+    return getComputedStyle(el).direction;
+  } catch {
+    return 'ltr';
+  }
+};
+
+export interface WarPivotGridExportOptions extends WarPivotGridExportOptions2 {
   valueMode?: 'formatted' | 'raw';
   includeConditionalFormatting?: boolean;
   /** Spreadsheet number format codes by value field id. */
@@ -573,6 +671,20 @@ export class WarPivotGrid extends WarElement {
     labelledBy: { attribute: 'labelled-by' },
     computeMode: { attribute: 'compute-mode' },
     exportOptions: { attribute: false },
+    exportTitle: { attribute: 'export-title' },
+    csvOptions: { attribute: false },
+    xlsxOptions: { attribute: false },
+    jsonOptions: { attribute: false },
+    pdfOptions: { attribute: false },
+    printOptions: { attribute: false },
+    exportMenuItems: { attribute: false },
+    showExportMenu: { attribute: 'show-export-menu', type: Boolean },
+    exportMenuPosition: { attribute: 'export-menu-position' },
+    enableCsvExport: { attribute: 'enable-csv-export', type: Boolean },
+    enableXlsxExport: { attribute: 'enable-xlsx-export', type: Boolean },
+    chartDataOptions: { attribute: false },
+    chartTypeOptions: { attribute: false },
+    showChartTypePicker: { attribute: 'show-chart-type-picker', type: Boolean },
     defaultFormat: { attribute: false },
     emptyCellDisplay: { attribute: false },
     formatOverrides: { attribute: false },
@@ -774,6 +886,20 @@ export class WarPivotGrid extends WarElement {
   declare labelledBy: string | undefined;
   declare computeMode: 'main' | 'worker' | 'auto' | undefined;
   declare exportOptions: WarPivotGridExportOptions | undefined;
+  declare exportTitle: string | undefined;
+  declare csvOptions: WarPivotGridCsvOptions | undefined;
+  declare xlsxOptions: WarPivotGridXlsxOptions | undefined;
+  declare jsonOptions: WarPivotGridJsonOptions | undefined;
+  declare pdfOptions: WarPivotGridPdfOptions | undefined;
+  declare printOptions: WarPivotGridPrintOptions | undefined;
+  declare exportMenuItems: WarPivotGridExportMenuItem[] | undefined;
+  declare showExportMenu: boolean | undefined;
+  declare exportMenuPosition: 'start' | 'end' | undefined;
+  declare enableCsvExport: boolean | undefined;
+  declare enableXlsxExport: boolean | undefined;
+  declare chartDataOptions: WarPivotGridChartDataOptions | undefined;
+  declare chartTypeOptions: WarPivotGridChartTypeOptions | undefined;
+  declare showChartTypePicker: boolean | undefined;
   declare defaultFormat: WarPivotGridNumberFormat | undefined;
   declare emptyCellDisplay: WarPivotGridEmptyDisplay | undefined;
   declare formatOverrides: readonly WarPivotGridFormatOverride[];
@@ -1049,6 +1175,7 @@ export class WarPivotGrid extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.unbindChart();
     clearTimeout(this.stateTimer);
     this.removeEventListener('keydown', this.onHostKey);
     this.layoutController.dispose();
@@ -3104,6 +3231,7 @@ export class WarPivotGrid extends WarElement {
   }
 
   protected override updated(changed: PropertyValues): void {
+    for (const b of this.chartBindings) b.binding.notify();
     if (changed.has('result') && this.result) {
       this.autoSizeFor(this.autoSeen ? 'dataChange' : 'load');
       this.autoSeen = true;
@@ -3571,7 +3699,7 @@ export class WarPivotGrid extends WarElement {
         data-panel=${lc.visible && fl?.enabled ? 'open' : 'closed'}
       >
         <div class="main">
-          ${lc.renderGroupingBar()}${this.renderFilterChrome()}${this.renderTable()}
+          ${this.renderExportMenu()}${lc.renderGroupingBar()}${this.renderFilterChrome()}${this.renderTable()}
         </div>
         ${lc.renderPanel()}
       </div>
@@ -5959,25 +6087,6 @@ export class WarPivotGrid extends WarElement {
     return out;
   }
 
-  /** Text of the grid. `raw` uses plain numbers with a dot and no symbols. */
-  exportToCsv(options: WarPivotGridExportOptions = {}): {
-    csv: string;
-    report: WarPivotGridExportReport;
-  } {
-    const mode =
-      options.valueMode ?? this.exportOptions?.valueMode ?? 'formatted';
-    const q = (v: string | number | null) => {
-      const t = v === null ? '' : String(v);
-      return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-    };
-    return {
-      csv: this.matrix(mode)
-        .map((l) => l.map(q).join(','))
-        .join('\n'),
-      report: this.exportReport(false),
-    };
-  }
-
   private exportReport(include: boolean): WarPivotGridExportReport {
     return {
       skipped: this.conditionalRules
@@ -6018,10 +6127,549 @@ export class WarPivotGrid extends WarElement {
     return body;
   }
 
-  /** A sheet model with native number formats; writing the file is up to the caller. */
+  // ------------------------------------------------ export, print and charts (A09)
+
+  /** @internal */
+  chartBindings: {
+    binding: ChartBinding;
+    spec: WarPivotGridChartBindSpec;
+    listeners: { target: EventTarget; type: string; fn: EventListener }[];
+  }[] = [];
+  private chartTable:
+    { table: WarPivotGridExportTable; lis: number[] } | undefined;
+  private chartTypeValue: string | undefined;
+  private chartTypeManual = false;
+  private exportMenuOpen = false;
+  private syncing = false;
+
+  private readTable(
+    o: WarPivotGridExportOptions,
+    fills = false,
+  ): { table: WarPivotGridExportTable; lis: number[] } {
+    const root = this.shadowRoot;
+    const headers: string[][] = [];
+    const spans: { r: number; c: number; rs: number; cs: number }[] = [];
+    const used: boolean[][] = [];
+    const trsH = root ? [...root.querySelectorAll('thead tr')] : [];
+    trsH.forEach((tr, r) => {
+      headers[r] ??= [];
+      used[r] ??= [];
+      let c = 0;
+      for (const th of tr.querySelectorAll('th')) {
+        while (used[r]?.[c]) c++;
+        const cs = (th as HTMLTableCellElement).colSpan || 1;
+        const rs = (th as HTMLTableCellElement).rowSpan || 1;
+        const label = th.textContent?.replace(/[+−]/g, '').trim() ?? '';
+        for (let dr = 0; dr < rs; dr++)
+          for (let dc = 0; dc < cs; dc++) {
+            (headers[r + dr] ??= [])[c + dc] = label;
+            (used[r + dr] ??= [])[c + dc] = true;
+          }
+        if (rs > 1 || cs > 1) spans.push({ r, c, rs, cs });
+        c += cs;
+      }
+    });
+    const trs = root ? [...root.querySelectorAll('tbody tr[data-li]')] : [];
+    let labelCols = 1;
+    for (const tr of trs)
+      labelCols = Math.max(labelCols, tr.querySelectorAll('th').length);
+    const rows: WarPivotGridExportRow[] = [];
+    const lis: number[] = [];
+    for (const tr of trs) {
+      const li = this.liOf(tr);
+      const line = this.drawn[li] ?? [];
+      const dr = this.drawnRows[li];
+      const kind: WarPivotGridRowKind =
+        dr?.kind === 'grand'
+          ? 'grandTotal'
+          : dr?.kind === 'subtotal' || dr?.kind === 'parent'
+            ? 'subtotal'
+            : 'value';
+      const ths = [...tr.querySelectorAll('th')];
+      const thText =
+        ths[ths.length - 1]?.textContent?.replace(/[+−]/g, '').trim() ?? '';
+      const path = dr?.path ?? [];
+      const labels = Array.from({ length: labelCols }, (_u, i) =>
+        labelCols === 1
+          ? i === 0
+            ? (path[path.length - 1] ?? thText)
+            : ''
+          : (path[i] ?? ''),
+      );
+      if (kind !== 'value')
+        labels[Math.min(labelCols - 1, labelCols === 1 ? 0 : path.length)] =
+          thText;
+      const tds = fills ? [...tr.querySelectorAll('td')] : [];
+      rows.push({
+        labels,
+        values: line.map((c) =>
+          c.raw === null || c.raw === undefined
+            ? null
+            : typeof c.raw === 'number'
+              ? c.raw
+              : pivotText(c.raw),
+        ),
+        formatted: line.map((c) => c.text),
+        kind,
+        depth: Math.max(0, path.length - 1),
+        path,
+        valueIdx: line.map((c) => c.vi),
+        fills: fills
+          ? line.map((_c, i) => {
+              const bg = (
+                tds[i] as HTMLElement | undefined
+              )?.style.getPropertyValue('background-color');
+              const rgb = bg ? parseColor(bg) : undefined;
+              return rgb ? argb(rgb[0], rgb[1], rgb[2]) : undefined;
+            })
+          : [],
+      });
+      lis.push(li);
+    }
+    const width = Math.max(0, ...headers.map((h) => h.length));
+    for (const h of headers) for (let i = 0; i < width; i++) h[i] ??= '';
+    const firstLine = this.drawn[lis[0] ?? 0] ?? [];
+    const table: WarPivotGridExportTable = {
+      title: this.exportTitle ?? 'pivot',
+      headers,
+      spans,
+      labelCols,
+      rows,
+      formats: this.values.map((_v, i) => this.sheetFormat(i)),
+      aggregates: this.values.map((v) => String(v.aggregate ?? 'sum')),
+      fieldIds: this.values.map((v) => v.id ?? v.field),
+      rtl: o.rtl ?? (this.dir === 'rtl' || getComputedDir(this) === 'rtl'),
+      locale: o.locale ?? this.resolvedLocale,
+      colKinds: firstLine.map((c) => c.kind),
+    };
+    return { table, lis };
+  }
+
+  /** The table shaped by scope and total options. */
+  private shapeTable(
+    base: { table: WarPivotGridExportTable; lis: number[] },
+    o: WarPivotGridExportOptions,
+    scope: string,
+  ): WarPivotGridExportTable {
+    let { table } = base;
+    const lis = base.lis;
+    let rows = table.rows;
+    if (scope === 'selection' && this.ranges.length) {
+      const r1 = Math.min(...this.ranges.map((g) => g.r1));
+      const r2 = Math.max(...this.ranges.map((g) => g.r2));
+      const c1 = Math.min(...this.ranges.map((g) => g.c1));
+      const c2 = Math.max(...this.ranges.map((g) => g.c2));
+      const idx = lis
+        .map((li, i) => (li >= r1 && li <= r2 ? i : -1))
+        .filter((i) => i >= 0);
+      rows = idx.map((i) => {
+        const r = table.rows[i] as WarPivotGridExportRow;
+        const cut = <T>(a: readonly T[]) => a.slice(c1, c2 + 1);
+        return {
+          ...r,
+          values: cut(r.values),
+          formatted: cut(r.formatted),
+          valueIdx: cut(r.valueIdx),
+          fills: cut(r.fills ?? []),
+        };
+      });
+      table = {
+        ...table,
+        headers: table.headers.map((h) => [
+          ...h.slice(0, table.labelCols),
+          ...h.slice(table.labelCols + c1, table.labelCols + c2 + 1),
+        ]),
+        spans: [],
+        colKinds: (table.colKinds ?? []).slice(c1, c2 + 1),
+      };
+    }
+    const dropRow = (r: WarPivotGridExportRow) =>
+      (r.kind === 'grandTotal' && o.includeTotals === false) ||
+      (r.kind === 'subtotal' && o.includeSubtotals === false);
+    const kinds = table.colKinds ?? [];
+    const dropCol = (c: number) =>
+      (kinds[c] === 'grandTotal' && o.includeTotals === false) ||
+      (kinds[c] === 'subtotal' && o.includeSubtotals === false);
+    const cols = (kinds.length ? kinds : (rows[0]?.values ?? []))
+      .map((_k, c) => c)
+      .filter((c) => !dropCol(c));
+    const all =
+      cols.length ===
+      (kinds.length ? kinds.length : (rows[0]?.values.length ?? 0));
+    const pick = <T>(a: readonly T[]) =>
+      all ? [...a] : cols.map((c) => a[c] as T);
+    const outRows = rows
+      .filter((r) => !dropRow(r))
+      .map((r) =>
+        all
+          ? r
+          : {
+              ...r,
+              values: pick(r.values),
+              formatted: pick(r.formatted),
+              valueIdx: pick(r.valueIdx),
+              fills: pick(r.fills ?? []),
+            },
+      );
+    if (all) return { ...table, rows: outRows };
+    return {
+      ...table,
+      rows: outRows,
+      headers: table.headers.map((h) => [
+        ...h.slice(0, table.labelCols),
+        ...cols.map((c) => h[table.labelCols + c] ?? ''),
+      ]),
+      spans: [],
+      colKinds: pick(kinds),
+    };
+  }
+
+  private async exportTable(
+    o: WarPivotGridExportOptions,
+    warnings: string[],
+    fills = false,
+  ): Promise<WarPivotGridExportTable> {
+    let scope = o.scope ?? 'visible';
+    if (scope === 'selection' && !this.ranges.length) {
+      const message = 'Nothing is selected; the visible view is exported.';
+      warnings.push(message);
+      this.emit('export-warning', {
+        message,
+        scope: 'selection',
+        fallback: 'visible',
+      });
+      scope = 'visible';
+    }
+    if (scope !== 'expanded')
+      return this.shapeTable(this.readTable(o, fills), o, scope);
+    const keyOf = (r: WarPivotGridExportRow) =>
+      `${r.kind}|${r.path.join('\u0000')}`;
+    const visible = new Set(this.readTable(o).table.rows.map(keyOf));
+    const saved = {
+      depth: this.defaultExpandDepth,
+      rows: new Map(this.overrides.rows),
+      columns: new Map(this.overrides.columns),
+      virt: this.rowVirtualization,
+    };
+    this.defaultExpandDepth = -1;
+    this.overrides = { rows: new Map(), columns: new Map() };
+    this.rowVirtualization = false;
+    this.requestUpdate();
+    await this.updateComplete;
+    let base: { table: WarPivotGridExportTable; lis: number[] };
+    try {
+      base = this.readTable(o, fills);
+    } finally {
+      this.defaultExpandDepth = saved.depth;
+      this.overrides = { rows: saved.rows, columns: saved.columns };
+      this.rowVirtualization = saved.virt;
+      this.requestUpdate();
+      await this.updateComplete;
+    }
+    for (const r of base.table.rows) r.hidden = !visible.has(keyOf(r));
+    return this.shapeTable(base, o, scope);
+  }
+
+  /** Downloads a blob through a temporary link; a missing DOM API is ignored. */
+  private download(blob: Blob, name: string): void {
+    try {
+      if (typeof URL.createObjectURL !== 'function') return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      a.addEventListener('click', (e) => e.stopPropagation());
+      a.click();
+      setTimeout(() => URL.revokeObjectURL?.(url), 0);
+    } catch {
+      /* downloads are not available here */
+    }
+  }
+
+  private async runExport(
+    format: WarPivotGridExportFormat,
+    options: WarPivotGridExportOptions,
+  ): Promise<WarPivotGridExportResult> {
+    const started = performance.now();
+    const detail = {
+      format,
+      options: {
+        ...this.exportOptions,
+        ...options,
+      } as WarPivotGridExportOptions,
+      cancelled: false,
+      cancel() {
+        detail.cancelled = true;
+      },
+    };
+    const go = this.emit('before-export', detail, { cancelable: true });
+    const o = detail.options;
+    const warnings: string[] = [];
+    const fileName = fileNameFor(format, o, this.exportTitle ?? 'pivot');
+    if (!go || detail.cancelled)
+      return {
+        data: '',
+        fileName,
+        mimeType: MIME[format],
+        format,
+        durationMs: 0,
+        rows: 0,
+        warnings,
+        cancelled: true,
+      };
+    try {
+      const xl = this.xlsxOptions ?? {};
+      const table = await this.exportTable(
+        o,
+        warnings,
+        format === 'xlsx' && !!xl.exportConditionalFormats,
+      );
+      table.headers.forEach((cells, row) => {
+        const d = { row, cells };
+        this.emit('export-header', d);
+        table.headers[row] = d.cells;
+      });
+      const keep: WarPivotGridExportRow[] = [];
+      const mode =
+        format === 'csv'
+          ? (this.csvOptions?.valueMode ?? o.valueMode ?? 'formatted')
+          : 'raw';
+      await chunked(
+        table.rows.length,
+        o.chunkSize ?? 500,
+        o.signal,
+        (fraction) => this.emit('export-progress', { format, fraction }),
+        (from, to) => {
+          for (let i = from; i < to; i++) {
+            const r = table.rows[i] as WarPivotGridExportRow;
+            const rd = {
+              index: i,
+              labels: r.labels,
+              kind: r.kind,
+              path: r.path,
+              skip: false,
+            };
+            this.emit('export-row', rd);
+            if (rd.skip) continue;
+            r.values.forEach((_v, c) => {
+              const before =
+                mode === 'formatted' ? r.formatted[c] : r.values[c];
+              const cd = {
+                value: before,
+                row: i,
+                column: c,
+                kind: r.kind,
+                path: r.path,
+                formatted: r.formatted[c],
+              };
+              this.emit('export-cell', cd);
+              if (cd.value !== before) {
+                r.values[c] = cd.value as string | number | null;
+                r.formatted[c] = String(cd.value ?? '');
+              }
+            });
+            keep.push(r);
+          }
+        },
+      );
+      if (o.useWorker && !this.worker?.url)
+        warnings.push(
+          'No workerUrl; the export ran on the main thread in chunks.',
+        );
+      let data: string | Uint8Array | object;
+      if (format === 'csv') {
+        const c = this.csvOptions ?? {};
+        data = buildCsv(
+          table,
+          {
+            ...c,
+            valueMode:
+              c.valueMode ??
+              (o.valueMode as 'raw' | 'formatted' | undefined) ??
+              'formatted',
+          },
+          keep,
+        );
+      } else if (format === 'xlsx') {
+        const built = buildXlsx(
+          { ...table, formats: table.formats },
+          {
+            ...xl,
+            formatMapping: { ...o.formatMapping, ...xl.formatMapping },
+            exportConditionalFormats:
+              xl.exportConditionalFormats ?? o.includeConditionalFormatting,
+          },
+          {
+            rules: this.conditionalRules
+              .filter((r) => r.enabled !== false)
+              .map((r, i) => ({
+                id: r.id ?? `rule-${i}`,
+                type: r.type,
+                ...(r.type === 'threshold'
+                  ? {
+                      operator: r.operator,
+                      ...(r.value !== undefined ? { value: r.value } : {}),
+                      ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
+                    }
+                  : {}),
+              })),
+            config: this.configRows(),
+            source: xl.includeSourceData ? this.sourceRows() : [],
+          },
+          keep,
+        );
+        data = built.bytes;
+        this.lastXlsx = built;
+      } else if (format === 'json') {
+        const j = this.jsonOptions ?? {};
+        const shape = j.shape ?? 'flat';
+        const obj = buildJson(
+          table,
+          { ...j, shape },
+          shape === 'state' || j.includeConfig
+            ? this.getPivotState()
+            : undefined,
+          keep,
+        );
+        data = obj;
+      } else {
+        const p = this.pdfOptions ?? {};
+        const built = buildPdf(
+          table,
+          { ...p, title: table.title },
+          new Date(),
+          keep,
+        );
+        data = built.bytes;
+        this.lastPdf = built;
+      }
+      const mimeType = MIME[format];
+      const payload =
+        typeof data === 'string'
+          ? data
+          : data instanceof Uint8Array
+            ? data
+            : this.jsonOptions?.pretty
+              ? JSON.stringify(data, null, 2)
+              : JSON.stringify(data);
+      const blob =
+        typeof Blob === 'undefined'
+          ? undefined
+          : new Blob([payload as BlobPart], { type: mimeType });
+      const delivery =
+        (options as { download?: boolean }).download === false
+          ? 'return'
+          : (o.delivery ?? 'download');
+      if (delivery === 'download' && blob) this.download(blob, fileName);
+      let out = data;
+      if (delivery === 'dataUrl') {
+        const bytes =
+          typeof payload === 'string'
+            ? new TextEncoder().encode(payload)
+            : payload;
+        let bin = '';
+        for (const b of bytes) bin += String.fromCharCode(b);
+        out = `data:${mimeType};base64,${btoa(bin)}`;
+      }
+      const result: WarPivotGridExportResult = {
+        data: out,
+        fileName,
+        mimeType,
+        format,
+        durationMs: performance.now() - started,
+        rows: keep.length,
+        warnings,
+        ...(blob ? { blob } : {}),
+      };
+      this.emit('after-export', {
+        blob,
+        fileName,
+        format,
+        durationMs: result.durationMs,
+        result,
+      });
+      return result;
+    } catch (error) {
+      this.emit('export-error', {
+        format,
+        error,
+        aborted: (error as Error)?.name === 'AbortError',
+      });
+      throw error;
+    }
+  }
+
+  /** @internal */
+  lastXlsx: WarPivotGridXlsxBuild | undefined;
+  /** @internal */
+  lastPdf: WarPivotGridPdfBuild | undefined;
+
+  private configRows(): (string | number | null)[][] {
+    return [
+      ['Rows', this.rows.join(', ')],
+      ['Columns', this.columns.join(', ')],
+      [
+        'Values',
+        this.values
+          .map((v) => `${v.aggregate ?? 'sum'}(${v.field})`)
+          .join(', '),
+      ],
+      ['Filters', JSON.stringify(this.getFilterState())],
+      ['Exported', new Date().toISOString()],
+    ];
+  }
+
+  private sourceRows(): (string | number | null)[][] {
+    const data = Array.isArray(this.data)
+      ? (this.data as Record<string, unknown>[])
+      : [];
+    const keys = Object.keys(data[0] ?? {});
+    return [
+      keys,
+      ...data.map((d) =>
+        keys.map((k) => {
+          const v = d[k];
+          return typeof v === 'number' ? v : v == null ? null : String(v);
+        }),
+      ),
+    ];
+  }
+
+  private legacy<T extends object>(
+    format: WarPivotGridExportFormat,
+    options: WarPivotGridExportOptions,
+    extra: T,
+  ): Promise<WarPivotGridExportResult> & T {
+    const p = this.runExport(format, options);
+    p.catch(() => undefined);
+    return Object.assign(p, extra);
+  }
+
+  /** CSV of the current view; the promise resolves to the file, `csv` is the text right away. */
+  exportToCsv(
+    options: WarPivotGridExportOptions = {},
+  ): Promise<WarPivotGridExportResult> & {
+    csv: string;
+    report: WarPivotGridExportReport;
+  } {
+    const o = { ...this.exportOptions, ...options };
+    const c = this.csvOptions ?? {};
+    const table = this.shapeTable(this.readTable(o), o, 'visible');
+    const csv = buildCsv(table, {
+      ...c,
+      valueMode: c.valueMode ?? o.valueMode ?? 'formatted',
+    });
+    return this.legacy('csv', options, {
+      csv,
+      report: this.exportReport(false),
+    });
+  }
+
+  /** XLSX of the current view; the promise resolves to the file, the rest is the sheet model. */
   exportToXlsx(
     options: WarPivotGridExportOptions = {},
-  ): WarPivotGridSheetModel {
+  ): Promise<WarPivotGridExportResult> & WarPivotGridSheetModel {
     const mode = options.valueMode ?? this.exportOptions?.valueMode ?? 'raw';
     const include =
       options.includeConditionalFormatting ??
@@ -6033,7 +6681,7 @@ export class WarPivotGrid extends WarElement {
     const formats = Array.from({ length: K }, (_u, i) =>
       this.sheetFormat(Math.max(0, i % Math.max(1, cols))),
     );
-    return {
+    const model: WarPivotGridSheetModel = {
       rows,
       columnFormats: formats,
       conditionalFormats: include
@@ -6043,6 +6691,491 @@ export class WarPivotGrid extends WarElement {
         : [],
       report: this.exportReport(include),
     };
+    return this.legacy('xlsx', options, model);
+  }
+
+  exportToJson(
+    options: WarPivotGridExportOptions & { download?: boolean } = {},
+  ): Promise<WarPivotGridExportResult> {
+    return this.runExport('json', options);
+  }
+
+  exportToPdf(
+    options: WarPivotGridExportOptions = {},
+  ): Promise<WarPivotGridExportResult> {
+    return this.runExport('pdf', options);
+  }
+
+  /** One entry point by format, used by the menu. */
+  exportAs(
+    format: WarPivotGridExportFormat,
+    options: WarPivotGridExportOptions = {},
+  ): Promise<WarPivotGridExportResult> {
+    const fn = {
+      csv: this.exportToCsv,
+      xlsx: this.exportToXlsx,
+      json: this.exportToJson,
+      pdf: this.exportToPdf,
+    }[format];
+    return fn.call(this, options);
+  }
+
+  getSelectedRange(): WarPivotGridRangeInfo | undefined {
+    return this.getSelectedRanges()[0];
+  }
+
+  /** Layout, formats, filters, fields and the chart type, ready to persist. */
+  getPivotState(): WarPivotGridPivotState {
+    const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null)) as T;
+    return {
+      version: 1,
+      fields: {
+        rows: plain(this.rows),
+        columns: plain(this.columns),
+        values: plain(this.values),
+      },
+      layout: plain(this.getLayoutState()),
+      format: plain(this.getFormatState()),
+      ...(this.chartTypeValue
+        ? {
+            chartType: this.chartTypeValue,
+            chartTypeManual: this.chartTypeManual,
+          }
+        : {}),
+    };
+  }
+
+  setPivotState(state: unknown): boolean {
+    const s = ((state as { pivotState?: unknown })?.pivotState ?? state) as
+      Partial<WarPivotGridPivotState> | undefined;
+    if (!s || s.version !== 1 || !s.fields) return false;
+    this.batchUpdate((g) => {
+      g.rows = s.fields?.rows ?? [];
+      g.columns = s.fields?.columns ?? [];
+      g.values = s.fields?.values ?? [];
+    });
+    if (s.layout) this.setLayoutState(s.layout);
+    if (s.format) this.setFormatState(s.format);
+    this.chartTypeValue = s.chartType;
+    this.chartTypeManual = !!s.chartTypeManual;
+    for (const b of this.chartBindings)
+      if (s.chartType) b.binding.setType(s.chartType);
+    return true;
+  }
+
+  // export menu
+
+  get exportMenuEntries(): WarPivotGridExportMenuItem[] {
+    const all: WarPivotGridExportMenuItem[] = this.exportMenuItems ?? [
+      'csv',
+      'xlsx',
+      'json',
+      'pdf',
+      'print',
+    ];
+    return all.filter(
+      (f) =>
+        (f !== 'csv' || this.enableCsvExport !== false) &&
+        (f !== 'xlsx' || this.enableXlsxExport !== false),
+    );
+  }
+
+  openExportMenu(): void {
+    this.exportMenuOpen = true;
+    this.requestUpdate();
+    this.emit('export-menu-open', { items: this.exportMenuEntries });
+  }
+
+  closeExportMenu(focus = true): void {
+    if (!this.exportMenuOpen) return;
+    this.exportMenuOpen = false;
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      if (focus)
+        this.shadowRoot
+          ?.querySelector<HTMLElement>('[data-action="export-menu"]')
+          ?.focus();
+    });
+  }
+
+  private pickExport(f: WarPivotGridExportMenuItem): void {
+    this.closeExportMenu(false);
+    if (f === 'print') void this.print();
+    else void this.exportAs(f).catch(() => undefined);
+  }
+
+  protected renderExportMenu(): TemplateResult | typeof nothing {
+    if (!this.showExportMenu && !this.showChartTypePicker) return nothing;
+    return html`<div
+      class="toolbar export-bar"
+      part="export-bar"
+      data-position=${this.exportMenuPosition ?? 'end'}
+    >
+      ${
+        this.showExportMenu
+          ? html`<div class="export-menu-wrap">
+              <button
+                type="button"
+                data-action="export-menu"
+                aria-haspopup="menu"
+                aria-expanded=${String(this.exportMenuOpen)}
+                @click=${() => (this.exportMenuOpen ? this.closeExportMenu() : this.openExportMenu())}
+              >
+                Export
+              </button>
+              ${
+                this.exportMenuOpen
+                  ? html`<ul
+                      class="export-menu context-menu"
+                      role="menu"
+                      @keydown=${(e: KeyboardEvent) => {
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          this.closeExportMenu();
+                        }
+                      }}
+                    >
+                      ${this.exportMenuEntries.map((f) => html`<li role="none"><button type="button" role="menuitem" data-export=${f} @click=${() => this.pickExport(f)}>${f.toUpperCase()}</button></li>`)}
+                    </ul>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+      ${this.showChartTypePicker ? this.renderChartTypePicker() : nothing}
+    </div>`;
+  }
+
+  // print
+
+  private printing = false;
+  private previewing = false;
+
+  /** Renders every row of the scope, prints, and restores the interactive state. */
+  async print(options: WarPivotGridPrintOptions = {}): Promise<void> {
+    const o = { ...this.printOptions, ...options };
+    if (this.printing) return;
+    const scrollTop =
+      this.shadowRoot?.querySelector('.scroller')?.scrollTop ?? 0;
+    const focused = this.activeInside();
+    const detail = { options: o };
+    if (!this.emit('before-print', detail, { cancelable: true })) return;
+    const saved = { rv: this.rowVirtualization, cv: this.columnVirtualization };
+    this.printing = true;
+    this.rowVirtualization = false;
+    this.columnVirtualization = false;
+    this.setAttribute('data-printing', '');
+    this.requestUpdate();
+    await this.updateComplete;
+    this.paintPrint(o);
+    if (o.showPreview && !this.previewing) {
+      this.previewing = true;
+      this.setAttribute('data-preview', '');
+      this.emit('print-preview', { options: o });
+      return;
+    }
+    this.previewing = false;
+    this.removeAttribute('data-preview');
+    try {
+      const w = globalThis as { print?: () => void };
+      w.print?.();
+    } finally {
+      this.endPrint(saved, scrollTop, focused);
+    }
+  }
+
+  /** Prints after `print({ showPreview: true })`. */
+  async confirmPrint(): Promise<void> {
+    if (!this.previewing) return;
+    await this.print({ ...this.printOptions, showPreview: false });
+  }
+
+  private paintPrint(o: WarPivotGridPrintOptions): void {
+    const trs = [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>('tbody tr[data-li]') ??
+        []),
+    ];
+    let shown = 0;
+    let seen: string | undefined;
+    for (const tr of trs) {
+      tr.hidden = false;
+      tr.style.removeProperty('break-before');
+      if (o.maxRows !== undefined && shown >= o.maxRows) {
+        tr.hidden = true;
+        continue;
+      }
+      shown++;
+      const path = this.drawnRows[this.liOf(tr)]?.path ?? [];
+      if (
+        o.pageBreakAtGroupLevel !== undefined &&
+        path.length === o.pageBreakAtGroupLevel + 1
+      ) {
+        if (seen !== undefined) tr.style.setProperty('break-before', 'page');
+        seen = path.join('/');
+      }
+    }
+    if (o.maxRows !== undefined && trs.length > o.maxRows)
+      this.emit('print-truncated', { shown: o.maxRows, total: trs.length });
+  }
+
+  private endPrint(
+    saved: { rv: boolean; cv: boolean },
+    scrollTop: number,
+    focused: Element | null,
+  ): void {
+    this.printing = false;
+    this.removeAttribute('data-printing');
+    this.rowVirtualization = saved.rv;
+    this.columnVirtualization = saved.cv;
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      const sc = this.shadowRoot?.querySelector('.scroller');
+      if (sc) sc.scrollTop = scrollTop;
+      (focused as HTMLElement | null)?.focus?.();
+      this.emit('after-print', {});
+    });
+  }
+
+  // charts
+
+  /** Categories and series of the current view. */
+  getChartData(
+    options: WarPivotGridChartDataOptions = {},
+  ): WarPivotGridChartData {
+    const base = this.readTable({});
+    this.chartTable = base;
+    const table = this.shapeTable(base, {}, 'visible');
+    return chartDataOf(table, table.fieldIds, {
+      ...this.chartDataOptions,
+      ...options,
+    });
+  }
+
+  getSuggestedChartType(): string {
+    return suggestChartType(this.getChartData());
+  }
+
+  get chartType(): string | undefined {
+    return this.chartTypeValue;
+  }
+
+  /** Types with their compatibility; a disabled type explains why. */
+  getChartTypeStatus(): { type: string; allowed: boolean; reason?: string }[] {
+    const data = this.getChartData();
+    const list = this.chartTypeOptions?.allowed ?? [
+      'bar',
+      'column',
+      'line',
+      'area',
+      'pie',
+      'scatter',
+    ];
+    const supported = this.chartBindings.flatMap((b) => [
+      ...b.binding.adapter.supportedTypes,
+    ]);
+    return list.map((type) => {
+      const reason =
+        chartTypeReason(type, data) ??
+        (supported.length && !supported.includes(type)
+          ? 'The bound chart does not support this type.'
+          : undefined);
+      return reason
+        ? { type, allowed: false, reason }
+        : { type, allowed: true };
+    });
+  }
+
+  setChartType(type: string, manual = true): boolean {
+    const status = this.getChartTypeStatus().find((s) => s.type === type);
+    if (!status || !status.allowed) {
+      this.emit('chart-type-rejected', {
+        type,
+        reason: status?.reason ?? 'Unknown chart type.',
+      });
+      return false;
+    }
+    if (this.chartTypeValue === type) return true;
+    this.chartTypeValue = type;
+    if (manual) this.chartTypeManual = true;
+    for (const b of this.chartBindings) b.binding.setType(type);
+    this.emit('chart-type-change', { type, manual });
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Back to the automatic suggestion. */
+  resetChartType(): void {
+    this.chartTypeManual = false;
+    if (this.chartTypeOptions?.autoSuggest)
+      this.setChartType(this.getSuggestedChartType(), false);
+  }
+
+  private renderChartTypePicker(): TemplateResult {
+    const status = this.getChartTypeStatus();
+    return html`<div class="chart-types" role="group" aria-label="Chart type">
+      ${status.map(
+        (s) =>
+          html`<button
+              type="button"
+              data-chart-type=${s.type}
+              aria-pressed=${String(this.chartTypeValue === s.type)}
+              ?disabled=${!s.allowed}
+              aria-describedby=${s.allowed ? nothing : `chart-type-reason-${s.type}`}
+              @click=${() => this.setChartType(s.type)}
+            >
+              ${s.type}
+            </button>
+            ${s.allowed ? nothing : html`<span class="sr-only" id="chart-type-reason-${s.type}">${s.reason}</span>`}`,
+      )}
+    </div>`;
+  }
+
+  /** Links a chart (an adapter or an element) to the pivot; returns a handle to unbind. */
+  bindChart(spec: WarPivotGridChartBindSpec): {
+    dispose(): void;
+    readonly binding: ChartBinding;
+  } {
+    const adapter = spec.adapter ?? elementAdapter(spec.element);
+    const listeners: {
+      target: EventTarget;
+      type: string;
+      fn: EventListener;
+    }[] = [];
+    const initial =
+      spec.chartType ??
+      this.chartTypeValue ??
+      (this.chartTypeOptions?.autoSuggest
+        ? this.getSuggestedChartType()
+        : 'bar');
+    const onError = (error: unknown, op: string) =>
+      this.emit('chart-error', { error: String(error), op });
+    let entry!: (typeof this.chartBindings)[number];
+    const binding = new ChartBinding(
+      adapter,
+      () => this.getChartData(spec.mapping),
+      spec.debounceMs ?? 50,
+      initial,
+      onError,
+      (data) => {
+        this.emit('chart-data-change', { data });
+        if (
+          this.chartTypeOptions?.autoSuggest &&
+          !this.chartTypeManual &&
+          this.chartTypeValue !== suggestChartType(data) &&
+          entry
+        ) {
+          const t = suggestChartType(data);
+          if (this.getChartTypeStatus().find((s) => s.type === t)?.allowed) {
+            this.chartTypeValue = t;
+            binding.setType(t);
+            this.emit('chart-type-change', { type: t, manual: false });
+          }
+        }
+      },
+    );
+    entry = { binding, spec, listeners };
+    this.chartBindings.push(entry);
+    const on = (type: string, fn: EventListener) => {
+      this.addEventListener(type, fn);
+      listeners.push({ target: this, type, fn });
+    };
+    if (this.chartTypeValue === undefined) this.chartTypeValue = initial;
+    if ((spec.pointClickAction ?? 'select') !== 'none')
+      adapter.onPointSelect?.((point) => this.onChartPoint(point, spec));
+    if (spec.syncSelection)
+      on('war-selection-change', () => {
+        if (!this.syncing) this.highlightChartPoints();
+      });
+    return { binding, dispose: () => this.unbindChart(binding) };
+  }
+
+  unbindChart(binding?: ChartBinding): void {
+    const keep: typeof this.chartBindings = [];
+    for (const b of this.chartBindings) {
+      if (binding && b.binding !== binding) {
+        keep.push(b);
+        continue;
+      }
+      for (const l of b.listeners) l.target.removeEventListener(l.type, l.fn);
+      b.listeners.length = 0;
+      b.binding.dispose();
+    }
+    this.chartBindings = keep;
+  }
+
+  getChartBindingStats(): { bindings: number; listeners: number } {
+    return {
+      bindings: this.chartBindings.length,
+      listeners: this.chartBindings.reduce((n, b) => n + b.listeners.length, 0),
+    };
+  }
+
+  /** Points of the bound chart whose pivot cells are selected. */
+  highlightChartPoints(
+    points?: readonly WarPivotGridChartPoint[],
+  ): WarPivotGridChartPoint[] {
+    const data = this.getChartData();
+    const lis = this.chartTable?.lis ?? [];
+    const chosen =
+      points ??
+      data.series
+        .flatMap((s) => s.points)
+        .filter((p) => {
+          const li = lis[p.source.row];
+          return (
+            li !== undefined &&
+            this.ranges.some(
+              (g) =>
+                li >= g.r1 &&
+                li <= g.r2 &&
+                p.source.column >= g.c1 &&
+                p.source.column <= g.c2,
+            )
+          );
+        });
+    this.syncing = true;
+    try {
+      for (const b of this.chartBindings) b.binding.highlight(chosen);
+    } finally {
+      this.syncing = false;
+    }
+    return [...chosen];
+  }
+
+  private onChartPoint(
+    point: WarPivotGridChartPoint,
+    spec: WarPivotGridChartBindSpec,
+  ): void {
+    if (this.syncing) return;
+    const li = this.chartTable?.lis[point.source.row];
+    const detail = {
+      point,
+      cell: {
+        rowPath: point.source.rowPath,
+        columnPath: point.source.columnPath,
+        row: li,
+        column: point.source.column,
+      },
+    };
+    this.emit('chart-point-select', detail);
+    const action = spec.pointClickAction ?? 'select';
+    if (action === 'drill') this.chartDrillDown(point.source.rowPath);
+    else if (action === 'select' && li !== undefined) {
+      this.syncing = true;
+      try {
+        this.selectCell(li, point.source.column, false, false);
+      } finally {
+        this.syncing = false;
+      }
+    }
+  }
+
+  /** Expands the group at `path`, so the chart shows the next level. */
+  chartDrillDown(path: readonly string[]): boolean {
+    if (!path.length) return false;
+    this.expandMember(path, 'rows');
+    this.emit('chart-drill', { path });
+    return true;
   }
 
   /** Copies the selection (or the whole grid) as TSV, and as HTML when asked. */
