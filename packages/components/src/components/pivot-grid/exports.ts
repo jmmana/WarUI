@@ -184,6 +184,39 @@ export type {
 export { migrateFormatState as migratePivotFormatState } from './pivot-format-state.js';
 export type { WarPivotGridDateFormat } from './pivot-schema.js';
 export type {
+  WarPivotGridCsvOptions,
+  WarPivotGridExportFormat,
+  WarPivotGridExportResult,
+  WarPivotGridExportRow,
+  WarPivotGridExportScope,
+  WarPivotGridExportTable,
+  WarPivotGridJsonOptions,
+  WarPivotGridPdfBuild,
+  WarPivotGridPdfOptions,
+  WarPivotGridRowKind,
+  WarPivotGridSheetRule,
+  WarPivotGridXlsxBuild,
+  WarPivotGridXlsxFormulaContext,
+  WarPivotGridXlsxOptions,
+} from './pivot-export.js';
+export { runAdapterConformance } from './pivot-chart.js';
+export type {
+  WarPivotGridChartAdapter,
+  WarPivotGridChartData,
+  WarPivotGridChartDataOptions,
+  WarPivotGridChartPoint,
+  WarPivotGridChartSeries,
+  WarPivotGridChartSource,
+  WarPivotGridChartType,
+} from './pivot-chart.js';
+export type {
+  WarPivotGridChartBindSpec,
+  WarPivotGridChartTypeOptions,
+  WarPivotGridExportMenuItem,
+  WarPivotGridPivotState,
+  WarPivotGridPrintOptions,
+} from './war-pivot-grid.js';
+export type {
   WarPivotGridCellRenderContext,
   WarPivotGridCellRenderer,
   WarPivotGridConditionalA11y,
