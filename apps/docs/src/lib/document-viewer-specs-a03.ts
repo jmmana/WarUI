@@ -54,4 +54,31 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
       state: (e) => `layer builds: ${JSON.stringify(e.getLayerBuildCount())}`,
     },
   ],
+  'DOCU-A03-F03': [
+    'HiDPI and devicePixelRatio scaling',
+    "With 'auto', the backing store equals CSS size × window.devicePixelRatio. Forcing 1 on a HiDPI screen produces visibly softer glyphs in the magnifier. The readout updates after every change.",
+    {
+      props: { decoders: [demoPagesDecoder()] },
+      open: 'sample.pdf',
+      actions: {
+        Auto: (e) => {
+          e['pixelRatio'] = 'auto';
+        },
+        '1x': (e) => {
+          e['pixelRatio'] = 1;
+        },
+        '2x': (e) => {
+          e['pixelRatio'] = 2;
+        },
+        '3x': (e) => {
+          e['pixelRatio'] = 3;
+        },
+      },
+      state: (e) => {
+        const canvas = e.getPageElement(1)?.querySelector('canvas');
+        return `ratio ${String((e as unknown as { getEffectivePixelRatio(): number }).getEffectivePixelRatio())} | backing store ${canvas ? `${canvas.width} x ${canvas.height}` : 'none'}`;
+      },
+      events: ['war-pagerendered', 'war-pixelratiochange'],
+    },
+  ],
 };

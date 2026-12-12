@@ -1,11 +1,14 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+import type { WarDocumentViewerPaintContext } from './viewer-render-types.js';
 import {
   collect,
+  fakeCanvas,
   makeViewer,
   openPages,
   pageDecoder,
   part,
   pdfBytes,
+  settle,
 } from './viewer-test-kit.js';
 import { WarDocumentViewer } from './war-document-viewer.js';
 
@@ -145,4 +148,87 @@ test('DOCU-A03-F02 text stays selectable over a blank page when the canvas layer
   expect(() => el.setLayerEnabled('nope' as never, true)).toThrow(
     /Unknown layer/,
   );
+});
+
+const painted = (
+  log: { ratio: number; scale: number; canvas: HTMLCanvasElement }[],
+): {
+  paint: (c: WarDocumentViewerPaintContext) => void;
+  width: number;
+  height: number;
+} => ({
+  width: 333,
+  height: 100,
+  paint: (c) =>
+    void log.push({
+      ratio: c.pixelRatio,
+      scale: c.renderScale,
+      canvas: c.canvas,
+    }),
+});
+
+test('DOCU-A03-F03 the backing store is css size times the pixel ratio and the transform follows', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', 2);
+  const log: { ratio: number; scale: number; canvas: HTMLCanvasElement }[] = [];
+  const el = await openPages([painted(log)]);
+  expect(el.getEffectivePixelRatio()).toBe(2);
+  expect(log[0]!.canvas.width).toBe(666);
+  expect(fake.contexts[0]!.calls[0]).toEqual([
+    'setTransform',
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+  ]);
+  el.pixelRatio = 1.25;
+  await el.updateComplete;
+  await settle(0);
+  const canvas = el.getPageElement(1)!.querySelector('canvas')!;
+  expect(canvas.width).toBe(416);
+  expect(el.getPageElement(1)!.style.getPropertyValue('--war-page-width')).toBe(
+    '333px',
+  );
+  expect(log.at(-1)!.scale).toBe(1.25);
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F03 a resolution change re-renders and fires pixelratiochange with both values', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', 1);
+  let listener: (() => void) | undefined;
+  vi.stubGlobal('matchMedia', () => ({
+    addEventListener: (_: string, fn: () => void) => (listener = fn),
+    removeEventListener: () => undefined,
+  }));
+  const log: { ratio: number; scale: number; canvas: HTMLCanvasElement }[] = [];
+  const el = await openPages([painted(log)]);
+  const events = collect(el, 'pixelratiochange');
+  vi.stubGlobal('devicePixelRatio', 3);
+  listener!();
+  await settle(0);
+  expect(events.map((e) => e.detail)).toEqual([{ previous: 1, current: 3 }]);
+  expect(el.getPageElement(1)!.querySelector('canvas')!.width).toBe(999);
+  listener!();
+  expect(events).toHaveLength(1);
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F03 fixed ratios win over the device and a missing devicePixelRatio falls back to 1', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', undefined);
+  const log: { ratio: number; scale: number; canvas: HTMLCanvasElement }[] = [];
+  const el = await openPages([painted(log)]);
+  expect(el.getEffectivePixelRatio()).toBe(1);
+  el.pixelRatio = 3;
+  expect(el.getEffectivePixelRatio()).toBe(3);
+  el.setAttribute('pixel-ratio', 'auto');
+  await el.updateComplete;
+  expect(el.pixelRatio).toBe('auto');
+  fake.restore();
+  vi.unstubAllGlobals();
 });

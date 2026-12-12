@@ -22,6 +22,7 @@ export interface RenderSettings {
   zoom: number;
   layers: WarDocumentViewerLayers;
   prefetchPages: number;
+  pixelRatio: 'auto' | number;
 }
 
 /** What the renderer needs from the component. */
@@ -58,6 +59,8 @@ export class WarDocumentViewerRenderer {
   };
   #host: RendererHost;
   #loadId = 0;
+  #unwatch: (() => void) | null = null;
+  #signal: AbortSignal | null = null;
   #applied: Record<string, boolean> = {};
 
   constructor(host: RendererHost) {
@@ -66,6 +69,8 @@ export class WarDocumentViewerRenderer {
 
   /** Removes all pages. */
   clear(): void {
+    this.#unwatch?.();
+    this.#unwatch = null;
     this.frames.length = 0;
     this.#host.root()?.replaceChildren();
   }
@@ -87,6 +92,8 @@ export class WarDocumentViewerRenderer {
     if (!root) return;
     this.clear();
     this.#loadId = loadId;
+    this.#signal = signal;
+    this.#watchRatio();
     this.#applied = Object.fromEntries(
       LAYER_ORDER.map((name) => [name, this.enabled(name)]),
     );
@@ -161,13 +168,18 @@ export class WarDocumentViewerRenderer {
     return layer;
   }
 
-  async #render(frame: PageFrame, signal: AbortSignal): Promise<void> {
+  async #render(
+    frame: PageFrame,
+    signal: AbortSignal,
+    skipCanvas = false,
+  ): Promise<void> {
     const page = frame.page;
     if (!page) return;
     frame.state = 'rendering';
     try {
       if (signal.aborted) throw ABORT();
-      if (this.enabled('canvas')) await this.#buildCanvas(frame, page, signal);
+      if (this.enabled('canvas') && !skipCanvas)
+        await this.#buildCanvas(frame, page, signal);
       if (signal.aborted) throw ABORT();
       for (const name of ['text', 'annotations', 'forms'] as const)
         if (this.enabled(name)) this.#buildLayer(frame, name);
@@ -186,12 +198,90 @@ export class WarDocumentViewerRenderer {
     }
   }
 
+  /** The pixel ratio used for canvas backing stores. */
+  pixelRatio(): number {
+    const value = this.#host.settings().pixelRatio;
+    if (typeof value === 'number' && value > 0) return value;
+    const ratio = (globalThis as { devicePixelRatio?: number })
+      .devicePixelRatio;
+    return typeof ratio === 'number' && ratio > 0 ? ratio : 1;
+  }
+
+  #watchRatio(): void {
+    this.#unwatch?.();
+    this.#unwatch = null;
+    if (this.#host.settings().pixelRatio !== 'auto') return;
+    if (typeof globalThis.matchMedia !== 'function') return;
+    const known = this.pixelRatio();
+    const query = globalThis.matchMedia(`(resolution: ${known}dppx)`);
+    const changed = (): void => {
+      const current = this.pixelRatio();
+      if (current === known) return;
+      this.#host.emit('pixelratiochange', { previous: known, current });
+      this.#watchRatio();
+      void this.refresh({ canvas: true });
+    };
+    query.addEventListener?.('change', changed);
+    this.#unwatch = (): void => query.removeEventListener?.('change', changed);
+  }
+
+  /** Renders the built pages again after a setting changed. */
+  async refresh(what: { canvas?: boolean; layout?: boolean }): Promise<void> {
+    const signal = this.#signal;
+    if (!signal) return;
+    for (const frame of this.frames) {
+      if (!frame.page || frame.state !== 'done' || !this.inWindow(frame.index))
+        continue;
+      this.#size(frame);
+      try {
+        await this.#render(frame, signal, what.canvas === false);
+      } catch {
+        /* a cancelled refresh leaves the previous paint in place */
+      }
+    }
+  }
+
   async #buildCanvas(
     frame: PageFrame,
     page: WarDocumentViewerPageHandle,
     signal: AbortSignal,
   ): Promise<void> {
-    const buffer = frame.element.ownerDocument.createElement('div');
+    const doc = frame.element.ownerDocument;
+    if (page.paint) {
+      const { zoom } = this.#host.settings();
+      if (!page.width || !page.height)
+        throw new WarDocumentViewerError(
+          'decoder',
+          'A painted page needs a size.',
+        );
+      const ratio = this.pixelRatio();
+      const canvas = doc.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(page.width * zoom * ratio));
+      canvas.height = Math.max(1, Math.round(page.height * zoom * ratio));
+      const ctx = canvas.getContext('2d');
+      if (!ctx)
+        throw new WarDocumentViewerError('decoder', 'Canvas is not available.');
+      ctx.setTransform?.(zoom * ratio, 0, 0, zoom * ratio, 0, 0);
+      await page.paint({
+        ctx,
+        canvas,
+        scale: zoom,
+        renderScale: zoom * ratio,
+        pixelRatio: ratio,
+        signal,
+        region: { x: 0, y: 0, width: page.width, height: page.height },
+        smoothing: true,
+        fonts: [],
+        fontFor: (name) => name,
+        missingGlyph: () => undefined,
+        colorWarning: () => undefined,
+      });
+      if (signal.aborted) throw ABORT();
+      this.#layer(frame, 'canvas').replaceChildren(canvas);
+      this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
+      return;
+    }
+    const buffer = doc.createElement('div');
     await page.render?.(buffer, signal);
     if (signal.aborted) throw ABORT();
     if (!buffer.childNodes.length)

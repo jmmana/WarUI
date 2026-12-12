@@ -221,3 +221,40 @@ export function collect(el: Element, ...names: string[]): LoggedEvent[] {
     );
   return log;
 }
+
+export interface FakeContext {
+  calls: [string, ...unknown[]][];
+  [key: string]: unknown;
+}
+
+/** Replaces canvas contexts with recorders; call `restore` when done. */
+export function fakeCanvas(): { contexts: FakeContext[]; restore(): void } {
+  const contexts: FakeContext[] = [];
+  const proto = HTMLCanvasElement.prototype as unknown as {
+    getContext: unknown;
+    toBlob?: unknown;
+  };
+  const original = proto.getContext;
+  proto.getContext = function (this: HTMLCanvasElement): FakeContext {
+    const calls: FakeContext['calls'] = [];
+    const ctx: FakeContext = new Proxy({ calls } as FakeContext, {
+      get(target, key: string) {
+        if (key in target) return target[key];
+        return (...args: unknown[]) => calls.push([key, ...args]);
+      },
+      set(target, key: string, value: unknown) {
+        target[key] = value;
+        calls.push([`set:${key}`, value]);
+        return true;
+      },
+    });
+    contexts.push(ctx);
+    return ctx;
+  };
+  return {
+    contexts,
+    restore: () => {
+      proto.getContext = original;
+    },
+  };
+}

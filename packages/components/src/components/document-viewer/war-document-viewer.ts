@@ -134,6 +134,7 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  * @fires {CustomEvent} war-documentclosed - The document was closed.
  * @fires {CustomEvent} war-pagerendered - One page finished with all its enabled layers.
  * @fires {CustomEvent} war-layerchange - A layer was turned on or off.
+ * @fires {CustomEvent} war-pixelratiochange - The device pixel ratio changed.
  * @csspart viewer - The outer frame.
  * @csspart pages - The page container.
  */
@@ -194,6 +195,16 @@ export class WarDocumentViewer extends WarElement {
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
     zoom: { type: Number },
+    pixelRatio: {
+      attribute: 'pixel-ratio',
+      converter: {
+        fromAttribute: (v: string | null): 'auto' | number => {
+          const n = Number(v);
+          return v && Number.isFinite(n) && n > 0 ? n : 'auto';
+        },
+        toAttribute: (v: 'auto' | number): string => String(v),
+      },
+    },
     layers: { attribute: false },
     progressiveRender: { type: Boolean, attribute: 'progressive-render' },
     streamLength: { type: Number, attribute: 'stream-length' },
@@ -308,6 +319,8 @@ export class WarDocumentViewer extends WarElement {
   declare prefetchPages: number;
   /** Page scale: CSS size of a page is its size in page units times zoom. */
   declare zoom: number;
+  /** Canvas density: `auto` follows devicePixelRatio, or a fixed number. */
+  declare pixelRatio: 'auto' | number;
   /** Which page layers are built; a missing key means enabled. */
   declare layers: WarDocumentViewerLayers;
   /** Paint the first page from the first bytes before the download ends. */
@@ -392,6 +405,7 @@ export class WarDocumentViewer extends WarElement {
       zoom: this.zoom,
       layers: this.layers ?? {},
       prefetchPages: this.prefetchPages,
+      pixelRatio: this.pixelRatio ?? 'auto',
     }),
     root: () => this.#pagesHost(),
     emit: (name, detail) => this.emit(name, detail),
@@ -452,6 +466,7 @@ export class WarDocumentViewer extends WarElement {
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
     this.zoom = 1;
+    this.pixelRatio = 'auto';
     this.layers = {};
     this.progressiveRender = false;
     this.streamLength = null;
@@ -499,6 +514,10 @@ export class WarDocumentViewer extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('layers')) this.#renderer.syncLayers();
+    if (changed.has('zoom') && changed.get('zoom') !== undefined)
+      void this.#renderer.refresh({ canvas: true, layout: true });
+    if (changed.has('pixelRatio') && changed.get('pixelRatio') !== undefined)
+      void this.#renderer.refresh({ canvas: true });
     if (changed.has('source') && this.source !== this.#lastSource) {
       if (
         this.source === null ||
@@ -1080,6 +1099,11 @@ export class WarDocumentViewer extends WarElement {
     signal: AbortSignal,
   ): Promise<void> {
     await this.#renderer.start(handle, id, signal);
+  }
+
+  /** The canvas density in use. */
+  getEffectivePixelRatio(): number {
+    return this.#renderer.pixelRatio();
   }
 
   /** The element of a page (1-based), or null. */

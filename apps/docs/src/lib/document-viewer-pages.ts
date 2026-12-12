@@ -17,21 +17,16 @@ export function demoPagesDecoder(
           Promise.resolve({
             width,
             height,
-            render: (host: HTMLElement) => {
-              const canvas = host.ownerDocument.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              canvas.style.setProperty('width', '100%');
-              canvas.style.setProperty('height', '100%');
-              const ctx = canvas.getContext('2d');
-              if (ctx) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
-                ctx.fillRect(0, 0, width, height);
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-                ctx.font = '16px sans-serif';
-                ctx.fillText(`Page ${index + 1} of ${pageCount}`, 20, 40);
-              }
-              host.append(canvas);
+            paint: (c: {
+              ctx: CanvasRenderingContext2D;
+              smoothing: boolean;
+            }) => {
+              c.ctx.imageSmoothingEnabled = c.smoothing;
+              c.ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+              c.ctx.fillRect(0, 0, width, height);
+              c.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+              c.ctx.font = '16px sans-serif';
+              c.ctx.fillText(`Page ${index + 1} of ${pageCount}`, 20, 40);
             },
             getTextItems: () => [
               {
