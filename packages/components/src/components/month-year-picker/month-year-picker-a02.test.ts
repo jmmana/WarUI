@@ -602,4 +602,35 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       end: null,
     });
   });
+
+  it('MONT-A02-F17 Adjusting one endpoint of an existing range', async () => {
+    const el = await makeRange({
+      editMode: 'endpoint',
+      activeEndpoint: 'end',
+      defaultRangeValue: {
+        start: { year: 2024, month: 3 },
+        end: { year: 2024, month: 6 },
+      },
+    });
+    // Clicking Aug updates only end
+    rangeCell(el, '2024-08')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 3 },
+      end: { year: 2024, month: 8 },
+    });
+
+    // Moving end past start follows reverseSelection ('swap')
+    rangeCell(el, '2024-01')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 1 },
+      end: { year: 2024, month: 3 },
+    });
+
+    // focusEndpoint('end') sets activeEndpoint to 'end'
+    el.focusEndpoint('end');
+    await el.updateComplete;
+    expect(el.activeEndpoint).toBe('end');
+  });
 });
