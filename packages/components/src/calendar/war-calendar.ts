@@ -1022,6 +1022,7 @@ export class WarCalendar {
     return buildToolbarContent(doc, {
       slots: o.toolbarSlots,
       slotContext,
+      rtl: this.direction() === 'rtl',
       layout,
       title,
       views: o.toolbarViews,
@@ -1787,7 +1788,7 @@ export class WarCalendar {
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
     if (region === 'footer' && o.footerToolbar) inputs.push(period, o.footerToolbar, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, o.titleFormat, o.minDate, o.maxDate, o.periodView, o.now, this.toolbarVersion);
-    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, o.titleAction, o.yearRange, o.monthSelectFormat, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
+    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, this.direction(), o.titleAction, o.yearRange, o.monthSelectFormat, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
     if (region === 'body') {
       inputs.push(
         period,
@@ -2235,7 +2236,10 @@ export class WarCalendar {
     if (o !== 'auto') return o;
     const attr = this.el.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
     const fallback = this.el.ownerDocument.documentElement.getAttribute('dir')?.toLowerCase();
-    return (attr === 'ltr' || attr === 'rtl' ? attr : fallback) === 'rtl' ? 'rtl' : 'ltr';
+    const declared = attr === 'ltr' || attr === 'rtl' ? attr : fallback === 'ltr' || fallback === 'rtl' ? fallback : null;
+    if (declared) return declared;
+    const lang = (this.resolved.locale ?? '').toLowerCase().split('-')[0] ?? '';
+    return ['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv'].includes(lang) ? 'rtl' : 'ltr';
   }
 
   private applyDirection(root: HTMLElement): void {

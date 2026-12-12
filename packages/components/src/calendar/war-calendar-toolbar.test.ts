@@ -300,3 +300,20 @@ describe('controlled date and view (CALE-A08-F26)', () => {
     expect(q('.war-calendar__view-btn[data-view="week"]')?.getAttribute('aria-pressed')).toBe('true');
   });
 });
+
+describe('RTL toolbar mirroring (CALE-A08-F28)', () => {
+  it('flips the arrow hints and keeps the accessible names', () => {
+    mount({ direction: 'rtl' });
+    expect(q('.war-calendar')?.getAttribute('dir')).toBe('rtl');
+    expect(q('.war-calendar__next')?.dataset.arrow).toBe('left');
+    expect(q('.war-calendar__prev')?.dataset.arrow).toBe('right');
+    expect(q('.war-calendar__next')?.textContent).toBe('Next');
+  });
+  it('detects RTL from the locale and stays LTR otherwise', () => {
+    mount({ locale: 'ar-EG' });
+    expect(q('.war-calendar')?.getAttribute('dir')).toBe('rtl');
+    cal?.unmount();
+    mount({});
+    expect(q('.war-calendar__next')?.dataset.arrow).toBe('right');
+  });
+});

@@ -53,6 +53,8 @@ export interface CalendarToolbarSlots {
 
 export interface CalendarToolbarContext {
   slots?: CalendarToolbarSlots;
+  /** Mirrors the arrow hints of the previous and next buttons. */
+  rtl?: boolean;
   slotContext?: CalendarToolbarSlotContext;
   layout: CalendarToolbarLayout;
   title: string;
@@ -96,6 +98,12 @@ function button(doc: Document, cls: string, text: string, onClick: () => void, d
   return b;
 }
 
+/** Marks which way the arrow of a step button points (a hook for icons and styles). */
+function arrow(b: HTMLButtonElement, side: 'left' | 'right'): HTMLButtonElement {
+  b.dataset.arrow = side;
+  return b;
+}
+
 /** Collapses tokens to a compact set for narrow widths: Today and views drop first. */
 export function calendarCollapseTokens(layout: CalendarToolbarLayout, drop: readonly string[]): CalendarToolbarLayout {
   const keep = (list?: readonly string[]) => (list ?? []).filter((t) => !drop.includes(t));
@@ -134,11 +142,11 @@ export function buildToolbarContent(doc: Document, ctx: CalendarToolbarContext):
       switch (token) {
         case 'prev':
           if (part('prevButton')) break;
-          group.append(button(doc, 'war-calendar__prev', ctx.labels.prev, ctx.onPrev, !ctx.canPrev));
+          group.append(arrow(button(doc, 'war-calendar__prev', ctx.labels.prev, ctx.onPrev, !ctx.canPrev), ctx.rtl ? 'right' : 'left'));
           break;
         case 'next':
           if (part('nextButton')) break;
-          group.append(button(doc, 'war-calendar__next', ctx.labels.next, ctx.onNext, !ctx.canNext));
+          group.append(arrow(button(doc, 'war-calendar__next', ctx.labels.next, ctx.onNext, !ctx.canNext), ctx.rtl ? 'left' : 'right'));
           break;
         case 'today':
           group.append(button(doc, 'war-calendar__today', ctx.labels.today, ctx.onToday, ctx.todayVisible));
