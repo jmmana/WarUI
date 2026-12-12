@@ -10,6 +10,29 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type {
+  MsPanelVariant,
+  MsWidthMode,
+  MultiSelectAsyncValidator,
+  MultiSelectBulkTemplates,
+  MultiSelectCommand,
+  MultiSelectDataSource,
+  MultiSelectDuplicatePolicy,
+  MultiSelectGroupDef,
+  MultiSelectGroupOrder,
+  MultiSelectKeyBindings,
+  MultiSelectKeyMessageKey,
+  MultiSelectNode,
+  MultiSelectOptionContext,
+  MultiSelectOptionsInput,
+  MultiSelectPasteSummary,
+  MultiSelectPointerContext,
+  MultiSelectSelectedSort,
+  MultiSelectTimingEntry,
+  MultiSelectTreeStrategy,
+  MultiSelectValidateOn,
+  MultiSelectValidator,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -91,7 +114,8 @@ type NativeElement = HTMLElement & {
   entryPattern?: string | undefined;
   pasteDelimiters?: string | undefined;
   createOption?: ((text: string) => unknown) | undefined;
-  onCreate?: ((value: unknown, signal: AbortSignal) => unknown) | undefined;
+  createHandler?:
+    ((value: unknown, signal: AbortSignal) => unknown) | undefined;
   beforeCreate?: ((text: string) => boolean | string | void) | undefined;
   commitOnBlur?: boolean;
   backspaceEdit?: boolean;
@@ -326,7 +350,7 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly entryPattern = input<string | undefined>();
   readonly pasteDelimiters = input<string | undefined>();
   readonly createOption = input<((text: string) => unknown) | undefined>();
-  readonly onCreate = input<
+  readonly createHandler = input<
     ((value: unknown, signal: AbortSignal) => unknown) | undefined
   >();
   readonly beforeCreate = input<
@@ -669,8 +693,8 @@ export class WarMultiSelect implements ControlValueAccessor {
         control.pasteDelimiters = pasteDelimiters;
       const createOption = this.createOption();
       if (createOption !== undefined) control.createOption = createOption;
-      const onCreate = this.onCreate();
-      if (onCreate !== undefined) control.onCreate = onCreate;
+      const createHandler = this.createHandler();
+      if (createHandler !== undefined) control.createHandler = createHandler;
       const beforeCreate = this.beforeCreate();
       if (beforeCreate !== undefined) control.beforeCreate = beforeCreate;
       const commitOnBlur = this.commitOnBlur();

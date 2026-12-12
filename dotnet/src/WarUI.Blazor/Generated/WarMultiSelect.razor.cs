@@ -99,7 +99,7 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? EntryPattern { get; set; }
     [Parameter] public string? PasteDelimiters { get; set; }
     [Parameter] public JsonElement? CreateOption { get; set; }
-    [Parameter] public JsonElement? OnCreate { get; set; }
+    [Parameter] public JsonElement? CreateHandler { get; set; }
     [Parameter] public JsonElement? BeforeCreate { get; set; }
     [Parameter] public bool? CommitOnBlur { get; set; }
     [Parameter] public bool? BackspaceEdit { get; set; }
@@ -431,7 +431,7 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["entryPattern"] = EntryPattern,
             ["pasteDelimiters"] = PasteDelimiters,
             ["createOption"] = CreateOption,
-            ["onCreate"] = OnCreate,
+            ["createHandler"] = CreateHandler,
             ["beforeCreate"] = BeforeCreate,
             ["commitOnBlur"] = CommitOnBlur,
             ["backspaceEdit"] = BackspaceEdit,

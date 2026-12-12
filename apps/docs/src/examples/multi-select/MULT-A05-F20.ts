@@ -8,7 +8,7 @@ export default warMultiSelectExample(
   {
     setup: (f) => {
       f.allowCreate = true;
-      f.onCreate = () => Promise.reject(new Error('server'));
+      f.createHandler = () => Promise.reject(new Error('server'));
     },
     actions: [['Failed', (f) => ({ failed: f.failedEntries })]],
   },

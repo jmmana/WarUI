@@ -357,10 +357,10 @@ describe('create pipeline', () => {
     el.pasteEntries('zzz');
     expect((el.options as unknown[]).includes('zzz')).toBe(true);
   });
-  it('async onCreate rolls back on failure and allows retry', async () => {
+  it('async createHandler rolls back on failure and allows retry', async () => {
     let fail = true;
     const el = await mk((e) => {
-      e.onCreate = () =>
+      e.createHandler = () =>
         fail ? Promise.reject(new Error('x')) : Promise.resolve();
     });
     el.pasteEntries('new');
@@ -378,7 +378,7 @@ describe('create pipeline', () => {
   it('removing a pending chip aborts its request', async () => {
     let signal: AbortSignal | undefined;
     const el = await mk((e) => {
-      e.onCreate = (_v, s) => {
+      e.createHandler = (_v, s) => {
         signal = s;
         return new Promise(() => undefined);
       };
@@ -414,7 +414,7 @@ describe('creation rendering', () => {
   it('shows a spinner while pending and a retry chip after failure', async () => {
     let reject: (e: Error) => void = () => undefined;
     const el = await mk((e) => {
-      e.onCreate = () =>
+      e.createHandler = () =>
         new Promise((_r, rej) => {
           reject = rej;
         });
@@ -668,17 +668,19 @@ describe('bulk toolbar and persistence', () => {
 describe('panel behaviour', () => {
   const q = (el: WarMultiSelect, sel: string) =>
     el.shadowRoot?.querySelector(sel);
+  const isOpen = (el: WarMultiSelect) =>
+    (el as unknown as { open: boolean }).open;
   it('openOn limits what opens the panel', async () => {
     const el = await make((e) => {
       e.openOn = ['focus'];
     });
     const field = q(el, '[part=input]') as HTMLInputElement;
     field.click();
-    expect(el.open).toBe(false);
+    expect(isOpen(el)).toBe(false);
     field.dispatchEvent(
       new FocusEvent('focusin', { bubbles: true, composed: true }),
     );
-    expect(el.open).toBe(true);
+    expect(isOpen(el)).toBe(true);
   });
   it('typing does not open when openOn omits type', async () => {
     const el = await make((e) => {
@@ -688,7 +690,7 @@ describe('panel behaviour', () => {
     const field = q(el, '[part=input]') as HTMLInputElement;
     field.value = 'b';
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(el.open).toBe(false);
+    expect(isOpen(el)).toBe(false);
   });
   it('renders header and footer slots', async () => {
     const el = await make(() => undefined);
@@ -709,7 +711,7 @@ describe('panel behaviour', () => {
     await el.updateComplete;
     (q(el, '[part=apply]') as HTMLElement).click();
     expect(el.value).toEqual(['Austria', 'Brazil']);
-    expect(el.open).toBe(false);
+    expect(isOpen(el)).toBe(false);
   });
   it('resolves a fullscreen variant below the breakpoint', async () => {
     const el = await make((e) => {

@@ -355,7 +355,7 @@ export class WarMultiSelect extends WarElement {
     entryPattern: { attribute: 'entry-pattern' },
     pasteDelimiters: { attribute: 'paste-delimiters' },
     createOption: { attribute: false },
-    onCreate: { attribute: false },
+    createHandler: { attribute: false },
     beforeCreate: { attribute: false },
     commitOnBlur: { type: Boolean, attribute: 'commit-on-blur' },
     backspaceEdit: { type: Boolean, attribute: 'backspace-edit' },
@@ -1034,7 +1034,7 @@ export class WarMultiSelect extends WarElement {
   /** Turns created text into the committed value (for example an object). */
   declare createOption: ((text: string) => unknown) | undefined;
   /** Async persistence hook; the chip is optimistic and rolled back on rejection. */
-  declare onCreate:
+  declare createHandler:
     ((value: unknown, signal: AbortSignal) => unknown) | undefined;
   /** Return false to cancel a creation, or a string to replace its text. */
   declare beforeCreate: ((text: string) => boolean | string | void) | undefined;
@@ -1106,9 +1106,9 @@ export class WarMultiSelect extends WarElement {
   /** selection (default), options (append for this session) or emit (host persists). */
   declare createScope: 'selection' | 'options' | 'emit';
   declare entryError: string;
-  /** Values whose onCreate has not settled. */
+  /** Values whose createHandler has not settled. */
   pendingValues: ReadonlySet<unknown> = new Set();
-  /** Entries whose onCreate failed and can be retried. */
+  /** Entries whose createHandler failed and can be retried. */
   failedEntries: readonly string[] = [];
   /** Result of the last bulk paste. */
   lastPasteSummary: MultiSelectPasteSummary | undefined;
@@ -1414,7 +1414,7 @@ export class WarMultiSelect extends WarElement {
     this.entryPattern = undefined;
     this.pasteDelimiters = undefined;
     this.createOption = undefined;
-    this.onCreate = undefined;
+    this.createHandler = undefined;
     this.beforeCreate = undefined;
     this.commitOnBlur = false;
     this.backspaceEdit = false;
@@ -2737,14 +2737,14 @@ export class WarMultiSelect extends WarElement {
     if (added && !match) {
       this.createdValues = new Set([...this.createdValues, value]);
       this.emit('create', { value: label });
-      if (this.onCreate) this.persist(value, label);
+      if (this.createHandler) this.persist(value, label);
     }
     this.requestUpdate();
     return added;
   }
 
   private persist(value: unknown, label: string): void {
-    const hook = this.onCreate;
+    const hook = this.createHandler;
     if (!hook || this.pendingControllers.has(value)) return;
     const controller = new AbortController();
     this.pendingControllers.set(value, controller);

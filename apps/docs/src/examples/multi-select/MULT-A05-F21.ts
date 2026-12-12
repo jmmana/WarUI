@@ -8,7 +8,7 @@ export default warMultiSelectExample(
   {
     setup: (f) => {
       f.allowCreate = true;
-      f.onCreate = (_v, s) =>
+      f.createHandler = (_v, s) =>
         new Promise((_r, rej) =>
           s.addEventListener('abort', () => rej(new Error('aborted'))),
         );
