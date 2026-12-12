@@ -497,4 +497,30 @@ describe('WarMonthYearPicker A03 — Multiple and Discrete Selection', () => {
     await el.updateComplete;
     expect(el.getSelection()).toEqual(['2025-05', '2025-08']);
   });
+
+  it('MONT-A03-F18 Keyboard-only multi-select', async () => {
+    const el = await makeMulti({ valueFormat: 'iso-string' });
+    const grid = el.shadowRoot?.querySelector('.myp-grid');
+
+    // Exactly one cell has tabindex="0"
+    expect(el.shadowRoot?.querySelectorAll(".myp-cell[tabindex='0']")).toHaveLength(1);
+
+    // Moving focus never changes value
+    grid?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual([]);
+    expect(el.shadowRoot?.querySelectorAll(".myp-cell[tabindex='0']")).toHaveLength(1);
+
+    // Space toggles focused cell (Feb)
+    grid?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getSelection()).toEqual(['2025-02']);
+
+    // Ctrl+A selects all on page
+    grid?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true }),
+    );
+    await el.updateComplete;
+    expect(el.getSelection()).toHaveLength(12);
+  });
 });
