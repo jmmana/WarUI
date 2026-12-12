@@ -225,6 +225,11 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarDstTransition,
+  calendarResolveDstGap,
+  type CalendarDstGapPolicy as WarCalendarDstGapPolicy,
+  type CalendarDstTransition as WarCalendarDstTransition,
+  type CalendarGapResolution as WarCalendarGapResolution,
   calendarAxisOrder,
   calendarSwapZones,
   calendarZonePickerOptions,

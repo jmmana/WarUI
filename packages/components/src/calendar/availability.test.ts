@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -96,5 +96,19 @@ describe('secondary zone column (CALE-A14-F06)', () => {
   it('orders axis columns by position', () => {
     expect(calendarAxisOrder('UTC', ['A'], 'start')).toEqual(['UTC', 'A']);
     expect(calendarAxisOrder('UTC', ['A'], 'end')).toEqual(['A', 'UTC']);
+  });
+});
+
+describe('DST spring-forward gap (CALE-A14-F07)', () => {
+  it('shifts forward, backward or rejects a nonexistent time', () => {
+    const f = calendarResolveDstGap('2024-03-10T02:30', 'America/New_York', 'forward');
+    expect(f).toMatchObject({ adjusted: true, wall: '2024-03-10T03:00' });
+    expect(calendarResolveDstGap('2024-03-10T02:30', 'America/New_York', 'backward').wall).toBe('2024-03-10T01:59');
+    expect(calendarResolveDstGap('2024-03-10T02:30', 'America/New_York', 'reject').error).toContain('gap');
+    expect(calendarResolveDstGap('2024-03-10T04:30', 'America/New_York').adjusted).toBe(false);
+  });
+  it('marks the transition day', () => {
+    expect(calendarDstTransition('2024-03-10', 'America/New_York')).toMatchObject({ kind: 'gap', deltaMinutes: 60 });
+    expect(calendarDstTransition('2024-06-10', 'America/New_York')).toBeNull();
   });
 });

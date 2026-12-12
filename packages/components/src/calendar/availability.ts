@@ -200,3 +200,55 @@ export function calendarSwapZones(primary: string, secondary: readonly string[],
 export function calendarAxisOrder(primary: string, secondary: readonly string[], position: 'start' | 'end'): string[] {
   return position === 'start' ? [primary, ...secondary] : [...secondary, primary];
 }
+
+export type CalendarDstGapPolicy = 'forward' | 'backward' | 'reject';
+
+export interface CalendarGapResolution {
+  instant: Date | null;
+  /** Wall time actually used after adjustment. */
+  wall: string | null;
+  adjusted: boolean;
+  error?: string;
+}
+
+/** Resolves a wall time that may fall in a spring-forward gap. */
+export function calendarResolveDstGap(wall: string, timeZone: string, policy: CalendarDstGapPolicy = 'forward'): CalendarGapResolution {
+  const found = calendarWallToInstants(wall, timeZone);
+  const first = found[0];
+  if (first) return { instant: first, wall, adjusted: false };
+  if (policy === 'reject') return { instant: null, wall: null, adjusted: false, error: `${wall} does not exist in ${timeZone} (daylight saving gap)` };
+  const [d = '', t = '00:00'] = wall.split('T');
+  const [y, mo, da] = d.split('-').map(Number) as [number, number, number];
+  const [h, mi] = t.split(':').map(Number) as [number, number];
+  const base = Date.UTC(y, mo - 1, da, h, mi);
+  for (let step = 1; step <= 180; step++) {
+    const probe = new Date(base + (policy === 'forward' ? step : -step) * 60_000);
+    const w = `${probe.toISOString().slice(0, 10)}T${probe.toISOString().slice(11, 16)}`;
+    const hit = calendarWallToInstants(w, timeZone)[0];
+    if (hit) return { instant: hit, wall: w, adjusted: true };
+  }
+  return { instant: null, wall: null, adjusted: false, error: 'No valid time near the gap' };
+}
+
+export interface CalendarDstTransition {
+  kind: 'gap' | 'overlap';
+  /** Local wall time at which the clock changes. */
+  at: string;
+  deltaMinutes: number;
+}
+
+/** Transition on a calendar day in a zone, for a marker on the grid; null when the day has none. */
+export function calendarDstTransition(isoDate: string, timeZone: string): CalendarDstTransition | null {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  let prev = calendarZoneOffsetMinutes(new Date(Date.UTC(y, m - 1, d, 0, 0) - 14 * 3_600_000), timeZone);
+  for (let min = -14 * 60; min <= 38 * 60; min += 15) {
+    const instant = new Date(Date.UTC(y, m - 1, d, 0, 0) + min * 60_000);
+    const off = calendarZoneOffsetMinutes(instant, timeZone);
+    if (off !== prev) {
+      const wall = calendarInstantToWall(instant, timeZone);
+      if (wall.slice(0, 10) === isoDate) return { kind: off > prev ? 'gap' : 'overlap', at: wall, deltaMinutes: Math.abs(off - prev) };
+    }
+    prev = off;
+  }
+  return null;
+}
