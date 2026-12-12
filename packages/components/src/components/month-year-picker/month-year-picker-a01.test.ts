@@ -558,4 +558,33 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(c.getValue()).toBeNull();
     expect(pickerInput(c)?.value).toBe('');
   });
+
+  it('MONT-A01-F15 Clearable selection and nullable value', async () => {
+    const el = await make({
+      defaultMode: 'quarter',
+      defaultValue: '2025-Q2',
+      clearable: false,
+    });
+    expect(pickerClearButton(el)).toBeNull();
+
+    el.clearable = true;
+    await el.updateComplete;
+    const btn = pickerClearButton(el);
+    expect(btn).not.toBeNull();
+
+    const emitted: (WarMonthYearPickerValue | null)[] = [];
+    el.addEventListener('war-value-change', (e) => {
+      emitted.push(
+        (e as CustomEvent<{ value: WarMonthYearPickerValue | null }>).detail.value,
+      );
+    });
+
+    btn?.click();
+    await el.updateComplete;
+    expect(el.getValue()).toBeNull();
+    expect(emitted).toEqual([null]);
+    expect(el.getMode()).toBe('quarter');
+    // Hidden once value is null
+    expect(pickerClearButton(el)).toBeNull();
+  });
 });
