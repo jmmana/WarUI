@@ -64,7 +64,7 @@
 | EPIC-CMP-042 | WarComboBox | M04 | #12 |
 | EPIC-CMP-043 | WarMultiSelect | M04 | #59 |
 | EPIC-CMP-044 | WarAutoComplete | M04 | #60 |
-| EPIC-CMP-045 | WarCascadingSelect | M04 | Pending |
+| EPIC-CMP-045 | WarCascadingSelect | M04 | #1910 |
 | EPIC-CMP-046 | WarTransferList | M04 | Pending |
 | EPIC-CMP-047 | WarListBox | M04 | Pending |
 | EPIC-CMP-048 | WarDatePicker | M05 | #61 |
