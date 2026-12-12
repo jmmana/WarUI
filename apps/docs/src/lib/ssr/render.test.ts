@@ -25,6 +25,14 @@ describe('server rendering without a DOM', () => {
     expect(await html('text-box')).toContain('aria-describedby');
     expect(await html('gauge')).toContain('aria-valuenow="72"');
     expect(await html('alert-dialog-open')).toContain('role="alertdialog"');
+    const closed = await html('combo-box');
+    expect(closed).toContain('value="Medium"');
+    expect(closed).toContain('aria-expanded="false"');
+    expect(closed).toContain('role="combobox"');
+    expect(closed).not.toContain('role="option"');
+    const open = await html('combo-box-open');
+    expect(open).toContain('aria-expanded="true"');
+    expect(open).toContain('role="option"');
     expect(await html('tabs')).toContain('Rendered on the server.');
     expect(await html('sidebar')).toContain('aria-current="page"');
     expect(await html('timeline')).toContain('Design approved');

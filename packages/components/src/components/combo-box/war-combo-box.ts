@@ -1,4 +1,5 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
 import {
   MultiValueModel,
   tokenize,
@@ -15,6 +16,24 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
+import {
+  DebugLog,
+  composeMiddleware,
+  type MiddlewareContext,
+  type MiddlewareOperation,
+  type PluginContext,
+  type StateChangeAction,
+  type WarComboBoxMiddleware,
+  type WarComboBoxPlugin,
+  type WarComboBoxState,
+  type WarComboBoxStateReducer,
+} from './combo-extend.js';
+import { supports } from './combo-platform.js';
+import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
+import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
+import type { TreeRow } from '@warlockcode/warui-core';
+import { FastFilter, type FastConfig } from './combo-fast.js';
+import { RowLayout, rowsOf, type VirtualRow } from './combo-virtual.js';
 import {
   applyClassNames,
   layered,
@@ -58,6 +77,8 @@ export interface WarComboBoxColumn {
   field: string;
   header: string;
   width?: string;
+  /** The cell is an action; Enter on it emits `war-cell-activate` instead of selecting. */
+  action?: boolean;
 }
 
 const MORE = 'war-load-more';
@@ -287,6 +308,55 @@ export class WarComboBox extends WarAutocomplete {
     stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
     collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
     selectableGroups: { type: Boolean, attribute: 'selectable-groups' },
+    stateReducer: { attribute: false },
+    middleware: { attribute: false },
+    plugins: { attribute: false },
+    devtools: { type: Boolean },
+    debugLabel: { attribute: 'debug-label' },
+    getOptionId: { attribute: false },
+    styleInjection: { attribute: 'style-injection' },
+    nonce: {},
+    inputMode: { attribute: 'input-mode' },
+    enterKeyHint: { attribute: 'enter-key-hint' },
+    mobilePopupPlacement: { attribute: 'mobile-popup-placement' },
+    touchSelectThreshold: { type: Number, attribute: 'touch-select-threshold' },
+    keyboardInset: { type: Number, attribute: 'keyboard-inset' },
+    defaultOpen: { type: Boolean, attribute: 'default-open' },
+    ssrRenderPopup: { type: Boolean, attribute: 'ssr-render-popup' },
+    preserveEarlyInput: { type: Boolean, attribute: 'preserve-early-input' },
+    popupMode: { attribute: 'popup-mode', reflect: true },
+    sheetSnapPoints: { attribute: false },
+    sheetInitialSnap: { type: Number, attribute: 'sheet-initial-snap' },
+    sheetDismissOnSwipe: { type: Boolean, attribute: 'sheet-dismiss-on-swipe' },
+    sheetBackdrop: { type: Boolean, attribute: 'sheet-backdrop' },
+    sheetFraction: { state: true },
+    popupType: { attribute: 'popup-type', reflect: true },
+    childrenField: { attribute: 'children-field' },
+    parentIdField: { attribute: 'parent-id-field' },
+    idField: { attribute: 'id-field' },
+    expandedKeys: { attribute: false },
+    expandOnFilter: { type: Boolean, attribute: 'expand-on-filter' },
+    selectableNodes: { attribute: 'selectable-nodes' },
+    indentSize: { type: Number, attribute: 'indent-size' },
+    cascade: {},
+    valueMode: { attribute: 'value-mode' },
+    loadChildren: { attribute: false },
+    renderCell: { attribute: false },
+    pathSeparator: { attribute: 'path-separator' },
+    memoizeFilter: { type: Boolean, attribute: 'memoize-filter' },
+    filterCacheSize: { type: Number, attribute: 'filter-cache-size' },
+    filterDebounceMs: { type: Number, attribute: 'filter-debounce-ms' },
+    filterScheduling: { attribute: 'filter-scheduling' },
+    renderCounter: { type: Boolean, attribute: 'render-counter' },
+    incrementalRendering: { type: Boolean, attribute: 'incremental-rendering' },
+    frameBudgetMs: { type: Number, attribute: 'frame-budget-ms' },
+    chunkSize: { type: Number, attribute: 'chunk-size' },
+    filterWorker: { type: Boolean, attribute: 'filter-worker' },
+    workerFactory: { attribute: false },
+    autoItemHeight: { type: Boolean, attribute: 'auto-item-height' },
+    estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
+    estimateItemHeight: { attribute: false },
+    groupHeaderHeight: { type: Number, attribute: 'group-header-height' },
     sourceOptions: { attribute: false },
     sourceParams: { attribute: false },
     prepareRequest: { attribute: false },
@@ -418,6 +488,88 @@ export class WarComboBox extends WarAutocomplete {
   declare emptyTemplate: ((query: string) => unknown) | undefined;
   declare valueTemplate: ((item: unknown) => unknown) | undefined;
   declare columns: readonly WarComboBoxColumn[] | undefined;
+  /** Intercepts every state transition and returns the changes to apply. */
+  declare stateReducer: WarComboBoxStateReducer | undefined;
+  /** `(ctx, next)` functions that wrap filter, select, open and create. */
+  declare middleware: readonly WarComboBoxMiddleware[];
+  declare plugins: readonly WarComboBoxPlugin[];
+  /** Records events, reducer diffs and middleware traces locally for `inspect()`. */
+  declare devtools: boolean;
+  declare debugLabel: string;
+  /** `adopted` (default), `nonce-style-element` or `none`: how the stylesheet reaches the shadow root. */
+  declare styleInjection: 'adopted' | 'nonce-style-element' | 'none';
+  /** CSP nonce for the style element when `styleInjection` is `nonce-style-element`. */
+  declare nonce: string;
+  /** Virtual keyboard type: `text`, `search`, `numeric`... */
+  declare inputMode: string;
+  declare enterKeyHint: string;
+  /** Where the popup goes on small screens. */
+  declare mobilePopupPlacement: 'auto' | 'above' | 'fullscreen-sheet';
+  /** Finger travel in pixels above which a touch is a scroll, not a selection. */
+  declare touchSelectThreshold: number;
+  /** Height of the on-screen keyboard, when the browser does not report it. */
+  declare keyboardInset: number;
+  /** Opens the popup when the element first renders. */
+  declare defaultOpen: boolean;
+  /** Includes the open popup in server output when `defaultOpen` is set. */
+  declare ssrRenderPopup: boolean;
+  /** Keeps text typed into the server-rendered input before hydration. */
+  declare preserveEarlyInput: boolean;
+  /** Builds the DOM id of an option from its data, for stable ids across renders. */
+  declare getOptionId: ((item: unknown, index: number) => string) | undefined;
+  /** `popover` (default) or `bottomSheet`: a draggable sheet for touch devices. */
+  declare popupMode: 'popover' | 'bottomSheet';
+  /** Heights the sheet snaps to, as fractions of the viewport. */
+  declare sheetSnapPoints: readonly number[];
+  declare sheetInitialSnap: number;
+  declare sheetDismissOnSwipe: boolean;
+  declare sheetBackdrop: boolean;
+  declare sheetFraction: number;
+  /** `listbox` (default), `grid` (multi-column rows) or `tree` (hierarchy). */
+  declare popupType: 'listbox' | 'grid' | 'tree';
+  declare childrenField: string;
+  /** Builds the tree from a flat list: the field holding the parent's id. */
+  declare parentIdField: string;
+  declare idField: string;
+  /** Values of the expanded nodes. */
+  declare expandedKeys: readonly unknown[];
+  /** Filtering opens the ancestors of matches. */
+  declare expandOnFilter: boolean;
+  declare selectableNodes: 'leaf' | 'all';
+  declare indentSize: number;
+  /** In a multiple tree, picking a parent picks its descendants (`down`) and shows mixed parents (`both`). */
+  declare cascade: 'none' | 'down' | 'both';
+  declare valueMode: 'leaves' | 'parents' | 'all';
+  declare loadChildren:
+    | ((item: unknown, signal: AbortSignal) => Promise<readonly unknown[]>)
+    | undefined;
+  declare renderCell:
+    ((item: unknown, column: WarComboBoxColumn) => unknown) | undefined;
+  declare pathSeparator: string;
+  /** Remembers results per query and narrows from the previous one. */
+  declare memoizeFilter: boolean;
+  declare filterCacheSize: number;
+  /** Waits this long after the last keystroke before filtering. */
+  declare filterDebounceMs: number;
+  /** `sync` filters at once; `transition` and `idle` run after the input has painted. */
+  declare filterScheduling: 'sync' | 'transition' | 'idle';
+  /** Shows how many times each row was re-rendered. */
+  declare renderCounter: boolean;
+  /** Builds the search index in slices that fit a frame. */
+  declare incrementalRendering: boolean;
+  declare frameBudgetMs: number;
+  declare chunkSize: number;
+  /** Filters in a Web Worker. Needs `workerFactory`. */
+  declare filterWorker: boolean;
+  declare workerFactory: (() => Worker) | undefined;
+  /** Virtual rows take their natural height and are measured after rendering. */
+  declare autoItemHeight: boolean;
+  /** Height used for rows that are not measured yet. Defaults to `itemHeight`. */
+  declare estimatedItemHeight: number;
+  /** Predicts the height of a row from its data, before it is measured. */
+  declare estimateItemHeight:
+    ((item: unknown, index: number) => number) | undefined;
+  declare groupHeaderHeight: number;
   declare iconField: string | undefined;
   declare avatarField: string | undefined;
   declare badgeField: string | undefined;
@@ -576,6 +728,55 @@ export class WarComboBox extends WarAutocomplete {
     this.emptyTemplate = undefined;
     this.valueTemplate = undefined;
     this.columns = undefined;
+    this.stateReducer = undefined;
+    this.middleware = [];
+    this.plugins = [];
+    this.devtools = false;
+    this.debugLabel = '';
+    this.getOptionId = undefined;
+    this.styleInjection = 'adopted';
+    this.nonce = '';
+    this.inputMode = '';
+    this.enterKeyHint = '';
+    this.mobilePopupPlacement = 'auto';
+    this.touchSelectThreshold = 10;
+    this.keyboardInset = 0;
+    this.defaultOpen = false;
+    this.ssrRenderPopup = false;
+    this.preserveEarlyInput = true;
+    this.popupMode = 'popover';
+    this.sheetSnapPoints = [0.5, 0.95];
+    this.sheetInitialSnap = 0.5;
+    this.sheetDismissOnSwipe = true;
+    this.sheetBackdrop = true;
+    this.sheetFraction = 0;
+    this.popupType = 'listbox';
+    this.childrenField = 'children';
+    this.parentIdField = '';
+    this.idField = 'id';
+    this.expandedKeys = [];
+    this.expandOnFilter = true;
+    this.selectableNodes = 'leaf';
+    this.indentSize = 16;
+    this.cascade = 'none';
+    this.valueMode = 'leaves';
+    this.loadChildren = undefined;
+    this.renderCell = undefined;
+    this.pathSeparator = ' / ';
+    this.memoizeFilter = false;
+    this.filterCacheSize = 50;
+    this.filterDebounceMs = 0;
+    this.filterScheduling = 'sync';
+    this.renderCounter = false;
+    this.incrementalRendering = false;
+    this.frameBudgetMs = 8;
+    this.chunkSize = 5000;
+    this.filterWorker = false;
+    this.workerFactory = undefined;
+    this.autoItemHeight = false;
+    this.estimatedItemHeight = 0;
+    this.estimateItemHeight = undefined;
+    this.groupHeaderHeight = 28;
     this.iconField = undefined;
     this.avatarField = undefined;
     this.badgeField = undefined;
@@ -696,7 +897,13 @@ export class WarComboBox extends WarAutocomplete {
     return this.clearIcon;
   }
 
+  /** True while rendering on a server: there is no window to read. */
+  private get serving(): boolean {
+    return !this.ownerDocument?.defaultView;
+  }
+
   protected override get listMounted(): boolean {
+    if (this.serving && !this.ssrRenderPopup) return false;
     return !this.lazy || this.open;
   }
 
@@ -839,6 +1046,23 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('plugins')) this.installPlugins();
+    if (
+      !this.hasUpdated &&
+      this.defaultOpen &&
+      (!this.serving || this.ssrRenderPopup)
+    )
+      this.open = true;
+    if (this.treeMode) {
+      if (this.treeDirty) {
+        this.treeDirty = false;
+        (changed as Map<string, unknown>).set('options', this.options);
+      }
+      if (changed.has('expandedKeys') && this.expandedKeys.length) {
+        const tree = this.syncTree();
+        for (const key of this.expandedKeys) tree.expand(key);
+      }
+    }
     if (!this.hasUpdated && this.value === '' && this.defaultValue !== '') {
       this.value = this.defaultValue;
       (changed as Map<string, unknown>).set('value', '');
@@ -897,7 +1121,15 @@ export class WarComboBox extends WarAutocomplete {
     this.reportedQuery = query;
     applyClassNames(this.renderRoot, this.classNames, this.warnedClassNames);
     this.runValidator();
+    if (this.renderCounter)
+      this.emit('render-commit', {
+        changed: this.commitChanged,
+        rows: this.renderRoot.querySelectorAll('[role=option]').length,
+      });
+    this.commitChanged = 0;
+    this.applyMobileAttributes();
     this.resolveMissing();
+    this.measureRows();
     this.watchPopup();
     this.markState();
     this.keepScroll();
@@ -956,6 +1188,14 @@ export class WarComboBox extends WarAutocomplete {
 
   protected override setOpen(open: boolean): void {
     if (open === this.open) return;
+    const asked = this.reduce(this.action ?? (open ? 'open' : 'close'), {
+      open,
+    });
+    if (asked.open !== undefined && asked.open === this.open) return;
+    if (this.pipeline.length) {
+      const ctx = this.through('open', open, undefined, () => undefined);
+      if (ctx.stopped) return;
+    }
     if (
       !this.emit(
         open ? 'before-open' : 'before-close',
@@ -1019,7 +1259,21 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override move(direction: 1 | -1): void {
+    const before = this.currentState();
     super.move(direction);
+    if (this.stateReducer || this.devtools) {
+      const proposed = this.tracker.index;
+      const final = this.reduce(
+        'highlight',
+        { highlightedIndex: proposed },
+        before,
+      );
+      if (
+        final.highlightedIndex !== undefined &&
+        final.highlightedIndex !== proposed
+      )
+        this.tracker.setActiveIndex(final.highlightedIndex);
+    }
     void this.updateComplete.then(() => this.showActive());
   }
 
@@ -1059,17 +1313,48 @@ export class WarComboBox extends WarAutocomplete {
     });
   }
 
+  private positionSheet(list: HTMLElement): void {
+    const height = this.viewportHeight();
+    this.toggleAttribute('data-sheet', true);
+    Object.assign(list.style, {
+      position: 'fixed',
+      left: '0',
+      right: '0',
+      bottom: '0',
+      top: 'auto',
+      width: 'auto',
+      margin: '0',
+      maxHeight: `${Math.round(height * this.sheetSnap)}px`,
+      blockSize: `${Math.round(height * this.sheetSnap)}px`,
+    });
+  }
+
   private positionPopup(): void {
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
     const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     const view = this.ownerDocument.defaultView;
     if (!list || !base || !view || !this.open) return;
-    const small =
-      this.mobileMode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
+    if (this.sheetMode) {
+      this.positionSheet(list);
+      return;
+    }
+    const mode =
+      this.mobilePopupPlacement === 'fullscreen-sheet'
+        ? 'fullscreen'
+        : this.mobileMode;
+    const small = mode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
+    const viewport = Math.max(
+      0,
+      (view.visualViewport?.height ?? view.innerHeight) - this.keyboardInset,
+    );
     const popover = list as HTMLElement & {
       showPopover?: () => void;
     };
-    if (this.strategy === 'top-layer' && popover.showPopover) {
+    if (
+      this.strategy === 'top-layer' &&
+      popover.showPopover &&
+      supports('popover', view)
+    ) {
       list.setAttribute('popover', 'manual');
       if (!list.matches(':popover-open')) popover.showPopover();
     }
@@ -1080,13 +1365,11 @@ export class WarComboBox extends WarAutocomplete {
         position: 'fixed',
         left: '0',
         right: '0',
-        bottom: '0',
-        top: this.mobileMode === 'fullscreen' ? '0' : 'auto',
+        top: mode === 'fullscreen' ? '0' : 'auto',
         width: 'auto',
+        bottom: `${this.keyboardInset}px`,
         maxHeight:
-          this.mobileMode === 'fullscreen'
-            ? 'none'
-            : `${Math.round((view.visualViewport?.height ?? view.innerHeight) * 0.6)}px`,
+          mode === 'fullscreen' ? 'none' : `${Math.round(viewport * 0.6)}px`,
         margin: '0',
       });
       return;
@@ -1103,7 +1386,7 @@ export class WarComboBox extends WarAutocomplete {
       top: 0,
       left: 0,
       width: view.innerWidth,
-      height: view.visualViewport?.height ?? view.innerHeight,
+      height: viewport,
     };
     if (
       this.closeWhenHidden &&
@@ -1118,7 +1401,11 @@ export class WarComboBox extends WarAutocomplete {
       { width: list.offsetWidth, height: natural },
       bounds,
       {
-        side: this.placement,
+        side:
+          this.mobilePopupPlacement === 'above' &&
+          view.innerWidth < this.mobileBreakpoint
+            ? 'top'
+            : this.placement,
         align: this.align,
         offset: this.offset,
         flip: !this.noFlip,
@@ -1170,6 +1457,954 @@ export class WarComboBox extends WarAutocomplete {
     this.disposables.add(stop);
   }
 
+  private tree: ComboTree | undefined;
+  private treeRows: TreeRow<unknown>[] = [];
+  private readonly treeByOption = new Map<string, TreeRow<unknown>>();
+  private treeDirty = false;
+  private activeCell = 0;
+
+  private get treeMode(): boolean {
+    return this.popupType === 'tree';
+  }
+
+  private get gridMode(): boolean {
+    return this.popupType === 'grid' && !!this.columns;
+  }
+
+  protected override get popupRole(): string {
+    return this.treeMode ? 'tree' : this.gridMode ? 'grid' : 'listbox';
+  }
+
+  private treeConfig(): ComboTreeConfig {
+    const textKey = this.textField || 'name';
+    const valueKey = this.valueField || textKey;
+    return {
+      childrenField: this.childrenField,
+      parentIdField: this.parentIdField,
+      idField: this.idField,
+      label: (item) => text(field(item, textKey) ?? item),
+      value: (item) => field(item, valueKey) ?? item,
+      selectable: this.selectableNodes,
+      cascade: this.cascade,
+      valueMode: this.valueMode,
+      expandOnFilter: this.expandOnFilter,
+      lazyField: 'lazy',
+      loadChildren: this.loadChildren,
+      isDisabled: (item) => !!field(item, this.disabledField || 'disabled'),
+    };
+  }
+
+  private syncTree(): ComboTree {
+    this.tree ??= new ComboTree(
+      () => {
+        this.treeDirty = true;
+        this.requestUpdate();
+      },
+      (values) => {
+        if (this.multiple) this.values = [...values];
+      },
+    );
+    this.tree.update(this.options, this.treeConfig());
+    return this.tree;
+  }
+
+  /** Expands the node with this value. */
+  expandNode(key: unknown): boolean {
+    const done = this.syncTree().expand(key);
+    if (done) this.emit('expand', { key });
+    return done;
+  }
+
+  /** Collapses the node with this value. */
+  collapseNode(key: unknown): boolean {
+    const done = this.syncTree().collapse(key);
+    if (done) this.emit('collapse', { key });
+    return done;
+  }
+
+  expandAll(): void {
+    this.syncTree().expandAll();
+  }
+
+  collapseAll(): void {
+    this.syncTree().collapseAll();
+  }
+
+  /** Values of the nodes that are currently expanded. */
+  get expandedNodes(): unknown[] {
+    return this.tree?.expandedKeys ?? [];
+  }
+
+  /** The tree's own selection: checked parents are reported by `valueMode`. */
+  get treeValues(): unknown[] {
+    return this.tree?.values() ?? [];
+  }
+
+  protected override optionItems(): readonly unknown[] {
+    return this.treeMode ? this.syncTree().flatItems() : super.optionItems();
+  }
+
+  private treeResults(query: string): readonly OptionItem<unknown>[] {
+    const tree = this.syncTree();
+    const byItem = new Map<unknown, OptionItem<unknown>>();
+    for (const option of this.optionModel.options)
+      byItem.set(option.item, option);
+    this.treeRows = tree.rows(query).filter((r) => byItem.has(r.node.item));
+    this.treeByOption.clear();
+    const out: OptionItem<unknown>[] = [];
+    for (const row of this.treeRows) {
+      const option = byItem.get(row.node.item)!;
+      this.treeByOption.set(option.id, row);
+      out.push(
+        tree.selectable(row) || row.hasChildren || !option.disabled
+          ? option
+          : { ...option, disabled: true },
+      );
+    }
+    return out;
+  }
+
+  private checkState(row: TreeRow<unknown>): 'all' | 'some' | 'none' {
+    return this.tree?.stateOf(row.node) ?? 'none';
+  }
+
+  private pathOf(row: TreeRow<unknown>): string {
+    return row.node.path.join(this.pathSeparator);
+  }
+
+  private treeChoose(option: OptionItem<unknown>): boolean {
+    const row = this.treeByOption.get(option.id);
+    const tree = this.tree;
+    if (!row || !tree) return false;
+    if (!tree.selectable(row) && !(this.multiple && this.cascade !== 'none')) {
+      this.toggleNode(row);
+      return true;
+    }
+    if (this.multiple) {
+      tree.toggle(row.node);
+      this.treeDirty = true;
+      this.requestUpdate();
+      return true;
+    }
+    super.choose(option);
+    const path = this.pathOf(row);
+    void this.updateComplete.then(() => {
+      this.model.setInputValue(path, { emitEvent: false });
+      this.requestUpdate();
+    });
+    return true;
+  }
+
+  private toggleNode(row: TreeRow<unknown>): void {
+    const tree = this.syncTree();
+    const key = this.treeConfig().value(row.node.item);
+    if (tree.isExpanded(row.node)) this.collapseNode(key);
+    else this.expandNode(key);
+  }
+
+  private renderTree(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const query = this.typed ? this.inputValue.trim().toLowerCase() : '';
+    return results.map((option) => {
+      const row = this.treeByOption.get(option.id);
+      if (!row) return nothing;
+      const siblings = row.node.parent?.children ?? this.tree?.nodes ?? [];
+      const isActive = active?.id === option.id;
+      const state = this.multiple ? this.checkState(row) : 'none';
+      const label = row.node.label;
+      const at = query ? label.toLowerCase().indexOf(query) : -1;
+      return html`<div
+        part=${`option${isActive ? ' option-active' : ''}${row.matched ? ' option-matched' : ''}`}
+        role="treeitem"
+        id=${this.optionDomId(option)}
+        aria-level=${row.depth + 1}
+        aria-setsize=${siblings.length}
+        aria-posinset=${siblings.indexOf(row.node) + 1}
+        aria-expanded=${row.hasChildren ? String(row.expanded) : nothing}
+        aria-selected=${this.multiple ? nothing : String(this.isSelected(option))}
+        aria-checked=${this.multiple && this.checkboxes ? (state === 'some' ? 'mixed' : String(state === 'all')) : nothing}
+        aria-disabled=${option.disabled ? 'true' : nothing}
+        style=${styleMap({
+          paddingInlineStart: `${row.depth * this.indentSize}px`,
+        })}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${() => this.choose(option)}
+        @mousemove=${() => {
+          if (!isActive && !option.disabled) {
+            this.tracker.setActiveIndex(results.indexOf(option));
+            this.requestUpdate();
+          }
+        }}
+      >
+        <span
+          part="tree-toggle"
+          aria-hidden="true"
+          @click=${(e: Event) => {
+            e.stopPropagation();
+            if (row.hasChildren) this.toggleNode(row);
+          }}
+          >${row.hasChildren ? (row.loading ? '…' : row.expanded ? '▾' : '▸') : ''}</span
+        >${
+          this.multiple && this.checkboxes
+            ? html`<span part="checkbox" aria-hidden="true"
+                >${state === 'all' ? '☑' : state === 'some' ? '▣' : '☐'}</span
+              >`
+            : nothing
+        }${
+          at >= 0
+            ? html`${label.slice(0, at)}<mark part="match"
+                  >${label.slice(at, at + query.length)}</mark
+                >${label.slice(at + query.length)}`
+            : label
+        }
+      </div>`;
+    });
+  }
+
+  private cellCount(): number {
+    return this.columns?.length ?? 0;
+  }
+
+  protected override optionDomId(option: OptionItem<unknown>): string {
+    if (!this.getOptionId) return super.optionDomId(option);
+    const at = this.optionModel.options.indexOf(option);
+    return `${this.uid}-opt-${this.getOptionId(option.item, at).replace(/[^\w-]+/g, '_')}`;
+  }
+
+  protected override activeDescendant(active: OptionItem<unknown>): string {
+    const base = super.activeDescendant(active);
+    return this.gridMode ? `${base}-c${this.activeCell}` : base;
+  }
+
+  private renderGrid(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const columns = this.columns ?? [];
+    return results.map((option) => {
+      const isActive = active?.id === option.id;
+      const rowId = this.optionDomId(option);
+      return html`<div
+        part=${isActive ? 'option option-active' : 'option'}
+        role="row"
+        id=${rowId}
+        aria-selected=${String(this.isSelected(option))}
+        aria-disabled=${option.disabled ? 'true' : nothing}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @mousemove=${() => {
+          if (!isActive && !option.disabled) {
+            this.tracker.setActiveIndex(results.indexOf(option));
+            this.requestUpdate();
+          }
+        }}
+      >
+        ${columns.map(
+          (c, i) =>
+            html`<span
+              part=${isActive && i === this.activeCell ? 'cell cell-active' : 'cell'}
+              role="gridcell"
+              id="${rowId}-c${i}"
+              @click=${() => {
+                this.activeCell = i;
+                if (c.action) this.activateCell(option, c);
+                else this.choose(option);
+              }}
+              >${
+                this.renderCell?.(option.item, c) ??
+                (c.action ? c.header : text(field(option.item, c.field) ?? ''))
+              }</span
+            >`,
+        )}
+      </div>`;
+    });
+  }
+
+  private activateCell(
+    option: OptionItem<unknown>,
+    column: WarComboBoxColumn,
+  ): void {
+    this.emit('cell-activate', {
+      value: this.optionModel.committedOf(option),
+      field: column.field,
+      column: this.columns?.indexOf(column) ?? -1,
+    });
+  }
+
+  protected override renderCustomRows(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ): unknown {
+    if (this.treeMode) return this.renderTree(results, active);
+    if (this.gridMode) return this.renderGrid(results, active);
+    return undefined;
+  }
+
+  /** Keys that only exist in the tree and grid popups. Returns `true` when handled. */
+  private popupKey(event: KeyboardEvent): boolean {
+    const key = event.key;
+    const active = this.tracker.active;
+    if (this.gridMode) {
+      const rtl = this.direction === 'rtl';
+      const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+      const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+      if (key === forward || key === back) {
+        event.preventDefault();
+        const next = this.activeCell + (key === forward ? 1 : -1);
+        this.activeCell = Math.max(0, Math.min(this.cellCount() - 1, next));
+        this.requestUpdate();
+        return true;
+      }
+      const column = this.columns?.[this.activeCell];
+      if (key === 'Enter' && active && column?.action) {
+        event.preventDefault();
+        this.activateCell(active, column);
+        return true;
+      }
+      return false;
+    }
+    if (!this.treeMode || !active) return false;
+    const row = this.treeByOption.get(active.id);
+    if (!row) return false;
+    const at = this.results.indexOf(active);
+    const rtl = this.direction === 'rtl';
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+    if (key === forward) {
+      event.preventDefault();
+      if (row.hasChildren && !row.expanded) this.toggleNode(row);
+      else if (row.expanded) this.tracker.setActiveIndex(at + 1);
+      this.requestUpdate();
+      void this.updateComplete.then(() => this.showActive());
+      return true;
+    }
+    if (key === back) {
+      event.preventDefault();
+      if (row.expanded) this.toggleNode(row);
+      else {
+        const parent = row.node.parent;
+        const to = parent
+          ? this.results.findIndex(
+              (o) => this.treeByOption.get(o.id)?.node === parent,
+            )
+          : -1;
+        if (to >= 0) this.tracker.setActiveIndex(to);
+      }
+      this.requestUpdate();
+      void this.updateComplete.then(() => this.showActive());
+      return true;
+    }
+    if (key === '*') {
+      event.preventDefault();
+      const tree = this.syncTree();
+      for (const sibling of row.node.parent?.children ?? tree.nodes)
+        if (sibling.children.length || sibling.lazy) tree.expandNode(sibling);
+      return true;
+    }
+    return false;
+  }
+
+  private sheetDrag: SheetDrag | undefined;
+
+  private get sheetMode(): boolean {
+    return this.popupMode === 'bottomSheet';
+  }
+
+  /** The snap point the sheet is at now (a fraction of the viewport height). */
+  get sheetSnap(): number {
+    return this.sheetFraction || this.sheetInitialSnap;
+  }
+
+  /** Moves the sheet to a snap point. */
+  snapSheetTo(fraction: number): void {
+    const next = cleanSnaps(this.sheetSnapPoints).includes(fraction)
+      ? fraction
+      : cleanSnaps(this.sheetSnapPoints)[0]!;
+    if (next === this.sheetFraction) return;
+    this.sheetFraction = next;
+    this.emit('sheet-snap-change', { snap: next });
+  }
+
+  private viewportHeight(): number {
+    const view = this.ownerDocument.defaultView;
+    return view?.visualViewport?.height ?? view?.innerHeight ?? 800;
+  }
+
+  private onHandleDown = (event: PointerEvent): void => {
+    const handle = event.currentTarget as HTMLElement;
+    this.sheetDrag ??= new SheetDrag(() => this.viewportHeight());
+    this.sheetDrag.start(event.clientY, this.sheetSnap, event.timeStamp);
+    handle.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  };
+
+  private onHandleMove = (event: PointerEvent): void => {
+    if (!this.sheetDrag || event.buttons === 0) return;
+    this.sheetFraction = this.sheetDrag.move(event.clientY, event.timeStamp);
+  };
+
+  private onHandleUp = (): void => {
+    const drag = this.sheetDrag;
+    if (!drag) return;
+    const result = releaseSheet(
+      this.sheetSnapPoints,
+      drag.fraction,
+      drag.velocity,
+      this.sheetDismissOnSwipe,
+    );
+    this.sheetDrag = undefined;
+    if ('dismiss' in result) {
+      this.sheetFraction = this.sheetInitialSnap;
+      this.setOpen(false);
+      this.emit('sheet-snap-change', { snap: 0 });
+      return;
+    }
+    this.sheetFraction = 0;
+    this.snapSheetTo(result.snap);
+  };
+
+  protected override renderListStart(): unknown {
+    const rest = this.renderListStartBase();
+    if (!this.sheetMode) return rest;
+    return html`<div
+        part="sheet-handle"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-valuenow=${Math.round(this.sheetSnap * 100)}
+        @pointerdown=${this.onHandleDown}
+        @pointermove=${this.onHandleMove}
+        @pointerup=${this.onHandleUp}
+        @pointercancel=${this.onHandleUp}
+      ></div>
+      ${rest}`;
+  }
+
+  private layout: RowLayout | undefined;
+  private layoutRows: readonly VirtualRow<OptionItem<unknown>>[] = [];
+  private layoutKey = '';
+  private readonly heightById = new Map<string, number>();
+  private watchWidth: ResizeObserver | undefined;
+  private lastWidth = 0;
+
+  protected override get virtualActive(): boolean {
+    return this.virtualScroll && !this.collapsibleGroups;
+  }
+
+  /** Rows with a measured height (variable-height lists). */
+  get measuredRows(): number {
+    return this.layout?.measuredCount ?? 0;
+  }
+
+  /** Rows currently in the DOM window. */
+  get renderedRows(): number {
+    return this.renderRoot.querySelectorAll('[data-vrow]').length;
+  }
+
+  /** Total height the layout currently assumes for the whole list. */
+  get virtualHeight(): number {
+    return this.layout?.total ?? 0;
+  }
+
+  /** Scrolls the virtual list so the option at this position is at the top. */
+  scrollToIndex(index: number): boolean {
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!this.virtualActive || !this.layout || index < 0) return false;
+    const rows = this.layoutRows;
+    const at = rows.findIndex((r) => r.kind === 'option' && r.option === index);
+    if (at < 0) return false;
+    const top = this.layout.offset(at);
+    this.listScroll = top;
+    if (list) list.scrollTop = top;
+    return true;
+  }
+
+  private rowHeight(row: VirtualRow<OptionItem<unknown>> | undefined): number {
+    if (!row) return this.itemHeight;
+    if (row.kind === 'header') return this.groupHeaderHeight || 28;
+    const known = row.item ? this.heightById.get(row.item.id) : undefined;
+    if (known !== undefined) return known;
+    if (this.estimateItemHeight && row.item)
+      return this.estimateItemHeight(row.item.item, row.option);
+    if (this.estimatedItemHeight > 0) return this.estimatedItemHeight;
+    return this.itemHeight || 32;
+  }
+
+  private virtualLayout(results: readonly OptionItem<unknown>[]): RowLayout {
+    const rows: VirtualRow<OptionItem<unknown>>[] = this.groupRows
+      ? rowsOf<OptionItem<unknown>>(this.groupRows)
+      : results.map((item, option) => ({
+          kind: 'option' as const,
+          option,
+          group: '',
+          item,
+        }));
+    const key = `${this.autoItemHeight}:${this.itemHeight}:${this.estimatedItemHeight}:${this.groupHeaderHeight}`;
+    if (this.layout && this.layoutKey === key && this.sameRows(rows))
+      return this.layout;
+    this.layoutKey = key;
+    this.layoutRows = rows;
+    this.layout = new RowLayout(rows.length, (i) => this.rowHeight(rows[i]));
+    return this.layout;
+  }
+
+  private sameRows(rows: readonly VirtualRow<OptionItem<unknown>>[]): boolean {
+    const old = this.layoutRows;
+    return (
+      old.length === rows.length &&
+      old.every((r, i) => r.item === rows[i]?.item && r.kind === rows[i]?.kind)
+    );
+  }
+
+  protected override renderVirtual(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const layout = this.virtualLayout(results);
+    const rows = this.layoutRows;
+    const overscan = Math.max(0, Math.floor(this.overscan) || 0);
+    const { start, end } = layout.window(
+      this.listScroll,
+      this.listHeight,
+      overscan,
+    );
+    const sticky = this.stickyGroups && this.groupRows;
+    const first = rows[layout.indexAt(this.listScroll)];
+    const fixed = !this.autoItemHeight;
+    return html`${
+        sticky && first?.group
+          ? html`<div
+              part="sticky-wrap"
+              role="presentation"
+              style=${styleMap({
+                position: 'sticky',
+                insetBlockStart: '0',
+                blockSize: '0',
+                zIndex: '1',
+              })}
+            >
+              <div part="sticky-header" role="presentation">
+                ${this.groupTemplate?.(first.group, 0) ?? first.group}
+              </div>
+            </div>`
+          : nothing
+      }
+      <div
+        part="spacer"
+        role="presentation"
+        style=${styleMap({
+          position: 'relative',
+          blockSize: `${layout.total}px`,
+        })}
+      >
+        <div
+          part="window"
+          role="presentation"
+          style=${styleMap({
+            position: 'absolute',
+            insetInline: '0',
+            insetBlockStart: `${layout.offset(start)}px`,
+          })}
+        >
+          ${rows.slice(start, end).map((row, i) =>
+            row.kind === 'header'
+              ? html`<div
+                  part="group-label"
+                  role="presentation"
+                  data-vrow=${start + i}
+                  style=${styleMap({
+                    blockSize: `${this.groupHeaderHeight || 28}px`,
+                    boxSizing: 'border-box',
+                  })}
+                >
+                  ${this.groupTemplate?.(row.group, 0) ?? row.group}
+                </div>`
+              : html`<div
+                  part="virtual-row"
+                  role="presentation"
+                  data-vrow=${start + i}
+                >
+                  ${this.renderOption(row.item!, results, active, {
+                    index: row.option,
+                    total: results.length,
+                    height: fixed ? this.rowHeight(row) : undefined,
+                  })}
+                </div>`,
+          )}
+        </div>
+      </div>`;
+  }
+
+  protected override revealActive(): void {
+    if (!this.virtualActive || this.tracker.index < 0 || !this.layout) return;
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    const at = this.layoutRows.findIndex(
+      (r) => r.kind === 'option' && r.option === this.tracker.index,
+    );
+    if (!list || at < 0) return;
+    const top = this.layout.reveal(at, list.scrollTop, this.listHeight);
+    if (top !== list.scrollTop) list.scrollTop = top;
+    this.listScroll = top;
+  }
+
+  /** Measures the rendered rows once per render and corrects offsets. */
+  private measureRows(): void {
+    const layout = this.layout;
+    if (!layout || !this.autoItemHeight || !this.virtualActive || !this.open)
+      return;
+    let changed = false;
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(
+      '[data-vrow]',
+    )) {
+      const index = Number(el.dataset.vrow);
+      const height = el.offsetHeight;
+      const row = this.layoutRows[index];
+      if (!row || !(height > 0)) continue;
+      if (layout.measure(index, height)) {
+        changed = true;
+        if (row.item) this.heightById.set(row.item.id, height);
+        this.emit('item-measured', { index: row.option, height });
+      }
+    }
+    if (changed) this.requestUpdate();
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (list && !this.watchWidth && typeof ResizeObserver === 'function') {
+      this.watchWidth = new ResizeObserver(() => {
+        const width = list.clientWidth;
+        if (width === this.lastWidth) return;
+        this.lastWidth = width;
+        this.heightById.clear();
+        layout.forget();
+        this.requestUpdate();
+      });
+      this.watchWidth.observe(list);
+      this.disposables.add(() => this.watchWidth?.disconnect());
+    }
+  }
+
+  private readonly fast = new FastFilter({
+    changed: () => this.requestUpdate(),
+    progress: (done, total) => this.emit('index-progress', { done, total }),
+    ready: () => this.emit('index-ready', { count: this.fast.indexedCount }),
+    workerError: (reason) => {
+      this.emit('worker-error', {
+        message: reason instanceof Error ? reason.message : String(reason),
+      });
+    },
+  });
+  private fastReport: { query: string; key: string } | undefined;
+  private appliedQuery = '';
+  private filterTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly rowSignature = new Map<string, string>();
+  private readonly rowRenders = new Map<string, number>();
+  private commitChanged = 0;
+  /** What the last fast filter did, for panels and tests. */
+  lastFilter:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
+
+  private get fastActive(): boolean {
+    return (
+      (this.memoizeFilter || this.incrementalRendering || this.filterWorker) &&
+      this.filterMode !== 'none' &&
+      !this.dataSource &&
+      !this.filterPredicate &&
+      !this.locale
+    );
+  }
+
+  private fastConfig(): FastConfig {
+    return {
+      mode: this.filterMode as FastConfig['mode'],
+      caseSensitive: this.caseSensitive,
+      ignoreDiacritics: this.ignoreDiacritics,
+      memoize: this.memoizeFilter,
+      cacheSize: this.filterCacheSize,
+      incremental: this.incrementalRendering,
+      chunkSize: this.chunkSize,
+      frameBudgetMs: this.frameBudgetMs,
+      worker: this.filterWorker,
+      createWorker: this.workerFactory,
+    };
+  }
+
+  /** Milliseconds the main thread spent filtering and indexing. */
+  get filterBusyMs(): number {
+    return this.fast.mainBusyMs;
+  }
+
+  /** Indexing progress, 0 to 1. */
+  get indexProgress(): number {
+    const total = this.optionModel.options.length;
+    return total === 0 ? 1 : this.fast.indexedCount / total;
+  }
+
+  /** Statistics of the fast filter, for panels and benchmarks. */
+  get filterStats(): {
+    cacheSize: number;
+    indexing: boolean;
+    longestSliceMs: number;
+    slices: number;
+    workerOn: boolean;
+    workerRoundTripMs: number;
+    droppedReplies: number;
+    busyMs: number;
+  } {
+    return {
+      cacheSize: this.fast.cache.size,
+      indexing: this.fast.indexing,
+      longestSliceMs: this.fast.longestSliceMs,
+      slices: this.fast.slices,
+      workerOn: this.fast.workerOn,
+      workerRoundTripMs: this.fast.workerRoundTripMs,
+      droppedReplies: this.fast.droppedReplies,
+      busyMs: this.fast.mainBusyMs,
+    };
+  }
+
+  /** Stops the worker. Filtering continues on the main thread. */
+  terminateWorker(): void {
+    this.fast.terminateWorker();
+  }
+
+  /** Simulates a worker that failed, to show the fallback. */
+  failWorker(): void {
+    this.fast.failWorker();
+  }
+
+  /** Empties the filter and measurement caches. */
+  clearCaches(): void {
+    this.fast.clearCaches();
+    this.heightById.clear();
+    this.layout?.forget();
+    this.rowSignature.clear();
+    this.rowRenders.clear();
+    this.requestUpdate();
+  }
+
+  /** Releases workers, observers, timers, caches and listeners. */
+  destroy(): void {
+    this.removePlugins();
+    this.debug.clear();
+    this.fast.destroy();
+    clearTimeout(this.filterTimer);
+    this.filterTimer = undefined;
+    this.watchWidth?.disconnect();
+    this.watchWidth = undefined;
+    this.heightById.clear();
+    this.layout = undefined;
+    this.layoutRows = [];
+    this.rowSignature.clear();
+    this.rowRenders.clear();
+    this.cleanupPopup?.();
+    this.emit('destroy', {});
+  }
+
+  /** The query the filter should use now: later than the typing when it is scheduled. */
+  private scheduledQuery(query: string): string {
+    const wait = Math.max(0, this.filterDebounceMs || 0);
+    if (!wait && this.filterScheduling === 'sync') {
+      this.appliedQuery = query;
+      return query;
+    }
+    if (query === this.appliedQuery || query === '') {
+      this.appliedQuery = query;
+      return query;
+    }
+    clearTimeout(this.filterTimer);
+    const apply = () => {
+      this.appliedQuery = query;
+      this.filterTimer = undefined;
+      this.requestUpdate();
+    };
+    const view = this.ownerDocument.defaultView as
+      (Window & { requestIdleCallback?: (f: () => void) => number }) | null;
+    this.filterTimer = setTimeout(() => {
+      if (this.filterScheduling === 'idle' && view?.requestIdleCallback)
+        view.requestIdleCallback(apply);
+      else apply();
+    }, wait);
+    return this.appliedQuery;
+  }
+
+  private fastMatch(query: string): readonly OptionItem<unknown>[] {
+    const all = this.optionModel.options;
+    const config = this.fastConfig();
+    this.fast.update(all, () => all.map((o) => o.label), config);
+    const answer = this.fast.search(query, config);
+    if (
+      answer.outcome &&
+      !(answer.outcome.cached && this.lastFilter?.query === query)
+    )
+      this.lastFilter = {
+        query,
+        ms: answer.outcome.ms,
+        cached: answer.outcome.cached,
+        ...(answer.outcome.narrowedFrom === undefined
+          ? {}
+          : { narrowedFrom: answer.outcome.narrowedFrom }),
+      };
+    if (!answer.indices) return all;
+    return answer.indices.map((i) => all[i]!);
+  }
+
+  private readonly debug = new DebugLog();
+  private installed: {
+    plugin: WarComboBoxPlugin;
+    ctx: PluginContext;
+    off: (() => void) | undefined;
+  }[] = [];
+  private action: StateChangeAction | undefined;
+  private chooseDepth = 0;
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (this.devtools && name !== 'debug') {
+      const entry = this.debug.record('event', name, detail);
+      if (entry) super.emit('debug', entry);
+    }
+    return super.emit(name, detail, options);
+  }
+
+  private currentState(): WarComboBoxState {
+    return {
+      open: this.open,
+      inputValue: this.inputValue,
+      highlightedIndex: this.tracker.index,
+      value: this.multiple ? this.selectedValues : this.selectedValue,
+    };
+  }
+
+  /** Lets `stateReducer` adjust a transition. Returns the changes to apply. */
+  private reduce(
+    type: StateChangeAction,
+    changes: Partial<WarComboBoxState>,
+    state: WarComboBoxState = this.currentState(),
+  ): Partial<WarComboBoxState> {
+    if (!this.stateReducer && !this.devtools) return changes;
+    const final = this.stateReducer
+      ? { ...changes, ...this.stateReducer(state, { type, changes }) }
+      : changes;
+    if (this.devtools) {
+      const entry = this.debug.record('reducer', type, {
+        proposed: changes,
+        final,
+      });
+      if (entry) super.emit('debug', entry);
+      this.debug.snapshot(state);
+    }
+    return final;
+  }
+
+  private get pipeline(): WarComboBoxMiddleware[] {
+    return [
+      ...this.installed.flatMap((i) => i.plugin.middleware ?? []),
+      ...this.middleware,
+    ];
+  }
+
+  /** Runs `last` inside the middleware chain. Returns the context. */
+  private through<T>(
+    operation: MiddlewareOperation,
+    input: T,
+    result: unknown,
+    last: (ctx: MiddlewareContext<T>) => void,
+  ): MiddlewareContext<T> {
+    const ctx: MiddlewareContext<T> = {
+      operation,
+      input,
+      result,
+      stopped: false,
+    };
+    const list = this.pipeline;
+    if (!list.length) {
+      last(ctx);
+      return ctx;
+    }
+    composeMiddleware(list)(ctx, () => last(ctx));
+    if (this.devtools) {
+      const entry = this.debug.record('middleware', operation, {
+        layers: list.map((l) => l.name || 'anonymous'),
+        stopped: ctx.stopped,
+      });
+      if (entry) super.emit('debug', entry);
+    }
+    return ctx;
+  }
+
+  /** What the devtools recorded: state, events, reducer diffs, middleware traces and plugins. */
+  inspect(): {
+    label: string;
+    state: WarComboBoxState;
+    events: unknown[];
+    reducer: unknown[];
+    middleware: unknown[];
+    plugins: { name: string; version: string }[];
+    snapshots: number;
+  } {
+    const of = (kind: string) =>
+      this.debug.entries.filter((e) => e.kind === kind);
+    return {
+      label: this.debugLabel,
+      state: this.currentState(),
+      events: of('event'),
+      reducer: of('reducer'),
+      middleware: of('middleware'),
+      plugins: this.installed.map((i) => ({
+        name: i.plugin.name,
+        version: i.plugin.version,
+      })),
+      snapshots: this.debug.snapshots.length,
+    };
+  }
+
+  /** Pauses or resumes recording. */
+  recordDebug(on: boolean): void {
+    this.debug.paused = !on;
+  }
+
+  /** The recorded trace as JSON text. Nothing is sent anywhere. */
+  exportTrace(): string {
+    return this.debug.export();
+  }
+
+  /** Goes back to a recorded state (time travel). */
+  restoreSnapshot(index: number): boolean {
+    const snap = this.debug.snapshots[index];
+    if (!snap) return false;
+    this.model.setInputValue(snap.inputValue, { emitEvent: false });
+    this.setOpen(snap.open);
+    this.requestUpdate();
+    return true;
+  }
+
+  private installPlugins(): void {
+    this.removePlugins();
+    for (const plugin of this.plugins) {
+      const ctx: PluginContext = {
+        host: this as unknown as PluginContext['host'],
+        options: { ...plugin.options },
+      };
+      const off = plugin.setup?.(ctx);
+      this.installed.push({
+        plugin,
+        ctx,
+        off: typeof off === 'function' ? off : undefined,
+      });
+      if (this.devtools) this.debug.record('plugin', plugin.name, 'setup');
+    }
+  }
+
+  private removePlugins(): void {
+    for (const { plugin, ctx, off } of this.installed.splice(0)) {
+      off?.();
+      plugin.teardown?.(ctx);
+    }
+  }
+
   protected override optionParts(option: OptionItem<unknown>): string {
     let parts = '';
     if (option.id === CREATE || option.id === ALL || option.id === MORE)
@@ -1179,7 +2414,7 @@ export class WarComboBox extends WarAutocomplete {
     return parts;
   }
 
-  protected override renderListStart(): unknown {
+  private renderListStartBase(): unknown {
     const count = this.matchCount;
     return html`<slot name="header"></slot>${
         this.headerTemplate
@@ -1192,7 +2427,8 @@ export class WarComboBox extends WarAutocomplete {
           ? html`<div part="columns" role="presentation">
               ${this.columns.map(
                 (c) =>
-                  html`<span style="flex:${c.width ? `0 0 ${c.width}` : '1'}"
+                  html`<span
+                    style=${styleMap({ flex: c.width ? `0 0 ${c.width}` : '1' })}
                     >${c.header}</span
                   >`,
               )}
@@ -1297,6 +2533,18 @@ export class WarComboBox extends WarAutocomplete {
   protected override filterOptions(
     query: string,
   ): readonly OptionItem<unknown>[] {
+    if (!this.pipeline.length) return this.filterCore(query);
+    const ctx = this.through('filter', query, undefined, (c) => {
+      c.result = this.filterCore(query);
+    });
+    return (
+      (ctx.result as readonly OptionItem<unknown>[] | undefined) ??
+      this.optionModel.options
+    );
+  }
+
+  private filterCore(query: string): readonly OptionItem<unknown>[] {
+    if (this.treeMode) return this.treeResults(query);
     if (query && !this.emit('filtering', { query }, { cancelable: true }))
       return this.optionModel.options;
     if (this.inlineComplete) this.complete(query);
@@ -1373,7 +2621,8 @@ export class WarComboBox extends WarAutocomplete {
   private matching(query: string): readonly OptionItem<unknown>[] {
     const all = this.optionModel.options;
     if (this.dataSource || this.filterMode === 'none') return all;
-    const text = query.trim();
+    const text = this.scheduledQuery(query).trim();
+    if (this.fastActive) return this.fastMatch(text);
     if (this.filterPredicate) {
       const keep = this.filterPredicate;
       return text ? all.filter((o) => keep(this.rawOf(o), text)) : all;
@@ -1446,6 +2695,35 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override choose(option: OptionItem<unknown>): void {
+    if (
+      this.chooseDepth === 0 &&
+      (this.pipeline.length || this.stateReducer || this.devtools)
+    ) {
+      this.chooseDepth = 1;
+      this.action = 'select';
+      try {
+        const ctx = this.through('select', option, undefined, () =>
+          this.choose(option),
+        );
+        if (!ctx.stopped && this.stateReducer) {
+          const final = this.reduce('select', {
+            inputValue: this.inputValue,
+          });
+          if (
+            final.inputValue !== undefined &&
+            final.inputValue !== this.inputValue
+          ) {
+            this.model.setInputValue(final.inputValue, { emitEvent: false });
+            this.requestUpdate();
+          }
+        }
+      } finally {
+        this.chooseDepth = 0;
+        this.action = undefined;
+      }
+      return;
+    }
+    if (this.treeMode && this.treeChoose(option)) return;
     if (option.id === MORE) {
       this.source?.loadMore();
       return;
@@ -1560,7 +2838,125 @@ export class WarComboBox extends WarAutocomplete {
     if (this.open && this.restoreScroll) list.scrollTop = this.lastScroll;
   }
 
+  private early: { text: string; focused: boolean } | undefined;
+
+  override connectedCallback(): void {
+    if (!this.serving && this.preserveEarlyInput && !this.hasUpdated) {
+      const input =
+        this.shadowRoot?.querySelector<HTMLInputElement>('[part=input]');
+      if (input)
+        this.early = {
+          text: input.value,
+          focused: this.shadowRoot?.activeElement === input,
+        };
+    }
+    super.connectedCallback();
+  }
+
+  private foldEarlyInput(): void {
+    const early = this.early;
+    if (!early) return;
+    this.early = undefined;
+    const typed = early.text !== this.inputValue && early.text !== '';
+    if (typed) {
+      this.typed = true;
+      this.model.setInputValue(early.text, { emitEvent: false });
+      this.setOpen(true);
+      this.requestUpdate();
+    }
+    if (early.focused) this.input?.focus();
+    this.emit('hydrated', { preserved: typed ? early.text : '' });
+  }
+
+  private applyMobileAttributes(): void {
+    const input = this.input;
+    if (!input) return;
+    for (const [name, value] of [
+      ['inputmode', this.inputMode],
+      ['enterkeyhint', this.enterKeyHint],
+    ] as const)
+      if (value) input.setAttribute(name, value);
+      else input.removeAttribute(name);
+  }
+
+  private touch: { x: number; y: number; moved: number } | undefined;
+
+  private watchTouch(): void {
+    const root = this.renderRoot;
+    root.addEventListener(
+      'pointerdown',
+      (e) => {
+        const p = e as PointerEvent;
+        this.touch =
+          p.pointerType === 'touch'
+            ? { x: p.clientX, y: p.clientY, moved: 0 }
+            : undefined;
+      },
+      true,
+    );
+    root.addEventListener(
+      'pointermove',
+      (e) => {
+        const p = e as PointerEvent;
+        if (this.touch)
+          this.touch.moved = Math.max(
+            this.touch.moved,
+            Math.hypot(p.clientX - this.touch.x, p.clientY - this.touch.y),
+          );
+      },
+      true,
+    );
+    root.addEventListener(
+      'click',
+      (e) => {
+        if (this.touch && this.touch.moved > this.touchSelectThreshold) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+        this.touch = undefined;
+      },
+      true,
+    );
+  }
+
+  private injectStyles(): void {
+    const root = this.renderRoot as ShadowRoot;
+    if (this.styleInjection === 'adopted' || !root.adoptedStyleSheets) return;
+    const sheets = [...root.adoptedStyleSheets];
+    root.adoptedStyleSheets = [];
+    if (this.styleInjection === 'nonce-style-element') {
+      const style = this.ownerDocument.createElement('style');
+      if (this.nonce) style.nonce = this.nonce;
+      style.textContent = sheets
+        .flatMap((s) => [...s.cssRules].map((r) => r.cssText))
+        .join('\n');
+      root.prepend(style);
+    }
+  }
+
+  /** What a strict Content Security Policy cares about, for the docs panel and tests. */
+  cspReport(): {
+    adoptedSheets: number;
+    styleElements: number;
+    nonceStyleElements: number;
+  } {
+    const root = this.renderRoot as ShadowRoot | undefined;
+    if (!root)
+      return { adoptedSheets: 0, styleElements: 0, nonceStyleElements: 0 };
+    const styles = [...root.querySelectorAll('style')];
+    return {
+      adoptedSheets: root.adoptedStyleSheets?.length ?? 0,
+      styleElements: styles.length,
+      nonceStyleElements: styles.filter(
+        (s) => s.nonce || s.hasAttribute('nonce'),
+      ).length,
+    };
+  }
+
   protected override firstUpdated(): void {
+    this.watchTouch();
+    this.injectStyles();
+    this.foldEarlyInput();
     this.renderRoot.addEventListener(
       'scroll',
       (event) => {
@@ -1621,6 +3017,14 @@ export class WarComboBox extends WarAutocomplete {
 
   protected override renderAfter(): unknown {
     return html`${
+      this.sheetMode && this.sheetBackdrop && this.open
+        ? html`<div
+            part="sheet-backdrop"
+            role="presentation"
+            @click=${() => this.setOpen(false)}
+          ></div>`
+        : nothing
+    }${
       this.statusMessage
         ? html`<span part="status-message">${this.statusMessage}</span>`
         : nothing
@@ -1640,6 +3044,25 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   protected override renderOptionContent(option: OptionItem<unknown>): unknown {
+    const content = this.renderContent(option);
+    const signature = `${option.label}|${this.isSelected(option)}|${this.tracker.active?.id === option.id}`;
+    if (this.rowSignature.get(option.id) !== signature) {
+      this.rowSignature.set(option.id, signature);
+      this.rowRenders.set(option.id, (this.rowRenders.get(option.id) ?? 0) + 1);
+      this.commitChanged += 1;
+    }
+    if (!this.renderCounter) return content;
+    return html`${content}<span part="render-count" aria-hidden="true"
+        >${this.rowRenders.get(option.id)}</span
+      >`;
+  }
+
+  /** How many times each row's content changed (rows that stayed the same do not count). */
+  get rowRenderCounts(): ReadonlyMap<string, number> {
+    return this.rowRenders;
+  }
+
+  private renderContent(option: OptionItem<unknown>): unknown {
     const box =
       this.multiple && this.checkboxes && option.id !== CREATE
         ? html`<span part="checkbox" aria-hidden="true"
@@ -1668,7 +3091,8 @@ export class WarComboBox extends WarAutocomplete {
       return html`<span part="row"
         >${box}${this.columns.map(
           (c) =>
-            html`<span style="flex:${c.width ? `0 0 ${c.width}` : '1'}"
+            html`<span
+              style=${styleMap({ flex: c.width ? `0 0 ${c.width}` : '1' })}
               >${text(field(item, c.field) ?? '')}</span
             >`,
         )}</span
@@ -1836,6 +3260,8 @@ export class WarComboBox extends WarAutocomplete {
       else this.setOpen(bound === 'open');
       return true;
     }
+    if (this.popupType !== 'listbox' && this.open && this.popupKey(event))
+      return true;
     const input = this.input;
     const empty = !input?.value;
     const last = this.results.length - 1;
@@ -1931,6 +3357,17 @@ export class WarComboBox extends WarAutocomplete {
   }
 
   private createFrom(text: string): boolean {
+    if (this.pipeline.length) {
+      let done = false;
+      const ctx = this.through('create', text, undefined, () => {
+        done = this.createCore(text);
+      });
+      return ctx.stopped ? false : done;
+    }
+    return this.createCore(text);
+  }
+
+  private createCore(text: string): boolean {
     const value = text.trim();
     if (!value) return false;
     const refused = this.validateTag?.(value);
