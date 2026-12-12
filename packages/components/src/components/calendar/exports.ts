@@ -178,3 +178,16 @@ export {
   type CalendarLongPressOptions,
   type CalendarOverlapRules,
 } from '../../calendar/drag-rules.js';
+export {
+  calendarCrossDrop,
+  calendarDragOut,
+  calendarDropAccepts,
+  calendarExternalDrop,
+  type CalendarCrossDropInput,
+  type CalendarDragOutOptions,
+  type CalendarDragOutResult,
+  type CalendarDropAccept,
+  type CalendarExternalDropResult,
+  type CalendarExternalEventData,
+  type CalendarExternalEventSource,
+} from '../../calendar/drag-groups.js';
