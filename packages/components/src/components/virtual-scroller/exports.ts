@@ -1,6 +1,9 @@
 export { WarVirtualScroller } from './war-virtual-scroller.js';
 export type {
   WarVirtualScrollerRange,
+  WarVirtualScrollerTemplateResult,
+  WarVirtualScrollerIndexStrategy,
+  WarVirtualScrollerMeasurementProvider,
   WarVirtualScrollerSizes,
   WarVirtualScrollerSnapshot,
   WarVirtualScrollerState,
@@ -114,3 +117,5 @@ export {
   type WarMeasurementProvider,
   type WarFixtureName,
 } from './virtual-scroller-dev.js';
+
+export type { WarVirtualScrollerGroupBy } from './virtual-scroller-groups.js';

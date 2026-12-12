@@ -70,6 +70,11 @@ import {
 } from './virtual-scroller-groups.js';
 
 /** The mounted and visible index ranges, end exclusive. */
+export type WarVirtualScrollerTemplateResult = TemplateResult;
+export type WarVirtualScrollerIndexStrategy = VirtualScrollerIndexStrategy;
+export type WarVirtualScrollerMeasurementProvider =
+  devKit.WarMeasurementProvider;
+
 export interface WarVirtualScrollerRange {
   start: number;
   end: number;
@@ -537,9 +542,16 @@ export class WarVirtualScroller extends WarKitElement {
   declare recycle: boolean;
   declare getItemKey: ((item: unknown, index: number) => unknown) | null;
   declare renderItem:
-    ((item: unknown, index: number) => TemplateResult | string) | null;
+    | ((
+        item: unknown,
+        index: number,
+      ) => WarVirtualScrollerTemplateResult | string)
+    | null;
   declare renderPlaceholder:
-    ((context: { index: number }) => TemplateResult | string) | null;
+    | ((context: {
+        index: number;
+      }) => WarVirtualScrollerTemplateResult | string)
+    | null;
   declare scrollParent: string;
   declare maxScrollSize: number;
   declare velocityOverscan: boolean;
@@ -569,7 +581,11 @@ export class WarVirtualScroller extends WarKitElement {
   declare pinnedStartColumns: number;
   declare pinnedEndColumns: number;
   declare renderCell:
-    ((row: number, column: number) => TemplateResult | string) | null;
+    | ((
+        row: number,
+        column: number,
+      ) => WarVirtualScrollerTemplateResult | string)
+    | null;
   declare keepMounted: ((index: number) => boolean) | null;
   declare anchorStrategy: 'first' | 'focused' | 'center';
   declare maxCacheEntries: number;
@@ -602,7 +618,7 @@ export class WarVirtualScroller extends WarKitElement {
         direction: 'top' | 'bottom';
         visible: boolean;
         activate: () => void;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   declare keyboardNavigation: boolean;
   declare pageStep: 'viewport' | number;
@@ -643,16 +659,19 @@ export class WarVirtualScroller extends WarKitElement {
   declare loadThreshold: number;
   declare loadThresholdUnit: 'items' | 'px' | 'viewports';
   declare initialScrollPosition: 'start' | 'end';
-  declare renderEnd: (() => TemplateResult | string) | null;
-  declare renderLoading: (() => TemplateResult | string) | null;
+  declare renderEnd: (() => WarVirtualScrollerTemplateResult | string) | null;
+  declare renderLoading:
+    (() => WarVirtualScrollerTemplateResult | string) | null;
   declare renderEmpty:
-    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | ((context: {
+        reason: 'no-data' | 'filtered';
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   declare renderError:
     | ((context: {
         index: number;
         retry: () => void;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   declare filtered: boolean;
   declare skeleton: boolean;
@@ -676,7 +695,7 @@ export class WarVirtualScroller extends WarKitElement {
         count: number;
         expanded: boolean;
         sticky: boolean;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   declare renderGroupFooter:
     | ((group: {
@@ -684,7 +703,7 @@ export class WarVirtualScroller extends WarKitElement {
         count: number;
         items: unknown[];
         aggregate: unknown;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   declare collapsible: boolean;
   declare collapsedGroups: unknown[];
@@ -785,7 +804,7 @@ export class WarVirtualScroller extends WarKitElement {
     ((first: number, last: number, total: number) => string) | null;
   declare announceThrottleMs: number | null;
   declare indexRailAlphabet: 'auto' | string[] | null;
-  declare indexRailStrategy: string | VirtualScrollerIndexStrategy | null;
+  declare indexRailStrategy: string | WarVirtualScrollerIndexStrategy | null;
   declare collator: Intl.Collator | null;
   declare indexRailOther: string;
   declare logicalPositioning: boolean;
@@ -857,7 +876,7 @@ export class WarVirtualScroller extends WarKitElement {
   declare showRangeBands: boolean;
   declare showHud: boolean;
   declare hudPosition: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
-  declare measurementProvider: devKit.WarMeasurementProvider | null;
+  declare measurementProvider: WarVirtualScrollerMeasurementProvider | null;
   declare deterministic: boolean;
   declare initialItemSizes: number[] | null;
   declare testAttributes: boolean;
@@ -913,7 +932,9 @@ export class WarVirtualScroller extends WarKitElement {
   declare styleInjection: 'constructable' | 'link' | 'none';
   declare styleHref: string;
   declare itemTemplate:
-    | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+    | ((
+        context: WarVirtualScrollerItemContext,
+      ) => WarVirtualScrollerTemplateResult | string)
     | null;
   declare loaderPosition: 'end' | 'start';
   declare reorderKeyboardShortcut: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
@@ -1516,7 +1537,7 @@ export class WarVirtualScroller extends WarKitElement {
   /** Adds a way to group items on the index rail, for example a Chinese pinyin key. */
   static registerIndexStrategy(
     name: string,
-    strategy: VirtualScrollerIndexStrategy,
+    strategy: WarVirtualScrollerIndexStrategy,
   ): void {
     virtualScrollerRegisterIndexStrategy(name, strategy);
   }
@@ -2728,7 +2749,7 @@ export class WarVirtualScroller extends WarKitElement {
 
   private renderJump(
     direction: 'top' | 'bottom',
-  ): TemplateResult | typeof nothing {
+  ): WarVirtualScrollerTemplateResult | typeof nothing {
     const visible = this.jump[direction];
     const activate = () => this.activateJump(direction);
     if (this.renderJumpControl)
@@ -4080,7 +4101,7 @@ export class WarVirtualScroller extends WarKitElement {
     }, o);
   }
 
-  private renderGrid(): TemplateResult {
+  private renderGrid(): WarVirtualScrollerTemplateResult {
     const cells = this.getVisibleCells();
     const rowIndices = [
       ...cells.pinnedRows,
@@ -4864,7 +4885,7 @@ export class WarVirtualScroller extends WarKitElement {
     void this.scrollToGroup(target.key);
   }
 
-  private renderSticky(): TemplateResult | typeof nothing {
+  private renderSticky(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.rows || this.tree || !this.stickyVisible()) return nothing;
     const pins = Array.from(
       { length: Math.min(this.pinnedItems, this.rows.length) },
@@ -4896,7 +4917,7 @@ export class WarVirtualScroller extends WarKitElement {
   private headerContent(
     row: WarVirtualScrollerRow,
     sticky: boolean,
-  ): TemplateResult | string {
+  ): WarVirtualScrollerTemplateResult | string {
     const id = virtualScrollerGroupId(row.path);
     const info = {
       key: id,
@@ -4913,7 +4934,7 @@ export class WarVirtualScroller extends WarKitElement {
     );
   }
 
-  private renderRail(): TemplateResult | typeof nothing {
+  private renderRail(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.indexRail || !this.groupList.length) return nothing;
     const active = `${(this.activePath[0] as string | number | undefined) ?? ''}`;
     return html`<div
@@ -4957,7 +4978,7 @@ export class WarVirtualScroller extends WarKitElement {
       this.dragRail((event.clientY - box.top) / box.height);
   }
 
-  private renderBottomPin(): TemplateResult | typeof nothing {
+  private renderBottomPin(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.rows || !this.pinLast || !this.rows.length) return nothing;
     const index = this.rows.length - 1;
     return this.bottomPinned()
@@ -5936,7 +5957,9 @@ export class WarVirtualScroller extends WarKitElement {
     this.setFocus(to);
   }
 
-  private renderMoveButtons(i: number): TemplateResult | typeof nothing {
+  private renderMoveButtons(
+    i: number,
+  ): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.reorderable || !this.reorderButtons) return nothing;
     const label = (dir: string): string =>
       this.t(dir === 'up' ? 'moveUp' : 'moveDown', {
@@ -6083,7 +6106,7 @@ export class WarVirtualScroller extends WarKitElement {
     return { status: missing.length ? 'partial' : 'complete', missing };
   }
 
-  private renderDragLayer(): TemplateResult | typeof nothing {
+  private renderDragLayer(): WarVirtualScrollerTemplateResult | typeof nothing {
     const d = this.drag;
     if (!d?.started) return nothing;
     return html`<div class="dragpreview" part="drag-preview" aria-hidden="true">
@@ -6100,7 +6123,7 @@ export class WarVirtualScroller extends WarKitElement {
       }`;
   }
 
-  private renderSelectAll(): TemplateResult | typeof nothing {
+  private renderSelectAll(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.showSelectAll || this.selectionMode !== 'multiple')
       return nothing;
     const count = this.getSelectedCount();
@@ -6123,7 +6146,10 @@ export class WarVirtualScroller extends WarKitElement {
     return !!this.fetchRange && !this.src.hasRow(i);
   }
 
-  private content(i: number, fast: boolean): TemplateResult | string {
+  private content(
+    i: number,
+    fast: boolean,
+  ): WarVirtualScrollerTemplateResult | string {
     if (this.fetchRange && !this.src.hasRow(i)) {
       if (this.src.statusOf(i) === 'error') {
         const retry = () => this.src.retryFailed();
@@ -6517,7 +6543,7 @@ export class WarVirtualScroller extends WarKitElement {
     return { from, to: Math.min(to, cap), truncated: to > cap };
   }
 
-  private renderPrint(): TemplateResult | typeof nothing {
+  private renderPrint(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.printing) return nothing;
     const { from, to, truncated } = this.printSpan();
     const rows = Array.from({ length: to - from }, (_, k) => from + k);
@@ -6616,7 +6642,7 @@ export class WarVirtualScroller extends WarKitElement {
     this.requestUpdate();
   };
 
-  private renderFallback(): TemplateResult | typeof nothing {
+  private renderFallback(): WarVirtualScrollerTemplateResult | typeof nothing {
     const strategy = this.fallbackStrategy;
     if (!strategy || this.fetchRange) return nothing;
     const big = this.totalItems > this.renderAllThreshold;
@@ -6657,7 +6683,9 @@ export class WarVirtualScroller extends WarKitElement {
     </div>`;
   }
 
-  private renderFound(indices: number[]): TemplateResult | typeof nothing {
+  private renderFound(
+    indices: number[],
+  ): WarVirtualScrollerTemplateResult | typeof nothing {
     const total = this.totalItems;
     if (
       this.fallbackStrategy !== 'hidden-until-found' ||
@@ -6666,7 +6694,7 @@ export class WarVirtualScroller extends WarKitElement {
     )
       return nothing;
     const mounted = new Set(indices);
-    const out: TemplateResult[] = [];
+    const out: WarVirtualScrollerTemplateResult[] = [];
     for (let i = 0; i < total; i++)
       if (!mounted.has(i))
         out.push(
@@ -6690,7 +6718,7 @@ export class WarVirtualScroller extends WarKitElement {
     );
   }
 
-  private renderTrack(): TemplateResult | typeof nothing {
+  private renderTrack(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.customScrollbar) return nothing;
     return html`<div
       class="track"
@@ -6839,7 +6867,9 @@ export class WarVirtualScroller extends WarKitElement {
     if (this.selectionMode !== 'none') this.onItemClick(event);
   };
 
-  private renderSwipe(i: number): TemplateResult | typeof nothing {
+  private renderSwipe(
+    i: number,
+  ): WarVirtualScrollerTemplateResult | typeof nothing {
     const actions = this.swipeActions;
     if (!actions) return nothing;
     const key = this.keyOf(i);
@@ -6869,7 +6899,7 @@ export class WarVirtualScroller extends WarKitElement {
     return html`${side(actions.leading, 'start')}${side(actions.trailing, 'end')}`;
   }
 
-  private renderRefresh(): TemplateResult | typeof nothing {
+  private renderRefresh(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.pullToRefresh || (!this.pullState?.dy && !this.refreshing))
       return nothing;
     const pull = this.pullState?.dy ?? 0;
@@ -6900,7 +6930,9 @@ export class WarVirtualScroller extends WarKitElement {
     if (row) this.toggleGroup(virtualScrollerGroupId(row.path));
   };
 
-  private footerContent(row: WarVirtualScrollerRow): TemplateResult | string {
+  private footerContent(
+    row: WarVirtualScrollerRow,
+  ): WarVirtualScrollerTemplateResult | string {
     const items = (this.items ?? []).filter((item, i) => {
       const levels = Array.isArray(this.groupBy)
         ? this.groupBy
@@ -6922,7 +6954,7 @@ export class WarVirtualScroller extends WarKitElement {
   private nodeContent(
     row: WarVirtualScrollerRow,
     i: number,
-  ): TemplateResult | string {
+  ): WarVirtualScrollerTemplateResult | string {
     const body = this.renderItem
       ? this.renderItem(row.item, i)
       : this.defaultText(i);
@@ -7290,7 +7322,7 @@ export class WarVirtualScroller extends WarKitElement {
     }
   }
 
-  private renderOverlay(): TemplateResult | typeof nothing {
+  private renderOverlay(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.debugOverlay) return nothing;
     const range = this.rangeOf();
     return html`<div class="overlay" part="debug-overlay" aria-hidden="true">
@@ -8615,7 +8647,7 @@ export class WarVirtualScroller extends WarKitElement {
     }
   }
 
-  private renderStyleLink(): TemplateResult | typeof nothing {
+  private renderStyleLink(): WarVirtualScrollerTemplateResult | typeof nothing {
     return this.styleInjection === 'link' && this.styleHref
       ? html`<link
           rel="stylesheet"
@@ -8625,7 +8657,7 @@ export class WarVirtualScroller extends WarKitElement {
       : nothing;
   }
 
-  private renderStates(): TemplateResult | typeof nothing {
+  private renderStates(): WarVirtualScrollerTemplateResult | typeof nothing {
     const reason = this.emptyReason;
     if (this.error && !this.isLoading)
       return html`<div
@@ -8681,7 +8713,7 @@ export class WarVirtualScroller extends WarKitElement {
     return nothing;
   }
 
-  protected override render(): TemplateResult {
+  protected override render(): WarVirtualScrollerTemplateResult {
     if (this.layout === 'grid') return this.renderGrid();
     this.phase = 'write';
     this.rebuild();

@@ -14,9 +14,12 @@ import type {
   WarVirtualScrollerEasing,
   WarVirtualScrollerFetchRange,
   WarVirtualScrollerGroupBy,
+  WarVirtualScrollerIndexStrategy,
   WarVirtualScrollerItemContext,
+  WarVirtualScrollerMeasurementProvider,
   WarVirtualScrollerSizes,
   WarVirtualScrollerStore,
+  WarVirtualScrollerTemplateResult,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -38,9 +41,16 @@ type NativeElement = HTMLElement & {
   recycle?: boolean;
   getItemKey?: ((item: unknown, index: number) => unknown) | null;
   renderItem?:
-    ((item: unknown, index: number) => TemplateResult | string) | null;
+    | ((
+        item: unknown,
+        index: number,
+      ) => WarVirtualScrollerTemplateResult | string)
+    | null;
   renderPlaceholder?:
-    ((context: { index: number }) => TemplateResult | string) | null;
+    | ((context: {
+        index: number;
+      }) => WarVirtualScrollerTemplateResult | string)
+    | null;
   scrollParent?: string;
   maxScrollSize?: number;
   velocityOverscan?: boolean;
@@ -70,7 +80,11 @@ type NativeElement = HTMLElement & {
   pinnedStartColumns?: number;
   pinnedEndColumns?: number;
   renderCell?:
-    ((row: number, column: number) => TemplateResult | string) | null;
+    | ((
+        row: number,
+        column: number,
+      ) => WarVirtualScrollerTemplateResult | string)
+    | null;
   keepMounted?: ((index: number) => boolean) | null;
   anchorStrategy?: 'first' | 'focused' | 'center';
   maxCacheEntries?: number;
@@ -103,7 +117,7 @@ type NativeElement = HTMLElement & {
         direction: 'top' | 'bottom';
         visible: boolean;
         activate: () => void;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   keyboardNavigation?: boolean;
   pageStep?: 'viewport' | number;
@@ -144,16 +158,18 @@ type NativeElement = HTMLElement & {
   loadThreshold?: number;
   loadThresholdUnit?: 'items' | 'px' | 'viewports';
   initialScrollPosition?: 'start' | 'end';
-  renderEnd?: (() => TemplateResult | string) | null;
-  renderLoading?: (() => TemplateResult | string) | null;
+  renderEnd?: (() => WarVirtualScrollerTemplateResult | string) | null;
+  renderLoading?: (() => WarVirtualScrollerTemplateResult | string) | null;
   renderEmpty?:
-    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | ((context: {
+        reason: 'no-data' | 'filtered';
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   renderError?:
     | ((context: {
         index: number;
         retry: () => void;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   filtered?: boolean;
   skeleton?: boolean;
@@ -176,7 +192,7 @@ type NativeElement = HTMLElement & {
         count: number;
         expanded: boolean;
         sticky: boolean;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   renderGroupFooter?:
     | ((group: {
@@ -184,7 +200,7 @@ type NativeElement = HTMLElement & {
         count: number;
         items: unknown[];
         aggregate: unknown;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null;
   collapsible?: boolean;
   collapsedGroups?: unknown[];
@@ -285,7 +301,7 @@ type NativeElement = HTMLElement & {
     ((first: number, last: number, total: number) => string) | null;
   announceThrottleMs?: number | null;
   indexRailAlphabet?: 'auto' | string[] | null;
-  indexRailStrategy?: string | VirtualScrollerIndexStrategy | null;
+  indexRailStrategy?: string | WarVirtualScrollerIndexStrategy | null;
   collator?: Intl.Collator | null;
   indexRailOther?: string;
   logicalPositioning?: boolean;
@@ -353,7 +369,7 @@ type NativeElement = HTMLElement & {
   showRangeBands?: boolean;
   showHud?: boolean;
   hudPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
-  measurementProvider?: devKit.WarMeasurementProvider | null;
+  measurementProvider?: WarVirtualScrollerMeasurementProvider | null;
   deterministic?: boolean;
   initialItemSizes?: number[] | null;
   testAttributes?: boolean;
@@ -409,7 +425,9 @@ type NativeElement = HTMLElement & {
   styleInjection?: 'constructable' | 'link' | 'none';
   styleHref?: string;
   itemTemplate?:
-    | ((context: WarVirtualScrollerItemContext) => TemplateResult | string)
+    | ((
+        context: WarVirtualScrollerItemContext,
+      ) => WarVirtualScrollerTemplateResult | string)
     | null;
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
@@ -495,10 +513,17 @@ export class WarVirtualScroller {
     ((item: unknown, index: number) => unknown) | null
   >();
   readonly renderItem = input<
-    ((item: unknown, index: number) => TemplateResult | string) | null
+    | ((
+        item: unknown,
+        index: number,
+      ) => WarVirtualScrollerTemplateResult | string)
+    | null
   >();
   readonly renderPlaceholder = input<
-    ((context: { index: number }) => TemplateResult | string) | null
+    | ((context: {
+        index: number;
+      }) => WarVirtualScrollerTemplateResult | string)
+    | null
   >();
   readonly scrollParent = input<string>();
   readonly maxScrollSize = input<number>();
@@ -529,7 +554,11 @@ export class WarVirtualScroller {
   readonly pinnedStartColumns = input<number>();
   readonly pinnedEndColumns = input<number>();
   readonly renderCell = input<
-    ((row: number, column: number) => TemplateResult | string) | null
+    | ((
+        row: number,
+        column: number,
+      ) => WarVirtualScrollerTemplateResult | string)
+    | null
   >();
   readonly keepMounted = input<((index: number) => boolean) | null>();
   readonly anchorStrategy = input<'first' | 'focused' | 'center'>();
@@ -565,7 +594,7 @@ export class WarVirtualScroller {
         direction: 'top' | 'bottom';
         visible: boolean;
         activate: () => void;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null
   >();
   readonly keyboardNavigation = input<boolean>();
@@ -608,17 +637,23 @@ export class WarVirtualScroller {
   readonly loadThreshold = input<number>();
   readonly loadThresholdUnit = input<'items' | 'px' | 'viewports'>();
   readonly initialScrollPosition = input<'start' | 'end'>();
-  readonly renderEnd = input<(() => TemplateResult | string) | null>();
-  readonly renderLoading = input<(() => TemplateResult | string) | null>();
+  readonly renderEnd = input<
+    (() => WarVirtualScrollerTemplateResult | string) | null
+  >();
+  readonly renderLoading = input<
+    (() => WarVirtualScrollerTemplateResult | string) | null
+  >();
   readonly renderEmpty = input<
-    | ((context: { reason: 'no-data' | 'filtered' }) => TemplateResult | string)
+    | ((context: {
+        reason: 'no-data' | 'filtered';
+      }) => WarVirtualScrollerTemplateResult | string)
     | null
   >();
   readonly renderError = input<
     | ((context: {
         index: number;
         retry: () => void;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null
   >();
   readonly filtered = input<boolean>();
@@ -644,7 +679,7 @@ export class WarVirtualScroller {
         count: number;
         expanded: boolean;
         sticky: boolean;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null
   >();
   readonly renderGroupFooter = input<
@@ -653,7 +688,7 @@ export class WarVirtualScroller {
         count: number;
         items: unknown[];
         aggregate: unknown;
-      }) => TemplateResult | string)
+      }) => WarVirtualScrollerTemplateResult | string)
     | null
   >();
   readonly collapsible = input<boolean>();
@@ -774,7 +809,7 @@ export class WarVirtualScroller {
   readonly announceThrottleMs = input<number | null>();
   readonly indexRailAlphabet = input<'auto' | string[] | null>();
   readonly indexRailStrategy = input<
-    string | VirtualScrollerIndexStrategy | null
+    string | WarVirtualScrollerIndexStrategy | null
   >();
   readonly collator = input<Intl.Collator | null>();
   readonly indexRailOther = input<string>();
@@ -860,7 +895,8 @@ export class WarVirtualScroller {
   readonly hudPosition = input<
     'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
   >();
-  readonly measurementProvider = input<devKit.WarMeasurementProvider | null>();
+  readonly measurementProvider =
+    input<WarVirtualScrollerMeasurementProvider | null>();
   readonly deterministic = input<boolean>();
   readonly initialItemSizes = input<number[] | null>();
   readonly testAttributes = input<boolean>();
@@ -921,7 +957,10 @@ export class WarVirtualScroller {
   readonly styleInjection = input<'constructable' | 'link' | 'none'>();
   readonly styleHref = input<string>();
   readonly itemTemplate = input<
-    ((context: WarVirtualScrollerItemContext) => TemplateResult | string) | null
+    | ((
+        context: WarVirtualScrollerItemContext,
+      ) => WarVirtualScrollerTemplateResult | string)
+    | null
   >();
   readonly loaderPosition = input<'end' | 'start'>();
   readonly reorderKeyboardShortcut = input<
