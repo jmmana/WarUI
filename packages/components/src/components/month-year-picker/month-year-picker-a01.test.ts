@@ -491,4 +491,40 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     el.setMode('month-year');
     expect(order.slice(countBefore)).toEqual(['mode']);
   });
+
+  it('MONT-A01-F13 Canonical period value model', async () => {
+    const keys = [
+      'M03',
+      '2025',
+      '2025-03',
+      '2025-Q2',
+      '2025-H1',
+      'FY2026-P01',
+      'FY2026-Q2',
+      'FY2026-H2',
+    ];
+    for (const k of keys) {
+      const parsed = parseValue(k, { fiscalYearStartMonth: 7 });
+      expect(parsed).not.toBeNull();
+      expect(parsed?.key).toBe(k);
+      expect(serializeValue(parsed)).toBe(k);
+      expect(parsed?.mode).toBeTruthy();
+      if (parsed?.mode !== 'month') {
+        expect(parsed?.start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(parsed?.end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
+    }
+
+    // Unknown key returns null and never throws
+    expect(() => parseValue('not-a-period')).not.toThrow();
+    expect(parseValue('not-a-period')).toBeNull();
+
+    // Two equal periods produce identical keys
+    const a = await make({ mode: 'quarter', defaultValue: '2025-Q3' });
+    const b = await make({
+      mode: 'quarter',
+      defaultValue: { mode: 'quarter', year: 2025, quarter: 3 },
+    });
+    expect(a.getValue()?.key).toBe(b.getValue()?.key);
+  });
 });
