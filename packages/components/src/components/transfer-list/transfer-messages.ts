@@ -1,0 +1,34 @@
+export interface TransferMessages {
+  [key: string]: string;
+}
+
+/** Default English strings; `{name}` placeholders are filled by the element. */
+export const transferListMessages: TransferMessages = {
+  sourceTitle: 'Available',
+  targetTitle: 'Selected',
+  empty: 'No items',
+  moveToTarget: 'Move selected to {title}',
+  moveToSource: 'Move selected to {title}',
+  moveAllToTarget: 'Move all to {title}',
+  moveAllToSource: 'Move all to {title}',
+  moveFilteredToTarget: 'Move filtered to {title}',
+  moveFilteredToSource: 'Move filtered to {title}',
+  selectAll: 'Select all in {title}',
+  remove: 'Remove {label}',
+  hiddenSelected: '{count} selected hidden by the filter',
+  showHidden: 'Show',
+  moved: 'Moved {count} to {title}',
+  limit: 'Limit reached: {limit}',
+  pending: 'Moving items',
+  capacity: '{count} / {max}',
+};
+
+/** Fills the `{name}` placeholders of a message. */
+export function transferFormat(
+  message: string,
+  values: Record<string, string | number> = {},
+): string {
+  return message.replace(/\{(\w+)\}/g, (_, name: string) =>
+    String(values[name] ?? ''),
+  );
+}

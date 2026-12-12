@@ -1,0 +1,24 @@
+import {
+  transferListDemo,
+  type TransferScenario,
+} from './transfer-list-kit.js';
+import type { Example } from './examples.js';
+import { transferSpecsA01 } from './transfer-list-specs-a01.js';
+import { transferSpecsA02 } from './transfer-list-specs-a02.js';
+export type TransferSpec = readonly [
+  title: string,
+  description: string,
+  scenario?: TransferScenario,
+];
+
+const specs: Record<string, TransferSpec> = {
+  ...transferSpecsA01,
+  ...transferSpecsA02,
+};
+
+/** The live example of one TRAN feature ID. */
+export function transferListExample(id: string): Example {
+  const spec = specs[id];
+  if (!spec) throw new Error(`No TransferList spec for ${id}`);
+  return transferListDemo(id, spec[0], spec[1], spec[2]);
+}
