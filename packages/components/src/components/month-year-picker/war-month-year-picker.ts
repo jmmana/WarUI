@@ -45,6 +45,31 @@ import {
   type WarMonthYearPickerValueInput,
   type WarMonthYearPickerView,
 } from './month-year-picker-model.js';
+import {
+  compareRangePoints,
+  computeInclusiveSpanLength,
+  formatRangePointInput,
+  formatRangePointLabel,
+  normalizePointForGranularity,
+  parseRangePointInput,
+  rangePointToIndex,
+  rangePointsEqual,
+  rangeValuesEqual,
+  snapRangeToStep,
+  validateRange,
+  type WarMonthYearPickerAnnouncementFormatter,
+  type WarMonthYearPickerDisabledInRange,
+  type WarMonthYearPickerGranularity,
+  type WarMonthYearPickerPanelNavigation,
+  type WarMonthYearPickerRangeEditMode,
+  type WarMonthYearPickerRangeEndpoint,
+  type WarMonthYearPickerRangePoint,
+  type WarMonthYearPickerRangePreset,
+  type WarMonthYearPickerRangeValue,
+  type WarMonthYearPickerReverseSelection,
+  type WarMonthYearPickerSelectionMode,
+  type WarMonthYearPickerSpanLengthFormatter,
+} from './month-year-picker-range.js';
 
 interface GridCellItem {
   label: string;
@@ -69,6 +94,18 @@ interface GridCellItem {
  * @fires war-invalid-input - Emitted when typed input cannot be parsed or is rejected.
  * @fires war-open - Emitted when the picker popup opens.
  * @fires war-close - Emitted when the picker popup closes.
+ * @fires war-range-start-change - Emitted when the range start endpoint changes.
+ * @fires war-range-change - Emitted when the in-progress or committed range changes.
+ * @fires war-range-commit - Emitted when a complete or open range is committed.
+ * @fires war-hover-range-change - Emitted when the hover/focus preview range changes.
+ * @fires war-range-swapped - Emitted when reverse selection swaps start and end.
+ * @fires war-range-rejected - Emitted when a range pick or setRange is rejected.
+ * @fires war-range-clear - Emitted when clearRange() clears the range.
+ * @fires war-panel-view-change - Emitted when a panel navigates in dual-panel mode.
+ * @fires war-preset-select - Emitted when a range preset is applied.
+ * @fires war-input-error - Emitted when a typed range input is invalid.
+ * @fires war-range-drag-start - Emitted when pointer drag range selection starts.
+ * @fires war-range-drag-end - Emitted when pointer drag range selection ends.
  * @csspart control - The input control container.
  * @csspart input - The text input element.
  * @csspart popup - The calendar grid popup panel.
@@ -124,6 +161,37 @@ export class WarMonthYearPicker extends WarKitElement {
     placeholder: {},
     disabled: { type: Boolean, reflect: true },
     readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
+    selectionMode: { attribute: 'selection-mode', reflect: true },
+    granularity: { reflect: true },
+    rangeValue: { attribute: false },
+    defaultRangeValue: { attribute: false },
+    rangeHoverPreview: { type: Boolean, attribute: 'range-hover-preview' },
+    previewClass: { attribute: 'preview-class' },
+    reverseSelection: { attribute: 'reverse-selection' },
+    allowSingleUnitRange: { type: Boolean, attribute: 'allow-single-unit-range' },
+    minSpan: { type: Number, attribute: 'min-span' },
+    maxSpan: { type: Number, attribute: 'max-span' },
+    allowOpenEnd: { type: Boolean, attribute: 'allow-open-end' },
+    allowOpenStart: { type: Boolean, attribute: 'allow-open-start' },
+    panels: { type: Number },
+    panelGap: { attribute: 'panel-gap' },
+    responsivePanels: { type: Boolean, attribute: 'responsive-panels' },
+    panelNavigation: { attribute: 'panel-navigation' },
+    disabledMonths: { attribute: false },
+    disabledInRange: { attribute: 'disabled-in-range' },
+    editMode: { attribute: 'edit-mode' },
+    activeEndpoint: { attribute: 'active-endpoint' },
+    showSpanLength: { type: Boolean, attribute: 'show-span-length' },
+    formatSpanLength: { attribute: false },
+    presets: { attribute: false },
+    presetReferenceDate: { attribute: false },
+    showInputs: { type: Boolean, attribute: 'show-inputs' },
+    inputFormat: { attribute: 'input-format' },
+    spanStep: { type: Number, attribute: 'span-step' },
+    stepAnchorMonth: { type: Number, attribute: 'step-anchor-month' },
+    dragSelection: { type: Boolean, attribute: 'drag-selection' },
+    announcements: { attribute: false },
+    formatAnnouncement: { attribute: false },
     _internalMode: { state: true },
     _internalValue: { state: true },
     _internalView: { state: true },
@@ -133,6 +201,18 @@ export class WarMonthYearPicker extends WarKitElement {
     _inputText: { state: true },
     _inputInvalid: { state: true },
     _invalidMessage: { state: true },
+    _internalRange: { state: true },
+    _draftRange: { state: true },
+    _hoverPoint: { state: true },
+    _rightPanelYear: { state: true },
+    _rightPageStartYear: { state: true },
+    _rangeStartInput: { state: true },
+    _rangeEndInput: { state: true },
+    _rangeStartError: { state: true },
+    _rangeEndError: { state: true },
+    _liveAnnouncement: { state: true },
+    _rangeInvalid: { state: true },
+    _dragging: { state: true },
   };
 
   declare mode: WarMonthYearPickerMode | undefined;
@@ -175,6 +255,37 @@ export class WarMonthYearPicker extends WarKitElement {
   declare placeholder: string;
   declare disabled: boolean;
   declare readOnly: boolean;
+  declare selectionMode: WarMonthYearPickerSelectionMode;
+  declare granularity: WarMonthYearPickerGranularity;
+  declare rangeValue: WarMonthYearPickerRangeValue | null | undefined;
+  declare defaultRangeValue: WarMonthYearPickerRangeValue | null | undefined;
+  declare rangeHoverPreview: boolean;
+  declare previewClass: string;
+  declare reverseSelection: WarMonthYearPickerReverseSelection;
+  declare allowSingleUnitRange: boolean;
+  declare minSpan: number | null;
+  declare maxSpan: number | null;
+  declare allowOpenEnd: boolean;
+  declare allowOpenStart: boolean;
+  declare panels: 1 | 2;
+  declare panelGap: string;
+  declare responsivePanels: boolean;
+  declare panelNavigation: WarMonthYearPickerPanelNavigation;
+  declare disabledMonths: WarMonthYearPickerRangePoint[] | null;
+  declare disabledInRange: WarMonthYearPickerDisabledInRange;
+  declare editMode: WarMonthYearPickerRangeEditMode;
+  declare activeEndpoint: WarMonthYearPickerRangeEndpoint;
+  declare showSpanLength: boolean;
+  declare formatSpanLength: WarMonthYearPickerSpanLengthFormatter | null;
+  declare presets: WarMonthYearPickerRangePreset[] | null;
+  declare presetReferenceDate: Date | null;
+  declare showInputs: boolean;
+  declare inputFormat: string;
+  declare spanStep: number;
+  declare stepAnchorMonth: number;
+  declare dragSelection: boolean;
+  declare announcements: Record<string, string> | null;
+  declare formatAnnouncement: WarMonthYearPickerAnnouncementFormatter | null;
 
   declare _internalMode: WarMonthYearPickerMode;
   declare _internalValue: WarMonthYearPickerValue | null;
@@ -185,6 +296,18 @@ export class WarMonthYearPicker extends WarKitElement {
   declare _inputText: string;
   declare _inputInvalid: boolean;
   declare _invalidMessage: string;
+  declare _internalRange: WarMonthYearPickerRangeValue | null;
+  declare _draftRange: WarMonthYearPickerRangeValue | null;
+  declare _hoverPoint: WarMonthYearPickerRangePoint | null;
+  declare _rightPanelYear: number;
+  declare _rightPageStartYear: number;
+  declare _rangeStartInput: string;
+  declare _rangeEndInput: string;
+  declare _rangeStartError: string;
+  declare _rangeEndError: string;
+  declare _liveAnnouncement: string;
+  declare _rangeInvalid: boolean;
+  declare _dragging: boolean;
 
   private _mounted = false;
   private _pendingValue: WarMonthYearPickerValue | null = null;
@@ -192,6 +315,11 @@ export class WarMonthYearPicker extends WarKitElement {
   private _suppressPropModeChange = false;
   private _warnedMinMaxInverted = false;
   private _warnedMonthOnlyLimits = false;
+  private _warnedSpanInverted = false;
+  private _lastAnnouncement = '';
+  private _dragMoved = false;
+  private _dragOrigin: WarMonthYearPickerRangePoint | null = null;
+  private _focusedRangePoint: WarMonthYearPickerRangePoint | null = null;
 
   constructor() {
     super();
@@ -236,6 +364,37 @@ export class WarMonthYearPicker extends WarKitElement {
     this.placeholder = 'Select period';
     this.disabled = false;
     this.readOnly = false;
+    this.selectionMode = 'single';
+    this.granularity = 'month';
+    this.rangeValue = undefined;
+    this.defaultRangeValue = undefined;
+    this.rangeHoverPreview = true;
+    this.previewClass = 'myp-cell-preview';
+    this.reverseSelection = 'swap';
+    this.allowSingleUnitRange = true;
+    this.minSpan = null;
+    this.maxSpan = null;
+    this.allowOpenEnd = false;
+    this.allowOpenStart = false;
+    this.panels = 1;
+    this.panelGap = '0.75rem';
+    this.responsivePanels = false;
+    this.panelNavigation = 'linked';
+    this.disabledMonths = null;
+    this.disabledInRange = 'block';
+    this.editMode = 'auto';
+    this.activeEndpoint = 'start';
+    this.showSpanLength = false;
+    this.formatSpanLength = null;
+    this.presets = null;
+    this.presetReferenceDate = null;
+    this.showInputs = false;
+    this.inputFormat = 'YYYY-MM';
+    this.spanStep = 1;
+    this.stepAnchorMonth = 1;
+    this.dragSelection = false;
+    this.announcements = null;
+    this.formatAnnouncement = null;
 
     this._internalMode = 'month-year';
     this._internalValue = null;
@@ -246,6 +405,18 @@ export class WarMonthYearPicker extends WarKitElement {
     this._inputText = '';
     this._inputInvalid = false;
     this._invalidMessage = '';
+    this._internalRange = null;
+    this._draftRange = null;
+    this._hoverPoint = null;
+    this._rightPanelYear = nowYear + 1;
+    this._rightPageStartYear = this._pageStartYear + 12;
+    this._rangeStartInput = '';
+    this._rangeEndInput = '';
+    this._rangeStartError = '';
+    this._rangeEndError = '';
+    this._liveAnnouncement = '';
+    this._rangeInvalid = false;
+    this._dragging = false;
   }
 
   private _now(): Date {
@@ -399,6 +570,20 @@ export class WarMonthYearPicker extends WarKitElement {
         this.yearsPerPage,
       );
       this._decadeStartYear = Math.floor(this.viewYear / 100) * 100;
+      this._rightPanelYear = this.viewYear + 1;
+      this._rightPageStartYear = this._pageStartYear + Math.max(1, this.yearsPerPage);
+      const initRange =
+        this.rangeValue !== undefined
+          ? this.rangeValue
+          : (this.defaultRangeValue ?? null);
+      if (initRange) {
+        this._internalRange = {
+          start: initRange.start ? { ...initRange.start } : null,
+          end: initRange.end ? { ...initRange.end } : null,
+        };
+        this._syncRangeInputsFromValue();
+      }
+      this._checkSpanConfigWarning();
       this._syncInputTextFromValue();
       return;
     }
@@ -514,6 +699,66 @@ export class WarMonthYearPicker extends WarKitElement {
 
     if (changed.has('fiscalYearLabelFormatter')) {
       this._syncInputTextFromValue();
+    }
+
+    if (changed.has('minSpan') || changed.has('maxSpan')) {
+      this._checkSpanConfigWarning();
+    }
+
+    if (changed.has('selectionMode') && this.selectionMode === 'single') {
+      this._internalRange = null;
+      this._draftRange = null;
+      this._hoverPoint = null;
+      this._rangeInvalid = false;
+      this._syncRangeInputsFromValue();
+    }
+
+    if (changed.has('granularity') && this.selectionMode === 'range') {
+      // Clear incomplete range, normalize complete range
+      this._draftRange = null;
+      this._hoverPoint = null;
+      const cur = this._activeRange();
+      if (cur && cur.start && cur.end) {
+        const normalized: WarMonthYearPickerRangeValue = {
+          start: normalizePointForGranularity(cur.start, this.granularity, false),
+          end: normalizePointForGranularity(cur.end, this.granularity, true),
+        };
+        if (this.rangeValue === undefined) {
+          this._internalRange = normalized;
+        }
+      } else if (this.rangeValue === undefined) {
+        this._internalRange = null;
+      }
+      this._syncRangeInputsFromValue();
+    }
+
+    if (changed.has('viewYear')) {
+      if (this.panelNavigation === 'linked') {
+        this._rightPanelYear = this.viewYear + 1;
+      } else if (this._rightPanelYear <= this.viewYear) {
+        this._rightPanelYear = this.viewYear + 1;
+      }
+    }
+
+    if (changed.has('panelNavigation') && this.panelNavigation === 'linked') {
+      this._rightPanelYear = this.viewYear + 1;
+      this._rightPageStartYear =
+        this._pageStartYear + Math.max(1, this.yearsPerPage);
+    }
+
+    if (changed.has('rangeValue')) {
+      if (this.rangeValue === null || this.rangeValue === undefined) {
+        this._internalRange = null;
+        this._rangeInvalid = false;
+      } else {
+        const check = this._validateRangeCandidate(this.rangeValue);
+        this._rangeInvalid = !check.ok;
+        this._internalRange = {
+          start: this.rangeValue.start ? { ...this.rangeValue.start } : null,
+          end: this.rangeValue.end ? { ...this.rangeValue.end } : null,
+        };
+      }
+      this._syncRangeInputsFromValue();
     }
   }
 
@@ -717,6 +962,1051 @@ export class WarMonthYearPicker extends WarKitElement {
     if (!this.open) return;
     this.open = false;
     this._emit('war-close', { reason });
+  }
+
+  private _checkSpanConfigWarning(): void {
+    if (
+      this.minSpan !== null &&
+      this.maxSpan !== null &&
+      this.minSpan > this.maxSpan &&
+      !this._warnedSpanInverted
+    ) {
+      this._warnedSpanInverted = true;
+      console.warn(
+        '[war-month-year-picker] minSpan is greater than maxSpan; falling back to unbounded span.',
+      );
+    }
+  }
+
+  private _isControlledRange(): boolean {
+    return this.rangeValue !== undefined;
+  }
+
+  private _activeRange(): WarMonthYearPickerRangeValue | null {
+    if (this._isControlledRange()) {
+      return this.rangeValue ?? null;
+    }
+    return this._internalRange;
+  }
+
+  private _rangeBoundsPoints(): {
+    minPoint: WarMonthYearPickerRangePoint | null;
+    maxPoint: WarMonthYearPickerRangePoint | null;
+  } {
+    const { minBounds, maxBounds } = this._resolveConstraintBounds();
+    const parseIso = (iso: string): WarMonthYearPickerRangePoint | null => {
+      const m = /^(-?\d{4})-(\d{2})-\d{2}$/.exec(iso);
+      if (!m || !m[1] || !m[2]) return null;
+      return { year: Number(m[1]), month: Number(m[2]) };
+    };
+    return {
+      minPoint: minBounds ? parseIso(minBounds.start) : null,
+      maxPoint: maxBounds ? parseIso(maxBounds.end) : null,
+    };
+  }
+
+  private _validateRangeCandidate(range: WarMonthYearPickerRangeValue) {
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+    return validateRange(range, {
+      granularity: this.granularity,
+      allowSingleUnitRange: this.allowSingleUnitRange,
+      minSpan: this.minSpan,
+      maxSpan: this.maxSpan,
+      allowOpenEnd: this.allowOpenEnd,
+      allowOpenStart: this.allowOpenStart,
+      minPoint,
+      maxPoint,
+      disabledMonths: this.disabledMonths,
+      disabledInRange: this.disabledInRange,
+    });
+  }
+
+  private _isRangePointDisabled(pt: WarMonthYearPickerRangePoint): boolean {
+    const { minPoint, maxPoint } = this._rangeBoundsPoints();
+    if (
+      minPoint &&
+      compareRangePoints(pt, minPoint, this.granularity) < 0
+    ) {
+      return true;
+    }
+    if (
+      maxPoint &&
+      compareRangePoints(pt, maxPoint, this.granularity) > 0
+    ) {
+      return true;
+    }
+    if (
+      this.disabledMonths?.some((d) =>
+        rangePointsEqual(d, pt, this.granularity),
+      )
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  private _announceRange(
+    key: string,
+    range: WarMonthYearPickerRangeValue,
+  ): void {
+    const startText = formatRangePointLabel(range.start, this.granularity);
+    const endText = formatRangePointLabel(range.end, this.granularity);
+    const length = computeInclusiveSpanLength(range, this.granularity) ?? 0;
+    const template =
+      this.announcements?.[key] ??
+      (key === 'commit'
+        ? `Selected range {start} to {end}, {length} ${this.granularity === 'year' ? 'years' : 'months'}`
+        : `Range start {start}`);
+    const message = this.formatAnnouncement
+      ? this.formatAnnouncement(template, {
+          start: startText,
+          end: endText,
+          length,
+        })
+      : template
+          .replace('{start}', startText)
+          .replace('{end}', endText)
+          .replace('{length}', String(length));
+    if (message && message !== this._lastAnnouncement) {
+      this._lastAnnouncement = message;
+      this._liveAnnouncement = message;
+    }
+  }
+
+  private _syncRangeInputsFromValue(): void {
+    const active = this._draftRange ?? this._activeRange();
+    this._rangeStartInput = formatRangePointInput(
+      active?.start ?? null,
+      this.granularity,
+    );
+    this._rangeEndInput = formatRangePointInput(
+      active?.end ?? null,
+      this.granularity,
+    );
+    this._rangeStartError = '';
+    this._rangeEndError = '';
+  }
+
+  /** Returns the current committed (or in-progress) range value. */
+  getRangeValue(): WarMonthYearPickerRangeValue | null {
+    return this._draftRange ?? this._activeRange();
+  }
+
+  /** Returns true if the supplied range satisfies span limits, bounds, and disabled-month rules. */
+  isRangeValid(range: WarMonthYearPickerRangeValue): boolean {
+    return this._validateRangeCandidate(range).ok;
+  }
+
+  /** Clears the current range selection and resets to idle. */
+  clearRange(): void {
+    this._draftRange = null;
+    this._hoverPoint = null;
+    this._rangeInvalid = false;
+    if (!this._isControlledRange()) {
+      this._internalRange = null;
+    }
+    this._syncRangeInputsFromValue();
+    this._emit('war-range-clear', {});
+  }
+
+  /** Validates and commits a range programmatically. Returns false if invalid. */
+  setRange(range: WarMonthYearPickerRangeValue | null): boolean {
+    if (range === null) {
+      this.clearRange();
+      return true;
+    }
+    const normalized: WarMonthYearPickerRangeValue = {
+      start: range.start
+        ? normalizePointForGranularity(range.start, this.granularity, false)
+        : null,
+      end: range.end
+        ? normalizePointForGranularity(range.end, this.granularity, true)
+        : null,
+    };
+    const snapped = snapRangeToStep(
+      normalized,
+      this.spanStep,
+      this.stepAnchorMonth,
+      this.granularity,
+    );
+    const check = this._validateRangeCandidate(snapped);
+    if (!check.ok) {
+      this._emit('war-range-rejected', {
+        reason: check.reason ?? 'invalid',
+        attempted: snapped,
+      });
+      return false;
+    }
+    this._commitRange(snapped, check.disabledInSpan);
+    return true;
+  }
+
+  /** Commits an open-ended, open-start, or fully unbounded range when permitted. */
+  commitOpenRange(side: 'end' | 'start' | 'both' = 'end'): boolean {
+    const current = this._draftRange ?? this._activeRange();
+    let candidate: WarMonthYearPickerRangeValue;
+    if (side === 'both') {
+      candidate = { start: null, end: null };
+    } else if (side === 'start') {
+      const endPt = current?.end ?? current?.start ?? null;
+      candidate = { start: null, end: endPt };
+    } else {
+      const startPt = current?.start ?? null;
+      candidate = { start: startPt, end: null };
+    }
+    const check = this._validateRangeCandidate(candidate);
+    if (!check.ok) {
+      this._emit('war-range-rejected', {
+        reason: check.reason ?? 'open-range-disallowed',
+        attempted: candidate,
+      });
+      return false;
+    }
+    this._commitRange(candidate, check.disabledInSpan);
+    return true;
+  }
+
+  /** Moves keyboard focus to the start or end cell of the current range. */
+  focusEndpoint(endpoint: WarMonthYearPickerRangeEndpoint): void {
+    this.activeEndpoint = endpoint;
+    const cur = this._draftRange ?? this._activeRange();
+    const target = endpoint === 'start' ? cur?.start : cur?.end;
+    if (!target) return;
+    this._focusedRangePoint = { ...target };
+    if (this.granularity === 'month') {
+      this.viewYear = target.year;
+    } else {
+      this._pageStartYear = this._computePageStart(
+        target.year,
+        this.yearsPerPage,
+      );
+    }
+    void this.updateComplete.then(() => {
+      const key = formatRangePointInput(target, this.granularity);
+      const cell = this.shadowRoot?.querySelector<HTMLButtonElement>(
+        `.myp-cell[data-range-key='${key}']`,
+      );
+      cell?.focus();
+    });
+  }
+
+  /** Applies a range preset by its id. Returns false if not found or invalid. */
+  applyPreset(presetId: string): boolean {
+    const preset = this.presets?.find((p) => p.id === presetId);
+    if (!preset) return false;
+    const ref = this.presetReferenceDate ?? this._now();
+    const resolved = preset.resolve(ref);
+    const ok = this.setRange(resolved);
+    if (ok) {
+      this._emit('war-preset-select', { id: preset.id, range: resolved });
+    }
+    return ok;
+  }
+
+  private _commitRange(
+    range: WarMonthYearPickerRangeValue,
+    disabledInSpan?: WarMonthYearPickerRangePoint[],
+  ): void {
+    this._draftRange = null;
+    this._hoverPoint = null;
+    this._rangeInvalid = false;
+    if (!this._isControlledRange()) {
+      this._internalRange = {
+        start: range.start ? { ...range.start } : null,
+        end: range.end ? { ...range.end } : null,
+      };
+    }
+    this._syncRangeInputsFromValue();
+    const length = computeInclusiveSpanLength(range, this.granularity);
+    this._emit('war-range-change', { range });
+    this._emit('war-range-commit', {
+      start: range.start,
+      end: range.end,
+      length,
+      ...(disabledInSpan && disabledInSpan.length > 0
+        ? { disabledInSpan }
+        : {}),
+    });
+    this._announceRange('commit', range);
+  }
+
+  private _setHoverPoint(pt: WarMonthYearPickerRangePoint | null): void {
+    if (!this.rangeHoverPreview) return;
+    const prev = this._hoverPoint;
+    if (
+      (prev === null && pt === null) ||
+      (prev && pt && rangePointsEqual(prev, pt, this.granularity))
+    ) {
+      return;
+    }
+    this._hoverPoint = pt;
+    const draft = this._draftRange;
+    if (!pt || !draft?.start || draft.end !== null) {
+      this._emit('war-hover-range-change', { range: null });
+      return;
+    }
+    const preview = this._computePreviewRange(draft.start, pt);
+    this._emit('war-hover-range-change', { range: preview });
+  }
+
+  private _computePreviewRange(
+    anchor: WarMonthYearPickerRangePoint,
+    cursor: WarMonthYearPickerRangePoint,
+  ): WarMonthYearPickerRangeValue | null {
+    const cmp = compareRangePoints(cursor, anchor, this.granularity);
+    if (cmp < 0 && this.reverseSelection === 'reject') {
+      return null;
+    }
+    const raw: WarMonthYearPickerRangeValue =
+      cmp < 0
+        ? {
+            start: normalizePointForGranularity(cursor, this.granularity, false),
+            end: normalizePointForGranularity(anchor, this.granularity, true),
+          }
+        : {
+            start: normalizePointForGranularity(anchor, this.granularity, false),
+            end: normalizePointForGranularity(cursor, this.granularity, true),
+          };
+    return snapRangeToStep(
+      raw,
+      this.spanStep,
+      this.stepAnchorMonth,
+      this.granularity,
+    );
+  }
+
+  private _handleRangeCellPick(rawPt: WarMonthYearPickerRangePoint): void {
+    if (this._isRangePointDisabled(rawPt)) {
+      this._emit('war-range-rejected', {
+        reason: 'out-of-bounds',
+        attempted: rawPt,
+      });
+      return;
+    }
+
+    // Endpoint editing mode (F17)
+    if (this.editMode === 'endpoint') {
+      const cur = this._activeRange();
+      if (cur && cur.start && cur.end) {
+        let nextStart = cur.start;
+        let nextEnd = cur.end;
+        let swapped = false;
+        if (this.activeEndpoint === 'start') {
+          const cmp = compareRangePoints(rawPt, cur.end, this.granularity);
+          if (cmp > 0) {
+            if (this.reverseSelection === 'reject') {
+              this._emit('war-range-rejected', {
+                reason: 'reversed',
+                attempted: { start: rawPt, end: cur.end },
+              });
+              return;
+            }
+            if (this.reverseSelection === 'swap') {
+              nextStart = normalizePointForGranularity(
+                cur.end,
+                this.granularity,
+                false,
+              );
+              nextEnd = normalizePointForGranularity(
+                rawPt,
+                this.granularity,
+                true,
+              );
+              swapped = true;
+            } else {
+              this._startNewDraftRange(rawPt);
+              return;
+            }
+          } else {
+            nextStart = normalizePointForGranularity(
+              rawPt,
+              this.granularity,
+              false,
+            );
+          }
+        } else {
+          const cmp = compareRangePoints(rawPt, cur.start, this.granularity);
+          if (cmp < 0) {
+            if (this.reverseSelection === 'reject') {
+              this._emit('war-range-rejected', {
+                reason: 'reversed',
+                attempted: { start: cur.start, end: rawPt },
+              });
+              return;
+            }
+            if (this.reverseSelection === 'swap') {
+              nextStart = normalizePointForGranularity(
+                rawPt,
+                this.granularity,
+                false,
+              );
+              nextEnd = normalizePointForGranularity(
+                cur.start,
+                this.granularity,
+                true,
+              );
+              swapped = true;
+            } else {
+              this._startNewDraftRange(rawPt);
+              return;
+            }
+          } else {
+            nextEnd = normalizePointForGranularity(
+              rawPt,
+              this.granularity,
+              true,
+            );
+          }
+        }
+        const candidate = snapRangeToStep(
+          { start: nextStart, end: nextEnd },
+          this.spanStep,
+          this.stepAnchorMonth,
+          this.granularity,
+        );
+        const check = this._validateRangeCandidate(candidate);
+        if (!check.ok) {
+          this._emit('war-range-rejected', {
+            reason: check.reason ?? 'invalid',
+            attempted: candidate,
+          });
+          return;
+        }
+        if (swapped && candidate.start && candidate.end) {
+          this._emit('war-range-swapped', {
+            start: candidate.start,
+            end: candidate.end,
+          });
+        }
+        this._commitRange(candidate, check.disabledInSpan);
+        return;
+      }
+    }
+
+    // Standard 2-click flow: idle / committed -> start-picked -> committed
+    if (!this._draftRange || this._draftRange.end !== null) {
+      this._startNewDraftRange(rawPt);
+      return;
+    }
+
+    const startPt = this._draftRange.start!;
+    const cmp = compareRangePoints(rawPt, startPt, this.granularity);
+    let finalStart = normalizePointForGranularity(startPt, this.granularity, false);
+    let finalEnd = normalizePointForGranularity(rawPt, this.granularity, true);
+    let swapped = false;
+
+    if (cmp < 0) {
+      if (this.reverseSelection === 'reject') {
+        this._emit('war-range-rejected', {
+          reason: 'reversed',
+          attempted: { start: startPt, end: rawPt },
+        });
+        return;
+      }
+      if (this.reverseSelection === 'reset') {
+        this._startNewDraftRange(rawPt);
+        return;
+      }
+      // 'swap'
+      finalStart = normalizePointForGranularity(rawPt, this.granularity, false);
+      finalEnd = normalizePointForGranularity(startPt, this.granularity, true);
+      swapped = true;
+    }
+
+    const candidate = snapRangeToStep(
+      { start: finalStart, end: finalEnd },
+      this.spanStep,
+      this.stepAnchorMonth,
+      this.granularity,
+    );
+    const check = this._validateRangeCandidate(candidate);
+    if (!check.ok) {
+      this._emit('war-range-rejected', {
+        reason: check.reason ?? 'invalid',
+        attempted: candidate,
+      });
+      return;
+    }
+    if (swapped && candidate.start && candidate.end) {
+      this._emit('war-range-swapped', {
+        start: candidate.start,
+        end: candidate.end,
+      });
+    }
+    this._commitRange(candidate, check.disabledInSpan);
+  }
+
+  private _startNewDraftRange(rawPt: WarMonthYearPickerRangePoint): void {
+    const start = normalizePointForGranularity(rawPt, this.granularity, false);
+    const snapped = snapRangeToStep(
+      { start, end: null },
+      this.spanStep,
+      this.stepAnchorMonth,
+      this.granularity,
+    );
+    this._draftRange = snapped;
+    this._hoverPoint = null;
+    this._syncRangeInputsFromValue();
+    this._emit('war-range-start-change', { start: snapped.start });
+    this._emit('war-range-change', { range: snapped });
+    this._announceRange('start', snapped);
+  }
+
+  private _handlePanelNav(panelIndex: number, delta: number): void {
+    if (this.granularity === 'year') {
+      const perPage = Math.max(1, this.yearsPerPage);
+      if (this.panelNavigation === 'linked' || this.panels === 1) {
+        const nextLeft = this._pageStartYear + delta * perPage;
+        if (!this._canNavigateToYearRange(nextLeft, nextLeft + perPage - 1)) {
+          return;
+        }
+        this._pageStartYear = nextLeft;
+        this._rightPageStartYear = nextLeft + perPage;
+        this._emit('war-panel-view-change', { panelIndex, period: nextLeft });
+      } else if (panelIndex === 0) {
+        const nextLeft = this._pageStartYear + delta * perPage;
+        if (nextLeft >= this._rightPageStartYear) return;
+        this._pageStartYear = nextLeft;
+        this._emit('war-panel-view-change', { panelIndex: 0, period: nextLeft });
+      } else {
+        const nextRight = this._rightPageStartYear + delta * perPage;
+        if (nextRight <= this._pageStartYear) return;
+        this._rightPageStartYear = nextRight;
+        this._emit('war-panel-view-change', {
+          panelIndex: 1,
+          period: nextRight,
+        });
+      }
+      return;
+    }
+
+    // Month granularity
+    if (this.panelNavigation === 'linked' || this.panels === 1) {
+      const nextLeft = this.viewYear + delta;
+      if (!this._canNavigateToYear(nextLeft)) return;
+      this.viewYear = nextLeft;
+      this._rightPanelYear = nextLeft + 1;
+      this._emit('war-panel-view-change', { panelIndex, period: nextLeft });
+    } else if (panelIndex === 0) {
+      const nextLeft = this.viewYear + delta;
+      if (nextLeft >= this._rightPanelYear) return;
+      if (!this._canNavigateToYear(nextLeft)) return;
+      this.viewYear = nextLeft;
+      this._emit('war-panel-view-change', { panelIndex: 0, period: nextLeft });
+    } else {
+      const nextRight = this._rightPanelYear + delta;
+      if (nextRight <= this.viewYear) return;
+      if (!this._canNavigateToYear(nextRight)) return;
+      this._rightPanelYear = nextRight;
+      this._emit('war-panel-view-change', { panelIndex: 1, period: nextRight });
+    }
+  }
+
+  private _handleRangeGridKeyDown(
+    event: KeyboardEvent,
+    panelIndex: number,
+  ): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (this._draftRange) {
+        // Restore previous committed value
+        this._draftRange = null;
+        this._hoverPoint = null;
+        this._syncRangeInputsFromValue();
+        this._emit('war-hover-range-change', { range: null });
+      } else {
+        this.hide('escape');
+      }
+      return;
+    }
+
+    const panelYear =
+      panelIndex === 0 ? this.viewYear : this._rightPanelYear;
+    const current = this._focusedRangePoint ?? {
+      year:
+        this.granularity === 'year'
+          ? panelIndex === 0
+            ? this._pageStartYear
+            : this._rightPageStartYear
+          : panelYear,
+      month: 1,
+    };
+
+    const cols = this.granularity === 'year' ? 4 : this._gridColumns();
+    let delta = 0;
+    if (event.key === 'ArrowRight') delta = 1;
+    else if (event.key === 'ArrowLeft') delta = -1;
+    else if (event.key === 'ArrowDown') delta = cols;
+    else if (event.key === 'ArrowUp') delta = -cols;
+
+    if (delta !== 0) {
+      event.preventDefault();
+      const idx = rangePointToIndex(current, this.granularity) + delta;
+      const nextPt: WarMonthYearPickerRangePoint =
+        this.granularity === 'year'
+          ? { year: idx, month: 1 }
+          : {
+              year: Math.floor(idx / 12),
+              month: (((idx % 12) + 12) % 12) + 1,
+            };
+
+      if (event.shiftKey) {
+        if (!this._draftRange) {
+          this._startNewDraftRange(current);
+        }
+        const preview = this._computePreviewRange(
+          this._draftRange!.start!,
+          nextPt,
+        );
+        if (preview && this.isRangeValid(preview)) {
+          this._focusedRangePoint = nextPt;
+          this._setHoverPoint(nextPt);
+        } else if (preview) {
+          this._emit('war-range-rejected', {
+            reason: 'span-limit',
+            attempted: preview,
+          });
+        }
+      } else {
+        this._focusedRangePoint = nextPt;
+        if (this.granularity === 'month' && nextPt.year !== this.viewYear) {
+          if (this.panels === 1 || nextPt.year < this.viewYear) {
+            this.viewYear = nextPt.year;
+          } else if (nextPt.year > this._rightPanelYear) {
+            this.viewYear = nextPt.year - 1;
+          }
+        }
+        if (this._draftRange?.start && this._draftRange.end === null) {
+          this._setHoverPoint(nextPt);
+        }
+      }
+      return;
+    }
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this._handleRangeCellPick(current);
+    }
+  }
+
+  private _handleRangeInputCommit(field: 'start' | 'end'): void {
+    const raw =
+      field === 'start' ? this._rangeStartInput.trim() : this._rangeEndInput.trim();
+    const cur = this._draftRange ?? this._activeRange() ?? { start: null, end: null };
+
+    if (!raw) {
+      if (field === 'end' && this.allowOpenEnd && cur.start) {
+        this.commitOpenRange('end');
+        return;
+      }
+      if (field === 'start' && this.allowOpenStart && cur.end) {
+        this.commitOpenRange('start');
+        return;
+      }
+      this._setRangeInputError(field, raw, 'Required');
+      return;
+    }
+
+    const parsed = parseRangePointInput(raw, this.granularity, field === 'end');
+    if (!parsed) {
+      this._setRangeInputError(field, raw, 'Invalid format');
+      return;
+    }
+
+    const candidate: WarMonthYearPickerRangeValue =
+      field === 'start'
+        ? { start: parsed, end: cur.end }
+        : { start: cur.start, end: parsed };
+
+    if (candidate.start && candidate.end) {
+      const check = this._validateRangeCandidate(candidate);
+      if (!check.ok) {
+        this._setRangeInputError(field, raw, check.reason ?? 'Invalid range');
+        return;
+      }
+      this._commitRange(candidate, check.disabledInSpan);
+    } else if (candidate.start && !candidate.end && this.allowOpenEnd) {
+      this._commitRange(candidate);
+    } else if (!candidate.start && candidate.end && this.allowOpenStart) {
+      this._commitRange(candidate);
+    } else {
+      this._draftRange = candidate;
+      this._syncRangeInputsFromValue();
+    }
+  }
+
+  private _setRangeInputError(
+    field: 'start' | 'end',
+    raw: string,
+    reason: string,
+  ): void {
+    if (field === 'start') this._rangeStartError = reason;
+    else this._rangeEndError = reason;
+    this._emit('war-input-error', { field, raw, reason });
+  }
+
+  private _handleRangePointerDown(pt: WarMonthYearPickerRangePoint): void {
+    if (!this.dragSelection || this._isRangePointDisabled(pt)) return;
+    this._dragging = true;
+    this._dragMoved = false;
+    this._dragOrigin = pt;
+    this._startNewDraftRange(pt);
+    this._emit('war-range-drag-start', { start: pt });
+  }
+
+  private _handleRangePointerEnter(pt: WarMonthYearPickerRangePoint): void {
+    if (this._dragging && this._dragOrigin) {
+      if (!rangePointsEqual(pt, this._dragOrigin, this.granularity)) {
+        this._dragMoved = true;
+      }
+      this._setHoverPoint(pt);
+    } else {
+      this._setHoverPoint(pt);
+    }
+  }
+
+  private _handleRangePointerUp(
+    pt: WarMonthYearPickerRangePoint | null,
+  ): void {
+    if (!this._dragging) return;
+    this._dragging = false;
+    const moved = this._dragMoved;
+    this._dragMoved = false;
+    this._dragOrigin = null;
+
+    if (!pt) {
+      // Released outside grid -> cancel in-progress drag
+      this._draftRange = null;
+      this._hoverPoint = null;
+      this._emit('war-range-drag-end', { range: null, committed: false });
+      return;
+    }
+    if (!moved) {
+      // Tap without movement falls back to 2-click flow
+      this._emit('war-range-drag-end', {
+        range: this._draftRange,
+        committed: false,
+      });
+      return;
+    }
+    // Commit dragged range respecting span limits
+    const beforeRange = this._activeRange();
+    this._handleRangeCellPick(pt);
+    const afterRange = this._activeRange();
+    const committed = !rangeValuesEqual(beforeRange, afterRange, this.granularity);
+    this._emit('war-range-drag-end', {
+      range: committed ? afterRange : null,
+      committed,
+    });
+  }
+
+  private _renderRangePanel(panelIndex: number): WarMonthYearPickerTemplateResult {
+    const isYear = this.granularity === 'year';
+    const perPage = Math.max(1, this.yearsPerPage);
+    const panelStart = isYear
+      ? panelIndex === 0
+        ? this._pageStartYear
+        : this._rightPageStartYear
+      : panelIndex === 0
+        ? this.viewYear
+        : this._rightPanelYear;
+    const title = isYear
+      ? `${panelStart}–${panelStart + perPage - 1}`
+      : String(panelStart);
+
+    const activeRange = this._draftRange ?? this._activeRange();
+    const previewRange =
+      this.rangeHoverPreview &&
+      this._draftRange?.start &&
+      this._draftRange.end === null &&
+      this._hoverPoint
+        ? this._computePreviewRange(this._draftRange.start, this._hoverPoint)
+        : null;
+
+    const points: { label: string; pt: WarMonthYearPickerRangePoint }[] = isYear
+      ? Array.from({ length: perPage }, (_, i) => ({
+          label: String(panelStart + i),
+          pt: { year: panelStart + i, month: 1 },
+        }))
+      : SHORT_MONTH_NAMES.map((name, i) => ({
+          label: name,
+          pt: { year: panelStart, month: i + 1 },
+        }));
+
+    const { minPoint } = this._rangeBoundsPoints();
+    const cols = isYear ? 4 : this._gridColumns();
+
+    const prevDisabled = isYear
+      ? !this._canNavigateToYearRange(panelStart - perPage, panelStart - 1)
+      : !this._canNavigateToYear(panelStart - 1);
+    const nextDisabled = isYear
+      ? !this._canNavigateToYearRange(panelStart + perPage, panelStart + perPage * 2 - 1)
+      : !this._canNavigateToYear(panelStart + 1);
+
+    return html`
+      <div class="myp-panel" data-panel=${String(panelIndex)}>
+        <div class="myp-header" part="header">
+          <button
+            type="button"
+            class="myp-nav-btn"
+            data-nav="prev"
+            data-panel-nav=${String(panelIndex)}
+            aria-label="Previous"
+            ?disabled=${prevDisabled}
+            @click=${() => this._handlePanelNav(panelIndex, -1)}
+          >
+            &lsaquo;
+          </button>
+          <span class="myp-header-title">${title}</span>
+          <button
+            type="button"
+            class="myp-nav-btn"
+            data-nav="next"
+            data-panel-nav=${String(panelIndex)}
+            aria-label="Next"
+            ?disabled=${nextDisabled}
+            @click=${() => this._handlePanelNav(panelIndex, 1)}
+          >
+            &rsaquo;
+          </button>
+        </div>
+        <div
+          class="myp-grid"
+          part="grid"
+          role="grid"
+          data-cols=${String(cols)}
+          data-drag=${this.dragSelection ? 'true' : 'false'}
+          @keydown=${(e: KeyboardEvent) =>
+            this._handleRangeGridKeyDown(e, panelIndex)}
+          @mouseleave=${() => {
+            if (!this._dragging) this._setHoverPoint(null);
+          }}
+        >
+          ${points.map(({ label, pt }) => {
+            const idx = rangePointToIndex(pt, this.granularity);
+            const disabled = this._isRangePointDisabled(pt);
+            const startIdx = activeRange?.start
+              ? rangePointToIndex(activeRange.start, this.granularity)
+              : null;
+            const endIdx = activeRange?.end
+              ? rangePointToIndex(activeRange.end, this.granularity)
+              : null;
+
+            let rangeState = '';
+            if (startIdx !== null && endIdx !== null) {
+              if (idx === startIdx && idx === endIdx) rangeState = 'single';
+              else if (idx === startIdx) rangeState = 'start';
+              else if (idx === endIdx) rangeState = 'end';
+              else if (idx > startIdx && idx < endIdx) rangeState = 'in-range';
+            } else if (startIdx !== null && endIdx === null) {
+              if (idx === startIdx) rangeState = 'start';
+              else if (!this._draftRange && this.allowOpenEnd && idx > startIdx) {
+                rangeState = 'in-range';
+              }
+            } else if (startIdx === null && endIdx !== null) {
+              const minClamp = minPoint
+                ? rangePointToIndex(minPoint, this.granularity)
+                : -Infinity;
+              if (idx === endIdx) rangeState = 'end';
+              else if (
+                !this._draftRange &&
+                this.allowOpenStart &&
+                idx < endIdx &&
+                idx >= minClamp
+              ) {
+                rangeState = 'in-range';
+              }
+            }
+
+            let inPreview = false;
+            if (previewRange?.start && previewRange.end) {
+              const pLo = rangePointToIndex(previewRange.start, this.granularity);
+              const pHi = rangePointToIndex(previewRange.end, this.granularity);
+              inPreview = idx >= pLo && idx <= pHi;
+            }
+
+            const reverseHint =
+              Boolean(
+                this._draftRange?.start &&
+                  this._draftRange.end === null &&
+                  this.reverseSelection === 'reject' &&
+                  idx < rangePointToIndex(this._draftRange.start, this.granularity),
+              );
+
+            const isEndpoint =
+              rangeState === 'start' ||
+              rangeState === 'end' ||
+              rangeState === 'single';
+
+            const key = formatRangePointInput(pt, this.granularity);
+            const classes = inPreview
+              ? `myp-cell ${this.previewClass}`
+              : 'myp-cell';
+
+            return html`
+              <button
+                type="button"
+                class=${classes}
+                part="cell"
+                role="gridcell"
+                data-range-key=${key}
+                data-range-state=${rangeState || nothing}
+                data-range-preview=${inPreview ? 'true' : 'false'}
+                data-reverse-hint=${reverseHint ? 'true' : 'false'}
+                aria-selected=${isEndpoint ? 'true' : 'false'}
+                aria-disabled=${disabled ? 'true' : 'false'}
+                @click=${() => {
+                  if (!this.dragSelection) this._handleRangeCellPick(pt);
+                }}
+                @mouseenter=${() => this._handleRangePointerEnter(pt)}
+                @focus=${() => {
+                  this._focusedRangePoint = pt;
+                  this._setHoverPoint(pt);
+                }}
+                @pointerdown=${() => this._handleRangePointerDown(pt)}
+                @pointerenter=${() => this._handleRangePointerEnter(pt)}
+                @pointerup=${() => this._handleRangePointerUp(pt)}
+              >
+                <span class="myp-cell-label">${label}</span>
+              </button>
+            `;
+          })}
+        </div>
+      </div>
+    `;
+  }
+
+  private _renderRangePopup(): WarMonthYearPickerTemplateResult {
+    const active = this._draftRange ?? this._activeRange();
+    const preview =
+      this.rangeHoverPreview &&
+      this._draftRange?.start &&
+      this._draftRange.end === null &&
+      this._hoverPoint
+        ? this._computePreviewRange(this._draftRange.start, this._hoverPoint)
+        : null;
+    const displayRange = preview ?? active;
+    const spanLen = displayRange
+      ? computeInclusiveSpanLength(displayRange, this.granularity)
+      : null;
+
+    let limitState: 'ok' | 'under-min' | 'over-max' = 'ok';
+    if (spanLen !== null) {
+      if (this.minSpan !== null && spanLen < this.minSpan) {
+        limitState = 'under-min';
+      } else if (this.maxSpan !== null && spanLen > this.maxSpan) {
+        limitState = 'over-max';
+      }
+    }
+
+    const spanText =
+      spanLen !== null
+        ? this.formatSpanLength
+          ? this.formatSpanLength(spanLen, this.granularity, limitState)
+          : `${spanLen} ${this.granularity === 'year' ? (spanLen === 1 ? 'year' : 'years') : spanLen === 1 ? 'month' : 'months'}`
+        : '';
+
+    const refDate = this.presetReferenceDate ?? this._now();
+    const effectivePanels =
+      this.panels === 2 && (!this.responsivePanels || this.hostWidth === 0 || this.hostWidth >= 560)
+        ? 2
+        : 1;
+
+    return html`
+      ${this.presets && this.presets.length > 0
+        ? html`
+            <div class="myp-presets" role="group" aria-label="Range presets">
+              ${this.presets.map((p) => {
+                const resolved = p.resolve(refDate);
+                const isActive = rangeValuesEqual(
+                  this._activeRange(),
+                  resolved,
+                  this.granularity,
+                );
+                return html`
+                  <button
+                    type="button"
+                    class="myp-preset-btn"
+                    data-preset-id=${p.id}
+                    aria-pressed=${isActive ? 'true' : 'false'}
+                    @click=${() => this.applyPreset(p.id)}
+                  >
+                    ${p.label}
+                  </button>
+                `;
+              })}
+            </div>
+          `
+        : nothing}
+      ${this.showInputs
+        ? html`
+            <div class="myp-range-inputs">
+              <input
+                type="text"
+                class="myp-range-input"
+                data-range-input="start"
+                aria-label="Range start"
+                aria-invalid=${this._rangeStartError ? 'true' : 'false'}
+                placeholder=${this.inputFormat}
+                .value=${this._rangeStartInput}
+                @input=${(e: Event) => {
+                  this._rangeStartInput = (e.target as HTMLInputElement).value;
+                  this._rangeStartError = '';
+                }}
+                @blur=${() => this._handleRangeInputCommit('start')}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === 'Enter') this._handleRangeInputCommit('start');
+                }}
+              />
+              <span>–</span>
+              <input
+                type="text"
+                class="myp-range-input"
+                data-range-input="end"
+                aria-label="Range end"
+                aria-invalid=${this._rangeEndError ? 'true' : 'false'}
+                placeholder=${this.inputFormat}
+                .value=${this._rangeEndInput}
+                @input=${(e: Event) => {
+                  this._rangeEndInput = (e.target as HTMLInputElement).value;
+                  this._rangeEndError = '';
+                }}
+                @blur=${() => this._handleRangeInputCommit('end')}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === 'Enter') this._handleRangeInputCommit('end');
+                }}
+              />
+            </div>
+          `
+        : nothing}
+      <div
+        class="myp-panels"
+        data-panels=${String(effectivePanels)}
+        @pointerup=${(e: PointerEvent) => {
+          if (this._dragging && e.target === e.currentTarget) {
+            this._handleRangePointerUp(null);
+          }
+        }}
+      >
+        ${this._renderRangePanel(0)}
+        ${effectivePanels === 2 ? this._renderRangePanel(1) : nothing}
+      </div>
+      ${this.showSpanLength && spanText
+        ? html`
+            <div class="myp-range-bar">
+              <span
+                class="myp-span-indicator"
+                data-limit-state=${limitState}
+              >
+                ${spanText}
+              </span>
+            </div>
+          `
+        : nothing}
+      <div class="sr-only" role="status" aria-live="polite">
+        ${this._liveAnnouncement}
+      </div>
+    `;
   }
 
   private _applyModeTransition(
@@ -1615,15 +2905,20 @@ export class WarMonthYearPicker extends WarKitElement {
                 class="myp-popup"
                 part="popup"
                 data-inline=${this.inline ? 'true' : 'false'}
+                data-range-invalid=${this._rangeInvalid ? 'true' : 'false'}
               >
-                ${this.modeSwitcherPosition === 'top'
-                  ? this._renderSwitcher()
-                  : nothing}
-                ${this._renderHeader()}
-                ${this._renderGrid()}
-                ${this.modeSwitcherPosition === 'bottom'
-                  ? this._renderSwitcher()
-                  : nothing}
+                ${this.selectionMode === 'range'
+                  ? this._renderRangePopup()
+                  : html`
+                      ${this.modeSwitcherPosition === 'top'
+                        ? this._renderSwitcher()
+                        : nothing}
+                      ${this._renderHeader()}
+                      ${this._renderGrid()}
+                      ${this.modeSwitcherPosition === 'bottom'
+                        ? this._renderSwitcher()
+                        : nothing}
+                    `}
               </div>
             `
           : nothing}
