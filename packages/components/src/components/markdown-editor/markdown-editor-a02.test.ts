@@ -95,11 +95,11 @@ test('MARK-A02-F02 presets bundle exact extension sets, resolve case-insensitive
   expect(el.dialectPresets.gfm).toHaveLength(5);
   expect(el.getDialect().extensions.tables).toBe(true);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  el.dialect = 'GFM' as never;
+  el.dialect = 'GFM';
   await el.updateComplete;
   expect(el.getDialect().preset).toBe('gfm');
   expect(warn).not.toHaveBeenCalled();
-  el.dialect = 'bogus' as never;
+  el.dialect = 'bogus';
   await el.updateComplete;
   expect(el.getDialect().preset).toBe('commonmark');
   expect(warn).toHaveBeenCalledTimes(1);
@@ -153,7 +153,7 @@ test('MARK-A02-F04 pipe tables render semantic tables with alignment modes, a sc
   const src =
     '| Name | Default | Note |\n| :--- | ---: | :---: |\n| `a` | 1 \\| 2 |\n| b | 3 | x | extra |\n';
   const el = await mdMake({ dialect: 'gfm', defaultValue: src });
-  let html = el.getHtml();
+  const html = el.getHtml();
   expect(html).toContain(
     '<thead><tr><th scope="col" class="align-left">Name</th>',
   );
@@ -366,7 +366,7 @@ test('MARK-A02-F08 extensions resolve as preset, then overrides, then options; s
   expect(resolved.extensions.tables).toBe(true);
   expect(resolved.options.strikethrough.singleTilde).toBe(true);
   expect(el.getHtml()).toContain('<table');
-  el.extensions = { tables: { enabled: false } } as never;
+  el.extensions = { tables: { enabled: false } };
   await el.updateComplete;
   expect(el.getDialect().extensions.tables).toBe(false);
   el.extensions = undefined;

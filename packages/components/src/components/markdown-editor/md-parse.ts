@@ -205,7 +205,7 @@ export const mdExtensionRequires: Partial<
 > = { admonitions: ['containers'] };
 
 export function mdResolveDialect(
-  preset: MdPreset | string | undefined,
+  preset: string | undefined,
   overrides: Partial<MdDialect> | undefined,
   extensions?: MdExtensionConfig,
 ): MdDialect {
@@ -221,7 +221,7 @@ export function mdResolveDialect(
     if (!(mdExtensionNames as readonly string[]).includes(name)) continue;
     if (typeof value === 'boolean') flags[name] = value;
     else if (value && typeof value === 'object') {
-      const { enabled, ...rest } = value as { enabled?: boolean };
+      const { enabled, ...rest } = value;
       flags[name] = enabled ?? true;
       if (name in options) options[name] = { ...options[name], ...rest };
     }
