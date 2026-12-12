@@ -17,9 +17,12 @@ import {
   TREE_TOKENS,
   treeIconUsesCurrentColor,
   treeStructuralCss,
+  treeThemeContrastReport,
+  treeThemeExportCss,
+  treeThemeImportCss,
   treeTokenName,
 } from './tree-theme.js';
-import { TREE_A11Y_MESSAGES, treeFormat } from './tree-a11y.js';
+import { TREE_A11Y_MESSAGES, treeContrastRatio, treeFormat } from './tree-a11y.js';
 
 /** Every built-in visible string of the grid, with its English default. */
 export const TREE_MESSAGES: Readonly<Record<string, string>> = {
@@ -42,6 +45,7 @@ export const TREE_MESSAGES: Readonly<Record<string, string>> = {
   loadMoreRemaining: 'Load more ({count} remaining)',
   expand: 'Expand',
   collapse: 'Collapse',
+  invalidThemeCss: 'The theme file could not be read',
   expandedMinimal: '{label} expanded',
   expandedVerbose:
     '{label} expanded, {count, plural, one {# child} other {# children}}, level {level}, position {position} of {size}',
@@ -575,6 +579,25 @@ export class TreeIntl {
       el.classList.add(...want);
       this.appliedClasses.set(el, want);
     }
+  }
+
+  /** The current token overrides as a CSS file. */
+  exportThemeCss(selector = ':root'): string {
+    return treeThemeExportCss(this.g.themeTokens ?? {}, selector);
+  }
+
+  /** Applies a theme file; a malformed one changes nothing and says why. */
+  importThemeCss(css: string): { ok: boolean; unknown: string[]; error?: string } {
+    const r = treeThemeImportCss(css);
+    if (r.error) return { ok: false, unknown: [], error: this.getMessage(r.error) };
+    this.g.themeTokens = { ...r.tokens };
+    this.grid.requestUpdate();
+    return { ok: true, unknown: Object.keys(r.unknown) };
+  }
+
+  /** AA contrast of the current tokens (or the given set). */
+  contrastReport(tokens: Record<string, string> = this.g.themeTokens ?? {}) {
+    return treeThemeContrastReport(tokens, treeContrastRatio);
   }
 
   /** Sets the token overrides straight on the host: no re-render is needed. */

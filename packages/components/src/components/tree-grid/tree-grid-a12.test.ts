@@ -922,3 +922,39 @@ test('TREE-A12-F20 controlled and uncontrolled expansion both work, subscribers 
   expect(free.getMessage('expandedMinimal', { label: 'X' })).toBe('X expanded');
   expect(free.getGridProps()).toMatchObject({ role: 'treegrid', dir: 'ltr', lang: 'en' });
 });
+
+// ------------------------------------------------------------------ A12-F21
+test('TREE-A12-F21 export holds only custom properties and import round-trips', async () => {
+  const { treeThemeExportCss, treeThemeImportCss } = await import('./tree-theme.js');
+  const tokens = { '--war-tg-accent': '#0b57d0', 'row-height': '2.5rem', '--war-tg-surface': 'rgb(255, 255, 255)' };
+  const css = treeThemeExportCss(tokens, '.my-theme');
+  expect(css.startsWith('.my-theme {')).toBe(true);
+  expect(css.split('\n').filter((l) => l.includes(':') && !l.trim().startsWith('--war-tg-') && !l.includes('{'))).toEqual([]);
+  const back = treeThemeImportCss(css);
+  expect(back.tokens).toEqual({ '--war-tg-accent': '#0b57d0', '--war-tg-row-height': '2.5rem', '--war-tg-surface': 'rgb(255, 255, 255)' });
+  expect(treeThemeExportCss(back.tokens, '.my-theme')).toBe(css);
+});
+test('TREE-A12-F21 unknown tokens are flagged, malformed files change nothing', async () => {
+  const el = await grid({ themeTokens: { accent: 'red' }, locale: 'en' });
+  const ok = el.importThemeCss(':root { --war-tg-accent: blue; --my-extra: 1; }');
+  expect(ok).toEqual({ ok: true, unknown: ['--my-extra'] });
+  expect(el.themeTokens).toEqual({ '--war-tg-accent': 'blue' });
+  const bad = el.importThemeCss('not css at all');
+  expect(bad.ok).toBe(false);
+  expect(bad.error).toBe('The theme file could not be read');
+  expect(el.themeTokens).toEqual({ '--war-tg-accent': 'blue' });
+  expect(el.exportThemeCss()).toContain('--war-tg-accent: blue;');
+});
+test('TREE-A12-F21 the contrast report flags failing pairs without any network use', async () => {
+  const fetchSpy = vi.fn();
+  vi.stubGlobal('fetch', fetchSpy);
+  const el = await grid({ themeTokens: { surface: '#ffffff', text: '#000000', muted: '#bbbbbb', accent: '#0b57d0' } });
+  const report = el.getContrastReport();
+  const by = Object.fromEntries(report.map((r: any) => [r.pair, r]));
+  expect(by['text on surface'].pass).toBe(true);
+  expect(by['muted text on surface'].pass).toBe(false);
+  expect(by['accent on surface'].pass).toBe(true);
+  expect(by['focus ring on surface'].ratio).toBeGreaterThan(3);
+  expect(fetchSpy).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});

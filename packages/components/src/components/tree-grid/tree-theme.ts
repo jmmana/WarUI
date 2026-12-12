@@ -91,3 +91,86 @@ export function treeStructuralCss(text: string): string {
   }
   return out.join('\n');
 }
+
+// ----------------------------------------------------------- theme builder
+
+/** Serializes tokens as one CSS rule of custom properties. */
+export function treeThemeExportCss(
+  tokens: Record<string, string>,
+  selector = ':root',
+): string {
+  const lines = Object.entries(tokens)
+    .map(([k, v]) => [treeTokenName(k), v] as const)
+    .filter((e): e is readonly [string, string] => !!e[0])
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `  ${k}: ${v};`);
+  return `${selector} {\n${lines.join('\n')}\n}\n`;
+}
+
+export interface TreeThemeImport {
+  tokens: Record<string, string>;
+  /** Properties that are not `--war-tg-*` tokens: kept and flagged. */
+  unknown: Record<string, string>;
+  error?: string;
+}
+
+/** Reads custom properties from one CSS rule. A malformed file changes nothing. */
+export function treeThemeImportCss(css: string): TreeThemeImport {
+  const out: TreeThemeImport = { tokens: {}, unknown: {} };
+  const rule = /^[^{}]+\{([^{}]*)\}\s*$/.exec(css.trim());
+  if (!rule) return { ...out, error: 'invalidThemeCss' };
+  for (const decl of rule[1]!.split(';')) {
+    const d = decl.trim();
+    if (!d) continue;
+    const m = /^(--[\w-]+)\s*:\s*(.+)$/.exec(d);
+    if (!m) return { tokens: {}, unknown: {}, error: 'invalidThemeCss' };
+    if (treeTokenName(m[1]!)) out.tokens[m[1]!] = m[2]!.trim();
+    else out.unknown[m[1]!] = m[2]!.trim();
+  }
+  return out;
+}
+
+/** Parses #rgb, #rrggbb and rgb() colours; anything else is undefined. */
+export function treeParseColor(
+  value: string,
+): [number, number, number] | undefined {
+  const v = value.trim().toLowerCase();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);
+  if (hex) {
+    const h = hex[1]!.length === 3 ? [...hex[1]!].map((c) => c + c).join('') : hex[1]!;
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+  }
+  const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(v);
+  return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : undefined;
+}
+
+export interface TreeContrastEntry {
+  pair: string;
+  ratio: number | undefined;
+  required: number;
+  pass: boolean | undefined;
+}
+
+/** Checks the text, icon, focus and selection pairs of a token set against AA. */
+export function treeThemeContrastReport(
+  tokens: Record<string, string>,
+  ratio: (a: [number, number, number], b: [number, number, number]) => number,
+): TreeContrastEntry[] {
+  const get = (n: string) => {
+    const v = tokens[`--war-tg-${n}`] ?? tokens[n];
+    return v === undefined ? undefined : treeParseColor(v);
+  };
+  const pairs: [string, string, string, number][] = [
+    ['text on surface', 'text', 'surface', 4.5],
+    ['muted text on surface', 'muted', 'surface', 4.5],
+    ['icons (muted) on surface', 'muted', 'surface', 3],
+    ['focus ring on surface', 'focus', 'surface', 3],
+    ['accent on surface', 'accent', 'surface', 3],
+  ];
+  return pairs.map(([pair, fg, bg, required]) => {
+    const a = get(fg) ?? (fg === 'focus' ? get('accent') : undefined);
+    const b = get(bg);
+    const r = a && b ? ratio(a, b) : undefined;
+    return { pair, ratio: r, required, pass: r === undefined ? undefined : r >= required };
+  });
+}

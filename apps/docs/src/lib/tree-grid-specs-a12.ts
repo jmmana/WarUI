@@ -826,5 +826,47 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F21': [
     'Theme builder guidance page',
     'Edits update the preview live. The contrast report flags failing pairs. Export produces a CSS file of custom properties that re-imports to the identical state.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        themeTokens: {
+          accent: '#0b57d0',
+          surface: '#ffffff',
+          text: '#1b1f24',
+          muted: '#545d68',
+        },
+      },
+      actions: {
+        'Export CSS': (el) => {
+          el.dataset.out = el.exportThemeCss('.brand');
+        },
+        'Import CSS': (el) => {
+          el.dataset.out = JSON.stringify(
+            el.importThemeCss(':root { --war-tg-accent: #c5221f; }'),
+          );
+        },
+        'Bad import': (el) => {
+          el.dataset.out = JSON.stringify(el.importThemeCss('oops'));
+        },
+        'Contrast report': (el) => {
+          el.dataset.out = JSON.stringify(
+            el.getContrastReport().map((r) => [r.pair, r.pass]),
+          );
+        },
+        'Dark preview': (el) => {
+          el.theme = 'dark';
+        },
+        'Compact preview': (el) => {
+          el.density = 'compact';
+        },
+        'RTL preview': (el) => {
+          el.layoutDirection = 'rtl';
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ out: el.dataset.out }),
+    },
   ],
 };

@@ -1117,6 +1117,15 @@ export class WarTreeGrid extends WarElement {
   registerIcon(name: string, source: Parameters<TreeIntl['registerIcon']>[1]) {
     this.intl.registerIcon(name, source);
   }
+  exportThemeCss(selector?: string) {
+    return this.intl.exportThemeCss(selector);
+  }
+  importThemeCss(css: string) {
+    return this.intl.importThemeCss(css);
+  }
+  getContrastReport() {
+    return this.intl.contrastReport();
+  }
   getParts() {
     return TREE_PARTS;
   }
