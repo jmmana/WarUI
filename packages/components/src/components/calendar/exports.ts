@@ -225,6 +225,9 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarConstrainToWorking,
+  calendarSnapIntoWorking,
+  type CalendarConstraintResult as WarCalendarConstraintResult,
   calendarResourceWindows,
   type CalendarResourceHoursMode as WarCalendarResourceHoursMode,
   calendarIsWorkingDay,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -174,5 +174,19 @@ describe('per-resource working hours (CALE-A14-F12)', () => {
     expect(calendarResourceWindows(g, [[600, 720]])).toEqual([[600, 720]]);
     expect(calendarResourceWindows(g, [[480, 600], [900, 1100]], 'intersect')).toEqual([[540, 600], [900, 1020]]);
     expect(calendarResourceWindows(g, [[1000, 1100]], 'union')).toEqual([[540, 1100]]);
+  });
+});
+
+describe('constrain to working time (CALE-A14-F13)', () => {
+  const w: [number, number][] = [[540, 720], [780, 1020]];
+  it('allows only intervals inside one window', () => {
+    expect(calendarConstrainToWorking(w, 600, 660)).toEqual({ allowed: true });
+    expect(calendarConstrainToWorking(w, 700, 800).allowed).toBe(false);
+    expect(calendarConstrainToWorking(w, 0, 60, false).allowed).toBe(true);
+  });
+  it('snaps into the nearest fitting window', () => {
+    expect(calendarSnapIntoWorking(w, 400, 60)).toBe(540);
+    expect(calendarSnapIntoWorking(w, 740, 60)).toBe(780);
+    expect(calendarSnapIntoWorking(w, 600, 600)).toBeNull();
   });
 });

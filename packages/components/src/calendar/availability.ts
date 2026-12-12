@@ -388,3 +388,27 @@ export function calendarResourceWindows(global: readonly CalendarMinuteWindow[],
     }
   return mergeWindows(out);
 }
+
+export interface CalendarConstraintResult {
+  allowed: boolean;
+  /** Message for validationError when the interval leaves working time. */
+  error?: string;
+}
+
+/** Checks that `[startMinute, endMinute)` of one day lies inside a single working window. */
+export function calendarConstrainToWorking(windows: readonly CalendarMinuteWindow[], startMinute: number, endMinute: number, enabled = true): CalendarConstraintResult {
+  if (!enabled) return { allowed: true };
+  const ok = windows.some(([a, b]) => startMinute >= a && endMinute <= b);
+  return ok ? { allowed: true } : { allowed: false, error: 'The event must stay inside working hours' };
+}
+
+/** Moves a start minute to the nearest window start/end so an event of `duration` fits, or null if nothing fits. */
+export function calendarSnapIntoWorking(windows: readonly CalendarMinuteWindow[], startMinute: number, duration: number): number | null {
+  let best: number | null = null;
+  for (const [a, b] of windows) {
+    if (b - a < duration) continue;
+    const s = Math.min(Math.max(startMinute, a), b - duration);
+    if (best === null || Math.abs(s - startMinute) < Math.abs(best - startMinute)) best = s;
+  }
+  return best;
+}
