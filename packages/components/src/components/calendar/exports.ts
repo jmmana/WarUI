@@ -272,4 +272,6 @@ export {
   calendarNavEnabled,
   type CalendarNavigationResult as WarCalendarNavigationResult,  calendarIsDateDisabled,
   calendarValidateSelection,
-  type CalendarDisabledRule as WarCalendarDisabledRule,} from '../../calendar/availability.js';
+  type CalendarDisabledRule as WarCalendarDisabledRule,  calendarBlackoutsAt,
+  calendarIsBlackout,
+  type CalendarBlackout as WarCalendarBlackout,} from '../../calendar/availability.js';

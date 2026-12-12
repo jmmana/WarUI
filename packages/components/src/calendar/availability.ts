@@ -456,3 +456,21 @@ export function calendarValidateSelection(startIso: string, endIso: string, rule
   }
   return { ok: true };
 }
+
+export interface CalendarBlackout {
+  start: string;
+  end: string;
+  reason?: string;
+  resourceIds?: readonly string[];
+}
+
+/** Blackout periods covering an instant (ISO strings compare lexically) for an optional resource. */
+export function calendarBlackoutsAt(blackouts: readonly CalendarBlackout[], instant: string, resourceId?: string): CalendarBlackout[] {
+  return blackouts.filter((b) => instant >= b.start && instant < b.end && (b.resourceIds === undefined || (resourceId !== undefined && b.resourceIds.includes(resourceId))));
+}
+
+/** `isBlackout` for an interval: true when it overlaps any applicable blackout; also returns the reasons. */
+export function calendarIsBlackout(blackouts: readonly CalendarBlackout[], start: string, end: string, resourceId?: string): { blocked: boolean; reasons: string[] } {
+  const hits = blackouts.filter((b) => start < b.end && end > b.start && (b.resourceIds === undefined || (resourceId !== undefined && b.resourceIds.includes(resourceId))));
+  return { blocked: hits.length > 0, reasons: hits.map((b) => b.reason ?? 'Unavailable') };
+}

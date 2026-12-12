@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarBlackoutsAt, calendarIsBlackout, calendarIsDateDisabled, calendarValidateSelection, calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -215,5 +215,18 @@ describe('disabled dates (CALE-A14-F15)', () => {
   it('rejects selections that cross a disabled date', () => {
     expect(calendarValidateSelection('2024-06-03', '2024-06-04', rules)).toEqual({ ok: true });
     expect(calendarValidateSelection('2024-06-04', '2024-06-06', rules)).toEqual({ ok: false, firstDisabled: '2024-06-05' });
+  });
+});
+
+describe('blackout periods (CALE-A14-F16)', () => {
+  const b = [{ start: '2024-06-03T09:00', end: '2024-06-03T12:00', reason: 'Maintenance' }, { start: '2024-06-04T00:00', end: '2024-06-05T00:00', reason: 'Offsite', resourceIds: ['r1'] }];
+  it('finds blackouts at an instant, scoped by resource', () => {
+    expect(calendarBlackoutsAt(b, '2024-06-03T10:00')).toHaveLength(1);
+    expect(calendarBlackoutsAt(b, '2024-06-04T10:00', 'r2')).toHaveLength(0);
+    expect(calendarBlackoutsAt(b, '2024-06-04T10:00', 'r1')[0]?.reason).toBe('Offsite');
+  });
+  it('reports overlaps with reasons', () => {
+    expect(calendarIsBlackout(b, '2024-06-03T11:00', '2024-06-03T13:00')).toEqual({ blocked: true, reasons: ['Maintenance'] });
+    expect(calendarIsBlackout(b, '2024-06-03T12:00', '2024-06-03T13:00').blocked).toBe(false);
   });
 });
