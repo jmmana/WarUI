@@ -57,6 +57,37 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public JsonElement? Granularity { get; set; }
+    [Parameter] public JsonElement? RangeValue { get; set; }
+    [Parameter] public JsonElement? DefaultRangeValue { get; set; }
+    [Parameter] public bool? RangeHoverPreview { get; set; }
+    [Parameter] public string? PreviewClass { get; set; }
+    [Parameter] public JsonElement? ReverseSelection { get; set; }
+    [Parameter] public bool? AllowSingleUnitRange { get; set; }
+    [Parameter] public JsonElement? MinSpan { get; set; }
+    [Parameter] public JsonElement? MaxSpan { get; set; }
+    [Parameter] public bool? AllowOpenEnd { get; set; }
+    [Parameter] public bool? AllowOpenStart { get; set; }
+    [Parameter] public JsonElement? Panels { get; set; }
+    [Parameter] public string? PanelGap { get; set; }
+    [Parameter] public bool? ResponsivePanels { get; set; }
+    [Parameter] public JsonElement? PanelNavigation { get; set; }
+    [Parameter] public JsonElement? DisabledMonths { get; set; }
+    [Parameter] public JsonElement? DisabledInRange { get; set; }
+    [Parameter] public JsonElement? EditMode { get; set; }
+    [Parameter] public JsonElement? ActiveEndpoint { get; set; }
+    [Parameter] public bool? ShowSpanLength { get; set; }
+    [Parameter] public JsonElement? FormatSpanLength { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public JsonElement? PresetReferenceDate { get; set; }
+    [Parameter] public bool? ShowInputs { get; set; }
+    [Parameter] public string? InputFormat { get; set; }
+    [Parameter] public double? SpanStep { get; set; }
+    [Parameter] public double? StepAnchorMonth { get; set; }
+    [Parameter] public bool? DragSelection { get; set; }
+    [Parameter] public JsonElement? Announcements { get; set; }
+    [Parameter] public JsonElement? FormatAnnouncement { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -108,6 +139,18 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnInvalidInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeStartChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeCommit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHoverRangeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeSwapped { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeRejected { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeClear { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPanelViewChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPresetSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnInputError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeDragStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeDragEnd { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -131,6 +174,19 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["placeholder"] = Placeholder,
         ["disabled"] = Disabled,
         ["read-only"] = ReadOnly,
+        ["range-hover-preview"] = RangeHoverPreview,
+        ["preview-class"] = PreviewClass,
+        ["allow-single-unit-range"] = AllowSingleUnitRange,
+        ["allow-open-end"] = AllowOpenEnd,
+        ["allow-open-start"] = AllowOpenStart,
+        ["panel-gap"] = PanelGap,
+        ["responsive-panels"] = ResponsivePanels,
+        ["show-span-length"] = ShowSpanLength,
+        ["show-inputs"] = ShowInputs,
+        ["input-format"] = InputFormat,
+        ["span-step"] = SpanStep,
+        ["step-anchor-month"] = StepAnchorMonth,
+        ["drag-selection"] = DragSelection,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -182,6 +238,18 @@ public partial class WarMonthYearPicker : IAsyncDisposable
                 ["war-invalid-input"] = nameof(ReceiveOnInvalidInput),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-close"] = nameof(ReceiveOnClose),
+                ["war-range-start-change"] = nameof(ReceiveOnRangeStartChange),
+                ["war-range-change"] = nameof(ReceiveOnRangeChange),
+                ["war-range-commit"] = nameof(ReceiveOnRangeCommit),
+                ["war-hover-range-change"] = nameof(ReceiveOnHoverRangeChange),
+                ["war-range-swapped"] = nameof(ReceiveOnRangeSwapped),
+                ["war-range-rejected"] = nameof(ReceiveOnRangeRejected),
+                ["war-range-clear"] = nameof(ReceiveOnRangeClear),
+                ["war-panel-view-change"] = nameof(ReceiveOnPanelViewChange),
+                ["war-preset-select"] = nameof(ReceiveOnPresetSelect),
+                ["war-input-error"] = nameof(ReceiveOnInputError),
+                ["war-range-drag-start"] = nameof(ReceiveOnRangeDragStart),
+                ["war-range-drag-end"] = nameof(ReceiveOnRangeDragEnd),
             });
         }
 
@@ -228,6 +296,37 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["placeholder"] = Placeholder,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
+            ["selectionMode"] = SelectionMode,
+            ["granularity"] = Granularity,
+            ["rangeValue"] = RangeValue,
+            ["defaultRangeValue"] = DefaultRangeValue,
+            ["rangeHoverPreview"] = RangeHoverPreview,
+            ["previewClass"] = PreviewClass,
+            ["reverseSelection"] = ReverseSelection,
+            ["allowSingleUnitRange"] = AllowSingleUnitRange,
+            ["minSpan"] = MinSpan,
+            ["maxSpan"] = MaxSpan,
+            ["allowOpenEnd"] = AllowOpenEnd,
+            ["allowOpenStart"] = AllowOpenStart,
+            ["panels"] = Panels,
+            ["panelGap"] = PanelGap,
+            ["responsivePanels"] = ResponsivePanels,
+            ["panelNavigation"] = PanelNavigation,
+            ["disabledMonths"] = DisabledMonths,
+            ["disabledInRange"] = DisabledInRange,
+            ["editMode"] = EditMode,
+            ["activeEndpoint"] = ActiveEndpoint,
+            ["showSpanLength"] = ShowSpanLength,
+            ["formatSpanLength"] = FormatSpanLength,
+            ["presets"] = Presets,
+            ["presetReferenceDate"] = PresetReferenceDate,
+            ["showInputs"] = ShowInputs,
+            ["inputFormat"] = InputFormat,
+            ["spanStep"] = SpanStep,
+            ["stepAnchorMonth"] = StepAnchorMonth,
+            ["dragSelection"] = DragSelection,
+            ["announcements"] = Announcements,
+            ["formatAnnouncement"] = FormatAnnouncement,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,
@@ -335,6 +434,78 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     public async Task ReceiveOnClose(JsonElement detail)
     {
         await OnClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeStartChange(JsonElement detail)
+    {
+        await OnRangeStartChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeChange(JsonElement detail)
+    {
+        await OnRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeCommit(JsonElement detail)
+    {
+        await OnRangeCommit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHoverRangeChange(JsonElement detail)
+    {
+        await OnHoverRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeSwapped(JsonElement detail)
+    {
+        await OnRangeSwapped.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeRejected(JsonElement detail)
+    {
+        await OnRangeRejected.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeClear(JsonElement detail)
+    {
+        await OnRangeClear.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPanelViewChange(JsonElement detail)
+    {
+        await OnPanelViewChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPresetSelect(JsonElement detail)
+    {
+        await OnPresetSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInputError(JsonElement detail)
+    {
+        await OnInputError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeDragStart(JsonElement detail)
+    {
+        await OnRangeDragStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeDragEnd(JsonElement detail)
+    {
+        await OnRangeDragEnd.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -9,17 +9,29 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerFiscalGranularity,
   WarMonthYearPickerFiscalYearLabelFormatter,
   WarMonthYearPickerFiscalYearNaming,
+  WarMonthYearPickerGranularity,
   WarMonthYearPickerMode,
   WarMonthYearPickerModeLabels,
   WarMonthYearPickerModeSwitchStrategy,
   WarMonthYearPickerModeSwitcherPosition,
+  WarMonthYearPickerPanelNavigation,
   WarMonthYearPickerParseInputFn,
   WarMonthYearPickerPartialPeriodPolicy,
   WarMonthYearPickerPeriodDisabledFn,
   WarMonthYearPickerQuarterLayout,
+  WarMonthYearPickerRangeEditMode,
+  WarMonthYearPickerRangeEndpoint,
+  WarMonthYearPickerRangePoint,
+  WarMonthYearPickerRangePreset,
+  WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReverseSelection,
+  WarMonthYearPickerSelectionMode,
+  WarMonthYearPickerSpanLengthFormatter,
   WarMonthYearPickerStorageAdapter,
   WarMonthYearPickerValueInput,
   WarMonthYearPickerView,
@@ -66,6 +78,37 @@ type NativeElement = HTMLElement & {
   placeholder?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  selectionMode?: WarMonthYearPickerSelectionMode;
+  granularity?: WarMonthYearPickerGranularity;
+  rangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  defaultRangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  rangeHoverPreview?: boolean;
+  previewClass?: string;
+  reverseSelection?: WarMonthYearPickerReverseSelection;
+  allowSingleUnitRange?: boolean;
+  minSpan?: number | null;
+  maxSpan?: number | null;
+  allowOpenEnd?: boolean;
+  allowOpenStart?: boolean;
+  panels?: 1 | 2;
+  panelGap?: string;
+  responsivePanels?: boolean;
+  panelNavigation?: WarMonthYearPickerPanelNavigation;
+  disabledMonths?: WarMonthYearPickerRangePoint[] | null;
+  disabledInRange?: WarMonthYearPickerDisabledInRange;
+  editMode?: WarMonthYearPickerRangeEditMode;
+  activeEndpoint?: WarMonthYearPickerRangeEndpoint;
+  showSpanLength?: boolean;
+  formatSpanLength?: WarMonthYearPickerSpanLengthFormatter | null;
+  presets?: WarMonthYearPickerRangePreset[] | null;
+  presetReferenceDate?: Date | null;
+  showInputs?: boolean;
+  inputFormat?: string;
+  spanStep?: number;
+  stepAnchorMonth?: number;
+  dragSelection?: boolean;
+  announcements?: Record<string, string> | null;
+  formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -127,6 +170,18 @@ type NativeElement = HTMLElement & {
       (war-invalid-input)="handleonInvalidInput($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
+      (war-range-start-change)="handleonRangeStartChange($event)"
+      (war-range-change)="handleonRangeChange($event)"
+      (war-range-commit)="handleonRangeCommit($event)"
+      (war-hover-range-change)="handleonHoverRangeChange($event)"
+      (war-range-swapped)="handleonRangeSwapped($event)"
+      (war-range-rejected)="handleonRangeRejected($event)"
+      (war-range-clear)="handleonRangeClear($event)"
+      (war-panel-view-change)="handleonPanelViewChange($event)"
+      (war-preset-select)="handleonPresetSelect($event)"
+      (war-input-error)="handleonInputError($event)"
+      (war-range-drag-start)="handleonRangeDragStart($event)"
+      (war-range-drag-end)="handleonRangeDragEnd($event)"
     >
     </war-month-year-picker>
   `,
@@ -176,6 +231,43 @@ export class WarMonthYearPicker {
   readonly placeholder = input<string>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
+  readonly selectionMode = input<WarMonthYearPickerSelectionMode>();
+  readonly granularity = input<WarMonthYearPickerGranularity>();
+  readonly rangeValue = input<
+    WarMonthYearPickerRangeValue | null | undefined
+  >();
+  readonly defaultRangeValue = input<
+    WarMonthYearPickerRangeValue | null | undefined
+  >();
+  readonly rangeHoverPreview = input<boolean>();
+  readonly previewClass = input<string>();
+  readonly reverseSelection = input<WarMonthYearPickerReverseSelection>();
+  readonly allowSingleUnitRange = input<boolean>();
+  readonly minSpan = input<number | null>();
+  readonly maxSpan = input<number | null>();
+  readonly allowOpenEnd = input<boolean>();
+  readonly allowOpenStart = input<boolean>();
+  readonly panels = input<1 | 2>();
+  readonly panelGap = input<string>();
+  readonly responsivePanels = input<boolean>();
+  readonly panelNavigation = input<WarMonthYearPickerPanelNavigation>();
+  readonly disabledMonths = input<WarMonthYearPickerRangePoint[] | null>();
+  readonly disabledInRange = input<WarMonthYearPickerDisabledInRange>();
+  readonly editMode = input<WarMonthYearPickerRangeEditMode>();
+  readonly activeEndpoint = input<WarMonthYearPickerRangeEndpoint>();
+  readonly showSpanLength = input<boolean>();
+  readonly formatSpanLength =
+    input<WarMonthYearPickerSpanLengthFormatter | null>();
+  readonly presets = input<WarMonthYearPickerRangePreset[] | null>();
+  readonly presetReferenceDate = input<Date | null>();
+  readonly showInputs = input<boolean>();
+  readonly inputFormat = input<string>();
+  readonly spanStep = input<number>();
+  readonly stepAnchorMonth = input<number>();
+  readonly dragSelection = input<boolean>();
+  readonly announcements = input<Record<string, string> | null>();
+  readonly formatAnnouncement =
+    input<WarMonthYearPickerAnnouncementFormatter | null>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -229,6 +321,18 @@ export class WarMonthYearPicker {
   readonly invalidInput = output<CustomEvent<unknown>>();
   readonly openEvent = output<CustomEvent<unknown>>();
   readonly close = output<CustomEvent<unknown>>();
+  readonly rangeStartChange = output<CustomEvent<unknown>>();
+  readonly rangeChange = output<CustomEvent<unknown>>();
+  readonly rangeCommit = output<CustomEvent<unknown>>();
+  readonly hoverRangeChange = output<CustomEvent<unknown>>();
+  readonly rangeSwapped = output<CustomEvent<unknown>>();
+  readonly rangeRejected = output<CustomEvent<unknown>>();
+  readonly rangeClear = output<CustomEvent<unknown>>();
+  readonly panelViewChange = output<CustomEvent<unknown>>();
+  readonly presetSelect = output<CustomEvent<unknown>>();
+  readonly inputError = output<CustomEvent<unknown>>();
+  readonly rangeDragStart = output<CustomEvent<unknown>>();
+  readonly rangeDragEnd = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -330,6 +434,79 @@ export class WarMonthYearPicker {
       if (disabled !== undefined) control.disabled = disabled;
       const readOnly = this.readOnly();
       if (readOnly !== undefined) control.readOnly = readOnly;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const granularity = this.granularity();
+      if (granularity !== undefined) control.granularity = granularity;
+      const rangeValue = this.rangeValue();
+      if (rangeValue !== undefined) control.rangeValue = rangeValue;
+      const defaultRangeValue = this.defaultRangeValue();
+      if (defaultRangeValue !== undefined)
+        control.defaultRangeValue = defaultRangeValue;
+      const rangeHoverPreview = this.rangeHoverPreview();
+      if (rangeHoverPreview !== undefined)
+        control.rangeHoverPreview = rangeHoverPreview;
+      const previewClass = this.previewClass();
+      if (previewClass !== undefined) control.previewClass = previewClass;
+      const reverseSelection = this.reverseSelection();
+      if (reverseSelection !== undefined)
+        control.reverseSelection = reverseSelection;
+      const allowSingleUnitRange = this.allowSingleUnitRange();
+      if (allowSingleUnitRange !== undefined)
+        control.allowSingleUnitRange = allowSingleUnitRange;
+      const minSpan = this.minSpan();
+      if (minSpan !== undefined) control.minSpan = minSpan;
+      const maxSpan = this.maxSpan();
+      if (maxSpan !== undefined) control.maxSpan = maxSpan;
+      const allowOpenEnd = this.allowOpenEnd();
+      if (allowOpenEnd !== undefined) control.allowOpenEnd = allowOpenEnd;
+      const allowOpenStart = this.allowOpenStart();
+      if (allowOpenStart !== undefined) control.allowOpenStart = allowOpenStart;
+      const panels = this.panels();
+      if (panels !== undefined) control.panels = panels;
+      const panelGap = this.panelGap();
+      if (panelGap !== undefined) control.panelGap = panelGap;
+      const responsivePanels = this.responsivePanels();
+      if (responsivePanels !== undefined)
+        control.responsivePanels = responsivePanels;
+      const panelNavigation = this.panelNavigation();
+      if (panelNavigation !== undefined)
+        control.panelNavigation = panelNavigation;
+      const disabledMonths = this.disabledMonths();
+      if (disabledMonths !== undefined) control.disabledMonths = disabledMonths;
+      const disabledInRange = this.disabledInRange();
+      if (disabledInRange !== undefined)
+        control.disabledInRange = disabledInRange;
+      const editMode = this.editMode();
+      if (editMode !== undefined) control.editMode = editMode;
+      const activeEndpoint = this.activeEndpoint();
+      if (activeEndpoint !== undefined) control.activeEndpoint = activeEndpoint;
+      const showSpanLength = this.showSpanLength();
+      if (showSpanLength !== undefined) control.showSpanLength = showSpanLength;
+      const formatSpanLength = this.formatSpanLength();
+      if (formatSpanLength !== undefined)
+        control.formatSpanLength = formatSpanLength;
+      const presets = this.presets();
+      if (presets !== undefined) control.presets = presets;
+      const presetReferenceDate = this.presetReferenceDate();
+      if (presetReferenceDate !== undefined)
+        control.presetReferenceDate = presetReferenceDate;
+      const showInputs = this.showInputs();
+      if (showInputs !== undefined) control.showInputs = showInputs;
+      const inputFormat = this.inputFormat();
+      if (inputFormat !== undefined) control.inputFormat = inputFormat;
+      const spanStep = this.spanStep();
+      if (spanStep !== undefined) control.spanStep = spanStep;
+      const stepAnchorMonth = this.stepAnchorMonth();
+      if (stepAnchorMonth !== undefined)
+        control.stepAnchorMonth = stepAnchorMonth;
+      const dragSelection = this.dragSelection();
+      if (dragSelection !== undefined) control.dragSelection = dragSelection;
+      const announcements = this.announcements();
+      if (announcements !== undefined) control.announcements = announcements;
+      const formatAnnouncement = this.formatAnnouncement();
+      if (formatAnnouncement !== undefined)
+        control.formatAnnouncement = formatAnnouncement;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();
@@ -479,5 +656,77 @@ export class WarMonthYearPicker {
     const customEvent = event as CustomEvent<unknown>;
 
     this.close.emit(customEvent);
+  }
+
+  protected handleonRangeStartChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeStartChange.emit(customEvent);
+  }
+
+  protected handleonRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeChange.emit(customEvent);
+  }
+
+  protected handleonRangeCommit(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeCommit.emit(customEvent);
+  }
+
+  protected handleonHoverRangeChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.hoverRangeChange.emit(customEvent);
+  }
+
+  protected handleonRangeSwapped(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeSwapped.emit(customEvent);
+  }
+
+  protected handleonRangeRejected(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeRejected.emit(customEvent);
+  }
+
+  protected handleonRangeClear(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeClear.emit(customEvent);
+  }
+
+  protected handleonPanelViewChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.panelViewChange.emit(customEvent);
+  }
+
+  protected handleonPresetSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.presetSelect.emit(customEvent);
+  }
+
+  protected handleonInputError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.inputError.emit(customEvent);
+  }
+
+  protected handleonRangeDragStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeDragStart.emit(customEvent);
+  }
+
+  protected handleonRangeDragEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.rangeDragEnd.emit(customEvent);
   }
 }

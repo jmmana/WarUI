@@ -2,17 +2,29 @@
 'use client';
 import '@warlockcode/warui/components/month-year-picker/war-month-year-picker';
 import type {
+  WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerFiscalGranularity,
   WarMonthYearPickerFiscalYearLabelFormatter,
   WarMonthYearPickerFiscalYearNaming,
+  WarMonthYearPickerGranularity,
   WarMonthYearPickerMode,
   WarMonthYearPickerModeLabels,
   WarMonthYearPickerModeSwitchStrategy,
   WarMonthYearPickerModeSwitcherPosition,
+  WarMonthYearPickerPanelNavigation,
   WarMonthYearPickerParseInputFn,
   WarMonthYearPickerPartialPeriodPolicy,
   WarMonthYearPickerPeriodDisabledFn,
   WarMonthYearPickerQuarterLayout,
+  WarMonthYearPickerRangeEditMode,
+  WarMonthYearPickerRangeEndpoint,
+  WarMonthYearPickerRangePoint,
+  WarMonthYearPickerRangePreset,
+  WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReverseSelection,
+  WarMonthYearPickerSelectionMode,
+  WarMonthYearPickerSpanLengthFormatter,
   WarMonthYearPickerStorageAdapter,
   WarMonthYearPickerValueInput,
   WarMonthYearPickerView,
@@ -67,6 +79,37 @@ type NativeElement = HTMLElement & {
   placeholder?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  selectionMode?: WarMonthYearPickerSelectionMode;
+  granularity?: WarMonthYearPickerGranularity;
+  rangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  defaultRangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  rangeHoverPreview?: boolean;
+  previewClass?: string;
+  reverseSelection?: WarMonthYearPickerReverseSelection;
+  allowSingleUnitRange?: boolean;
+  minSpan?: number | null;
+  maxSpan?: number | null;
+  allowOpenEnd?: boolean;
+  allowOpenStart?: boolean;
+  panels?: 1 | 2;
+  panelGap?: string;
+  responsivePanels?: boolean;
+  panelNavigation?: WarMonthYearPickerPanelNavigation;
+  disabledMonths?: WarMonthYearPickerRangePoint[] | null;
+  disabledInRange?: WarMonthYearPickerDisabledInRange;
+  editMode?: WarMonthYearPickerRangeEditMode;
+  activeEndpoint?: WarMonthYearPickerRangeEndpoint;
+  showSpanLength?: boolean;
+  formatSpanLength?: WarMonthYearPickerSpanLengthFormatter | null;
+  presets?: WarMonthYearPickerRangePreset[] | null;
+  presetReferenceDate?: Date | null;
+  showInputs?: boolean;
+  inputFormat?: string;
+  spanStep?: number;
+  stepAnchorMonth?: number;
+  dragSelection?: boolean;
+  announcements?: Record<string, string> | null;
+  formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -151,6 +194,37 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'placeholder'
   | 'disabled'
   | 'readOnly'
+  | 'selectionMode'
+  | 'granularity'
+  | 'rangeValue'
+  | 'defaultRangeValue'
+  | 'rangeHoverPreview'
+  | 'previewClass'
+  | 'reverseSelection'
+  | 'allowSingleUnitRange'
+  | 'minSpan'
+  | 'maxSpan'
+  | 'allowOpenEnd'
+  | 'allowOpenStart'
+  | 'panels'
+  | 'panelGap'
+  | 'responsivePanels'
+  | 'panelNavigation'
+  | 'disabledMonths'
+  | 'disabledInRange'
+  | 'editMode'
+  | 'activeEndpoint'
+  | 'showSpanLength'
+  | 'formatSpanLength'
+  | 'presets'
+  | 'presetReferenceDate'
+  | 'showInputs'
+  | 'inputFormat'
+  | 'spanStep'
+  | 'stepAnchorMonth'
+  | 'dragSelection'
+  | 'announcements'
+  | 'formatAnnouncement'
   | 'label'
   | 'locale'
   | 'messages'
@@ -202,6 +276,18 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'onInvalidInput'
   | 'onOpen'
   | 'onClose'
+  | 'onRangeStartChange'
+  | 'onRangeChange'
+  | 'onRangeCommit'
+  | 'onHoverRangeChange'
+  | 'onRangeSwapped'
+  | 'onRangeRejected'
+  | 'onRangeClear'
+  | 'onPanelViewChange'
+  | 'onPresetSelect'
+  | 'onInputError'
+  | 'onRangeDragStart'
+  | 'onRangeDragEnd'
 > {
   mode?: WarMonthYearPickerMode | undefined;
   defaultMode?: WarMonthYearPickerMode | undefined;
@@ -243,6 +329,37 @@ export interface WarMonthYearPickerProps extends Omit<
   placeholder?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  selectionMode?: WarMonthYearPickerSelectionMode;
+  granularity?: WarMonthYearPickerGranularity;
+  rangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  defaultRangeValue?: WarMonthYearPickerRangeValue | null | undefined;
+  rangeHoverPreview?: boolean;
+  previewClass?: string;
+  reverseSelection?: WarMonthYearPickerReverseSelection;
+  allowSingleUnitRange?: boolean;
+  minSpan?: number | null;
+  maxSpan?: number | null;
+  allowOpenEnd?: boolean;
+  allowOpenStart?: boolean;
+  panels?: 1 | 2;
+  panelGap?: string;
+  responsivePanels?: boolean;
+  panelNavigation?: WarMonthYearPickerPanelNavigation;
+  disabledMonths?: WarMonthYearPickerRangePoint[] | null;
+  disabledInRange?: WarMonthYearPickerDisabledInRange;
+  editMode?: WarMonthYearPickerRangeEditMode;
+  activeEndpoint?: WarMonthYearPickerRangeEndpoint;
+  showSpanLength?: boolean;
+  formatSpanLength?: WarMonthYearPickerSpanLengthFormatter | null;
+  presets?: WarMonthYearPickerRangePreset[] | null;
+  presetReferenceDate?: Date | null;
+  showInputs?: boolean;
+  inputFormat?: string;
+  spanStep?: number;
+  stepAnchorMonth?: number;
+  dragSelection?: boolean;
+  announcements?: Record<string, string> | null;
+  formatAnnouncement?: WarMonthYearPickerAnnouncementFormatter | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -294,6 +411,18 @@ export interface WarMonthYearPickerProps extends Omit<
   onInvalidInput?: (event: CustomEvent<unknown>) => void;
   onOpen?: (event: CustomEvent<unknown>) => void;
   onClose?: (event: CustomEvent<unknown>) => void;
+  onRangeStartChange?: (event: CustomEvent<unknown>) => void;
+  onRangeChange?: (event: CustomEvent<unknown>) => void;
+  onRangeCommit?: (event: CustomEvent<unknown>) => void;
+  onHoverRangeChange?: (event: CustomEvent<unknown>) => void;
+  onRangeSwapped?: (event: CustomEvent<unknown>) => void;
+  onRangeRejected?: (event: CustomEvent<unknown>) => void;
+  onRangeClear?: (event: CustomEvent<unknown>) => void;
+  onPanelViewChange?: (event: CustomEvent<unknown>) => void;
+  onPresetSelect?: (event: CustomEvent<unknown>) => void;
+  onInputError?: (event: CustomEvent<unknown>) => void;
+  onRangeDragStart?: (event: CustomEvent<unknown>) => void;
+  onRangeDragEnd?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarMonthYearPicker = forwardRef<
@@ -341,6 +470,37 @@ export const WarMonthYearPicker = forwardRef<
     placeholder,
     disabled,
     readOnly,
+    selectionMode,
+    granularity,
+    rangeValue,
+    defaultRangeValue,
+    rangeHoverPreview,
+    previewClass,
+    reverseSelection,
+    allowSingleUnitRange,
+    minSpan,
+    maxSpan,
+    allowOpenEnd,
+    allowOpenStart,
+    panels,
+    panelGap,
+    responsivePanels,
+    panelNavigation,
+    disabledMonths,
+    disabledInRange,
+    editMode,
+    activeEndpoint,
+    showSpanLength,
+    formatSpanLength,
+    presets,
+    presetReferenceDate,
+    showInputs,
+    inputFormat,
+    spanStep,
+    stepAnchorMonth,
+    dragSelection,
+    announcements,
+    formatAnnouncement,
     label,
     locale,
     messages,
@@ -392,6 +552,18 @@ export const WarMonthYearPicker = forwardRef<
     onInvalidInput,
     onOpen,
     onClose,
+    onRangeStartChange,
+    onRangeChange,
+    onRangeCommit,
+    onHoverRangeChange,
+    onRangeSwapped,
+    onRangeRejected,
+    onRangeClear,
+    onPanelViewChange,
+    onPresetSelect,
+    onInputError,
+    onRangeDragStart,
+    onRangeDragEnd,
     ...attributes
   },
   ref,
@@ -455,6 +627,45 @@ export const WarMonthYearPicker = forwardRef<
     if (placeholder !== undefined) node.placeholder = placeholder;
     if (disabled !== undefined) node.disabled = disabled;
     if (readOnly !== undefined) node.readOnly = readOnly;
+    if (selectionMode !== undefined) node.selectionMode = selectionMode;
+    if (granularity !== undefined) node.granularity = granularity;
+    if (rangeValue !== undefined) node.rangeValue = rangeValue;
+    if (defaultRangeValue !== undefined)
+      node.defaultRangeValue = defaultRangeValue;
+    if (rangeHoverPreview !== undefined)
+      node.rangeHoverPreview = rangeHoverPreview;
+    if (previewClass !== undefined) node.previewClass = previewClass;
+    if (reverseSelection !== undefined)
+      node.reverseSelection = reverseSelection;
+    if (allowSingleUnitRange !== undefined)
+      node.allowSingleUnitRange = allowSingleUnitRange;
+    if (minSpan !== undefined) node.minSpan = minSpan;
+    if (maxSpan !== undefined) node.maxSpan = maxSpan;
+    if (allowOpenEnd !== undefined) node.allowOpenEnd = allowOpenEnd;
+    if (allowOpenStart !== undefined) node.allowOpenStart = allowOpenStart;
+    if (panels !== undefined) node.panels = panels;
+    if (panelGap !== undefined) node.panelGap = panelGap;
+    if (responsivePanels !== undefined)
+      node.responsivePanels = responsivePanels;
+    if (panelNavigation !== undefined) node.panelNavigation = panelNavigation;
+    if (disabledMonths !== undefined) node.disabledMonths = disabledMonths;
+    if (disabledInRange !== undefined) node.disabledInRange = disabledInRange;
+    if (editMode !== undefined) node.editMode = editMode;
+    if (activeEndpoint !== undefined) node.activeEndpoint = activeEndpoint;
+    if (showSpanLength !== undefined) node.showSpanLength = showSpanLength;
+    if (formatSpanLength !== undefined)
+      node.formatSpanLength = formatSpanLength;
+    if (presets !== undefined) node.presets = presets;
+    if (presetReferenceDate !== undefined)
+      node.presetReferenceDate = presetReferenceDate;
+    if (showInputs !== undefined) node.showInputs = showInputs;
+    if (inputFormat !== undefined) node.inputFormat = inputFormat;
+    if (spanStep !== undefined) node.spanStep = spanStep;
+    if (stepAnchorMonth !== undefined) node.stepAnchorMonth = stepAnchorMonth;
+    if (dragSelection !== undefined) node.dragSelection = dragSelection;
+    if (announcements !== undefined) node.announcements = announcements;
+    if (formatAnnouncement !== undefined)
+      node.formatAnnouncement = formatAnnouncement;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
     if (messages !== undefined) node.messages = messages;
@@ -539,6 +750,54 @@ export const WarMonthYearPicker = forwardRef<
       onClose?.(event as CustomEvent<unknown>);
     };
     node.addEventListener('war-close', handleonClose);
+    const handleonRangeStartChange = (event: Event) => {
+      onRangeStartChange?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-start-change', handleonRangeStartChange);
+    const handleonRangeChange = (event: Event) => {
+      onRangeChange?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-change', handleonRangeChange);
+    const handleonRangeCommit = (event: Event) => {
+      onRangeCommit?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-commit', handleonRangeCommit);
+    const handleonHoverRangeChange = (event: Event) => {
+      onHoverRangeChange?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-hover-range-change', handleonHoverRangeChange);
+    const handleonRangeSwapped = (event: Event) => {
+      onRangeSwapped?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-swapped', handleonRangeSwapped);
+    const handleonRangeRejected = (event: Event) => {
+      onRangeRejected?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-rejected', handleonRangeRejected);
+    const handleonRangeClear = (event: Event) => {
+      onRangeClear?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-clear', handleonRangeClear);
+    const handleonPanelViewChange = (event: Event) => {
+      onPanelViewChange?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-panel-view-change', handleonPanelViewChange);
+    const handleonPresetSelect = (event: Event) => {
+      onPresetSelect?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-preset-select', handleonPresetSelect);
+    const handleonInputError = (event: Event) => {
+      onInputError?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-input-error', handleonInputError);
+    const handleonRangeDragStart = (event: Event) => {
+      onRangeDragStart?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-drag-start', handleonRangeDragStart);
+    const handleonRangeDragEnd = (event: Event) => {
+      onRangeDragEnd?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-range-drag-end', handleonRangeDragEnd);
     return () => {
       node.removeEventListener('war-value-change', handleonValueChange);
       node.removeEventListener('war-mode-change', handleonModeChange);
@@ -554,6 +813,27 @@ export const WarMonthYearPicker = forwardRef<
       node.removeEventListener('war-invalid-input', handleonInvalidInput);
       node.removeEventListener('war-open', handleonOpen);
       node.removeEventListener('war-close', handleonClose);
+      node.removeEventListener(
+        'war-range-start-change',
+        handleonRangeStartChange,
+      );
+      node.removeEventListener('war-range-change', handleonRangeChange);
+      node.removeEventListener('war-range-commit', handleonRangeCommit);
+      node.removeEventListener(
+        'war-hover-range-change',
+        handleonHoverRangeChange,
+      );
+      node.removeEventListener('war-range-swapped', handleonRangeSwapped);
+      node.removeEventListener('war-range-rejected', handleonRangeRejected);
+      node.removeEventListener('war-range-clear', handleonRangeClear);
+      node.removeEventListener(
+        'war-panel-view-change',
+        handleonPanelViewChange,
+      );
+      node.removeEventListener('war-preset-select', handleonPresetSelect);
+      node.removeEventListener('war-input-error', handleonInputError);
+      node.removeEventListener('war-range-drag-start', handleonRangeDragStart);
+      node.removeEventListener('war-range-drag-end', handleonRangeDragEnd);
     };
   });
 

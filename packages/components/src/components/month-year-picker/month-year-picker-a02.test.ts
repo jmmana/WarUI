@@ -744,7 +744,7 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
         {
           id: 'ytd',
           label: 'YTD',
-          resolve: (d) => ({
+          resolve: (d: Date) => ({
             start: { year: d.getFullYear(), month: 1 },
             end: { year: d.getFullYear(), month: d.getMonth() + 1 },
           }),
@@ -752,7 +752,7 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
         {
           id: 'q1',
           label: 'Q1',
-          resolve: (d) => ({
+          resolve: (d: Date) => ({
             start: { year: d.getFullYear(), month: 1 },
             end: { year: d.getFullYear(), month: 3 },
           }),
