@@ -65,7 +65,9 @@ type NativeElement = HTMLElement & {
   renderCell?:
     ((row: number, column: number) => TemplateResult | string) | null;
   keepMounted?: ((index: number) => boolean) | null;
-  anchorStrategy?: 'first' | 'focused';
+  anchorStrategy?: 'first' | 'focused' | 'center';
+  maxCacheEntries?: number;
+  deferCorrections?: boolean;
   scrolling?: boolean;
   activeCell?: [number, number];
   label?: string;
@@ -184,7 +186,9 @@ export class WarVirtualScroller {
     ((row: number, column: number) => TemplateResult | string) | null
   >();
   readonly keepMounted = input<((index: number) => boolean) | null>();
-  readonly anchorStrategy = input<'first' | 'focused'>();
+  readonly anchorStrategy = input<'first' | 'focused' | 'center'>();
+  readonly maxCacheEntries = input<number>();
+  readonly deferCorrections = input<boolean>();
   readonly scrolling = input<boolean>();
   readonly activeCell = input<[number, number]>();
   readonly label = input<string>();
@@ -346,6 +350,12 @@ export class WarVirtualScroller {
       if (keepMounted !== undefined) control.keepMounted = keepMounted;
       const anchorStrategy = this.anchorStrategy();
       if (anchorStrategy !== undefined) control.anchorStrategy = anchorStrategy;
+      const maxCacheEntries = this.maxCacheEntries();
+      if (maxCacheEntries !== undefined)
+        control.maxCacheEntries = maxCacheEntries;
+      const deferCorrections = this.deferCorrections();
+      if (deferCorrections !== undefined)
+        control.deferCorrections = deferCorrections;
       const scrolling = this.scrolling();
       if (scrolling !== undefined) control.scrolling = scrolling;
       const activeCell = this.activeCell();

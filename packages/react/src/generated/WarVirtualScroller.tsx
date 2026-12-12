@@ -65,7 +65,9 @@ type NativeElement = HTMLElement & {
   renderCell?:
     ((row: number, column: number) => TemplateResult | string) | null;
   keepMounted?: ((index: number) => boolean) | null;
-  anchorStrategy?: 'first' | 'focused';
+  anchorStrategy?: 'first' | 'focused' | 'center';
+  maxCacheEntries?: number;
+  deferCorrections?: boolean;
   scrolling?: boolean;
   activeCell?: [number, number];
   label?: string;
@@ -162,6 +164,8 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'renderCell'
   | 'keepMounted'
   | 'anchorStrategy'
+  | 'maxCacheEntries'
+  | 'deferCorrections'
   | 'scrolling'
   | 'activeCell'
   | 'label'
@@ -259,7 +263,9 @@ export interface WarVirtualScrollerProps extends Omit<
   renderCell?:
     ((row: number, column: number) => TemplateResult | string) | null;
   keepMounted?: ((index: number) => boolean) | null;
-  anchorStrategy?: 'first' | 'focused';
+  anchorStrategy?: 'first' | 'focused' | 'center';
+  maxCacheEntries?: number;
+  deferCorrections?: boolean;
   scrolling?: boolean;
   activeCell?: [number, number];
   label?: string;
@@ -362,6 +368,8 @@ export const WarVirtualScroller = forwardRef<
     renderCell,
     keepMounted,
     anchorStrategy,
+    maxCacheEntries,
+    deferCorrections,
     scrolling,
     activeCell,
     label,
@@ -474,6 +482,9 @@ export const WarVirtualScroller = forwardRef<
     if (renderCell !== undefined) node.renderCell = renderCell;
     if (keepMounted !== undefined) node.keepMounted = keepMounted;
     if (anchorStrategy !== undefined) node.anchorStrategy = anchorStrategy;
+    if (maxCacheEntries !== undefined) node.maxCacheEntries = maxCacheEntries;
+    if (deferCorrections !== undefined)
+      node.deferCorrections = deferCorrections;
     if (scrolling !== undefined) node.scrolling = scrolling;
     if (activeCell !== undefined) node.activeCell = activeCell;
     if (label !== undefined) node.label = label;

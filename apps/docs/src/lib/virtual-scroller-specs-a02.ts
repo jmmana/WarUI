@@ -753,7 +753,7 @@ export const virtualScrollerSpecsA02: VirtualScrollerSpec[] = [
         columns: 3,
         width: 300,
       });
-        const root = list.shadowRoot?.querySelector('.viewport') as HTMLElement;
+      const root = list.shadowRoot?.querySelector('.viewport') as HTMLElement;
       root.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
       );

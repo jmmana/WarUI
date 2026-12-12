@@ -112,6 +112,8 @@ export class WarVirtualScroller extends WarKitElement {
     pinnedEndColumns: { type: Number, attribute: 'pinned-end-columns' },
     renderCell: { attribute: false },
     anchorStrategy: { attribute: 'anchor-strategy' },
+    maxCacheEntries: { type: Number, attribute: 'max-cache-entries' },
+    deferCorrections: { type: Boolean, attribute: 'defer-corrections' },
     scrolling: { type: Boolean, reflect: true },
   };
 
@@ -167,7 +169,9 @@ export class WarVirtualScroller extends WarKitElement {
   declare renderCell:
     ((row: number, column: number) => TemplateResult | string) | null;
   declare keepMounted: ((index: number) => boolean) | null;
-  declare anchorStrategy: 'first' | 'focused';
+  declare anchorStrategy: 'first' | 'focused' | 'center';
+  declare maxCacheEntries: number;
+  declare deferCorrections: boolean;
   declare scrolling: boolean;
 
   private readonly uid = `war-vs-${nextId++}`;
@@ -188,6 +192,12 @@ export class WarVirtualScroller extends WarKitElement {
   private slots = new Map<number, number>();
   private pendingScroll: number | null = null;
   private focusIndex = -1;
+  private hits = 0;
+  private misses = 0;
+  private deferred = 0;
+  private lastAnchorKey: unknown = undefined;
+  private lastTotal = -1;
+  private corrections: { cause: string; key: unknown; delta: number }[] = [];
   private scrollCross = 0;
   private gridKey = '';
   private gridRows: VirtualAxis | null = null;
@@ -253,6 +263,8 @@ export class WarVirtualScroller extends WarKitElement {
     this.pinnedEndColumns = 0;
     this.renderCell = null;
     this.anchorStrategy = 'first';
+    this.maxCacheEntries = 0;
+    this.deferCorrections = false;
     this.scrolling = false;
   }
 
@@ -529,7 +541,11 @@ export class WarVirtualScroller extends WarKitElement {
     if (!axis || index < 0 || index >= this.totalItems || !(size > 0)) return;
     const slot = size + this.gap;
     const key = this.keyOf(index);
-    if (this.measured.get(key) === slot) return;
+    if (this.measured.get(key) === slot) {
+      this.hits++;
+      return;
+    }
+    this.misses++;
     const range = this.rangeOf();
     const focused =
       this.anchorStrategy === 'focused' &&
@@ -537,19 +553,186 @@ export class WarVirtualScroller extends WarKitElement {
       this.focusIndex < range.visibleEnd;
     const first = focused ? this.focusIndex : range.visibleStart;
     const before = axis.offset(first);
+    const stuck = this.inverted && this.atBottom;
+    this.measured.delete(key);
     this.measured.set(key, slot);
+    const limit = this.maxCacheEntries;
+    while (limit > 0 && this.measured.size > limit)
+      this.measured.delete(this.measured.keys().next().value);
     this.updates++;
     this.lastInvalidate = index;
     axis.measure(index, slot, this.scrollOffset, this.viewportSize);
     if (index < first) {
       const delta = axis.offset(first) - before;
-      if (delta) {
-        this.setScroll(this.scrollOffset + delta);
-        this.send('anchoradjust', { delta });
-      }
+      if (delta) this.correct(delta, 'size-change', key);
     }
+    if (stuck) this.setScroll(Number.MAX_SAFE_INTEGER);
     this.send('measure', { index, size });
     this.requestUpdate();
+  }
+
+  /** Applies a scroll correction now, or after scrolling settles. */
+  private correct(delta: number, cause: string, key: unknown): void {
+    this.corrections.push({ cause, key, delta });
+    if (this.deferCorrections && this.scrolling) {
+      this.deferred += delta;
+      return;
+    }
+    this.setScroll(this.scrollOffset + delta);
+    this.send('anchoradjust', { delta, cause, key });
+  }
+
+  /** Measures many items at once; one event reports the batch. */
+  measureBatch(entries: [number, number][]): void {
+    const started = performance.now();
+    const keys: unknown[] = [];
+    for (const [index, size] of entries) {
+      this.measure(index, size);
+      keys.push(this.keyOf(index));
+    }
+    this.send('measurebatch', { keys, ms: performance.now() - started });
+  }
+
+  /** True only after the item was really measured. */
+  isMeasured(key: unknown): boolean {
+    return this.measured.has(key);
+  }
+
+  /** Hits, misses and entries of the size cache. */
+  getMeasureStats(): { hits: number; misses: number; entries: number } {
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      entries: this.measured.size,
+    };
+  }
+
+  /** The anchor item: its key, index and offset inside the viewport. */
+  getAnchor(): { key: unknown; index: number; offset: number } {
+    this.rebuild();
+    const range = this.rangeOf();
+    const focused =
+      this.anchorStrategy === 'focused' &&
+      this.focusIndex >= range.visibleStart &&
+      this.focusIndex < range.visibleEnd;
+    const index = focused
+      ? this.focusIndex
+      : this.anchorStrategy === 'center'
+        ? Math.floor((range.visibleStart + range.visibleEnd - 1) / 2)
+        : range.visibleStart;
+    const anchor = {
+      key: this.keyOf(index),
+      index,
+      offset: this.offsetOf(index) - this.scrollOffset,
+    };
+    if (anchor.key !== this.lastAnchorKey) {
+      if (this.lastAnchorKey !== undefined)
+        this.send('anchorchange', { key: anchor.key });
+      this.lastAnchorKey = anchor.key;
+    }
+    return anchor;
+  }
+
+  /** Re-applies the scroll so the anchor keeps its place after a rebuild. */
+  private keepAnchor(action: () => void): void {
+    const anchor = this.getAnchor();
+    action();
+    this.axisKey = '';
+    this.rebuild();
+    const index = this.keysByIndex.length
+      ? this.keysByIndex.indexOf(anchor.key)
+      : anchor.index;
+    if (index >= 0) this.setScroll(this.offsetOf(index) - anchor.offset);
+    this.requestUpdate();
+  }
+
+  /** Forgets one measured item; unknown keys only warn. */
+  invalidateKey(key: unknown): void {
+    if (!this.measured.has(key)) {
+      this.warn('unknown-key', `invalidate: unknown key ${String(key)}`);
+      return;
+    }
+    this.keepAnchor(() => this.measured.delete(key));
+    this.send('invalidate', { scope: 'key', count: 1 });
+  }
+
+  /** Forgets a range of items, inclusive, by index. */
+  invalidateRange(from: number, to: number): void {
+    let count = 0;
+    this.keepAnchor(() => {
+      for (let i = from; i <= to; i++)
+        if (this.measured.delete(this.keyOf(i))) count++;
+    });
+    this.send('invalidate', { scope: 'range', count });
+  }
+
+  /** Forgets every measured size and keeps the anchor in place. */
+  invalidateAll(): void {
+    const count = this.measured.size;
+    this.keepAnchor(() => this.measured.clear());
+    this.send('invalidate', { scope: 'all', count });
+  }
+
+  /** Empties the size cache. */
+  clearCache(): void {
+    this.invalidateAll();
+  }
+
+  /** The measured sizes as plain data. */
+  getMeasureSnapshot(): {
+    version: number;
+    anchorKey: unknown;
+    anchorOffset: number;
+    sizes: [unknown, number][];
+  } {
+    const anchor = this.getAnchor();
+    return {
+      version: 1,
+      anchorKey: anchor.key,
+      anchorOffset: anchor.offset,
+      sizes: [...this.measured],
+    };
+  }
+
+  /** Restores sizes and the anchor; an unknown version is rejected. */
+  restoreMeasureSnapshot(snapshot: {
+    version: number;
+    anchorKey: unknown;
+    anchorOffset: number;
+    sizes: [unknown, number][];
+  }): boolean {
+    if (!snapshot || snapshot.version !== 1 || !Array.isArray(snapshot.sizes)) {
+      this.send('restore', { status: 'rejected' });
+      return false;
+    }
+    this.rebuild();
+    const live = new Set(this.keysByIndex.length ? this.keysByIndex : []);
+    for (const [key, size] of snapshot.sizes)
+      if (!live.size || live.has(key)) this.measured.set(key, size);
+    this.axisKey = '';
+    this.rebuild();
+    const index = this.keysByIndex.indexOf(snapshot.anchorKey);
+    if (index >= 0)
+      this.setScroll(this.offsetOf(index) - snapshot.anchorOffset);
+    this.send('restore', { status: 'restored' });
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Every scroll correction so far, with its cause and key. */
+  getCorrectionLog(): { cause: string; key: unknown; delta: number }[] {
+    return [...this.corrections];
+  }
+
+  /** Whether the view follows the end of the list. */
+  get followingEnd(): boolean {
+    return this.inverted && this.atBottom;
+  }
+
+  /** Scrolls to the end and follows it again. */
+  scrollToEnd(): void {
+    this.setScroll(Number.MAX_SAFE_INTEGER);
+    this.edges();
   }
 
   /** Forgets measured sizes so items are measured again. */
@@ -787,6 +970,7 @@ export class WarVirtualScroller extends WarKitElement {
     if (bottom !== this.bottomState) {
       this.bottomState = bottom;
       this.send('bottomchange', { atBottom: bottom });
+      this.send('stickchange', { pinned: bottom });
     }
     const atStart = this.scrollOffset <= this.stickThreshold;
     if (atStart && !this.startState && !this.loadingStart && this.totalItems)
@@ -801,6 +985,19 @@ export class WarVirtualScroller extends WarKitElement {
     this.lastScroll = offset;
     this.lastTime = now;
     this.scrollOffset = offset;
+    if (this.deferCorrections) {
+      this.scrolling = true;
+      clearTimeout(this.settleTimer);
+      this.settleTimer = setTimeout(() => {
+        this.scrolling = false;
+        if (this.deferred) {
+          const delta = this.deferred;
+          this.deferred = 0;
+          this.setScroll(this.scrollOffset + delta);
+          this.send('anchoradjust', { delta, cause: 'deferred' });
+        }
+      }, 60);
+    }
     if (this.velocityOverscan && speed > this.fastScrollThreshold) {
       this.boost = Math.min(4, 1 + speed / this.fastScrollThreshold);
       this.scrolling = true;
@@ -915,6 +1112,11 @@ export class WarVirtualScroller extends WarKitElement {
     if (el) {
       if (this.layout === 'grid') this.placeGrid(el);
       else this.place(el);
+    }
+    const total = this.getTotalSize();
+    if (total !== this.lastTotal) {
+      if (this.lastTotal >= 0) this.send('totalsizechange', { total });
+      this.lastTotal = total;
     }
     if (this.lastLanes !== this.laneCount) {
       const previous = this.lastLanes;

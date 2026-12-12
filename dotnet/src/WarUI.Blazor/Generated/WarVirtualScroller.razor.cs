@@ -67,6 +67,8 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public JsonElement? RenderCell { get; set; }
     [Parameter] public JsonElement? KeepMounted { get; set; }
     [Parameter] public string? AnchorStrategy { get; set; }
+    [Parameter] public double? MaxCacheEntries { get; set; }
+    [Parameter] public bool? DeferCorrections { get; set; }
     [Parameter] public bool? Scrolling { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -151,6 +153,8 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["pinned-start-columns"] = PinnedStartColumns,
         ["pinned-end-columns"] = PinnedEndColumns,
         ["anchor-strategy"] = AnchorStrategy,
+        ["max-cache-entries"] = MaxCacheEntries,
+        ["defer-corrections"] = DeferCorrections,
         ["scrolling"] = Scrolling,
         ["label"] = Label,
         ["locale"] = Locale,
@@ -251,6 +255,8 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["renderCell"] = RenderCell,
             ["keepMounted"] = KeepMounted,
             ["anchorStrategy"] = AnchorStrategy,
+            ["maxCacheEntries"] = MaxCacheEntries,
+            ["deferCorrections"] = DeferCorrections,
             ["scrolling"] = Scrolling,
             ["activeCell"] = ActiveCell,
             ["label"] = Label,

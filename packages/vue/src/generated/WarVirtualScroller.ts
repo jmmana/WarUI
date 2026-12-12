@@ -63,7 +63,9 @@ type NativeElement = HTMLElement & {
   renderCell?:
     ((row: number, column: number) => TemplateResult | string) | null;
   keepMounted?: ((index: number) => boolean) | null;
-  anchorStrategy?: 'first' | 'focused';
+  anchorStrategy?: 'first' | 'focused' | 'center';
+  maxCacheEntries?: number;
+  deferCorrections?: boolean;
   scrolling?: boolean;
   activeCell?: [number, number];
   label?: string;
@@ -191,7 +193,11 @@ export const WarVirtualScroller = defineComponent({
     keepMounted: {
       type: null as unknown as PropType<((index: number) => boolean) | null>,
     },
-    anchorStrategy: { type: null as unknown as PropType<'first' | 'focused'> },
+    anchorStrategy: {
+      type: null as unknown as PropType<'first' | 'focused' | 'center'>,
+    },
+    maxCacheEntries: Number,
+    deferCorrections: { type: Boolean, default: undefined },
     scrolling: { type: Boolean, default: undefined },
     activeCell: { type: null as unknown as PropType<[number, number]> },
     label: String,
@@ -348,6 +354,10 @@ export const WarVirtualScroller = defineComponent({
           node.keepMounted = props.keepMounted;
         if (props.anchorStrategy !== undefined)
           node.anchorStrategy = props.anchorStrategy;
+        if (props.maxCacheEntries !== undefined)
+          node.maxCacheEntries = props.maxCacheEntries;
+        if (props.deferCorrections !== undefined)
+          node.deferCorrections = props.deferCorrections;
         if (props.scrolling !== undefined) node.scrolling = props.scrolling;
         if (props.activeCell !== undefined) node.activeCell = props.activeCell;
         if (props.label !== undefined) node.label = props.label;
