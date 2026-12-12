@@ -381,4 +381,26 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     expect(el.commitOpenRange('both')).toBe(true);
     expect(el.getRangeValue()).toEqual({ start: null, end: null });
   });
+
+  it('MONT-A02-F11 Dual-panel layout', async () => {
+    const el = await makeRange({ panels: 2, viewYear: 2024 });
+    const panels = el.shadowRoot?.querySelectorAll('.myp-panel');
+    expect(panels).toHaveLength(2);
+    expect(panels?.[0]?.querySelector('.myp-header-title')?.textContent).toBe('2024');
+    expect(panels?.[1]?.querySelector('.myp-header-title')?.textContent).toBe('2025');
+
+    // Preview crosses panels without gaps
+    rangeCell(el, '2024-11')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2025-02')?.dispatchEvent(new MouseEvent('mouseenter'));
+    await el.updateComplete;
+    expect(rangeCell(el, '2024-12')?.getAttribute('data-range-preview')).toBe('true');
+    expect(rangeCell(el, '2025-01')?.getAttribute('data-range-preview')).toBe('true');
+
+    // Collapsing to 1 panel preserves selection state
+    el.panels = 1;
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('.myp-panel')).toHaveLength(1);
+    expect(el.getRangeValue()?.start).toEqual({ year: 2024, month: 11 });
+  });
 });
