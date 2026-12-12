@@ -76,6 +76,7 @@ import {
 import type {
   WarDocumentViewerLayerName,
   WarDocumentViewerLayers,
+  WarDocumentViewerTiling,
 } from './viewer-render-types.js';
 
 /** Alias so generated wrappers can import the bare Lit type by a prefixed name. */
@@ -139,6 +140,7 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  * @fires {CustomEvent} war-pagerendered - One page finished with all its enabled layers.
  * @fires {CustomEvent} war-layerchange - A layer was turned on or off.
  * @fires {CustomEvent} war-renderqualityclamped - A canvas was rendered at a lower scale than requested.
+ * @fires {CustomEvent} war-tilerendered - A tile of a zoomed page was painted.
  * @fires {CustomEvent} war-pixelratiochange - The device pixel ratio changed.
  * @csspart viewer - The outer frame.
  * @csspart pages - The page container.
@@ -200,6 +202,7 @@ export class WarDocumentViewer extends WarElement {
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
     zoom: { type: Number },
+    tiling: { attribute: false },
     pageBackground: { attribute: 'page-background' },
     pageBorder: { type: Boolean, attribute: 'page-border' },
     imageSmoothing: { type: Boolean, attribute: 'image-smoothing' },
@@ -334,6 +337,8 @@ export class WarDocumentViewer extends WarElement {
   declare prefetchPages: number;
   /** Page scale: CSS size of a page is its size in page units times zoom. */
   declare zoom: number;
+  /** Renders tiles instead of one canvas when the zoom passes `threshold`. */
+  declare tiling: WarDocumentViewerTiling;
   /** What lies under the page content: `paper` (the theme paper colour), `transparent` or any CSS colour. */
   declare pageBackground: string;
   /** Draws a thin border around each page. */
@@ -436,6 +441,7 @@ export class WarDocumentViewer extends WarElement {
       prefetchPages: this.prefetchPages,
       pixelRatio: this.pixelRatio ?? 'auto',
       maxCanvasPixels: this.maxCanvasPixels,
+      tiling: this.tiling ?? {},
       pageBackground: this.pageBackground ?? 'paper',
       pageBorder: this.pageBorder !== false,
       imageSmoothing: this.imageSmoothing !== false,
@@ -502,6 +508,7 @@ export class WarDocumentViewer extends WarElement {
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
     this.zoom = 1;
+    this.tiling = { enabled: false, threshold: 2, tileSize: 512, margin: 1 };
     this.pageBackground = 'paper';
     this.pageBorder = true;
     this.imageSmoothing = true;
@@ -583,6 +590,8 @@ export class WarDocumentViewer extends WarElement {
       (changed.has('pageBorder') && changed.get('pageBorder') !== undefined)
     )
       void this.#renderer.restyle();
+    if (changed.has('tiling') && changed.get('tiling') !== undefined)
+      void this.#renderer.refresh({ canvas: true });
     if (changed.has('pixelRatio') && changed.get('pixelRatio') !== undefined)
       void this.#renderer.refresh({ canvas: true });
     if (changed.has('source') && this.source !== this.#lastSource) {
@@ -1176,6 +1185,13 @@ export class WarDocumentViewer extends WarElement {
   /** The scale a page canvas was rendered at, after the size limits. */
   getRenderScale(page: number): number {
     return this.#renderer.getRenderScale(page);
+  }
+
+  /** The tiles on a page (1-based), nearest the viewport first. */
+  getVisibleTiles(
+    page: number,
+  ): ReturnType<WarDocumentViewerRenderer['getVisibleTiles']> {
+    return this.#renderer.getVisibleTiles(page);
   }
 
   /** The element of a page (1-based), or null. */

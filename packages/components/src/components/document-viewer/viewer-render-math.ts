@@ -43,3 +43,89 @@ export function clampRenderScale(
     height: Math.max(1, Math.floor(pageHeight * scale)),
   };
 }
+
+export interface TileSpec {
+  col: number;
+  row: number;
+  /** Position and size in backing-store pixels. */
+  bx: number;
+  by: number;
+  bw: number;
+  bh: number;
+}
+
+export interface TilePlan {
+  cols: number;
+  rows: number;
+  /** Full page size in backing-store pixels. */
+  width: number;
+  height: number;
+  tileBack: number;
+}
+
+/** The tile grid of a page; tiles share integer pixel edges, so they leave no seams. */
+export function planTiles(
+  pageWidth: number,
+  pageHeight: number,
+  scale: number,
+  tileBack: number,
+): TilePlan {
+  const width = Math.max(1, Math.ceil(pageWidth * scale));
+  const height = Math.max(1, Math.ceil(pageHeight * scale));
+  const size = Math.max(1, Math.round(tileBack));
+  return {
+    cols: Math.ceil(width / size),
+    rows: Math.ceil(height / size),
+    width,
+    height,
+    tileBack: size,
+  };
+}
+
+/** The tile at one grid position. */
+export function tileAt(plan: TilePlan, col: number, row: number): TileSpec {
+  const bx = col * plan.tileBack;
+  const by = row * plan.tileBack;
+  return {
+    col,
+    row,
+    bx,
+    by,
+    bw: Math.min(plan.tileBack, plan.width - bx),
+    bh: Math.min(plan.tileBack, plan.height - by),
+  };
+}
+
+/**
+ * Tiles that touch the viewport (backing-store pixels) plus a margin of whole
+ * tiles, nearest to the viewport centre first.
+ */
+export function selectTiles(
+  plan: TilePlan,
+  viewport: { x: number; y: number; width: number; height: number },
+  margin: number,
+): TileSpec[] {
+  if (viewport.width <= 0 || viewport.height <= 0) return [];
+  const size = plan.tileBack;
+  const first = (v: number): number => Math.floor(v / size);
+  const c0 = Math.max(0, first(viewport.x) - margin);
+  const c1 = Math.min(
+    plan.cols - 1,
+    first(viewport.x + viewport.width - 1) + margin,
+  );
+  const r0 = Math.max(0, first(viewport.y) - margin);
+  const r1 = Math.min(
+    plan.rows - 1,
+    first(viewport.y + viewport.height - 1) + margin,
+  );
+  const cx = viewport.x + viewport.width / 2;
+  const cy = viewport.y + viewport.height / 2;
+  const out: TileSpec[] = [];
+  for (let row = r0; row <= r1; row += 1)
+    for (let col = c0; col <= c1; col += 1) out.push(tileAt(plan, col, row));
+  return out.sort(
+    (a, b) =>
+      Math.hypot(a.bx + a.bw / 2 - cx, a.by + a.bh / 2 - cy) -
+      Math.hypot(b.bx + b.bw / 2 - cx, b.by + b.bh / 2 - cy),
+  );
+}

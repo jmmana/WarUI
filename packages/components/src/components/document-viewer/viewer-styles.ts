@@ -76,7 +76,19 @@ export const viewerStyles = css`
   .page-frame[data-smoothing='off'] img {
     image-rendering: pixelated;
   }
-  .layer-canvas canvas {
+  .tiles {
+    position: absolute;
+    inset: 0;
+  }
+  .tiles .tile {
+    position: absolute;
+    display: block;
+  }
+  .page-frame[data-tiles='grid'] .tile {
+    outline: 1px dashed var(--war-color-primary, currentColor);
+    outline-offset: -1px;
+  }
+  .layer-canvas canvas:not(.tile) {
     display: block;
     width: 100%;
     height: 100%;

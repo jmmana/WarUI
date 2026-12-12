@@ -178,4 +178,41 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
         `background ${String(e['pageBackground'])} | border ${String(e['pageBorder'])}`,
     },
   ],
+  'DOCU-A03-F07': [
+    'Tiled rendering at high zoom',
+    'Below the threshold, a single canvas is used. Above it, tiles appear as the user pans, and the overlay shows tile borders and their render order. Tiles outside the viewport are not rendered.',
+    {
+      props: {
+        decoders: [demoPagesDecoder({ pages: 1, width: 2000, height: 1400 })],
+        tiling: {
+          enabled: true,
+          threshold: 2,
+          tileSize: 512,
+          margin: 1,
+          showGrid: true,
+        },
+      },
+      open: 'sample.pdf',
+      actions: {
+        'Zoom 100%': (e) => {
+          e['zoom'] = 1;
+        },
+        'Zoom 400%': (e) => {
+          e['zoom'] = 4;
+        },
+        'Zoom 1600%': (e) => {
+          e['zoom'] = 16;
+        },
+        'Tiling off': (e) => {
+          e['tiling'] = { ...(e['tiling'] as object), enabled: false };
+        },
+        'Tiling on': (e) => {
+          e['tiling'] = { ...(e['tiling'] as object), enabled: true };
+        },
+      },
+      state: (e) =>
+        `zoom ${String(e['zoom'])} | tiles on page 1: ${e.getVisibleTiles(1).length}`,
+      events: ['war-tilerendered'],
+    },
+  ],
 };

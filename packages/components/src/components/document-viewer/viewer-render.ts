@@ -4,11 +4,17 @@ import type {
   WarDocumentViewerPageHandle,
 } from './viewer-types.js';
 import {
+  planTiles,
+  selectTiles,
+  type TileSpec,
   clampRenderScale,
   DEFAULT_MAX_CANVAS_DIMENSION,
   DEFAULT_MAX_CANVAS_PIXELS,
 } from './viewer-render-math.js';
 import type {
+  WarDocumentViewerPaintContext,
+  WarDocumentViewerRegion,
+  WarDocumentViewerTiling,
   WarDocumentViewerLayerName,
   WarDocumentViewerLayers,
   WarDocumentViewerRenderTimings,
@@ -35,6 +41,7 @@ export interface RenderSettings {
   respectInterpolateFlag: boolean;
   pageBackground: string;
   pageBorder: boolean;
+  tiling: WarDocumentViewerTiling;
 }
 
 /** What the renderer needs from the component. */
@@ -54,6 +61,11 @@ export interface PageFrame {
   timings: WarDocumentViewerRenderTimings | null;
   /** Render scale applied to the canvas of this page (zoom times ratio, after limits). */
   renderScale: number;
+  pass: number;
+  tiles: Map<
+    string,
+    { canvas: HTMLCanvasElement; spec: TileSpec; order: number }
+  >;
 }
 
 export const isLayerName = (name: string): name is WarDocumentViewerLayerName =>
@@ -74,6 +86,7 @@ export class WarDocumentViewerRenderer {
   #host: RendererHost;
   #loadId = 0;
   #unwatch: (() => void) | null = null;
+  #scrollOff: (() => void) | null = null;
   #signal: AbortSignal | null = null;
   #applied: Record<string, boolean> = {};
 
@@ -85,6 +98,8 @@ export class WarDocumentViewerRenderer {
   clear(): void {
     this.#unwatch?.();
     this.#unwatch = null;
+    this.#scrollOff?.();
+    this.#scrollOff = null;
     this.frames.length = 0;
     this.#host.root()?.replaceChildren();
   }
@@ -108,6 +123,7 @@ export class WarDocumentViewerRenderer {
     this.#loadId = loadId;
     this.#signal = signal;
     this.#watchRatio();
+    this.#watchScroll(root);
     this.#applied = Object.fromEntries(
       LAYER_ORDER.map((name) => [name, this.enabled(name)]),
     );
@@ -129,6 +145,8 @@ export class WarDocumentViewerRenderer {
         state: 'idle',
         timings: null,
         renderScale: 0,
+        pass: 0,
+        tiles: new Map(),
       };
       this.frames.push(frame);
       root.append(element);
@@ -258,6 +276,27 @@ export class WarDocumentViewerRenderer {
     return typeof ratio === 'number' && ratio > 0 ? ratio : 1;
   }
 
+  #watchScroll(root: HTMLElement): void {
+    let queued = false;
+    const onScroll = (): void => {
+      if (queued || !this.tilingActive() || !this.#signal) return;
+      queued = true;
+      const run = (): void => {
+        queued = false;
+        const signal = this.#signal;
+        if (!signal) return;
+        for (const frame of this.frames)
+          if (frame.tiles.size || frame.state === 'done')
+            void this.updateTiles(frame, signal).catch(() => undefined);
+      };
+      if (typeof requestAnimationFrame === 'function')
+        requestAnimationFrame(run);
+      else setTimeout(run, 0);
+    };
+    root.addEventListener('scroll', onScroll, { passive: true });
+    this.#scrollOff = (): void => root.removeEventListener('scroll', onScroll);
+  }
+
   #watchRatio(): void {
     this.#unwatch?.();
     this.#unwatch = null;
@@ -292,6 +331,53 @@ export class WarDocumentViewerRenderer {
     }
   }
 
+  /** The paint context shared by whole-page and tile painting. */
+  #paintContext(
+    frame: PageFrame,
+    page: WarDocumentViewerPageHandle,
+    canvas: HTMLCanvasElement,
+    ctx: CanvasRenderingContext2D,
+    signal: AbortSignal,
+    scale: number,
+    ratio: number,
+    region: WarDocumentViewerRegion,
+  ): WarDocumentViewerPaintContext {
+    const settings = this.#host.settings();
+    const apply = (interpolate?: boolean): void => {
+      const on =
+        settings.respectInterpolateFlag && interpolate === true
+          ? true
+          : settings.imageSmoothing;
+      ctx.imageSmoothingEnabled = on;
+      if ('imageSmoothingQuality' in ctx)
+        ctx.imageSmoothingQuality = settings.imageSmoothingQuality;
+    };
+    apply(page.interpolate);
+    return {
+      ctx,
+      canvas,
+      scale: settings.zoom,
+      renderScale: scale,
+      pixelRatio: ratio,
+      signal,
+      region,
+      smoothing: ctx.imageSmoothingEnabled,
+      background: this.#background(frame),
+      applySmoothing: apply,
+      fonts: [],
+      fontFor: (name) => name,
+      missingGlyph: () => undefined,
+      colorWarning: () => undefined,
+    };
+  }
+
+  #context(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+    const ctx = canvas.getContext('2d');
+    if (!ctx)
+      throw new WarDocumentViewerError('decoder', 'Canvas is not available.');
+    return ctx;
+  }
+
   async #buildCanvas(
     frame: PageFrame,
     page: WarDocumentViewerPageHandle,
@@ -299,15 +385,20 @@ export class WarDocumentViewerRenderer {
   ): Promise<void> {
     const doc = frame.element.ownerDocument;
     if (page.paint) {
-      const { zoom } = this.#host.settings();
+      const settings = this.#host.settings();
+      const { zoom } = settings;
       if (!page.width || !page.height)
         throw new WarDocumentViewerError(
           'decoder',
           'A painted page needs a size.',
         );
       const ratio = this.pixelRatio();
+      if (this.tilingActive()) {
+        await this.#buildTiles(frame, page, signal, zoom * ratio, ratio);
+        return;
+      }
+      frame.tiles.clear();
       const canvas = doc.createElement('canvas');
-      const settings = this.#host.settings();
       const requested = zoom * ratio;
       const fit = clampRenderScale(page.width, page.height, requested, {
         maxPixels: settings.maxCanvasPixels || DEFAULT_MAX_CANVAS_PIXELS,
@@ -328,36 +419,16 @@ export class WarDocumentViewerRenderer {
           requestedScale: requested,
           appliedScale: applied,
         });
-      const ctx = canvas.getContext('2d');
-      if (!ctx)
-        throw new WarDocumentViewerError('decoder', 'Canvas is not available.');
+      const ctx = this.#context(canvas);
       ctx.setTransform?.(applied, 0, 0, applied, 0, 0);
-      const apply = (interpolate?: boolean): void => {
-        const on =
-          settings.respectInterpolateFlag && interpolate === true
-            ? true
-            : settings.imageSmoothing;
-        ctx.imageSmoothingEnabled = on;
-        if ('imageSmoothingQuality' in ctx)
-          ctx.imageSmoothingQuality = settings.imageSmoothingQuality;
-      };
-      apply(page.interpolate);
-      await page.paint({
-        ctx,
-        canvas,
-        scale: zoom,
-        renderScale: applied,
-        pixelRatio: ratio,
-        signal,
-        region: { x: 0, y: 0, width: page.width, height: page.height },
-        smoothing: ctx.imageSmoothingEnabled,
-        background: this.#background(frame),
-        applySmoothing: apply,
-        fonts: [],
-        fontFor: (name) => name,
-        missingGlyph: () => undefined,
-        colorWarning: () => undefined,
-      });
+      await page.paint(
+        this.#paintContext(frame, page, canvas, ctx, signal, applied, ratio, {
+          x: 0,
+          y: 0,
+          width: page.width,
+          height: page.height,
+        }),
+      );
       if (signal.aborted) throw ABORT();
       this.#layer(frame, 'canvas').replaceChildren(canvas);
       this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
@@ -376,6 +447,176 @@ export class WarDocumentViewerRenderer {
       : 'off';
     this.#layer(frame, 'canvas').replaceChildren(...buffer.childNodes);
     this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
+  }
+
+  /** Whether pages render as tiles at the current zoom. */
+  tilingActive(): boolean {
+    const { tiling, zoom } = this.#host.settings();
+    return tiling?.enabled === true && zoom > (tiling.threshold ?? 2);
+  }
+
+  async #buildTiles(
+    frame: PageFrame,
+    page: WarDocumentViewerPageHandle,
+    signal: AbortSignal,
+    scale: number,
+    ratio: number,
+  ): Promise<void> {
+    const layer = this.#layer(frame, 'canvas');
+    if (layer.firstElementChild?.className !== 'tiles') {
+      const holder = frame.element.ownerDocument.createElement('div');
+      holder.className = 'tiles';
+      layer.replaceChildren(holder);
+      frame.tiles.clear();
+      this.layerBuilds['canvas'] = (this.layerBuilds['canvas'] ?? 0) + 1;
+    }
+    if (frame.renderScale !== scale) {
+      for (const tile of frame.tiles.values()) tile.canvas.remove();
+      frame.tiles.clear();
+    }
+    frame.renderScale = scale;
+    await this.updateTiles(frame, signal, ratio, page);
+  }
+
+  /** The viewport over a page in css pixels relative to the page. */
+  #viewport(frame: PageFrame): WarDocumentViewerRegion {
+    const root = this.#host.root();
+    const page = frame.page;
+    const w = (page?.width ?? 0) * this.#zoom();
+    const h = (page?.height ?? 0) * this.#zoom();
+    const sr = root?.getBoundingClientRect();
+    if (!sr || (!sr.width && !sr.height))
+      return {
+        x: 0,
+        y: 0,
+        width: Math.min(w, 1024),
+        height: Math.min(h, 1024),
+      };
+    const fr = frame.element.getBoundingClientRect();
+    const left = Math.max(sr.left, fr.left);
+    const top = Math.max(sr.top, fr.top);
+    return {
+      x: left - fr.left,
+      y: top - fr.top,
+      width: Math.max(0, Math.min(sr.right, fr.right) - left),
+      height: Math.max(0, Math.min(sr.bottom, fr.bottom) - top),
+    };
+  }
+
+  /** Renders the tiles in and near the viewport and drops the rest. */
+  async updateTiles(
+    frame: PageFrame,
+    signal: AbortSignal,
+    ratio = this.pixelRatio(),
+    page = frame.page,
+  ): Promise<void> {
+    if (!page?.paint || !page.width || !page.height) return;
+    const { tiling, zoom } = this.#host.settings();
+    const scale = zoom * ratio;
+    const plan = planTiles(
+      page.width,
+      page.height,
+      scale,
+      (tiling?.tileSize ?? 512) * ratio,
+    );
+    const pass = (frame.pass += 1);
+    const view = this.#viewport(frame);
+    const wanted = selectTiles(
+      plan,
+      {
+        x: view.x * ratio,
+        y: view.y * ratio,
+        width: view.width * ratio,
+        height: view.height * ratio,
+      },
+      tiling?.margin ?? 1,
+    );
+    const keep = new Set(wanted.map((t) => `${t.col}:${t.row}`));
+    for (const [key, tile] of frame.tiles)
+      if (!keep.has(key)) {
+        tile.canvas.remove();
+        frame.tiles.delete(key);
+      }
+    frame.element.dataset['tiles'] = tiling?.showGrid ? 'grid' : 'on';
+    const holder = frame.layers.get('canvas')?.firstElementChild as HTMLElement;
+    let order = 0;
+    for (const spec of wanted) {
+      order += 1;
+      const key = `${spec.col}:${spec.row}`;
+      if (frame.tiles.has(key)) continue;
+      if (signal.aborted) throw ABORT();
+      if (pass !== frame.pass) return;
+      const canvas = frame.element.ownerDocument.createElement('canvas');
+      canvas.className = 'tile';
+      canvas.width = spec.bw;
+      canvas.height = spec.bh;
+      canvas.dataset['order'] = String(order);
+      const ctx = this.#context(canvas);
+      ctx.setTransform?.(scale, 0, 0, scale, -spec.bx, -spec.by);
+      const region = {
+        x: spec.bx / scale,
+        y: spec.by / scale,
+        width: spec.bw / scale,
+        height: spec.bh / scale,
+      };
+      await page.paint(
+        this.#paintContext(
+          frame,
+          page,
+          canvas,
+          ctx,
+          signal,
+          scale,
+          ratio,
+          region,
+        ),
+      );
+      if (signal.aborted) throw ABORT();
+      if (pass !== frame.pass) return;
+      for (const [name, value] of [
+        ['left', spec.bx / ratio],
+        ['top', spec.by / ratio],
+        ['width', spec.bw / ratio],
+        ['height', spec.bh / ratio],
+      ] as const)
+        canvas.style.setProperty(name, `${value}px`);
+      holder.append(canvas);
+      frame.tiles.set(key, { canvas, spec, order });
+      this.#host.emit('tilerendered', {
+        page: frame.index + 1,
+        col: spec.col,
+        row: spec.row,
+        tile: region,
+        scale,
+        order,
+      });
+    }
+  }
+
+  /** The tiles currently on a page (1-based), in render order. */
+  getVisibleTiles(page: number): {
+    col: number;
+    row: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    order: number;
+  }[] {
+    const frame = this.frames[page - 1];
+    if (!frame) return [];
+    const scale = frame.renderScale || 1;
+    return [...frame.tiles.values()]
+      .map(({ spec, order }) => ({
+        col: spec.col,
+        row: spec.row,
+        x: spec.bx / scale,
+        y: spec.by / scale,
+        width: spec.bw / scale,
+        height: spec.bh / scale,
+        order,
+      }))
+      .sort((a, b) => a.order - b.order);
   }
 
   #buildLayer(frame: PageFrame, name: 'text' | 'annotations' | 'forms'): void {

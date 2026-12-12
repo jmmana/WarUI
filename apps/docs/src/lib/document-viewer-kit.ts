@@ -25,6 +25,7 @@ export type DocumentViewerElement = HTMLElement &
     setLayerEnabled(name: string, enabled: boolean): void;
     getLayerBuildCount(): Record<string, number>;
     getRenderScale(page: number): number;
+    getVisibleTiles(page: number): unknown[];
     getEffectivePixelRatio(): number;
   };
 

@@ -133,6 +133,8 @@ export interface WarDocumentViewerTiling {
   tileSize?: number;
   /** Extra tiles rendered around the viewport. */
   margin?: number;
+  /** Outlines every tile and shows its render order. */
+  showGrid?: boolean;
 }
 
 export interface WarDocumentViewerProgressive {
