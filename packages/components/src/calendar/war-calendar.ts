@@ -69,6 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
+import { buildCalendarJumpPicker } from './jump-picker.js';
 import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
 import { calendarZoneWall } from './timezone-axis.js';
 import {
@@ -633,6 +634,7 @@ export class WarCalendar {
   }
 
   private teardown(): void {
+    this.jumpPicker = undefined;
     this.store.dispose();
     this.midnight?.cancel();
     this.midnight = undefined;
@@ -947,7 +949,7 @@ export class WarCalendar {
       todayVisible: now >= range.start && now < range.end,
       buttons: o.toolbarButtons,
       labels: { prev: 'Previous', next: 'Next', today: 'Today', views: 'Views' },
-      titleAsButton: false,
+      titleAsButton: o.titleAction === 'datePicker',
       onPrev: () => this.prev(),
       onNext: () => this.next(),
       onToday: () => this.today(),
@@ -955,8 +957,53 @@ export class WarCalendar {
         if (this.guarded('view', this.viewDate)) return;
         this.setView(v as 'month' | 'week' | 'day');
       },
-      onTitle: () => undefined,
+      onTitle: () => (this.jumpPicker ? this.jumpPickerClose() : this.jumpPickerOpen()),
     });
+  }
+
+  private jumpPicker: HTMLElement | undefined;
+
+  /** Whether the jump-to-date popover is open. */
+  isJumpPickerOpen(): boolean {
+    return this.jumpPicker !== undefined;
+  }
+
+  /** Opens the jump-to-date popover from the title. */
+  jumpPickerOpen(): void {
+    if (!this.root || this.jumpPicker) return;
+    const o = this.resolved;
+    const doc = this.el.ownerDocument;
+    const locale = this.localeTag();
+    const fmt = (opts: Intl.DateTimeFormatOptions, d: Date): string => new Intl.DateTimeFormat(locale, opts).format(d);
+    const year = this.viewDate.getFullYear();
+    const picker = buildCalendarJumpPicker(doc, {
+      date: this.viewDate,
+      granularity: o.pickerGranularity,
+      yearRange: { min: year - 100, max: year + 100 },
+      firstDay: resolveFirstDay(o.firstDay, resolveLocale(o.locale)),
+      label: 'Jump to date',
+      monthNames: Array.from({ length: 12 }, (_, i) => fmt({ month: 'long' }, new Date(2024, i, 1))),
+      weekdayNames: Array.from({ length: 7 }, (_, i) => fmt({ weekday: 'short' }, new Date(2024, 0, 7 + i))),
+      onPick: (date) => {
+        const range = this.rangeOfView();
+        const visible = o.pickerGranularity === 'day' && date >= range.start && date < range.end;
+        if (o.closeOnSelect || visible) this.jumpPickerClose();
+        if (!visible) this.goTo(date);
+      },
+      onEscape: () => this.jumpPickerClose(true),
+    });
+    this.jumpPicker = picker;
+    this.root.append(picker);
+    picker.querySelector<HTMLElement>('[aria-current], .war-calendar__jump-btn')?.focus();
+  }
+
+  /** Closes the jump popover; Escape also returns focus to the title. */
+  jumpPickerClose(restoreFocus = false): void {
+    const picker = this.jumpPicker;
+    if (!picker) return;
+    this.jumpPicker = undefined;
+    picker.remove();
+    if (restoreFocus) this.root?.querySelector<HTMLElement>('.war-calendar__title-button')?.focus();
   }
 
   /** Re-renders the toolbar (custom button state changed). */
@@ -1568,7 +1615,7 @@ export class WarCalendar {
     const inputs: unknown[] = [o.renderRegion, this.contentFor(region)];
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
-    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
+    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.titleAction, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
     if (region === 'body') {
       inputs.push(
         period,

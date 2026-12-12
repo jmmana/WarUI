@@ -65,6 +65,12 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   beforeNavigate?: ((nav: { source: string; from: Date; to: Date }) => boolean | Promise<boolean>) | null;
   /** Keyboard shortcuts on the body: PageUp/PageDown, T for today. */
   navShortcuts?: boolean;
+  /** `datePicker` turns the toolbar title into a button that opens a jump popover. */
+  titleAction?: 'none' | 'datePicker';
+  /** What the jump popover picks. */
+  pickerGranularity?: 'day' | 'month' | 'year';
+  /** Closes the jump popover after a pick. */
+  closeOnSelect?: boolean;
   /** Latest and earliest navigable dates (`YYYY-MM-DD`), a shorthand over `validRange`. */
   minDate?: string | null;
   maxDate?: string | null;
@@ -325,6 +331,9 @@ const defaults: ResolvedWarCalendarOptions = {
   navigationStep: null,
   beforeNavigate: null,
   navShortcuts: false,
+  titleAction: 'none',
+  pickerGranularity: 'day',
+  closeOnSelect: true,
   minDate: null,
   maxDate: null,
   headingLevel: 2,
@@ -523,6 +532,9 @@ const CHECKS: Readonly<Record<string, Check>> = {
   navigationStep: (v) => (v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1) ? ok(v) : 'must be null or a whole number of days'),
   beforeNavigate: fnOrNull,
   navShortcuts: bool,
+  titleAction: oneOf('none', 'datePicker'),
+  pickerGranularity: oneOf('day', 'month', 'year'),
+  closeOnSelect: bool,
   minDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
   maxDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
   headingLevel: (v) =>

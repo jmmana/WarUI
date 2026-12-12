@@ -111,3 +111,34 @@ describe('built-in toolbar (CALE-A08-F01..F09, F13, F14, F19, F21, F24, F25)', (
     expect(c.getDate().getMonth()).toBe(2);
   });
 });
+
+describe('jump-to-date popover (CALE-A08-F10)', () => {
+  it('opens from the title, navigates on pick and closes', () => {
+    mount({ titleAction: 'datePicker' });
+    const t = q('.war-calendar__title-button') as HTMLButtonElement;
+    expect(t.getAttribute('aria-haspopup')).toBe('dialog');
+    t.click();
+    const dlg = q('.war-calendar__jump');
+    expect(dlg?.getAttribute('role')).toBe('dialog');
+    expect(dlg?.getAttribute('aria-modal')).toBe('false');
+    q('.war-calendar__jump-next')?.click();
+    [...host.querySelectorAll<HTMLElement>('.war-calendar__jump-day')].find((b) => b.textContent === '20')?.click();
+    expect(q('.war-calendar__jump')).toBeNull();
+    expect(cal?.getDate().getMonth()).toBe(3);
+  });
+  it('closes on Escape and does not navigate', () => {
+    mount({ titleAction: 'datePicker' });
+    cal?.jumpPickerOpen();
+    expect(cal?.isJumpPickerOpen()).toBe(true);
+    q('.war-calendar__jump-day')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(cal?.isJumpPickerOpen()).toBe(false);
+    expect(cal?.getDate().getMonth()).toBe(2);
+  });
+  it('month granularity lists the twelve months', () => {
+    mount({ titleAction: 'datePicker', pickerGranularity: 'month' });
+    cal?.jumpPickerOpen();
+    expect(host.querySelectorAll('.war-calendar__jump-month').length).toBe(12);
+    (host.querySelectorAll('.war-calendar__jump-month')[5] as HTMLElement).click();
+    expect(cal?.getDate().getMonth()).toBe(5);
+  });
+});
