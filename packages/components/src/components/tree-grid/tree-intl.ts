@@ -84,6 +84,13 @@ export const TREE_PARTS: Readonly<Record<string, string>> = {
   search: 'The search box',
 };
 
+/** What every template receives besides its own facts. */
+export interface TreeTemplateContext {
+  readonly locale: string;
+  readonly direction: 'ltr' | 'rtl';
+  readonly messages: (key: string, vars?: Record<string, string | number>) => string;
+}
+
 export interface TreeIconContext {
   readonly row?: unknown;
   readonly level?: number;
@@ -106,6 +113,9 @@ export interface TreeIntlProps {
   timeZone?: string;
   calendar?: string;
   onDirectionChange?: (detail: { previous: 'ltr' | 'rtl'; next: 'ltr' | 'rtl' }) => void;
+  emptyTemplate?: (context: TreeTemplateContext) => TemplateResult | string;
+  loadingTemplate?: (node: unknown) => TemplateResult | string;
+  templateMemo?: boolean;
   icons?: Record<string, TreeIconSource>;
   iconRenderer?: (name: string, context: TreeIconContext) => TemplateResult | string | Node | undefined;
   forcedColorsPreview?: boolean;
@@ -132,6 +142,9 @@ export class TreeIntl {
     timeZone: { attribute: 'time-zone' },
     calendar: {},
     onDirectionChange: { attribute: false },
+    emptyTemplate: { attribute: false },
+    loadingTemplate: { attribute: false },
+    templateMemo: { attribute: false },
     icons: { attribute: false },
     iconRenderer: { attribute: false },
     forcedColorsPreview: { attribute: 'forced-colors-preview', type: Boolean },
@@ -151,6 +164,7 @@ export class TreeIntl {
   private pointerQuery: MediaQueryList | undefined;
   private lastDensity: string | undefined;
   private topRow: { index: number; height: number } | undefined;
+  private memo = new Map<string, { row: unknown; sig: string; out: unknown }>();
   private registry = new Map<string, TreeIconSource>();
   private warnedIcons = new Set<string>();
   private schemeQuery: MediaQueryList | undefined;
@@ -270,6 +284,44 @@ export class TreeIntl {
     ]
       .filter(Boolean)
       .join(' ');
+  }
+
+  /** The locale, direction and message helper added to every template context. */
+  templateContext(): TreeTemplateContext {
+    return {
+      locale: this.locale,
+      direction: this.grid.colsUi.rtl ? 'rtl' : 'ltr',
+      messages: (key, vars) => this.getMessage(key, vars),
+    };
+  }
+
+  /**
+   * Runs a template once per distinct context. A template that throws draws the
+   * fallback and logs the error.
+   */
+  runTemplate(
+    key: string,
+    row: unknown,
+    parts: readonly unknown[],
+    make: () => unknown,
+    fallback: unknown = '',
+  ): unknown {
+    const ctx = this.templateContext();
+    const sig = JSON.stringify([...parts, ctx.locale, ctx.direction]);
+    if (this.g.templateMemo !== false) {
+      const hit = this.memo.get(key);
+      if (hit && hit.row === row && hit.sig === sig) return hit.out;
+    }
+    let out: unknown;
+    try {
+      out = make();
+    } catch (error) {
+      devWarn('war-tree-grid', `template "${key}" threw: ${String(error)}`, true);
+      return fallback;
+    }
+    if (this.memo.size > 3000) this.memo.clear();
+    this.memo.set(key, { row, sig, out });
+    return out;
   }
 
   /** Registers or replaces an icon by name. */

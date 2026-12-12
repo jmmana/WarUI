@@ -681,6 +681,43 @@ export const treeSpecsA12: Record<string, TreeSpec> = {
   'TREE-A12-F17': [
     'Slots and templates for custom rendering',
     'Templates render with context. Changing locale or direction re-renders templates with the updated context, and the default behaviors (keyboard, ARIA) remain.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        toggleTemplate: (c) => html`<span>${c.expanded ? '-' : '+'}</span>`,
+        columns: [
+          {
+            field: 'name',
+            cellTemplate: (c) =>
+              html`<b>${c.row.name} (${c.locale}, ${c.direction})</b>`,
+          },
+          { field: 'id' },
+        ],
+      },
+      actions: {
+        'Locale fr': (el) => {
+          el.setLocale('fr');
+        },
+        'Locale ja': (el) => {
+          el.setLocale('ja');
+        },
+        RTL: (el) => {
+          el.layoutDirection = 'rtl';
+        },
+        LTR: (el) => {
+          el.layoutDirection = 'ltr';
+        },
+        'Empty state': (el) => {
+          el.data = [];
+          el.emptyTemplate = (c) =>
+            document.createTextNode(c.messages('noRows')).textContent;
+        },
+      },
+      events: [],
+      state: (el) => JSON.stringify({ locale: el.locale }),
+    },
   ],
   'TREE-A12-F18': [
     'Scoped and nested theming',

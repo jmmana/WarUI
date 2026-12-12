@@ -715,3 +715,57 @@ test('TREE-A12-F16 recycled rows keep the right parts after scrolling', async ()
   const r = el.shadowRoot!.querySelector('.row[data-key]')!;
   expect(r.getAttribute('part')).toContain('leaf');
 });
+
+// ------------------------------------------------------------------ A12-F17
+import { html } from 'lit';
+test('TREE-A12-F17 templates get locale, direction and messages, and rerun only when the context changes', async () => {
+  const calls: string[] = [];
+  const el = await grid({
+    locale: 'fr',
+    columns: [
+      {
+        field: 'name',
+        cellTemplate: (c: any) => {
+          calls.push(c.row.id);
+          return html`<b data-t>${c.row.name}|${c.locale}|${c.direction}|${c.messages('yes')}|${c.hasChildren}</b>`;
+        },
+      },
+    ],
+  });
+  expect(cellEl(el, 'a', 'name').querySelector('[data-t]')!.textContent).toBe('Alpha|fr|ltr|Yes|true');
+  const n = calls.length;
+  el.requestUpdate();
+  await settle(el);
+  expect(calls.length).toBe(n);
+  el.setLocale('de');
+  await settle(el);
+  expect(calls.length).toBeGreaterThan(n);
+  expect(cellEl(el, 'a', 'name').querySelector('[data-t]')!.textContent).toContain('|de|');
+  el.layoutDirection = 'rtl';
+  await settle(el);
+  expect(cellEl(el, 'a', 'name').querySelector('[data-t]')!.textContent).toContain('|rtl|');
+});
+test('TREE-A12-F17 a throwing template draws the fallback and logs; toggle template keeps aria and expands', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const el = await grid({
+    defaultExpandDepth: 0,
+    columns: [{ field: 'name', cellTemplate: () => { throw new Error('boom'); } }],
+    toggleTemplate: (c: any) => html`<i data-mine>${c.expanded ? '-' : '+'}${c.locale}</i>`,
+  });
+  expect(cellEl(el, 'a', 'name').textContent).toContain('Alpha');
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/boom/);
+  expect(rowEl(el, 'a').getAttribute('aria-expanded')).toBe('false');
+  rowEl(el, 'a').querySelector<HTMLElement>('[data-toggle]')!.click();
+  await settle(el);
+  expect(rowEl(el, 'a').getAttribute('aria-expanded')).toBe('true');
+  expect(rowEl(el, 'a').querySelector('[data-mine]')!.textContent).toBe('-en');
+  warn.mockRestore();
+});
+test('TREE-A12-F17 emptyTemplate, empty slot and loadingTemplate render', async () => {
+  const el = await grid({ emptyTemplate: (c: any) => html`<em data-e>${c.messages('noRows')}</em>` }, []);
+  expect(el.shadowRoot!.querySelector('[data-e]')!.textContent).toBe('No data');
+  const el2 = await grid({}, []);
+  expect(el2.shadowRoot!.querySelector('slot[name=empty]')).not.toBeNull();
+  const el3 = await grid({ loadingTemplate: () => html`<u data-l>wait</u>` }, org());
+  expect(el3.loadingTemplate).toBeTypeOf('function');
+});

@@ -1675,7 +1675,17 @@ export class WarTreeGrid extends WarElement {
               ? this.query.filterActive()
                 ? this.queryUi.renderEmpty()
                 : html`<div class="empty" part="empty" role="row">
-                    <div role="gridcell">${this.emptyText !== 'No data' ? this.emptyText : this.getMessage('noRows')}</div>
+                    <div role="gridcell">${
+                      this.emptyTemplate
+                        ? this.intl.runTemplate(
+                            'empty',
+                            undefined,
+                            [rows.length],
+                            () => this.emptyTemplate!(this.intl.templateContext()),
+                            this.getMessage('noRows'),
+                          )
+                        : html`<slot name="empty">${this.emptyText !== 'No data' ? this.emptyText : this.getMessage('noRows')}</slot>`
+                    }</div>
                   </div>`
               : nothing
           }
@@ -1851,7 +1861,8 @@ export class WarTreeGrid extends WarElement {
           ),
           filter: this.filterModel,
           groupPath: leaf.path,
-        });
+          ...this.intl.templateContext(),
+        } as Parameters<NonNullable<typeof def.headerTemplate>>[0]);
       } catch (error) {
         devWarn(
           'war-tree-grid',
@@ -2220,6 +2231,7 @@ export class WarTreeGrid extends WarElement {
         hasChildren: expandable,
         column: leaf.def,
         highlight: (text: string) => this.query.highlight(text),
+        ...this.intl.templateContext(),
       };
       const extra =
         typeof def.cellClass === 'function'
@@ -2259,7 +2271,13 @@ export class WarTreeGrid extends WarElement {
                           column: leaf.def,
                           row: viewRow,
                         }) ?? html`<span class="ph" aria-hidden="true"></span>`)
-                      : def.cellTemplate(ctx)
+                      : this.intl.runTemplate(
+                          `${node.id}|${leaf.id}`,
+                          viewRow,
+                          [value, ctx.level, open, expandable],
+                          () => def.cellTemplate!(ctx),
+                          this.query.highlight(ui.cols.text(leaf.def, viewRow)),
+                        )
                     : def.type === 'boolean'
                       ? html`<span
                           class="bool"
@@ -2454,8 +2472,8 @@ export class WarTreeGrid extends WarElement {
       row.kind === 'placeholder'
         ? html`<span class="notice" aria-hidden="true">...</span>`
         : row.kind === 'loading'
-          ? this.loadingRowTemplate
-            ? this.loadingRowTemplate(row.node)
+          ? this.loadingRowTemplate || this.loadingTemplate
+            ? (this.loadingRowTemplate ?? this.loadingTemplate)!(row.node)
             : this.skeletonRows
               ? html`${Array.from(
                     { length: this.skeletonRows },

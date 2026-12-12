@@ -4,6 +4,7 @@
  * element draws what this class computes.
  */
 import {
+  type TreeTemplateContext,
   treeFormatDate,
   treeFormatNumber,
   type TreeDateFormat,
@@ -29,7 +30,7 @@ const pinSide = (p: unknown): TreePinSide | null =>
       ? 'right'
       : null;
 
-export interface TreeCellContext {
+export interface TreeCellContext extends Partial<TreeTemplateContext> {
   readonly row: unknown;
   readonly value: unknown;
   readonly level: number;
@@ -37,7 +38,7 @@ export interface TreeCellContext {
   readonly hasChildren: boolean;
   readonly column: TreeColumnDef;
 }
-export interface TreeHeaderContext {
+export interface TreeHeaderContext extends Partial<TreeTemplateContext> {
   readonly column: TreeColumnDef;
   readonly sort: unknown;
   readonly filter: unknown;

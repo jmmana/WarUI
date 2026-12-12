@@ -1,3 +1,4 @@
+import type { TreeTemplateContext } from './tree-intl.js';
 import {
   html,
   nothing,
@@ -15,7 +16,7 @@ import {
   type TreeRow,
 } from './tree-model.js';
 
-export interface TreeToggleContext {
+export interface TreeToggleContext extends Partial<TreeTemplateContext> {
   readonly row: unknown;
   readonly level: number;
   readonly expanded: boolean;
@@ -459,6 +460,7 @@ export class TreeExpansion {
       loading: load === 'loading',
       error: load === 'error',
       toggle: () => this.toggle(node.id, 'pointer'),
+      ...grid.intl.templateContext(),
     };
     const icons = grid.toggleIcons ?? {};
     let content: unknown;
