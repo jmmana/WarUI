@@ -249,4 +249,39 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
     expect(commits).toBe(0);
     expect(rejected).toEqual(['single-unit-disallowed']);
   });
+
+  it('MONT-A02-F07 Minimum span length', async () => {
+    const el = await makeRange({ minSpan: 3 });
+    // Apr-Jun = 3 inclusive -> valid; Apr-May = 2 -> invalid
+    expect(
+      el.isRangeValid({
+        start: { year: 2024, month: 4 },
+        end: { year: 2024, month: 5 },
+      }),
+    ).toBe(false);
+    expect(
+      el.isRangeValid({
+        start: { year: 2024, month: 4 },
+        end: { year: 2024, month: 6 },
+      }),
+    ).toBe(true);
+
+    const rejected: string[] = [];
+    el.addEventListener('war-range-rejected', (e) => {
+      rejected.push((e as CustomEvent<{ reason: string }>).detail.reason);
+    });
+    rangeCell(el, '2024-04')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-05')?.click();
+    await el.updateComplete;
+    expect(rejected).toEqual(['min-span']);
+
+    // Selecting June commits Apr-Jun
+    rangeCell(el, '2024-06')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 4 },
+      end: { year: 2024, month: 6 },
+    });
+  });
 });
