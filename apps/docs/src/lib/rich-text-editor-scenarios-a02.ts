@@ -100,4 +100,26 @@ export const richTextScenariosA02: Record<string, RichTextScenario> = {
     },
     state: html,
   },
+  'RICH-A02-F04': {
+    bare: true,
+    props: {
+      toolbar: ['strike', 'underline'],
+      defaultValue: paragraphs(
+        'Write the report',
+        'Send the invoice',
+        'Book the venue',
+      ),
+    },
+    actions: {
+      'Output: s': options('strike', { outputTag: 's' }),
+      'Output: del': options('strike', { outputTag: 'del' }),
+      'Rebind to Mod-Shift-S': (el) => {
+        el.keymap = { strike: 'Mod-Shift-s' };
+      },
+      'Default shortcut': (el) => {
+        el.keymap = undefined;
+      },
+    },
+    state: html,
+  },
 };

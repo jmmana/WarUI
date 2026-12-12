@@ -13,4 +13,8 @@ export const richTextSpecsA02: Record<string, RichTextSpec> = {
     'Underline Toggle',
     'Underlined text and linked text both show underlines, but each keeps its own mark. Removing the underline does not affect the link.',
   ],
+  'RICH-A02-F04': [
+    'Strikethrough Toggle',
+    'The selected text shows a line-through. The output tag follows the selected option.',
+  ],
 };
