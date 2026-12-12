@@ -34,6 +34,76 @@ export interface TreeCommandProps {
   }) => void;
 }
 
+const RESERVED = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'Tab',
+  'Enter',
+  'Space',
+  'Escape',
+  '?',
+]);
+
+const isMac = (): boolean =>
+  typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent || '');
+
+/** Normalised shortcut: modifiers in a fixed order, then the key. */
+export function treeParseShortcut(
+  input: string,
+): { mod: boolean; ctrl: boolean; alt: boolean; shift: boolean; meta: boolean; key: string } {
+  const parts = input.split('+').map((p) => p.trim()).filter(Boolean);
+  const out = { mod: false, ctrl: false, alt: false, shift: false, meta: false, key: '' };
+  for (const p of parts) {
+    const l = p.toLowerCase();
+    if (l === 'mod') out.mod = true;
+    else if (l === 'ctrl' || l === 'control') out.ctrl = true;
+    else if (l === 'alt' || l === 'option') out.alt = true;
+    else if (l === 'shift') out.shift = true;
+    else if (l === 'meta' || l === 'cmd') out.meta = true;
+    else out.key = p.length === 1 ? p.toLowerCase() : p;
+  }
+  return out;
+}
+export function treeShortcutMatches(input: string, e: KeyboardEvent): boolean {
+  const s = treeParseShortcut(input);
+  const mac = isMac();
+  const wantCtrl = s.ctrl || (s.mod && !mac);
+  const wantMeta = s.meta || (s.mod && mac);
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  return (
+    key === s.key &&
+    e.ctrlKey === wantCtrl &&
+    e.metaKey === wantMeta &&
+    e.altKey === s.alt &&
+    (e.key.length > 1 || e.shiftKey === s.shift)
+  );
+}
+export function treeShortcutHint(input: string): string {
+  const mac = isMac();
+  return input
+    .split('+')
+    .map((p) => (p.toLowerCase() === 'mod' ? (mac ? '⌘' : 'Ctrl') : p))
+    .join('+');
+}
+export function treeShortcutAria(input: string): string {
+  const mac = isMac();
+  return input
+    .split('+')
+    .map((p) => {
+      const l = p.toLowerCase();
+      if (l === 'mod') return mac ? 'Meta' : 'Control';
+      if (l === 'ctrl') return 'Control';
+      return p.length === 1 ? p.toUpperCase() : p;
+    })
+    .join('+');
+}
+
 export class TreeCommands {
   static properties: PropertyDeclarations = {
     commands: { attribute: false },
@@ -119,10 +189,67 @@ export class TreeCommands {
   register(command: Command): () => void {
     if (this.map.has(command.id) && !this.fromProp?.includes(command))
       devWarn('war-tree-grid', `command "${command.id}" replaced`, true);
-    this.map.set(command.id, command);
+    let entry = command;
+    if (command.shortcut) {
+      const p = treeParseShortcut(command.shortcut);
+      const bare = !p.mod && !p.ctrl && !p.alt && !p.meta;
+      if (!p.key || (bare && RESERVED.has(p.key))) {
+        devWarn(
+          'war-tree-grid',
+          `shortcut "${command.shortcut}" of command "${command.id}" conflicts with built-in navigation and was rejected`,
+          true,
+        );
+        entry = { ...command, shortcut: undefined };
+      } else {
+        const clash = [...this.map.values()].find(
+          (c) =>
+            c.id !== command.id &&
+            c.shortcut &&
+            JSON.stringify(treeParseShortcut(c.shortcut)) ===
+              JSON.stringify(p),
+        );
+        if (clash)
+          devWarn(
+            'war-tree-grid',
+            `shortcut "${command.shortcut}" of command "${command.id}" conflicts with command "${clash.id}"`,
+            true,
+          );
+      }
+    }
+    this.map.set(entry.id, entry);
     this.version++;
     this.grid.requestUpdate();
     return () => this.unregister(command.id);
+  }
+  setShortcut(id: string, shortcut: string | undefined): boolean {
+    const c = this.map.get(id);
+    if (!c) return false;
+    this.map.delete(id);
+    this.register({ ...c, shortcut });
+    return true;
+  }
+  shortcutList(): { id: string; label: string; shortcut: string }[] {
+    return this.list()
+      .filter((c) => c.shortcut)
+      .map((c) => ({ id: c.id, label: c.label ?? c.id, shortcut: treeShortcutHint(c.shortcut!) }));
+  }
+  /** Runs the command whose shortcut matches; false when none applies. */
+  onKeydown(event: KeyboardEvent): boolean {
+    if (event.isComposing) return false;
+    const inEditor = !!(event.target as HTMLElement | null)?.closest?.(
+      'input,select,textarea,[contenteditable],[data-custom-editor]',
+    );
+    for (const c of this.map.values()) {
+      if (!c.shortcut || !treeShortcutMatches(c.shortcut, event)) continue;
+      if (inEditor && !c.allowInEditor) continue;
+      const focus = this.grid.a11y.focusedCell;
+      const ctx = { key: focus?.rowId, columnId: focus?.colId };
+      if (!this.canExecute(c.id, ctx)) return false;
+      event.preventDefault();
+      void this.execute(c.id, ctx).catch(() => undefined);
+      return true;
+    }
+    return false;
   }
   unregister(id: string): boolean {
     const had = this.map.delete(id);

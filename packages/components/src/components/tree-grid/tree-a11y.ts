@@ -1431,6 +1431,11 @@ export class TreeA11y {
             html`<dt>${keys.join(' / ')}</dt>
               <dd>${BINDING_LABELS[a] ?? a}</dd>`,
         )}
+        ${this.grid.commandRegistry.shortcutList().map(
+          (c) =>
+            html`<dt>${c.shortcut}</dt>
+              <dd>${c.label}</dd>`,
+        )}
       </dl>
       <button type="button" @click=${() => this.closeKeyboardHelp()}>
         ${this.msg('helpClose')}

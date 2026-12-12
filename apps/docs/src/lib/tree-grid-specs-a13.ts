@@ -591,6 +591,57 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F15': [
     'Command Registry and Keyboard Shortcuts',
     'Toggling read-only disables the command in the menu, the toolbar and the shortcut at the same time. Remapping the shortcut updates the menu hints immediately. Conflicting shortcuts trigger a dev warning.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        commands: [
+          {
+            id: 'file.rename',
+            label: 'Rename',
+            shortcut: 'F2',
+            run: (c) => c.key,
+            isEnabled: (c) => c.key !== 'b',
+          },
+          {
+            id: 'file.open',
+            label: 'Open',
+            shortcut: 'Mod+O',
+            run: () => 'open',
+          },
+        ],
+        toolbar: {
+          items: [
+            { id: 'rename', label: 'Rename', command: 'file.rename' },
+            { id: 'open', label: 'Open', command: 'file.open' },
+          ],
+        },
+        contextMenu: true,
+        getContextMenuItems: () => [
+          { id: 'r', command: 'file.rename' },
+          { id: 'o', command: 'file.open' },
+        ],
+      },
+      actions: {
+        'Execute rename via API': (el) => {
+          el.api.executeCommand('file.rename', {
+            key: el.getRootNodes()[0].id,
+          });
+        },
+        'Remap rename to F3': (el) => {
+          el.commandRegistry.setShortcut('file.rename', 'F3');
+        },
+        'Unregister open': (el) => {
+          el.api.unregisterCommand('file.open');
+        },
+      },
+      events: ['war-command-executed'],
+      state: (el) =>
+        JSON.stringify({
+          commands: el.commandRegistry.list().map((c) => c.id),
+        }),
+    },
   ],
   'TREE-A13-F16': [
     'Get and Set Full Grid State',

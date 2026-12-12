@@ -11,6 +11,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
+import { treeShortcutAria } from './tree-commands.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 
 export interface ToolbarItem {
@@ -176,6 +177,10 @@ export class TreeToolbar {
     this.moreOpen = false;
     this.grid.requestUpdate();
   }
+  private shortcutAria(item: ToolbarItem): string | undefined {
+    const sc = item.command ? this.grid.commandRegistry.get(item.command)?.shortcut : undefined;
+    return sc ? treeShortcutAria(sc) : undefined;
+  }
   private enabled(item: ToolbarItem): boolean {
     return !item.command || this.grid.commandRegistry.canExecute(item.command);
   }
@@ -237,6 +242,7 @@ export class TreeToolbar {
       role=${inMenu ? 'menuitem' : nothing}
       tabindex=${tab}
       aria-disabled=${off ? 'true' : nothing}
+      aria-keyshortcuts=${this.shortcutAria(item) ?? nothing}
       aria-pressed=${toggle ? String(item.pressed?.(api) ?? false) : nothing}
       @click=${() => {
         if (!off) this.run(item);

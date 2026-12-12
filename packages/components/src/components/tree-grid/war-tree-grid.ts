@@ -1377,6 +1377,7 @@ export class WarTreeGrid extends WarElement {
   private onGridKey = (event: KeyboardEvent): void => {
     if (
       this.menu.onKeydown(event) ||
+      this.commandRegistry.onKeydown(event) ||
       this.a11y.onKeydown(event) ||
       this.rowx.onKeydown(event) ||
       this.scale.onKeydown(event) ||

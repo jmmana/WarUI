@@ -5,6 +5,7 @@
  */
 import { html, nothing, type PropertyDeclarations, type PropertyValues, type TemplateResult } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
+import { treeShortcutAria, treeShortcutHint } from './tree-commands.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 
 export interface ContextMenuItem {
@@ -15,6 +16,8 @@ export interface ContextMenuItem {
   disabled?: boolean;
   separator?: boolean;
   subMenu?: readonly (ContextMenuItem | string)[];
+  /** Id of a registered command; label, shortcut and enabled state come from it. */
+  command?: string;
   action?: (context: ContextMenuContext) => void | Promise<void>;
 }
 
@@ -270,10 +273,24 @@ export class TreeMenu {
   private normalize(list: readonly (ContextMenuItem | string)[]): ContextMenuItem[] {
     const out: ContextMenuItem[] = [];
     for (const it of list) {
-      const item = typeof it === 'string' ? this.builtIn(it) : { ...it };
+      let item = typeof it === 'string' ? this.builtIn(it) : { ...it };
+      if (!item && typeof it === 'string' && this.grid.commandRegistry.get(it))
+        item = { id: it, command: it };
       if (!item) {
         devWarn('war-tree-grid', `unknown context menu item "${String(it)}"`, true);
         continue;
+      }
+      if (item.command) {
+        const cmd = this.grid.commandRegistry.get(item.command);
+        if (!cmd) continue;
+        const target = this.open;
+        const ctx = { key: target?.key, columnId: target?.columnId, nodes: target?.nodes };
+        item.label ??= cmd.label ?? cmd.id;
+        item.shortcut ??= cmd.shortcut ? treeShortcutHint(cmd.shortcut) : undefined;
+        item.disabled ||= !this.grid.commandRegistry.canExecute(item.command, ctx);
+        const id = item.command;
+        item.action ??= () => void this.grid.commandRegistry.execute(id, ctx).catch(() => undefined);
+        (item as { aria?: string }).aria = cmd.shortcut ? treeShortcutAria(cmd.shortcut) : undefined;
       }
       if (item.subMenu) item.subMenu = this.normalize(item.subMenu);
       out.push(item);
@@ -717,6 +734,7 @@ export class TreeMenu {
           data-id=${it.id}
           tabindex=${isActive ? '0' : '-1'}
           aria-disabled=${it.disabled ? 'true' : nothing}
+          aria-keyshortcuts=${(it as { aria?: string }).aria ?? nothing}
           aria-haspopup=${it.subMenu?.length ? 'menu' : nothing}
           aria-expanded=${it.subMenu?.length ? String(inPath && o.active.length > here.length) : nothing}
           @click=${(e: Event) => {

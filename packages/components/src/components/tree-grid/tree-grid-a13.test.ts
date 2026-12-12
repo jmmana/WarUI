@@ -873,3 +873,103 @@ test('TREE-A13-F14 custom panels receive the api, can subscribe and are unsubscr
   el.remove();
   expect(off).toHaveBeenCalled();
 });
+
+// ------------------------------------------------------------------ A13-F15
+const keyOn = (target: Element, init: KeyboardEventInit) => {
+  const ev = new KeyboardEvent('keydown', { bubbles: true, composed: true, cancelable: true, ...init });
+  target.dispatchEvent(ev);
+  return ev;
+};
+
+test('TREE-A13-F15 one isEnabled predicate governs the menu, the toolbar and the shortcut', async () => {
+  let readOnly = false;
+  const run = vi.fn((c: any) => `ran:${c.key}`);
+  const el = await grid({
+    toolbar: { items: [{ id: 'rename', label: 'Rename', command: 'file.rename' }] },
+    contextMenu: true,
+    getContextMenuItems: () => [{ id: 'file.rename', command: 'file.rename' }],
+    commands: [{ id: 'file.rename', label: 'Rename', shortcut: 'F2', run, isEnabled: () => !readOnly }],
+  });
+  await el.updateComplete;
+  expect(el.api.canExecute('file.rename')).toBe(true);
+  await el.api.showContextMenu('a');
+  await el.updateComplete;
+  const item = cmItem(el, 'file.rename')!;
+  expect(item.textContent).toContain('F2');
+  expect(item.getAttribute('aria-keyshortcuts')).toBe('F2');
+  expect(item.getAttribute('aria-disabled')).toBeNull();
+  el.api.hideContextMenu();
+  readOnly = true;
+  await el.api.showContextMenu('a');
+  await el.updateComplete;
+  expect(cmItem(el, 'file.rename')!.getAttribute('aria-disabled')).toBe('true');
+  el.api.hideContextMenu();
+  el.requestUpdate();
+  await el.updateComplete;
+  expect(tbItem(el, 'rename')!.getAttribute('aria-disabled')).toBe('true');
+  expect(tbItem(el, 'rename')!.getAttribute('aria-keyshortcuts')).toBe('F2');
+  const cell = rowEl(el, 'a').querySelector('.cell') as HTMLElement;
+  keyOn(cell, { key: 'F2' });
+  expect(run).not.toHaveBeenCalled();
+  await expect(el.api.executeCommand('file.rename')).rejects.toThrow(/disabled/);
+  readOnly = false;
+  keyOn(cell, { key: 'F2' });
+  await treeDelay(5);
+  expect(run).toHaveBeenCalledTimes(1);
+  await expect(el.api.executeCommand('file.rename', { key: 'b' })).resolves.toBe('ran:b');
+});
+test('TREE-A13-F15 shortcuts skip editors and IME unless allowed, reject navigation keys, warn on conflicts and can be remapped', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const a = vi.fn();
+  const b = vi.fn();
+  const done = vi.fn();
+  const el = await grid({
+    onCommandExecuted: done,
+    commands: [
+      { id: 'x.nav', run: vi.fn(), shortcut: 'ArrowDown' },
+      { id: 'x.a', run: a, shortcut: 'Mod+K' },
+      { id: 'x.b', run: b, shortcut: 'Mod+K' },
+      { id: 'x.ed', run: vi.fn(), shortcut: 'Mod+J', allowInEditor: true },
+    ],
+  });
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/navigation/);
+  expect(warn.mock.calls.flat().join(' ')).toMatch(/conflicts with command/);
+  expect(el.commandRegistry.get('x.nav')!.shortcut).toBeUndefined();
+  const cell = rowEl(el, 'a').querySelector('.cell') as HTMLElement;
+  keyOn(cell, { key: 'k', ctrlKey: true, isComposing: true });
+  expect(a).not.toHaveBeenCalled();
+  keyOn(cell, { key: 'k', ctrlKey: true });
+  await treeDelay(5);
+  expect(a).toHaveBeenCalledTimes(1);
+  expect(done).toHaveBeenCalledWith(expect.objectContaining({ id: 'x.a' }));
+  const input = document.createElement('input');
+  cell.append(input);
+  keyOn(input, { key: 'k', ctrlKey: true });
+  await treeDelay(5);
+  expect(a).toHaveBeenCalledTimes(1);
+  el.commandRegistry.setShortcut('x.b', 'Mod+L');
+  keyOn(cell, { key: 'l', ctrlKey: true });
+  await treeDelay(5);
+  expect(b).toHaveBeenCalledTimes(1);
+  expect(el.commandRegistry.shortcutList().map((c) => c.id)).toContain('x.b');
+  el.api.unregisterCommand('x.a');
+  expect(el.api.canExecute('x.a')).toBe(false);
+  warn.mockRestore();
+});
+test('TREE-A13-F15 a command unregistered while referenced is hidden and the help dialog lists shortcuts', async () => {
+  const el = await grid({
+    toolbar: { items: [{ id: 't', command: 'c.one' }, 'expandAll'] },
+    commands: [{ id: 'c.one', label: 'One', shortcut: 'Mod+Shift+O', run: () => 1 }],
+  });
+  expect(tbItem(el, 't')).toBeTruthy();
+  const off = el.api.registerCommand({ id: 'c.two', label: 'Two', run: () => 2 });
+  off();
+  expect(el.api.canExecute('c.two')).toBe(false);
+  el.api.unregisterCommand('c.one');
+  await el.updateComplete;
+  expect(tbItem(el, 't')).toBeNull();
+  el.api.registerCommand({ id: 'c.three', label: 'Three', shortcut: 'Mod+3', run: () => 3 });
+  el.a11y.openKeyboardHelp?.();
+  await el.updateComplete;
+  expect(el.renderRoot.querySelector('[data-help]')!.textContent).toContain('Three');
+});
