@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarGotoDate, calendarNavEnabled, calendarConstrainToWorking, calendarSnapIntoWorking, calendarResourceWindows, calendarIsWorkingDay, calendarVisibleWeekdays, calendarIsShadedDay, calendarNonWorkingSegments, calendarBusinessWindows, calendarRepeatedHourLabel, calendarResolveDstAmbiguity, calendarDstTransition, calendarResolveDstGap, calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -188,5 +188,17 @@ describe('constrain to working time (CALE-A14-F13)', () => {
     expect(calendarSnapIntoWorking(w, 400, 60)).toBe(540);
     expect(calendarSnapIntoWorking(w, 740, 60)).toBe(780);
     expect(calendarSnapIntoWorking(w, 600, 600)).toBeNull();
+  });
+});
+
+describe('min and max date range (CALE-A14-F14)', () => {
+  it('clamps navigation and reports why', () => {
+    expect(calendarGotoDate('2024-01-01', '2024-03-01', '2024-09-30')).toEqual({ date: '2024-03-01', blocked: true, reason: 'before-min' });
+    expect(calendarGotoDate('2025-01-01', '2024-03-01', '2024-09-30')).toMatchObject({ date: '2024-09-30', reason: 'after-max' });
+    expect(calendarGotoDate('2024-05-01', '2024-03-01', '2024-09-30').blocked).toBe(false);
+  });
+  it('disables buttons at the edges', () => {
+    expect(calendarNavEnabled('2024-03-01', '2024-03-31', '2024-03-01', '2024-09-30')).toEqual({ prev: false, next: true });
+    expect(calendarNavEnabled('2024-09-01', '2024-09-30', undefined, '2024-09-30').next).toBe(false);
   });
 });

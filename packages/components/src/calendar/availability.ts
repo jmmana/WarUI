@@ -412,3 +412,22 @@ export function calendarSnapIntoWorking(windows: readonly CalendarMinuteWindow[]
   }
   return best;
 }
+
+export interface CalendarNavigationResult {
+  date: string;
+  /** True when the requested date was outside the valid range. */
+  blocked: boolean;
+  reason?: 'before-min' | 'after-max';
+}
+
+/** `gotoDate` with `minDate` / `maxDate`: clamps and reports a blocked navigation. */
+export function calendarGotoDate(target: string, minDate?: string, maxDate?: string): CalendarNavigationResult {
+  if (minDate !== undefined && target < minDate) return { date: minDate, blocked: true, reason: 'before-min' };
+  if (maxDate !== undefined && target > maxDate) return { date: maxDate, blocked: true, reason: 'after-max' };
+  return { date: target, blocked: false };
+}
+
+/** Whether the previous/next buttons stay enabled for a visible range `[start, end]`. */
+export function calendarNavEnabled(visibleStart: string, visibleEnd: string, minDate?: string, maxDate?: string): { prev: boolean; next: boolean } {
+  return { prev: minDate === undefined || visibleStart > minDate, next: maxDate === undefined || visibleEnd < maxDate };
+}

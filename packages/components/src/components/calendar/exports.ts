@@ -268,4 +268,6 @@ export {
   calendarWeekdayOrder,
   calendarWeekRange,
   type CalendarWeekStartResult as WarCalendarWeekStartResult,
-} from '../../calendar/availability.js';
+  calendarGotoDate,
+  calendarNavEnabled,
+  type CalendarNavigationResult as WarCalendarNavigationResult,} from '../../calendar/availability.js';
