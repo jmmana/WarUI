@@ -196,3 +196,15 @@ export {
   type CalendarExternalEventData,
   type CalendarExternalEventSource,
 } from '../../calendar/drag-groups.js';
+export {
+  buildCalendarQuickAdd,
+  calendarAnchorPosition,
+  calendarRecurrenceEditorState,
+  calendarRecurringDelete,
+  calendarRecurringUpdate,
+  openCalendarQuickAdd,
+  type CalendarQuickAddOptions,
+  type CalendarRecurrenceEditorState,
+  type CalendarRecurringDelete,
+  type CalendarRecurringUpdate,
+} from '../../calendar/editor-rules.js';
