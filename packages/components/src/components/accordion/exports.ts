@@ -34,3 +34,31 @@ export type {
   WarAccordionSearchScope,
 } from './war-accordion.js';
 export type { WarAccordionMatchMode } from './accordion-search.js';
+
+export {
+  registerLocale,
+  type WarAccordionMessages,
+  type WarAccordionAriaMessages,
+} from './accordion-messages.js';
+export type {
+  WarAccordionFocusOnRemove,
+  WarAccordionOrientation,
+  WarAccordionHeaderWrap,
+  WarAccordionAlignment,
+  WarAccordionSSRMountStrategy,
+  WarAccordionMountStrategy,
+  WarAccordionBulkResult,
+  WarAccordionErrorCode,
+} from './war-accordion.js';
+export type { WarAccordionTemplateResult } from './war-accordion-item.js';
+export {
+  withVirtualization,
+  withKeepAlive,
+  withDeferredMount,
+  withAsyncContent,
+  type WarAccordionVirtualizationOptions,
+} from './accordion-features.js';
+export type {
+  WarAccordionMatchOptions,
+  WarAccordionRange,
+} from './accordion-search.js';

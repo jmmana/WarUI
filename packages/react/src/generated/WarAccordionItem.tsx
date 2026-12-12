@@ -5,6 +5,7 @@ import type {
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionMessages,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
@@ -19,6 +20,14 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  idPrefix?: string;
+  position?: number;
+  setSize?: number;
+  headerWrap?: 'wrap' | 'truncate';
+  regionLabel?: string;
+  toggleLabel?: string;
+  regionRole?: boolean;
+  messages?: WarAccordionMessages;
   value?: string;
   header?: string;
   subtitle?: string;
@@ -63,6 +72,14 @@ type NativeElement = HTMLElement & {
 
 export interface WarAccordionItemProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'idPrefix'
+  | 'position'
+  | 'setSize'
+  | 'headerWrap'
+  | 'regionLabel'
+  | 'toggleLabel'
+  | 'regionRole'
+  | 'messages'
   | 'value'
   | 'header'
   | 'subtitle'
@@ -112,6 +129,14 @@ export interface WarAccordionItemProps extends Omit<
   | 'panelContent'
   | 'footerContent'
 > {
+  idPrefix?: string;
+  position?: number;
+  setSize?: number;
+  headerWrap?: 'wrap' | 'truncate';
+  regionLabel?: string;
+  toggleLabel?: string;
+  regionRole?: boolean;
+  messages?: WarAccordionMessages;
   value?: string;
   header?: string;
   subtitle?: string;
@@ -165,6 +190,14 @@ export interface WarAccordionItemProps extends Omit<
 export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
   function WarAccordionItem(
     {
+      idPrefix,
+      position,
+      setSize,
+      headerWrap,
+      regionLabel,
+      toggleLabel,
+      regionRole,
+      messages,
       value,
       header,
       subtitle,
@@ -224,6 +257,14 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (idPrefix !== undefined) node.idPrefix = idPrefix;
+      if (position !== undefined) node.position = position;
+      if (setSize !== undefined) node.setSize = setSize;
+      if (headerWrap !== undefined) node.headerWrap = headerWrap;
+      if (regionLabel !== undefined) node.regionLabel = regionLabel;
+      if (toggleLabel !== undefined) node.toggleLabel = toggleLabel;
+      if (regionRole !== undefined) node.regionRole = regionRole;
+      if (messages !== undefined) node.messages = messages;
       if (value !== undefined) node.value = value;
       if (header !== undefined) node.header = header;
       if (subtitle !== undefined) node.subtitle = subtitle;

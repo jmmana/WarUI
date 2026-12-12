@@ -4,6 +4,7 @@ import type {
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionMessages,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
@@ -16,6 +17,14 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  idPrefix?: string;
+  position?: number;
+  setSize?: number;
+  headerWrap?: 'wrap' | 'truncate';
+  regionLabel?: string;
+  toggleLabel?: string;
+  regionRole?: boolean;
+  messages?: WarAccordionMessages;
   value?: string;
   header?: string;
   subtitle?: string;
@@ -62,6 +71,14 @@ export const WarAccordionItem = defineComponent({
   name: 'WarAccordionItem',
   inheritAttrs: false,
   props: {
+    idPrefix: String,
+    position: Number,
+    setSize: Number,
+    headerWrap: { type: null as unknown as PropType<'wrap' | 'truncate'> },
+    regionLabel: String,
+    toggleLabel: String,
+    regionRole: { type: Boolean, default: undefined },
+    messages: { type: null as unknown as PropType<WarAccordionMessages> },
     value: String,
     header: String,
     subtitle: String,
@@ -135,6 +152,16 @@ export const WarAccordionItem = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
+        if (props.position !== undefined) node.position = props.position;
+        if (props.setSize !== undefined) node.setSize = props.setSize;
+        if (props.headerWrap !== undefined) node.headerWrap = props.headerWrap;
+        if (props.regionLabel !== undefined)
+          node.regionLabel = props.regionLabel;
+        if (props.toggleLabel !== undefined)
+          node.toggleLabel = props.toggleLabel;
+        if (props.regionRole !== undefined) node.regionRole = props.regionRole;
+        if (props.messages !== undefined) node.messages = props.messages;
         if (props.value !== undefined) node.value = props.value;
         if (props.header !== undefined) node.header = props.header;
         if (props.subtitle !== undefined) node.subtitle = props.subtitle;

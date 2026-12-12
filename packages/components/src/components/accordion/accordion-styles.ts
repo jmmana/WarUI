@@ -306,7 +306,25 @@ export const accordionItemStyles = css`
   :host([expanded]) .panel-inner {
     opacity: 1;
   }
+  .text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .indicator {
+    flex-shrink: 0;
+    align-self: center;
+    order: var(--war-accordion-icon-position, 0);
+  }
+  :host([header-wrap='truncate']) .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .panel-content {
+    overflow-x: auto;
+    max-inline-size: 100%;
+
     padding: var(--war-space-sm)
       var(--war-accordion-pad-inline, var(--war-space-md)) var(--war-space-md);
   }

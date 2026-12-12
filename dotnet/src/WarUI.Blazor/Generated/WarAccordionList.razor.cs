@@ -17,6 +17,27 @@ public partial class WarAccordionList : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? Virtualize { get; set; }
+    [Parameter] public double? ItemHeight { get; set; }
+    [Parameter] public double? EstimatedItemHeight { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public double? ViewportHeight { get; set; }
+    [Parameter] public double? FocusedIndex { get; set; }
+    [Parameter] public JsonElement? FocusOnRemove { get; set; }
+    [Parameter] public JsonElement? Orientation { get; set; }
+    [Parameter] public bool? KeyboardNavigation { get; set; }
+    [Parameter] public JsonElement? HeadingLevel { get; set; }
+    [Parameter] public JsonElement? HeaderWrap { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? AriaMessages { get; set; }
+    [Parameter] public string? RegionLabelTemplate { get; set; }
+    [Parameter] public string? ToggleLabelTemplate { get; set; }
+    [Parameter] public bool? Toolbar { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public JsonElement? SsrMountStrategy { get; set; }
+    [Parameter] public JsonElement? MountStrategy { get; set; }
+    [Parameter] public JsonElement? ExpandedIds { get; set; }
+    [Parameter] public bool? RegionRole { get; set; }
     [Parameter] public string? FocusMode { get; set; }
     [Parameter] public string? ActiveItemId { get; set; }
     [Parameter] public bool? ArrowNavigation { get; set; }
@@ -115,6 +136,16 @@ public partial class WarAccordionList : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["virtualize"] = Virtualize,
+        ["item-height"] = ItemHeight,
+        ["estimated-item-height"] = EstimatedItemHeight,
+        ["overscan"] = Overscan,
+        ["viewport-height"] = ViewportHeight,
+        ["focusedIndex"] = FocusedIndex,
+        ["keyboardNavigation"] = KeyboardNavigation,
+        ["toolbar"] = Toolbar,
+        ["id-prefix"] = IdPrefix,
+        ["regionRole"] = RegionRole,
         ["focus-mode"] = FocusMode,
         ["active-item-id"] = ActiveItemId,
         ["arrow-navigation"] = ArrowNavigation,
@@ -205,6 +236,27 @@ public partial class WarAccordionList : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["virtualize"] = Virtualize,
+            ["itemHeight"] = ItemHeight,
+            ["estimatedItemHeight"] = EstimatedItemHeight,
+            ["overscan"] = Overscan,
+            ["viewportHeight"] = ViewportHeight,
+            ["focusedIndex"] = FocusedIndex,
+            ["focusOnRemove"] = FocusOnRemove,
+            ["orientation"] = Orientation,
+            ["keyboardNavigation"] = KeyboardNavigation,
+            ["headingLevel"] = HeadingLevel,
+            ["headerWrap"] = HeaderWrap,
+            ["messages"] = Messages,
+            ["ariaMessages"] = AriaMessages,
+            ["regionLabelTemplate"] = RegionLabelTemplate,
+            ["toggleLabelTemplate"] = ToggleLabelTemplate,
+            ["toolbar"] = Toolbar,
+            ["idPrefix"] = IdPrefix,
+            ["ssrMountStrategy"] = SsrMountStrategy,
+            ["mountStrategy"] = MountStrategy,
+            ["expandedIds"] = ExpandedIds,
+            ["regionRole"] = RegionRole,
             ["focusMode"] = FocusMode,
             ["activeItemId"] = ActiveItemId,
             ["arrowNavigation"] = ArrowNavigation,

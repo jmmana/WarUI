@@ -9,30 +9,58 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarAccordionAriaMessages,
   WarAccordionAutoExpand,
   WarAccordionFilterCombine,
   WarAccordionFilterPredicate,
+  WarAccordionFocusOnRemove,
   WarAccordionGuard,
+  WarAccordionHeaderWrap,
   WarAccordionItem,
   WarAccordionMatchMode,
+  WarAccordionMessages,
+  WarAccordionMountStrategy,
+  WarAccordionOrientation,
   WarAccordionPersistence,
+  WarAccordionSSRMountStrategy,
   WarAccordionSearchScope,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  virtualize?: boolean;
+  itemHeight?: number;
+  estimatedItemHeight?: number;
+  overscan?: number;
+  viewportHeight?: number;
+  focusedIndex?: number;
+  focusOnRemove?: WarAccordionFocusOnRemove;
+  orientation?: WarAccordionOrientation;
+  keyboardNavigation?: boolean;
+  headingLevel?: number | 'auto';
+  headerWrap?: WarAccordionHeaderWrap;
+  messages?: Partial<WarAccordionMessages>;
+  ariaMessages?: WarAccordionAriaMessages;
+  regionLabelTemplate?: string | undefined;
+  toggleLabelTemplate?: string | undefined;
+  toolbar?: boolean;
+  idPrefix?: string;
+  ssrMountStrategy?: WarAccordionSSRMountStrategy;
+  mountStrategy?: WarAccordionMountStrategy | undefined;
+  expandedIds?: string[] | undefined;
+  regionRole?: boolean;
   focusMode?: 'all' | 'roving';
   activeItemId?: string;
   arrowNavigation?: boolean;
   announce?: 'off' | 'programmatic' | 'all';
   announceMessages?: {
-    expanded: string;
-    collapsed: string;
-    expandedMany: string;
-    collapsedMany: string;
+    expanded?: string;
+    collapsed?: string;
+    expandedMany?: string;
+    collapsedMany?: string;
   };
   announceDebounce?: number;
   showBulkControls?: boolean;
-  bulkLabels?: { expand: string; collapse: string };
+  bulkLabels?: { expand?: string; collapse?: string };
   hiddenUntilFound?: boolean;
   keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
@@ -143,19 +171,40 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAccordionList {
+  readonly virtualize = input<boolean>();
+  readonly itemHeight = input<number>();
+  readonly estimatedItemHeight = input<number>();
+  readonly overscan = input<number>();
+  readonly viewportHeight = input<number>();
+  readonly focusedIndex = input<number>();
+  readonly focusOnRemove = input<WarAccordionFocusOnRemove>();
+  readonly orientation = input<WarAccordionOrientation>();
+  readonly keyboardNavigation = input<boolean>();
+  readonly headingLevel = input<number | 'auto'>();
+  readonly headerWrap = input<WarAccordionHeaderWrap>();
+  readonly messages = input<Partial<WarAccordionMessages>>();
+  readonly ariaMessages = input<WarAccordionAriaMessages>();
+  readonly regionLabelTemplate = input<string | undefined>();
+  readonly toggleLabelTemplate = input<string | undefined>();
+  readonly toolbar = input<boolean>();
+  readonly idPrefix = input<string>();
+  readonly ssrMountStrategy = input<WarAccordionSSRMountStrategy>();
+  readonly mountStrategy = input<WarAccordionMountStrategy | undefined>();
+  readonly expandedIds = input<string[] | undefined>();
+  readonly regionRole = input<boolean>();
   readonly focusMode = input<'all' | 'roving'>();
   readonly activeItemId = input<string>();
   readonly arrowNavigation = input<boolean>();
   readonly announce = input<'off' | 'programmatic' | 'all'>();
   readonly announceMessages = input<{
-    expanded: string;
-    collapsed: string;
-    expandedMany: string;
-    collapsedMany: string;
+    expanded?: string;
+    collapsed?: string;
+    expandedMany?: string;
+    collapsedMany?: string;
   }>();
   readonly announceDebounce = input<number>();
   readonly showBulkControls = input<boolean>();
-  readonly bulkLabels = input<{ expand: string; collapse: string }>();
+  readonly bulkLabels = input<{ expand?: string; collapse?: string }>();
   readonly hiddenUntilFound = input<boolean>();
   readonly keepMounted = input<boolean>();
   readonly expandMode = input<'single' | 'multiple'>();
@@ -267,6 +316,53 @@ export class WarAccordionList {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const virtualize = this.virtualize();
+      if (virtualize !== undefined) control.virtualize = virtualize;
+      const itemHeight = this.itemHeight();
+      if (itemHeight !== undefined) control.itemHeight = itemHeight;
+      const estimatedItemHeight = this.estimatedItemHeight();
+      if (estimatedItemHeight !== undefined)
+        control.estimatedItemHeight = estimatedItemHeight;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const viewportHeight = this.viewportHeight();
+      if (viewportHeight !== undefined) control.viewportHeight = viewportHeight;
+      const focusedIndex = this.focusedIndex();
+      if (focusedIndex !== undefined) control.focusedIndex = focusedIndex;
+      const focusOnRemove = this.focusOnRemove();
+      if (focusOnRemove !== undefined) control.focusOnRemove = focusOnRemove;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const keyboardNavigation = this.keyboardNavigation();
+      if (keyboardNavigation !== undefined)
+        control.keyboardNavigation = keyboardNavigation;
+      const headingLevel = this.headingLevel();
+      if (headingLevel !== undefined) control.headingLevel = headingLevel;
+      const headerWrap = this.headerWrap();
+      if (headerWrap !== undefined) control.headerWrap = headerWrap;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const ariaMessages = this.ariaMessages();
+      if (ariaMessages !== undefined) control.ariaMessages = ariaMessages;
+      const regionLabelTemplate = this.regionLabelTemplate();
+      if (regionLabelTemplate !== undefined)
+        control.regionLabelTemplate = regionLabelTemplate;
+      const toggleLabelTemplate = this.toggleLabelTemplate();
+      if (toggleLabelTemplate !== undefined)
+        control.toggleLabelTemplate = toggleLabelTemplate;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
+      const ssrMountStrategy = this.ssrMountStrategy();
+      if (ssrMountStrategy !== undefined)
+        control.ssrMountStrategy = ssrMountStrategy;
+      const mountStrategy = this.mountStrategy();
+      if (mountStrategy !== undefined) control.mountStrategy = mountStrategy;
+      const expandedIds = this.expandedIds();
+      if (expandedIds !== undefined) control.expandedIds = expandedIds;
+      const regionRole = this.regionRole();
+      if (regionRole !== undefined) control.regionRole = regionRole;
       const focusMode = this.focusMode();
       if (focusMode !== undefined) control.focusMode = focusMode;
       const activeItemId = this.activeItemId();

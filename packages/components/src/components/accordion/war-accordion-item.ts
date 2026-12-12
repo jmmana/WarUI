@@ -1,4 +1,14 @@
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import {
+  accordionEnglish,
+  type WarAccordionMessages,
+} from './accordion-messages.js';
+export type { TemplateResult as WarAccordionTemplateResult } from 'lit';
+import {
+  html,
+  nothing,
+  type PropertyValues,
+  type TemplateResult as WarAccordionTemplateResult,
+} from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
 import { WarElement } from '../../base/war-element.js';
@@ -19,7 +29,7 @@ export type WarAccordionLoadState = 'idle' | 'loading' | 'error' | 'ready';
 export type WarAccordionLoader = (signal: AbortSignal) => Promise<string>;
 export type WarAccordionContentRenderer = (
   item: WarAccordionItem,
-) => TemplateResult | Node | string;
+) => WarAccordionTemplateResult | Node | string;
 
 let sequence = 0;
 const ownSlots = new Set([
@@ -51,6 +61,14 @@ const ownSlots = new Set([
  */
 export class WarAccordionItem extends WarElement {
   static override properties = {
+    idPrefix: { attribute: 'id-prefix' },
+    position: { type: Number },
+    setSize: { type: Number },
+    headerWrap: { attribute: 'header-wrap', reflect: true },
+    regionLabel: {},
+    toggleLabel: {},
+    regionRole: { type: Boolean },
+    messages: { attribute: false },
     headerTabIndex: { type: Number, attribute: false },
     hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
     keepMounted: {
@@ -97,6 +115,14 @@ export class WarAccordionItem extends WarElement {
     loaded: { state: true },
     spinnerVisible: { state: true },
   };
+  declare idPrefix: string;
+  declare position: number;
+  declare setSize: number;
+  declare headerWrap: 'wrap' | 'truncate';
+  declare regionLabel: string;
+  declare toggleLabel: string;
+  declare regionRole: boolean;
+  declare messages: WarAccordionMessages;
   static override styles = [WarElement.styles, accordionItemStyles];
 
   /** Stable identifier of the item; generated when omitted. */
@@ -212,6 +238,14 @@ export class WarAccordionItem extends WarElement {
   declare keepMounted: boolean;
   constructor() {
     super();
+    this.idPrefix = '';
+    this.position = 0;
+    this.setSize = 0;
+    this.headerWrap = 'wrap';
+    this.regionLabel = '';
+    this.toggleLabel = '';
+    this.regionRole = true;
+    this.messages = accordionEnglish;
     this.addEventListener('click', (event) => {
       const path = event.composedPath();
       if (path.find((node) => node instanceof WarAccordionItem) !== this)
@@ -320,14 +354,14 @@ export class WarAccordionItem extends WarElement {
       return this.spinnerVisible
         ? html`<div class="spinner" part="spinner" role="status">
             <span class="ring" aria-hidden="true"></span
-            ><span class="sr-only">Loading</span>
+            ><span class="sr-only">${this.messages.loading}</span>
           </div>`
         : nothing;
     if (this.loader && this.loadState === 'error')
       return html`<div class="error" part="error" role="alert">
-        <span>Could not load this section.</span>
+        <span>${this.messages.error}</span>
         <button type="button" part="retry" @click=${() => this.retry()}>
-          Retry
+          ${this.messages.retry}
         </button>
         <slot name="headerActions"></slot>
       </div>`;
@@ -353,7 +387,10 @@ export class WarAccordionItem extends WarElement {
     return html`<slot name="panel">${this.content}</slot>`;
   }
 
-  readonly #id = `war-accordion-item-${++sequence}`;
+  readonly #fallbackId = `war-accordion-item-${++sequence}`;
+  get #id(): string {
+    return this.idPrefix || this.#fallbackId;
+  }
 
   /** Moves focus to the header button. */
   override focus(options?: FocusOptions): void {
@@ -710,7 +747,10 @@ export class WarAccordionItem extends WarElement {
           id="${this.#id}-trigger"
           aria-controls="${this.#id}-panel"
           aria-expanded=${this.expanded ? 'true' : 'false'}
-          aria-label=${zone ? this.header || nothing : nothing}
+          aria-label=${this.getAttribute('aria-label') ?? (this.toggleLabel || (zone ? this.header : '') || nothing)}
+          title=${this.headerWrap === 'truncate' ? this.header : nothing}
+          aria-posinset=${this.position || nothing}
+          aria-setsize=${this.setSize || nothing}
           aria-busy=${this.pending ? 'true' : nothing}
           aria-disabled=${this.locked || this.readOnly ? 'true' : nothing}
           ?disabled=${this.disabled}
@@ -725,9 +765,10 @@ export class WarAccordionItem extends WarElement {
       <div
         class="panel"
         part="panel"
-        role="region"
+        role=${this.regionRole ? 'region' : nothing}
+        aria-label=${this.regionLabel || nothing}
         id="${this.#id}-panel"
-        aria-labelledby=${custom?.id || `${this.#id}-trigger`}
+        aria-labelledby=${this.regionLabel ? nothing : custom?.id || `${this.#id}-trigger`}
         hidden=${this.expanded || this.#closing ? nothing : this.hiddenUntilFound && this.keepMounted && typeof document !== 'undefined' && 'onbeforematch' in document.documentElement ? 'until-found' : ''}
         ?inert=${!this.expanded}
         @beforematch=${() => {

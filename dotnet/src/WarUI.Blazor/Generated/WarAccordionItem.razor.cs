@@ -17,6 +17,14 @@ public partial class WarAccordionItem : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public double? Position { get; set; }
+    [Parameter] public double? SetSize { get; set; }
+    [Parameter] public string? HeaderWrap { get; set; }
+    [Parameter] public string? RegionLabel { get; set; }
+    [Parameter] public string? ToggleLabel { get; set; }
+    [Parameter] public bool? RegionRole { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Header { get; set; }
     [Parameter] public string? Subtitle { get; set; }
@@ -68,6 +76,13 @@ public partial class WarAccordionItem : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["id-prefix"] = IdPrefix,
+        ["position"] = Position,
+        ["setSize"] = SetSize,
+        ["header-wrap"] = HeaderWrap,
+        ["regionLabel"] = RegionLabel,
+        ["toggleLabel"] = ToggleLabel,
+        ["regionRole"] = RegionRole,
         ["value"] = Value,
         ["header"] = Header,
         ["subtitle"] = Subtitle,
@@ -114,6 +129,14 @@ public partial class WarAccordionItem : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["idPrefix"] = IdPrefix,
+            ["position"] = Position,
+            ["setSize"] = SetSize,
+            ["headerWrap"] = HeaderWrap,
+            ["regionLabel"] = RegionLabel,
+            ["toggleLabel"] = ToggleLabel,
+            ["regionRole"] = RegionRole,
+            ["messages"] = Messages,
             ["value"] = Value,
             ["header"] = Header,
             ["subtitle"] = Subtitle,

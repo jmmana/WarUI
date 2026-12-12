@@ -13,11 +13,20 @@ import type {
   WarAccordionItemMount,
   WarAccordionLoadState,
   WarAccordionLoader,
+  WarAccordionMessages,
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  idPrefix?: string;
+  position?: number;
+  setSize?: number;
+  headerWrap?: 'wrap' | 'truncate';
+  regionLabel?: string;
+  toggleLabel?: string;
+  regionRole?: boolean;
+  messages?: WarAccordionMessages;
   value?: string;
   header?: string;
   subtitle?: string;
@@ -81,6 +90,14 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAccordionItem {
+  readonly idPrefix = input<string>();
+  readonly position = input<number>();
+  readonly setSize = input<number>();
+  readonly headerWrap = input<'wrap' | 'truncate'>();
+  readonly regionLabel = input<string>();
+  readonly toggleLabel = input<string>();
+  readonly regionRole = input<boolean>();
+  readonly messages = input<WarAccordionMessages>();
   readonly value = input<string>();
   readonly header = input<string>();
   readonly subtitle = input<string>();
@@ -131,6 +148,22 @@ export class WarAccordionItem {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
+      const position = this.position();
+      if (position !== undefined) control.position = position;
+      const setSize = this.setSize();
+      if (setSize !== undefined) control.setSize = setSize;
+      const headerWrap = this.headerWrap();
+      if (headerWrap !== undefined) control.headerWrap = headerWrap;
+      const regionLabel = this.regionLabel();
+      if (regionLabel !== undefined) control.regionLabel = regionLabel;
+      const toggleLabel = this.toggleLabel();
+      if (toggleLabel !== undefined) control.toggleLabel = toggleLabel;
+      const regionRole = this.regionRole();
+      if (regionRole !== undefined) control.regionRole = regionRole;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
       const value = this.value();
       if (value !== undefined) control.value = value;
       const header = this.header();
