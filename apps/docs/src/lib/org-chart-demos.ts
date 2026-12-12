@@ -14,7 +14,7 @@ import {
   warOrgChartHydrationMatches,
   warOrgChartLazyFeature,
   warOrgChartStaticMarkup,
-} from '@warlockcode/warui/components/org-chart/org-chart-integration.js';
+} from '@warlockcode/warui/components/org-chart/org-chart-integration';
 import { titles } from './org-chart-titles.js';
 
 const person = (
