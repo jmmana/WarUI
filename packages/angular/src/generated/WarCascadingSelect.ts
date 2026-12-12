@@ -29,6 +29,7 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  metricsMarks?: boolean;
   labelDir?: string | undefined;
   autoDetectDir?: boolean;
   fallbackLocales?: readonly string[];
@@ -212,6 +213,7 @@ export class WarCascadingSelect implements ControlValueAccessor {
   >();
   readonly context = input<unknown>();
   readonly sort = input<boolean>();
+  readonly metricsMarks = input<boolean>();
   readonly labelDir = input<string | undefined>();
   readonly autoDetectDir = input<boolean>();
   readonly fallbackLocales = input<readonly string[]>();
@@ -401,6 +403,8 @@ export class WarCascadingSelect implements ControlValueAccessor {
       if (context !== undefined) control.context = context;
       const sort = this.sort();
       if (sort !== undefined) control.sort = sort;
+      const metricsMarks = this.metricsMarks();
+      if (metricsMarks !== undefined) control.metricsMarks = metricsMarks;
       const labelDir = this.labelDir();
       if (labelDir !== undefined) control.labelDir = labelDir;
       const autoDetectDir = this.autoDetectDir();

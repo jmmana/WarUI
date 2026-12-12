@@ -26,6 +26,7 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  metricsMarks?: boolean;
   labelDir?: string | undefined;
   autoDetectDir?: boolean;
   fallbackLocales?: readonly string[];
@@ -179,6 +180,7 @@ export interface WarCascadingSelectProps extends Omit<
   | 'visibleWhen'
   | 'context'
   | 'sort'
+  | 'metricsMarks'
   | 'labelDir'
   | 'autoDetectDir'
   | 'fallbackLocales'
@@ -328,6 +330,7 @@ export interface WarCascadingSelectProps extends Omit<
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  metricsMarks?: boolean;
   labelDir?: string | undefined;
   autoDetectDir?: boolean;
   fallbackLocales?: readonly string[];
@@ -492,6 +495,7 @@ export const WarCascadingSelect = forwardRef<
     visibleWhen,
     context,
     sort,
+    metricsMarks,
     labelDir,
     autoDetectDir,
     fallbackLocales,
@@ -650,6 +654,7 @@ export const WarCascadingSelect = forwardRef<
     if (visibleWhen !== undefined) node.visibleWhen = visibleWhen;
     if (context !== undefined) node.context = context;
     if (sort !== undefined) node.sort = sort;
+    if (metricsMarks !== undefined) node.metricsMarks = metricsMarks;
     if (labelDir !== undefined) node.labelDir = labelDir;
     if (autoDetectDir !== undefined) node.autoDetectDir = autoDetectDir;
     if (fallbackLocales !== undefined) node.fallbackLocales = fallbackLocales;

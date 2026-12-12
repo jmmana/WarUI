@@ -28,3 +28,8 @@ export {
   type CascadingMessages,
   type CascadingMessageOverrides,
 } from './cascading-messages.js';
+export {
+  cascadingSelectFormAdapter,
+  cascadingSelectStaticText,
+  type CascadingFormAdapter,
+} from './cascading-integration.js';

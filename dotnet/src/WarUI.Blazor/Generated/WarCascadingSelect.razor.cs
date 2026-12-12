@@ -32,6 +32,7 @@ public partial class WarCascadingSelect : IAsyncDisposable
     [Parameter] public JsonElement? VisibleWhen { get; set; }
     [Parameter] public JsonElement? Context { get; set; }
     [Parameter] public bool? Sort { get; set; }
+    [Parameter] public bool? MetricsMarks { get; set; }
     [Parameter] public string? LabelDir { get; set; }
     [Parameter] public bool? AutoDetectDir { get; set; }
     [Parameter] public JsonElement? FallbackLocales { get; set; }
@@ -176,6 +177,7 @@ public partial class WarCascadingSelect : IAsyncDisposable
         ["group-by"] = GroupBy,
         ["leaf-only"] = LeafOnly,
         ["sort"] = Sort,
+        ["metrics-marks"] = MetricsMarks,
         ["label-dir"] = LabelDir,
         ["auto-detect-dir"] = AutoDetectDir,
         ["numbering-system"] = NumberingSystem,
@@ -308,6 +310,7 @@ public partial class WarCascadingSelect : IAsyncDisposable
             ["visibleWhen"] = VisibleWhen,
             ["context"] = Context,
             ["sort"] = Sort,
+            ["metricsMarks"] = MetricsMarks,
             ["labelDir"] = LabelDir,
             ["autoDetectDir"] = AutoDetectDir,
             ["fallbackLocales"] = FallbackLocales,

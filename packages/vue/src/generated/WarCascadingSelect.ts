@@ -24,6 +24,7 @@ type NativeElement = HTMLElement & {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   context?: unknown;
   sort?: boolean;
+  metricsMarks?: boolean;
   labelDir?: string | undefined;
   autoDetectDir?: boolean;
   fallbackLocales?: readonly string[];
@@ -198,6 +199,7 @@ export const WarCascadingSelect = defineComponent({
     },
     context: { type: null as unknown as PropType<unknown> },
     sort: { type: Boolean, default: undefined },
+    metricsMarks: { type: Boolean, default: undefined },
     labelDir: { type: null as unknown as PropType<string | undefined> },
     autoDetectDir: { type: Boolean, default: undefined },
     fallbackLocales: { type: null as unknown as PropType<readonly string[]> },
@@ -430,6 +432,8 @@ export const WarCascadingSelect = defineComponent({
           node.visibleWhen = props.visibleWhen;
         if (props.context !== undefined) node.context = props.context;
         if (props.sort !== undefined) node.sort = props.sort;
+        if (props.metricsMarks !== undefined)
+          node.metricsMarks = props.metricsMarks;
         if (props.labelDir !== undefined) node.labelDir = props.labelDir;
         if (props.autoDetectDir !== undefined)
           node.autoDetectDir = props.autoDetectDir;

@@ -16,6 +16,7 @@ import {
   cascadingSelectFormatMessage,
   cascadingSelectHighlight,
   cascadingSelectLeaves,
+  cascadingSelectMatches,
   cascadingSelectNormalize,
   cascadingSelectParseOne,
   cascadingSelectPath,
@@ -118,6 +119,7 @@ export class WarCascadingSelect extends WarElement {
     visibleWhen: { attribute: false },
     context: { attribute: false },
     sort: { type: Boolean },
+    metricsMarks: { type: Boolean, attribute: 'metrics-marks' },
     labelDir: { attribute: 'label-dir' },
     autoDetectDir: { type: Boolean, attribute: 'auto-detect-dir' },
     fallbackLocales: { attribute: false },
@@ -284,6 +286,7 @@ export class WarCascadingSelect extends WarElement {
     ((raw: Record<string, unknown>, context: unknown) => boolean) | undefined;
   declare context: unknown;
   declare sort: boolean;
+  declare metricsMarks: boolean;
   declare labelDir: string | undefined;
   declare autoDetectDir: boolean;
   declare fallbackLocales: readonly string[];
@@ -440,6 +443,8 @@ export class WarCascadingSelect extends WarElement {
   #remoteLoading = false;
   #queue: (() => void)[] = [];
   #totals = new Map<string, number>();
+  #pathCache = new Map<string, unknown[]>();
+  #searchRun: AbortController | undefined;
   #prefetched = new Set<string>();
   #prefetchTimer: ReturnType<typeof setTimeout> | undefined;
   #running = 0;
@@ -682,6 +687,7 @@ export class WarCascadingSelect extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     this.#renders += 1;
+    if (this.metricsMarks) performance.mark?.('war-cascading-render');
     if (
       changed.has('value') ||
       changed.has('required') ||
@@ -1307,6 +1313,48 @@ export class WarCascadingSelect extends WarElement {
   nodeStats(): { built: number; loaded: number } {
     return { built: this.#tree.nodes.size, loaded: this.#loaded.size };
   }
+  /** Values of a node's path, cached per node. */
+  pathValues(node: CascadingNode): unknown[] {
+    let found = this.#pathCache.get(node.key);
+    if (!found) {
+      found = cascadingSelectPath(node).map((n) => n.value);
+      this.#pathCache.set(node.key, found);
+    }
+    return found;
+  }
+  get pathCacheSize(): number {
+    return this.#pathCache.size;
+  }
+  clearPathCache(): void {
+    this.#pathCache.clear();
+  }
+
+  /** Searches in time slices so the page stays responsive; can be cancelled. */
+  async searchAsync(
+    text: string,
+    options: { onProgress?: (done: number, total: number) => void } = {},
+  ): Promise<CascadingNode[]> {
+    this.#searchRun?.abort();
+    const run = new AbortController();
+    this.#searchRun = run;
+    const all: CascadingNode[] = [];
+    cascadingSelectWalk(this.#tree.roots, (n) => all.push(n));
+    const found: CascadingNode[] = [];
+    const size = 500;
+    for (let at = 0; at < all.length; at += size) {
+      if (run.signal.aborted) return [];
+      for (const node of all.slice(at, at + size))
+        if (cascadingSelectMatches(node, text, this.#searchOptions))
+          found.push(node);
+      options.onProgress?.(Math.min(at + size, all.length), all.length);
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    return found;
+  }
+  cancel(): void {
+    this.#searchRun?.abort();
+  }
+
   getMetrics(): { renders: number; nodes: number; indexMs: number } {
     return {
       renders: this.#renders,
@@ -1880,6 +1928,7 @@ export class WarCascadingSelect extends WarElement {
       data-selected=${String(selected === 'checked')}
       data-level=${node.level}
       data-key=${node.key}
+      data-testid=${this.testMode ? `cascading-option-${node.key}` : nothing}
       @click=${(e: Event) => this.#onOptionClick(node, e)}
       @mouseenter=${() => this.#onHover(node)}
     >
@@ -2140,6 +2189,7 @@ export class WarCascadingSelect extends WarElement {
                 )
         }
       </div>
+      ${this.error !== undefined && this.error !== null ? html`<div class="message error" role="alert">${this.errorTemplate ? this.errorTemplate(this.error) : this.msgs.loadError}</div>` : nothing}
       ${this.#tree.roots.length === 0 && !searching ? html`<div class="message">${this.emptyTemplate ? this.emptyTemplate() : this.msgs.empty}</div>` : nothing}
     </div>`;
   }
@@ -2153,6 +2203,7 @@ export class WarCascadingSelect extends WarElement {
       <div
         class="field"
         part="field"
+        data-testid=${this.testMode ? 'cascading-field' : nothing}
         role="combobox"
         tabindex=${this.disabled ? '-1' : '0'}
         aria-haspopup="tree"
