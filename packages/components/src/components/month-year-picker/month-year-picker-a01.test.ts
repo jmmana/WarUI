@@ -527,4 +527,35 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     });
     expect(a.getValue()?.key).toBe(b.getValue()?.key);
   });
+
+  it('MONT-A01-F14 Controlled and uncontrolled value', async () => {
+    // Uncontrolled: defaultValue applied once at mount
+    const u = await make({ defaultValue: '2025-02' });
+    expect(u.getValue()?.key).toBe('2025-02');
+    u.defaultValue = '2025-09';
+    await u.updateComplete;
+    expect(u.getValue()?.key).toBe('2025-02');
+
+    // Controlled: display always reflects bound value
+    const c = await make({ value: '2025-04', open: true });
+    expect(pickerInput(c)?.value).toBe('April 2025');
+    // User clicks May, event fires, but bound value remains April until parent updates
+    const emitted: (WarMonthYearPickerValue | null)[] = [];
+    c.addEventListener('war-value-change', (e) => {
+      emitted.push(
+        (e as CustomEvent<{ value: WarMonthYearPickerValue | null }>).detail.value,
+      );
+    });
+    pickerCells(c)[4]?.click();
+    await c.updateComplete;
+    expect(emitted[0]?.key).toBe('2025-05');
+    expect(c.getValue()?.key).toBe('2025-04');
+    expect(pickerInput(c)?.value).toBe('April 2025');
+
+    // Setting external value to null clears selection
+    c.value = null;
+    await c.updateComplete;
+    expect(c.getValue()).toBeNull();
+    expect(pickerInput(c)?.value).toBe('');
+  });
 });
