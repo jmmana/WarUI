@@ -380,7 +380,9 @@ export class WarResizableBox extends WarKitElement {
           : /^\s*-?\d*\.?\d+\s*$/.test(value)
             ? `${value.trim()}px`
             : value;
-    const style = this.style;
+    // The server-side DOM shim has no CSSOM; sizing is applied after hydration.
+    const style = this.style as CSSStyleDeclaration | undefined;
+    if (!style) return;
     if (this.chosen) {
       style.inlineSize = `${this.chosen.width}px`;
       style.blockSize = `${this.chosen.height}px`;
