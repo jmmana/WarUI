@@ -251,3 +251,21 @@ describe('toolbar slots (CALE-A08-F20)', () => {
     expect(q('.war-calendar__prev')).not.toBeNull();
   });
 });
+
+describe('footer toolbar and sticky shortcut (CALE-A08-F22)', () => {
+  it('renders a second labelled toolbar in the footer with the same title', () => {
+    mount({ footerToolbar: { start: ['prev', 'next'], center: ['title'], end: [] } });
+    const footer = q('.war-calendar__footer') as HTMLElement;
+    expect(footer.getAttribute('role')).toBe('toolbar');
+    expect(footer.getAttribute('aria-label')).toBe('Calendar actions');
+    expect(q('.war-calendar__toolbar')?.getAttribute('aria-label')).toBe('Calendar toolbar');
+    expect(footer.querySelector('.war-calendar__toolbar-title')?.textContent).toBe(title());
+    (footer.querySelector('.war-calendar__next') as HTMLElement).click();
+    expect(title()).toBe('April 2026');
+    expect(q('.war-calendar__footer .war-calendar__toolbar-title')?.textContent).toBe('April 2026');
+  });
+  it('stays absent without footerToolbar', () => {
+    mount();
+    expect(q('.war-calendar__footer')?.getAttribute('role') ?? null).toBeNull();
+  });
+});

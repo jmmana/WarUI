@@ -71,6 +71,11 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   pickerGranularity?: 'day' | 'month' | 'year';
   /** Closes the jump popover after a pick. */
   closeOnSelect?: boolean;
+  /** Toolbar layout rendered in the footer region as a second toolbar. */
+  footerToolbar?: import('./toolbar.js').CalendarToolbarLayout | null;
+  footerToolbarLabel?: string;
+  /** Shortcut that pins the toolbar region while scrolling (adds `toolbar` to `stickyRegions`). */
+  stickyToolbar?: boolean;
   /** Replaces toolbar regions or the title, previous and next buttons; each receives the live toolbar context. */
   toolbarSlots?: import('./toolbar.js').CalendarToolbarSlots;
   /** Swipe left/right (reversed in RTL) on touch to move to the next or previous period. */
@@ -357,6 +362,9 @@ const defaults: ResolvedWarCalendarOptions = {
   titleAction: 'none',
   pickerGranularity: 'day',
   closeOnSelect: true,
+  footerToolbar: null,
+  footerToolbarLabel: 'Calendar actions',
+  stickyToolbar: false,
   toolbarSlots: {},
   swipeNavigation: false,
   swipeThreshold: 50,
@@ -571,6 +579,9 @@ const CHECKS: Readonly<Record<string, Check>> = {
   titleAction: oneOf('none', 'datePicker'),
   pickerGranularity: oneOf('day', 'month', 'year'),
   closeOnSelect: bool,
+  footerToolbar: (v) => (v === null || (typeof v === 'object' && !Array.isArray(v)) ? ok(v) : 'must be null or { start, center, end }'),
+  footerToolbarLabel: (v) => ok(String(v)),
+  stickyToolbar: bool,
   toolbarSlots: (v) => (v && typeof v === 'object' && !Array.isArray(v) ? ok(v) : 'must be an object of functions'),
   swipeNavigation: bool,
   swipeThreshold: (v) => ((typeof v === 'number' && v >= 0) || (typeof v === 'string' && /^\d+(\.\d+)?%$/.test(v)) ? ok(v) : 'must be pixels or a percentage string'),

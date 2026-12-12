@@ -971,10 +971,10 @@ export class WarCalendar {
     return { start: r.start, end: r.end };
   }
 
-  private toolbarContent(doc: Document): DocumentFragment {
+  private toolbarContent(doc: Document, footer = false): DocumentFragment {
     const o = this.resolved;
     const width = this.el.clientWidth || o.initialWidth || 0;
-    const layout = calendarToolbarLayoutForWidth(width, o.toolbarLayouts, o.toolbarLayout ?? CALENDAR_DEFAULT_TOOLBAR);
+    const layout = footer && o.footerToolbar ? o.footerToolbar : calendarToolbarLayoutForWidth(width, o.toolbarLayouts, o.toolbarLayout ?? CALENDAR_DEFAULT_TOOLBAR);
     const range = this.rangeOfView();
     const now = resolveNow(o.now);
     const next = this.stepFrom(1);
@@ -1607,7 +1607,8 @@ export class WarCalendar {
       toolbar: toolbar?.offsetHeight ?? 0,
       columns: height,
     };
-    const tops = stickyTops(offset, heights, o.stickyRegions);
+    const pinnedRegions = o.stickyToolbar && !o.stickyRegions.includes('toolbar') ? [...o.stickyRegions, 'toolbar' as const] : o.stickyRegions;
+    const tops = stickyTops(offset, heights, pinnedRegions);
     for (const [name, element] of [
       ['header', header],
       ['toolbar', toolbar],
@@ -1765,6 +1766,7 @@ export class WarCalendar {
     const inputs: unknown[] = [o.renderRegion, this.contentFor(region)];
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
+    if (region === 'footer' && o.footerToolbar) inputs.push(period, o.footerToolbar, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, o.titleFormat, o.minDate, o.maxDate, o.periodView, o.now, this.toolbarVersion);
     if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.toolbarSlots, o.titleAction, o.yearRange, o.monthSelectFormat, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
     if (region === 'body') {
       inputs.push(
@@ -1925,6 +1927,7 @@ export class WarCalendar {
         if (region === 'toolbar') {
           element.setAttribute('aria-label', this.resolved.toolbarLabel);
         }
+        if (region === 'footer' && this.resolved.footerToolbar) element.setAttribute('aria-label', this.resolved.footerToolbarLabel);
       }
       const visible = element !== null;
       const was = this.applied.get(region);
@@ -2337,12 +2340,13 @@ export class WarCalendar {
     if (replacement !== undefined) element.append(replacement);
     else if (region === 'header') element.append(this.defaultTitle(doc));
     else if (region === 'toolbar' && this.resolved.toolbarLayout) element.append(this.toolbarContent(doc));
+    else if (region === 'footer' && this.resolved.footerToolbar) element.append(this.toolbarContent(doc, true));
     else if (region === 'body') element.append(this.view(doc));
 
     const injected = this.contentFor(region);
     if (injected !== null) element.append(injected);
 
-    if (region === 'toolbar') {
+    if (region === 'toolbar' || (region === 'footer' && this.resolved.footerToolbar)) {
       element.setAttribute('role', 'toolbar');
       element.addEventListener('keydown', this.onToolbarKeydown);
     }
