@@ -148,4 +148,37 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       false,
     );
   });
+
+  it('MONT-A02-F04 Auto-swap when end is picked before start', async () => {
+    const el = await makeRange({ reverseSelection: 'swap' });
+    const swaps: WarMonthYearPickerRangeValue[] = [];
+    el.addEventListener('war-range-swapped', (e) => {
+      swaps.push((e as CustomEvent<WarMonthYearPickerRangeValue>).detail);
+    });
+
+    // Pick August then March -> swapped to Mar..Aug
+    rangeCell(el, '2024-08')?.click();
+    await el.updateComplete;
+    // Reverse hover shows preview band
+    rangeCell(el, '2024-03')?.dispatchEvent(new MouseEvent('mouseenter'));
+    await el.updateComplete;
+    expect(rangeCell(el, '2024-05')?.getAttribute('data-range-preview')).toBe(
+      'true',
+    );
+
+    rangeCell(el, '2024-03')?.click();
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 3 },
+      end: { year: 2024, month: 8 },
+    });
+    expect(swaps).toHaveLength(1);
+
+    // Forward pick does not fire rangeSwapped
+    rangeCell(el, '2024-01')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-02')?.click();
+    await el.updateComplete;
+    expect(swaps).toHaveLength(1);
+  });
 });
