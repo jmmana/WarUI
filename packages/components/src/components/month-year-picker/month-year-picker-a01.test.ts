@@ -99,4 +99,48 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
     expect(warnSpy).toHaveBeenCalled();
     expect('year' in (el.getValue() ?? {})).toBe(false);
   });
+
+  it('MONT-A01-F02 Single year selection with decade paging', async () => {
+    const el = await make({
+      mode: 'year',
+      yearsPerPage: 12,
+      defaultValue: { mode: 'year', year: 2025 },
+      open: true,
+    });
+    const cells = pickerCells(el);
+    expect(cells).toHaveLength(12);
+    expect(cells.some((c) => c.textContent?.trim() === '2025')).toBe(true);
+    expect(
+      cells.find((c) => c.textContent?.trim() === '2025')?.getAttribute('aria-selected'),
+    ).toBe('true');
+
+    const pageEvents: { startYear: number; endYear: number; yearsPerPage: number }[] = [];
+    el.addEventListener('war-page-change', (e) => {
+      pageEvents.push(
+        (e as CustomEvent<{ startYear: number; endYear: number; yearsPerPage: number }>).detail,
+      );
+    });
+
+    const firstYearBefore = Number(cells[0]?.textContent?.trim());
+    pickerNavButton(el, 'next')?.click();
+    await el.updateComplete;
+    expect(pageEvents).toHaveLength(1);
+    expect(pageEvents[0]?.startYear).toBe(firstYearBefore + 12);
+    expect(Number(pickerCells(el)[0]?.textContent?.trim())).toBe(firstYearBefore + 12);
+
+    pickerNavButton(el, 'prev')?.click();
+    await el.updateComplete;
+    expect(pageEvents).toHaveLength(2);
+    expect(pageEvents[1]?.startYear).toBe(firstYearBefore);
+
+    const valEvents: WarMonthYearPickerValue[] = [];
+    el.addEventListener('war-value-change', (e) => {
+      valEvents.push((e as CustomEvent<{ value: WarMonthYearPickerValue }>).detail.value);
+    });
+    pickerCells(el)[0]?.click();
+    await el.updateComplete;
+    expect(valEvents).toHaveLength(1);
+    expect(valEvents[0]?.mode).toBe('year');
+    expect(valEvents[0]?.year).toBe(firstYearBefore);
+  });
 });
