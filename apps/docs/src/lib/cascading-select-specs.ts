@@ -4,6 +4,7 @@ import {
 } from './cascading-select-kit.js';
 import type { Example } from './examples.js';
 import { cascadingSpecsA01 } from './cascading-select-specs-a01.js';
+import { cascadingSpecsA03 } from './cascading-select-specs-a03.js';
 import { cascadingSpecsA02 } from './cascading-select-specs-a02.js';
 
 export type CascadingSpec = readonly [
@@ -15,6 +16,7 @@ export type CascadingSpec = readonly [
 const specs: Record<string, CascadingSpec> = {
   ...cascadingSpecsA01,
   ...cascadingSpecsA02,
+  ...cascadingSpecsA03,
 };
 
 /** The live example of one CASC feature ID. */

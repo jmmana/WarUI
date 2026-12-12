@@ -1743,7 +1743,7 @@ export class WarCascadingSelect extends WarElement {
       data-selected=${String(selected === 'checked')}
       data-level=${node.level}
       data-key=${node.key}
-      @click=${() => this.#onOptionClick(node)}
+      @click=${(e: Event) => this.#onOptionClick(node, e)}
       @mouseenter=${() => this.#onHover(node)}
     >
       ${this.multiple ? html`<input type="checkbox" tabindex="-1" aria-hidden="true" .checked=${selected === 'checked'} .indeterminate=${selected === 'indeterminate'} />` : nothing}
@@ -1757,16 +1757,16 @@ export class WarCascadingSelect extends WarElement {
     </li>`;
   }
 
-  #onOptionClick(node: CascadingNode): void {
+  #onOptionClick(node: CascadingNode, event?: Event): void {
     this.#active = node;
     if (node.disabled) {
       if (this.expandDisabled) void this.expand(node);
       return;
     }
     if (this.multiple) {
-      this.select(node);
-      if (this.#hasChildren(node) && !this.#path.includes(node))
-        void this.expand(node, false);
+      const onBox = (event?.target as HTMLElement | null)?.tagName === 'INPUT';
+      if (onBox || !this.#hasChildren(node)) this.select(node);
+      else void this.expand(node);
       return;
     }
     if (this.#hasChildren(node)) {
