@@ -7,12 +7,14 @@ import type {
   WarRichTextEditorCommands,
   WarRichTextEditorFilter,
   WarRichTextEditorLossyReport,
+  WarRichTextEditorMarkOptions,
   WarRichTextEditorMigration,
   WarRichTextEditorMigrationReport,
   WarRichTextEditorNode,
   WarRichTextEditorNormalizationReport,
   WarRichTextEditorNormalizer,
   WarRichTextEditorOrigin,
+  WarRichTextEditorPlatform,
   WarRichTextEditorRejection,
   WarRichTextEditorSchema,
   WarRichTextEditorSchemaSpec,
@@ -71,6 +73,16 @@ type NativeElement = HTMLElement & {
   schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  markStateDebounce?: number;
+  markStateAttributes?: boolean;
+  keepStoredMarks?: boolean;
+  toolbar?: string[] | undefined;
+  keymap?: Record<string, string | false> | undefined;
+  markOptions?: WarRichTextEditorMarkOptions | undefined;
+  onMarkStateChange?: ((detail: Meta) => void) | undefined;
+  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
+  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
   plainTextNewlines?: 'paragraph' | 'break';
@@ -200,6 +212,32 @@ export const WarRichTextEditor = defineComponent({
       >,
     },
     failOnMissingMigration: { type: Boolean, default: undefined },
+    markStateDebounce: Number,
+    markStateAttributes: { type: Boolean, default: undefined },
+    keepStoredMarks: { type: Boolean, default: undefined },
+    toolbar: { type: null as unknown as PropType<string[] | undefined> },
+    keymap: {
+      type: null as unknown as PropType<
+        Record<string, string | false> | undefined
+      >,
+    },
+    markOptions: {
+      type: null as unknown as PropType<
+        WarRichTextEditorMarkOptions | undefined
+      >,
+    },
+    onMarkStateChange: {
+      type: null as unknown as PropType<((detail: Meta) => void) | undefined>,
+    },
+    onMarkAdjusted: {
+      type: null as unknown as PropType<((detail: Meta) => void) | undefined>,
+    },
+    onMarkRejected: {
+      type: null as unknown as PropType<((detail: Meta) => void) | undefined>,
+    },
+    platform: {
+      type: null as unknown as PropType<WarRichTextEditorPlatform | undefined>,
+    },
     pasteAsPlainText: { type: Boolean, default: undefined },
     stripUnknownMarks: { type: Boolean, default: undefined },
     plainTextNewlines: {
@@ -312,6 +350,9 @@ export const WarRichTextEditor = defineComponent({
     compositionend: (event: CustomEvent) => event instanceof CustomEvent,
     attributeerror: (event: CustomEvent) => event instanceof CustomEvent,
     error: (event: CustomEvent) => event instanceof CustomEvent,
+    markstatechange: (event: CustomEvent) => event instanceof CustomEvent,
+    markadjusted: (event: CustomEvent) => event instanceof CustomEvent,
+    markrejected: (event: CustomEvent) => event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
@@ -367,6 +408,23 @@ export const WarRichTextEditor = defineComponent({
         if (props.migrations !== undefined) node.migrations = props.migrations;
         if (props.failOnMissingMigration !== undefined)
           node.failOnMissingMigration = props.failOnMissingMigration;
+        if (props.markStateDebounce !== undefined)
+          node.markStateDebounce = props.markStateDebounce;
+        if (props.markStateAttributes !== undefined)
+          node.markStateAttributes = props.markStateAttributes;
+        if (props.keepStoredMarks !== undefined)
+          node.keepStoredMarks = props.keepStoredMarks;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.keymap !== undefined) node.keymap = props.keymap;
+        if (props.markOptions !== undefined)
+          node.markOptions = props.markOptions;
+        if (props.onMarkStateChange !== undefined)
+          node.onMarkStateChange = props.onMarkStateChange;
+        if (props.onMarkAdjusted !== undefined)
+          node.onMarkAdjusted = props.onMarkAdjusted;
+        if (props.onMarkRejected !== undefined)
+          node.onMarkRejected = props.onMarkRejected;
+        if (props.platform !== undefined) node.platform = props.platform;
         if (props.pasteAsPlainText !== undefined)
           node.pasteAsPlainText = props.pasteAsPlainText;
         if (props.stripUnknownMarks !== undefined)
@@ -444,6 +502,15 @@ export const WarRichTextEditor = defineComponent({
           },
           'on:war-error': (event: CustomEvent) => {
             emit('error', event);
+          },
+          'on:war-markstatechange': (event: CustomEvent) => {
+            emit('markstatechange', event);
+          },
+          'on:war-markadjusted': (event: CustomEvent) => {
+            emit('markadjusted', event);
+          },
+          'on:war-markrejected': (event: CustomEvent) => {
+            emit('markrejected', event);
           },
         },
         [...(slots.default?.() ?? [])],

@@ -18,12 +18,14 @@ import type {
   WarRichTextEditorCommands,
   WarRichTextEditorFilter,
   WarRichTextEditorLossyReport,
+  WarRichTextEditorMarkOptions,
   WarRichTextEditorMigration,
   WarRichTextEditorMigrationReport,
   WarRichTextEditorNode,
   WarRichTextEditorNormalizationReport,
   WarRichTextEditorNormalizer,
   WarRichTextEditorOrigin,
+  WarRichTextEditorPlatform,
   WarRichTextEditorRejection,
   WarRichTextEditorSchema,
   WarRichTextEditorSchemaSpec,
@@ -76,6 +78,16 @@ type NativeElement = HTMLElement & {
   schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  markStateDebounce?: number;
+  markStateAttributes?: boolean;
+  keepStoredMarks?: boolean;
+  toolbar?: string[] | undefined;
+  keymap?: Record<string, string | false> | undefined;
+  markOptions?: WarRichTextEditorMarkOptions | undefined;
+  onMarkStateChange?: ((detail: Meta) => void) | undefined;
+  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
+  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
   plainTextNewlines?: 'paragraph' | 'break';
@@ -155,6 +167,9 @@ type NativeElement = HTMLElement & {
       (war-compositionend)="handleonCompositionend($event)"
       (war-attributeerror)="handleonAttributeerror($event)"
       (war-error)="handleonError($event)"
+      (war-markstatechange)="handleonMarkstatechange($event)"
+      (war-markadjusted)="handleonMarkadjusted($event)"
+      (war-markrejected)="handleonMarkrejected($event)"
       (focusout)="onTouched()"
     >
     </war-rich-text-editor>
@@ -208,6 +223,16 @@ export class WarRichTextEditor implements ControlValueAccessor {
     Record<number, WarRichTextEditorMigration> | undefined
   >();
   readonly failOnMissingMigration = input<boolean>();
+  readonly markStateDebounce = input<number>();
+  readonly markStateAttributes = input<boolean>();
+  readonly keepStoredMarks = input<boolean>();
+  readonly toolbar = input<string[] | undefined>();
+  readonly keymap = input<Record<string, string | false> | undefined>();
+  readonly markOptions = input<WarRichTextEditorMarkOptions | undefined>();
+  readonly onMarkStateChange = input<((detail: Meta) => void) | undefined>();
+  readonly onMarkAdjusted = input<((detail: Meta) => void) | undefined>();
+  readonly onMarkRejected = input<((detail: Meta) => void) | undefined>();
+  readonly platform = input<WarRichTextEditorPlatform | undefined>();
   readonly pasteAsPlainText = input<boolean>();
   readonly stripUnknownMarks = input<boolean>();
   readonly plainTextNewlines = input<'paragraph' | 'break'>();
@@ -284,6 +309,9 @@ export class WarRichTextEditor implements ControlValueAccessor {
   readonly compositionend = output<CustomEvent>();
   readonly attributeerror = output<CustomEvent>();
   readonly error = output<CustomEvent>();
+  readonly markstatechange = output<CustomEvent>();
+  readonly markadjusted = output<CustomEvent>();
+  readonly markrejected = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -363,6 +391,30 @@ export class WarRichTextEditor implements ControlValueAccessor {
       const failOnMissingMigration = this.failOnMissingMigration();
       if (failOnMissingMigration !== undefined)
         control.failOnMissingMigration = failOnMissingMigration;
+      const markStateDebounce = this.markStateDebounce();
+      if (markStateDebounce !== undefined)
+        control.markStateDebounce = markStateDebounce;
+      const markStateAttributes = this.markStateAttributes();
+      if (markStateAttributes !== undefined)
+        control.markStateAttributes = markStateAttributes;
+      const keepStoredMarks = this.keepStoredMarks();
+      if (keepStoredMarks !== undefined)
+        control.keepStoredMarks = keepStoredMarks;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const markOptions = this.markOptions();
+      if (markOptions !== undefined) control.markOptions = markOptions;
+      const onMarkStateChange = this.onMarkStateChange();
+      if (onMarkStateChange !== undefined)
+        control.onMarkStateChange = onMarkStateChange;
+      const onMarkAdjusted = this.onMarkAdjusted();
+      if (onMarkAdjusted !== undefined) control.onMarkAdjusted = onMarkAdjusted;
+      const onMarkRejected = this.onMarkRejected();
+      if (onMarkRejected !== undefined) control.onMarkRejected = onMarkRejected;
+      const platform = this.platform();
+      if (platform !== undefined) control.platform = platform;
       const pasteAsPlainText = this.pasteAsPlainText();
       if (pasteAsPlainText !== undefined)
         control.pasteAsPlainText = pasteAsPlainText;
@@ -498,5 +550,23 @@ export class WarRichTextEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
 
     this.error.emit(customEvent);
+  }
+
+  protected handleonMarkstatechange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.markstatechange.emit(customEvent);
+  }
+
+  protected handleonMarkadjusted(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.markadjusted.emit(customEvent);
+  }
+
+  protected handleonMarkrejected(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.markrejected.emit(customEvent);
   }
 }

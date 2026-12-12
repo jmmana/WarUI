@@ -49,6 +49,16 @@ public partial class WarRichTextEditor : IAsyncDisposable
     [Parameter] public JsonElement? SchemaVersion { get; set; }
     [Parameter] public JsonElement? Migrations { get; set; }
     [Parameter] public bool? FailOnMissingMigration { get; set; }
+    [Parameter] public double? MarkStateDebounce { get; set; }
+    [Parameter] public bool? MarkStateAttributes { get; set; }
+    [Parameter] public bool? KeepStoredMarks { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public JsonElement? MarkOptions { get; set; }
+    [Parameter] public JsonElement? OnMarkStateChange { get; set; }
+    [Parameter] public JsonElement? OnMarkAdjusted { get; set; }
+    [Parameter] public JsonElement? OnMarkRejected { get; set; }
+    [Parameter] public JsonElement? Platform { get; set; }
     [Parameter] public bool? PasteAsPlainText { get; set; }
     [Parameter] public bool? StripUnknownMarks { get; set; }
     [Parameter] public string? PlainTextNewlines { get; set; }
@@ -78,6 +88,9 @@ public partial class WarRichTextEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCompositionend { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAttributeerror { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMarkstatechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMarkadjusted { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMarkrejected { get; set; }
 
     [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
@@ -106,6 +119,9 @@ public partial class WarRichTextEditor : IAsyncDisposable
         ["name"] = Name,
         ["required"] = Required,
         ["fail-on-missing-migration"] = FailOnMissingMigration,
+        ["mark-state-debounce"] = MarkStateDebounce,
+        ["mark-state-attributes"] = MarkStateAttributes,
+        ["keep-stored-marks"] = KeepStoredMarks,
         ["paste-as-plain-text"] = PasteAsPlainText,
         ["strip-unknown-marks"] = StripUnknownMarks,
         ["plain-text-newlines"] = PlainTextNewlines,
@@ -130,6 +146,9 @@ public partial class WarRichTextEditor : IAsyncDisposable
                 ["war-compositionend"] = nameof(ReceiveOnCompositionend),
                 ["war-attributeerror"] = nameof(ReceiveOnAttributeerror),
                 ["war-error"] = nameof(ReceiveOnError),
+                ["war-markstatechange"] = nameof(ReceiveOnMarkstatechange),
+                ["war-markadjusted"] = nameof(ReceiveOnMarkadjusted),
+                ["war-markrejected"] = nameof(ReceiveOnMarkrejected),
             });
         }
 
@@ -168,6 +187,16 @@ public partial class WarRichTextEditor : IAsyncDisposable
             ["schemaVersion"] = SchemaVersion,
             ["migrations"] = Migrations,
             ["failOnMissingMigration"] = FailOnMissingMigration,
+            ["markStateDebounce"] = MarkStateDebounce,
+            ["markStateAttributes"] = MarkStateAttributes,
+            ["keepStoredMarks"] = KeepStoredMarks,
+            ["toolbar"] = Toolbar,
+            ["keymap"] = Keymap,
+            ["markOptions"] = MarkOptions,
+            ["onMarkStateChange"] = OnMarkStateChange,
+            ["onMarkAdjusted"] = OnMarkAdjusted,
+            ["onMarkRejected"] = OnMarkRejected,
+            ["platform"] = Platform,
             ["pasteAsPlainText"] = PasteAsPlainText,
             ["stripUnknownMarks"] = StripUnknownMarks,
             ["plainTextNewlines"] = PlainTextNewlines,
@@ -260,6 +289,24 @@ public partial class WarRichTextEditor : IAsyncDisposable
     public async Task ReceiveOnError(JsonElement detail)
     {
         await OnError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMarkstatechange(JsonElement detail)
+    {
+        await OnMarkstatechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMarkadjusted(JsonElement detail)
+    {
+        await OnMarkadjusted.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMarkrejected(JsonElement detail)
+    {
+        await OnMarkrejected.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

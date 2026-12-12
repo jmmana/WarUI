@@ -9,12 +9,14 @@ import type {
   WarRichTextEditorCommands,
   WarRichTextEditorFilter,
   WarRichTextEditorLossyReport,
+  WarRichTextEditorMarkOptions,
   WarRichTextEditorMigration,
   WarRichTextEditorMigrationReport,
   WarRichTextEditorNode,
   WarRichTextEditorNormalizationReport,
   WarRichTextEditorNormalizer,
   WarRichTextEditorOrigin,
+  WarRichTextEditorPlatform,
   WarRichTextEditorRejection,
   WarRichTextEditorSchema,
   WarRichTextEditorSchemaSpec,
@@ -74,6 +76,16 @@ type NativeElement = HTMLElement & {
   schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  markStateDebounce?: number;
+  markStateAttributes?: boolean;
+  keepStoredMarks?: boolean;
+  toolbar?: string[] | undefined;
+  keymap?: Record<string, string | false> | undefined;
+  markOptions?: WarRichTextEditorMarkOptions | undefined;
+  onMarkStateChange?: ((detail: Meta) => void) | undefined;
+  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
+  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
   plainTextNewlines?: 'paragraph' | 'break';
@@ -162,6 +174,16 @@ export interface WarRichTextEditorProps extends Omit<
   | 'schemaVersion'
   | 'migrations'
   | 'failOnMissingMigration'
+  | 'markStateDebounce'
+  | 'markStateAttributes'
+  | 'keepStoredMarks'
+  | 'toolbar'
+  | 'keymap'
+  | 'markOptions'
+  | 'onMarkStateChange'
+  | 'onMarkAdjusted'
+  | 'onMarkRejected'
+  | 'platform'
   | 'pasteAsPlainText'
   | 'stripUnknownMarks'
   | 'plainTextNewlines'
@@ -188,6 +210,9 @@ export interface WarRichTextEditorProps extends Omit<
   | 'onCompositionend'
   | 'onAttributeerror'
   | 'onError'
+  | 'onMarkstatechange'
+  | 'onMarkadjusted'
+  | 'onMarkrejected'
 > {
   value?: WarRichTextEditorNode | string | undefined;
   defaultValue?: WarRichTextEditorNode | string | undefined;
@@ -231,6 +256,16 @@ export interface WarRichTextEditorProps extends Omit<
   schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  markStateDebounce?: number;
+  markStateAttributes?: boolean;
+  keepStoredMarks?: boolean;
+  toolbar?: string[] | undefined;
+  keymap?: Record<string, string | false> | undefined;
+  markOptions?: WarRichTextEditorMarkOptions | undefined;
+  onMarkStateChange?: ((detail: Meta) => void) | undefined;
+  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
+  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
   plainTextNewlines?: 'paragraph' | 'break';
@@ -291,6 +326,9 @@ export interface WarRichTextEditorProps extends Omit<
   onCompositionend?: (event: CustomEvent) => void;
   onAttributeerror?: (event: CustomEvent) => void;
   onError?: (event: CustomEvent) => void;
+  onMarkstatechange?: (event: CustomEvent) => void;
+  onMarkadjusted?: (event: CustomEvent) => void;
+  onMarkrejected?: (event: CustomEvent) => void;
 }
 
 export const WarRichTextEditor = forwardRef<
@@ -330,6 +368,16 @@ export const WarRichTextEditor = forwardRef<
     schemaVersion,
     migrations,
     failOnMissingMigration,
+    markStateDebounce,
+    markStateAttributes,
+    keepStoredMarks,
+    toolbar,
+    keymap,
+    markOptions,
+    onMarkStateChange,
+    onMarkAdjusted,
+    onMarkRejected,
+    platform,
     pasteAsPlainText,
     stripUnknownMarks,
     plainTextNewlines,
@@ -356,6 +404,9 @@ export const WarRichTextEditor = forwardRef<
     onCompositionend,
     onAttributeerror,
     onError,
+    onMarkstatechange,
+    onMarkadjusted,
+    onMarkrejected,
     ...attributes
   },
   ref,
@@ -404,6 +455,19 @@ export const WarRichTextEditor = forwardRef<
     if (migrations !== undefined) node.migrations = migrations;
     if (failOnMissingMigration !== undefined)
       node.failOnMissingMigration = failOnMissingMigration;
+    if (markStateDebounce !== undefined)
+      node.markStateDebounce = markStateDebounce;
+    if (markStateAttributes !== undefined)
+      node.markStateAttributes = markStateAttributes;
+    if (keepStoredMarks !== undefined) node.keepStoredMarks = keepStoredMarks;
+    if (toolbar !== undefined) node.toolbar = toolbar;
+    if (keymap !== undefined) node.keymap = keymap;
+    if (markOptions !== undefined) node.markOptions = markOptions;
+    if (onMarkStateChange !== undefined)
+      node.onMarkStateChange = onMarkStateChange;
+    if (onMarkAdjusted !== undefined) node.onMarkAdjusted = onMarkAdjusted;
+    if (onMarkRejected !== undefined) node.onMarkRejected = onMarkRejected;
+    if (platform !== undefined) node.platform = platform;
     if (pasteAsPlainText !== undefined)
       node.pasteAsPlainText = pasteAsPlainText;
     if (stripUnknownMarks !== undefined)
@@ -481,6 +545,18 @@ export const WarRichTextEditor = forwardRef<
       onError?.(event as CustomEvent);
     };
     node.addEventListener('war-error', handleonError);
+    const handleonMarkstatechange = (event: Event) => {
+      onMarkstatechange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-markstatechange', handleonMarkstatechange);
+    const handleonMarkadjusted = (event: Event) => {
+      onMarkadjusted?.(event as CustomEvent);
+    };
+    node.addEventListener('war-markadjusted', handleonMarkadjusted);
+    const handleonMarkrejected = (event: Event) => {
+      onMarkrejected?.(event as CustomEvent);
+    };
+    node.addEventListener('war-markrejected', handleonMarkrejected);
     return () => {
       node.removeEventListener('war-ready', handleonReady);
       node.removeEventListener('war-change', handleonChange);
@@ -499,6 +575,9 @@ export const WarRichTextEditor = forwardRef<
       node.removeEventListener('war-compositionend', handleonCompositionend);
       node.removeEventListener('war-attributeerror', handleonAttributeerror);
       node.removeEventListener('war-error', handleonError);
+      node.removeEventListener('war-markstatechange', handleonMarkstatechange);
+      node.removeEventListener('war-markadjusted', handleonMarkadjusted);
+      node.removeEventListener('war-markrejected', handleonMarkrejected);
     };
   });
 
