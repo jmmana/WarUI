@@ -81,4 +81,38 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
       events: ['war-pagerendered', 'war-pixelratiochange'],
     },
   ],
+  'DOCU-A03-F04': [
+    'Canvas size and pixel budget limits',
+    "When the requested backing store exceeds a limit and tiling is off, the scale is reduced proportionally. A badge shows 'quality clamped' with the requested and actual scale. With tiling on, no clamping occurs.",
+    {
+      props: {
+        decoders: [demoPagesDecoder({ width: 4000, height: 2800, pages: 1 })],
+        zoom: 4,
+        maxCanvasPixels: 16_777_216,
+      },
+      open: 'sample.pdf',
+      actions: {
+        '16.7M pixels': (e) => {
+          e['maxCanvasPixels'] = 16_777_216;
+        },
+        '1M pixels': (e) => {
+          e['maxCanvasPixels'] = 1_000_000;
+        },
+        'Dimension 2048': (e) => {
+          e['maxCanvasDimension'] = 2048;
+        },
+        'Zoom 100%': (e) => {
+          e['zoom'] = 1;
+        },
+        'Zoom 400%': (e) => {
+          e['zoom'] = 4;
+        },
+      },
+      state: (e) => {
+        const applied = (e.getRenderScale as (n: number) => number)(1);
+        return `render scale ${applied.toFixed(3)}${applied < Number(e['zoom']) * (Number(e['pixelRatio']) || 1) ? ' (quality clamped)' : ''}`;
+      },
+      events: ['war-renderqualityclamped'],
+    },
+  ],
 };

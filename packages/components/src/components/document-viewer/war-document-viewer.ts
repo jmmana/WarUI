@@ -65,6 +65,10 @@ import {
   type WarDocumentViewerTemplateContext,
 } from './viewer-types.js';
 import {
+  DEFAULT_MAX_CANVAS_DIMENSION,
+  DEFAULT_MAX_CANVAS_PIXELS,
+} from './viewer-render-math.js';
+import {
   isLayerName,
   LAYER_ORDER,
   WarDocumentViewerRenderer,
@@ -134,6 +138,7 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  * @fires {CustomEvent} war-documentclosed - The document was closed.
  * @fires {CustomEvent} war-pagerendered - One page finished with all its enabled layers.
  * @fires {CustomEvent} war-layerchange - A layer was turned on or off.
+ * @fires {CustomEvent} war-renderqualityclamped - A canvas was rendered at a lower scale than requested.
  * @fires {CustomEvent} war-pixelratiochange - The device pixel ratio changed.
  * @csspart viewer - The outer frame.
  * @csspart pages - The page container.
@@ -195,6 +200,8 @@ export class WarDocumentViewer extends WarElement {
     },
     prefetchPages: { type: Number, attribute: 'prefetch-pages' },
     zoom: { type: Number },
+    maxCanvasPixels: { type: Number, attribute: 'max-canvas-pixels' },
+    maxCanvasDimension: { type: Number, attribute: 'max-canvas-dimension' },
     pixelRatio: {
       attribute: 'pixel-ratio',
       converter: {
@@ -319,6 +326,10 @@ export class WarDocumentViewer extends WarElement {
   declare prefetchPages: number;
   /** Page scale: CSS size of a page is its size in page units times zoom. */
   declare zoom: number;
+  /** Largest canvas area in pixels; bigger renders lose density instead of failing. */
+  declare maxCanvasPixels: number;
+  /** Largest canvas width or height in pixels. */
+  declare maxCanvasDimension: number;
   /** Canvas density: `auto` follows devicePixelRatio, or a fixed number. */
   declare pixelRatio: 'auto' | number;
   /** Which page layers are built; a missing key means enabled. */
@@ -406,6 +417,8 @@ export class WarDocumentViewer extends WarElement {
       layers: this.layers ?? {},
       prefetchPages: this.prefetchPages,
       pixelRatio: this.pixelRatio ?? 'auto',
+      maxCanvasPixels: this.maxCanvasPixels,
+      maxCanvasDimension: this.maxCanvasDimension,
     }),
     root: () => this.#pagesHost(),
     emit: (name, detail) => this.emit(name, detail),
@@ -466,6 +479,8 @@ export class WarDocumentViewer extends WarElement {
     this.maxConcurrentRequests = 4;
     this.prefetchPages = 2;
     this.zoom = 1;
+    this.maxCanvasPixels = DEFAULT_MAX_CANVAS_PIXELS;
+    this.maxCanvasDimension = DEFAULT_MAX_CANVAS_DIMENSION;
     this.pixelRatio = 'auto';
     this.layers = {};
     this.progressiveRender = false;
@@ -516,6 +531,12 @@ export class WarDocumentViewer extends WarElement {
     if (changed.has('layers')) this.#renderer.syncLayers();
     if (changed.has('zoom') && changed.get('zoom') !== undefined)
       void this.#renderer.refresh({ canvas: true, layout: true });
+    if (
+      (changed.has('maxCanvasPixels') || changed.has('maxCanvasDimension')) &&
+      (changed.get('maxCanvasPixels') ?? changed.get('maxCanvasDimension')) !==
+        undefined
+    )
+      void this.#renderer.refresh({ canvas: true });
     if (changed.has('pixelRatio') && changed.get('pixelRatio') !== undefined)
       void this.#renderer.refresh({ canvas: true });
     if (changed.has('source') && this.source !== this.#lastSource) {
@@ -1104,6 +1125,11 @@ export class WarDocumentViewer extends WarElement {
   /** The canvas density in use. */
   getEffectivePixelRatio(): number {
     return this.#renderer.pixelRatio();
+  }
+
+  /** The scale a page canvas was rendered at, after the size limits. */
+  getRenderScale(page: number): number {
+    return this.#renderer.getRenderScale(page);
   }
 
   /** The element of a page (1-based), or null. */

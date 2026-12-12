@@ -3,6 +3,11 @@ import type {
   WarDocumentViewerDocumentHandle,
   WarDocumentViewerPageHandle,
 } from './viewer-types.js';
+import {
+  clampRenderScale,
+  DEFAULT_MAX_CANVAS_DIMENSION,
+  DEFAULT_MAX_CANVAS_PIXELS,
+} from './viewer-render-math.js';
 import type {
   WarDocumentViewerLayerName,
   WarDocumentViewerLayers,
@@ -23,6 +28,8 @@ export interface RenderSettings {
   layers: WarDocumentViewerLayers;
   prefetchPages: number;
   pixelRatio: 'auto' | number;
+  maxCanvasPixels: number;
+  maxCanvasDimension: number;
 }
 
 /** What the renderer needs from the component. */
@@ -40,6 +47,8 @@ export interface PageFrame {
   page: WarDocumentViewerPageHandle | null;
   state: 'idle' | 'queued' | 'rendering' | 'done' | 'cancelled' | 'error';
   timings: WarDocumentViewerRenderTimings | null;
+  /** Render scale applied to the canvas of this page (zoom times ratio, after limits). */
+  renderScale: number;
 }
 
 export const isLayerName = (name: string): name is WarDocumentViewerLayerName =>
@@ -114,6 +123,7 @@ export class WarDocumentViewerRenderer {
         page: null,
         state: 'idle',
         timings: null,
+        renderScale: 0,
       };
       this.frames.push(frame);
       root.append(element);
@@ -198,6 +208,11 @@ export class WarDocumentViewerRenderer {
     }
   }
 
+  /** The render scale applied to a page (1-based), or 0 when it has no canvas. */
+  getRenderScale(page: number): number {
+    return this.frames[page - 1]?.renderScale ?? 0;
+  }
+
   /** The pixel ratio used for canvas backing stores. */
   pixelRatio(): number {
     const value = this.#host.settings().pixelRatio;
@@ -256,17 +271,36 @@ export class WarDocumentViewerRenderer {
         );
       const ratio = this.pixelRatio();
       const canvas = doc.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(page.width * zoom * ratio));
-      canvas.height = Math.max(1, Math.round(page.height * zoom * ratio));
+      const settings = this.#host.settings();
+      const requested = zoom * ratio;
+      const fit = clampRenderScale(page.width, page.height, requested, {
+        maxPixels: settings.maxCanvasPixels || DEFAULT_MAX_CANVAS_PIXELS,
+        maxDimension:
+          settings.maxCanvasDimension || DEFAULT_MAX_CANVAS_DIMENSION,
+      });
+      const applied = fit.clamped ? fit.scale : requested;
+      canvas.width = fit.clamped
+        ? fit.width
+        : Math.max(1, Math.round(page.width * applied));
+      canvas.height = fit.clamped
+        ? fit.height
+        : Math.max(1, Math.round(page.height * applied));
+      frame.renderScale = applied;
+      if (fit.clamped)
+        this.#host.emit('renderqualityclamped', {
+          page: frame.index + 1,
+          requestedScale: requested,
+          appliedScale: applied,
+        });
       const ctx = canvas.getContext('2d');
       if (!ctx)
         throw new WarDocumentViewerError('decoder', 'Canvas is not available.');
-      ctx.setTransform?.(zoom * ratio, 0, 0, zoom * ratio, 0, 0);
+      ctx.setTransform?.(applied, 0, 0, applied, 0, 0);
       await page.paint({
         ctx,
         canvas,
         scale: zoom,
-        renderScale: zoom * ratio,
+        renderScale: applied,
         pixelRatio: ratio,
         signal,
         region: { x: 0, y: 0, width: page.width, height: page.height },

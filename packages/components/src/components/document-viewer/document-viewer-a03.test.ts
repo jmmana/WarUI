@@ -11,6 +11,7 @@ import {
   settle,
 } from './viewer-test-kit.js';
 import { WarDocumentViewer } from './war-document-viewer.js';
+import { warDocumentViewerCanvasLimits } from './viewer-render-math.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -231,4 +232,84 @@ test('DOCU-A03-F03 fixed ratios win over the device and a missing devicePixelRat
   expect(el.pixelRatio).toBe('auto');
   fake.restore();
   vi.unstubAllGlobals();
+});
+
+const sized = (
+  width: number,
+  height: number,
+): { width: number; height: number; paint: () => void } => ({
+  width,
+  height,
+  paint: () => undefined,
+});
+const canvasOf = (el: WarDocumentViewer): HTMLCanvasElement =>
+  el.getPageElement(1)!.querySelector('canvas')!;
+
+test('DOCU-A03-F04 an area limit lowers the scale proportionally and reports requested and applied scale', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', 1);
+  const el = await makeViewer({
+    decoders: [pageDecoder([sized(1000, 500)])],
+    zoom: 4,
+    maxCanvasPixels: 1_000_000,
+  });
+  const events = collect(el, 'renderqualityclamped');
+  await el.load(pdfBytes(1));
+  const canvas = canvasOf(el);
+  expect(canvas.width * canvas.height).toBeLessThanOrEqual(1_000_000);
+  expect(canvas.width / canvas.height).toBeCloseTo(2, 1);
+  expect(events).toHaveLength(1);
+  expect(events[0]!.detail).toMatchObject({ page: 1, requestedScale: 4 });
+  expect(events[0]!.detail['appliedScale']).toBeCloseTo(
+    el.getRenderScale(1),
+    6,
+  );
+  expect(el.getRenderScale(1)).toBeLessThan(1.42);
+  expect(el.getPageElement(1)!.style.getPropertyValue('--war-page-width')).toBe(
+    '4000px',
+  );
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F04 a very wide page hits the dimension limit while the area limit still holds', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', 1);
+  const el = await makeViewer({
+    decoders: [pageDecoder([sized(10000, 100)])],
+    maxCanvasDimension: 4096,
+  });
+  const events = collect(el, 'renderqualityclamped');
+  await el.load(pdfBytes(1));
+  expect(canvasOf(el).width).toBeLessThanOrEqual(4096);
+  expect(events).toHaveLength(1);
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F04 unclamped pages stay silent, tiny limits still render and runtime changes re-render', async () => {
+  const fake = fakeCanvas();
+  vi.stubGlobal('devicePixelRatio', 1);
+  const el = await openPages([sized(100, 100)]);
+  const events = collect(el, 'renderqualityclamped');
+  expect(canvasOf(el).width).toBe(100);
+  expect(events).toHaveLength(0);
+  el.maxCanvasPixels = 2500;
+  await el.updateComplete;
+  await settle(0);
+  expect(canvasOf(el).width * canvasOf(el).height).toBeLessThanOrEqual(2500);
+  expect(events).toHaveLength(1);
+  expect(el.getRenderScale(1)).toBeLessThan(0.5);
+  fake.restore();
+  vi.unstubAllGlobals();
+});
+
+test('DOCU-A03-F04 the defaults sit at or below the documented limits of every engine', () => {
+  const { chromium, gecko, webkit } = warDocumentViewerCanvasLimits;
+  expect(new WarDocumentViewer().maxCanvasPixels).toBe(
+    Math.min(chromium.maxPixels, gecko.maxPixels, webkit.maxPixels),
+  );
+  expect(new WarDocumentViewer().maxCanvasDimension).toBeLessThanOrEqual(
+    Math.min(chromium.maxDimension, gecko.maxDimension, webkit.maxDimension),
+  );
 });

@@ -24,6 +24,8 @@ export type DocumentViewerElement = HTMLElement &
     getPageElement(page: number): HTMLElement | null;
     setLayerEnabled(name: string, enabled: boolean): void;
     getLayerBuildCount(): Record<string, number>;
+    getRenderScale(page: number): number;
+    getEffectivePixelRatio(): number;
   };
 
 export interface DocumentViewerScenario {
