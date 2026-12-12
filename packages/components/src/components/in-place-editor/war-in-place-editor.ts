@@ -117,7 +117,7 @@ export class WarInPlaceEditor extends WarKitElement {
 
   static override properties = {
     ...WarKitElement.properties,
-    value: { attribute: false },
+    value: {},
     type: { reflect: true },
     editing: { type: Boolean, reflect: true },
     defaultEditing: { type: Boolean, attribute: 'default-editing' },
@@ -221,6 +221,8 @@ export class WarInPlaceEditor extends WarKitElement {
     ariaSetsize: { type: Number, attribute: 'aria-setsize' },
     registerForm: { attribute: false },
     online: { attribute: false },
+    mentions: { attribute: false },
+    triggerChars: { attribute: false },
   };
 
   declare value: unknown;
@@ -329,6 +331,8 @@ export class WarInPlaceEditor extends WarKitElement {
   declare ariaPosinset: number;
   declare ariaSetsize: number;
   declare online: boolean | null;
+  declare mentions: string[];
+  declare triggerChars: string[];
   declare registerForm: ((editor: WarInPlaceEditor) => void) | null;
 
   private draft: unknown = '';
@@ -461,6 +465,8 @@ export class WarInPlaceEditor extends WarKitElement {
     this.ariaSetsize = 0;
     this.registerForm = null;
     this.online = null;
+    this.mentions = [];
+    this.triggerChars = ['@'];
   }
 
   // Messages ---------------------------------------------------------------
@@ -489,11 +495,69 @@ export class WarInPlaceEditor extends WarKitElement {
     this.lastSaved = this.value;
     if (this.defaultEditing && !this.editing) this.editing = true;
     this.registerForm?.(this);
+    const prefs = this.load<{ density?: string; truncate?: boolean } | null>(
+      null,
+    );
+    if (prefs?.density)
+      this.density = prefs.density as 'compact' | 'comfortable' | 'spacious';
+    if (prefs?.truncate !== undefined) this.truncate = prefs.truncate;
+    this.formOwner = this.closest('form');
+    this.formOwner?.addEventListener('formdata', this.onFormData);
+  }
+
+  private formOwner: HTMLFormElement | null = null;
+
+  private onFormData = (event: Event): void => {
+    const data = (event as Event & { formData?: FormData }).formData;
+    if (data) this.appendTo(data);
+  };
+
+  /** Adds the value under `name` to form data. */
+  appendTo(data: FormData): void {
+    if (this.name && !this.disabled)
+      data.set(this.name, inPlaceEditorText(this.value));
+  }
+
+  /** True when the saved value passes the rules. */
+  checkValidity(): boolean {
+    return this.validate(this.value).length === 0;
+  }
+
+  /** Remembers density and truncation under `persist-key`. */
+  savePreferences(): void {
+    this.store({ density: this.density, truncate: this.truncate });
+  }
+
+  resetPreferences(): void {
+    this.store(null);
+    this.density = 'comfortable';
+    this.truncate = false;
+  }
+
+  /** Adds an item to a list value without opening the editor. */
+  addItem(item: string): boolean {
+    const list = Array.isArray(this.value) ? [...(this.value as string[])] : [];
+    if (this.maxItems !== undefined && list.length >= this.maxItems)
+      return false;
+    list.push(item);
+    const previous = this.value;
+    this.value = list;
+    this.send('change', { value: list, previous });
+    return true;
+  }
+
+  removeItem(index: number): void {
+    const list = Array.isArray(this.value) ? [...(this.value as string[])] : [];
+    const previous = this.value;
+    list.splice(index, 1);
+    this.value = list;
+    this.send('change', { value: list, previous });
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.leaveGroup();
+    this.formOwner?.removeEventListener('formdata', this.onFormData);
     this.destroy();
   }
 
@@ -861,6 +925,8 @@ export class WarInPlaceEditor extends WarKitElement {
     this.send('change', { value: saved, previous });
     this.send('save', { value: saved });
     if (this.editing) this.finish('save');
+    if (this.cellMode && this.moveOnSave !== 'none')
+      this.send('move', { to: this.moveOnSave });
     this.speak(this.msg('saved'), 'minimal');
     if (this.successFeedback !== 'none')
       this.later(
@@ -995,7 +1061,6 @@ export class WarInPlaceEditor extends WarKitElement {
   /** Runs every rule on a value and returns the messages. */
   validate(value: unknown = this.fromDraft(this.draft)): string[] {
     const errors: string[] = [];
-    if (value === null && this.type !== 'text' && !this.required) return errors;
     if (
       this.type === 'duration' &&
       value === null &&
@@ -1008,6 +1073,7 @@ export class WarInPlaceEditor extends WarKitElement {
       inPlaceEditorText(this.draft)
     )
       errors.push(this.msg('location'));
+    if (value === null && !this.required && !errors.length) return errors;
     const subject =
       this.type === 'number' || this.type === 'range'
         ? value
@@ -1109,6 +1175,17 @@ export class WarInPlaceEditor extends WarKitElement {
       },
       this.debounce,
     );
+  }
+
+  /** Names that match the mention being typed at the end of the draft. */
+  mentionSuggestions(): string[] {
+    const match = new RegExp(
+      `(?:^|\\s)([${this.triggerChars.join('')}])([\\p{L}\\p{N}_]*)$`,
+      'u',
+    ).exec(inPlaceEditorText(this.draft));
+    if (!match) return [];
+    const typed = (match[2] ?? '').toLowerCase();
+    return this.mentions.filter((name) => name.toLowerCase().startsWith(typed));
   }
 
   get lookupResults(): string[] {
@@ -1311,6 +1388,8 @@ export class WarInPlaceEditor extends WarKitElement {
     if (keys.includes(combo) || (multi && combo === 'Mod+Enter')) {
       event.preventDefault();
       void this.save();
+    } else if (this.cellMode && event.key === 'Tab') {
+      void this.save();
     } else if (this.cancelKeys.includes(event.key)) {
       event.preventDefault();
       this.cancel();
@@ -1398,6 +1477,14 @@ export class WarInPlaceEditor extends WarKitElement {
           // Some input types have no selection.
         }
       }
+    }
+    if (this.autoWidth) {
+      const box = this.shadowRoot?.querySelector('input.field');
+      if (box instanceof HTMLInputElement && box.type === 'text')
+        box.setAttribute(
+          'size',
+          String(Math.max(4, inPlaceEditorText(this.draft).length + 1)),
+        );
     }
     if (this.autosize) {
       const area = this.shadowRoot?.querySelector(

@@ -125,6 +125,8 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number;
   ariaSetsize?: number;
   online?: boolean | null;
+  mentions?: string[];
+  triggerChars?: string[];
   registerForm?: ((editor: WarInPlaceEditor) => void) | null;
   lastAnnouncement?: string;
   unmaskValue?: boolean;
@@ -275,6 +277,8 @@ export interface WarInPlaceEditorProps extends Omit<
   | 'ariaPosinset'
   | 'ariaSetsize'
   | 'online'
+  | 'mentions'
+  | 'triggerChars'
   | 'registerForm'
   | 'lastAnnouncement'
   | 'unmaskValue'
@@ -439,6 +443,8 @@ export interface WarInPlaceEditorProps extends Omit<
   ariaPosinset?: number;
   ariaSetsize?: number;
   online?: boolean | null;
+  mentions?: string[];
+  triggerChars?: string[];
   registerForm?: ((editor: WarInPlaceEditor) => void) | null;
   lastAnnouncement?: string;
   unmaskValue?: boolean;
@@ -604,6 +610,8 @@ export const WarInPlaceEditor = forwardRef<HTMLElement, WarInPlaceEditorProps>(
       ariaPosinset,
       ariaSetsize,
       online,
+      mentions,
+      triggerChars,
       registerForm,
       lastAnnouncement,
       unmaskValue,
@@ -775,6 +783,8 @@ export const WarInPlaceEditor = forwardRef<HTMLElement, WarInPlaceEditorProps>(
       if (ariaPosinset !== undefined) node.ariaPosinset = ariaPosinset;
       if (ariaSetsize !== undefined) node.ariaSetsize = ariaSetsize;
       if (online !== undefined) node.online = online;
+      if (mentions !== undefined) node.mentions = mentions;
+      if (triggerChars !== undefined) node.triggerChars = triggerChars;
       if (registerForm !== undefined) node.registerForm = registerForm;
       if (lastAnnouncement !== undefined)
         node.lastAnnouncement = lastAnnouncement;

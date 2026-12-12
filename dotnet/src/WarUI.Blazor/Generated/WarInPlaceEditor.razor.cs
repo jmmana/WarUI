@@ -120,6 +120,8 @@ public partial class WarInPlaceEditor : IAsyncDisposable
     [Parameter] public double? AriaPosinset { get; set; }
     [Parameter] public double? AriaSetsize { get; set; }
     [Parameter] public JsonElement? Online { get; set; }
+    [Parameter] public JsonElement? Mentions { get; set; }
+    [Parameter] public JsonElement? TriggerChars { get; set; }
     [Parameter] public JsonElement? RegisterForm { get; set; }
     [Parameter] public string? LastAnnouncement { get; set; }
     [Parameter] public bool? UnmaskValue { get; set; }
@@ -408,6 +410,8 @@ public partial class WarInPlaceEditor : IAsyncDisposable
             ["ariaPosinset"] = AriaPosinset,
             ["ariaSetsize"] = AriaSetsize,
             ["online"] = Online,
+            ["mentions"] = Mentions,
+            ["triggerChars"] = TriggerChars,
             ["registerForm"] = RegisterForm,
             ["lastAnnouncement"] = LastAnnouncement,
             ["unmaskValue"] = UnmaskValue,

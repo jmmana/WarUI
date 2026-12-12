@@ -122,6 +122,8 @@ type NativeElement = HTMLElement & {
   ariaPosinset?: number;
   ariaSetsize?: number;
   online?: boolean | null;
+  mentions?: string[];
+  triggerChars?: string[];
   registerForm?: ((editor: WarInPlaceEditor) => void) | null;
   lastAnnouncement?: string;
   unmaskValue?: boolean;
@@ -331,6 +333,8 @@ export const WarInPlaceEditor = defineComponent({
     ariaPosinset: Number,
     ariaSetsize: Number,
     online: { type: null as unknown as PropType<boolean | null> },
+    mentions: { type: null as unknown as PropType<string[]> },
+    triggerChars: { type: null as unknown as PropType<string[]> },
     registerForm: {
       type: null as unknown as PropType<
         ((editor: WarInPlaceEditor) => void) | null
@@ -562,6 +566,9 @@ export const WarInPlaceEditor = defineComponent({
         if (props.ariaSetsize !== undefined)
           node.ariaSetsize = props.ariaSetsize;
         if (props.online !== undefined) node.online = props.online;
+        if (props.mentions !== undefined) node.mentions = props.mentions;
+        if (props.triggerChars !== undefined)
+          node.triggerChars = props.triggerChars;
         if (props.registerForm !== undefined)
           node.registerForm = props.registerForm;
         if (props.lastAnnouncement !== undefined)
