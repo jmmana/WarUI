@@ -341,6 +341,32 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  scrollTarget?:
+    | string
+    | HTMLElement
+    | { current: HTMLElement | null }
+    | (() => HTMLElement | null)
+    | null;
+  scrollPaddingSync?: boolean;
+  fitContainer?: boolean;
+  resizeDebounce?: number;
+  anchorOnResize?: boolean;
+  measureStrategy?: 'rect' | 'layout';
+  preserveScroll?: boolean;
+  adaptiveOverscan?: number;
+  overscrollBehavior?: 'auto' | 'contain' | 'none';
+  reachThreshold?: number;
+  useVisualViewport?: boolean;
+  containerType?: 'normal' | 'inline-size' | 'size';
+  sizeBreakpoints?: Record<number, number> | null;
+  pixelSnapping?: boolean;
+  environment?: { window?: Window; document?: Document } | null;
+  renderMode?: 'virtual' | 'static';
+  staticMaxItems?: number;
+  initialRange?: [number, number] | null;
+  hydrationStrategy?: 'load' | 'idle' | 'visible';
+  fallbackPolicy?: 'degrade' | 'static' | 'error';
+  beforePrintHook?: (() => Promise<void> | void) | null;
   perfHud?: boolean;
   metricsInterval?: number;
   devLeakCheck?: boolean;
@@ -372,6 +398,8 @@ type NativeElement = HTMLElement & {
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  scrollInsetStart?: number;
+  scrollInsetEnd?: number;
   maxPhysicalSize?: number;
   measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
@@ -796,6 +824,36 @@ export class WarVirtualScroller {
   readonly scrollSettleDelay = input<number>();
   readonly nativeScrollEnd = input<'auto' | 'on' | 'off'>();
   readonly containment = input<'standard' | 'strict' | 'none'>();
+  readonly scrollTarget = input<
+    | string
+    | HTMLElement
+    | { current: HTMLElement | null }
+    | (() => HTMLElement | null)
+    | null
+  >();
+  readonly scrollPaddingSync = input<boolean>();
+  readonly fitContainer = input<boolean>();
+  readonly resizeDebounce = input<number>();
+  readonly anchorOnResize = input<boolean>();
+  readonly measureStrategy = input<'rect' | 'layout'>();
+  readonly preserveScroll = input<boolean>();
+  readonly adaptiveOverscan = input<number>();
+  readonly overscrollBehavior = input<'auto' | 'contain' | 'none'>();
+  readonly reachThreshold = input<number>();
+  readonly useVisualViewport = input<boolean>();
+  readonly containerType = input<'normal' | 'inline-size' | 'size'>();
+  readonly sizeBreakpoints = input<Record<number, number> | null>();
+  readonly pixelSnapping = input<boolean>();
+  readonly environment = input<{
+    window?: Window;
+    document?: Document;
+  } | null>();
+  readonly renderMode = input<'virtual' | 'static'>();
+  readonly staticMaxItems = input<number>();
+  readonly initialRange = input<[number, number] | null>();
+  readonly hydrationStrategy = input<'load' | 'idle' | 'visible'>();
+  readonly fallbackPolicy = input<'degrade' | 'static' | 'error'>();
+  readonly beforePrintHook = input<(() => Promise<void> | void) | null>();
   readonly perfHud = input<boolean>();
   readonly metricsInterval = input<number>();
   readonly devLeakCheck = input<boolean>();
@@ -830,6 +888,8 @@ export class WarVirtualScroller {
     'space' | 'ctrl-arrow' | 'alt-arrow' | null
   >();
   readonly activeCell = input<[number, number]>();
+  readonly scrollInsetStart = input<number>();
+  readonly scrollInsetEnd = input<number>();
   readonly maxPhysicalSize = input<number>();
   readonly measurementCacheLimit = input<number>();
   readonly density = input<'compact' | 'comfortable' | 'spacious'>();
@@ -1513,6 +1573,56 @@ export class WarVirtualScroller {
         control.nativeScrollEnd = nativeScrollEnd;
       const containment = this.containment();
       if (containment !== undefined) control.containment = containment;
+      const scrollTarget = this.scrollTarget();
+      if (scrollTarget !== undefined) control.scrollTarget = scrollTarget;
+      const scrollPaddingSync = this.scrollPaddingSync();
+      if (scrollPaddingSync !== undefined)
+        control.scrollPaddingSync = scrollPaddingSync;
+      const fitContainer = this.fitContainer();
+      if (fitContainer !== undefined) control.fitContainer = fitContainer;
+      const resizeDebounce = this.resizeDebounce();
+      if (resizeDebounce !== undefined) control.resizeDebounce = resizeDebounce;
+      const anchorOnResize = this.anchorOnResize();
+      if (anchorOnResize !== undefined) control.anchorOnResize = anchorOnResize;
+      const measureStrategy = this.measureStrategy();
+      if (measureStrategy !== undefined)
+        control.measureStrategy = measureStrategy;
+      const preserveScroll = this.preserveScroll();
+      if (preserveScroll !== undefined) control.preserveScroll = preserveScroll;
+      const adaptiveOverscan = this.adaptiveOverscan();
+      if (adaptiveOverscan !== undefined)
+        control.adaptiveOverscan = adaptiveOverscan;
+      const overscrollBehavior = this.overscrollBehavior();
+      if (overscrollBehavior !== undefined)
+        control.overscrollBehavior = overscrollBehavior;
+      const reachThreshold = this.reachThreshold();
+      if (reachThreshold !== undefined) control.reachThreshold = reachThreshold;
+      const useVisualViewport = this.useVisualViewport();
+      if (useVisualViewport !== undefined)
+        control.useVisualViewport = useVisualViewport;
+      const containerType = this.containerType();
+      if (containerType !== undefined) control.containerType = containerType;
+      const sizeBreakpoints = this.sizeBreakpoints();
+      if (sizeBreakpoints !== undefined)
+        control.sizeBreakpoints = sizeBreakpoints;
+      const pixelSnapping = this.pixelSnapping();
+      if (pixelSnapping !== undefined) control.pixelSnapping = pixelSnapping;
+      const environment = this.environment();
+      if (environment !== undefined) control.environment = environment;
+      const renderMode = this.renderMode();
+      if (renderMode !== undefined) control.renderMode = renderMode;
+      const staticMaxItems = this.staticMaxItems();
+      if (staticMaxItems !== undefined) control.staticMaxItems = staticMaxItems;
+      const initialRange = this.initialRange();
+      if (initialRange !== undefined) control.initialRange = initialRange;
+      const hydrationStrategy = this.hydrationStrategy();
+      if (hydrationStrategy !== undefined)
+        control.hydrationStrategy = hydrationStrategy;
+      const fallbackPolicy = this.fallbackPolicy();
+      if (fallbackPolicy !== undefined) control.fallbackPolicy = fallbackPolicy;
+      const beforePrintHook = this.beforePrintHook();
+      if (beforePrintHook !== undefined)
+        control.beforePrintHook = beforePrintHook;
       const perfHud = this.perfHud();
       if (perfHud !== undefined) control.perfHud = perfHud;
       const metricsInterval = this.metricsInterval();
@@ -1552,6 +1662,11 @@ export class WarVirtualScroller {
         control.reorderKeyboardShortcut = reorderKeyboardShortcut;
       const activeCell = this.activeCell();
       if (activeCell !== undefined) control.activeCell = activeCell;
+      const scrollInsetStart = this.scrollInsetStart();
+      if (scrollInsetStart !== undefined)
+        control.scrollInsetStart = scrollInsetStart;
+      const scrollInsetEnd = this.scrollInsetEnd();
+      if (scrollInsetEnd !== undefined) control.scrollInsetEnd = scrollInsetEnd;
       const maxPhysicalSize = this.maxPhysicalSize();
       if (maxPhysicalSize !== undefined)
         control.maxPhysicalSize = maxPhysicalSize;

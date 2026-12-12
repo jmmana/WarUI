@@ -6,7 +6,7 @@
 
 /** One registered listener, as reported by the diagnostics. */
 export interface WarVirtualScrollerListenerInfo {
-  target: 'viewport' | 'window';
+  target: 'viewport' | 'window' | 'parent';
   type: string;
   passive: boolean;
 }

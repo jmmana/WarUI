@@ -341,6 +341,32 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  scrollTarget?:
+    | string
+    | HTMLElement
+    | { current: HTMLElement | null }
+    | (() => HTMLElement | null)
+    | null;
+  scrollPaddingSync?: boolean;
+  fitContainer?: boolean;
+  resizeDebounce?: number;
+  anchorOnResize?: boolean;
+  measureStrategy?: 'rect' | 'layout';
+  preserveScroll?: boolean;
+  adaptiveOverscan?: number;
+  overscrollBehavior?: 'auto' | 'contain' | 'none';
+  reachThreshold?: number;
+  useVisualViewport?: boolean;
+  containerType?: 'normal' | 'inline-size' | 'size';
+  sizeBreakpoints?: Record<number, number> | null;
+  pixelSnapping?: boolean;
+  environment?: { window?: Window; document?: Document } | null;
+  renderMode?: 'virtual' | 'static';
+  staticMaxItems?: number;
+  initialRange?: [number, number] | null;
+  hydrationStrategy?: 'load' | 'idle' | 'visible';
+  fallbackPolicy?: 'degrade' | 'static' | 'error';
+  beforePrintHook?: (() => Promise<void> | void) | null;
   perfHud?: boolean;
   metricsInterval?: number;
   devLeakCheck?: boolean;
@@ -372,6 +398,8 @@ type NativeElement = HTMLElement & {
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  scrollInsetStart?: number;
+  scrollInsetEnd?: number;
   maxPhysicalSize?: number;
   measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
@@ -686,6 +714,27 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'scrollSettleDelay'
   | 'nativeScrollEnd'
   | 'containment'
+  | 'scrollTarget'
+  | 'scrollPaddingSync'
+  | 'fitContainer'
+  | 'resizeDebounce'
+  | 'anchorOnResize'
+  | 'measureStrategy'
+  | 'preserveScroll'
+  | 'adaptiveOverscan'
+  | 'overscrollBehavior'
+  | 'reachThreshold'
+  | 'useVisualViewport'
+  | 'containerType'
+  | 'sizeBreakpoints'
+  | 'pixelSnapping'
+  | 'environment'
+  | 'renderMode'
+  | 'staticMaxItems'
+  | 'initialRange'
+  | 'hydrationStrategy'
+  | 'fallbackPolicy'
+  | 'beforePrintHook'
   | 'perfHud'
   | 'metricsInterval'
   | 'devLeakCheck'
@@ -704,6 +753,8 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'loaderPosition'
   | 'reorderKeyboardShortcut'
   | 'activeCell'
+  | 'scrollInsetStart'
+  | 'scrollInsetEnd'
   | 'maxPhysicalSize'
   | 'measurementCacheLimit'
   | 'density'
@@ -1069,6 +1120,32 @@ export interface WarVirtualScrollerProps extends Omit<
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  scrollTarget?:
+    | string
+    | HTMLElement
+    | { current: HTMLElement | null }
+    | (() => HTMLElement | null)
+    | null;
+  scrollPaddingSync?: boolean;
+  fitContainer?: boolean;
+  resizeDebounce?: number;
+  anchorOnResize?: boolean;
+  measureStrategy?: 'rect' | 'layout';
+  preserveScroll?: boolean;
+  adaptiveOverscan?: number;
+  overscrollBehavior?: 'auto' | 'contain' | 'none';
+  reachThreshold?: number;
+  useVisualViewport?: boolean;
+  containerType?: 'normal' | 'inline-size' | 'size';
+  sizeBreakpoints?: Record<number, number> | null;
+  pixelSnapping?: boolean;
+  environment?: { window?: Window; document?: Document } | null;
+  renderMode?: 'virtual' | 'static';
+  staticMaxItems?: number;
+  initialRange?: [number, number] | null;
+  hydrationStrategy?: 'load' | 'idle' | 'visible';
+  fallbackPolicy?: 'degrade' | 'static' | 'error';
+  beforePrintHook?: (() => Promise<void> | void) | null;
   perfHud?: boolean;
   metricsInterval?: number;
   devLeakCheck?: boolean;
@@ -1100,6 +1177,8 @@ export interface WarVirtualScrollerProps extends Omit<
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  scrollInsetStart?: number;
+  scrollInsetEnd?: number;
   maxPhysicalSize?: number;
   measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
@@ -1420,6 +1499,27 @@ export const WarVirtualScroller = forwardRef<
     scrollSettleDelay,
     nativeScrollEnd,
     containment,
+    scrollTarget,
+    scrollPaddingSync,
+    fitContainer,
+    resizeDebounce,
+    anchorOnResize,
+    measureStrategy,
+    preserveScroll,
+    adaptiveOverscan,
+    overscrollBehavior,
+    reachThreshold,
+    useVisualViewport,
+    containerType,
+    sizeBreakpoints,
+    pixelSnapping,
+    environment,
+    renderMode,
+    staticMaxItems,
+    initialRange,
+    hydrationStrategy,
+    fallbackPolicy,
+    beforePrintHook,
     perfHud,
     metricsInterval,
     devLeakCheck,
@@ -1438,6 +1538,8 @@ export const WarVirtualScroller = forwardRef<
     loaderPosition,
     reorderKeyboardShortcut,
     activeCell,
+    scrollInsetStart,
+    scrollInsetEnd,
     maxPhysicalSize,
     measurementCacheLimit,
     density,
@@ -1837,6 +1939,32 @@ export const WarVirtualScroller = forwardRef<
       node.scrollSettleDelay = scrollSettleDelay;
     if (nativeScrollEnd !== undefined) node.nativeScrollEnd = nativeScrollEnd;
     if (containment !== undefined) node.containment = containment;
+    if (scrollTarget !== undefined) node.scrollTarget = scrollTarget;
+    if (scrollPaddingSync !== undefined)
+      node.scrollPaddingSync = scrollPaddingSync;
+    if (fitContainer !== undefined) node.fitContainer = fitContainer;
+    if (resizeDebounce !== undefined) node.resizeDebounce = resizeDebounce;
+    if (anchorOnResize !== undefined) node.anchorOnResize = anchorOnResize;
+    if (measureStrategy !== undefined) node.measureStrategy = measureStrategy;
+    if (preserveScroll !== undefined) node.preserveScroll = preserveScroll;
+    if (adaptiveOverscan !== undefined)
+      node.adaptiveOverscan = adaptiveOverscan;
+    if (overscrollBehavior !== undefined)
+      node.overscrollBehavior = overscrollBehavior;
+    if (reachThreshold !== undefined) node.reachThreshold = reachThreshold;
+    if (useVisualViewport !== undefined)
+      node.useVisualViewport = useVisualViewport;
+    if (containerType !== undefined) node.containerType = containerType;
+    if (sizeBreakpoints !== undefined) node.sizeBreakpoints = sizeBreakpoints;
+    if (pixelSnapping !== undefined) node.pixelSnapping = pixelSnapping;
+    if (environment !== undefined) node.environment = environment;
+    if (renderMode !== undefined) node.renderMode = renderMode;
+    if (staticMaxItems !== undefined) node.staticMaxItems = staticMaxItems;
+    if (initialRange !== undefined) node.initialRange = initialRange;
+    if (hydrationStrategy !== undefined)
+      node.hydrationStrategy = hydrationStrategy;
+    if (fallbackPolicy !== undefined) node.fallbackPolicy = fallbackPolicy;
+    if (beforePrintHook !== undefined) node.beforePrintHook = beforePrintHook;
     if (perfHud !== undefined) node.perfHud = perfHud;
     if (metricsInterval !== undefined) node.metricsInterval = metricsInterval;
     if (devLeakCheck !== undefined) node.devLeakCheck = devLeakCheck;
@@ -1857,6 +1985,9 @@ export const WarVirtualScroller = forwardRef<
     if (reorderKeyboardShortcut !== undefined)
       node.reorderKeyboardShortcut = reorderKeyboardShortcut;
     if (activeCell !== undefined) node.activeCell = activeCell;
+    if (scrollInsetStart !== undefined)
+      node.scrollInsetStart = scrollInsetStart;
+    if (scrollInsetEnd !== undefined) node.scrollInsetEnd = scrollInsetEnd;
     if (maxPhysicalSize !== undefined) node.maxPhysicalSize = maxPhysicalSize;
     if (measurementCacheLimit !== undefined)
       node.measurementCacheLimit = measurementCacheLimit;

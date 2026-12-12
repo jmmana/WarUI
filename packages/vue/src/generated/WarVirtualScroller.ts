@@ -339,6 +339,32 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  scrollTarget?:
+    | string
+    | HTMLElement
+    | { current: HTMLElement | null }
+    | (() => HTMLElement | null)
+    | null;
+  scrollPaddingSync?: boolean;
+  fitContainer?: boolean;
+  resizeDebounce?: number;
+  anchorOnResize?: boolean;
+  measureStrategy?: 'rect' | 'layout';
+  preserveScroll?: boolean;
+  adaptiveOverscan?: number;
+  overscrollBehavior?: 'auto' | 'contain' | 'none';
+  reachThreshold?: number;
+  useVisualViewport?: boolean;
+  containerType?: 'normal' | 'inline-size' | 'size';
+  sizeBreakpoints?: Record<number, number> | null;
+  pixelSnapping?: boolean;
+  environment?: { window?: Window; document?: Document } | null;
+  renderMode?: 'virtual' | 'static';
+  staticMaxItems?: number;
+  initialRange?: [number, number] | null;
+  hydrationStrategy?: 'load' | 'idle' | 'visible';
+  fallbackPolicy?: 'degrade' | 'static' | 'error';
+  beforePrintHook?: (() => Promise<void> | void) | null;
   perfHud?: boolean;
   metricsInterval?: number;
   devLeakCheck?: boolean;
@@ -370,6 +396,8 @@ type NativeElement = HTMLElement & {
   loaderPosition?: 'end' | 'start';
   reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   activeCell?: [number, number];
+  scrollInsetStart?: number;
+  scrollInsetEnd?: number;
   maxPhysicalSize?: number;
   measurementCacheLimit?: number;
   density?: 'compact' | 'comfortable' | 'spacious';
@@ -964,6 +992,54 @@ export const WarVirtualScroller = defineComponent({
     containment: {
       type: null as unknown as PropType<'standard' | 'strict' | 'none'>,
     },
+    scrollTarget: {
+      type: null as unknown as PropType<
+        | string
+        | HTMLElement
+        | { current: HTMLElement | null }
+        | (() => HTMLElement | null)
+        | null
+      >,
+    },
+    scrollPaddingSync: { type: Boolean, default: undefined },
+    fitContainer: { type: Boolean, default: undefined },
+    resizeDebounce: Number,
+    anchorOnResize: { type: Boolean, default: undefined },
+    measureStrategy: { type: null as unknown as PropType<'rect' | 'layout'> },
+    preserveScroll: { type: Boolean, default: undefined },
+    adaptiveOverscan: Number,
+    overscrollBehavior: {
+      type: null as unknown as PropType<'auto' | 'contain' | 'none'>,
+    },
+    reachThreshold: Number,
+    useVisualViewport: { type: Boolean, default: undefined },
+    containerType: {
+      type: null as unknown as PropType<'normal' | 'inline-size' | 'size'>,
+    },
+    sizeBreakpoints: {
+      type: null as unknown as PropType<Record<number, number> | null>,
+    },
+    pixelSnapping: { type: Boolean, default: undefined },
+    environment: {
+      type: null as unknown as PropType<{
+        window?: Window;
+        document?: Document;
+      } | null>,
+    },
+    renderMode: { type: null as unknown as PropType<'virtual' | 'static'> },
+    staticMaxItems: Number,
+    initialRange: {
+      type: null as unknown as PropType<[number, number] | null>,
+    },
+    hydrationStrategy: {
+      type: null as unknown as PropType<'load' | 'idle' | 'visible'>,
+    },
+    fallbackPolicy: {
+      type: null as unknown as PropType<'degrade' | 'static' | 'error'>,
+    },
+    beforePrintHook: {
+      type: null as unknown as PropType<(() => Promise<void> | void) | null>,
+    },
     perfHud: { type: Boolean, default: undefined },
     metricsInterval: Number,
     devLeakCheck: { type: Boolean, default: undefined },
@@ -1015,6 +1091,8 @@ export const WarVirtualScroller = defineComponent({
       >,
     },
     activeCell: { type: null as unknown as PropType<[number, number]> },
+    scrollInsetStart: Number,
+    scrollInsetEnd: Number,
     maxPhysicalSize: Number,
     measurementCacheLimit: Number,
     density: {
@@ -1554,6 +1632,47 @@ export const WarVirtualScroller = defineComponent({
           node.nativeScrollEnd = props.nativeScrollEnd;
         if (props.containment !== undefined)
           node.containment = props.containment;
+        if (props.scrollTarget !== undefined)
+          node.scrollTarget = props.scrollTarget;
+        if (props.scrollPaddingSync !== undefined)
+          node.scrollPaddingSync = props.scrollPaddingSync;
+        if (props.fitContainer !== undefined)
+          node.fitContainer = props.fitContainer;
+        if (props.resizeDebounce !== undefined)
+          node.resizeDebounce = props.resizeDebounce;
+        if (props.anchorOnResize !== undefined)
+          node.anchorOnResize = props.anchorOnResize;
+        if (props.measureStrategy !== undefined)
+          node.measureStrategy = props.measureStrategy;
+        if (props.preserveScroll !== undefined)
+          node.preserveScroll = props.preserveScroll;
+        if (props.adaptiveOverscan !== undefined)
+          node.adaptiveOverscan = props.adaptiveOverscan;
+        if (props.overscrollBehavior !== undefined)
+          node.overscrollBehavior = props.overscrollBehavior;
+        if (props.reachThreshold !== undefined)
+          node.reachThreshold = props.reachThreshold;
+        if (props.useVisualViewport !== undefined)
+          node.useVisualViewport = props.useVisualViewport;
+        if (props.containerType !== undefined)
+          node.containerType = props.containerType;
+        if (props.sizeBreakpoints !== undefined)
+          node.sizeBreakpoints = props.sizeBreakpoints;
+        if (props.pixelSnapping !== undefined)
+          node.pixelSnapping = props.pixelSnapping;
+        if (props.environment !== undefined)
+          node.environment = props.environment;
+        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
+        if (props.staticMaxItems !== undefined)
+          node.staticMaxItems = props.staticMaxItems;
+        if (props.initialRange !== undefined)
+          node.initialRange = props.initialRange;
+        if (props.hydrationStrategy !== undefined)
+          node.hydrationStrategy = props.hydrationStrategy;
+        if (props.fallbackPolicy !== undefined)
+          node.fallbackPolicy = props.fallbackPolicy;
+        if (props.beforePrintHook !== undefined)
+          node.beforePrintHook = props.beforePrintHook;
         if (props.perfHud !== undefined) node.perfHud = props.perfHud;
         if (props.metricsInterval !== undefined)
           node.metricsInterval = props.metricsInterval;
@@ -1584,6 +1703,10 @@ export const WarVirtualScroller = defineComponent({
         if (props.reorderKeyboardShortcut !== undefined)
           node.reorderKeyboardShortcut = props.reorderKeyboardShortcut;
         if (props.activeCell !== undefined) node.activeCell = props.activeCell;
+        if (props.scrollInsetStart !== undefined)
+          node.scrollInsetStart = props.scrollInsetStart;
+        if (props.scrollInsetEnd !== undefined)
+          node.scrollInsetEnd = props.scrollInsetEnd;
         if (props.maxPhysicalSize !== undefined)
           node.maxPhysicalSize = props.maxPhysicalSize;
         if (props.measurementCacheLimit !== undefined)

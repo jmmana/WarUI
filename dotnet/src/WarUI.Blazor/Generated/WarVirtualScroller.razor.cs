@@ -287,6 +287,27 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? ScrollSettleDelay { get; set; }
     [Parameter] public string? NativeScrollEnd { get; set; }
     [Parameter] public string? Containment { get; set; }
+    [Parameter] public JsonElement? ScrollTarget { get; set; }
+    [Parameter] public bool? ScrollPaddingSync { get; set; }
+    [Parameter] public bool? FitContainer { get; set; }
+    [Parameter] public double? ResizeDebounce { get; set; }
+    [Parameter] public bool? AnchorOnResize { get; set; }
+    [Parameter] public string? MeasureStrategy { get; set; }
+    [Parameter] public bool? PreserveScroll { get; set; }
+    [Parameter] public double? AdaptiveOverscan { get; set; }
+    [Parameter] public string? OverscrollBehavior { get; set; }
+    [Parameter] public double? ReachThreshold { get; set; }
+    [Parameter] public bool? UseVisualViewport { get; set; }
+    [Parameter] public string? ContainerType { get; set; }
+    [Parameter] public JsonElement? SizeBreakpoints { get; set; }
+    [Parameter] public bool? PixelSnapping { get; set; }
+    [Parameter] public JsonElement? Environment { get; set; }
+    [Parameter] public string? RenderMode { get; set; }
+    [Parameter] public double? StaticMaxItems { get; set; }
+    [Parameter] public JsonElement? InitialRange { get; set; }
+    [Parameter] public string? HydrationStrategy { get; set; }
+    [Parameter] public string? FallbackPolicy { get; set; }
+    [Parameter] public JsonElement? BeforePrintHook { get; set; }
     [Parameter] public bool? PerfHud { get; set; }
     [Parameter] public double? MetricsInterval { get; set; }
     [Parameter] public bool? DevLeakCheck { get; set; }
@@ -305,6 +326,8 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? LoaderPosition { get; set; }
     [Parameter] public JsonElement? ReorderKeyboardShortcut { get; set; }
     [Parameter] public JsonElement? ActiveCell { get; set; }
+    [Parameter] public double? ScrollInsetStart { get; set; }
+    [Parameter] public double? ScrollInsetEnd { get; set; }
     [Parameter] public double? MaxPhysicalSize { get; set; }
     [Parameter] public double? MeasurementCacheLimit { get; set; }
     [Parameter] public string? Density { get; set; }
@@ -547,6 +570,22 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["scroll-settle-delay"] = ScrollSettleDelay,
         ["native-scroll-end"] = NativeScrollEnd,
         ["containment"] = Containment,
+        ["scroll-padding-sync"] = ScrollPaddingSync,
+        ["fit-container"] = FitContainer,
+        ["resize-debounce"] = ResizeDebounce,
+        ["anchor-on-resize"] = AnchorOnResize,
+        ["measure-strategy"] = MeasureStrategy,
+        ["preserve-scroll"] = PreserveScroll,
+        ["adaptive-overscan"] = AdaptiveOverscan,
+        ["overscroll-behavior"] = OverscrollBehavior,
+        ["reach-threshold"] = ReachThreshold,
+        ["use-visual-viewport"] = UseVisualViewport,
+        ["container-type"] = ContainerType,
+        ["pixel-snapping"] = PixelSnapping,
+        ["render-mode"] = RenderMode,
+        ["static-max-items"] = StaticMaxItems,
+        ["hydration-strategy"] = HydrationStrategy,
+        ["fallback-policy"] = FallbackPolicy,
         ["perf-hud"] = PerfHud,
         ["metrics-interval"] = MetricsInterval,
         ["dev-leak-check"] = DevLeakCheck,
@@ -876,6 +915,27 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["scrollSettleDelay"] = ScrollSettleDelay,
             ["nativeScrollEnd"] = NativeScrollEnd,
             ["containment"] = Containment,
+            ["scrollTarget"] = ScrollTarget,
+            ["scrollPaddingSync"] = ScrollPaddingSync,
+            ["fitContainer"] = FitContainer,
+            ["resizeDebounce"] = ResizeDebounce,
+            ["anchorOnResize"] = AnchorOnResize,
+            ["measureStrategy"] = MeasureStrategy,
+            ["preserveScroll"] = PreserveScroll,
+            ["adaptiveOverscan"] = AdaptiveOverscan,
+            ["overscrollBehavior"] = OverscrollBehavior,
+            ["reachThreshold"] = ReachThreshold,
+            ["useVisualViewport"] = UseVisualViewport,
+            ["containerType"] = ContainerType,
+            ["sizeBreakpoints"] = SizeBreakpoints,
+            ["pixelSnapping"] = PixelSnapping,
+            ["environment"] = Environment,
+            ["renderMode"] = RenderMode,
+            ["staticMaxItems"] = StaticMaxItems,
+            ["initialRange"] = InitialRange,
+            ["hydrationStrategy"] = HydrationStrategy,
+            ["fallbackPolicy"] = FallbackPolicy,
+            ["beforePrintHook"] = BeforePrintHook,
             ["perfHud"] = PerfHud,
             ["metricsInterval"] = MetricsInterval,
             ["devLeakCheck"] = DevLeakCheck,
@@ -894,6 +954,8 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["loaderPosition"] = LoaderPosition,
             ["reorderKeyboardShortcut"] = ReorderKeyboardShortcut,
             ["activeCell"] = ActiveCell,
+            ["scrollInsetStart"] = ScrollInsetStart,
+            ["scrollInsetEnd"] = ScrollInsetEnd,
             ["maxPhysicalSize"] = MaxPhysicalSize,
             ["measurementCacheLimit"] = MeasurementCacheLimit,
             ["density"] = Density,

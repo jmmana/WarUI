@@ -52,6 +52,34 @@ export const virtualScrollerStyles = css`
     content-visibility: auto;
     contain-intrinsic-size: auto var(--war-vs-intrinsic, 40px);
   }
+  :host([data-target]) .viewport {
+    overflow: visible;
+  }
+  :host([overscroll-behavior='contain']) .viewport {
+    overscroll-behavior: contain;
+  }
+  :host([overscroll-behavior='none']) .viewport {
+    overscroll-behavior: none;
+  }
+  :host([container-type='inline-size']) .viewport {
+    container-type: inline-size;
+  }
+  :host([container-type='size']) .viewport {
+    container-type: size;
+  }
+  :host([render-mode='static']) .item {
+    position: static;
+  }
+  :host([render-mode='static']) .sizer {
+    height: auto;
+  }
+  .staticnote {
+    margin: 0;
+    padding: 4px 8px;
+  }
+  .item {
+    break-inside: avoid;
+  }
   .hud {
     position: sticky;
     top: 0;
