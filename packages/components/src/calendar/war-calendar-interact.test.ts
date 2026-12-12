@@ -293,3 +293,36 @@ describe('swipe navigation (CALE-A08-F16)', () => {
     b.h.remove();
   });
 });
+
+describe('wheel navigation (CALE-A08-F17)', () => {
+  const wheel = (el: Element, deltaY: number, alt = true, deltaX = 0) => {
+    const e = new WheelEvent('wheel', { deltaY, deltaX, bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'altKey', { value: alt });
+    el.dispatchEvent(e);
+    return e;
+  };
+  it('needs the modifier, accumulates deltas and honours the cooldown', () => {
+    const c = make({ initialWidth: 800, initialHeight: 600, wheelNavigation: true, wheelThreshold: 60, wheelCooldown: 400 });
+    const root = host.querySelector('.war-calendar') as HTMLElement;
+    expect(wheel(root, 100, false).defaultPrevented).toBe(false);
+    expect(c.getDate().getMonth()).toBe(1);
+    wheel(root, 30);
+    expect(c.getDate().getMonth()).toBe(1);
+    expect(wheel(root, 40).defaultPrevented).toBe(true);
+    expect(c.getDate().getMonth()).toBe(2);
+    wheel(root, 500);
+    expect(c.getDate().getMonth()).toBe(2);
+    vi.setSystemTime(Date.now() + 500);
+    wheel(root, -100);
+    expect(c.getDate().getMonth()).toBe(1);
+  });
+  it('maps horizontal deltas and is off by default', () => {
+    const c = make({ initialWidth: 800, initialHeight: 600, wheelNavigation: true, wheelModifier: 'none' });
+    wheel(host.querySelector('.war-calendar') as HTMLElement, 0, false, 100);
+    expect(c.getDate().getMonth()).toBe(2);
+    c.setOptions({ wheelNavigation: false });
+    vi.setSystemTime(Date.now() + 1000);
+    wheel(host.querySelector('.war-calendar') as HTMLElement, 0, false, 100);
+    expect(c.getDate().getMonth()).toBe(2);
+  });
+});

@@ -69,7 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
-import { calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
+import { CalendarWheelNavigator, calendarSwipeDirection, calendarSwipeThreshold } from './nav-gestures.js';
 import { buildCalendarJumpPicker, calendarYearOptions } from './jump-picker.js';
 import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
 import { calendarZoneWall } from './timezone-axis.js';
@@ -1328,11 +1328,22 @@ export class WarCalendar {
       touches.delete(e.pointerId);
       if (touches.size === 0) multi = false;
     };
+    const wheelNav = new CalendarWheelNavigator(() => ({ modifier: this.resolved.wheelModifier, threshold: this.resolved.wheelThreshold, cooldown: this.resolved.wheelCooldown }));
+    const wheel = (e: WheelEvent): void => {
+      if (!this.resolved.wheelNavigation) return;
+      const dir = wheelNav.handle(e, Date.now());
+      if (dir === undefined) return;
+      e.preventDefault();
+      if (dir === 'next') this.next();
+      else if (dir === 'prev') this.prev();
+    };
+    root.addEventListener('wheel', wheel, { passive: false });
     root.addEventListener('pointerdown', down);
     root.addEventListener('pointerup', up);
     root.addEventListener('pointercancel', cancel);
     this.observeHandles.push(
       this.disposer.add('listener', () => {
+        root.removeEventListener('wheel', wheel);
         root.removeEventListener('pointerdown', down);
         root.removeEventListener('pointerup', up);
         root.removeEventListener('pointercancel', cancel);
