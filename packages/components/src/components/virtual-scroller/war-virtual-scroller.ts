@@ -9,6 +9,7 @@ import * as theming from './virtual-scroller-theme.js';
 import * as perfKit from './virtual-scroller-perf.js';
 import * as envKit from './virtual-scroller-env.js';
 import * as coreKit from './virtual-scroller-core.js';
+import * as devKit from './virtual-scroller-dev.js';
 import {
   virtualScrollerDensities,
   virtualScrollerSizeTokens,
@@ -458,6 +459,20 @@ export class WarVirtualScroller extends WarKitElement {
     scrollSettleDelay: { type: Number, attribute: 'scroll-settle-delay' },
     nativeScrollEnd: { attribute: 'native-scroll-end' },
     containment: { reflect: true },
+    onDevWarning: { attribute: false },
+    devSafetyCap: { type: Number, attribute: 'dev-safety-cap' },
+    sizeStabilityThreshold: {
+      type: Number,
+      attribute: 'size-stability-threshold',
+    },
+    debugOverlay: { type: Boolean, attribute: 'debug-overlay' },
+    showRangeBands: { type: Boolean, attribute: 'show-range-bands' },
+    showHud: { type: Boolean, attribute: 'show-hud' },
+    hudPosition: { attribute: 'hud-position' },
+    measurementProvider: { attribute: false },
+    deterministic: { type: Boolean, reflect: true },
+    initialItemSizes: { attribute: false },
+    testAttributes: { type: Boolean, attribute: 'test-attributes' },
     scrollTarget: { attribute: 'scroll-target' },
     scrollPaddingSync: { type: Boolean, attribute: 'scroll-padding-sync' },
     fitContainer: { type: Boolean, attribute: 'fit-container' },
@@ -824,6 +839,17 @@ export class WarVirtualScroller extends WarKitElement {
   declare scrollSettleDelay: number;
   declare nativeScrollEnd: 'auto' | 'on' | 'off';
   declare containment: 'standard' | 'strict' | 'none';
+  declare onDevWarning: ((warning: devKit.WarDevWarning) => void) | null;
+  declare devSafetyCap: number;
+  declare sizeStabilityThreshold: number;
+  declare debugOverlay: boolean;
+  declare showRangeBands: boolean;
+  declare showHud: boolean;
+  declare hudPosition: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  declare measurementProvider: devKit.WarMeasurementProvider | null;
+  declare deterministic: boolean;
+  declare initialItemSizes: number[] | null;
+  declare testAttributes: boolean;
   declare scrollTarget:
     | string
     | HTMLElement
@@ -1192,6 +1218,19 @@ export class WarVirtualScroller extends WarKitElement {
     this.scrollSettleDelay = 150;
     this.nativeScrollEnd = 'auto';
     this.containment = 'standard';
+    this.onDevWarning = null;
+    this.devSafetyCap = 1000;
+    this.sizeStabilityThreshold = 3;
+    this.debugOverlay = false;
+    this.showRangeBands = true;
+    this.showHud = true;
+    this.hudPosition = 'top-end';
+    this.measurementProvider = null;
+    this.deterministic = false;
+    this.initialItemSizes = null;
+    this.testAttributes =
+      (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
+        ?.NODE_ENV !== 'production';
     this.scrollTarget = null;
     this.scrollPaddingSync = false;
     this.fitContainer = false;
@@ -1710,8 +1749,10 @@ export class WarVirtualScroller extends WarKitElement {
               ? this.getItemKey(item, i)
               : i + this.firstItemIndex,
           );
-      if (new Set(this.keysByIndex).size !== this.keysByIndex.length)
+      if (new Set(this.keysByIndex).size !== this.keysByIndex.length) {
         this.warn('duplicate-key', 'duplicate item keys');
+        this.reportDuplicate();
+      }
     } else {
       this.keysByIndex = [];
     }
@@ -1849,11 +1890,13 @@ export class WarVirtualScroller extends WarKitElement {
         : 0;
     const ahead = (lean ? Math.round(extra * 1.5) : extra) + adapt;
     const behind = lean ? extra * 2 - ahead + adapt : extra;
+    const clampEnd = this.devUnbounded ? this.devSafetyCap : Infinity;
     return {
       start: Math.max(0, visible.start - (this.scrollDir > 0 ? behind : ahead)),
       end: Math.min(
         this.totalItems,
         visible.end + (this.scrollDir > 0 ? ahead : behind),
+        Math.max(visible.start, 0) + clampEnd,
       ),
       visibleStart: visible.start,
       visibleEnd: visible.end,
@@ -1927,6 +1970,9 @@ export class WarVirtualScroller extends WarKitElement {
     if (!axis || index < 0 || index >= this.totalItems || !(size > 0)) return;
     const slot = size + this.gap;
     const key = this.keyOf(index);
+    if (this.frozen.has(key)) return;
+    if (this.measured.get(key) !== slot) this.watchSize(key, index, slot);
+    if (this.frozen.has(key)) return;
     if (this.measured.get(key) === slot) {
       this.hits++;
       return;
@@ -1943,6 +1989,7 @@ export class WarVirtualScroller extends WarKitElement {
       (this.inverted || this.followOutput !== 'off') && this.atBottom;
     this.measured.delete(key);
     this.measured.set(key, slot);
+    this.measuredAt.set(key, Date.now());
     const limit = this.maxCacheEntries;
     if (limit > 0 && this.measured.size > limit) {
       const live = new Set<unknown>();
@@ -3301,6 +3348,7 @@ export class WarVirtualScroller extends WarKitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    this.devWillUpdate(changed);
     if (changed.has('loading') && !this.fetchRange) {
       if (this.loading) {
         this.loadStartLength = this.list?.length ?? this.totalItems;
@@ -3457,6 +3505,7 @@ export class WarVirtualScroller extends WarKitElement {
     if (!this.perfFirst && this.perfBorn)
       this.perfFirst = performance.now() - this.perfBorn;
     this.envUpdated(changed);
+    this.devUpdated(changed);
     this.syncListenerLog();
     this.syncSampler();
     if (changed.has('passiveListeners') && !this.passiveListeners)
@@ -6875,6 +6924,297 @@ export class WarVirtualScroller extends WarKitElement {
     if (this.nativeScrollEnd !== 'off') this.endScroll();
   };
 
+  // developer experience (A14)
+  private devOnce = new Set<string>();
+  private devUnbounded = false;
+  private devTimer: ReturnType<typeof setTimeout> | undefined;
+  private frozen = new Map<unknown, number>();
+  private sizeHistory = new Map<unknown, { size: number; at: number }[]>();
+  private measuredAt = new Map<unknown, number>();
+  private providerStop: (() => void) | null = null;
+  private lastRangeDetail: WarVirtualScrollerRange | null = null;
+  private detDone = false;
+
+  private devWarn(
+    code: devKit.WarDevWarningCodeName,
+    message: string,
+    payload: Record<string, unknown> = {},
+    once = false,
+  ): void {
+    const local = { onDevWarning: this.onDevWarning ?? undefined };
+    if (devKit.isDevWarningSilenced(code, local)) return;
+    if (once) {
+      if (this.devOnce.has(code)) return;
+      this.devOnce.add(code);
+    }
+    const warning = devKit.makeDevWarning(code, message, payload);
+    this.send('devwarning', warning);
+    devKit.dispatchDevWarning(warning, local);
+  }
+
+  private reportDuplicate(): void {
+    if (devKit.isDevWarningSilenced('DUPLICATE_KEY')) return;
+    const seen = new Map<unknown, number>();
+    for (let i = 0; i < this.keysByIndex.length; i++) {
+      const key = this.keysByIndex[i];
+      const first = seen.get(key);
+      if (first !== undefined) {
+        this.devWarn('DUPLICATE_KEY', `duplicate key ${String(key)}`, {
+          key,
+          indices: [first, i],
+        });
+        return;
+      }
+      seen.set(key, i);
+    }
+  }
+
+  private watchSize(key: unknown, index: number, slot: number): void {
+    const silent =
+      devKit.isDevWarningSilenced('UNSTABLE_SIZE') &&
+      devKit.isDevWarningSilenced('RESIZE_LOOP');
+    if (silent) return;
+    const history = this.sizeHistory.get(key) ?? [];
+    history.push({ size: slot, at: Date.now() });
+    if (history.length > 8) history.shift();
+    this.sizeHistory.set(key, history);
+    const sizes = history.map((h) => h.size);
+    if (devKit.alternations(sizes) >= 4 - 2) {
+      this.frozen.set(key, Math.max(...sizes));
+      this.measured.set(key, Math.max(...sizes));
+      this.axisKey = '';
+      this.devWarn('RESIZE_LOOP', `row ${index} keeps changing size`, {
+        index,
+        key,
+        history: history.map((h) => ({ ...h })),
+      });
+    } else if (
+      devKit.changeCount(sizes) >= Math.max(2, this.sizeStabilityThreshold)
+    ) {
+      this.devWarn('UNSTABLE_SIZE', `row ${index} size is unstable`, {
+        index,
+        key,
+        history: history.map((h) => ({ ...h })),
+      });
+    }
+  }
+
+  private devWillUpdate(changed: PropertyValues): void {
+    if (changed.has('items')) {
+      this.frozen.clear();
+      this.sizeHistory.clear();
+    }
+    if (this.deterministic && !this.detDone) {
+      this.detDone = true;
+      if (this.initialItemSizes && !this.itemSizes)
+        this.itemSizes = this.initialItemSizes;
+      this.send('warning', { code: 'deterministic-hint' });
+    }
+  }
+
+  private devUpdated(changed: PropertyValues): void {
+    if (this.perfDestroyed) return;
+    if (
+      changed.has('items') &&
+      !this.getItemKey &&
+      this.list?.length &&
+      typeof this.list[0] === 'object' &&
+      this.list[0] !== null
+    )
+      this.devWarn(
+        'MISSING_KEY',
+        'items are objects but getItemKey is not set',
+        {},
+        true,
+      );
+    if (changed.has('measurementProvider')) {
+      this.providerStop?.();
+      this.providerStop = null;
+      const provider = this.measurementProvider;
+      if (provider) {
+        this.height = provider.viewportSize;
+        const apply = (changes: [number, number][]): void =>
+          this.measureBatch(changes);
+        this.providerStop = provider.subscribe(apply);
+        const range = this.rangeOf();
+        const initial: [number, number][] = [];
+        for (let i = range.start; i < range.end; i++)
+          initial.push([i, provider.getSize(i)]);
+        apply(initial);
+      }
+    }
+    if (
+      this.viewportEl &&
+      (changed.has('height') ||
+        changed.has('items') ||
+        !this.devOnce.has('checked'))
+    ) {
+      this.devOnce.add('checked');
+      clearTimeout(this.devTimer);
+      if (
+        !devKit.isDevWarningSilenced('ZERO_SIZE_VIEWPORT') ||
+        !devKit.isDevWarningSilenced('UNBOUNDED_VIEWPORT')
+      )
+        this.devTimer = setTimeout(() => this.devLayoutCheck(), 0);
+    }
+    const next = this.getVisibleRange();
+    this.lastRangeDetail = next;
+    for (const band of this.shadowRoot?.querySelectorAll<HTMLElement>(
+      '.band',
+    ) ?? []) {
+      const from = Number(band.dataset.from);
+      const to = Number(band.dataset.to);
+      const top = this.offsetOf(from) - this.scrollOffset;
+      band.style.setProperty('top', `${top}px`);
+      band.style.setProperty(
+        'height',
+        `${this.offsetOf(to) - this.offsetOf(from)}px`,
+      );
+    }
+  }
+
+  private devLayoutCheck(): void {
+    if (this.perfDestroyed || !this.isConnected || !this.viewportEl) return;
+    const style = this.view.getComputedStyle(this);
+    const hidden =
+      style.display === 'none' ||
+      !this.visible ||
+      !!this.closest('details:not([open])');
+    if (hidden) return;
+    const payload = {
+      path: devKit.elementPath(this),
+      display: style.display,
+      height: this.height,
+      overflow: this.view.getComputedStyle(this.viewportEl).overflowY,
+    };
+    if (this.height <= 0)
+      this.devWarn('ZERO_SIZE_VIEWPORT', 'the scroller has no height', payload);
+    const total = this.getTotalSize();
+    const unbounded =
+      this.height >= total && this.totalItems > this.devSafetyCap;
+    if (unbounded !== this.devUnbounded) {
+      this.devUnbounded = unbounded;
+      if (unbounded) {
+        this.devWarn(
+          'UNBOUNDED_VIEWPORT',
+          `the viewport fits all ${this.totalItems} items; rendering is clamped to ${this.devSafetyCap}`,
+          { ...payload, total },
+        );
+        this.requestUpdate();
+      }
+    }
+  }
+
+  private renderOverlay(): TemplateResult | typeof nothing {
+    if (!this.debugOverlay) return nothing;
+    const range = this.rangeOf();
+    return html`<div class="overlay" part="debug-overlay" aria-hidden="true">
+      ${
+        this.showRangeBands
+          ? html`<span
+                class="band"
+                data-band="overscan"
+                data-from=${range.start}
+                data-to=${range.end}
+              ></span
+              ><span
+                class="band"
+                data-band="visible"
+                data-from=${range.visibleStart}
+                data-to=${range.visibleEnd}
+              ></span>`
+          : nothing
+      }
+      ${
+        this.showHud
+          ? html`<span class="overlay-hud" data-position=${this.hudPosition}
+              >${range.start}-${range.end} ·
+              ${range.visibleStart}-${range.visibleEnd}</span
+            >`
+          : nothing
+      }
+    </div>`;
+  }
+
+  /** Every cached size, as a copy. */
+  getSizeCacheSnapshot(): {
+    index: number;
+    key: unknown;
+    size: number;
+    source: 'measured' | 'estimated';
+    measuredAt: number | null;
+  }[] {
+    this.rebuild();
+    const out: ReturnType<WarVirtualScroller['getSizeCacheSnapshot']> = [];
+    for (let i = 0; i < this.totalItems; i++) {
+      const key = this.keyOf(i);
+      const known = this.measured.get(key);
+      if (known === undefined && i >= 2000) break;
+      out.push({
+        index: i,
+        key,
+        size: known ?? this.estimate(),
+        source: known === undefined ? 'estimated' : 'measured',
+        measuredAt:
+          known === undefined ? null : (this.measuredAt.get(key) ?? null),
+      });
+    }
+    return out;
+  }
+
+  /** Forgets every measured size. */
+  resetSizeCache(): void {
+    this.measuredAt.clear();
+    this.invalidateAll();
+  }
+
+  /** The state a bug report needs; items are left out unless asked for. */
+  exportDebugSnapshot(
+    options: { includeItems?: boolean } = {},
+  ): devKit.WarDebugSnapshot {
+    const range = this.getVisibleRange();
+    return {
+      snapshotVersion: 1,
+      count: this.totalItems,
+      itemSize: this.itemSize,
+      overscan: this.overscan,
+      height: this.height,
+      scrollOffset: this.scrollOffset,
+      orientation: this.orientation,
+      range: { start: range.start, end: range.end },
+      sizes: [...this.measured],
+      ...(options.includeItems ? { items: [...(this.items ?? [])] } : {}),
+    };
+  }
+
+  /** Rebuilds the state of a snapshot; items become plain placeholders. */
+  importDebugSnapshot(data: unknown): void {
+    const snapshot = devKit.readDebugSnapshot(data);
+    this.itemSize = snapshot.itemSize;
+    this.overscan = snapshot.overscan;
+    this.height = snapshot.height;
+    this.orientation = snapshot.orientation as 'vertical' | 'horizontal';
+    this.items =
+      snapshot.items ?? Array.from({ length: snapshot.count }, (_, i) => i);
+    this.measured = new Map(snapshot.sizes);
+    this.axisKey = '';
+    this.requestUpdate();
+    void this.updateComplete.then(() => this.setScroll(snapshot.scrollOffset));
+  }
+
+  /** Warning configuration, shared by every scroller. */
+  static readonly dev = {
+    configureWarDevWarnings: devKit.configureWarDevWarnings,
+    defaults: devKit.WAR_VIRTUAL_DEFAULTS,
+    codes: devKit.WarDevWarningCode,
+    createMockMeasurer: devKit.createMockMeasurer,
+    WarDevWarningError: devKit.WarDevWarningError,
+    fixtureRegistry: devKit.fixtureRegistry,
+    toHaveRenderedRange: devKit.toHaveRenderedRange,
+    toNotRenderIndex: devKit.toNotRenderIndex,
+    getRenderedIndices: devKit.getRenderedIndices,
+  };
+
   // scroll containers and environment support (A12)
   private targetKind: 'element' | 'window' | 'parent' = 'element';
   private targetEl: HTMLElement | null = null;
@@ -7308,8 +7648,9 @@ export class WarVirtualScroller extends WarKitElement {
     this.didHydrate = false;
     win.addEventListener?.('resize', this.onViewResize, { passive: true });
     this.onViewResize();
-    this.watchDpr();
+    if (!this.deterministic) this.watchDpr();
     if (
+      !this.deterministic &&
       this.renderMode !== 'static' &&
       typeof win.ResizeObserver === 'function'
     ) {
@@ -7712,6 +8053,9 @@ export class WarVirtualScroller extends WarKitElement {
   private release(): void {
     if (this.preserveScroll) this.savedOffset = this.scrollOffset;
     this.envRelease();
+    this.providerStop?.();
+    this.providerStop = null;
+    clearTimeout(this.devTimer);
     this.frameCancel?.();
     this.frameCancel = null;
     this.queuedOffset = null;
@@ -7813,6 +8157,10 @@ export class WarVirtualScroller extends WarKitElement {
       name: string,
       step: (i: number) => void | Promise<void>,
     ): Promise<void> => {
+      await new Promise((done) =>
+        setTimeout(done, this.scrollSettleDelay + 40),
+      );
+      await this.updateComplete;
       this.resetMetrics();
       const started = performance.now();
       let nodes = 0;
@@ -8210,6 +8558,7 @@ export class WarVirtualScroller extends WarKitElement {
       >
         ${this.renderSticky()}
         ${this.debug ? html`<div class="debug" part="debug">${stats}</div>` : nothing}
+        ${this.renderOverlay()}
         ${this.perfHud ? html`<div class="hud" part="hud" role="status" aria-hidden="true">${this.perfHudLine || 'measuring'}</div>` : nothing}
         <div class="sizer" part="sizer content" role="presentation">
           <div class="slot slot-header" part="header">
@@ -8247,6 +8596,9 @@ export class WarVirtualScroller extends WarKitElement {
                 ?data-isolate=${this.isolateItems}
                 ?data-pinned=${i < this.pinStart || (this.pinEnd > 0 && i >= total - this.pinEnd)}
                 data-index=${i}
+                data-war-index=${this.testAttributes ? i : nothing}
+                data-war-key=${this.testAttributes ? String(this.keyOf(i)) : nothing}
+                ?data-war-measured=${this.testAttributes && this.measured.has(this.keyOf(i))}
                 data-kind=${this.rows?.[i]?.kind ?? nothing}
                 data-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}
                 aria-level=${this.tree ? (this.rows?.[i]?.level ?? nothing) : nothing}

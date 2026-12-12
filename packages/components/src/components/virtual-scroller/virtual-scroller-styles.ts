@@ -80,6 +80,43 @@ export const virtualScrollerStyles = css`
   .item {
     break-inside: avoid;
   }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .band {
+    position: absolute;
+    inset-inline: 0;
+    background: currentcolor;
+    opacity: 0.08;
+  }
+  .band[data-band='visible'] {
+    opacity: 0.16;
+  }
+  .overlay-hud {
+    position: absolute;
+    padding: 2px 6px;
+    font: 11px/1.4 monospace;
+  }
+  .overlay-hud[data-position='top-start'] {
+    top: 0;
+    inset-inline-start: 0;
+  }
+  .overlay-hud[data-position='top-end'] {
+    top: 0;
+    inset-inline-end: 0;
+  }
+  .overlay-hud[data-position='bottom-start'] {
+    bottom: 0;
+    inset-inline-start: 0;
+  }
+  .overlay-hud[data-position='bottom-end'] {
+    bottom: 0;
+    inset-inline-end: 0;
+  }
   .hud {
     position: sticky;
     top: 0;

@@ -341,6 +341,17 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
+  devSafetyCap?: number;
+  sizeStabilityThreshold?: number;
+  debugOverlay?: boolean;
+  showRangeBands?: boolean;
+  showHud?: boolean;
+  hudPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  measurementProvider?: devKit.WarMeasurementProvider | null;
+  deterministic?: boolean;
+  initialItemSizes?: number[] | null;
+  testAttributes?: boolean;
   scrollTarget?:
     | string
     | HTMLElement
@@ -714,6 +725,17 @@ export interface WarVirtualScrollerProps extends Omit<
   | 'scrollSettleDelay'
   | 'nativeScrollEnd'
   | 'containment'
+  | 'onDevWarning'
+  | 'devSafetyCap'
+  | 'sizeStabilityThreshold'
+  | 'debugOverlay'
+  | 'showRangeBands'
+  | 'showHud'
+  | 'hudPosition'
+  | 'measurementProvider'
+  | 'deterministic'
+  | 'initialItemSizes'
+  | 'testAttributes'
   | 'scrollTarget'
   | 'scrollPaddingSync'
   | 'fitContainer'
@@ -1120,6 +1142,17 @@ export interface WarVirtualScrollerProps extends Omit<
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
+  devSafetyCap?: number;
+  sizeStabilityThreshold?: number;
+  debugOverlay?: boolean;
+  showRangeBands?: boolean;
+  showHud?: boolean;
+  hudPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  measurementProvider?: devKit.WarMeasurementProvider | null;
+  deterministic?: boolean;
+  initialItemSizes?: number[] | null;
+  testAttributes?: boolean;
   scrollTarget?:
     | string
     | HTMLElement
@@ -1499,6 +1532,17 @@ export const WarVirtualScroller = forwardRef<
     scrollSettleDelay,
     nativeScrollEnd,
     containment,
+    onDevWarning,
+    devSafetyCap,
+    sizeStabilityThreshold,
+    debugOverlay,
+    showRangeBands,
+    showHud,
+    hudPosition,
+    measurementProvider,
+    deterministic,
+    initialItemSizes,
+    testAttributes,
     scrollTarget,
     scrollPaddingSync,
     fitContainer,
@@ -1939,6 +1983,20 @@ export const WarVirtualScroller = forwardRef<
       node.scrollSettleDelay = scrollSettleDelay;
     if (nativeScrollEnd !== undefined) node.nativeScrollEnd = nativeScrollEnd;
     if (containment !== undefined) node.containment = containment;
+    if (onDevWarning !== undefined) node.onDevWarning = onDevWarning;
+    if (devSafetyCap !== undefined) node.devSafetyCap = devSafetyCap;
+    if (sizeStabilityThreshold !== undefined)
+      node.sizeStabilityThreshold = sizeStabilityThreshold;
+    if (debugOverlay !== undefined) node.debugOverlay = debugOverlay;
+    if (showRangeBands !== undefined) node.showRangeBands = showRangeBands;
+    if (showHud !== undefined) node.showHud = showHud;
+    if (hudPosition !== undefined) node.hudPosition = hudPosition;
+    if (measurementProvider !== undefined)
+      node.measurementProvider = measurementProvider;
+    if (deterministic !== undefined) node.deterministic = deterministic;
+    if (initialItemSizes !== undefined)
+      node.initialItemSizes = initialItemSizes;
+    if (testAttributes !== undefined) node.testAttributes = testAttributes;
     if (scrollTarget !== undefined) node.scrollTarget = scrollTarget;
     if (scrollPaddingSync !== undefined)
       node.scrollPaddingSync = scrollPaddingSync;

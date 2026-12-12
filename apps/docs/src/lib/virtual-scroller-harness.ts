@@ -155,6 +155,7 @@ export function createVirtualScrollerHarness(
     'war-statictruncate',
     'war-hydrated',
     'war-fallback',
+    'war-devwarning',
   ])
     s.addEventListener(type, (event) => seen.push(event as CustomEvent));
   const settle = async () => {

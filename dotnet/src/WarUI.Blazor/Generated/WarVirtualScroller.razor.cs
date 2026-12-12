@@ -287,6 +287,17 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? ScrollSettleDelay { get; set; }
     [Parameter] public string? NativeScrollEnd { get; set; }
     [Parameter] public string? Containment { get; set; }
+    [Parameter] public JsonElement? OnDevWarning { get; set; }
+    [Parameter] public double? DevSafetyCap { get; set; }
+    [Parameter] public double? SizeStabilityThreshold { get; set; }
+    [Parameter] public bool? DebugOverlay { get; set; }
+    [Parameter] public bool? ShowRangeBands { get; set; }
+    [Parameter] public bool? ShowHud { get; set; }
+    [Parameter] public string? HudPosition { get; set; }
+    [Parameter] public JsonElement? MeasurementProvider { get; set; }
+    [Parameter] public bool? Deterministic { get; set; }
+    [Parameter] public JsonElement? InitialItemSizes { get; set; }
+    [Parameter] public bool? TestAttributes { get; set; }
     [Parameter] public JsonElement? ScrollTarget { get; set; }
     [Parameter] public bool? ScrollPaddingSync { get; set; }
     [Parameter] public bool? FitContainer { get; set; }
@@ -570,6 +581,14 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["scroll-settle-delay"] = ScrollSettleDelay,
         ["native-scroll-end"] = NativeScrollEnd,
         ["containment"] = Containment,
+        ["dev-safety-cap"] = DevSafetyCap,
+        ["size-stability-threshold"] = SizeStabilityThreshold,
+        ["debug-overlay"] = DebugOverlay,
+        ["show-range-bands"] = ShowRangeBands,
+        ["show-hud"] = ShowHud,
+        ["hud-position"] = HudPosition,
+        ["deterministic"] = Deterministic,
+        ["test-attributes"] = TestAttributes,
         ["scroll-padding-sync"] = ScrollPaddingSync,
         ["fit-container"] = FitContainer,
         ["resize-debounce"] = ResizeDebounce,
@@ -915,6 +934,17 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["scrollSettleDelay"] = ScrollSettleDelay,
             ["nativeScrollEnd"] = NativeScrollEnd,
             ["containment"] = Containment,
+            ["onDevWarning"] = OnDevWarning,
+            ["devSafetyCap"] = DevSafetyCap,
+            ["sizeStabilityThreshold"] = SizeStabilityThreshold,
+            ["debugOverlay"] = DebugOverlay,
+            ["showRangeBands"] = ShowRangeBands,
+            ["showHud"] = ShowHud,
+            ["hudPosition"] = HudPosition,
+            ["measurementProvider"] = MeasurementProvider,
+            ["deterministic"] = Deterministic,
+            ["initialItemSizes"] = InitialItemSizes,
+            ["testAttributes"] = TestAttributes,
             ["scrollTarget"] = ScrollTarget,
             ["scrollPaddingSync"] = ScrollPaddingSync,
             ["fitContainer"] = FitContainer,

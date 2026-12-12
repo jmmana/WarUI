@@ -341,6 +341,17 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
+  devSafetyCap?: number;
+  sizeStabilityThreshold?: number;
+  debugOverlay?: boolean;
+  showRangeBands?: boolean;
+  showHud?: boolean;
+  hudPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  measurementProvider?: devKit.WarMeasurementProvider | null;
+  deterministic?: boolean;
+  initialItemSizes?: number[] | null;
+  testAttributes?: boolean;
   scrollTarget?:
     | string
     | HTMLElement
@@ -824,6 +835,21 @@ export class WarVirtualScroller {
   readonly scrollSettleDelay = input<number>();
   readonly nativeScrollEnd = input<'auto' | 'on' | 'off'>();
   readonly containment = input<'standard' | 'strict' | 'none'>();
+  readonly onDevWarning = input<
+    ((warning: devKit.WarDevWarning) => void) | null
+  >();
+  readonly devSafetyCap = input<number>();
+  readonly sizeStabilityThreshold = input<number>();
+  readonly debugOverlay = input<boolean>();
+  readonly showRangeBands = input<boolean>();
+  readonly showHud = input<boolean>();
+  readonly hudPosition = input<
+    'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
+  >();
+  readonly measurementProvider = input<devKit.WarMeasurementProvider | null>();
+  readonly deterministic = input<boolean>();
+  readonly initialItemSizes = input<number[] | null>();
+  readonly testAttributes = input<boolean>();
   readonly scrollTarget = input<
     | string
     | HTMLElement
@@ -1573,6 +1599,31 @@ export class WarVirtualScroller {
         control.nativeScrollEnd = nativeScrollEnd;
       const containment = this.containment();
       if (containment !== undefined) control.containment = containment;
+      const onDevWarning = this.onDevWarning();
+      if (onDevWarning !== undefined) control.onDevWarning = onDevWarning;
+      const devSafetyCap = this.devSafetyCap();
+      if (devSafetyCap !== undefined) control.devSafetyCap = devSafetyCap;
+      const sizeStabilityThreshold = this.sizeStabilityThreshold();
+      if (sizeStabilityThreshold !== undefined)
+        control.sizeStabilityThreshold = sizeStabilityThreshold;
+      const debugOverlay = this.debugOverlay();
+      if (debugOverlay !== undefined) control.debugOverlay = debugOverlay;
+      const showRangeBands = this.showRangeBands();
+      if (showRangeBands !== undefined) control.showRangeBands = showRangeBands;
+      const showHud = this.showHud();
+      if (showHud !== undefined) control.showHud = showHud;
+      const hudPosition = this.hudPosition();
+      if (hudPosition !== undefined) control.hudPosition = hudPosition;
+      const measurementProvider = this.measurementProvider();
+      if (measurementProvider !== undefined)
+        control.measurementProvider = measurementProvider;
+      const deterministic = this.deterministic();
+      if (deterministic !== undefined) control.deterministic = deterministic;
+      const initialItemSizes = this.initialItemSizes();
+      if (initialItemSizes !== undefined)
+        control.initialItemSizes = initialItemSizes;
+      const testAttributes = this.testAttributes();
+      if (testAttributes !== undefined) control.testAttributes = testAttributes;
       const scrollTarget = this.scrollTarget();
       if (scrollTarget !== undefined) control.scrollTarget = scrollTarget;
       const scrollPaddingSync = this.scrollPaddingSync();

@@ -339,6 +339,17 @@ type NativeElement = HTMLElement & {
   scrollSettleDelay?: number;
   nativeScrollEnd?: 'auto' | 'on' | 'off';
   containment?: 'standard' | 'strict' | 'none';
+  onDevWarning?: ((warning: devKit.WarDevWarning) => void) | null;
+  devSafetyCap?: number;
+  sizeStabilityThreshold?: number;
+  debugOverlay?: boolean;
+  showRangeBands?: boolean;
+  showHud?: boolean;
+  hudPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
+  measurementProvider?: devKit.WarMeasurementProvider | null;
+  deterministic?: boolean;
+  initialItemSizes?: number[] | null;
+  testAttributes?: boolean;
   scrollTarget?:
     | string
     | HTMLElement
@@ -992,6 +1003,27 @@ export const WarVirtualScroller = defineComponent({
     containment: {
       type: null as unknown as PropType<'standard' | 'strict' | 'none'>,
     },
+    onDevWarning: {
+      type: null as unknown as PropType<
+        ((warning: devKit.WarDevWarning) => void) | null
+      >,
+    },
+    devSafetyCap: Number,
+    sizeStabilityThreshold: Number,
+    debugOverlay: { type: Boolean, default: undefined },
+    showRangeBands: { type: Boolean, default: undefined },
+    showHud: { type: Boolean, default: undefined },
+    hudPosition: {
+      type: null as unknown as PropType<
+        'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
+      >,
+    },
+    measurementProvider: {
+      type: null as unknown as PropType<devKit.WarMeasurementProvider | null>,
+    },
+    deterministic: { type: Boolean, default: undefined },
+    initialItemSizes: { type: null as unknown as PropType<number[] | null> },
+    testAttributes: { type: Boolean, default: undefined },
     scrollTarget: {
       type: null as unknown as PropType<
         | string
@@ -1632,6 +1664,27 @@ export const WarVirtualScroller = defineComponent({
           node.nativeScrollEnd = props.nativeScrollEnd;
         if (props.containment !== undefined)
           node.containment = props.containment;
+        if (props.onDevWarning !== undefined)
+          node.onDevWarning = props.onDevWarning;
+        if (props.devSafetyCap !== undefined)
+          node.devSafetyCap = props.devSafetyCap;
+        if (props.sizeStabilityThreshold !== undefined)
+          node.sizeStabilityThreshold = props.sizeStabilityThreshold;
+        if (props.debugOverlay !== undefined)
+          node.debugOverlay = props.debugOverlay;
+        if (props.showRangeBands !== undefined)
+          node.showRangeBands = props.showRangeBands;
+        if (props.showHud !== undefined) node.showHud = props.showHud;
+        if (props.hudPosition !== undefined)
+          node.hudPosition = props.hudPosition;
+        if (props.measurementProvider !== undefined)
+          node.measurementProvider = props.measurementProvider;
+        if (props.deterministic !== undefined)
+          node.deterministic = props.deterministic;
+        if (props.initialItemSizes !== undefined)
+          node.initialItemSizes = props.initialItemSizes;
+        if (props.testAttributes !== undefined)
+          node.testAttributes = props.testAttributes;
         if (props.scrollTarget !== undefined)
           node.scrollTarget = props.scrollTarget;
         if (props.scrollPaddingSync !== undefined)

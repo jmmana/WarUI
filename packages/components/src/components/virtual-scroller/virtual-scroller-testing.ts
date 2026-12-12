@@ -93,3 +93,93 @@ export function waitForRange(
     }, timeout);
   });
 }
+
+import {
+  fixtureRegistry,
+  type WarFixtureName,
+} from './virtual-scroller-dev.js';
+
+type ScrollerLike = HTMLElement & {
+  updateComplete: Promise<boolean>;
+  getVisibleRange(): { start: number; end: number };
+  scrollToIndex(index: number, options?: unknown): Promise<unknown>;
+  scrollToKey(key: unknown, options?: unknown): Promise<unknown>;
+};
+
+const frame = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
+/** Moves a scroller as a user would, then lets it react. */
+export async function simulateScroll(
+  scroller: ScrollerLike,
+  offset: number,
+): Promise<void> {
+  const viewport = scroller.shadowRoot?.querySelector<HTMLElement>('.viewport');
+  if (!viewport) return;
+  viewport.scrollTop = offset;
+  viewport.dispatchEvent(new Event('scroll'));
+  await scroller.updateComplete;
+  await frame();
+}
+
+/** Scrolls to an index and waits until the range stops changing. */
+export async function scrollToIndexAndSettle(
+  scroller: ScrollerLike,
+  index: number,
+  options: unknown = { align: 'start' },
+): Promise<void> {
+  await scroller.scrollToIndex(index, options);
+  let last = '';
+  for (let i = 0; i < 20; i++) {
+    await scroller.updateComplete;
+    await frame();
+    const now = JSON.stringify(scroller.getVisibleRange());
+    if (now === last) return;
+    last = now;
+  }
+}
+
+/** A page object for a scroller; it uses the public scroll API only. */
+export function createScrollerPageObject(scroller: ScrollerLike): {
+  rows(): HTMLElement[];
+  findRowByKey(key: unknown): Promise<HTMLElement | null>;
+  scrollRowIntoView(index: number): Promise<HTMLElement | null>;
+} {
+  const rows = (): HTMLElement[] => [
+    ...(scroller.shadowRoot?.querySelectorAll<HTMLElement>('[data-war-key]') ??
+      []),
+  ];
+  return {
+    rows,
+    async findRowByKey(key) {
+      await scroller.scrollToKey(key, { align: 'start' });
+      await scroller.updateComplete;
+      await frame();
+      return rows().find((row) => row.dataset.warKey === String(key)) ?? null;
+    },
+    async scrollRowIntoView(index) {
+      await scrollToIndexAndSettle(scroller, index);
+      return (
+        rows().find((row) => row.dataset.warIndex === String(index)) ?? null
+      );
+    },
+  };
+}
+
+/** Builds one named fixture; `data-war-fixture-ready` tells a tool when to shoot. */
+export async function createVisualFixture(
+  name: WarFixtureName,
+  doc: Document = document,
+): Promise<ScrollerLike> {
+  const fixture = fixtureRegistry[name];
+  const element = doc.createElement('war-virtual-scroller') as ScrollerLike;
+  Object.assign(element, fixture.props, {
+    items: Array.from({ length: fixture.count }, (_, i) => i),
+    label: name,
+  });
+  element.dataset.warFixture = name;
+  doc.body.append(element);
+  await element.updateComplete;
+  await frame();
+  element.setAttribute('data-war-fixture-ready', '');
+  return element;
+}
