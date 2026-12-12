@@ -1,5 +1,5 @@
 import { warMegaMenuExample } from '../../lib/mega-menu-example.js';
-import { megaTestUtils } from '@warlockcode/warui/components/mega-menu/mega-menu-extras.js';
+import { megaTestUtils } from '@warlockcode/warui/components/mega-menu/mega-menu-extras';
 
 export default warMegaMenuExample(
   'MEGA-A10-F12',

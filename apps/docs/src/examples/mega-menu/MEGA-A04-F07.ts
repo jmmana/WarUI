@@ -1,5 +1,5 @@
 import { warMegaMenuExample } from '../../lib/mega-menu-example.js';
-import { megaBottomBarSplit } from '@warlockcode/warui/components/mega-menu/mega-menu-extras.js';
+import { megaBottomBarSplit } from '@warlockcode/warui/components/mega-menu/mega-menu-extras';
 
 export default warMegaMenuExample(
   'MEGA-A04-F07',

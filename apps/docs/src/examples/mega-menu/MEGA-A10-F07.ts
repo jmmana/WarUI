@@ -3,7 +3,7 @@ import {
   megaPlainHtml,
   megaHydrationKey,
   megaHydrationMatches,
-} from '@warlockcode/warui/components/mega-menu/mega-menu-extras.js';
+} from '@warlockcode/warui/components/mega-menu/mega-menu-extras';
 
 export default warMegaMenuExample(
   'MEGA-A10-F07',

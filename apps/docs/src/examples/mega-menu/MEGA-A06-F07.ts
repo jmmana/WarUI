@@ -1,5 +1,5 @@
 import { warMegaMenuExample } from '../../lib/mega-menu-example.js';
-import { megaBinding } from '@warlockcode/warui/components/mega-menu/mega-menu-extras.js';
+import { megaBinding } from '@warlockcode/warui/components/mega-menu/mega-menu-extras';
 
 export default warMegaMenuExample(
   'MEGA-A06-F07',
