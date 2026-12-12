@@ -526,4 +526,41 @@ describe('WarMonthYearPicker A02 — Range Selection', () => {
       disabledInSpan: [{ year: 2024, month: 5 }],
     });
   });
+
+  it('MONT-A02-F15 Controlled value and range events', async () => {
+    const el = await makeRange({
+      rangeValue: {
+        start: { year: 2024, month: 2 },
+        end: { year: 2024, month: 4 },
+      },
+    });
+    const order: string[] = [];
+    el.addEventListener('war-range-start-change', () => order.push('start'));
+    el.addEventListener('war-range-change', () => order.push('change'));
+    el.addEventListener('war-range-commit', () => order.push('commit'));
+
+    rangeCell(el, '2024-06')?.click();
+    await el.updateComplete;
+    // Escape during selection restores previous committed value
+    el.shadowRoot
+      ?.querySelector('.myp-grid')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await el.updateComplete;
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 2 },
+      end: { year: 2024, month: 4 },
+    });
+
+    // Complete selection fires deterministic event order, controlled value stays bound
+    order.length = 0;
+    rangeCell(el, '2024-06')?.click();
+    await el.updateComplete;
+    rangeCell(el, '2024-08')?.click();
+    await el.updateComplete;
+    expect(order).toEqual(['start', 'change', 'change', 'commit']);
+    expect(el.getRangeValue()).toEqual({
+      start: { year: 2024, month: 2 },
+      end: { year: 2024, month: 4 },
+    });
+  });
 });
