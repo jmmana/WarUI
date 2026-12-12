@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
+import { calendarAxisOrder, calendarSwapZones, calendarZonePickerOptions, calendarFloatingInstant, calendarFloatingView, calendarWallToInstants, calendarEventZoneAria, calendarEventZoneView, calendarInstantToWall, calendarSetDisplayZone, calendarZoneAxisLabel, calendarZoneOffsetMinutes, calendarLeadingDays, calendarResolveWeekStart, calendarWeekdayOrder, calendarWeekRange } from './availability.js';
 
 describe('first day of the week (CALE-A14-F01)', () => {
   it('option overrides locale; unset uses the locale default', () => {
@@ -85,5 +85,16 @@ describe('time zone picker (CALE-A14-F05)', () => {
   it('filters by text and predicate', () => {
     expect(calendarZonePickerOptions(zones, at, 'new york').map((x) => x.id)).toEqual(['America/New_York']);
     expect(calendarZonePickerOptions(zones, at, '', (z) => z.startsWith('Asia')).map((x) => x.id)).toEqual(['Asia/Tokyo']);
+  });
+});
+
+describe('secondary zone column (CALE-A14-F06)', () => {
+  it('swaps primary and secondary zones', () => {
+    expect(calendarSwapZones('UTC', ['Asia/Tokyo', 'Europe/Paris'], 0)).toEqual({ primary: 'Asia/Tokyo', secondary: ['UTC', 'Europe/Paris'] });
+    expect(calendarSwapZones('UTC', ['Asia/Tokyo'], 5).primary).toBe('UTC');
+  });
+  it('orders axis columns by position', () => {
+    expect(calendarAxisOrder('UTC', ['A'], 'start')).toEqual(['UTC', 'A']);
+    expect(calendarAxisOrder('UTC', ['A'], 'end')).toEqual(['A', 'UTC']);
   });
 });

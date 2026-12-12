@@ -225,6 +225,8 @@ export {
   type CalendarRecurringUpdate as WarCalendarRecurringUpdate,
 } from '../../calendar/editor-rules.js';
 export {
+  calendarAxisOrder,
+  calendarSwapZones,
   calendarZonePickerOptions,
   type CalendarZoneOption as WarCalendarZoneOption,
   calendarFloatingInstant,

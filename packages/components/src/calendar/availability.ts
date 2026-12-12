@@ -188,3 +188,15 @@ export function calendarZonePickerOptions(zones: readonly string[], instant: Dat
     .sort((a, b) => a.m - b.m || a.id.localeCompare(b.id))
     .map((o) => ({ id: o.id, label: `${o.id.replace(/_/g, ' ')} (${o.offset})`, offset: o.offset }));
 }
+
+/** Swaps the primary zone with a secondary zone entry, keeping the others in order. */
+export function calendarSwapZones(primary: string, secondary: readonly string[], index: number): { primary: string; secondary: string[] } {
+  const next = secondary[index];
+  if (next === undefined) return { primary, secondary: [...secondary] };
+  return { primary: next, secondary: secondary.map((z, i) => (i === index ? primary : z)) };
+}
+
+/** Time axis column order: primary first for `start`, last for `end`. */
+export function calendarAxisOrder(primary: string, secondary: readonly string[], position: 'start' | 'end'): string[] {
+  return position === 'start' ? [primary, ...secondary] : [...secondary, primary];
+}
