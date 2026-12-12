@@ -1605,6 +1605,14 @@ export class WarCalendar {
         o.allDayMaxRows,
         o.nowIndicator,
         o.autoContrastText,
+        o.eventTimeFormat,
+        o.eventIcon,
+        o.eventBadges,
+        o.eventAriaLabel,
+        o.eventDidMount,
+        o.privateEventLabel,
+        o.cancelledEvents,
+        o.eventOrder,
         this.focusIso,
         o.periodView,
         o.fiscalYearStartMonth,
@@ -1901,13 +1909,16 @@ export class WarCalendar {
    */
   private projectEvents(events: readonly EventApi[]): EventApi[] {
     const zone = this.resolved.timeZone;
-    if (zone === 'local') return [...events];
+    let list = [...events];
+    if (this.resolved.cancelledEvents === 'hide') list = list.filter((e) => e.extendedProps['status'] !== 'cancelled');
+    if (this.resolved.eventOrder) list.sort(this.resolved.eventOrder);
+    if (zone === 'local') return list;
     const wall =
       zone === 'UTC'
         ? (d: Date): Date =>
             new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds())
         : calendarZoneWall(zone);
-    return events.map((e) => {
+    return list.map((e) => {
       const shown: EventApi = { ...e, start: wall(e.start), end: e.end ? wall(e.end) : null, renderEnd: wall(e.renderEnd) };
       this.projected.set(shown, e);
       return shown;
@@ -1940,6 +1951,14 @@ export class WarCalendar {
       nowIndicatorContent: o.nowIndicatorContent,
       eventClassNames: o.eventClassNames,
       eventStyle: o.eventStyle,
+      eventOrderFn: o.eventOrder,
+      eventTimeFormat: o.eventTimeFormat,
+      eventIcon: o.eventIcon,
+      eventBadges: o.eventBadges,
+      eventAriaLabel: o.eventAriaLabel,
+      eventDidMount: o.eventDidMount,
+      privateLabel: o.privateEventLabel,
+      cancelledDisplay: o.cancelledEvents,
       now: new Date(),
       locale: undefined,
     };

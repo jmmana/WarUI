@@ -50,7 +50,23 @@ export interface EventViewOptions {
   readonly nowIndicatorContent?: ((now: Date) => string | Node | null | undefined) | null;
   /** Extra class names and styles per event (CALE-A19-F14). */
   readonly eventClassNames?: ((event: EventApi) => string | string[] | null | undefined) | null;
+  /** Comparator used inside cells and groups. */
+  readonly eventOrderFn?: ((a: EventApi, b: EventApi) => number) | null;
   readonly eventStyle?: ((event: EventApi) => Record<string, string> | null | undefined) | null;
+  /** Intl options for the time shown inside an event. */
+  readonly eventTimeFormat?: Intl.DateTimeFormatOptions | null;
+  /** Leading icon (text or node). */
+  readonly eventIcon?: ((event: EventApi) => string | Node | null | undefined) | null;
+  /** Trailing badges. */
+  readonly eventBadges?: ((event: EventApi) => readonly string[] | null | undefined) | null;
+  /** Accessible name builder. */
+  readonly eventAriaLabel?: ((event: EventApi, defaultLabel: string) => string) | null;
+  /** Hooks fired when an event element is created. */
+  readonly eventDidMount?: ((info: { event: EventApi; element: HTMLElement }) => void) | null;
+  /** Generic label for events with `extendedProps.private`; null shows them normally. */
+  readonly privateLabel?: string | null;
+  /** Cancelled events: strike through, or show as is. Hidden ones are filtered earlier. */
+  readonly cancelledDisplay?: 'strike' | 'hide' | 'show';
 }
 
 // Built at runtime so no colour literal lives in component sources (tokens own colours).
@@ -151,7 +167,19 @@ export function renderEvent(
   el.className = 'war-calendar__event';
   el.dataset.eventId = event.id;
   el.dataset.source = event.sourceId;
-  el.setAttribute('aria-label', eventLabel(event, options.locale));
+  const status = event.extendedProps['status'];
+  const masked = options.privateLabel !== null && options.privateLabel !== undefined && event.extendedProps['private'] === true;
+  const baseLabel = masked ? `${options.privateLabel}, ${formatRange(event, options.locale)}` : eventLabel(event, options.locale);
+  el.setAttribute('aria-label', options.eventAriaLabel ? options.eventAriaLabel(event, baseLabel) : baseLabel);
+  if (status === 'tentative') {
+    el.dataset.status = 'tentative';
+    el.classList.add('war-calendar__event--tentative');
+  }
+  if (status === 'cancelled') {
+    el.dataset.status = 'cancelled';
+    el.classList.add('war-calendar__event--cancelled');
+  }
+  if (masked) el.dataset.private = '';
   for (const name of event.classNames) el.classList.add(name);
   if (context.continuesBefore) el.classList.add('war-calendar__event--continues-before');
   if (context.continuesAfter) el.classList.add('war-calendar__event--continues-after');
@@ -178,6 +206,7 @@ export function renderEvent(
         ? 'var(--war-radius-sm, 0.25rem) 0 0 var(--war-radius-sm, 0.25rem)'
         : 'var(--war-radius-sm, 0.25rem)',
   });
+  if (status === 'tentative') el.style.setProperty('border-style', 'dashed');
   const extraNames = options.eventClassNames?.(event);
   if (extraNames) for (const name of Array.isArray(extraNames) ? extraNames : [extraNames]) if (name) el.classList.add(name);
   const extraStyle = options.eventStyle?.(event);
@@ -187,21 +216,41 @@ export function renderEvent(
     if (!context.allDay && !context.continuesBefore) {
       const time = doc.createElement('span');
       time.className = 'war-calendar__event-time';
-      time.textContent = new Intl.DateTimeFormat(options.locale, { hour: 'numeric', minute: '2-digit' }).format(event.start);
+      time.textContent = new Intl.DateTimeFormat(options.locale, options.eventTimeFormat ?? { hour: 'numeric', minute: '2-digit' }).format(event.start);
       time.style.setProperty('margin-inline-end', '0.25rem');
       time.style.setProperty('opacity', '0.85');
       el.append(time);
     }
+    const icon = options.eventIcon?.(event);
+    if (icon !== undefined && icon !== null) {
+      const holder = doc.createElement('span');
+      holder.className = 'war-calendar__event-icon';
+      holder.setAttribute('aria-hidden', 'true');
+      if (typeof icon === 'string') holder.textContent = icon;
+      else holder.append(icon);
+      el.append(holder);
+    }
     const title = doc.createElement('span');
     title.className = 'war-calendar__event-title';
-    title.textContent = event.title;
+    title.textContent = masked ? (options.privateLabel as string) : event.title;
+    if (status === 'cancelled' && options.cancelledDisplay !== 'show') {
+      title.style.setProperty('text-decoration', 'line-through');
+      el.style.setProperty('opacity', '0.6');
+    }
     el.append(title);
+    for (const text of options.eventBadges?.(event) ?? []) {
+      const badge = doc.createElement('span');
+      badge.className = 'war-calendar__event-badge';
+      badge.textContent = text;
+      el.append(badge);
+    }
   } else if (typeof custom === 'string') el.textContent = custom;
   else el.append(custom);
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     options.onEventClick?.(event, el);
   });
+  options.eventDidMount?.({ event, element: el });
   return el;
 }
 
@@ -235,7 +284,12 @@ export function eventCoversDay(event: EventApi, day: Date): boolean {
  * Lays events over one row of `days` (a week). Events are sorted: longer
  * first, then earlier, then by title, and take the first free lane.
  */
-export function layoutRow(events: readonly EventApi[], days: readonly Date[], blockOnly: boolean): WeekSegment[] {
+export function layoutRow(
+  events: readonly EventApi[],
+  days: readonly Date[],
+  blockOnly: boolean,
+  order?: ((a: EventApi, b: EventApi) => number) | null,
+): WeekSegment[] {
   const first = days[0] as Date;
   const rowStart = dayStart(first).getTime();
   const rowEnd = nextDay(days[days.length - 1] as Date).getTime();
@@ -250,6 +304,7 @@ export function layoutRow(events: readonly EventApi[], days: readonly Date[], bl
     (a, b) =>
       Number(b.allDay) - Number(a.allDay) ||
       spanOf(b) - spanOf(a) ||
+      (order ? order(a, b) : 0) ||
       a.start.getTime() - b.start.getTime() ||
       a.title.localeCompare(b.title),
   );
@@ -446,7 +501,7 @@ export function decorateMonth(input: MonthDecorateInput): void {
       const [y, m, d] = (c.dataset.date as string).split('-').map(Number) as [number, number, number];
       return new Date(y, m - 1, d);
     });
-    const segments = layoutRow(options.events, days, false);
+    const segments = layoutRow(options.events, days, false, options.eventOrderFn);
     const lanes = segments.reduce((max, s) => Math.max(max, s.lane + 1), 0);
     cells.forEach((td, col) => {
       const day = days[col] as Date;
@@ -639,7 +694,7 @@ export function decorateTimeGrid(input: TimeDecorateInput): void {
     label.style.setProperty('text-align', 'end');
     label.style.setProperty('padding-inline-end', '0.25rem');
     row.append(label);
-    const segments = layoutRow(options.events.filter((e) => e.allDay), days, false);
+    const segments = layoutRow(options.events.filter((e) => e.allDay), days, false, options.eventOrderFn);
     const lanes = segments.reduce((m, s) => Math.max(m, s.lane + 1), 0);
     const limit = options.allDayMaxRows;
     days.forEach((day, col) => {

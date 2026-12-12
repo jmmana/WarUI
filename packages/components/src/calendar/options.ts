@@ -47,6 +47,17 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   /** View switcher presentation. */
   viewSwitcher?: 'buttons' | 'select';
   /** Custom title: a function of the visible range, or Intl options for the title date. */
+  /** Intl options for the time inside events. */
+  eventTimeFormat?: Intl.DateTimeFormatOptions | null;
+  eventIcon?: ((event: import('./events.js').EventApi) => string | Node | null | undefined) | null;
+  eventBadges?: ((event: import('./events.js').EventApi) => readonly string[] | null | undefined) | null;
+  eventAriaLabel?: ((event: import('./events.js').EventApi, defaultLabel: string) => string) | null;
+  eventDidMount?: ((info: { event: import('./events.js').EventApi; element: HTMLElement }) => void) | null;
+  /** Generic label for events with `extendedProps.private`. */
+  privateEventLabel?: string | null;
+  cancelledEvents?: 'strike' | 'hide' | 'show';
+  /** Orders events inside a cell or group. */
+  eventOrder?: ((a: import('./events.js').EventApi, b: import('./events.js').EventApi) => number) | null;
   titleFormat?: ((range: { start: Date; end: Date; view: string }) => string) | null;
   /** Days moved by previous/next; `null` moves by the view length. */
   navigationStep?: number | null;
@@ -303,6 +314,14 @@ const defaults: ResolvedWarCalendarOptions = {
   toolbarViews: ['month', 'week', 'day'],
   viewSwitcher: 'buttons',
   titleFormat: null,
+  eventTimeFormat: null,
+  eventIcon: null,
+  eventBadges: null,
+  eventAriaLabel: null,
+  eventDidMount: null,
+  privateEventLabel: null,
+  cancelledEvents: 'strike',
+  eventOrder: null,
   navigationStep: null,
   beforeNavigate: null,
   navShortcuts: false,
@@ -493,6 +512,14 @@ const CHECKS: Readonly<Record<string, Check>> = {
   toolbarViews: (v) => (Array.isArray(v) && v.every((x) => x === 'month' || x === 'week' || x === 'day') ? ok(v) : 'must list month, week or day'),
   viewSwitcher: oneOf('buttons', 'select'),
   titleFormat: fnOrNull,
+  eventTimeFormat: (v) => (v === null || (typeof v === 'object' && !Array.isArray(v)) ? ok(v) : 'must be null or Intl options'),
+  eventIcon: fnOrNull,
+  eventBadges: fnOrNull,
+  eventAriaLabel: fnOrNull,
+  eventDidMount: fnOrNull,
+  privateEventLabel: (v) => (v === null || typeof v === 'string' ? ok(v) : 'must be a string or null'),
+  cancelledEvents: oneOf('strike', 'hide', 'show'),
+  eventOrder: fnOrNull,
   navigationStep: (v) => (v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 1) ? ok(v) : 'must be null or a whole number of days'),
   beforeNavigate: fnOrNull,
   navShortcuts: bool,
