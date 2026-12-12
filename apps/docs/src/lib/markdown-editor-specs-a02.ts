@@ -420,4 +420,33 @@ export const markdownSpecsA02: Record<string, MarkdownSpec> = {
       events: ['war-parse'],
     },
   ],
+  'MARK-A02-F17': [
+    'Source Position Mapping',
+    "Scrolling one pane aligns the other pane at block granularity. Double-clicking a preview block places the cursor at that block's source start. The data attributes are present only when the option is on.",
+    {
+      value:
+        '---\ntitle: x\n---\n# Head\n\n> quoted *text*\n\nLast paragraph\n',
+      props: {
+        mode: 'split',
+        dialect: 'extended',
+        sourcePositions: true,
+        jumpToSource: true,
+      },
+      actions: {
+        'Positions off': (e) => {
+          e.sourcePositions = false;
+        },
+        'Positions on': (e) => {
+          e.sourcePositions = true;
+        },
+        'Jump on': (e) => {
+          e.jumpToSource = true;
+        },
+        'Jump off': (e) => {
+          e.jumpToSource = false;
+        },
+      },
+      events: ['war-previewactivate'],
+    },
+  ],
 };

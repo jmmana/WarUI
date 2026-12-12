@@ -1,3 +1,4 @@
+import { type MdPosition } from './md-ast.js';
 import {
   mdParse,
   parseInline,
@@ -54,6 +55,8 @@ export type MdContainerRenderer = (
 ) => string | undefined;
 
 export interface MdRenderOptions {
+  /** Source ranges of blocks; when given, blocks carry data-sourcepos. */
+  positions?: ReadonlyMap<MdBlock, MdPosition>;
   /** Renderers of registered container names. */
   containers?: ReadonlyMap<string, MdContainerRenderer>;
   html?: MdHtmlPolicy;
@@ -128,6 +131,7 @@ const RENDERED = {
       ...(mdSafeAttributes['*'] ?? []),
       'data-line',
       'data-end',
+      'data-sourcepos',
       'data-math',
       'data-container',
       'data-kind',
@@ -330,7 +334,13 @@ export function mdRenderDoc(
 }
 
 function attrLine(b: MdBlock, ctx: Ctx): string {
-  return ctx.opts.lines ? ` data-line="${b.line}" data-end="${b.end}"` : '';
+  const line = ctx.opts.lines
+    ? ` data-line="${b.line}" data-end="${b.end}"`
+    : '';
+  const p = ctx.opts.positions?.get(b);
+  return p
+    ? `${line} data-sourcepos="${p.start.line}:${p.start.column}-${p.end.line}:${p.end.column}"`
+    : line;
 }
 
 function blocks(list: MdBlock[], ctx: Ctx, tight: boolean): string {

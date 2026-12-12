@@ -1,5 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { mdAll, mdMake, mdPart, mdRecord, mdType } from './md-test-kit.js';
+import {
+  mdAll,
+  mdMake,
+  mdPart,
+  mdPreview,
+  mdRecord,
+  mdType,
+} from './md-test-kit.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -930,4 +937,63 @@ test('MARK-A02-F16 getAst returns a plain JSON tree with positions on every node
   await el.updateComplete;
   expect(el.getAst().children).toEqual([]);
   expect(el.getAst().position.start).toEqual({ line: 1, column: 1, offset: 0 });
+});
+
+test('MARK-A02-F17 blocks carry data-sourcepos on request and positions map both ways', async () => {
+  const src =
+    '---\ntitle: x\n---\n# Head\n\n> quoted *text*\n\n<div>raw</div>\n\nLast para\n';
+  const el = await mdMake({
+    dialect: 'extended',
+    mode: 'preview',
+    defaultValue: src,
+    jumpToSource: true,
+  });
+  const preview = mdPreview(el);
+  expect(preview.innerHTML).not.toContain('data-sourcepos');
+  el.sourcePositions = true;
+  await el.updateComplete;
+  const pos = (sel: string): string | null =>
+    preview.querySelector(sel)?.getAttribute('data-sourcepos') ?? null;
+  expect(pos('h1')).toBe('4:1-4:7');
+  expect(pos('blockquote')).toBe('6:1-6:16');
+  expect(pos('blockquote > p')).toBe('6:3-6:16');
+  expect(
+    preview.querySelectorAll('[data-sourcepos]').length,
+  ).toBeGreaterThanOrEqual(4);
+  const h1 = preview.querySelector('h1')!;
+  const range = el.previewToSource(h1)!;
+  expect(range.start).toEqual({
+    line: 4,
+    column: 1,
+    offset: src.indexOf('# Head'),
+  });
+  expect(range.end.offset).toBe(src.indexOf('# Head') + '# Head'.length);
+  const inner = preview.querySelector('em')!;
+  expect(el.previewToSource(inner)!.start.line).toBe(6);
+  expect(
+    el.previewToSource(preview.querySelector('blockquote > p'))!.start.column,
+  ).toBe(3);
+  expect(el.previewToSource(document.body)).toBeNull();
+  expect(el.sourceToPreview(src.indexOf('Head'))).toBe(h1);
+  expect(el.sourceToPreview(src.indexOf('text'))!.tagName).toBe('P');
+  expect(el.sourceToPreview(0)).not.toBeNull();
+  expect(el.sourceToPreview(src.length)!.textContent).toContain('Last para');
+  const raw = el.sourceToPreview(src.indexOf('raw'))!;
+  expect(raw.tagName).toBe('P');
+  const activations = mdRecord(el, 'war-previewactivate');
+  h1.dispatchEvent(
+    new MouseEvent('dblclick', { bubbles: true, composed: true }),
+  );
+  expect(activations).toHaveLength(1);
+  expect(
+    (activations[0]!.detail['range'] as { start: { line: number } }).start.line,
+  ).toBe(4);
+  el.mode = 'split';
+  await el.updateComplete;
+  expect(el.getSelection().start).toBe(src.indexOf('# Head'));
+  el.sourcePositions = false;
+  await el.updateComplete;
+  expect(mdPreview(el).innerHTML).not.toContain('data-sourcepos');
+  const noAttr = el.previewToSource(mdPreview(el).querySelector('h1'))!;
+  expect(noAttr.start.line).toBe(4);
 });

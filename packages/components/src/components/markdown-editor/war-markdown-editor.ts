@@ -13,6 +13,8 @@ import {
   mdWalk,
   type MdAstNode,
   type MdAstRoot,
+  type MdPoint,
+  type MdPosition,
 } from './md-ast.js';
 import { type MdFrontMatter } from './md-frontmatter.js';
 import { htmlToMarkdown } from './md-html.js';
@@ -88,6 +90,10 @@ export type WarMarkdownEditorExtensions = MdExtensionConfig;
 export type WarMarkdownEditorContainerRenderer = MdContainerRenderer;
 export type WarMarkdownEditorHeadingNode = MdHeading;
 export type WarMarkdownEditorOutlineEntry = MdOutlineEntry;
+export interface WarMarkdownEditorSourceRange {
+  start: MdPoint;
+  end: MdPoint;
+}
 export type WarMarkdownEditorAstRoot = MdAstRoot;
 export type WarMarkdownEditorAstNode = MdAstNode;
 export type WarMarkdownEditorAstVisitor = (
@@ -202,6 +208,7 @@ const isMac = (): boolean =>
  * @fires {CustomEvent} war-htmlsanitized - The preview removed unsafe HTML (detail: removed, each with kind, name, line and column).
  * @fires {CustomEvent} war-outlinechange - The heading outline changed after a parse (detail: outline).
  * @fires {CustomEvent} war-frontmatterchange - The front matter changed after a parse (detail: frontMatter).
+ * @fires {CustomEvent} war-previewactivate - Cancelable; a preview block was double-clicked (detail: element, range).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
@@ -255,6 +262,8 @@ export class WarMarkdownEditor extends WarElement {
     htmlAllowlist: { attribute: false },
     sanitize: { type: Boolean },
     linkBase: { attribute: 'link-base' },
+    sourcePositions: { type: Boolean, attribute: 'source-positions' },
+    jumpToSource: { type: Boolean, attribute: 'jump-to-source' },
     headingIds: { type: Boolean, attribute: 'heading-ids' },
     headingIdPrefix: { attribute: 'heading-id-prefix' },
     slugify: { attribute: false },
@@ -322,6 +331,10 @@ export class WarMarkdownEditor extends WarElement {
   declare sanitize: boolean;
   declare linkBase: string;
   /** The target attribute of external links, for example _blank. */
+  /** Adds data-sourcepos="line:col-line:col" to rendered blocks. */
+  declare sourcePositions: boolean;
+  /** A double click in the preview moves the source caret to the start of that block. */
+  declare jumpToSource: boolean;
   /** Whether headings get ids. */
   declare headingIds: boolean;
   /** Prepended to every heading id. */
@@ -423,6 +436,8 @@ export class WarMarkdownEditor extends WarElement {
     this.sanitize = true;
     this.linkBase = '';
     this.linkTarget = '';
+    this.sourcePositions = false;
+    this.jumpToSource = false;
     this.headingIds = true;
     this.headingIdPrefix = '';
     this.slugify = undefined;
@@ -1070,6 +1085,7 @@ export class WarMarkdownEditor extends WarElement {
                   aria-label=${this.#msg('preview')}
                   dir=${this.dir || nothing}
                   @click=${this.#onPreviewClick}
+                  @dblclick=${this.#onPreviewDblClick}
                   @scroll=${this.#onPreviewScroll}
                 ></div>
                 ${
@@ -1786,6 +1802,7 @@ export class WarMarkdownEditor extends WarElement {
       baseUrl: this.linkBase || undefined,
       linkTarget: this.linkTarget || undefined,
       headingIds: this.headingIds,
+      positions: this.sourcePositions ? this.#spans() : undefined,
       headingIdPrefix: this.headingIdPrefix || undefined,
       slugify: this.slugify,
       linkRel: this.linkRel,
@@ -1802,7 +1819,7 @@ export class WarMarkdownEditor extends WarElement {
       this.#previewTextRendered = undefined;
       return;
     }
-    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#containerVersion}|${this.#slugKey()}|${this.dir}`;
+    const key = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.sourcePositions}|${this.headingIdPrefix}|${this.#containerVersion}|${this.#slugKey()}|${this.dir}`;
     const text = this.text;
     const dirty =
       this.#previewTextRendered !== text ||
@@ -1855,7 +1872,7 @@ export class WarMarkdownEditor extends WarElement {
     if (this.dir === 'auto')
       for (const c of host.children) c.setAttribute('dir', 'auto');
     this.#previewTextRendered = text;
-    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.headingIdPrefix}|${this.#containerVersion}|${this.#slugKey()}|${this.dir}`;
+    this.#previewKey = `${this.#dialectKey()}|${this.htmlPolicy}|${JSON.stringify(this.htmlAllowlist ?? {})}|${this.sanitize}|${this.linkBase}|${this.linkTarget}|${this.linkRel}|${this.headingIds}|${this.sourcePositions}|${this.headingIdPrefix}|${this.#containerVersion}|${this.#slugKey()}|${this.dir}`;
     this.#setStale(false);
     const durationMs =
       typeof performance !== 'undefined' ? performance.now() - t0 : 0;
@@ -2058,6 +2075,94 @@ export class WarMarkdownEditor extends WarElement {
   ): void {
     mdWalk(root, visitor);
   }
+
+  #spanCache: { doc: MdDocument; map: Map<MdBlock, MdPosition> } | undefined;
+  #spans(): Map<MdBlock, MdPosition> {
+    const doc = this.parsed;
+    if (this.#spanCache?.doc !== doc) {
+      const map = new Map<MdBlock, MdPosition>();
+      mdToAst(doc, this.text, map);
+      this.#spanCache = { doc, map };
+    }
+    return this.#spanCache.map;
+  }
+
+  /** Converts a 1-based line to the source offset of its start. */
+  #lineOffset(line: number): number {
+    const lines = this.text.split('\n');
+    let at = 0;
+    for (let i = 0; i < Math.min(line - 1, lines.length); i++)
+      at += lines[i]!.length + 1;
+    return at;
+  }
+
+  /**
+   * The rendered block element nearest to a source offset: the innermost block containing it,
+   * or the closest block before it. Returns null when nothing is rendered.
+   */
+  sourceToPreview(offset: number): HTMLElement | null {
+    const host = this.previewElement;
+    if (!host) return null;
+    const text = this.text;
+    const at = mdClamp(Math.trunc(Number(offset) || 0), 0, text.length);
+    const line = text.slice(0, at).split('\n').length - 1;
+    let best: HTMLElement | null = null;
+    let bestSpan = Infinity;
+    let before: HTMLElement | null = null;
+    let beforeLine = -1;
+    for (const el of host.querySelectorAll<HTMLElement>('[data-line]')) {
+      const s = Number(el.dataset['line']);
+      const e = Number(el.dataset['end']);
+      if (line >= s && line < Math.max(e, s + 1)) {
+        if (e - s <= bestSpan) {
+          best = el;
+          bestSpan = e - s;
+        }
+      } else if (s <= line && s >= beforeLine) {
+        before = el;
+        beforeLine = s;
+      }
+    }
+    return best ?? before ?? host.querySelector<HTMLElement>('[data-line]');
+  }
+
+  /** The source range of the innermost mapped block that contains an element of the preview. */
+  previewToSource(
+    element: Element | null,
+  ): WarMarkdownEditorSourceRange | null {
+    const host = this.previewElement;
+    const hit = element?.closest?.<HTMLElement>('[data-line]');
+    if (!host || !hit || !host.contains(hit)) return null;
+    const pos = hit.dataset['sourcepos'];
+    const m = pos ? /^(\d+):(\d+)-(\d+):(\d+)$/.exec(pos) : null;
+    const lines = this.text.split('\n');
+    const sl = m ? Number(m[1]) : Number(hit.dataset['line']) + 1;
+    const sc = m ? Number(m[2]) : 1;
+    const el = m ? Number(m[3]) : Math.max(Number(hit.dataset['end']), sl);
+    const ec = m ? Number(m[4]) : (lines[el - 1]?.length ?? 0) + 1;
+    const startOffset = this.#lineOffset(sl) + sc - 1;
+    return {
+      start: { line: sl, column: sc, offset: startOffset },
+      end: { line: el, column: ec, offset: this.#lineOffset(el) + ec - 1 },
+    };
+  }
+
+  #onPreviewDblClick = (event: MouseEvent): void => {
+    const range = this.previewToSource(event.target as Element | null);
+    if (!range) return;
+    const element = (event.target as Element).closest<HTMLElement>(
+      '[data-line]',
+    )!;
+    const proceed = this.emit(
+      'previewactivate',
+      { element, range, event },
+      { cancelable: true },
+    );
+    if (proceed && this.jumpToSource) {
+      this.setSelection(range.start.offset);
+      this.focusPane('source');
+    }
+  };
 
   /** Alias of getHTML(). */
   getHtml(): string {

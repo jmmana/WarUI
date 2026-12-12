@@ -76,7 +76,11 @@ function sourceOf(text: string): Source {
 }
 
 /** Builds the unist-like AST of a parsed document; text is the normalised source the document came from. */
-export function mdToAst(doc: MdDocument, text: string): MdAstRoot {
+export function mdToAst(
+  doc: MdDocument,
+  text: string,
+  spans?: Map<MdBlock, MdPosition>,
+): MdAstRoot {
   const src = sourceOf(text.replace(/^﻿/, ''));
   const point = (line: number, column: number): MdPoint => {
     const l = Math.min(Math.max(line, 1), src.lines.length);
@@ -202,6 +206,7 @@ export function mdToAst(doc: MdDocument, text: string): MdAstRoot {
 
   const block = (b: MdBlock, skipMarker: boolean): MdAstNode => {
     const position = spanOf(b, skipMarker);
+    spans?.set(b, position);
     switch (b.t) {
       case 'heading':
         return {

@@ -28,6 +28,7 @@ export {
   type WarMarkdownEditorPreviewUpdate,
   type WarMarkdownEditorScrollState,
   type WarMarkdownEditorSelection,
+  type WarMarkdownEditorSourceRange,
   type WarMarkdownEditorShortcutDetail,
   type WarMarkdownEditorSplitOrientation,
   type WarMarkdownEditorViewState,
