@@ -142,3 +142,43 @@ describe('jump-to-date popover (CALE-A08-F10)', () => {
     expect(cal?.getDate().getMonth()).toBe(5);
   });
 });
+
+describe('month and year dropdowns (CALE-A08-F11, F12)', () => {
+  const layout = { start: ['prev', 'next', 'monthSelect', 'yearSelect'], center: ['title'], end: [] };
+  it('month dropdown moves to the chosen month', () => {
+    mount({ toolbarLayout: layout });
+    const s = q('.war-calendar__month-select') as HTMLSelectElement;
+    expect(s.options.length).toBe(12);
+    expect([...s.options].find((o) => o.selected)?.textContent).toBe('March');
+    s.value = '5';
+    s.dispatchEvent(new Event('change'));
+    expect(title()).toBe('June 2026');
+  });
+  it('year dropdown follows a relative range', () => {
+    mount({ toolbarLayout: layout, yearRange: { from: -2, to: 2 } });
+    const s = q('.war-calendar__year-select') as HTMLSelectElement;
+    expect([...s.options].map((o) => o.value)).toEqual(['2024', '2025', '2026', '2027', '2028']);
+    s.value = '2028';
+    s.dispatchEvent(new Event('change'));
+    expect(title()).toBe('March 2028');
+  });
+  it('absolute range, swap and min/max intersection', () => {
+    mount({ toolbarLayout: layout, yearRange: { from: 1990, to: 2030 } });
+    expect((q('.war-calendar__year-select') as HTMLSelectElement).options.length).toBe(41);
+    cal?.setOptions({ yearRange: { from: 2030, to: 1990 } });
+    expect(cal?.yearOptions().length).toBe(41);
+    cal?.setOptions({ minDate: '2000-01-01', maxDate: '2010-12-31' });
+    expect(cal?.yearOptions()).toEqual([2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2026]);
+  });
+  it('a single year disables the control; decade grid pages by 12', () => {
+    mount({ toolbarLayout: layout, yearRange: { from: 0, to: 0 } });
+    expect((q('.war-calendar__year-select') as HTMLSelectElement).disabled).toBe(true);
+    cal?.unmount();
+    mount({ titleAction: 'datePicker', pickerGranularity: 'year', yearPickerMode: 'decadeGrid', yearRange: { from: 1980, to: 2060 } });
+    cal?.jumpPickerOpen();
+    const years = () => [...host.querySelectorAll('.war-calendar__jump-year')].map((b) => b.textContent);
+    expect(years().length).toBe(12);
+    q('.war-calendar__jump-next')?.click();
+    expect(years()[0]).toBe('2033');
+  });
+});

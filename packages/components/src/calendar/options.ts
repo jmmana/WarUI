@@ -71,6 +71,12 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   pickerGranularity?: 'day' | 'month' | 'year';
   /** Closes the jump popover after a pick. */
   closeOnSelect?: boolean;
+  /** Month dropdown labels. */
+  monthSelectFormat?: 'long' | 'short' | 'numeric';
+  /** Years offered: values under 1000 are offsets from today, larger ones absolute. */
+  yearRange?: { from: number; to: number } | null;
+  /** `decadeGrid` pages the jump popover year grid by 12 years. */
+  yearPickerMode?: 'select' | 'decadeGrid';
   /** Latest and earliest navigable dates (`YYYY-MM-DD`), a shorthand over `validRange`. */
   minDate?: string | null;
   maxDate?: string | null;
@@ -334,6 +340,9 @@ const defaults: ResolvedWarCalendarOptions = {
   titleAction: 'none',
   pickerGranularity: 'day',
   closeOnSelect: true,
+  monthSelectFormat: 'long',
+  yearRange: null,
+  yearPickerMode: 'select',
   minDate: null,
   maxDate: null,
   headingLevel: 2,
@@ -535,6 +544,9 @@ const CHECKS: Readonly<Record<string, Check>> = {
   titleAction: oneOf('none', 'datePicker'),
   pickerGranularity: oneOf('day', 'month', 'year'),
   closeOnSelect: bool,
+  monthSelectFormat: oneOf('long', 'short', 'numeric'),
+  yearRange: (v) => (v === null || (typeof v === 'object' && Number.isFinite((v as { from?: number }).from) && Number.isFinite((v as { to?: number }).to)) ? ok(v) : 'must be null or { from, to }'),
+  yearPickerMode: oneOf('select', 'decadeGrid'),
   minDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
   maxDate: (v) => (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? ok(v) : 'must be null or YYYY-MM-DD'),
   headingLevel: (v) =>

@@ -18,6 +18,13 @@ export interface CalendarToolbarButton {
   active?: () => boolean;
 }
 
+export interface CalendarToolbarSelect {
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}
+
 export interface CalendarToolbarContext {
   layout: CalendarToolbarLayout;
   title: string;
@@ -30,6 +37,8 @@ export interface CalendarToolbarContext {
   buttons: readonly CalendarToolbarButton[];
   labels: { prev: string; next: string; today: string; views: string };
   titleAsButton: boolean;
+  monthSelect?: CalendarToolbarSelect;
+  yearSelect?: CalendarToolbarSelect;
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
@@ -102,6 +111,25 @@ export function buildToolbarContent(doc: Document, ctx: CalendarToolbarContext):
             t.textContent = ctx.title;
             group.append(t);
           }
+          break;
+        }
+        case 'monthSelect':
+        case 'yearSelect': {
+          const cfg = token === 'monthSelect' ? ctx.monthSelect : ctx.yearSelect;
+          if (!cfg) break;
+          const s = doc.createElement('select');
+          s.className = `war-calendar__${token === 'monthSelect' ? 'month' : 'year'}-select`;
+          s.setAttribute('aria-label', cfg.label);
+          s.disabled = cfg.options.length <= 1;
+          for (const opt of cfg.options) {
+            const o = doc.createElement('option');
+            o.value = opt.value;
+            o.textContent = opt.label;
+            s.append(o);
+          }
+          s.value = cfg.value;
+          s.addEventListener('change', () => cfg.onChange(s.value));
+          group.append(s);
           break;
         }
         case 'views': {

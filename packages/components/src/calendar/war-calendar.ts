@@ -69,7 +69,7 @@ import {
   type EventSourceInput,
   type NormalizeSettings,
 } from './events.js';
-import { buildCalendarJumpPicker } from './jump-picker.js';
+import { buildCalendarJumpPicker, calendarYearOptions } from './jump-picker.js';
 import { buildToolbarContent, calendarToolbarLayoutForWidth, CALENDAR_DEFAULT_TOOLBAR } from './toolbar.js';
 import { calendarZoneWall } from './timezone-axis.js';
 import {
@@ -950,6 +950,8 @@ export class WarCalendar {
       buttons: o.toolbarButtons,
       labels: { prev: 'Previous', next: 'Next', today: 'Today', views: 'Views' },
       titleAsButton: o.titleAction === 'datePicker',
+      monthSelect: this.monthSelectConfig(),
+      yearSelect: this.yearSelectConfig(),
       onPrev: () => this.prev(),
       onNext: () => this.next(),
       onToday: () => this.today(),
@@ -961,11 +963,47 @@ export class WarCalendar {
     });
   }
 
+  private monthSelectConfig(): import('./toolbar.js').CalendarToolbarSelect {
+    const o = this.resolved;
+    const locale = this.localeTag();
+    const fmt = o.monthSelectFormat === 'numeric' ? { month: '2-digit' as const } : { month: o.monthSelectFormat };
+    return {
+      label: 'Month',
+      value: String(this.viewDate.getMonth()),
+      options: Array.from({ length: 12 }, (_, i) => ({ value: String(i), label: new Intl.DateTimeFormat(locale, fmt).format(new Date(2024, i, 1)) })),
+      onChange: (v) => this.gotoDate(new Date(this.viewDate.getFullYear(), Number(v), 1)),
+    };
+  }
+
+  /** Years offered by the year picker, cut to `minDate`/`maxDate`; the focused year is always kept. */
+  yearOptions(): number[] {
+    const o = this.resolved;
+    const parse = (s: string | null): Date | null => (s ? parseDateInput(s) : null);
+    const years = calendarYearOptions(o.yearRange, resolveNow(o.now), parse(o.minDate), parse(o.maxDate));
+    const current = this.viewDate.getFullYear();
+    return years.length === 0 || years.includes(current) ? years : [...years, current].sort((a, b) => a - b);
+  }
+
+  private yearSelectConfig(): import('./toolbar.js').CalendarToolbarSelect {
+    return {
+      label: 'Year',
+      value: String(this.viewDate.getFullYear()),
+      options: this.yearOptions().map((y) => ({ value: String(y), label: String(y) })),
+      onChange: (v) => this.gotoDate(new Date(Number(v), this.viewDate.getMonth(), 1)),
+    };
+  }
+
   private jumpPicker: HTMLElement | undefined;
 
   /** Whether the jump-to-date popover is open. */
   isJumpPickerOpen(): boolean {
     return this.jumpPicker !== undefined;
+  }
+
+  private jumpYearBounds(year: number): { min: number; max: number } {
+    if (!this.resolved.yearRange) return { min: year - 100, max: year + 100 };
+    const years = this.yearOptions();
+    return years.length ? { min: years[0] as number, max: years[years.length - 1] as number } : { min: year, max: year };
   }
 
   /** Opens the jump-to-date popover from the title. */
@@ -979,7 +1017,8 @@ export class WarCalendar {
     const picker = buildCalendarJumpPicker(doc, {
       date: this.viewDate,
       granularity: o.pickerGranularity,
-      yearRange: { min: year - 100, max: year + 100 },
+      yearRange: this.jumpYearBounds(year),
+      yearMode: o.yearPickerMode,
       firstDay: resolveFirstDay(o.firstDay, resolveLocale(o.locale)),
       label: 'Jump to date',
       monthNames: Array.from({ length: 12 }, (_, i) => fmt({ month: 'long' }, new Date(2024, i, 1))),
@@ -1615,7 +1654,7 @@ export class WarCalendar {
     const inputs: unknown[] = [o.renderRegion, this.contentFor(region)];
     const period = `${o.view}:${isoDate(this.viewDate)}`;
     if (region === 'header') inputs.push(o.headingLevel, period);
-    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.titleAction, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
+    if (region === 'toolbar' && o.toolbarLayout) inputs.push(period, o.toolbarLayout, o.toolbarLayouts, o.toolbarButtons, o.toolbarViews, o.viewSwitcher, o.titleAction, o.yearRange, o.monthSelectFormat, o.titleFormat, o.minDate, o.maxDate, o.periodView, this.activeBreakpoint, o.now, this.toolbarVersion);
     if (region === 'body') {
       inputs.push(
         period,
