@@ -715,6 +715,50 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F18': [
     'Batch Updates and Transactional State Changes',
     'Without batching, the counters jump by dozens. With batching, the run produces 1 render and one event per slice. With the injected error and rollback on, the state returns to the pre-batch snapshot.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        defaultExpandDepth: 0,
+        selectionMode: 'multiple',
+      },
+      actions: {
+        'Run batched 6-step script': (el) => {
+          el.api.batch(() => {
+            for (const n of el.getRootNodes()) {
+              el.api.expandNode(n.id);
+              el.api.selectNode(n.id);
+            }
+          });
+        },
+        'Run unbatched script': (el) => {
+          for (const n of el.getRootNodes()) {
+            el.api.expandNode(n.id);
+            el.api.selectNode(n.id);
+          }
+        },
+        'Batch with error and rollback': (el) => {
+          try {
+            el.api.batch(
+              () => {
+                el.api.collapseAll();
+                throw new Error('injected');
+              },
+              { rollbackOnError: true },
+            );
+          } catch (e) {}
+        },
+      },
+      events: ['war-expansion-state-change', 'war-selection-changed'],
+      state: (el) =>
+        JSON.stringify({
+          log: el.api
+            .getEventLog()
+            .slice(-5)
+            .map((e) => e.type + ':' + (e.batchId ?? '-')),
+        }),
+    },
   ],
   'TREE-A13-F19': [
     'Plugin System',

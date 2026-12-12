@@ -251,7 +251,7 @@ export class TreeState {
 
   setState(
     input: TreeGridState | string,
-    options: TreeSetStateOptions & { slices?: readonly GridStateSlice[] } = {},
+    options: TreeSetStateOptions & { slices?: readonly GridStateSlice[]; silent?: boolean } = {},
   ): TreeSetStateResult {
     if (options.slices && !options.parts)
       options = { ...options, parts: options.slices.map(slicePart) };
@@ -345,7 +345,7 @@ export class TreeState {
     } finally {
       this.applying = false;
     }
-    if (result.applied.length) {
+    if (result.applied.length && !options.silent) {
       this.g.onStateChange?.(this.getState());
       this.fire('state-change', { state: this.getState(), source: 'setState' });
       this.grid.a11y.announce('viewApplied', {}, 'state');

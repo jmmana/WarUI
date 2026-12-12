@@ -84,6 +84,7 @@ export const TREE_A11Y_MESSAGES: Record<string, string> = {
   alreadyRoot: 'it is already at the top level',
   helpTitle: 'Keyboard shortcuts',
   viewApplied: 'View applied',
+  batchApplied: 'Changes applied',
   helpClose: 'Close',
   emptyState: 'No rows',
   gridLabel: 'Tree grid',
@@ -537,12 +538,21 @@ export class TreeA11y {
     this.say(this.msg(key, vars), category, politeness);
   }
 
+  messageFor(key: string): string {
+    return this.msg(key);
+  }
+
   say(
     message: string,
     category = 'custom',
     politeness: 'polite' | 'assertive' = 'polite',
   ): void {
     if (this.g.announcements === false) return;
+    const api = this.grid.apiState;
+    if (api?.batching && category !== 'batch') {
+      api.pendingAnnounce = true;
+      return;
+    }
     let text = message;
     if (text.length > 150) {
       this.warnOnce(

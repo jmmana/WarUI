@@ -282,6 +282,50 @@ export class TreeApi {
   clearPersistedState(): Promise<void> {
     return this.grid.viewState.clearPersistedState();
   }
+  /** Groups API calls into one render and one coalesced event per name. */
+  batch<T>(fn: () => T, options?: BatchOptions): T;
+  batch<T>(fn: () => Promise<T>, options?: BatchOptions): Promise<T>;
+  batch<T>(fn: () => T | Promise<T>, options: BatchOptions = {}): T | Promise<T> {
+    const st = this.state;
+    st.beginBatch(options);
+    let result: T | Promise<T>;
+    try {
+      result = fn();
+    } catch (error) {
+      st.endBatch(error);
+      throw error;
+    }
+    if (result && typeof (result as Promise<T>).then === 'function') {
+      const timeout = options.timeoutMs ?? 5000;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`batch timed out after ${timeout}ms`)),
+          timeout,
+        );
+      });
+      return Promise.race([result as Promise<T>, limit]).then(
+        (v) => {
+          clearTimeout(timer);
+          st.endBatch();
+          return v;
+        },
+        (error) => {
+          clearTimeout(timer);
+          st.endBatch(error);
+          throw error;
+        },
+      );
+    }
+    st.endBatch();
+    return result as T;
+  }
+  beginBatch(options?: BatchOptions): string {
+    return this.state.beginBatch(options ?? {});
+  }
+  endBatch(): void {
+    this.state.endBatch();
+  }
   hideContextMenu(): void {
     this.grid.menu.close();
   }
@@ -580,7 +624,20 @@ export const TREE_EVENT_CATALOGUE: readonly TreeEventDoc[] = [
 ];
 
 /** A grid event as api listeners see it. */
+export interface BatchOptions {
+  rollbackOnError?: boolean;
+  /** Milliseconds an async batch may run before it fails (default 5000). */
+  timeoutMs?: number;
+}
+export interface BatchSummary {
+  batchId: string;
+  events: string[];
+  rolledBack: boolean;
+  error?: unknown;
+}
+
 export interface TreeGridEvent<T = unknown> {
+  readonly batchId?: string;
   readonly type: string;
   readonly detail: T;
   readonly source: string;
@@ -614,6 +671,7 @@ export interface TreeApiProps {
   onBeforeSortChange?: (event: TreeBeforeEvent) => void;
   guardTimeoutMs?: number;
   onAnyEvent?: (event: TreeGridEvent) => void;
+  onBatchEnd?: (summary: BatchSummary) => void;
   onRowDataUpdated?: (summary: RowDataUpdate) => void;
   onEditStart?: (detail: EditCommitDetail) => void;
   onEditCommit?: (detail: EditCommitDetail) => void;
@@ -828,6 +886,85 @@ export class TreeApiState {
 
   private pendingGuards = new Map<string, Promise<unknown>>();
   silentDepth = 0;
+
+  // ------------------------------------------------------------- batches
+  private batchDepth = 0;
+  private batchRollback = false;
+  batchId: string | undefined;
+  private batchSeq = 0;
+  private batchQueue = new Map<string, { detail: unknown; count: number }>();
+  private batchSnapshot: ReturnType<WarTreeGrid['getState']> | undefined;
+  private flushing = false;
+  rollingBack = false;
+  pendingAnnounce = false;
+  get batching(): boolean {
+    return this.batchDepth > 0 || this.rollingBack;
+  }
+
+  beginBatch(options: BatchOptions): string {
+    if (this.batchDepth++ === 0) {
+      this.batchId = `batch-${++this.batchSeq}`;
+      this.batchRollback = !!options.rollbackOnError;
+      this.batchQueue = new Map();
+      this.pendingAnnounce = false;
+      this.batchSnapshot = options.rollbackOnError
+        ? this.grid.getState(['expansion', 'selection', 'sort', 'filters', 'columns'])
+        : undefined;
+    } else if (options.rollbackOnError) this.batchRollback = true;
+    return this.batchId!;
+  }
+  endBatch(error?: unknown): void {
+    if (this.batchDepth === 0)
+      throw new Error('endBatch() called without a matching beginBatch()');
+    if (--this.batchDepth > 0) return;
+    const id = this.batchId!;
+    const summary: BatchSummary = { batchId: id, events: [], rolledBack: false };
+    if (error !== undefined && this.batchRollback && this.batchSnapshot) {
+      this.rollingBack = true;
+      this.batchQueue = new Map();
+      this.pendingAnnounce = false;
+      this.grid.collapseAll();
+      this.grid.api.deselectAll();
+      this.grid.viewState.setState(this.batchSnapshot, { silent: true } as never);
+      summary.rolledBack = true;
+      summary.error = error;
+      void this.grid.updateComplete.then(() => {
+        this.rollingBack = false;
+      });
+      setTimeout(() => (this.rollingBack = false), 50);
+    } else {
+      this.flushing = true;
+      for (const [name, entry] of this.batchQueue) {
+        summary.events.push(name);
+        const d = entry.detail;
+        const detail =
+          d && typeof d === 'object'
+            ? { ...(d as object), batchId: id, batched: entry.count }
+            : d;
+        this.grid.flushEmit(name, detail);
+      }
+      this.flushing = false;
+      if (this.pendingAnnounce)
+        this.grid.a11y.say(
+          this.grid.a11y.messageFor('batchApplied'),
+          'batch',
+        );
+    }
+    if (error !== undefined) summary.error = error;
+    this.batchQueue = new Map();
+    this.batchSnapshot = undefined;
+    this.batchId = undefined;
+    this.g.onBatchEnd?.(summary);
+  }
+  /** Queues non-cancelable events while a batch runs; true when swallowed. */
+  intercept(name: string, detail: unknown, cancelable: boolean): boolean {
+    if (this.flushing || cancelable) return false;
+    if (this.rollingBack) return true;
+    if (this.batchDepth === 0) return false;
+    const prior = this.batchQueue.get(name);
+    this.batchQueue.set(name, { detail, count: (prior?.count ?? 0) + 1 });
+    return true;
+  }
   /**
    * Runs the onBefore* handler of an action. Returns false when it was
    * prevented, a promise when a handler deferred it with waitUntil.
@@ -907,8 +1044,9 @@ export class TreeApiState {
 
   readonly log: TreeGridEvent[] = [];
   toEvent(name: string, e: CustomEvent): TreeGridEvent {
-    const d = e.detail as { source?: string } | undefined;
+    const d = e.detail as { source?: string; batchId?: string } | undefined;
     return {
+      ...(d?.batchId || this.batchId ? { batchId: d?.batchId ?? this.batchId } : {}),
       type: name,
       detail: e.detail,
       source: d?.source ?? (this.api.inApiCall ? 'api' : 'user'),
@@ -922,6 +1060,7 @@ export class TreeApiState {
   /** Called by the grid for every event it emits. */
   record(name: string, detail: unknown, cancelable: boolean): void {
     const ev: TreeGridEvent = {
+      ...(this.batchId ? { batchId: this.batchId } : {}),
       type: name,
       detail,
       source: (detail as { source?: string } | undefined)?.source ?? (this.api.inApiCall ? 'api' : 'user'),

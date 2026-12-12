@@ -372,9 +372,15 @@ export class WarTreeGrid extends WarElement {
     detail: T,
     options: { cancelable?: boolean } = {},
   ): boolean {
+    if (this.apiState?.intercept(name, detail, !!options.cancelable)) return true;
     const ok = super.emit(name, detail, options);
     this.apiState?.record(name, detail, !!options.cancelable);
     return ok;
+  }
+  /** Emits a queued batch event once the batch ends. */
+  flushEmit(name: string, detail: unknown): void {
+    super.emit(name, detail, { cancelable: false });
+    this.apiState.record(name, detail, false);
   }
 
   // ------------------------------------------------------------ lifecycle

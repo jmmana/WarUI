@@ -1103,3 +1103,78 @@ test('TREE-A13-F17 falls back to memory without storage, flushes on pagehide and
   expect(exp(t)).toContain('b');
   warn.mockRestore();
 });
+
+// ------------------------------------------------------------------ A13-F18
+test('TREE-A13-F18 batch coalesces events into one per name with a shared batchId and reads see pending state', async () => {
+  const el = await grid({ defaultExpandDepth: 0, selectionMode: 'multiple' });
+  const seen: any[] = [];
+  el.addEventListener('war-expansion-state-change', (e: any) => seen.push(e.detail));
+  const log: any[] = [];
+  el.api.on('selection-changed', (e: any) => log.push(e));
+  const ended = vi.fn();
+  el.onBatchEnd = ended;
+  let renders = 0;
+  const upd = el.updated.bind(el);
+  el.updated = (c: any) => { renders++; upd(c); };
+  el.api.batch(() => {
+    el.api.expandNode('a');
+    expect(el.api.isExpanded('a')).toBe(true);
+    el.api.expandNode('b');
+    el.api.selectNodes(['a', 'b']);
+    expect(seen).toHaveLength(0);
+    expect(el.api.getState(['expansion']).expansion!.ids).toEqual(expect.arrayContaining(['a', 'b']));
+  });
+  await el.updateComplete;
+  expect(seen).toHaveLength(1);
+  expect(seen[0].batchId).toMatch(/^batch-/);
+  expect(log).toHaveLength(1);
+  expect(log[0].batchId).toBe(seen[0].batchId);
+  expect(renders).toBeLessThanOrEqual(2);
+  expect(ended).toHaveBeenCalledWith(expect.objectContaining({ rolledBack: false, events: expect.arrayContaining(['expansion-state-change']) }));
+});
+test('TREE-A13-F18 nested batches flatten, before-events still run per action, endBatch without begin throws', async () => {
+  const before = vi.fn();
+  const el = await grid({ defaultExpandDepth: 0, onBeforeExpand: before });
+  const ids: string[] = [];
+  el.addEventListener('war-expansion-state-change', (e: any) => ids.push(e.detail.batchId));
+  el.api.batch(() => {
+    el.api.expandNode('a');
+    el.api.batch(() => el.api.expandNode('b'));
+    expect(ids).toHaveLength(0);
+  });
+  expect(before).toHaveBeenCalledTimes(2);
+  expect(ids).toHaveLength(1);
+  expect(() => el.api.endBatch()).toThrow(/beginBatch/);
+  const id = el.api.beginBatch();
+  expect(id).toMatch(/^batch-/);
+  el.api.endBatch();
+});
+test('TREE-A13-F18 rollback restores touched slices and emits no change events; async batches are awaited and time out', async () => {
+  const el = await grid({ defaultExpandDepth: 0, selectionMode: 'multiple' });
+  const seen: string[] = [];
+  el.addEventListener('war-expansion-state-change', () => seen.push('x'));
+  const ended = vi.fn();
+  el.onBatchEnd = ended;
+  expect(() =>
+    el.api.batch(() => {
+      el.api.expandNode('a');
+      el.api.selectNode('c');
+      throw new Error('boom');
+    }, { rollbackOnError: true }),
+  ).toThrow('boom');
+  await treeDelay(40);
+  await el.updateComplete;
+  expect(exp(el)).toEqual([]);
+  expect(el.getSelectedKeys()).toEqual([]);
+  expect(seen).toHaveLength(0);
+  expect(ended).toHaveBeenCalledWith(expect.objectContaining({ rolledBack: true }));
+  const out = await el.api.batch(async () => { await treeDelay(5); el.api.expandNode('b'); return 7; });
+  expect(out).toBe(7);
+  expect(exp(el)).toContain('b');
+  await expect(el.api.batch(() => new Promise(() => {}), { timeoutMs: 15 })).rejects.toThrow(/timed out/);
+  const said: string[] = [];
+  el.addEventListener('war-announcement', (e: any) => said.push(JSON.stringify(e.detail)));
+  el.api.batch(() => { el.api.collapseNode('b'); el.api.expandNode('c'); el.api.expandNode('a'); });
+  await treeDelay(300);
+  expect(said.length).toBeLessThanOrEqual(1);
+});
