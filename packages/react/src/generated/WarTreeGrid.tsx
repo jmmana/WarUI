@@ -22,6 +22,7 @@ type NativeElement = HTMLElement & {
   noItemsText?: string;
   sortModel?: readonly unknown[];
   filterModel?: unknown;
+  opt?: unknown;
 };
 
 export interface WarTreeGridProps extends Omit<
@@ -38,6 +39,7 @@ export interface WarTreeGridProps extends Omit<
   | 'noItemsText'
   | 'sortModel'
   | 'filterModel'
+  | 'opt'
   | 'onDataBound'
   | 'onRowExpand'
   | 'onRowCollapse'
@@ -66,6 +68,7 @@ export interface WarTreeGridProps extends Omit<
   noItemsText?: string;
   sortModel?: readonly unknown[];
   filterModel?: unknown;
+  opt?: unknown;
   onDataBound?: (event: CustomEvent) => void;
   onRowExpand?: (event: CustomEvent) => void;
   onRowCollapse?: (event: CustomEvent) => void;
@@ -98,6 +101,7 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
       noItemsText,
       sortModel,
       filterModel,
+      opt,
       onDataBound,
       onRowExpand,
       onRowCollapse,
@@ -135,6 +139,7 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
       if (noItemsText !== undefined) node.noItemsText = noItemsText;
       if (sortModel !== undefined) node.sortModel = sortModel;
       if (filterModel !== undefined) node.filterModel = filterModel;
+      if (opt !== undefined) node.opt = opt;
       const handleonDataBound = (event: Event) => {
         onDataBound?.(event as CustomEvent);
       };

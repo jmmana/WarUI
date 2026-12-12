@@ -20,6 +20,7 @@ type NativeElement = HTMLElement & {
   noItemsText?: string;
   sortModel?: readonly unknown[];
   filterModel?: unknown;
+  opt?: unknown;
 };
 
 export const WarTreeGrid = defineComponent({
@@ -42,6 +43,7 @@ export const WarTreeGrid = defineComponent({
     noItemsText: String,
     sortModel: { type: null as unknown as PropType<readonly unknown[]> },
     filterModel: { type: null as unknown as PropType<unknown> },
+    opt: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     'data-bound': (event: CustomEvent) => event instanceof CustomEvent,
@@ -83,6 +85,7 @@ export const WarTreeGrid = defineComponent({
         if (props.sortModel !== undefined) node.sortModel = props.sortModel;
         if (props.filterModel !== undefined)
           node.filterModel = props.filterModel;
+        if (props.opt !== undefined) node.opt = props.opt;
       },
       { flush: 'post' },
     );

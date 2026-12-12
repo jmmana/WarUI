@@ -22,6 +22,7 @@ type NativeElement = HTMLElement & {
   noItemsText?: string;
   sortModel?: readonly unknown[];
   filterModel?: unknown;
+  opt?: unknown;
 };
 
 @Component({
@@ -64,6 +65,7 @@ export class WarTreeGrid {
   readonly noItemsText = input<string>();
   readonly sortModel = input<readonly unknown[]>();
   readonly filterModel = input<unknown>();
+  readonly opt = input<unknown>();
   readonly dataBound = output<CustomEvent>();
   readonly rowExpand = output<CustomEvent>();
   readonly rowCollapse = output<CustomEvent>();
@@ -110,6 +112,8 @@ export class WarTreeGrid {
       if (sortModel !== undefined) control.sortModel = sortModel;
       const filterModel = this.filterModel();
       if (filterModel !== undefined) control.filterModel = filterModel;
+      const opt = this.opt();
+      if (opt !== undefined) control.opt = opt;
     });
   }
 

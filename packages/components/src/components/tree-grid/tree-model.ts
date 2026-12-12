@@ -65,6 +65,9 @@ export interface TreeOptions {
   initialExpandedRowIds?: readonly string[];
   autoLoadOnDefaultExpand?: boolean;
   emitPerRowEvents?: boolean;
+  persistedExpanded?: readonly string[];
+  preserveExpansionOnReload?: boolean;
+  expansionReconcile?: 'byId' | 'identity';
   canMove?: (node: TreeNode, newParent: TreeNode | undefined) => boolean;
   loadChildren?: (
     node: TreeNode,
@@ -295,12 +298,25 @@ export class TreeModel {
     if (custom !== undefined && custom !== null) return treeStr(custom);
     const field = read(row, o.idField ?? 'id');
     if (field !== undefined && field !== null) return treeStr(field);
+    this.fallbackIds.add(fallback);
+    if (!this.warnedFallback && o.expansionReconcile !== 'identity') {
+      this.warnedFallback = true;
+      this.host.warn(
+        'rows have no id; set getRowId or idField so expansion survives data updates (falling back to object identity).',
+      );
+    }
     return fallback;
   }
 
   /** Binds a data set. Throws (keeping the old data) when a policy says so. */
   bind(data: readonly unknown[] | null | undefined): TreeBindResult {
     const rows = Array.isArray(data) ? (data as unknown[]) : [];
+    this.identityOpen = new Set(
+      [...this.expanded]
+        .map((id) => this.nodes.get(id)?.row)
+        .filter((r): r is object => r !== null && typeof r === 'object'),
+    );
+    this.fallbackIds = new Set();
     const mode = this.mode();
     const old = new Map(this.nodes);
     const issues = {
@@ -364,9 +380,28 @@ export class TreeModel {
       const s = nodeState(node);
       if (!fresh.has(k) && s.synthetic) continue;
     }
+    const removedExpanded: string[] = [];
     for (const id of [...this.expanded])
-      if (!this.nodes.has(id)) this.expanded.delete(id);
+      if (!this.nodes.has(id)) {
+        this.expanded.delete(id);
+        removedExpanded.push(id);
+      }
+    // Rows without a usable id are matched by object identity instead.
+    if (this.fallbackIds.size && this.identityOpen.size)
+      for (const node of this.nodes.values())
+        if (
+          this.fallbackIds.has(node.id) &&
+          this.identityOpen.has(nodeState(node).row as object)
+        )
+          this.expanded.add(node.id);
     const first = !this.bound;
+    if (!first && removedExpanded.length)
+      this.host.emit('expansion-state-change', {
+        reason: 'data',
+        expanded: [],
+        collapsed: [],
+        removed: removedExpanded,
+      });
     this.bound = true;
     this.applyDefaultExpansion(first);
     for (const { node, previous } of changed) {
@@ -698,6 +733,8 @@ export class TreeModel {
       if (this.known.has(s.id)) return;
       let open: boolean;
       if (initial.size) open = initial.has(s.id);
+      else if (o.persistedExpanded && first)
+        open = o.persistedExpanded.includes(s.id);
       else if (field && read(s.row, field) !== undefined)
         open = Boolean(read(s.row, field));
       else if (depth === -1) open = !this.isLazy(node);
@@ -712,7 +749,7 @@ export class TreeModel {
     };
     for (const n of this.nodes.values()) visit(n);
     for (const n of this.nodes.values()) this.known.add(nodeState(n).id);
-    if (first && ids.length)
+    if (first)
       this.host.emit('expansion-state-change', {
         reason: 'init',
         expanded: ids,
@@ -727,6 +764,9 @@ export class TreeModel {
   }
   /** Ids the default expansion rule has already decided about. */
   private known = new Set<TreeKey>();
+  private identityOpen = new Set<object>();
+  private fallbackIds = new Set<string>();
+  private warnedFallback = false;
 
   // ------------------------------------------------------------ leaf logic
 
@@ -742,7 +782,13 @@ export class TreeModel {
     const s = nodeState(node);
     if (s.synthetic && s.children.length) return false;
     if (o.isLeaf) return !!o.isLeaf(s.row, node.level);
-    if (s.children.length) return false;
+    if (
+      o.loadChildren &&
+      s.loadState === 'loaded' &&
+      !s.children.length &&
+      !s.slots
+    )
+      return true;
     if (o.loadChildrenRange && o.childCountField)
       return !(Number(read(s.row, o.childCountField)) > 0);
     if (o.hasChildren) {
@@ -758,8 +804,9 @@ export class TreeModel {
       const v = read(s.row, o.hasChildrenField);
       if (v !== undefined) return !v;
     }
+    if (s.children.length) return false;
     if (o.loadChildren) {
-      if (s.loadState === 'loaded') return !s.total || s.children.length === 0;
+      if (s.loadState === 'loaded') return s.children.length === 0;
       if (s.loadState === 'error' || s.loadState === 'loading') return false;
       if (
         o.childCountField &&
@@ -773,7 +820,7 @@ export class TreeModel {
   }
 
   isExpandable(node: TreeNode): boolean {
-    return !this.isLeafNode(node) || nodeState(node).children.length > 0;
+    return !this.isLeafNode(node);
   }
 
   // ----------------------------------------------------------- traversal
@@ -996,6 +1043,8 @@ export class TreeModel {
     this.host.changed();
     if (open && this.isLazy(node) && nodeState(node).loadState === 'idle')
       void this.loadNode(node);
+    else if (open && nodeState(node).loadState === 'error')
+      void this.retryNodeLoad(node.id);
     else if (open && this.needsRefetch(node))
       void this.loadNode(node, { force: true });
     const run = this.queued.splice(0);
@@ -1369,6 +1418,7 @@ export class TreeModel {
       s.error = lastError;
       this.host.emit('children-load-error', {
         id: s.id,
+        rowId: s.id,
         error: lastError,
         attempts: s.attempts,
         attempt: s.attempts,
@@ -1431,6 +1481,11 @@ export class TreeModel {
     const kept = more ? s.children : [];
     if (!more)
       for (const [id, c] of old) if (!made.includes(c)) this.dropSubtree(c, id);
+    if (!more && this.opt.preserveExpansionOnReload === false)
+      for (const c of made)
+        this.walkSubtree(c, (n) => {
+          this.expanded.delete(nodeState(n).id);
+        });
     s.children = [...kept, ...made];
     s.nextCursor = page.nextCursor ?? undefined;
     s.total = page.totalCount;

@@ -29,6 +29,7 @@ public partial class WarTreeGrid : IAsyncDisposable
     [Parameter] public string? NoItemsText { get; set; }
     [Parameter] public JsonElement? SortModel { get; set; }
     [Parameter] public JsonElement? FilterModel { get; set; }
+    [Parameter] public JsonElement? Opt { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataBound { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRowExpand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRowCollapse { get; set; }
@@ -97,6 +98,7 @@ public partial class WarTreeGrid : IAsyncDisposable
             ["noItemsText"] = NoItemsText,
             ["sortModel"] = SortModel,
             ["filterModel"] = FilterModel,
+            ["opt"] = Opt,
         });
     }
 

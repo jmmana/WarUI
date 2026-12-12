@@ -1,6 +1,5 @@
 import { treeGridDemo, type TreeScenario } from './tree-grid-kit.js';
 import type { Example } from './examples.js';
-import { treeSpecsA01 } from './tree-grid-specs-a01.js';
 
 export type TreeSpec = readonly [
   title: string,
@@ -8,9 +7,15 @@ export type TreeSpec = readonly [
   scenario?: TreeScenario,
 ];
 
-const specs: Record<string, TreeSpec> = {
-  ...treeSpecsA01,
-};
+const modules = import.meta.glob<Record<string, Record<string, TreeSpec>>>(
+  './tree-grid-specs-a*.ts',
+  { eager: true },
+);
+
+const specs: Record<string, TreeSpec> = Object.assign(
+  {},
+  ...Object.values(modules).flatMap((module) => Object.values(module)),
+);
 
 /** The live example of one TREE feature ID. */
 export function treeGridExample(id: string): Example {

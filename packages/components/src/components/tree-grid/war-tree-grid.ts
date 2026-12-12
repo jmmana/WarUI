@@ -22,13 +22,14 @@ import {
   type TreeTransactionResult,
 } from './tree-model.js';
 import { treeGridStyles } from './tree-grid-styles.js';
-import { TreeExpansion } from './tree-expansion.js';
+import { TreeExpansion, type TreeExpansionProps } from './tree-expansion.js';
 
 export interface TreeColumn {
   readonly field: string;
   readonly header?: string;
   readonly width?: string;
   readonly hidden?: boolean;
+  readonly pinned?: boolean;
 }
 
 /** Option names the element forwards to the model one for one. */
@@ -81,6 +82,8 @@ const OPTION_KEYS = [
   'resolveAncestorPath',
   'beforeRowExpand',
   'beforeRowCollapse',
+  'preserveExpansionOnReload',
+  'expansionReconcile',
 ] as const;
 
 const KEBAB: Record<string, string> = {
@@ -216,19 +219,26 @@ export class WarTreeGrid extends WarElement {
       warn: (message) => devWarn('war-tree-grid', message, true),
       changed: () => this.requestUpdate(),
     });
+    // The model reads every option live from the element; options the
+    // model sets itself stay in the overlay.
+    const overlay: Record<string | symbol, unknown> = {};
+    this.model.opt = new Proxy(overlay, {
+      get: (target, key) =>
+        key in target
+          ? target[key]
+          : (this as unknown as Record<string | symbol, unknown>)[key],
+      set: (target, key, value) => {
+        target[key] = value;
+        return true;
+      },
+    });
     this.expansion = new TreeExpansion(this);
   }
 
   // ------------------------------------------------------------ lifecycle
 
   protected override willUpdate(changed: PropertyValues): void {
-    const opt = this.model.opt as Record<string, unknown>;
-    let optionChanged = false;
-    for (const key of OPTION_KEYS)
-      if (opt[key] !== (this as unknown as Record<string, unknown>)[key]) {
-        opt[key] = (this as unknown as Record<string, unknown>)[key];
-        optionChanged = true;
-      }
+    const optionChanged = OPTION_KEYS.some((key) => changed.has(key));
     this.expansion.sync(changed);
     if (changed.has('dataSource')) this.subscribeSource();
     const serverMode = this.rowModel === 'server';
@@ -508,6 +518,52 @@ export class WarTreeGrid extends WarElement {
   }) {
     return this.model.restoreExpansion(state);
   }
+  expandAll(options?: Parameters<TreeExpansion['expandAll']>[0]) {
+    return this.expansion.expandAll(options);
+  }
+  collapseAll(): string[] {
+    return this.expansion.collapseAll();
+  }
+  expandSubtree(id: string, options?: { maxDepth?: number }): string[] {
+    return this.expansion.expandSubtree(id, options);
+  }
+  collapseSubtree(id: string): string[] {
+    return this.expansion.collapseSubtree(id);
+  }
+  cancelBulkExpand(): void {
+    this.expansion.cancelBulkExpand();
+  }
+  revealRow(id: string, options?: Parameters<TreeExpansion['revealRow']>[1]) {
+    return this.expansion.revealRow(id, options);
+  }
+  setExpansionState(state: { expanded?: readonly string[] }) {
+    return this.expansion.setState(state);
+  }
+  clearPersistedExpansion(): void {
+    this.expansion.clearPersisted();
+  }
+  reloadChildren(id: string): Promise<void> {
+    return this.model.refreshNode(id);
+  }
+  invalidateChildren(id: string): void {
+    this.model.invalidateNode(id);
+  }
+  retryChildren(id: string): Promise<void> {
+    return this.model.retryNodeLoad(id);
+  }
+  /** Scrolls so that the row with this key is the first drawn row. */
+  scrollToKey(key: string): void {
+    const index = this.getRows().findIndex((r) => r.key === key);
+    if (index < 0) return;
+    this.bodyScroll = index * this.rowHeight;
+    const scroller = this.shadowRoot?.querySelector<HTMLElement>('.scroller');
+    if (scroller) scroller.scrollTop = this.bodyScroll;
+    this.requestUpdate();
+  }
+  /** Field names of the shown columns, in order. */
+  fieldsInOrder(): string[] {
+    return this.shownColumns.map((c) => c.field);
+  }
   getDirtyAggregateIds(): string[] {
     return [...this.model.dirtyAggregates];
   }
@@ -528,7 +584,7 @@ export class WarTreeGrid extends WarElement {
     ];
   }
 
-  protected get treeField(): string {
+  get treeField(): string {
     return this.expansion.treeField(this.shownColumns, this.columns);
   }
 
@@ -661,11 +717,29 @@ export class WarTreeGrid extends WarElement {
     if (row.kind !== 'node') return this.renderNotice(row, levelVars, index);
     const expandable = this.model.isExpandable(node);
     const open = this.model.isExpanded(node.id);
+    const cls = [
+      'row',
+      `${this.levelClassPrefix ?? 'war-tree-level-'}${row.level - 1}`,
+      s.filler ? 'filler' : '',
+      this.expansion.isEntering(row.key) ? 'entering' : '',
+      this.expansion.isRevealed(row.key)
+        ? this.expansion.reducedMotion()
+          ? 'revealed static'
+          : 'revealed'
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const duration = this.expandAnimation?.duration ?? 200;
     return html`<div
-      class="row war-tree-level-${row.level - 1} ${s.filler ? 'filler' : ''}"
+      class=${cls}
       part="row"
       role="row"
       data-key=${node.id}
+      style=${cssomStyle({
+        '--_enter-dur': this.expandAnimation ? `${duration}ms` : undefined,
+        '--_enter-ease': this.expandAnimation?.easing,
+      })}
       tabindex=${this.expansion.tabIndexFor(node.id)}
       aria-level=${row.level}
       aria-setsize=${row.setsize}
@@ -678,15 +752,24 @@ export class WarTreeGrid extends WarElement {
       ${cols.map((c) =>
         c.field === this.treeField
           ? html`<div
-              class="cell tree-cell"
+              class="cell tree-cell ${c.pinned ? 'pinned' : ''}"
               role="gridcell"
               part="cell"
+              data-field=${c.field}
+              tabindex=${this.expansion.cellTabIndex(node.id, c.field)}
               style=${levelVars}
             >
+              ${this.expansion.renderLead(row)}
               ${this.expansion.renderToggle(node, expandable, open, s.loadState)}
               <span class="label">${this.cellText(s.row, c.field)}</span>
             </div>`
-          : html`<div class="cell" role="gridcell" part="cell">
+          : html`<div
+              class="cell ${c.pinned ? 'pinned' : ''}"
+              role="gridcell"
+              part="cell"
+              data-field=${c.field}
+              tabindex=${this.expansion.cellTabIndex(node.id, c.field)}
+            >
               ${this.cellText(s.row, c.field)}
             </div>`,
       )}
@@ -717,18 +800,31 @@ export class WarTreeGrid extends WarElement {
       row.kind === 'placeholder'
         ? html`<span class="notice" aria-hidden="true">...</span>`
         : row.kind === 'loading'
-          ? html`<span class="spin" aria-hidden="true"></span>
-              <span class="notice" role="status">Loading</span>`
+          ? this.loadingRowTemplate
+            ? this.loadingRowTemplate(row.node)
+            : this.skeletonRows
+              ? html`${Array.from(
+                    { length: this.skeletonRows },
+                    () =>
+                      html`<span class="skeleton" aria-hidden="true"></span>`,
+                  )}<span class="sr-only" role="status">Loading</span>`
+              : html`<span class="spin" aria-hidden="true"></span>
+                  <span class="notice" role="status">Loading</span>`
           : row.kind === 'error'
-            ? html`<span class="notice" role="alert">Could not load</span>
-                <button
-                  type="button"
-                  class="retry"
-                  data-retry=${id}
-                  @click=${() => void this.retryNodeLoad(id)}
-                >
-                  Retry
-                </button>`
+            ? this.errorRowTemplate
+              ? this.errorRowTemplate(
+                  row.node,
+                  () => void this.retryNodeLoad(id),
+                )
+              : html`<span class="notice" role="alert">Could not load</span>
+                  <button
+                    type="button"
+                    class="retry"
+                    data-retry=${id}
+                    @click=${() => void this.retryNodeLoad(id)}
+                  >
+                    Retry
+                  </button>`
             : row.kind === 'loadMore'
               ? html`<button
                   type="button"
@@ -758,7 +854,8 @@ export class WarTreeGrid extends WarElement {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-export interface WarTreeGrid extends Partial<Omit<TreeOptions, 'dataMode'>> {
+export interface WarTreeGrid
+  extends Partial<Omit<TreeOptions, 'dataMode'>>, TreeExpansionProps {
   dataMode?: TreeOptions['dataMode'];
   beforeRowExpand?: (detail: unknown) => unknown;
   beforeRowCollapse?: (detail: unknown) => unknown;
