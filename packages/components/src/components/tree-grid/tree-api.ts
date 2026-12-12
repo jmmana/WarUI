@@ -267,6 +267,9 @@ export class TreeApi {
   hideColumnMenu(): void {
     if (this.grid.menu.open?.column) this.grid.menu.close();
   }
+  getStatusPanel(id: string): { id: string; label: string; value: string } | undefined {
+    return this.grid.statusUi.getPanel(id);
+  }
   hideContextMenu(): void {
     this.grid.menu.close();
   }

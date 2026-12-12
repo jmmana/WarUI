@@ -822,3 +822,54 @@ test('TREE-A13-F13 tree column and last column cannot be hidden; suppressColumnM
   await custom.updateComplete;
   expect(menuEl(custom)!.textContent).toContain('Copy');
 });
+
+// ------------------------------------------------------------------ A13-F14
+const sbVal = (el: any, id: string) => (el.renderRoot.querySelector(`[data-panel="${id}"] .sb-value`) as HTMLElement | null)?.textContent?.trim();
+const priced = () => [
+  { id: 'g', name: 'Group', qty: 100, children: [{ id: 'g1', name: 'One', qty: 10 }, { id: 'g2', name: 'Two', qty: 30 }, { id: 'g3', name: 'Bad', qty: 'n/a' }] },
+  { id: 'h', name: 'Other', qty: 7 },
+];
+test('TREE-A13-F14 count panels distinguish total, visible, filtered and selected and are role=status with visible labels', async () => {
+  const el = await grid({ statusBar: { panels: ['total', 'visible', 'filtered', 'selected'], debounceMs: 5 }, selectionMode: 'multiple', defaultExpandDepth: 0 }, priced());
+  await treeDelay(30);
+  await el.updateComplete;
+  expect(el.renderRoot.querySelector('.status-bar')!.getAttribute('role')).toBe('status');
+  expect(sbVal(el, 'total')).toBe('5');
+  expect(sbVal(el, 'visible')).toBe('2');
+  expect(el.renderRoot.querySelector('[data-panel="total"] .sb-label')!.textContent).toBeTruthy();
+  el.api.selectNodes(['g1', 'h']);
+  await treeDelay(40);
+  await el.updateComplete;
+  expect(sbVal(el, 'selected')).toBe('2');
+  expect(el.api.getStatusPanel('selected')!.value).toBe('2');
+  el.quickSearch = 'One';
+  await treeDelay(60);
+  await el.updateComplete;
+  expect(Number(sbVal(el, 'filtered'))).toBeLessThan(5);
+});
+test('TREE-A13-F14 sum and average cover selected leaves only, skip non-numeric values and show a dash with no selection', async () => {
+  const el = await grid({ statusBar: { panels: ['sum', 'avg'], aggregateColumn: 'qty', debounceMs: 5 }, selectionMode: 'multiple', columns: [{ field: 'name' }, { field: 'qty', type: 'number' }] }, priced());
+  await treeDelay(30);
+  await el.updateComplete;
+  expect(sbVal(el, 'sum')).toBe('–');
+  el.api.selectNodes(['g', 'g1', 'g2', 'g3']);
+  await treeDelay(60);
+  await el.updateComplete;
+  expect(sbVal(el, 'sum')).toBe('40');
+  expect(sbVal(el, 'avg')).toBe('20');
+});
+test('TREE-A13-F14 custom panels receive the api, can subscribe and are unsubscribed on destroy; debounce coalesces bulk updates', async () => {
+  const off = vi.fn();
+  const seen: unknown[] = [];
+  const el = await grid({ statusBar: { debounceMs: 20, panels: ['total', { id: 'mine', label: 'Mine', align: 'end', render: ({ api }: any) => { seen.push(api); return 'custom'; }, onInit: () => off }] } });
+  await treeDelay(50);
+  await el.updateComplete;
+  expect(sbVal(el, 'mine')).toBe('custom');
+  expect(seen[0]).toBe(el.api);
+  const spy = vi.spyOn(el.statusUi as any, 'compute');
+  for (let i = 0; i < 20; i++) el.api.selectNodes([i % 2 ? 'a' : 'b']);
+  await treeDelay(80);
+  expect(spy.mock.calls.length).toBeLessThanOrEqual(3);
+  el.remove();
+  expect(off).toHaveBeenCalled();
+});

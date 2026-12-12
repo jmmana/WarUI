@@ -531,6 +531,62 @@ export const treeSpecsA13: Record<string, TreeSpec> = {
   'TREE-A13-F14': [
     'Status Bar with Aggregation Panels',
     'Panels update when the filter, selection or data changes. Sum and average are computed over the selected leaf rows and formatted using the column formatter.',
+    {
+      data: treeGenerate(10, 3),
+      props: {
+        defaultExpandDepth: 1,
+        columns: [{ field: 'name' }, { field: 'id' }],
+        statusBar: {
+          panels: [
+            'total',
+            'visible',
+            'filtered',
+            'selected',
+            'sum',
+            'avg',
+            'loading',
+          ],
+          aggregateColumn: 'qty',
+          debounceMs: 50,
+        },
+        selectionMode: 'multiple',
+        columns: [
+          { field: 'name', header: 'Name' },
+          { field: 'qty', header: 'Qty', type: 'number' },
+        ],
+      },
+      actions: {
+        'Select all': (el) => {
+          el.api.selectAll();
+        },
+        'Clear selection': (el) => {
+          el.api.deselectAll();
+        },
+        'Only counts': (el) => {
+          el.statusBar = {
+            ...el.statusBar,
+            panels: ['total', 'visible', 'selected'],
+          };
+        },
+        'Add custom panel': (el) => {
+          el.statusBar = {
+            ...el.statusBar,
+            panels: [
+              ...el.statusBar.panels,
+              {
+                id: 'mine',
+                label: 'Custom',
+                align: 'end',
+                render: () => 'hello',
+              },
+            ],
+          };
+        },
+      },
+      events: ['war-selection-changed'],
+      state: (el) =>
+        JSON.stringify({ selected: el.api.getStatusPanel('selected')?.value }),
+    },
   ],
   'TREE-A13-F15': [
     'Command Registry and Keyboard Shortcuts',
