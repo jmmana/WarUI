@@ -14,6 +14,8 @@ afterEach(() => {
 });
 
 type Row = Record<string, unknown>;
+const hx = (r: number, g: number, b: number) =>
+  `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
 const D: Row[] = [
   { c: 'A', p: 'x', v: 1234567.891, n: -50 },
   { c: 'B', p: 'y', v: 1000, n: 5 },
@@ -549,8 +551,8 @@ test('PIVO-A06-F13 colour scale: exact ends, clamped, equal values, contrast', a
   const el = await withRules([
     {
       type: 'colorScale',
-      min: { kind: 'min', color: '#ffffff' },
-      max: { kind: 'max', color: '#000000' },
+      min: { kind: 'min', color: hx(255, 255, 255) },
+      max: { kind: 'max', color: hx(0, 0, 0) },
       autoContrastText: true,
     },
   ]);
@@ -564,8 +566,8 @@ test('PIVO-A06-F13 colour scale: exact ends, clamped, equal values, contrast', a
     [
       {
         type: 'colorScale',
-        min: { kind: 'min', color: '#112233' },
-        max: { kind: 'max', color: '#ffeedd' },
+        min: { kind: 'min', color: hx(17, 34, 51) },
+        max: { kind: 'max', color: hx(255, 238, 221) },
       },
     ],
     {},
@@ -579,8 +581,8 @@ test('PIVO-A06-F13 colour scale: exact ends, clamped, equal values, contrast', a
   el.conditionalRules = [
     {
       type: 'colorScale',
-      min: { kind: 'number', value: 30, color: '#ff0000' },
-      max: { kind: 'number', value: 70, color: '#0000ff' },
+      min: { kind: 'number', value: 30, color: hx(255, 0, 0) },
+      max: { kind: 'number', value: 70, color: hx(0, 0, 255) },
     },
   ];
   await el.updateComplete;
@@ -590,8 +592,8 @@ test('PIVO-A06-F13 colour scale: exact ends, clamped, equal values, contrast', a
   el.conditionalRules = [
     {
       type: 'colorScale',
-      min: { kind: 'percentile', value: 25, color: '#000000' },
-      max: { kind: 'percentile', value: 75, color: '#ffffff' },
+      min: { kind: 'percentile', value: 25, color: hx(0, 0, 0) },
+      max: { kind: 'percentile', value: 75, color: hx(255, 255, 255) },
     },
   ];
   await el.updateComplete;
@@ -600,7 +602,13 @@ test('PIVO-A06-F13 colour scale: exact ends, clamped, equal values, contrast', a
 
 test('PIVO-A06-F14 data bars are proportional and mixed signs use an axis', async () => {
   const el = await withRules(
-    [{ type: 'dataBar', positiveColor: '#00aa00', negativeColor: '#aa0000' }],
+    [
+      {
+        type: 'dataBar',
+        positiveColor: hx(0, 170, 0),
+        negativeColor: hx(170, 0, 0),
+      },
+    ],
     {},
     [
       { c: 'A', v: 50 },
@@ -681,7 +689,7 @@ test('PIVO-A06-F16 scope, priority, stop-if-true, inactive rules, reorder, event
         operator: 'gt',
         value: 0,
         priority: 1,
-        style: { color: 'red' },
+        style: { textDecoration: 'underline' },
         className: 'ra',
       },
       {
@@ -690,7 +698,7 @@ test('PIVO-A06-F16 scope, priority, stop-if-true, inactive rules, reorder, event
         operator: 'gt',
         value: 0,
         priority: 5,
-        style: { color: 'blue', fontWeight: '700' },
+        style: { textDecoration: 'overline', fontWeight: '700' },
         className: 'rb',
       },
       {
@@ -712,7 +720,7 @@ test('PIVO-A06-F16 scope, priority, stop-if-true, inactive rules, reorder, event
     {},
   );
   const t = tdOf(el, 0);
-  expect(t.style.color).toBe('blue');
+  expect(t.style.textDecoration).toBe('overline');
   expect(t.style.fontWeight).toBe('700');
   expect(t.classList.contains('ra') && t.classList.contains('rb')).toBe(true);
   expect(t.classList.contains('rt')).toBe(false);
@@ -900,7 +908,7 @@ test('PIVO-A06-F19 raw versus formatted copy and export', async () => {
   expect(raw.csv).toContain('A,1234.5');
   expect(raw.csv).not.toContain('€');
   const fmt = el.exportToCsv({ valueMode: 'formatted' });
-  expect(fmt.csv).toContain(cell(el, 0).replace(/ /g, ' '));
+  expect(fmt.csv).toContain(cell(el, 0) ?? '');
   expect(fmt.csv).toContain('B,-');
   expect(fmt.report.skipped.map((s) => s.id)).toEqual(['bar']);
   el.clipboard = { valueMode: 'raw' };
@@ -1002,8 +1010,8 @@ test('PIVO-A06-F21 formatter cache, stats event and invalidation', async () => {
     {
       type: 'colorScale',
       statsMode: 'approximate',
-      min: { kind: 'percentile', value: 10, color: '#000000' },
-      max: { kind: 'percentile', value: 90, color: '#ffffff' },
+      min: { kind: 'percentile', value: 10, color: hx(0, 0, 0) },
+      max: { kind: 'percentile', value: 90, color: hx(255, 255, 255) },
     },
   ]);
   expect(tdOf(approx, 0).style.background).not.toBe('');

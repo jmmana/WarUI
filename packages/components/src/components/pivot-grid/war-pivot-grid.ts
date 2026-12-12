@@ -210,7 +210,7 @@ export interface WarPivotGridCornerContext {
 /** Draws a header; a thrown error falls back to the label. */
 export type WarPivotGridHeaderRenderer = (
   context: WarPivotGridHeaderContext,
-) => TemplateResult | string | Node;
+) => WarPivotGridTemplateResult | string | Node;
 
 /** What a cell renderer sees; `refresh` draws the cell again. */
 export interface WarPivotGridCellRenderContext extends WarPivotGridCellContext {
@@ -219,7 +219,7 @@ export interface WarPivotGridCellRenderContext extends WarPivotGridCellContext {
 
 export type WarPivotGridCellRenderer = (
   context: WarPivotGridCellRenderContext,
-) => TemplateResult | string | Node | undefined;
+) => WarPivotGridTemplateResult | string | Node | undefined;
 
 export type WarPivotGridHeaderTemplate = (
   context: WarPivotGridHeaderContext,
@@ -575,7 +575,9 @@ export class WarPivotGrid extends WarElement {
   declare rowHeaderRenderer: WarPivotGridHeaderRenderer | undefined;
   declare columnHeaderRenderer: WarPivotGridHeaderRenderer | undefined;
   declare cornerRenderer:
-    | ((context: WarPivotGridCornerContext) => TemplateResult | string)
+    | ((
+        context: WarPivotGridCornerContext,
+      ) => WarPivotGridTemplateResult | string)
     | undefined;
   declare conditionalRules: readonly WarPivotGridConditionalRule[];
   declare ruleEditor: WarPivotGridRuleEditorOptions | undefined;

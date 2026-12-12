@@ -50,6 +50,24 @@ public partial class WarPivotGrid : IAsyncDisposable
     [Parameter] public bool? ShowValueHeader { get; set; }
     [Parameter] public JsonElement? NullHandling { get; set; }
     [Parameter] public string? EmptyCellText { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? CellRenderer { get; set; }
+    [Parameter] public JsonElement? CellRendererDestroy { get; set; }
+    [Parameter] public JsonElement? RowHeaderRenderer { get; set; }
+    [Parameter] public JsonElement? ColumnHeaderRenderer { get; set; }
+    [Parameter] public JsonElement? CornerRenderer { get; set; }
+    [Parameter] public JsonElement? ConditionalRules { get; set; }
+    [Parameter] public JsonElement? RuleEditor { get; set; }
+    [Parameter] public JsonElement? ConditionalA11y { get; set; }
+    [Parameter] public JsonElement? Formatting { get; set; }
+    [Parameter] public JsonElement? FormatPersistence { get; set; }
+    [Parameter] public JsonElement? Clipboard { get; set; }
+    [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public JsonElement? DefaultFormat { get; set; }
+    [Parameter] public JsonElement? EmptyCellDisplay { get; set; }
+    [Parameter] public JsonElement? FormatOverrides { get; set; }
+    [Parameter] public string? TotalCellClass { get; set; }
+    [Parameter] public string? GrandTotalCellClass { get; set; }
     [Parameter] public string? ErrorCellText { get; set; }
     [Parameter] public string? NumericMode { get; set; }
     [Parameter] public JsonElement? DecimalScale { get; set; }
@@ -147,6 +165,9 @@ public partial class WarPivotGrid : IAsyncDisposable
         ["active-preset"] = ActivePreset,
         ["show-value-header"] = ShowValueHeader,
         ["empty-cell-text"] = EmptyCellText,
+        ["locale"] = Locale,
+        ["total-cell-class"] = TotalCellClass,
+        ["grand-total-cell-class"] = GrandTotalCellClass,
         ["error-cell-text"] = ErrorCellText,
         ["numeric-mode"] = NumericMode,
         ["allow-value-field-config"] = AllowValueFieldConfig,
@@ -248,6 +269,24 @@ public partial class WarPivotGrid : IAsyncDisposable
             ["showValueHeader"] = ShowValueHeader,
             ["nullHandling"] = NullHandling,
             ["emptyCellText"] = EmptyCellText,
+            ["locale"] = Locale,
+            ["cellRenderer"] = CellRenderer,
+            ["cellRendererDestroy"] = CellRendererDestroy,
+            ["rowHeaderRenderer"] = RowHeaderRenderer,
+            ["columnHeaderRenderer"] = ColumnHeaderRenderer,
+            ["cornerRenderer"] = CornerRenderer,
+            ["conditionalRules"] = ConditionalRules,
+            ["ruleEditor"] = RuleEditor,
+            ["conditionalA11y"] = ConditionalA11y,
+            ["formatting"] = Formatting,
+            ["formatPersistence"] = FormatPersistence,
+            ["clipboard"] = Clipboard,
+            ["exportOptions"] = ExportOptions,
+            ["defaultFormat"] = DefaultFormat,
+            ["emptyCellDisplay"] = EmptyCellDisplay,
+            ["formatOverrides"] = FormatOverrides,
+            ["totalCellClass"] = TotalCellClass,
+            ["grandTotalCellClass"] = GrandTotalCellClass,
             ["errorCellText"] = ErrorCellText,
             ["numericMode"] = NumericMode,
             ["decimalScale"] = DecimalScale,

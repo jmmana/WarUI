@@ -6,13 +6,24 @@ import type {
   WarPivotGridBlankMember,
   WarPivotGridCalculatedField,
   WarPivotGridCalculatedItem,
+  WarPivotGridCellRenderContext,
+  WarPivotGridCellRenderer,
+  WarPivotGridConditionalA11y,
+  WarPivotGridConditionalRule,
+  WarPivotGridCornerContext,
   WarPivotGridDataSource,
+  WarPivotGridEmptyDisplay,
   WarPivotGridEvaluationStage,
+  WarPivotGridExportOptions,
   WarPivotGridExpressionLimits,
   WarPivotGridField,
   WarPivotGridFieldListOptions,
   WarPivotGridFieldOption,
+  WarPivotGridFormatOverride,
+  WarPivotGridFormatPersistence,
+  WarPivotGridFormattingOptions,
   WarPivotGridGroupingBarOptions,
+  WarPivotGridHeaderRenderer,
   WarPivotGridHeaderTemplate,
   WarPivotGridHierarchy,
   WarPivotGridInferOptions,
@@ -23,11 +34,14 @@ import type {
   WarPivotGridMemberFilter,
   WarPivotGridMessages,
   WarPivotGridNullHandling,
+  WarPivotGridNumberFormat,
   WarPivotGridPreserveState,
   WarPivotGridRecord,
   WarPivotGridReportFilter,
   WarPivotGridResult,
+  WarPivotGridRuleEditorOptions,
   WarPivotGridStateStorage,
+  WarPivotGridTemplateResult,
   WarPivotGridTotalPlacement,
   WarPivotGridValue,
   WarPivotGridValuesPlacement,
@@ -77,6 +91,29 @@ type NativeElement = HTMLElement & {
   showValueHeader?: boolean;
   nullHandling?: WarPivotGridNullHandling | undefined;
   emptyCellText?: string;
+  locale?: string | undefined;
+  cellRenderer?: WarPivotGridCellRenderer | undefined;
+  cellRendererDestroy?:
+    ((context: WarPivotGridCellRenderContext) => void) | undefined;
+  rowHeaderRenderer?: WarPivotGridHeaderRenderer | undefined;
+  columnHeaderRenderer?: WarPivotGridHeaderRenderer | undefined;
+  cornerRenderer?:
+    | ((
+        context: WarPivotGridCornerContext,
+      ) => WarPivotGridTemplateResult | string)
+    | undefined;
+  conditionalRules?: readonly WarPivotGridConditionalRule[];
+  ruleEditor?: WarPivotGridRuleEditorOptions | undefined;
+  conditionalA11y?: WarPivotGridConditionalA11y | undefined;
+  formatting?: WarPivotGridFormattingOptions | undefined;
+  formatPersistence?: WarPivotGridFormatPersistence | undefined;
+  clipboard?: { valueMode?: 'formatted' | 'raw' } | undefined;
+  exportOptions?: WarPivotGridExportOptions | undefined;
+  defaultFormat?: WarPivotGridNumberFormat | undefined;
+  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
+  formatOverrides?: readonly WarPivotGridFormatOverride[];
+  totalCellClass?: string | undefined;
+  grandTotalCellClass?: string | undefined;
   errorCellText?: string;
   numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
   decimalScale?: number | undefined;
@@ -184,6 +221,24 @@ export interface WarPivotGridProps extends Omit<
   | 'showValueHeader'
   | 'nullHandling'
   | 'emptyCellText'
+  | 'locale'
+  | 'cellRenderer'
+  | 'cellRendererDestroy'
+  | 'rowHeaderRenderer'
+  | 'columnHeaderRenderer'
+  | 'cornerRenderer'
+  | 'conditionalRules'
+  | 'ruleEditor'
+  | 'conditionalA11y'
+  | 'formatting'
+  | 'formatPersistence'
+  | 'clipboard'
+  | 'exportOptions'
+  | 'defaultFormat'
+  | 'emptyCellDisplay'
+  | 'formatOverrides'
+  | 'totalCellClass'
+  | 'grandTotalCellClass'
   | 'errorCellText'
   | 'numericMode'
   | 'decimalScale'
@@ -303,6 +358,29 @@ export interface WarPivotGridProps extends Omit<
   showValueHeader?: boolean;
   nullHandling?: WarPivotGridNullHandling | undefined;
   emptyCellText?: string;
+  locale?: string | undefined;
+  cellRenderer?: WarPivotGridCellRenderer | undefined;
+  cellRendererDestroy?:
+    ((context: WarPivotGridCellRenderContext) => void) | undefined;
+  rowHeaderRenderer?: WarPivotGridHeaderRenderer | undefined;
+  columnHeaderRenderer?: WarPivotGridHeaderRenderer | undefined;
+  cornerRenderer?:
+    | ((
+        context: WarPivotGridCornerContext,
+      ) => WarPivotGridTemplateResult | string)
+    | undefined;
+  conditionalRules?: readonly WarPivotGridConditionalRule[];
+  ruleEditor?: WarPivotGridRuleEditorOptions | undefined;
+  conditionalA11y?: WarPivotGridConditionalA11y | undefined;
+  formatting?: WarPivotGridFormattingOptions | undefined;
+  formatPersistence?: WarPivotGridFormatPersistence | undefined;
+  clipboard?: { valueMode?: 'formatted' | 'raw' } | undefined;
+  exportOptions?: WarPivotGridExportOptions | undefined;
+  defaultFormat?: WarPivotGridNumberFormat | undefined;
+  emptyCellDisplay?: WarPivotGridEmptyDisplay | undefined;
+  formatOverrides?: readonly WarPivotGridFormatOverride[];
+  totalCellClass?: string | undefined;
+  grandTotalCellClass?: string | undefined;
   errorCellText?: string;
   numericMode?: 'float' | 'compensated' | 'decimal' | undefined;
   decimalScale?: number | undefined;
@@ -426,6 +504,24 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       showValueHeader,
       nullHandling,
       emptyCellText,
+      locale,
+      cellRenderer,
+      cellRendererDestroy,
+      rowHeaderRenderer,
+      columnHeaderRenderer,
+      cornerRenderer,
+      conditionalRules,
+      ruleEditor,
+      conditionalA11y,
+      formatting,
+      formatPersistence,
+      clipboard,
+      exportOptions,
+      defaultFormat,
+      emptyCellDisplay,
+      formatOverrides,
+      totalCellClass,
+      grandTotalCellClass,
       errorCellText,
       numericMode,
       decimalScale,
@@ -558,6 +654,31 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       if (showValueHeader !== undefined) node.showValueHeader = showValueHeader;
       if (nullHandling !== undefined) node.nullHandling = nullHandling;
       if (emptyCellText !== undefined) node.emptyCellText = emptyCellText;
+      if (locale !== undefined) node.locale = locale;
+      if (cellRenderer !== undefined) node.cellRenderer = cellRenderer;
+      if (cellRendererDestroy !== undefined)
+        node.cellRendererDestroy = cellRendererDestroy;
+      if (rowHeaderRenderer !== undefined)
+        node.rowHeaderRenderer = rowHeaderRenderer;
+      if (columnHeaderRenderer !== undefined)
+        node.columnHeaderRenderer = columnHeaderRenderer;
+      if (cornerRenderer !== undefined) node.cornerRenderer = cornerRenderer;
+      if (conditionalRules !== undefined)
+        node.conditionalRules = conditionalRules;
+      if (ruleEditor !== undefined) node.ruleEditor = ruleEditor;
+      if (conditionalA11y !== undefined) node.conditionalA11y = conditionalA11y;
+      if (formatting !== undefined) node.formatting = formatting;
+      if (formatPersistence !== undefined)
+        node.formatPersistence = formatPersistence;
+      if (clipboard !== undefined) node.clipboard = clipboard;
+      if (exportOptions !== undefined) node.exportOptions = exportOptions;
+      if (defaultFormat !== undefined) node.defaultFormat = defaultFormat;
+      if (emptyCellDisplay !== undefined)
+        node.emptyCellDisplay = emptyCellDisplay;
+      if (formatOverrides !== undefined) node.formatOverrides = formatOverrides;
+      if (totalCellClass !== undefined) node.totalCellClass = totalCellClass;
+      if (grandTotalCellClass !== undefined)
+        node.grandTotalCellClass = grandTotalCellClass;
       if (errorCellText !== undefined) node.errorCellText = errorCellText;
       if (numericMode !== undefined) node.numericMode = numericMode;
       if (decimalScale !== undefined) node.decimalScale = decimalScale;
