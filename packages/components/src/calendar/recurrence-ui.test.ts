@@ -70,3 +70,38 @@ describe('drag and resize scopes (CALE-A10-F14)', () => {
     expect(calendarDropScopes(mk('FREQ=DAILY'), 1, { recurring: false }).scopes).toEqual([]);
   });
 });
+
+describe('recurrence editor model (CALE-A10-F17)', () => {
+  const start = new Date(2026, 0, 30, 9);
+  it('every 3 months on the last Friday, 8 times, with a preview', async () => {
+    const m = await import('./recurrence-ui.js');
+    const form = { ...m.calendarDefaultRecurrenceForm(start), freq: 'MONTHLY' as const, interval: 3, monthlyMode: 'nth' as const, nth: -1, nthDay: 5, endMode: 'count' as const, count: 8 };
+    expect(m.calendarValidateRecurrenceForm(form)).toEqual([]);
+    const text = m.calendarFormToRrule(form, start);
+    expect(text).toContain('FREQ=MONTHLY');
+    expect(text).toContain('INTERVAL=3');
+    expect(text).toContain('BYDAY=-1FR');
+    expect(text).toContain('COUNT=8');
+    const preview = m.calendarRecurrencePreview(text, start, 8);
+    expect(preview).toHaveLength(8);
+    expect(preview.every((d) => d.getDay() === 5)).toBe(true);
+    expect(preview[1]?.getMonth()).toBe(3);
+  });
+  it('round-trips supported rules and falls back to raw mode otherwise', async () => {
+    const m = await import('./recurrence-ui.js');
+    const text = 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=6';
+    const loaded = m.calendarRruleToForm(text, start);
+    expect(loaded.raw).toBe(false);
+    const again = m.calendarRruleToForm(m.calendarFormToRrule(loaded.form as never, start), start);
+    expect(again.form).toEqual(loaded.form);
+    const raw = m.calendarRruleToForm('FREQ=YEARLY;BYWEEKNO=20;BYDAY=MO', start);
+    expect(raw.raw).toBe(true);
+    expect(raw.notice).toBeTruthy();
+    expect(m.calendarRruleToForm('NOT A RULE', start).raw).toBe(true);
+  });
+  it('reports field errors for impossible states', async () => {
+    const m = await import('./recurrence-ui.js');
+    const f = { ...m.calendarDefaultRecurrenceForm(start), weekdays: [], count: 0, endMode: 'count' as const, interval: 0 };
+    expect(m.calendarValidateRecurrenceForm(f).map((e) => e.field).sort()).toEqual(['count', 'interval', 'weekdays']);
+  });
+});

@@ -1,5 +1,6 @@
 import {
   calendarEditAll,
+  calendarExpandRRule,
   calendarFormatRRule,
   calendarParseRRule,
   calendarOccurrenceKey,
@@ -182,4 +183,100 @@ export function calendarDropScopes(
     shifted.byMonthDay = days;
   }
   return { scopes: base, shiftedRrule: calendarFormatRRule(shifted) };
+}
+
+export interface CalendarRecurrenceForm {
+  freq: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+  interval: number;
+  /** Weekly: weekdays, 0 = Sunday. */
+  weekdays: number[];
+  /** Monthly: the day of the month, or the nth weekday of the month (`nth`, -1 is last). */
+  monthlyMode: 'day' | 'nth';
+  nth: number;
+  nthDay: number;
+  endMode: 'never' | 'count' | 'until';
+  count: number;
+  until: Date | null;
+  wkst: number;
+}
+
+export function calendarDefaultRecurrenceForm(start: Date): CalendarRecurrenceForm {
+  return { freq: 'WEEKLY', interval: 1, weekdays: [start.getDay()], monthlyMode: 'day', nth: 1, nthDay: start.getDay(), endMode: 'never', count: 10, until: null, wkst: 1 };
+}
+
+/** Field errors of a form; an empty list means `calendarFormToRrule` yields a valid rule. */
+export function calendarValidateRecurrenceForm(form: CalendarRecurrenceForm): { field: string; message: string }[] {
+  const errors: { field: string; message: string }[] = [];
+  if (!Number.isInteger(form.interval) || form.interval < 1) errors.push({ field: 'interval', message: 'The interval must be 1 or more.' });
+  if (form.freq === 'WEEKLY' && form.weekdays.length === 0) errors.push({ field: 'weekdays', message: 'Pick at least one weekday.' });
+  if (form.endMode === 'count' && (!Number.isInteger(form.count) || form.count < 1)) errors.push({ field: 'count', message: 'The count must be 1 or more.' });
+  if (form.endMode === 'until' && !form.until) errors.push({ field: 'until', message: 'Pick an end date.' });
+  if (form.freq === 'MONTHLY' && form.monthlyMode === 'nth' && (form.nth === 0 || form.nth < -1 || form.nth > 5)) errors.push({ field: 'nth', message: 'Pick first to fifth or last.' });
+  return errors;
+}
+
+/** The RRULE of a valid form (`start` supplies the month day, month and weekday defaults). */
+export function calendarFormToRrule(form: CalendarRecurrenceForm, start: Date): string {
+  const rule: Parameters<typeof calendarFormatRRule>[0] = { freq: form.freq, interval: Math.max(1, Math.trunc(form.interval) || 1), wkst: form.wkst, skip: 'omit' };
+  if (form.freq === 'WEEKLY') rule.byDay = [...new Set(form.weekdays)].sort((a, b) => a - b).map((day) => ({ day }));
+  if (form.freq === 'MONTHLY') {
+    if (form.monthlyMode === 'nth') rule.byDay = [{ day: form.nthDay, nth: form.nth }];
+    else rule.byMonthDay = [start.getDate()];
+  }
+  if (form.endMode === 'count') rule.count = Math.max(1, Math.trunc(form.count) || 1);
+  if (form.endMode === 'until' && form.until) rule.until = form.until;
+  return calendarFormatRRule(rule);
+}
+
+export interface CalendarRecurrenceFormParse {
+  form: CalendarRecurrenceForm | null;
+  /** The form cannot represent the rule; edit the raw text instead. */
+  raw: boolean;
+  notice?: string;
+  errors: { message: string }[];
+}
+
+/** Loads an RRULE into the form; unsupported parts select raw mode with a notice. */
+export function calendarRruleToForm(text: string, start: Date): CalendarRecurrenceFormParse {
+  const parsed = calendarParseRRule(text);
+  const rule = parsed.rule;
+  if (!rule) return { form: null, raw: true, notice: 'The rule could not be parsed.', errors: parsed.errors };
+  const form = calendarDefaultRecurrenceForm(start);
+  const supported = (['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as const).includes(rule.freq as 'DAILY');
+  const unsupported =
+    !supported ||
+    rule.byYearDay !== undefined ||
+    rule.byWeekNo !== undefined ||
+    rule.bySetPos !== undefined ||
+    rule.byMonth !== undefined ||
+    (rule.freq === 'DAILY' && (rule.byDay !== undefined || rule.byMonthDay !== undefined)) ||
+    (rule.freq === 'WEEKLY' && (rule.byMonthDay !== undefined || rule.byDay?.some((b) => b.nth !== undefined) === true)) ||
+    (rule.freq === 'MONTHLY' && (rule.byDay?.length ?? 0) + (rule.byMonthDay?.length ?? 0) > 1) ||
+    (rule.freq === 'MONTHLY' && rule.byMonthDay !== undefined && rule.byMonthDay[0] !== start.getDate()) ||
+    (rule.freq === 'YEARLY' && (rule.byDay !== undefined || rule.byMonthDay !== undefined));
+  if (unsupported) return { form: null, raw: true, notice: 'This rule has parts the form cannot show; edit it as text.', errors: [] };
+  form.freq = rule.freq as CalendarRecurrenceForm['freq'];
+  form.interval = rule.interval;
+  form.wkst = rule.wkst;
+  form.weekdays = rule.freq === 'WEEKLY' ? (rule.byDay ?? [{ day: start.getDay() }]).map((b) => b.day) : [];
+  if (rule.freq === 'MONTHLY' && rule.byDay?.[0]) {
+    form.monthlyMode = 'nth';
+    form.nthDay = rule.byDay[0].day;
+    form.nth = rule.byDay[0].nth ?? 1;
+  }
+  if (rule.count !== undefined) {
+    form.endMode = 'count';
+    form.count = rule.count;
+  } else if (rule.until) {
+    form.endMode = 'until';
+    form.until = rule.until;
+  }
+  return { form, raw: false, errors: [] };
+}
+
+/** The next `count` occurrences from `start` for the preview list. */
+export function calendarRecurrencePreview(rrule: string, start: Date, count: number): Date[] {
+  const { rule } = calendarParseRRule(rrule);
+  if (!rule) return [];
+  return calendarExpandRRule(rule, start, { from: start, to: new Date(start.getFullYear() + 200, 0, 1), limit: Math.max(0, count) });
 }
