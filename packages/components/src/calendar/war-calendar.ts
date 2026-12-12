@@ -155,6 +155,10 @@ export interface WarCalendarEventMap extends InteractionEventMap, EditorEventMap
   resourceselect: { resourceId: string; start: Date; end: Date };
   agendaretry: Record<string, never>;
   beforenavigate: { source: string; from: Date; to: Date };
+  /** The visible date was requested to change; in controlled mode the host applies it. */
+  datechange: { date: Date; from: Date };
+  /** A view change was requested; with `controlledView` the host applies it. */
+  viewrequest: { view: string; from: string };
   /** After a date change, once its transition (if any) has finished. */
   navigated: { from: Date; to: Date };
   viewchange: { view: 'month' | 'week' | 'day'; date: Date };
@@ -440,6 +444,7 @@ export class WarCalendar {
       pushUndo: (revert) => this.interactions.pushUndo(revert),
     });
     this.recompute();
+    this.syncDateOption(this.baseInput.date ?? this.baseInput.defaultDate);
     this.committed = this.resolved;
     this.id = nextInstanceId(this.resolved.idPrefix);
     WarCalendar.registry.add(this);
@@ -725,6 +730,7 @@ export class WarCalendar {
     if (flags.pinned) this.pinnedInput = mergeOptions(this.pinnedInput, clean);
     else this.baseInput = mergeOptions(this.baseInput, clean);
     this.recompute();
+    if (clean.date !== undefined) this.syncDateOption(clean.date);
     if (!this.root) {
       this.committed = this.resolved;
       this.snapshot = undefined;
@@ -800,6 +806,8 @@ export class WarCalendar {
   setView(view: 'month' | 'week' | 'day'): void {
     if (!this.alive()) return;
     const changed = this.resolved.view !== view;
+    if (changed) this.emitter.emit('viewrequest', { view, from: this.resolved.view });
+    if (this.resolved.controlledView) return;
     this.setOptions({ view }, { pinned: true });
     this.flush();
     if (changed) this.playTransition(this.viewDate, this.viewDate, true);
@@ -878,9 +886,25 @@ export class WarCalendar {
     if (!this.alive()) return;
     if (this.guarded('goto', date)) return;
     const from = this.viewDate;
-    this.viewDate = this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
+    if (!this.requestDate(this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate())))) return;
     this.flush();
     this.playTransition(from, this.viewDate);
+  }
+
+  /** Emits `datechange`; applies the date unless the host controls it with the `date` option. */
+  private requestDate(target: Date): boolean {
+    const from = this.viewDate;
+    if (target.getTime() !== from.getTime()) this.emitter.emit('datechange', { date: new Date(target), from: new Date(from) });
+    if (this.resolved.date !== null) return false;
+    this.viewDate = target;
+    return true;
+  }
+
+  /** Applies the `date`/`defaultDate` option to the visible date. */
+  private syncDateOption(value: unknown): void {
+    if (value === null || value === undefined) return;
+    const d = parseDateInput(value as Date | string | number);
+    if (d) this.viewDate = this.clampToValid(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
   }
 
   private transition: Animation | undefined;
@@ -1131,9 +1155,7 @@ export class WarCalendar {
     if (!this.alive()) return;
     if (this.guarded('next', this.stepFrom(1))) return;
     const from = this.viewDate;
-    this.viewDate = this.resolved.periodView
-      ? calendarShiftPeriod(this.resolved.periodView, this.viewDate, 1, this.resolved.agendaDays, this.monthsCount())
-      : this.clampToValid(shiftDate(this.viewDate, this.resolved.view, 1, this.stepDays()));
+    if (!this.requestDate(this.stepFrom(1))) return;
     this.flush();
     this.playTransition(from, this.viewDate);
   }
@@ -1142,9 +1164,7 @@ export class WarCalendar {
     if (!this.alive()) return;
     if (this.guarded('prev', this.stepFrom(-1))) return;
     const from = this.viewDate;
-    this.viewDate = this.resolved.periodView
-      ? calendarShiftPeriod(this.resolved.periodView, this.viewDate, -1, this.resolved.agendaDays, this.monthsCount())
-      : this.clampToValid(shiftDate(this.viewDate, this.resolved.view, -1, this.stepDays()));
+    if (!this.requestDate(this.stepFrom(-1))) return;
     this.flush();
     this.playTransition(from, this.viewDate);
   }

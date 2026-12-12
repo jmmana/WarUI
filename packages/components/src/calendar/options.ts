@@ -71,6 +71,12 @@ export interface WarCalendarOptions extends Partial<ExtraOptions> {
   pickerGranularity?: 'day' | 'month' | 'year';
   /** Closes the jump popover after a pick. */
   closeOnSelect?: boolean;
+  /** Controlled date: navigation only emits `datechange`; the host sets this option to move. */
+  date?: Date | string | null;
+  /** Initial date when `date` is not controlled. */
+  defaultDate?: Date | string | null;
+  /** Controlled view: view buttons only emit `viewchange`. */
+  controlledView?: boolean;
   /** Toolbar layout rendered in the footer region as a second toolbar. */
   footerToolbar?: import('./toolbar.js').CalendarToolbarLayout | null;
   footerToolbarLabel?: string;
@@ -362,6 +368,9 @@ const defaults: ResolvedWarCalendarOptions = {
   titleAction: 'none',
   pickerGranularity: 'day',
   closeOnSelect: true,
+  date: null,
+  defaultDate: null,
+  controlledView: false,
   footerToolbar: null,
   footerToolbarLabel: 'Calendar actions',
   stickyToolbar: false,
@@ -579,6 +588,9 @@ const CHECKS: Readonly<Record<string, Check>> = {
   titleAction: oneOf('none', 'datePicker'),
   pickerGranularity: oneOf('day', 'month', 'year'),
   closeOnSelect: bool,
+  date: (v) => (v === null || v instanceof Date || typeof v === 'string' ? ok(v) : 'must be null, a Date or an ISO string'),
+  defaultDate: (v) => (v === null || v instanceof Date || typeof v === 'string' ? ok(v) : 'must be null, a Date or an ISO string'),
+  controlledView: bool,
   footerToolbar: (v) => (v === null || (typeof v === 'object' && !Array.isArray(v)) ? ok(v) : 'must be null or { start, center, end }'),
   footerToolbarLabel: (v) => ok(String(v)),
   stickyToolbar: bool,

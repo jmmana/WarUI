@@ -269,3 +269,34 @@ describe('footer toolbar and sticky shortcut (CALE-A08-F22)', () => {
     expect(q('.war-calendar__footer')?.getAttribute('role') ?? null).toBeNull();
   });
 });
+
+describe('controlled date and view (CALE-A08-F26)', () => {
+  it('does not move until the host sets the date', () => {
+    mount({ date: '2026-03-11' });
+    const seen: string[] = [];
+    cal?.on('datechange', (d) => seen.push(d.date.toISOString().slice(0, 7)));
+    q('.war-calendar__next')?.click();
+    expect(title()).toBe('March 2026');
+    expect(seen).toEqual(['2026-04']);
+    cal?.setOptions({ date: '2026-04-11' });
+    cal?.flush();
+    expect(title()).toBe('April 2026');
+  });
+  it('defaultDate seeds an uncontrolled calendar that still navigates', () => {
+    mount({ defaultDate: '2026-08-02' });
+    expect(title()).toBe('August 2026');
+    q('.war-calendar__next')?.click();
+    expect(title()).toBe('September 2026');
+  });
+  it('controlledView only requests the change', () => {
+    mount({ controlledView: true });
+    const asked: string[] = [];
+    cal?.on('viewrequest', (d) => asked.push(d.view));
+    (q('.war-calendar__view-btn[data-view="week"]') as HTMLElement).click();
+    expect(asked).toEqual(['week']);
+    expect(q('.war-calendar__view-btn[data-view="month"]')?.getAttribute('aria-pressed')).toBe('true');
+    cal?.setOptions({ view: 'week' });
+    cal?.flush();
+    expect(q('.war-calendar__view-btn[data-view="week"]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+});
