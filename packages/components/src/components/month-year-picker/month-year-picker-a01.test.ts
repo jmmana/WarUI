@@ -179,4 +179,39 @@ describe('WarMonthYearPicker A01 — Core Selection Modes', () => {
       pickerCells(el).some((c) => c.getAttribute('aria-selected') === 'true'),
     ).toBe(false);
   });
+
+  it('MONT-A01-F04 Quarter selection', async () => {
+    const el = await make({ mode: 'quarter', viewYear: 2025, open: true });
+    const cells = pickerCells(el);
+    expect(cells).toHaveLength(4);
+    expect(cells[0]?.querySelector('.myp-cell-hint')?.textContent).toBe('Jan – Mar');
+
+    const valEvents: WarMonthYearPickerValue[] = [];
+    el.addEventListener('war-value-change', (e) => {
+      valEvents.push((e as CustomEvent<{ value: WarMonthYearPickerValue }>).detail.value);
+    });
+
+    // Q1
+    cells[0]?.click();
+    await el.updateComplete;
+    expect(valEvents[0]?.quarter).toBe(1);
+    expect(valEvents[0]?.year).toBe(2025);
+    expect(valEvents[0]?.start).toBe('2025-01-01');
+    expect(valEvents[0]?.end).toBe('2025-03-31');
+
+    // Q4
+    el.show();
+    await el.updateComplete;
+    pickerCells(el)[3]?.click();
+    await el.updateComplete;
+    expect(valEvents[1]?.quarter).toBe(4);
+    expect(valEvents[1]?.start).toBe('2025-10-01');
+    expect(valEvents[1]?.end).toBe('2025-12-31');
+
+    // Toggle showPeriodHints off
+    el.showPeriodHints = false;
+    el.show();
+    await el.updateComplete;
+    expect(pickerCells(el)[0]?.querySelector('.myp-cell-hint')).toBeNull();
+  });
 });
